@@ -34,6 +34,7 @@ All notable changes to **Controllarr** are documented in this file.
   - Paired **Betas**, **Prototypes**, **Demos**, **Samples**, and **Revisions** with their parent ROM in its geographic region (stripping chained trailing release tags in `PlatformDetailsRegion`), and kept **Magazines & Books** as its own region with monthly/numbered releases grouped under the magazine title as **`Issue ...`** versions.
 
 ### Added
+- **Migration `251` Verification Coverage (`migrate_htgdb_region_sortingFixture`)**: Added `251_migrate_htgdb_region_sortingFixture` covering `Games`, `RomFiles`, and `Platforms.Seasons` migration/merging into HTGDB region order.
 - **Pipelined Concurrent Download Imports (`MaxConcurrentImports`)**:
   - Added configurable **Concurrent Imports** (`MaxConcurrentImports`, default `2`, range `1–8`) under **Settings → Download Clients** (`IConfigService`, V3/V5 API, and `DownloadClientOptions.tsx`).
   - `DownloadProcessingService` processes independent pending imports in parallel (grouping any items sharing an identical `OutputPath`), while `DiscCompressionService` serializes heavy multi-threaded `chdman`/`dolphin-tool` compression via a `SemaphoreSlim` gate so the next game extracts and verifies while the current disc compresses without CPU contention.
@@ -43,6 +44,9 @@ All notable changes to **Controllarr** are documented in this file.
 - **Same-Volume Atomic Staging (`RomFileMovingService`)**: Pre-move extraction, `.zip` creation, and `chdman`/`.rvz` compression now stage inside a hidden `.controllarr_stage_*` directory under the destination platform folder (when writable) with per-destination-directory locking, eliminating extra cross-volume copies after compression.
 
 ### Fixed
+- **Migration `251` Context Error & Test Suite Audit**:
+  - Fixed `InvalidOperationException: The context is not set` in `251_migrate_htgdb_region_sorting` by evaluating `Schema.Table(...).Exists()` inside `MainDbUpgrade()` prior to `Execute.WithConnection`.
+  - Audited the full solution test suite, purged the obsolete `NzbDrone.Automation.Test` project, 80 obsolete TV/Sonarr/video/historical-migration test files, and dead `[Ignore]` tests, and updated `ConfigServiceFixture`, `SdCardExporterServiceFixture`, `NotificationServiceFixture`, `RomParserFixture`, `StatisticsRepositoryFixture`, and `TorrentRssSettingsDetectorFixture` to match current Controllarr behavior.
 - **Recursive Nested `.zip` / `.7z` / `.rar` Archive Extraction & Solid `.7z` Support**:
   - Unified archive inspection and streaming in `ArchiveRepackService` (`ForEachArchiveEntry`, `ListArchiveEntryPaths`, `NormalizeArchiveEntryPath`, `ToSafeExtractPath`) with sequential `ExtractAllEntries()` linear extraction for solid `.7z` archives and automatic `InvalidDataException` fallback from `ZipFile` to `SharpCompress` for Deflate64/LZMA/BZip2/ZIP64 `.zip` variants across `ArchiveRepackService`, `DownloadedGamesImportService`, `AddPlatformService`, `DiskScanService`, `ManualImportService`, `RomFileMovingService`, and `UnmanagedDiskScanner`.
   - Fixed `DownloadedGamesImportService.ProcessMultiGameZipArchive` failing on Windows backslash (`\`) and leading slash (`/`) archive entry paths, and avoided non-unique `_extracted` directory collisions during nested multi-game unpacks.

@@ -150,7 +150,7 @@ namespace NzbDrone.Core.Test.MediaFiles.ExportTests
         {
             var sourceChd = Path.Combine("C:", "Library", "Sega", "Sega CD", "Sonic CD (USA).chd");
             var mountPath = Path.Combine("E:", "EverDrive");
-            var expectedDestFolder = Path.Combine(mountPath, "Sega CD", "USA", "N-S", "Sonic CD");
+            var expectedDestFolder = Path.Combine(mountPath, "Sega CD", "US", "N-S", "Sonic CD");
             var expectedCueOut = Path.Combine(expectedDestFolder, "Sonic CD (USA).cue");
 
             _diskProvider.Setup(d => d.FileExists(sourceChd)).Returns(true);
@@ -291,23 +291,23 @@ namespace NzbDrone.Core.Test.MediaFiles.ExportTests
                 "SNES",
                 "Super Mario World",
                 "Super Mario World (USA).sfc",
-                "USA");
-            onionUsa.Should().Be(Path.Combine("Roms", "SFC", "USA", "Super Mario World (USA).sfc"));
+                "US");
+            onionUsa.Should().Be(Path.Combine("Roms", "SFC", "US", "Super Mario World (USA).sfc"));
 
             var misterEur = _subject.BuildDeviceRelativePath(
                 SdCardDeviceProfile.MiSTer,
                 "Genesis",
                 "Streets of Rage 2",
                 "Streets of Rage 2 (Europe).md");
-            misterEur.Should().Be(Path.Combine("games", "Genesis", "Europe", "N-S", "Streets of Rage 2 (Europe).md"));
+            misterEur.Should().Be(Path.Combine("games", "Genesis", "EUR", "N-S", "Streets of Rage 2 (Europe).md"));
 
             var batoceraJpn = _subject.BuildDeviceRelativePath(
                 SdCardDeviceProfile.Batocera,
                 "SNES",
                 "Mother 2",
                 "Mother 2 (Japan).sfc",
-                "Japan");
-            batoceraJpn.Should().Be(Path.Combine("roms", "snes", "Japan", "Mother 2 (Japan).sfc"));
+                "JPN");
+            batoceraJpn.Should().Be(Path.Combine("roms", "snes", "JPN", "Mother 2 (Japan).sfc"));
         }
 
         [TestCase(SdCardDeviceProfile.OnionOS, "PlayStation", "scph5501.bin", "BIOS", "scph5501.bin")]

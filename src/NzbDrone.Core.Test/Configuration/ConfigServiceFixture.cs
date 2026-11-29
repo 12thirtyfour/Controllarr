@@ -100,7 +100,9 @@ namespace NzbDrone.Core.Test.Configuration
                 }
                 else if (propertyInfo.PropertyType == typeof(int))
                 {
-                    value = DateTime.Now.Millisecond;
+                    value = propertyInfo.Name == nameof(ConfigService.MaxConcurrentImports)
+                        ? 1 + (DateTime.Now.Millisecond % 8)
+                        : DateTime.Now.Millisecond;
                 }
                 else if (propertyInfo.PropertyType == typeof(double))
                 {

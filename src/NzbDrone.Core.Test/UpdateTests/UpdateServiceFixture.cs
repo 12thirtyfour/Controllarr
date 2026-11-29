@@ -246,29 +246,6 @@ namespace NzbDrone.Core.Test.UpdateTests
             Mocker.GetMock<IProcessProvider>().Verify(v => v.Start(scriptPath, It.IsAny<string>(), null, null, null), Times.Never());
         }
 
-        [Ignore("TODO fix")]
-        [Test]
-        [IntegrationTest]
-        public void Should_download_and_extract_to_temp_folder()
-        {
-            UseRealHttp();
-
-            var updateSubFolder = new DirectoryInfo(Mocker.GetMock<IAppFolderInfo>().Object.GetUpdateSandboxFolder());
-
-            updateSubFolder.Exists.Should().BeFalse();
-
-            Mocker.SetConstant<IArchiveService>(Mocker.Resolve<ArchiveService>());
-
-            Subject.Execute(new ApplicationUpdateCommand());
-
-            updateSubFolder.Refresh();
-
-            updateSubFolder.Exists.Should().BeTrue();
-            updateSubFolder.GetDirectories("NzbDrone").Should().HaveCount(1);
-            updateSubFolder.GetDirectories().Should().HaveCount(1);
-            updateSubFolder.GetFiles().Should().NotBeEmpty();
-        }
-
         [Test]
         public void should_log_error_when_app_data_is_child_of_startup_folder()
         {

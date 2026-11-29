@@ -110,15 +110,6 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         }
 
         [Test]
-        [Ignore("Specials not implemented")]
-        public void should_get_episode_including_specials()
-        {
-            var episodes = Subject.EpisodesWithoutFiles(_pagingSpec, true);
-
-            episodes.Records.Should().HaveCount(2);
-        }
-
-        [Test]
         public void should_not_include_unmonitored_episodes()
         {
             GivenMonitoredFilterExpression();

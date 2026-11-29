@@ -654,17 +654,6 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                    .Should().Be("South.Park.S15E06.City.Sushi.H264.DTS.[EN+ES+IT]");
         }
 
-        [Ignore("not currently supported")]
-        [Test]
-        public void should_remove_duplicate_non_word_characters()
-        {
-            _series.Title = "Venture Bros.";
-            _namingConfig.StandardGameFormat = "{Series.Title}.{season}x{episode:00}";
-
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
-                   .Should().Be("Venture.Bros.15x06");
-        }
-
         [Test]
         public void should_use_existing_filename_when_scene_name_is_not_available()
         {

@@ -14,12 +14,16 @@ namespace NzbDrone.Core.Datastore.Migration
     {
         protected override void MainDbUpgrade()
         {
-            Execute.WithConnection(MigrateRegionsToHtgdb);
+            var hasGames = Schema.Table("Games").Exists();
+            var hasRomFiles = Schema.Table("RomFiles").Exists();
+            var hasPlatforms = Schema.Table("Platforms").Exists();
+
+            Execute.WithConnection((conn, tran) => MigrateRegionsToHtgdb(conn, tran, hasGames, hasRomFiles, hasPlatforms));
         }
 
-        private void MigrateRegionsToHtgdb(IDbConnection conn, IDbTransaction tran)
+        private void MigrateRegionsToHtgdb(IDbConnection conn, IDbTransaction tran, bool hasGames, bool hasRomFiles, bool hasPlatforms)
         {
-            if (Schema.Table("Games").Exists())
+            if (hasGames)
             {
                 var maxBySeries = conn.Query<(int SeriesId, int MaxEp)>(
                         "SELECT \"SeriesId\", COALESCE(MAX(\"EpisodeNumber\"), 0) FROM \"Games\" WHERE \"SeasonNumber\" = 5 GROUP BY \"SeriesId\"",
@@ -49,12 +53,12 @@ namespace NzbDrone.Core.Datastore.Migration
                 }
             }
 
-            if (Schema.Table("RomFiles").Exists())
+            if (hasRomFiles)
             {
                 conn.Execute("UPDATE \"RomFiles\" SET \"SeasonNumber\" = 5 WHERE \"SeasonNumber\" = 10", transaction: tran);
             }
 
-            if (Schema.Table("Platforms").Exists())
+            if (hasPlatforms)
             {
                 var platformUpdates = new List<object>();
                 using (var cmd = conn.CreateCommand())

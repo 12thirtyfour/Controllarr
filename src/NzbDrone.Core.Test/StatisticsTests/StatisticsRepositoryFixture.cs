@@ -683,14 +683,16 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
 
         stats.QualityStatistics.Should().HaveCount(2);
 
-        var hdtvStats = stats.QualityStatistics[0];
-        hdtvStats.Quality.Should().Be(Quality.UnverifiedRaw);
-        hdtvStats.RomFileCount.Should().Be(2);
-        hdtvStats.SizeOnDisk.Should().Be(300);
+        var unverifiedStats = stats.QualityStatistics.Find(q => q.Quality == Quality.UnverifiedRaw);
+        unverifiedStats.Should().NotBeNull();
+        unverifiedStats.Quality.Should().Be(Quality.UnverifiedRaw);
+        unverifiedStats.RomFileCount.Should().Be(2);
+        unverifiedStats.SizeOnDisk.Should().Be(300);
 
-        var blurayStats = stats.QualityStatistics[1];
-        blurayStats.Quality.Should().Be(Quality.NoIntroVerified);
-        blurayStats.RomFileCount.Should().Be(1);
-        blurayStats.SizeOnDisk.Should().Be(400);
+        var verifiedStats = stats.QualityStatistics.Find(q => q.Quality == Quality.NoIntroVerified);
+        verifiedStats.Should().NotBeNull();
+        verifiedStats.Quality.Should().Be(Quality.NoIntroVerified);
+        verifiedStats.RomFileCount.Should().Be(1);
+        verifiedStats.SizeOnDisk.Should().Be(400);
     }
 }

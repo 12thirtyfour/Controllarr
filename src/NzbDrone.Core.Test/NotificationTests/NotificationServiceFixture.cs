@@ -142,8 +142,8 @@ namespace NzbDrone.Core.Test.NotificationTests
             Subject.Handle(new RomFileDeletedEvent(romFile, DeleteMediaFileReason.Manual));
             Subject.Handle(new ManualInteractionRequiredEvent(trackedDownload, null));
 
-            var singleExpected = "Super Nintendo Entertainment System (USA) - Super Mario World [NoIntroVerified Rev 2]";
-            var collectionExpected = "Super Nintendo Entertainment System - USA Collection [NoIntroVerified Rev 2]";
+            var singleExpected = "Super Nintendo Entertainment System (US) - Super Mario World [NoIntroVerified Rev 2]";
+            var collectionExpected = "Super Nintendo Entertainment System - US Collection [NoIntroVerified Rev 2]";
 
             capturedGrab.Message.Should().Be(singleExpected);
             capturedDownload.Message.Should().Be(singleExpected);
@@ -271,14 +271,14 @@ namespace NzbDrone.Core.Test.NotificationTests
             grabPayload.Should().NotBeNull();
             var grabEmbed = grabPayload.Embeds.Single();
             grabEmbed.Description.Should().Be("Game Grabbed");
-            grabEmbed.Title.Should().Be("Super Nintendo Entertainment System (USA) - Super Mario World");
+            grabEmbed.Title.Should().Be("Super Nintendo Entertainment System (US) - Super Mario World");
             grabEmbed.Author.IconUrl.Should().Be("https://raw.githubusercontent.com/12thirtyfour/Controllarr/main/Logo/256.png");
             grabEmbed.Fields.First(f => f.Name == "Links").Value.Should().NotContain("IMDB");
 
             importPayload.Should().NotBeNull();
             var importEmbed = importPayload.Embeds.Single();
             importEmbed.Description.Should().Be("Game Imported");
-            importEmbed.Title.Should().Be("Super Nintendo Entertainment System (USA) - Super Mario World");
+            importEmbed.Title.Should().Be("Super Nintendo Entertainment System (US) - Super Mario World");
             importEmbed.Author.IconUrl.Should().Be("https://raw.githubusercontent.com/12thirtyfour/Controllarr/main/Logo/256.png");
             importEmbed.Fields.Select(f => f.Name).Should().NotContain("Codecs");
             importEmbed.Fields.Select(f => f.Name).Should().NotContain("Subtitles");

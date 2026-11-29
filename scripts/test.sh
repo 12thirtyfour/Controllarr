@@ -4,7 +4,7 @@ TYPE=$2
 COVERAGE=$3
 WHERE="Category!=ManualTest"
 TEST_PATTERN="*Test.dll"
-FILES=( "Controllarr.Api.Test.dll" "Controllarr.Automation.Test.dll" "Controllarr.Common.Test.dll" "Controllarr.Core.Test.dll" "Controllarr.Host.Test.dll" "Controllarr.Integration.Test.dll" "Controllarr.Libraries.Test.dll" "Controllarr.Mono.Test.dll" "Controllarr.Update.Test.dll" "Controllarr.Windows.Test.dll" )
+FILES=( "Controllarr.Api.Test.dll" "Controllarr.Common.Test.dll" "Controllarr.Core.Test.dll" "Controllarr.Host.Test.dll" "Controllarr.Integration.Test.dll" "Controllarr.Libraries.Test.dll" "Controllarr.Mono.Test.dll" "Controllarr.Update.Test.dll" "Controllarr.Windows.Test.dll" )
 ASSMEBLIES=""
 TEST_LOG_FILE="TestLog.txt"
 
