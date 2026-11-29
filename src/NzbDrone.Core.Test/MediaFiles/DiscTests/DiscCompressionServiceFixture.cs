@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -278,6 +280,44 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
                     Directory.Delete(tempDir, true);
                 }
             }
+        }
+
+        [Test]
+        public void Should_serialize_concurrent_compress_disc_invocations()
+        {
+            var activeCount = 0;
+            var maxObservedConcurrent = 0;
+            var totalInvocations = 0;
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("createcd ")), null))
+                .Returns(() =>
+                {
+                    var current = Interlocked.Increment(ref activeCount);
+                    if (current > maxObservedConcurrent)
+                    {
+                        Interlocked.Exchange(ref maxObservedConcurrent, current);
+                    }
+
+                    Thread.Sleep(50);
+                    Interlocked.Increment(ref totalInvocations);
+                    Interlocked.Decrement(ref activeCount);
+                    return new ProcessOutput { ExitCode = 0 };
+                });
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("verify ")), null))
+                .Returns(new ProcessOutput { ExitCode = 0 });
+
+            var task1 = Task.Run(() => Subject.CompressDisc("Game1 (USA).cue", "segacd", out _));
+            var task2 = Task.Run(() => Subject.CompressDisc("Game2 (USA).cue", "segacd", out _));
+
+            Task.WaitAll(task1, task2);
+
+            task1.Result.Should().BeTrue();
+            task2.Result.Should().BeTrue();
+            totalInvocations.Should().Be(2);
+            maxObservedConcurrent.Should().Be(1);
         }
     }
 }

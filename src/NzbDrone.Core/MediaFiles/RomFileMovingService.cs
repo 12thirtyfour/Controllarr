@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -48,6 +49,8 @@ namespace NzbDrone.Core.MediaFiles
         private static readonly Regex PlainRegionOrLanguageTagRegex = new Regex(
             @"^(?:USA|Europe|Japan|World|Australia|Canada|Brazil|Korea|China|Taiwan|Asia|France|Germany|Spain|Italy|Netherlands|Sweden|Denmark|Norway|Finland|Portugal|Russia|Poland|Greece|UK|EU|US|JP|U|E|J|W|En|Fr|De|Es|It|Ja|Nl|Pt|Sv|No|Da|Fi|Ko|Zh)(?:\s*,\s*(?:USA|Europe|Japan|World|Australia|Canada|Brazil|Korea|China|Taiwan|Asia|France|Germany|Spain|Italy|Netherlands|Sweden|Denmark|Norway|Finland|Portugal|Russia|Poland|Greece|UK|EU|US|JP|U|E|J|W|En|Fr|De|Es|It|Ja|Nl|Pt|Sv|No|Da|Fi|Ko|Zh))*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly ConcurrentDictionary<string, object> DestinationDirectoryLocks = new(StringComparer.OrdinalIgnoreCase);
 
         private readonly IEpisodeService _gameService;
         private readonly IUpdateRomFileService _updateRomFileService;
@@ -215,8 +218,17 @@ namespace NzbDrone.Core.MediaFiles
                         transferSourcePath = stagedPath;
                         transferMode = TransferMode.Move;
                         stagedPreprocessed = true;
+                    }
 
-                        if (!originalRomFilePath.PathEquals(destinationFilePath) && DestinationExists(destinationFilePath))
+                    var destLock = DestinationDirectoryLocks.GetOrAdd(
+                        Path.GetDirectoryName(destinationFilePath) ?? string.Empty,
+                        _ => new object());
+
+                    lock (destLock)
+                    {
+                        if (stagedPreprocessed &&
+                            !originalRomFilePath.PathEquals(destinationFilePath) &&
+                            DestinationExists(destinationFilePath))
                         {
                             var originalDestination = destinationFilePath;
                             destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, originalRomFilePath, romFile, games, localGame);
@@ -228,20 +240,20 @@ namespace NzbDrone.Core.MediaFiles
 
                             _logger.Info("Staged destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
                         }
-                    }
 
-                    _importActivityService?.SetCurrentActivity(mode == TransferMode.Move ? "Moving..." : "Copying...");
-                    if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(transferSourcePath)) && File.Exists(transferSourcePath))
-                    {
-                        TransferDiscSheetAndTracks(transferSourcePath, destinationFilePath, transferMode);
-                        if (File.Exists(destinationFilePath))
+                        _importActivityService?.SetCurrentActivity(mode == TransferMode.Move ? "Moving..." : "Copying...");
+                        if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(transferSourcePath)) && File.Exists(transferSourcePath))
                         {
-                            romFile.Size = new FileInfo(destinationFilePath).Length;
+                            TransferDiscSheetAndTracks(transferSourcePath, destinationFilePath, transferMode);
+                            if (File.Exists(destinationFilePath))
+                            {
+                                romFile.Size = new FileInfo(destinationFilePath).Length;
+                            }
                         }
-                    }
-                    else
-                    {
-                        _diskTransferService.TransferFile(transferSourcePath, destinationFilePath, transferMode, false);
+                        else
+                        {
+                            _diskTransferService.TransferFile(transferSourcePath, destinationFilePath, transferMode, false);
+                        }
                     }
 
                     if (stagedPreprocessed && mode == TransferMode.Move)
@@ -399,7 +411,7 @@ namespace NzbDrone.Core.MediaFiles
                     ShouldUnwrapArchiveBeforeMove(sourceFilePath, ext, shouldCompress, platform))
                 {
                     _importActivityService?.SetCurrentActivity("Extracting...");
-                    tempStagingDir = Path.Combine(Path.GetTempPath(), "controllarr_stage_" + Guid.NewGuid().ToString("N"));
+                    tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
                     var unwrapDir = Path.Combine(tempStagingDir, "unwrapped");
                     Directory.CreateDirectory(unwrapDir);
 
@@ -452,8 +464,7 @@ namespace NzbDrone.Core.MediaFiles
                 if (IsZipCompressibleRom(ext, platform, sourceFilePath))
                 {
                     _importActivityService?.SetCurrentActivity("Compressing...");
-                    tempStagingDir = Path.Combine(Path.GetTempPath(), "controllarr_stage_" + Guid.NewGuid().ToString("N"));
-                    Directory.CreateDirectory(tempStagingDir);
+                    tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
 
                     var stagedZipPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), ".zip"));
                     var entryName = Path.ChangeExtension(Path.GetFileName(destinationFilePath), ext);
@@ -550,6 +561,28 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
+        private static string CreateStagingDirectory(string destinationFilePath, Series platform)
+        {
+            var destDir = Path.GetDirectoryName(destinationFilePath);
+            if (!string.IsNullOrWhiteSpace(destDir) &&
+                (Directory.Exists(destDir) || (!string.IsNullOrWhiteSpace(platform?.Path) && Directory.Exists(platform.Path))))
+            {
+                try
+                {
+                    var sameVolumeDir = Path.Combine(destDir, ".controllarr_stage_" + Guid.NewGuid().ToString("N")[..8]);
+                    Directory.CreateDirectory(sameVolumeDir);
+                    return sameVolumeDir;
+                }
+                catch
+                {
+                }
+            }
+
+            var fallbackDir = Path.Combine(Path.GetTempPath(), "controllarr_stage_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(fallbackDir);
+            return fallbackDir;
+        }
+
         private static void UpdateRomFileDestination(EpisodeFile romFile, Series platform, ref string destinationFilePath, string actualFilePath, string newExtension = null)
         {
             destinationFilePath = string.IsNullOrWhiteSpace(newExtension)
@@ -583,8 +616,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (string.IsNullOrWhiteSpace(tempStagingDir))
             {
-                tempStagingDir = Path.Combine(Path.GetTempPath(), "controllarr_stage_" + Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(tempStagingDir);
+                tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
             }
 
             var stagedDiscPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), targetExt));

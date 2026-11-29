@@ -90,6 +90,25 @@ function DownloadClientOptions({
               />
             </FormRow>
 
+            {settings.enableCompletedDownloadHandling.value ? (
+              <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
+                <FormLabel>{translate('MaxConcurrentImports')}</FormLabel>
+
+                <FormInputHelpText
+                  text={translate('MaxConcurrentImportsHelpText')}
+                />
+
+                <FormInput
+                  type={inputTypes.NUMBER}
+                  name="maxConcurrentImports"
+                  min={1}
+                  max={8}
+                  onChange={handleInputChange}
+                  {...settings.maxConcurrentImports}
+                />
+              </FormRow>
+            ) : null}
+
             <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
               <FormLabel>{translate('AutoRedownloadFailed')}</FormLabel>
 

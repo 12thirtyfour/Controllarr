@@ -386,6 +386,52 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             });
         }
 
+        [Test]
+        public void should_stage_compressed_chd_in_same_volume_hidden_dir_and_clean_it_up()
+        {
+            var cuePath = Path.Combine(_downloadsDir, "snatcher_ia.cue");
+            var binPath = Path.Combine(_downloadsDir, "snatcher_ia.bin");
+            File.WriteAllText(cuePath, "FILE \"snatcher_ia.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n");
+            File.WriteAllBytes(binPath, new byte[2048]);
+
+            var expectedDestDir = Path.Combine(_threeDoPlatform.Path, "USA", "Snatcher (USA)");
+            Directory.CreateDirectory(expectedDestDir);
+            var expectedDestBase = Path.Combine(expectedDestDir, "Snatcher (USA)");
+
+            Mocker.GetMock<IBuildFileNames>()
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+
+            Mocker.GetMock<IDiscCompressionService>()
+                .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
+                .Returns((string src, string slug, string explicitOut) => ("chdman", "createcd", DiscCompressionFormat.ChdCd, Path.ChangeExtension(explicitOut ?? src, ".chd")));
+
+            string capturedExplicitOutput = null;
+            Mocker.GetMock<IDiscCompressionService>()
+                .Setup(s => s.CompressDisc(It.IsAny<string>(), "3do", out It.Ref<string>.IsAny, It.IsAny<string>()))
+                .Returns((string src, string slug, out string outPath, string explicitOut) =>
+                {
+                    capturedExplicitOutput = explicitOut;
+                    outPath = explicitOut ?? Path.ChangeExtension(src, ".chd");
+                    Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+                    File.WriteAllBytes(outPath, new byte[256]);
+                    return true;
+                });
+
+            var game = new Episode { Id = 15, SeasonNumber = 1, EpisodeNumber = 1, Title = "Snatcher" };
+            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
+            var romFile = new EpisodeFile { Path = cuePath, RelativePath = "snatcher_ia.cue" };
+
+            Subject.MoveEpisodeFile(romFile, localGame);
+
+            capturedExplicitOutput.Should().NotBeNullOrWhiteSpace();
+            var stageFolderName = Path.GetFileName(Path.GetDirectoryName(capturedExplicitOutput));
+            stageFolderName.Should().StartWith(".controllarr_stage_");
+            Path.GetDirectoryName(Path.GetDirectoryName(capturedExplicitOutput)).Should().Be(expectedDestDir);
+            Directory.Exists(Path.GetDirectoryName(capturedExplicitOutput)).Should().BeFalse();
+            File.Exists(expectedDestBase + ".chd").Should().BeTrue();
+        }
+
         private static void Create3doArchiveWithJunk(string zipPath)
         {
             using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);

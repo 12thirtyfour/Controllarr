@@ -143,6 +143,13 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("EnableCompletedDownloadHandling", value); }
         }
 
+        public int MaxConcurrentImports
+        {
+            get { return Math.Clamp(GetValueInt("MaxConcurrentImports", 2), 1, 8); }
+
+            set { SetValue("MaxConcurrentImports", Math.Clamp(value, 1, 8)); }
+        }
+
         public bool AutoRedownloadFailed
         {
             get { return GetValueBoolean("AutoRedownloadFailed", true); }

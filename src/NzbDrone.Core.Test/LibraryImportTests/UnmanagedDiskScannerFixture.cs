@@ -702,5 +702,41 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             hashes2.Should().ContainKey("SHA-1").WhoseValue.Should().Be(expectedHashes["SHA-1"]);
             hashes2.Should().ContainKey("ROM_NAME").WhoseValue.Should().Be("TestGame (USA).nes");
         }
+
+        [Test]
+        public void ComputeFileOrArchiveHashes_7zWithMatchingDatCrc_ShouldUseDatHashesFromHeaderCrc()
+        {
+            const string tiny7zBase64 = "N3q8ryccAAMNfPnNEQAAAAAAAAB8AAAAAAAAAEtTMMAAJxFGq5zdckZaF5///c8gAAEEBgABCREABwsBAAEjAwEBBV0AAIAADAcACAoBVT5cEwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgBuAGUAcwAAABQKAQAmAGLi6X7dARIKAQAmAGLi6X7dARMKAQBx6mLi6X7dARUGAQAggLaBAAA=";
+
+            var rawRomPath = Path.Combine(_tempPath, "TestGame (USA).nes");
+            File.WriteAllText(rawRomPath, "NESDATA");
+            var actualHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rawRomPath, new[] { ".nes" });
+            var actualCrc = actualHashes["CRC32"];
+
+            var archivePath = Path.Combine(_tempPath, "TestGame (USA).7z");
+            File.WriteAllBytes(archivePath, Convert.FromBase64String(tiny7zBase64));
+
+            var expectedSha1 = "0123456789abcdef0123456789abcdef01234567";
+            var expectedMd5 = "fedcba9876543210fedcba9876543210";
+            var datEntry = new DatEntry
+            {
+                GameName = "TestGame (USA)",
+                RomName = "TestGame (USA).nes",
+                Crc32 = actualCrc,
+                Sha1 = expectedSha1,
+                Md5 = expectedMd5
+            };
+
+            var datCache = new Mock<IDatCacheService>();
+            datCache.Setup(d => d.FindBestMatch(actualCrc, null, null, null, null, null)).Returns(datEntry);
+            datCache.Setup(d => d.FindByCrc32(actualCrc)).Returns(datEntry);
+
+            var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(archivePath, new[] { ".nes" }, datCache.Object);
+
+            hashes.Should().ContainKey("CRC32").WhoseValue.Should().Be(actualCrc);
+            hashes.Should().ContainKey("SHA-1").WhoseValue.Should().Be(expectedSha1);
+            hashes.Should().ContainKey("MD5").WhoseValue.Should().Be(expectedMd5);
+            hashes.Should().ContainKey("ROM_NAME").WhoseValue.Should().Be("TestGame (USA).nes");
+        }
     }
 }

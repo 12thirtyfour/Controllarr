@@ -25,6 +25,15 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-11-29
 
+### Added
+- **Pipelined Concurrent Download Imports (`MaxConcurrentImports`)**:
+  - Added configurable **Concurrent Imports** (`MaxConcurrentImports`, default `2`, range `1–8`) under **Settings → Download Clients** (`IConfigService`, V3/V5 API, and `DownloadClientOptions.tsx`).
+  - `DownloadProcessingService` processes independent pending imports in parallel (grouping any items sharing an identical `OutputPath`), while `DiscCompressionService` serializes heavy multi-threaded `chdman`/`dolphin-tool` compression via a `SemaphoreSlim` gate so the next game extracts and verifies while the current disc compresses without CPU contention.
+
+### Improved
+- **Zero-Decompression `.7z` / `.rar` Header CRC32 Verification (`UnmanagedDiskScanner`)**: When `ComputeSharpCompressArchiveHashes` finds a valid DAT entry matching the archive header's CRC32 with SHA-1/MD5/SHA-256 metadata, hash verification returns immediately without decompressing the archive payload twice before import.
+- **Same-Volume Atomic Staging (`RomFileMovingService`)**: Pre-move extraction, `.zip` creation, and `chdman`/`.rvz` compression now stage inside a hidden `.controllarr_stage_*` directory under the destination platform folder (when writable) with per-destination-directory locking, eliminating extra cross-volume copies after compression.
+
 ### Fixed
 - **Recursive Nested `.zip` / `.7z` / `.rar` Archive Extraction & Solid `.7z` Support**:
   - Unified archive inspection and streaming in `ArchiveRepackService` (`ForEachArchiveEntry`, `ListArchiveEntryPaths`, `NormalizeArchiveEntryPath`, `ToSafeExtractPath`) with sequential `ExtractAllEntries()` linear extraction for solid `.7z` archives and automatic `InvalidDataException` fallback from `ZipFile` to `SharpCompress` for Deflate64/LZMA/BZip2/ZIP64 `.zip` variants across `ArchiveRepackService`, `DownloadedGamesImportService`, `AddPlatformService`, `DiskScanService`, `ManualImportService`, `RomFileMovingService`, and `UnmanagedDiskScanner`.

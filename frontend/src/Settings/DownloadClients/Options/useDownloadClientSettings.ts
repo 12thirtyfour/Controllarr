@@ -3,6 +3,7 @@ import { useManageSettings, useSettings } from 'Settings/useSettings';
 export interface DownloadClientSettingsModel {
   downloadClientWorkingFolders: string;
   enableCompletedDownloadHandling: boolean;
+  maxConcurrentImports: number;
   autoRedownloadFailed: boolean;
   autoRedownloadFailedFromInteractiveSearch: boolean;
 }

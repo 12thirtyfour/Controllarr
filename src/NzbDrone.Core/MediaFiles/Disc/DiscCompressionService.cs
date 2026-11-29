@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using NLog;
 using NzbDrone.Common.Processes;
 
@@ -45,6 +46,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
             "xbox"
         };
 
+        private static readonly SemaphoreSlim CompressionGate = new SemaphoreSlim(1, 1);
+
         private readonly IProcessProvider _processProvider;
         private readonly Logger _logger;
 
@@ -85,40 +88,48 @@ namespace NzbDrone.Core.MediaFiles.Disc
             var (executable, arguments, format, targetPath) = BuildCompressionCommand(sourcePath, platformSlug, explicitOutputPath);
             outputPath = targetPath;
 
-            var compressResult = _processProvider.StartAndCapture(executable, arguments);
-            if (compressResult == null || compressResult.ExitCode != 0)
+            CompressionGate.Wait();
+            try
             {
-                var errorOutput = FormatProcessOutput(compressResult);
-                var canRetryViaCue = format == DiscCompressionFormat.ChdCd &&
-                                     string.Equals(Path.GetExtension(sourcePath), ".iso", StringComparison.OrdinalIgnoreCase) &&
-                                     File.Exists(sourcePath);
-
-                if (!canRetryViaCue)
+                var compressResult = _processProvider.StartAndCapture(executable, arguments);
+                if (compressResult == null || compressResult.ExitCode != 0)
                 {
-                    _logger.Error("Disc compression ({0}) failed for {1} with exit code {2}. Output: {3}", executable, sourcePath, compressResult?.ExitCode, errorOutput);
-                    return false;
+                    var errorOutput = FormatProcessOutput(compressResult);
+                    var canRetryViaCue = format == DiscCompressionFormat.ChdCd &&
+                                         string.Equals(Path.GetExtension(sourcePath), ".iso", StringComparison.OrdinalIgnoreCase) &&
+                                         File.Exists(sourcePath);
+
+                    if (!canRetryViaCue)
+                    {
+                        _logger.Error("Disc compression ({0}) failed for {1} with exit code {2}. Output: {3}", executable, sourcePath, compressResult?.ExitCode, errorOutput);
+                        return false;
+                    }
+
+                    _logger.Warn("Direct disc compression ({0}) failed for {1} with exit code {2}; retrying via temporary CUE sheet. Output: {3}", executable, sourcePath, compressResult?.ExitCode, errorOutput);
+
+                    if (!TryCompressRawIsoViaCue(sourcePath, targetPath))
+                    {
+                        return false;
+                    }
                 }
 
-                _logger.Warn("Direct disc compression ({0}) failed for {1} with exit code {2}; retrying via temporary CUE sheet. Output: {3}", executable, sourcePath, compressResult?.ExitCode, errorOutput);
-
-                if (!TryCompressRawIsoViaCue(sourcePath, targetPath))
+                if (format == DiscCompressionFormat.ChdCd || format == DiscCompressionFormat.ChdDvd)
                 {
-                    return false;
+                    var verifyResult = _processProvider.StartAndCapture("chdman", $"verify -i \"{outputPath}\"");
+                    if (verifyResult == null || verifyResult.ExitCode != 0)
+                    {
+                        var verifyOutput = FormatProcessOutput(verifyResult);
+                        _logger.Error("CHD verification failed for {0}. Output: {1}", outputPath, verifyOutput);
+                        return false;
+                    }
                 }
+
+                return true;
             }
-
-            if (format == DiscCompressionFormat.ChdCd || format == DiscCompressionFormat.ChdDvd)
+            finally
             {
-                var verifyResult = _processProvider.StartAndCapture("chdman", $"verify -i \"{outputPath}\"");
-                if (verifyResult == null || verifyResult.ExitCode != 0)
-                {
-                    var verifyOutput = FormatProcessOutput(verifyResult);
-                    _logger.Error("CHD verification failed for {0}. Output: {1}", outputPath, verifyOutput);
-                    return false;
-                }
+                CompressionGate.Release();
             }
-
-            return true;
         }
 
         private bool TryCompressRawIsoViaCue(string sourcePath, string targetPath)

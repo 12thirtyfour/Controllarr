@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download.TrackedDownloads;
@@ -48,30 +51,58 @@ namespace NzbDrone.Core.Download
         public void Execute(ProcessMonitoredDownloadsCommand message)
         {
             var enableCompletedDownloadHandling = _configService.EnableCompletedDownloadHandling;
+            var maxConcurrentImports = Math.Clamp(_configService.MaxConcurrentImports, 1, 8);
             var trackedDownloads = _trackedDownloadService.GetTrackedDownloads()
                                                           .Where(t => t.IsTrackable)
                                                           .ToList();
 
-            foreach (var trackedDownload in trackedDownloads)
+            var importPending = enableCompletedDownloadHandling
+                ? trackedDownloads.Where(t => t.State == TrackedDownloadState.ImportPending).ToList()
+                : new List<TrackedDownload>();
+            var alreadyFailedPending = trackedDownloads.Where(t => t.State == TrackedDownloadState.FailedPending).ToList();
+
+            if (maxConcurrentImports <= 1 || importPending.Count <= 1)
             {
-                try
+                foreach (var trackedDownload in trackedDownloads)
                 {
-                    // Process completed items followed by failed, this allows failed imports to have
-                    // their state changed and be processed immediately instead of the next execution.
+                    ProcessSingleTrackedDownload(trackedDownload, enableCompletedDownloadHandling);
+                }
+            }
+            else
+            {
+                var importGroups = importPending
+                    .GroupBy(
+                        t =>
+                        {
+                            var outputPath = t.DownloadItem?.OutputPath.FullPath;
+                            return !string.IsNullOrWhiteSpace(outputPath)
+                                ? Path.GetFullPath(outputPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                                : "__dl__" + (t.DownloadItem?.DownloadId ?? Guid.NewGuid().ToString("N"));
+                        },
+                        StringComparer.OrdinalIgnoreCase)
+                    .ToList();
 
-                    if (enableCompletedDownloadHandling && trackedDownload.State == TrackedDownloadState.ImportPending)
+                Parallel.ForEach(
+                    importGroups,
+                    new ParallelOptions { MaxDegreeOfParallelism = maxConcurrentImports },
+                    group =>
                     {
-                        _completedDownloadService.Import(trackedDownload);
-                    }
+                        foreach (var trackedDownload in group)
+                        {
+                            ProcessSingleTrackedDownload(trackedDownload, enableCompletedDownloadHandling);
+                        }
+                    });
 
-                    if (trackedDownload.State == TrackedDownloadState.FailedPending)
+                foreach (var trackedDownload in alreadyFailedPending)
+                {
+                    try
                     {
                         _failedDownloadService.ProcessFailed(trackedDownload);
                     }
-                }
-                catch (Exception e)
-                {
-                    _logger.Debug(e, "Failed to process download: {0}", trackedDownload.DownloadItem.Title);
+                    catch (Exception e)
+                    {
+                        _logger.Debug(e, "Failed to process download: {0}", trackedDownload.DownloadItem.Title);
+                    }
                 }
             }
 
@@ -79,6 +110,28 @@ namespace NzbDrone.Core.Download
             RemoveCompletedDownloads();
 
             _eventAggregator.PublishEvent(new DownloadsProcessedEvent());
+        }
+
+        private void ProcessSingleTrackedDownload(TrackedDownload trackedDownload, bool enableCompletedDownloadHandling)
+        {
+            try
+            {
+                // Process completed items followed by failed, this allows failed imports to have
+                // their state changed and be processed immediately instead of the next execution.
+                if (enableCompletedDownloadHandling && trackedDownload.State == TrackedDownloadState.ImportPending)
+                {
+                    _completedDownloadService.Import(trackedDownload);
+                }
+
+                if (trackedDownload.State == TrackedDownloadState.FailedPending)
+                {
+                    _failedDownloadService.ProcessFailed(trackedDownload);
+                }
+            }
+            catch (Exception e)
+            {
+                _logger.Debug(e, "Failed to process download: {0}", trackedDownload.DownloadItem.Title);
+            }
         }
     }
 }

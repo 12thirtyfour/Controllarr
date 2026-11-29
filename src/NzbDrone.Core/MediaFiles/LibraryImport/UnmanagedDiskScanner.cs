@@ -1456,7 +1456,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IDatCacheService datCacheService,
             Dictionary<string, string> hashes)
         {
-            List<(string FullName, string Name, long Size)> romEntries;
+            List<(string FullName, string Name, long Size, long Crc)> romEntries;
             bool hasNestedArchive;
 
             using (var archive = ArchiveFactory.OpenArchive(filePath))
@@ -1466,7 +1466,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     .Select(e =>
                     {
                         var fullKey = ArchiveRepackService.NormalizeArchiveEntryPath(e.Key);
-                        return (FullName: fullKey, Name: Path.GetFileName(fullKey), Size: e.Size);
+                        return (FullName: fullKey, Name: Path.GetFileName(fullKey), Size: e.Size, Crc: e.Crc);
                     })
                     .ToList();
 
@@ -1493,8 +1493,36 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 return;
             }
 
+            if (datCacheService != null)
+            {
+                foreach (var candidate in romEntries)
+                {
+                    if (candidate.Crc == 0)
+                    {
+                        continue;
+                    }
+
+                    var crc32Hex = ((uint)candidate.Crc).ToString("x8").ToLowerInvariant();
+                    var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                    if (!IsMeaningfulDatMatch(datMatch))
+                    {
+                        continue;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(datMatch.Sha1) ||
+                        !string.IsNullOrWhiteSpace(datMatch.Md5) ||
+                        !string.IsNullOrWhiteSpace(datMatch.Sha256))
+                    {
+                        hashes["CRC32"] = crc32Hex;
+                        hashes["ROM_NAME"] = candidate.Name;
+                        CopyHashesFromDatEntry(datMatch, hashes);
+                        return;
+                    }
+                }
+            }
+
             var primary = romEntries[0];
-            var candidateList = new List<(string FullName, string Name, long Size)> { primary };
+            var candidateList = new List<(string FullName, string Name, long Size, long Crc)> { primary };
             if (datCacheService != null && romEntries.Count > 1)
             {
                 candidateList.AddRange(romEntries.Skip(1).Where(x => !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(x.Name))).Take(2));

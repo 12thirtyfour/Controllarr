@@ -1385,6 +1385,8 @@
     "MatchedToPlatform": "Matched to Platform",
     "MatchedToSeason": "Matched to Region",
     "MatchedToSeries": "Matched to Platforms",
+    "MaxConcurrentImports": "Concurrent Imports",
+    "MaxConcurrentImportsHelpText": "Maximum number of completed downloads to extract and import in parallel (1-8). Heavy disc compression (chdman/dolphin-tool) is automatically serialized so the next game extracts and verifies while the current game compresses. Use 1 for spinning HDDs or network shares, 2-4 for SSD/NVMe.",
     "MaxEpisodeAge": "Max Game Age",
     "MaxGameAge": "Max Game Age",
     "Maximum": "Maximum",
