@@ -172,7 +172,7 @@ game (
             var unlicensedEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionUnlicensed).ToList();
             unlicensedEpisodes.Should().Contain(e => e.Title.Contains("Bible Adventures"));
 
-            var aftermarketEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionAftermarket).ToList();
+            var aftermarketEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew).ToList();
             aftermarketEpisodes.Should().Contain(e => e.Title.Contains("Micro Mages"));
             tuple.Item2.Should().NotContain(e => e.Title.Contains("Hashless Prototype"));
 
@@ -753,8 +753,8 @@ game (
             gbPlatform.Should().NotBeNull();
 
             var taggedHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Pokemon - Brown Version (USA) (Hack)", 2014, "SmokeMonster HTGDB / SMDB");
-            var bracketHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Pokemon Brown 2014 [Hack by Koolboyman]", 2014, "ROM Hacks & Translations");
-            var smdbPathHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "1943 - The Battle of Midway (USA)", 1988, "ROM Hacks & Translations | EverDrive N8/4 Hacks/Hacks A-B/1943.nes");
+            var bracketHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Pokemon Brown 2014 [Hack by Koolboyman]", 2014, "ROM Hacks");
+            var smdbPathHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "1943 - The Battle of Midway (USA)", 1988, "ROM Hacks | EverDrive N8/4 Hacks/Hacks A-B/1943.nes");
             var goodToolsHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Super Mario World (USA)[h1]", 1991, "GoodSNES");
 
             taggedHack.RegionNumber.Should().Be(GameCatalogProxy.RegionRomHacks);
@@ -862,11 +862,11 @@ game (
 
             var megaCd240pEu = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(segaCdPlatform, "240p_MegaCD_EU", 2014, "Redump");
             megaCd240pEu.Should().NotBeNull();
-            megaCd240pEu.RegionNumber.Should().Be(GameCatalogProxy.RegionTestAndUtilities);
+            megaCd240pEu.RegionNumber.Should().Be(GameCatalogProxy.RegionUtilities);
 
             var suite240p = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(segaCdPlatform, "240p Test Suite (USA)", 2014, "Redump");
             suite240p.Should().NotBeNull();
-            suite240p.RegionNumber.Should().Be(GameCatalogProxy.RegionTestAndUtilities);
+            suite240p.RegionNumber.Should().Be(GameCatalogProxy.RegionUtilities);
 
             var euUnderscore = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(segaCdPlatform, "Sample_Game_EU", 1993, "Redump");
             euUnderscore.Should().NotBeNull();
@@ -892,7 +892,7 @@ game (
             Subject.TryGetPlatformEntry(1038, out var jaguarPlatform).Should().BeTrue();
             var gdEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(jaguarPlatform, "Sample Homebrew (USA) (GD)", 2020, "SmokeMonster");
             gdEntry.Should().NotBeNull();
-            gdEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionHomebrew);
+            gdEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarketAndHomebrew);
         }
 
         [Test]
@@ -946,7 +946,7 @@ game (
 
             entries.Should().HaveCount(2);
             entries.Should().Contain(e => e.Title == "3-D Tetris" && e.NoIntroName == "3-D Tetris (USA)" && e.RegionNumber == GameCatalogProxy.RegionUsa);
-            entries.Should().Contain(e => e.NoIntroName.Contains("VB Sound Tester") && e.RegionNumber == GameCatalogProxy.RegionTestAndUtilities);
+            entries.Should().Contain(e => e.NoIntroName.Contains("VB Sound Tester") && e.RegionNumber == GameCatalogProxy.RegionUtilities);
         }
 
         [Test]
@@ -1030,7 +1030,7 @@ game (
 
             var datEntries = (List<GameCatalogEntry>)parseDat.Invoke(
                 null,
-                new object[] { snesPlatform, datContent, "ROM Hacks & Translations", null, seenNames, seenHashes });
+                new object[] { snesPlatform, datContent, "ROM Hacks", null, seenNames, seenHashes });
             var smdbEntries = (List<GameCatalogEntry>)parseSmdb.Invoke(
                 Subject,
                 new object[] { snesPlatform, smdbContent, null, seenNames, false, seenHashes });
@@ -1168,7 +1168,7 @@ game (
             Subject.TryGetPlatformEntryBySlug("atari7800", out var platform).Should().BeTrue();
             var entry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(platform, title, 1990, "No-Intro");
             entry.Should().NotBeNull();
-            entry.RegionNumber.Should().Be(expectedTestOrUtility ? GameCatalogProxy.RegionTestAndUtilities : GameCatalogProxy.RegionUsa);
+            entry.RegionNumber.Should().Be(expectedTestOrUtility ? GameCatalogProxy.RegionUtilities : GameCatalogProxy.RegionUsa);
         }
 
         [TestCase("CD-I World - Volume 1 - Issue 1 (USA)", true)]
@@ -1189,7 +1189,7 @@ game (
             entry.Should().NotBeNull();
             if (expectedMagazineOrBook)
             {
-                entry.RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+                entry.RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             }
             else if (title.Contains("(Germany)", System.StringComparison.OrdinalIgnoreCase))
             {
@@ -1291,10 +1291,10 @@ game (
 
             var tuple = Subject.GetSeriesInfo(jaguarPlatform.TvdbId, Language.English, null);
 
-            tuple.Item2.Should().Contain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionHomebrew);
-            tuple.Item2.Should().NotContain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionWorld);
-            tuple.Item2.Should().Contain(e => e.Title == "Barbarian" && e.SeasonNumber == GameCatalogProxy.RegionHomebrew);
-            tuple.Item2.Should().Contain(e => e.Title == "Alien Syndrome" && e.SeasonNumber == GameCatalogProxy.RegionHomebrew);
+            tuple.Item2.Should().Contain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            tuple.Item2.Should().NotContain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionOtherRegions);
+            tuple.Item2.Should().Contain(e => e.Title == "Barbarian" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            tuple.Item2.Should().Contain(e => e.Title == "Alien Syndrome" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
         }
 
         [Test]
@@ -2344,9 +2344,9 @@ game (
             var searchResults = Subject.SearchForNewSeries("SNES", Language.English);
             searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionTranslations && s.Title == "Translations");
 
-            var snesTrans = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Bahamut Lagoon (Japan) [T-En by DeJap]", 1996, "ROM Hacks & Translations");
+            var snesTrans = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Bahamut Lagoon (Japan) [T-En by DeJap]", 1996, "ROM Hacks");
             var gbTrans = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Kaeru no Tame ni Kane wa Naru (Japan) (English Translation)", 1992, "SmokeMonster HTGDB / SMDB");
-            var snesHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Super Mario World (USA) (Kaizo)", 1991, "ROM Hacks & Translations");
+            var snesHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Super Mario World (USA) (Kaizo)", 1991, "ROM Hacks");
             var gbHack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Pokemon Red (USA) (Color Hack)", 1998, "SmokeMonster HTGDB / SMDB");
 
             snesTrans.RegionNumber.Should().Be(GameCatalogProxy.RegionTranslations);
@@ -2411,7 +2411,7 @@ game (
                     Title = "Borderlands 2: Tiny Tina's Assault on Dragon Keep",
                     BaseTitle = "Borderlands 2: Tiny Tina's Assault on Dragon Keep",
                     NoIntroName = "Borderlands 2: Tiny Tina's Assault on Dragon Keep (World) (DLC)",
-                    RegionNumber = GameCatalogProxy.RegionWorld,
+                    RegionNumber = GameCatalogProxy.RegionOtherRegions,
                     RegionName = "World",
                     RevisionTag = "DLC"
                 },
@@ -2420,7 +2420,7 @@ game (
                     Title = "Borderlands 2",
                     BaseTitle = "Borderlands 2",
                     NoIntroName = "Borderlands 2 (World) (Update v1.1)",
-                    RegionNumber = GameCatalogProxy.RegionWorld,
+                    RegionNumber = GameCatalogProxy.RegionOtherRegions,
                     RegionName = "World",
                     RevisionTag = "Update v1.1"
                 },
@@ -2612,7 +2612,7 @@ game (
                 nesPlatform,
                 "1943 - The Battle of Midway - 2011 Update (1943 Hack)",
                 1988,
-                "ROM Hacks & Translations | EverDrive N8/4 Hacks/Hacks A-B/1943 - The Battle of Midway - 2011 Update (1943 Hack).nes");
+                "ROM Hacks | EverDrive N8/4 Hacks/Hacks A-B/1943 - The Battle of Midway - 2011 Update (1943 Hack).nes");
 
             hackUpdate.Should().NotBeNull();
             hackUpdate.RegionNumber.Should().Be(GameCatalogProxy.RegionRomHacks);
@@ -2728,8 +2728,8 @@ game (
             var opm1 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Official PlayStation Magazine - Issue 04 (Europe)", 1996, "Redump");
             var opm2 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Official PlayStation Magazine - Issue 05 (Europe)", 1996, "Redump");
 
-            opm1.RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
-            opm2.RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            opm1.RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
+            opm2.RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             opm1.Title.Should().Be(opm2.Title);
             opm1.RevisionTag.Should().Be("Issue 04");
             opm2.RevisionTag.Should().Be("Issue 05");
@@ -2882,9 +2882,9 @@ game (
             GameCatalogProxy.DeduplicateCatalogEntriesByHash(entries);
 
             entries.Should().HaveCount(2);
-            entries[0].RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            entries[0].RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             entries[0].RegionName.Should().Be("Books, Magazines, and Samplers");
-            entries[1].RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            entries[1].RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             entries[1].RevisionTag.Should().Be("Issue 2.4");
         }
     }

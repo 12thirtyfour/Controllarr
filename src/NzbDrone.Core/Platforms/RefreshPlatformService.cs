@@ -191,7 +191,7 @@ namespace NzbDrone.Core.Tv
                         or GameCatalogProxy.RegionAftermarketAndHomebrew
                         or GameCatalogProxy.RegionRomHacks
                         or GameCatalogProxy.RegionUtilities
-                        or GameCatalogProxy.RegionMagazinesAndBooks
+                        or GameCatalogProxy.RegionBooksMagazinesAndSamplers
                         or GameCatalogProxy.RegionTranslations)
                     {
                         _logger.Debug("Ignoring non-retail region ({0}) for platform [{1}] {2} by default", season.SeasonNumber, series.TvdbId, series.Title);

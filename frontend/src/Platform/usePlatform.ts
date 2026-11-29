@@ -204,7 +204,7 @@ const FILTER_PREDICATES = {
     const { seasons, statistics = {} as Statistics } = item;
     const { monitoredGameCount = 0, totalGameCount = 0 } = statistics;
     const nonRetailSeasons =
-      seasons?.filter((s) => [0, 5, 6, 7, 8, 9, 10].includes(s.seasonNumber)) ??
+      seasons?.filter((s) => [0, 5, 6, 7, 8, 9].includes(s.seasonNumber)) ??
       [];
 
     // Exclude non-retail regions (Unlicensed, Aftermarket & Homebrew, ROM Hacks, Utilities, Books, Magazines, and Samplers, Translations)

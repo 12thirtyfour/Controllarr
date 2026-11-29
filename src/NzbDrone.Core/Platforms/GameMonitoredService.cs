@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Tv
                         or GameCatalogProxy.RegionAftermarketAndHomebrew
                         or GameCatalogProxy.RegionRomHacks
                         or GameCatalogProxy.RegionUtilities
-                        or GameCatalogProxy.RegionMagazinesAndBooks
+                        or GameCatalogProxy.RegionBooksMagazinesAndSamplers
                         or GameCatalogProxy.RegionTranslations;
                     continue;
                 }
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Tv
                     seasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew ||
                     seasonNumber == GameCatalogProxy.RegionRomHacks ||
                     seasonNumber == GameCatalogProxy.RegionUtilities ||
-                    seasonNumber == GameCatalogProxy.RegionMagazinesAndBooks ||
+                    seasonNumber == GameCatalogProxy.RegionBooksMagazinesAndSamplers ||
                     seasonNumber == GameCatalogProxy.RegionTranslations)
                 {
                     season.Monitored = initialSeasonMonitored.TryGetValue(seasonNumber, out var wasMonitored) && wasMonitored;

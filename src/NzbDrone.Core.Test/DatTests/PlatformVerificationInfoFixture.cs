@@ -90,16 +90,16 @@ namespace NzbDrone.Core.Test.DatTests
                 new DatFile
                 {
                     Id = 2,
-                    Name = "Atari - 2600 (Homebrew & Aftermarket)",
+                    Name = "Atari - 2600 (Aftermarket & Homebrew)",
                     Description = "atari2600",
-                    Category = "Homebrew & Aftermarket"
+                    Category = "Aftermarket & Homebrew"
                 },
                 new DatFile
                 {
                     Id = 3,
-                    Name = "Atari - 2600 (ROM Hacks & Translations)",
+                    Name = "Atari - 2600 (ROM Hacks)",
                     Description = "atari2600",
-                    Category = "ROM Hacks & Translations"
+                    Category = "ROM Hacks"
                 },
                 new DatFile
                 {

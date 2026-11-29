@@ -24,19 +24,14 @@ namespace NzbDrone.Core.MetadataSource.Game
     public class GameCatalogProxy : IGameCatalogService, IProvidePlatformInfo, ISearchForNewPlatforms
     {
         public const int RegionUnlicensed = 0;
-        public const int RegionPrototypes = 0;
         public const int RegionUsa = 1;
         public const int RegionEurope = 2;
         public const int RegionJapan = 3;
         public const int RegionOtherRegions = 4;
-        public const int RegionWorld = RegionOtherRegions;
         public const int RegionAftermarketAndHomebrew = 5;
-        public const int RegionHomebrew = RegionAftermarketAndHomebrew;
-        public const int RegionAftermarket = RegionAftermarketAndHomebrew;
         public const int RegionRomHacks = 6;
         public const int RegionUtilities = 7;
-        public const int RegionTestAndUtilities = RegionUtilities;
-        public const int RegionMagazinesAndBooks = 8;
+        public const int RegionBooksMagazinesAndSamplers = 8;
         public const int RegionTranslations = 9;
         public const int RegionBios = 99;
 
@@ -897,7 +892,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                      candidate.RegionNumber == RegionRomHacks ||
                      candidate.RegionNumber == RegionTranslations ||
                      candidate.RegionNumber == RegionUtilities ||
-                     candidate.RegionNumber == RegionMagazinesAndBooks) &&
+                     candidate.RegionNumber == RegionBooksMagazinesAndSamplers) &&
                     TryFindEntryByHash(candidate, out var hashMatchedSpecial))
                 {
                     if (hashMatchedSpecial.RegionNumber is RegionUsa or RegionOtherRegions or RegionEurope or RegionJapan)
@@ -997,11 +992,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                     canonicalKey = $"{candidate.RegionNumber}:{canonicalTitle}:{canonicalRev}";
                 }
 
-                if (candidate.RegionNumber == RegionHomebrew ||
-                    candidate.RegionNumber == RegionAftermarket ||
+                if (candidate.RegionNumber == RegionAftermarketAndHomebrew ||
                     candidate.RegionNumber == RegionUnlicensed ||
-                    candidate.RegionNumber == RegionTestAndUtilities ||
-                    candidate.RegionNumber == RegionMagazinesAndBooks)
+                    candidate.RegionNumber == RegionUtilities ||
+                    candidate.RegionNumber == RegionBooksMagazinesAndSamplers)
                 {
                     seenSpecialCategoryTitles.Add(canonicalTitle);
                 }
@@ -1111,7 +1105,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                                                    s.Equals("Utility", StringComparison.OrdinalIgnoreCase) ||
                                                    s.Equals("Diagnostics", StringComparison.OrdinalIgnoreCase)))
                             {
-                                effectiveCategory = "Test & Utilities";
+                                effectiveCategory = "Utilities";
                             }
                             else if (smdbParts.Any(IsTranslationSmdbSegment))
                             {
@@ -1119,7 +1113,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                             }
                             else if (smdbParts.Any(IsRomHackSmdbSegment))
                             {
-                                effectiveCategory = "ROM Hacks & Translations";
+                                effectiveCategory = "ROM Hacks";
                             }
                             else if (smdbParts.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
                             {
@@ -1138,12 +1132,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                             }
                         }
 
-                        var isSpecialCategory = effectiveCategory == "Test & Utilities" ||
+                        var isSpecialCategory = effectiveCategory == "Utilities" ||
                                                 effectiveCategory == "Translations" ||
-                                                effectiveCategory == "ROM Hacks & Translations" ||
+                                                effectiveCategory == "ROM Hacks" ||
                                                 effectiveCategory == "Homebrew" ||
                                                 effectiveCategory == "Aftermarket" ||
-                                                effectiveCategory == "Homebrew & Aftermarket" ||
+                                                effectiveCategory == "Aftermarket & Homebrew" ||
                                                 effectiveCategory == "Unlicensed";
 
                         if (!isSpecialCategory &&
@@ -1228,7 +1222,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                                    seasonNum == RegionRomHacks ||
                                    seasonNum == RegionTranslations ||
                                    seasonNum == RegionUtilities ||
-                                   seasonNum == RegionMagazinesAndBooks ||
+                                   seasonNum == RegionBooksMagazinesAndSamplers ||
                                    IsPreReleaseVersion(game.RevisionTag, game.NoIntroName);
 
                 var isMonitored = hasExplicitSelection
@@ -1581,8 +1575,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/dat/{escapedSystem}.dat", "Libretro DAT"));
             }
 
-            feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/homebrew/{escapedSystem}.dat", "Homebrew & Aftermarket"));
-            feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/hacks/{escapedSystem}.dat", "ROM Hacks & Translations"));
+            feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/homebrew/{escapedSystem}.dat", "Aftermarket & Homebrew"));
+            feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/hacks/{escapedSystem}.dat", "ROM Hacks"));
 
             return feeds;
         }
@@ -1849,7 +1843,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                                           s.Equals("Utility", StringComparison.OrdinalIgnoreCase) ||
                                           s.Equals("Diagnostics", StringComparison.OrdinalIgnoreCase)))
                 {
-                    smdbCategory = "Test & Utilities";
+                    smdbCategory = "Utilities";
                 }
                 else if (pathSegments.Any(IsTranslationSmdbSegment))
                 {
@@ -1857,7 +1851,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
                 else if (pathSegments.Any(IsRomHackSmdbSegment))
                 {
-                    smdbCategory = "ROM Hacks & Translations";
+                    smdbCategory = "ROM Hacks";
                 }
                 else if (pathSegments.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
                 {
@@ -3077,7 +3071,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 if (TryFindKeptByHash(seenByHash, entry, out var existing))
                 {
-                    if ((entry.RegionNumber == RegionMagazinesAndBooks ||
+                    if ((entry.RegionNumber == RegionBooksMagazinesAndSamplers ||
                          entry.RegionNumber == RegionUtilities ||
                          entry.RegionNumber == RegionAftermarketAndHomebrew ||
                          entry.RegionNumber == RegionUnlicensed ||
@@ -3540,7 +3534,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var allowMagazinesAndBooks = platform?.Slug is not ("switch" or "switcheshop");
             var regionNumber = ClassifyRegionAndCategoryDetailed(cleanNoIntroForParse, parsed, verificationSource, allowMagazinesAndBooks, explicitDatRegion, out var hasExplicitRegion);
-            if (regionNumber == RegionMagazinesAndBooks &&
+            if (regionNumber == RegionBooksMagazinesAndSamplers &&
                 RegionHelper.TryExtractMagazineIssueLabel(cleanNoIntroForParse, out var magazineBaseTitle, out _))
             {
                 baseTitle = NormalizeTitleArticle(magazineBaseTitle);
@@ -3550,7 +3544,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var tvdbId = ComputeDeterministicGameId(platform.Slug, noIntroName);
             var regionName = GetRegionDisplayName(regionNumber);
-            var isPreRelease = regionNumber != RegionMagazinesAndBooks && IsPreReleaseVersion(revisionTag, noIntroName);
+            var isPreRelease = regionNumber != RegionBooksMagazinesAndSamplers && IsPreReleaseVersion(revisionTag, noIntroName);
             var isEncrypted = IsEncryptedVersion(revisionTag, noIntroName);
             var isValidYear = year >= 1970 && year <= 2035;
             var effectiveYear = isValidYear ? year : platform.ReleaseYear;
@@ -3839,7 +3833,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         }
 
         private static bool IsNonRetailSpecialRegion(int regionNumber) =>
-            regionNumber is RegionRomHacks or RegionTranslations or RegionAftermarketAndHomebrew or RegionUtilities or RegionMagazinesAndBooks or RegionBios;
+            regionNumber is RegionRomHacks or RegionTranslations or RegionAftermarketAndHomebrew or RegionUtilities or RegionBooksMagazinesAndSamplers or RegionBios;
 
         internal static void PairDlcWithBaseGames(List<GameCatalogEntry> games)
         {
@@ -4680,7 +4674,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
             }
 
-            if (regionNumber == RegionMagazinesAndBooks &&
+            if (regionNumber == RegionBooksMagazinesAndSamplers &&
                 RegionHelper.TryExtractMagazineIssueLabel(noIntroName, out _, out var magazineIssueLabel))
             {
                 var discTags = parts.Where(p => p.Contains("Disc ", StringComparison.OrdinalIgnoreCase) ||
@@ -4749,7 +4743,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return "Utility";
             }
 
-            if (regionNumber == RegionMagazinesAndBooks)
+            if (regionNumber == RegionBooksMagazinesAndSamplers)
             {
                 return "Issue";
             }
@@ -4790,7 +4784,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             if (allowMagazinesAndBooks && RegionHelper.IsMagazineOrBook(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
             {
                 hasExplicitRegion = true;
-                return RegionMagazinesAndBooks;
+                return RegionBooksMagazinesAndSamplers;
             }
 
             if (RegionHelper.IsTranslation(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
@@ -5456,7 +5450,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 new Season { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
                 new Season { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
                 new Season { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
-                new Season { SeasonNumber = RegionMagazinesAndBooks, Title = "Books, Magazines, and Samplers", Monitored = false }
+                new Season { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Books, Magazines, and Samplers", Monitored = false }
             };
         }
 
@@ -5489,7 +5483,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
                 else if (smdbParts.Any(IsRomHackSmdbSegment))
                 {
-                    sourceLabel = "ROM Hacks & Translations";
+                    sourceLabel = "ROM Hacks";
                 }
                 else if (smdbParts.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
                 {
@@ -5570,7 +5564,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionTranslations => "Translations",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionMagazinesAndBooks => "Books, Magazines, and Samplers",
+                RegionBooksMagazinesAndSamplers => "Books, Magazines, and Samplers",
                 _ => $"Region {seasonNumber}"
             };
         }
@@ -5588,7 +5582,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionTranslations => 7,
                 RegionRomHacks => 8,
                 RegionUtilities => 9,
-                RegionMagazinesAndBooks => 10,
+                RegionBooksMagazinesAndSamplers => 10,
                 _ => 20 + seasonNumber
             };
         }
@@ -5649,7 +5643,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionAftermarketAndHomebrew => "Aftermarket & Homebrew",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionMagazinesAndBooks => "Books, Magazines, and Samplers",
+                RegionBooksMagazinesAndSamplers => "Books, Magazines, and Samplers",
                 RegionTranslations => "Translations",
                 RegionBios => "BIOS",
                 _ => "Other Regions"
@@ -5763,8 +5757,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                         continue;
                     }
 
-                    if (labelSource.Contains("Homebrew & Aftermarket", StringComparison.OrdinalIgnoreCase) ||
-                        labelSource.Contains("ROM Hacks & Translations", StringComparison.OrdinalIgnoreCase))
+                    if (labelSource.Contains("Aftermarket & Homebrew", StringComparison.OrdinalIgnoreCase) ||
+                        labelSource.Contains("ROM Hacks", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }

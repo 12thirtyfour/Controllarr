@@ -26,6 +26,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-11-29
 
 ### Changed
+- **Removal of Legacy Region Constants & Aliases (`GameCatalogProxy`, `RegionHelper`, `GameMonitoredService`, `RefreshPlatformService`, Frontend)**:
+  - Removed obsolete region constants (`RegionPrototypes`, `RegionWorld`, `RegionHomebrew`, `RegionAftermarket`, `RegionTestAndUtilities`), renamed `RegionMagazinesAndBooks` → `RegionBooksMagazinesAndSamplers`, removed legacy region `10` fallbacks in `RegionHelper.GetRegionName`, `formatRegion.ts`, and `usePlatform.ts`, and removed legacy region-name aliases (`"test & utilities"`, `"books and magazines"`, `"magazines & books"`) and category strings (`"Test & Utilities"`, `"Homebrew & Aftermarket"`, `"ROM Hacks & Translations"`) in favor of canonical HTGDB region names.
 - **Books, Magazines, and Samplers Region Cleanup & Hash Deduplication (GitHub Issue #4) (`RegionHelper`, `GameCatalogProxy`, Migration `252`, Frontend)**:
   - Renamed region `8` from `"Magazines & Books"` to **"Books, Magazines, and Samplers"** across backend enums/helpers, `GameCatalogProxy`, React UI labels (`formatRegion`, `addPlatformOptionsStore`, `EditPlatformModalContent`), and added migration `252_rename_books_magazines_and_samplers` plus legacy folder mapping (`Magazines & Books` → `Books, Magazines, and Samplers`) without overlapping aliases.
   - Expanded sampler/magazine detection and issue folding in both `RegionHelper` and `PlatformDetailsRegion` to include all samplers (`Interactive CD Sampler`, `Sampler Disc`, `Jampack`), `PlayStation Underground`, and unified `Famitsu Wave` grouping so issue numbers/dates/volumes fold as `Issue ...` versions under one primary title.

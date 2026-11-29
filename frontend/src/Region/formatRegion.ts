@@ -183,10 +183,6 @@ export default function formatRegion(
     return shortFormat ? 'TRN' : 'Translations';
   }
 
-  if (seasonNumber === 10) {
-    return shortFormat ? 'HBW' : 'Aftermarket & Homebrew';
-  }
-
   if (seasonNumber > 0) {
     return shortFormat
       ? `R${padNumber(seasonNumber, 2)}`

@@ -83,7 +83,6 @@ namespace NzbDrone.Core.Games
                 7 => "Utilities",
                 8 => "Books, Magazines, and Samplers",
                 9 => "Translations",
-                10 => "Aftermarket & Homebrew",
                 99 => "BIOS",
                 _ => $"Region {regionNumber}"
             };
@@ -106,8 +105,8 @@ namespace NzbDrone.Core.Games
                 "other regions" or "other" or "australia" or "aus" or "brazil" or "bra" or "canada" or "can" or "mexico" or "mex" or "latin america" or "asia" or "korea" or "kor" or "ntsc-k" or "china" or "chn" or "taiwan" or "twn" or "hong kong" or "hkg" or "unknown" => 4,
                 "homebrew" or "aftermarket" or "aftermarket & homebrew" or "aftermarket and homebrew" => 5,
                 "rom hacks" or "rom hack" => 6,
-                "utilities" or "utility" or "test & utilities" or "test and utilities" or "test & utility" or "test and utility" or "tools" or "diagnostic" or "diagnostics" => 7,
-                "books, magazines, and samplers" or "books, magazines & samplers" or "books and magazines" or "books & magazines" or "magazines" or "magazine" or "books" or "book" or "samplers" or "sampler" => 8,
+                "utilities" or "utility" or "tools" or "diagnostic" or "diagnostics" => 7,
+                "books, magazines, and samplers" or "books, magazines & samplers" or "magazines" or "magazine" or "books" or "book" or "samplers" or "sampler" => 8,
                 "translation" or "translations" => 9,
                 "bios" or "firmware" => 99,
                 _ => 4
@@ -218,8 +217,6 @@ namespace NzbDrone.Core.Games
         public static bool IsTestOrUtility(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
             if (!string.IsNullOrWhiteSpace(verificationSource) && (
-                verificationSource.Contains("Test & Utilities", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Test and Utilities", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Tools & Service", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Tools & Test", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Service Test", StringComparison.OrdinalIgnoreCase) ||
@@ -251,8 +248,6 @@ namespace NzbDrone.Core.Games
                     text.Contains("\\Tools & Service", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Tools & Test", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Tools & Test", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("/Test & Utilities/", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("\\Test & Utilities\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Utilities/", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Utilities\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Diagnostics/", StringComparison.OrdinalIgnoreCase) ||
