@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -11,6 +12,7 @@ using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.ProgressMessaging;
 
 namespace NzbDrone.Core.Messaging.Commands
 {
@@ -32,6 +34,9 @@ namespace NzbDrone.Core.Messaging.Commands
         void Fail(CommandModel command, string message, Exception e);
         void Requeue();
         void Cancel(int id);
+        CancellationToken RegisterRunning(int id);
+        void UnregisterRunning(int id);
+        void CancelRunning(CommandModel command, string message);
         void CleanCommands();
     }
 
@@ -40,17 +45,21 @@ namespace NzbDrone.Core.Messaging.Commands
         private readonly ICommandRepository _repo;
         private readonly KnownTypes _knownTypes;
         private readonly Logger _logger;
+        private readonly IEventAggregator _eventAggregator;
 
         private readonly CommandQueue _commandQueue;
+        private readonly ConcurrentDictionary<int, CancellationTokenSource> _runningCancellationTokens = new ConcurrentDictionary<int, CancellationTokenSource>();
 
         public CommandQueueManager(ICommandRepository repo,
                                    IServiceFactory serviceFactory,
                                    KnownTypes knownTypes,
-                                   Logger logger)
+                                   Logger logger,
+                                   IEventAggregator eventAggregator = null)
         {
             _repo = repo;
             _knownTypes = knownTypes;
             _logger = logger;
+            _eventAggregator = eventAggregator;
 
             _commandQueue = new CommandQueue();
         }
@@ -224,12 +233,63 @@ namespace NzbDrone.Core.Messaging.Commands
             }
         }
 
+        public CancellationToken RegisterRunning(int id)
+        {
+            var cts = new CancellationTokenSource();
+            if (_runningCancellationTokens.TryGetValue(id, out var existing))
+            {
+                _runningCancellationTokens[id] = cts;
+                existing.Dispose();
+            }
+            else
+            {
+                _runningCancellationTokens[id] = cts;
+            }
+
+            return cts.Token;
+        }
+
+        public void UnregisterRunning(int id)
+        {
+            if (_runningCancellationTokens.TryRemove(id, out var cts))
+            {
+                cts.Dispose();
+            }
+        }
+
+        public void CancelRunning(CommandModel command, string message)
+        {
+            command.Result = CommandResult.Unknown;
+            Update(command, CommandStatus.Cancelled, message);
+            _commandQueue.PulseAllConsumers();
+        }
+
         public void Cancel(int id)
         {
-            if (!_commandQueue.RemoveIfQueued(id))
+            if (_commandQueue.RemoveIfQueued(id))
             {
-                throw new NzbDroneClientException(HttpStatusCode.Conflict, "Unable to cancel task");
+                return;
             }
+
+            var command = _commandQueue.Find(id);
+            if (command?.Status == CommandStatus.Started)
+            {
+                if (_runningCancellationTokens.TryGetValue(id, out var cts))
+                {
+                    cts.Cancel();
+                }
+
+                CancelRunning(command, "Cancelled");
+
+                if (command.Body?.SendUpdatesToClient == true)
+                {
+                    _eventAggregator?.PublishEvent(new CommandUpdatedEvent(command));
+                }
+
+                return;
+            }
+
+            throw new NzbDroneClientException(HttpStatusCode.Conflict, "Unable to cancel task");
         }
 
         public void CleanCommands()
@@ -259,7 +319,8 @@ namespace NzbDrone.Core.Messaging.Commands
             SetMessage(command, message);
 
             command.EndedAt = DateTime.UtcNow;
-            command.Duration = command.EndedAt.Value.Subtract(command.StartedAt.Value);
+            var startTime = command.StartedAt ?? command.QueuedAt;
+            command.Duration = command.EndedAt.Value.Subtract(startTime);
             command.Status = status;
 
             _logger.Trace("Updating command status");

@@ -98,6 +98,7 @@ namespace NzbDrone.Core.Dat
 
                     foreach (var tvdbId in idsToSync)
                     {
+                        ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
                         var count = _gameCatalogService?.SyncPlatformDatCatalogs(tvdbId, true) ?? 0;
                         result.PlatformsSynced++;
                         result.TotalEntriesSynced += count;
@@ -115,6 +116,7 @@ namespace NzbDrone.Core.Dat
                 {
                     foreach (var series in targetSeries)
                     {
+                        ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
                         var hasEncryptedCatalog = series.TvdbId == 1012 ||
                                                   series.TvdbId == 1013 ||
                                                   string.Equals(series.TitleSlug, "nds", StringComparison.OrdinalIgnoreCase) ||

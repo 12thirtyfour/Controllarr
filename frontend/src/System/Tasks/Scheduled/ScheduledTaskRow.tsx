@@ -1,10 +1,17 @@
 import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useCommand, useExecuteCommand } from 'Commands/useCommands';
+import {
+  useCancelCommand,
+  useCommand,
+  useExecuteCommand,
+} from 'Commands/useCommands';
+import IconButton from 'Components/Link/IconButton';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
+import ConfirmModal from 'Components/Modal/ConfirmModal';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableRow from 'Components/Table/TableRow';
-import { icons } from 'Helpers/Props';
+import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
+import { icons, kinds } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { isCommandExecuting } from 'Utilities/Command';
 import formatDate from 'Utilities/Date/formatDate';
@@ -37,11 +44,21 @@ function ScheduledTaskRow({
   const { showRelativeDates, longDateFormat, shortDateFormat, timeFormat } =
     useUiSettingsValues();
   const command = useCommand(taskName);
+  const { cancelCommand } = useCancelCommand(command?.id ?? 0);
 
   const [time, setTime] = useState(Date.now());
+  const [
+    isCancelConfirmModalOpen,
+    openCancelConfirmModal,
+    closeCancelConfirmModal,
+  ] = useModalOpenState(false);
 
   const isQueued = !!(command && command.status === 'queued');
   const isExecuting = isCommandExecuting(command);
+  const isCancellable = !!(
+    command &&
+    (command.status === 'queued' || command.status === 'started')
+  );
   const isDisabled = interval === 0;
   const executeNow = !isDisabled && moment().isAfter(nextExecution);
   const hasNextExecutionTime = !isDisabled && !executeNow;
@@ -82,6 +99,11 @@ function ScheduledTaskRow({
   const handleExecutePress = useCallback(() => {
     executeCommand({ name: taskName });
   }, [taskName, executeCommand]);
+
+  const handleCancelPress = useCallback(() => {
+    cancelCommand();
+    closeCancelConfirmModal();
+  }, [cancelCommand, closeCancelConfirmModal]);
 
   useEffect(() => {
     const interval = setInterval(() => setTime(Date.now()), 1000);
@@ -137,6 +159,15 @@ function ScheduledTaskRow({
       ) : null}
 
       <TableRowCell className={styles.actions}>
+        {isCancellable && (
+          <IconButton
+            title={translate('Cancel')}
+            aria-label={translate('Cancel')}
+            name={icons.REMOVE}
+            onPress={openCancelConfirmModal}
+          />
+        )}
+
         <SpinnerIconButton
           name={icons.REFRESH}
           spinningName={icons.REFRESH}
@@ -145,6 +176,21 @@ function ScheduledTaskRow({
           onPress={handleExecutePress}
         />
       </TableRowCell>
+
+      <ConfirmModal
+        isOpen={isCancelConfirmModalOpen}
+        kind={kinds.DANGER}
+        title={translate('Cancel')}
+        message={
+          command?.status === 'started'
+            ? 'Are you sure you want to cancel this running task?'
+            : translate('CancelPendingTask')
+        }
+        confirmLabel={translate('YesCancel')}
+        cancelLabel={translate('NoLeaveIt')}
+        onConfirm={handleCancelPress}
+        onCancel={closeCancelConfirmModal}
+      />
     </TableRow>
   );
 }

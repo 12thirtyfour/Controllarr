@@ -322,6 +322,8 @@ namespace NzbDrone.Core.Tv
 
                 foreach (var series in allSeries)
                 {
+                    ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                     var seriesLocal = series;
                     if (trigger == CommandTrigger.Manual || _checkIfSeriesShouldBeRefreshed.ShouldRefresh(seriesLocal))
                     {

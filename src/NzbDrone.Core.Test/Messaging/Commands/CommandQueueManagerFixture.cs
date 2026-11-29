@@ -202,5 +202,47 @@ namespace NzbDrone.Core.Test.Messaging.Commands
             queue.TryGet(out var next).Should().BeTrue();
             next.Should().BeSameAs(datUpdateCommand);
         }
+
+        [Test]
+        public void should_cancel_started_command_and_signal_cancellation_token()
+        {
+            var command = new RefreshPlatformCommand();
+            var model = Subject.Push(command);
+            model.Id = 42;
+
+            Mocker.GetMock<ICommandRepository>()
+                .Setup(r => r.Start(model))
+                .Callback<CommandModel>(m =>
+                {
+                    m.Status = CommandStatus.Started;
+                    m.StartedAt = DateTime.UtcNow;
+                });
+
+            Subject.Start(model);
+            var token = Subject.RegisterRunning(model.Id);
+
+            token.IsCancellationRequested.Should().BeFalse();
+
+            Subject.Cancel(model.Id);
+
+            token.IsCancellationRequested.Should().BeTrue();
+            model.Status.Should().Be(CommandStatus.Cancelled);
+            Mocker.GetMock<ICommandRepository>().Verify(r => r.End(model), Times.Once());
+
+            Subject.UnregisterRunning(model.Id);
+        }
+
+        [Test]
+        public void should_throw_when_cancelling_completed_or_unknown_command()
+        {
+            var command = new RefreshPlatformCommand();
+            var model = Subject.Push(command);
+            model.Id = 77;
+            model.StartedAt = DateTime.UtcNow;
+            Subject.Complete(model, "Done");
+
+            Assert.Throws<NzbDrone.Core.Exceptions.NzbDroneClientException>(() => Subject.Cancel(model.Id));
+            Assert.Throws<NzbDrone.Core.Exceptions.NzbDroneClientException>(() => Subject.Cancel(999999));
+        }
     }
 }

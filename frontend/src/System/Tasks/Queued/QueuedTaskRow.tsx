@@ -52,6 +52,13 @@ function getStatusIconProps(
         title: `${title}: ${message}`,
       };
 
+    case 'cancelled':
+      return {
+        name: icons.REMOVE,
+        kind: kinds.WARNING,
+        title,
+      };
+
     default:
       return {
         name: icons.UNKNOWN,
@@ -142,7 +149,8 @@ export default function QueuedTaskRow(props: QueuedTaskRowProps) {
 
   const handleCancelPress = useCallback(() => {
     cancelCommand();
-  }, [cancelCommand]);
+    closeCancelConfirmModal();
+  }, [cancelCommand, closeCancelConfirmModal]);
 
   useEffect(() => {
     updateTimeTimeoutId.current = setTimeout(() => {
@@ -216,10 +224,18 @@ export default function QueuedTaskRow(props: QueuedTaskRowProps) {
       </TableRowCell>
 
       <TableRowCell className={styles.actions}>
-        {status === 'queued' && (
+        {(status === 'queued' || status === 'started') && (
           <IconButton
-            title={translate('RemovedFromTaskQueue')}
-            aria-label={translate('RemovedFromTaskQueue')}
+            title={
+              status === 'started'
+                ? translate('Cancel')
+                : translate('RemovedFromTaskQueue')
+            }
+            aria-label={
+              status === 'started'
+                ? translate('Cancel')
+                : translate('RemovedFromTaskQueue')
+            }
             name={icons.REMOVE}
             onPress={openCancelConfirmModal}
           />
@@ -230,7 +246,11 @@ export default function QueuedTaskRow(props: QueuedTaskRowProps) {
         isOpen={isCancelConfirmModalOpen}
         kind={kinds.DANGER}
         title={translate('Cancel')}
-        message={translate('CancelPendingTask')}
+        message={
+          status === 'started'
+            ? 'Are you sure you want to cancel this running task?'
+            : translate('CancelPendingTask')
+        }
         confirmLabel={translate('YesCancel')}
         cancelLabel={translate('NoLeaveIt')}
         onConfirm={handleCancelPress}

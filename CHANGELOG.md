@@ -48,6 +48,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Paired **Betas**, **Prototypes**, **Demos**, **Samples**, and **Revisions** with their parent ROM in its geographic region (stripping chained trailing release tags in `PlatformDetailsRegion`), and kept **Magazines & Books** as its own region with monthly/numbered releases grouped under the magazine title as **`Issue ...`** versions.
 
 ### Added
+- **Cancellable Running & Queued System Tasks (`CommandQueueManager`, `CommandExecutor`, `ProgressMessageContext`, Frontend Tasks)**:
+  - Enabled per-command cooperative cancellation in `CommandQueueManager` and `CommandExecutor` (wired through `ProgressMessageContext.CancellationToken` into `DiskScanService`, `RefreshPlatformService`, and `DatCatalogUpdateService`), transitioning cancelled running commands cleanly to `CommandStatus.Cancelled` (`Cancelled`).
+  - Added cancel actions and confirmation dialogs for both queued and running (`started`) tasks in **System → Tasks** (`QueuedTaskRow` and `ScheduledTaskRow`).
 - **Migration `251` Verification Coverage (`migrate_htgdb_region_sortingFixture`)**: Added `251_migrate_htgdb_region_sortingFixture` covering `Games`, `RomFiles`, and `Platforms.Seasons` migration/merging into HTGDB region order.
 - **Pipelined Concurrent Download Imports (`MaxConcurrentImports`)**:
   - Added configurable **Concurrent Imports** (`MaxConcurrentImports`, default `2`, range `1–8`) under **Settings → Download Clients** (`IConfigService`, V3/V5 API, and `DownloadClientOptions.tsx`).

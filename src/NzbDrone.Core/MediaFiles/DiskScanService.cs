@@ -524,6 +524,8 @@ namespace NzbDrone.Core.MediaFiles
 
             foreach (var archiveFile in archiveFiles)
             {
+                ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                 if (existingMappedFiles != null && existingMappedFiles.Contains(archiveFile))
                 {
                     continue;
@@ -1115,6 +1117,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 foreach (var series in allSeries)
                 {
+                    ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
                     Scan(series);
                 }
             }

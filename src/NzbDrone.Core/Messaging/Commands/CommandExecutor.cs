@@ -66,6 +66,10 @@ namespace NzbDrone.Core.Messaging.Commands
             where TCommand : Command
         {
             IExecute<TCommand> handler = null;
+            var commandToken = _commandQueueManager.RegisterRunning(commandModel.Id);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+                _cancellationTokenSource?.Token ?? CancellationToken.None,
+                commandToken);
 
             try
             {
@@ -81,9 +85,30 @@ namespace NzbDrone.Core.Messaging.Commands
                     ProgressMessageContext.CommandModel = commandModel;
                 }
 
+                ProgressMessageContext.CancellationToken = linkedCts.Token;
+
                 handler.Execute(command);
 
-                _commandQueueManager.Complete(commandModel, command.CompletionMessage ?? commandModel.Message);
+                if (commandToken.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
+                {
+                    _logger.Info("Task {0} [{1}] was cancelled", commandModel.Name, commandModel.Id);
+                    if (commandModel.Status != CommandStatus.Cancelled)
+                    {
+                        _commandQueueManager.CancelRunning(commandModel, "Cancelled");
+                    }
+                }
+                else
+                {
+                    _commandQueueManager.Complete(commandModel, command.CompletionMessage ?? commandModel.Message);
+                }
+            }
+            catch (OperationCanceledException) when (commandToken.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
+            {
+                _logger.Info("Task {0} [{1}] was cancelled", commandModel.Name, commandModel.Id);
+                if (commandModel.Status != CommandStatus.Cancelled)
+                {
+                    _commandQueueManager.CancelRunning(commandModel, "Cancelled");
+                }
             }
             catch (CommandFailedException ex)
             {
@@ -99,6 +124,9 @@ namespace NzbDrone.Core.Messaging.Commands
             }
             finally
             {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+                _commandQueueManager.UnregisterRunning(commandModel.Id);
+
                 BroadcastCommandUpdate(commandModel);
 
                 _eventAggregator.PublishEvent(new CommandExecutedEvent(commandModel));
