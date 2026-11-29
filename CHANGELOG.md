@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-11-29
 
 ### Changed
+- **TrueNAS Community App Docker Compliance (`Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml`)**:
+  - Pre-created standard `568:568` (`controllarr`) user/group and pre-owned `/config`, `/roms`, and `/downloads` (`chown 568:568`) so direct non-root TrueNAS deployments (`user: "568:568"`, `cap_drop: ALL`, `no-new-privileges`, `read_only: true`) start cleanly without root or `gosu`.
+  - Restricted declared `VOLUME` to `["/config"]` to avoid orphaned anonymous volumes for custom media/download mounts, updated `HEALTHCHECK` to honor `${CONTROLLARR__SERVER__PORT:-7050}`, added `USER_ID`/`GROUP_ID`/`UMASK_SET` fallbacks, narrowed boot-time `find /config` ownership scans to `-maxdepth 1`, and added an explicit error diagnostic when `gosu` lacks `CAP_SETUID`/`CAP_SETGID`.
 - **HTGDB Region Library Sorting & Issue/Version Folding (`RegionHelper`, `GameCatalogProxy`, Migration `251`, Frontend)**:
   - Reordered and renamed regions to match Hardware Target Game Database (HTGDB) sorting: **US**, **EUR**, **JPN**, **Other Regions**, **Unlicensed**, **Aftermarket & Homebrew**, **Translations**, **ROM Hacks**, **Utilities**, and **Magazines & Books**.
   - Updated geographic priority so `(World)` and US-inclusive multi-region titles sort under **US**, followed by **EUR**, **JPN**, and exclusive non-US/EUR/JPN countries (`Australia`, `Brazil`, `Canada`, `Korea`, `China`, `Taiwan`, `Asia`) under **Other Regions**.

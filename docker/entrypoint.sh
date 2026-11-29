@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PUID="${PUID:-1000}"
-PGID="${PGID:-1000}"
-UMASK="${UMASK:-002}"
+PUID="${PUID:-${USER_ID:-1000}}"
+PGID="${PGID:-${GROUP_ID:-1000}}"
+UMASK="${UMASK:-${UMASK_SET:-002}}"
 TZ="${TZ:-UTC}"
 
 export HOME="/config"
@@ -21,7 +21,7 @@ if [ "$(id -u)" = "0" ]; then
         chown "${PUID}:${PGID}" /config 2>/dev/null || true
 
         if ! gosu "${PUID}:${PGID}" test -w /config; then
-            find /config -maxdepth 2 \( ! -user "${PUID}" -o ! -group "${PGID}" \) -exec chown "${PUID}:${PGID}" {} + 2>/dev/null || true
+            find /config -maxdepth 1 \( ! -user "${PUID}" -o ! -group "${PGID}" \) -exec chown "${PUID}:${PGID}" {} + 2>/dev/null || true
         fi
     fi
 
@@ -53,13 +53,21 @@ if [ "$(id -u)" = "0" ]; then
     fi
 
     if ! id -u controllarr >/dev/null 2>&1; then
-        useradd -o -u "${PUID}" -g "${PGID}" -d /config -s /bin/bash -M controllarr 2>/dev/null || true
+        useradd -o -u "${PUID}" -g "${PGID}" -d /config -s /usr/sbin/nologin -M controllarr 2>/dev/null || true
     else
         usermod -o -u "${PUID}" -g "${PGID}" controllarr 2>/dev/null || true
+    fi
+
+    if ! gosu "${PUID}:${PGID}" true 2>/dev/null; then
+        echo "[entrypoint] ERROR: Unable to drop privileges to ${PUID}:${PGID} via gosu (CAP_SETUID/CAP_SETGID may be dropped). Run the container directly as non-root (e.g. user: \"568:568\") or grant SETUID/SETGID capabilities." >&2
+        exit 1
     fi
 
     exec gosu "${PUID}:${PGID}" /app/bin/Controllarr -nobrowser -data=/config "$@"
 fi
 
 mkdir -p /config 2>/dev/null || true
+if [ ! -w /config ]; then
+    echo "[entrypoint] WARNING: /config is not writable by $(id -u):$(id -g). Check dataset/volume permissions." >&2
+fi
 exec /app/bin/Controllarr -nobrowser -data=/config "$@"

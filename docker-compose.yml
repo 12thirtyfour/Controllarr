@@ -19,6 +19,15 @@ services:
       - ./config:/config
       - ./roms:/roms
       - ./downloads:/downloads
+    # Optional TrueNAS / hardened non-root deployment (runs directly without root or gosu):
+    # user: "568:568"
+    # cap_drop:
+    #   - ALL
+    # security_opt:
+    #   - no-new-privileges:true
+    # read_only: true
+    # tmpfs:
+    #   - /tmp:mode=1777
     restart: unless-stopped
 
   # Optional: Enterprise PostgreSQL 17 persistence (uncomment to use instead of embedded SQLite)

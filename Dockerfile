@@ -152,14 +152,17 @@ RUN ln -snf /app/bin/UI /app/UI && \
     done && \
     printf "PackageVersion=%s-%s\nPackageAuthor=Team Controllarr (https://github.com/12thirtyfour/Controllarr)\nUpdateMethod=Docker\nUpdateMethodMessage=Pull the latest Controllarr Docker image to update\nBranch=%s\nReleaseVersion=%s\n" \
       "${VERSION}" "${BRANCH}" "${BRANCH}" "${VERSION}" > /app/package_info && \
+    groupadd -o -g 568 controllarr && \
+    useradd -o -u 568 -g 568 -d /config -s /usr/sbin/nologin -M controllarr && \
     mkdir -p /config /roms /downloads && \
+    chown 568:568 /config /roms /downloads && \
     chmod 750 /config && \
     chmod 755 /roms /downloads
 
-VOLUME ["/config", "/roms", "/downloads"]
+VOLUME ["/config"]
 EXPOSE 7050
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --start-interval=2s --retries=3 \
-    CMD curl -fsSL http://127.0.0.1:7050/ping || exit 1
+    CMD curl -fsSL "http://127.0.0.1:${CONTROLLARR__SERVER__PORT:-7050}/ping" || exit 1
 
 ENTRYPOINT ["/entrypoint.sh"]
