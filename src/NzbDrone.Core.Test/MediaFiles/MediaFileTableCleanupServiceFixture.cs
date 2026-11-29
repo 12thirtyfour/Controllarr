@@ -127,5 +127,34 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Episode>()), Times.Never());
         }
+
+        [Test]
+        public void should_update_relative_path_instead_of_deleting_when_legacy_region_folder_was_migrated()
+        {
+            var usFile = new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario World.zip") };
+            var eurFile = new EpisodeFile { Id = 2, RelativePath = Path.Combine("Europe", "Sonic.zip") };
+            var jpnFile = new EpisodeFile { Id = 3, RelativePath = Path.Combine("Japan", "Mother 2.zip") };
+            var episodeFiles = new List<EpisodeFile> { usFile, eurFile, jpnFile };
+
+            _episodes[0].EpisodeFileId = 1;
+            _episodes[1].EpisodeFileId = 2;
+            _episodes[2].EpisodeFileId = 3;
+
+            GivenEpisodeFiles(episodeFiles);
+
+            var filesOnDisk = new List<string>
+            {
+                Path.Combine(_series.Path, "US", "Super Mario World.zip"),
+                Path.Combine(_series.Path, "EUR", "Sonic.zip"),
+                Path.Combine(_series.Path, "JPN", "Mother 2.zip")
+            };
+
+            Subject.Clean(_series, filesOnDisk);
+
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.IsAny<EpisodeFile>(), It.IsAny<DeleteMediaFileReason>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 1 && f.RelativePath == Path.Combine("US", "Super Mario World.zip"))), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 2 && f.RelativePath == Path.Combine("EUR", "Sonic.zip"))), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 3 && f.RelativePath == Path.Combine("JPN", "Mother 2.zip"))), Times.Once());
+        }
     }
 }

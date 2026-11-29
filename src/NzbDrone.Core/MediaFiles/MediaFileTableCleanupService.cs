@@ -4,6 +4,7 @@ using System.IO;
 using NLog;
 using NzbDrone.Common;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.MediaFiles
@@ -44,9 +45,18 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     if (!filesOnDiskKeys.Contains(episodeFilePath))
                     {
-                        _logger.Debug("File [{0}] no longer exists on disk, removing from db", episodeFilePath);
-                        _mediaFileService.Delete(seriesFile, DeleteMediaFileReason.MissingFromDisk);
-                        continue;
+                        if (TryRemapLegacyRegionRelativePath(series.Path, episodeFile.RelativePath, filesOnDiskKeys, out var remappedRelativePath))
+                        {
+                            _logger.Info("Updating migrated relative path for [{0}]: {1} -> {2}", seriesFile.Id, episodeFile.RelativePath, remappedRelativePath);
+                            seriesFile.RelativePath = remappedRelativePath;
+                            _mediaFileService.Update(seriesFile);
+                        }
+                        else
+                        {
+                            _logger.Debug("File [{0}] no longer exists on disk, removing from db", episodeFilePath);
+                            _mediaFileService.Delete(seriesFile, DeleteMediaFileReason.MissingFromDisk);
+                            continue;
+                        }
                     }
 
                     if (episodes.None(e => e.EpisodeFileId == episodeFile.Id))
@@ -81,6 +91,45 @@ namespace NzbDrone.Core.MediaFiles
                     _episodeService.UpdateEpisode(episode);
                 }
             }
+        }
+
+        private static bool TryRemapLegacyRegionRelativePath(
+            string seriesPath,
+            string relativePath,
+            HashSet<string> filesOnDiskKeys,
+            out string remappedRelativePath)
+        {
+            remappedRelativePath = null;
+
+            if (string.IsNullOrWhiteSpace(seriesPath) || string.IsNullOrWhiteSpace(relativePath))
+            {
+                return false;
+            }
+
+            foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
+            {
+                if (!relativePath.StartsWith(pair.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
+                    !relativePath.StartsWith(pair.Key + "/", StringComparison.OrdinalIgnoreCase) &&
+                    !relativePath.StartsWith(pair.Key + "\\", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var trimmedSuffix = relativePath.Substring(pair.Key.Length)
+                    .TrimStart('/', '\\')
+                    .Replace('/', Path.DirectorySeparatorChar)
+                    .Replace('\\', Path.DirectorySeparatorChar);
+                var candidateRelativePath = Path.Combine(pair.Value, trimmedSuffix);
+                var candidateFullPath = Path.Combine(seriesPath, candidateRelativePath);
+
+                if (filesOnDiskKeys.Contains(candidateFullPath))
+                {
+                    remappedRelativePath = candidateRelativePath;
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

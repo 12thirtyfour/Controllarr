@@ -1033,8 +1033,11 @@ namespace NzbDrone.Core.MediaFiles
                                 file.RelativePath.StartsWith(pair.Key + "/", StringComparison.OrdinalIgnoreCase) ||
                                 file.RelativePath.StartsWith(pair.Key + "\\", StringComparison.OrdinalIgnoreCase))
                             {
-                                var suffix = file.RelativePath.Substring(pair.Key.Length);
-                                var candidateRelativePath = pair.Value + suffix;
+                                var suffix = file.RelativePath.Substring(pair.Key.Length)
+                                    .TrimStart('/', '\\')
+                                    .Replace('/', Path.DirectorySeparatorChar)
+                                    .Replace('\\', Path.DirectorySeparatorChar);
+                                var candidateRelativePath = Path.Combine(pair.Value, suffix);
                                 var candidateFullPath = Path.Combine(series.Path, candidateRelativePath);
                                 if (migratedPairSet.Contains((pair.Key, pair.Value)) ||
                                     _diskProvider.FileExists(candidateFullPath))
@@ -1049,7 +1052,25 @@ namespace NzbDrone.Core.MediaFiles
 
                     if (updatedFiles.Count > 0)
                     {
-                        _mediaFileService.Update(updatedFiles);
+                        try
+                        {
+                            _mediaFileService.Update(updatedFiles);
+                        }
+                        catch (Exception batchEx)
+                        {
+                            _logger.Warn(batchEx, "Batch relative path update failed for {0}; retrying per-file updates", series.Title);
+                            foreach (var file in updatedFiles)
+                            {
+                                try
+                                {
+                                    _mediaFileService.Update(file);
+                                }
+                                catch (Exception itemEx)
+                                {
+                                    _logger.Debug(itemEx, "Unable to update migrated relative path for file {0}", file.Id);
+                                }
+                            }
+                        }
                     }
                 }
                 catch (Exception ex)
