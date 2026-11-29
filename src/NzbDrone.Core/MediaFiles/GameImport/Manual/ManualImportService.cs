@@ -24,7 +24,6 @@ using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
-using SharpCompress.Archives;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 
@@ -192,6 +191,38 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 var rootFolder = Path.GetDirectoryName(path);
                 return new List<ManualImportItem> { ProcessFile(rootFolder, rootFolder, path, downloadId) };
+            }
+
+            if (Directory.Exists(path))
+            {
+                var allSeries = _seriesService.GetAllSeries() ?? new List<Series>();
+                var isManagedLibraryPath = allSeries.Any(s =>
+                    !string.IsNullOrWhiteSpace(s.Path) &&
+                    (s.Path.PathEquals(path) || s.Path.IsParentPath(path)));
+
+                if (!isManagedLibraryPath)
+                {
+                    try
+                    {
+                        var topArchives = Directory.GetFiles(path, "*", SearchOption.TopDirectoryOnly)
+                            .Where(f => IsExtractableArchiveFile(f) && !ArchiveRepackService.IsNonRomArchiveJunkFile(f))
+                            .ToList();
+
+                        foreach (var topArchive in topArchives)
+                        {
+                            var topExt = Path.GetExtension(topArchive);
+                            if (ArchiveRepackService.HasNestedArchiveEntries(topArchive) ||
+                                !topExt.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                            {
+                                TryExtractNestedArchiveForManualImport(topArchive);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Unable to inspect archives inside manual import folder '{0}'", path);
+                    }
+                }
             }
 
             if (_unmanagedDiskScanner != null)
@@ -677,23 +708,16 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                                 extractedCompanionZipEntries = ExtractCompanionDiscEntriesFromZip(archive, entry, tempExtractDir, actualPath);
                             }
 
-                            if (Path.GetExtension(actualPath).Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                                !RomFileMovingService.IsPlatformCompressionEnabled(platform))
+                            var actualExt = Path.GetExtension(actualPath);
+                            if (ArchiveRepackService.IsArchiveExtension(actualExt) &&
+                                RomFileMovingService.ShouldUnwrapArchiveBeforeMove(actualPath, actualExt, RomFileMovingService.IsPlatformCompressionEnabled(platform), platform))
                             {
                                 try
                                 {
-                                    using var innerArchive = ZipFile.OpenRead(actualPath);
-                                    var innerEntry = innerArchive.Entries.FirstOrDefault(e =>
-                                        !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\") &&
-                                        MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(e.Name)) &&
-                                        !Path.GetExtension(e.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                                        !Path.GetExtension(e.Name).Equals(".7z", StringComparison.OrdinalIgnoreCase));
-
-                                    if (innerEntry != null)
+                                    var unwrapDir = Path.Combine(tempExtractDir, "nested");
+                                    if (ArchiveRepackService.TryUnwrapGameFromArchive(actualPath, unwrapDir, out var unwrappedPath, out _))
                                     {
-                                        var innerDest = Path.Combine(tempExtractDir, innerEntry.Name);
-                                        innerEntry.ExtractToFile(innerDest, true);
-                                        actualPath = innerDest;
+                                        actualPath = unwrappedPath;
                                     }
                                 }
                                 catch (Exception ex)
@@ -1111,46 +1135,13 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             var fileName = Path.GetFileName(archivePath);
             var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
             var newlyExtracted = new List<string>();
+            var newlyExtractedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            if (ext == ".zip")
-            {
-                using var archive = ZipFile.OpenRead(archivePath);
-                foreach (var entry in archive.Entries)
-                {
-                    if (entry.FullName.EndsWith("/") ||
-                        entry.FullName.EndsWith("\\") ||
-                        ArchiveRepackService.IsJunkEntry(entry.FullName, entry.Name) ||
-                        ArchiveRepackService.IsNonRomArchiveJunkFile(entry.FullName))
-                    {
-                        continue;
-                    }
+            var isStreamReaderFormat = fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
+                                       fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
+                                       ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar";
 
-                    var entryExt = Path.GetExtension(entry.Name);
-                    if (ShouldSkipExtractedExtensionForManualImport(entryExt, rejectedExtensions))
-                    {
-                        continue;
-                    }
-
-                    var relativePath = entry.FullName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-                    var destPath = Path.GetFullPath(Path.Combine(targetDirFull, relativePath));
-                    if (!destPath.StartsWith(targetDirFull, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent) && !Directory.Exists(destParent))
-                    {
-                        Directory.CreateDirectory(destParent);
-                    }
-
-                    entry.ExtractToFile(destPath, overwrite: true);
-                    newlyExtracted.Add(destPath);
-                }
-            }
-            else if (fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                     fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
-                     ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar")
+            if (isStreamReaderFormat)
             {
                 using var fs = File.OpenRead(archivePath);
                 using var reader = ReaderFactory.OpenReader(fs);
@@ -1161,7 +1152,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         continue;
                     }
 
-                    var rawKey = (reader.Entry.Key ?? string.Empty).Replace('\\', '/');
+                    var rawKey = ArchiveRepackService.NormalizeArchiveEntryPath(reader.Entry.Key);
                     var entryName = Path.GetFileName(rawKey);
                     if (string.IsNullOrWhiteSpace(rawKey) || (string.Equals(entryName, "data", StringComparison.OrdinalIgnoreCase) && ext is ".gz" or ".bz2"))
                     {
@@ -1187,9 +1178,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         continue;
                     }
 
-                    var relativePath = rawKey.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-                    var destPath = Path.GetFullPath(Path.Combine(targetDirFull, relativePath));
-                    if (!destPath.StartsWith(targetDirFull, StringComparison.OrdinalIgnoreCase))
+                    var destPath = ArchiveRepackService.ToSafeExtractPath(targetDirFull, rawKey, preserveRelativePaths: true);
+                    if (string.IsNullOrWhiteSpace(destPath))
                     {
                         continue;
                     }
@@ -1201,38 +1191,34 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     }
 
                     reader.WriteEntryToFile(destPath, new ExtractionOptions { ExtractFullPath = false, Overwrite = true });
-                    newlyExtracted.Add(destPath);
+                    if (newlyExtractedSet.Add(destPath))
+                    {
+                        newlyExtracted.Add(destPath);
+                    }
                 }
             }
-            else
+            else if (ArchiveRepackService.IsArchiveExtension(ext))
             {
-                using var archive = ArchiveFactory.OpenArchive(archivePath);
-                foreach (var entry in archive.Entries)
+                ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
                 {
-                    if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
-                    {
-                        continue;
-                    }
-
-                    var entryKey = entry.Key.Replace('\\', '/');
+                    var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
                     var entryName = Path.GetFileName(entryKey);
                     if (ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
                         ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey))
                     {
-                        continue;
+                        return;
                     }
 
                     var entryExt = Path.GetExtension(entryName);
                     if (ShouldSkipExtractedExtensionForManualImport(entryExt, rejectedExtensions))
                     {
-                        continue;
+                        return;
                     }
 
-                    var relativePath = entryKey.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-                    var destPath = Path.GetFullPath(Path.Combine(targetDirFull, relativePath));
-                    if (!destPath.StartsWith(targetDirFull, StringComparison.OrdinalIgnoreCase))
+                    var destPath = ArchiveRepackService.ToSafeExtractPath(targetDirFull, entryKey, preserveRelativePaths: true);
+                    if (string.IsNullOrWhiteSpace(destPath))
                     {
-                        continue;
+                        return;
                     }
 
                     var destParent = Path.GetDirectoryName(destPath);
@@ -1241,9 +1227,17 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         Directory.CreateDirectory(destParent);
                     }
 
-                    entry.WriteToFile(destPath, new ExtractionOptions { ExtractFullPath = false, Overwrite = true });
-                    newlyExtracted.Add(destPath);
-                }
+                    using (var entryStream = openStream())
+                    using (var outputStream = File.Create(destPath))
+                    {
+                        entryStream.CopyTo(outputStream);
+                    }
+
+                    if (newlyExtractedSet.Add(destPath))
+                    {
+                        newlyExtracted.Add(destPath);
+                    }
+                });
             }
 
             if (deleteSourceArchive && File.Exists(archivePath))
@@ -1261,9 +1255,15 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             {
                 if (IsExtractableArchiveFile(extractedPath) && depth < maxDepth)
                 {
+                    var extractedDir = Path.GetDirectoryName(extractedPath) ?? targetDir;
                     var nestedTargetDir = Path.Combine(
-                        Path.GetDirectoryName(extractedPath) ?? targetDir,
-                        Path.GetFileNameWithoutExtension(extractedPath));
+                        extractedDir,
+                        Path.GetFileNameWithoutExtension(extractedPath) + "_extracted");
+                    if (File.Exists(nestedTargetDir))
+                    {
+                        nestedTargetDir = Path.Combine(extractedDir, Path.GetFileNameWithoutExtension(extractedPath) + "_extracted_" + Guid.NewGuid().ToString("N")[..6]);
+                    }
+
                     ExtractArchiveRecursiveForManualImport(extractedPath, nestedTargetDir, depth + 1, maxDepth, rejectedExtensions, collectedFiles, deleteSourceArchive: true);
                 }
                 else

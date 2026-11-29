@@ -1038,7 +1038,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                         }).ToList());
 
                 Mocker.GetMock<IImportApprovedGames>()
-                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, ImportMode.Copy))
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
                     .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
                         d.Where(x => x.Approved).Select(x => new ImportResult(x)).ToList());
 
@@ -1115,7 +1115,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                         }).ToList());
 
                 Mocker.GetMock<IImportApprovedGames>()
-                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, ImportMode.Copy))
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
                     .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
                         d.Where(x => x.Approved).Select(x => new ImportResult(x)).ToList());
 
@@ -1123,6 +1123,88 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 results.Should().Contain(r => r.Result == ImportResultType.Imported &&
                                               r.ImportDecision.LocalEpisode.Path.EndsWith("Donkey Kong Country (USA).sfc", StringComparison.OrdinalIgnoreCase));
+                Directory.GetDirectories(tempDir).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_extract_nested_7z_and_backslash_or_leading_slash_zip_entries_on_import()
+        {
+            const string zipInside7zBase64 = "N3q8ryccAAMNsEr9WwAAAAAAAAB9AAAAAAAAAOCPeRUAKBK8YCiX1V06UEW0+OYC1yWvWPLyRREzfeYMUgGmbGRjSdAMCxi/KBBYRNWD/rgXmMmVgMi9VVg19GSxuw2QUnBpCUzbBjDxLf76cHt0rzFF5DNRvzn+AOkAAQQGAAEJWwAHCwEAASMDAQEFXQAAgAAMgI8ACAoBKGeMlwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgB6AGkAcAAAABQKAQBzTZX/H4DdARIKAQArkZP/H4DdARMKAQDZXpb/H4DdARUGAQAggLaBAAA=";
+
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_nested_7z_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var nested7zPath = Path.Combine(tempDir, "nested_pack.7z");
+                File.WriteAllBytes(nested7zPath, Convert.FromBase64String(zipInside7zBase64));
+
+                var outerZipPath = Path.Combine(tempDir, "NES_Pack.zip");
+                using (var zip = ZipFile.Open(outerZipPath, ZipArchiveMode.Create))
+                {
+                    zip.CreateEntryFromFile(nested7zPath, @"\USA\nested_pack.7z");
+                    using var looseEntry = zip.CreateEntry(@"/Europe\Loose Game (Europe).nes").Open();
+                    looseEntry.Write(Encoding.ASCII.GetBytes("EURDATA"));
+                }
+
+                File.Delete(nested7zPath);
+
+                var platform = new Series { Id = 12, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(tempDir, "Library") };
+                var game = new Episode { Id = 88, SeasonNumber = 1, EpisodeNumber = 1, Title = "TestGame" };
+                var downloadItem = new DownloadClientItem { DownloadId = "dl-nested-7z", Title = "TestGame (USA)", CanMoveFiles = false };
+
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.EnsureFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.DeleteFolder(It.IsAny<string>(), true)).Callback<string, bool>((p, r) =>
+                {
+                    if (Directory.Exists(p))
+                    {
+                        Directory.Delete(p, r);
+                    }
+                });
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.GetDirectories(It.IsAny<string>()))
+                    .Returns<string>(p => Directory.Exists(p) ? Directory.GetDirectories(p) : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p) ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly) : Array.Empty<string>());
+
+                Mocker.GetMock<IDiskScanService>().Setup(c => c.GetVideoFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p) ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly) : Array.Empty<string>());
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), true))
+                    .Returns<List<string>, Series, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
+                        paths.Select(p =>
+                        {
+                            if (p.EndsWith(".nes", StringComparison.OrdinalIgnoreCase))
+                            {
+                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Episode> { game }, RomHashVerified = true });
+                            }
+
+                            return new ImportDecision(
+                                new LocalEpisode { Path = p, Series = ser },
+                                new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Nested archive requires extraction"));
+                        }).ToList());
+
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
+                        d.Where(x => x.Approved).Select(x => new ImportResult(x)).ToList());
+
+                var results = Subject.ProcessPath(outerZipPath, ImportMode.Auto, platform, downloadItem);
+
+                results.Should().Contain(r => r.Result == ImportResultType.Imported &&
+                                              r.ImportDecision.LocalEpisode.Path.EndsWith("TestGame (USA).nes", StringComparison.OrdinalIgnoreCase));
+                results.Should().Contain(r => r.Result == ImportResultType.Imported &&
+                                              r.ImportDecision.LocalEpisode.Path.EndsWith("Loose Game (Europe).nes", StringComparison.OrdinalIgnoreCase));
                 Directory.GetDirectories(tempDir).Should().BeEmpty();
             }
             finally

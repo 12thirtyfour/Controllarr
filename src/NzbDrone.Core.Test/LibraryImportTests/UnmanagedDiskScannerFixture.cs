@@ -669,5 +669,38 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             item.Path.Should().Be(cuePath);
             item.Size.Should().Be(expectedSize);
         }
+
+        [Test]
+        public void ComputeFileOrArchiveHashes_Nested7zInsideZip_And_ZipInside7z_ShouldHashInnerRom()
+        {
+            const string tiny7zBase64 = "N3q8ryccAAMNfPnNEQAAAAAAAAB8AAAAAAAAAEtTMMAAJxFGq5zdckZaF5///c8gAAEEBgABCREABwsBAAEjAwEBBV0AAIAADAcACAoBVT5cEwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgBuAGUAcwAAABQKAQAmAGLi6X7dARIKAQAmAGLi6X7dARMKAQBx6mLi6X7dARUGAQAggLaBAAA=";
+            const string zipInside7zBase64 = "N3q8ryccAAMNsEr9WwAAAAAAAAB9AAAAAAAAAOCPeRUAKBK8YCiX1V06UEW0+OYC1yWvWPLyRREzfeYMUgGmbGRjSdAMCxi/KBBYRNWD/rgXmMmVgMi9VVg19GSxuw2QUnBpCUzbBjDxLf76cHt0rzFF5DNRvzn+AOkAAQQGAAEJWwAHCwEAASMDAQEFXQAAgAAMgI8ACAoBKGeMlwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgB6AGkAcAAAABQKAQBzTZX/H4DdARIKAQArkZP/H4DdARMKAQDZXpb/H4DdARUGAQAggLaBAAA=";
+
+            var rawRomPath = Path.Combine(_tempPath, "TestGame (USA).nes");
+            File.WriteAllText(rawRomPath, "NESDATA");
+            var expectedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rawRomPath, new[] { ".nes" });
+
+            var inner7zPath = Path.Combine(_tempPath, "inner.7z");
+            File.WriteAllBytes(inner7zPath, Convert.FromBase64String(tiny7zBase64));
+
+            var zipContaining7z = Path.Combine(_tempPath, "outer_with_7z.zip");
+            using (var zip = ZipFile.Open(zipContaining7z, ZipArchiveMode.Create))
+            {
+                zip.CreateEntryFromFile(inner7zPath, "USA/inner.7z");
+            }
+
+            var zipInside7zPath = Path.Combine(_tempPath, "zip_inside.7z");
+            File.WriteAllBytes(zipInside7zPath, Convert.FromBase64String(zipInside7zBase64));
+
+            var hashes1 = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipContaining7z, new[] { ".nes" });
+            hashes1.Should().ContainKey("CRC32").WhoseValue.Should().Be(expectedHashes["CRC32"]);
+            hashes1.Should().ContainKey("SHA-1").WhoseValue.Should().Be(expectedHashes["SHA-1"]);
+            hashes1.Should().ContainKey("ROM_NAME").WhoseValue.Should().Be("TestGame (USA).nes");
+
+            var hashes2 = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipInside7zPath, new[] { ".nes" });
+            hashes2.Should().ContainKey("CRC32").WhoseValue.Should().Be(expectedHashes["CRC32"]);
+            hashes2.Should().ContainKey("SHA-1").WhoseValue.Should().Be(expectedHashes["SHA-1"]);
+            hashes2.Should().ContainKey("ROM_NAME").WhoseValue.Should().Be("TestGame (USA).nes");
+        }
     }
 }

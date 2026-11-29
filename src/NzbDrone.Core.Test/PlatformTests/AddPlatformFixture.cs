@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using FluentValidation;
@@ -631,6 +632,103 @@ namespace NzbDrone.Core.Test.PlatformTests
 
                 Mocker.GetMock<IManageCommandQueue>()
                     .Verify(q => q.Push(It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(101))), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_extract_nested_7z_and_zip_archives_recursively_when_importing_platform_files()
+        {
+            const string zipInside7zBase64 = "N3q8ryccAAMNsEr9WwAAAAAAAAB9AAAAAAAAAOCPeRUAKBK8YCiX1V06UEW0+OYC1yWvWPLyRREzfeYMUgGmbGRjSdAMCxi/KBBYRNWD/rgXmMmVgMi9VVg19GSxuw2QUnBpCUzbBjDxLf76cHt0rzFF5DNRvzn+AOkAAQQGAAEJWwAHCwEAASMDAQEFXQAAgAAMgI8ACAoBKGeMlwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgB6AGkAcAAAABQKAQBzTZX/H4DdARIKAQArkZP/H4DdARMKAQDZXpb/H4DdARUGAQAggLaBAAA=";
+
+            var tempRoot = Path.Combine(Path.GetTempPath(), "controllarr_nested_7z_import_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempRoot);
+
+            try
+            {
+                var inner7zPath = Path.Combine(tempRoot, "inner_pack.7z");
+                File.WriteAllBytes(inner7zPath, Convert.FromBase64String(zipInside7zBase64));
+
+                var outerZipPath = Path.Combine(tempRoot, "NESNested.zip");
+                using (var outerZip = ZipFile.Open(outerZipPath, ZipArchiveMode.Create))
+                {
+                    outerZip.CreateEntryFromFile(inner7zPath, "USA/inner_pack.7z");
+                }
+
+                File.Delete(inner7zPath);
+
+                var destDir = Path.Combine(tempRoot, "Library", "Nintendo", "NES");
+                Directory.CreateDirectory(destDir);
+
+                var platform = new Series
+                {
+                    Id = 102,
+                    Title = "Nintendo Entertainment System",
+                    TvdbId = 1001,
+                    TitleSlug = "nes",
+                    Path = destDir,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<ISeriesService>()
+                    .Setup(s => s.GetSeries(102))
+                    .Returns(platform);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns<string>(Directory.Exists);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.CreateFolder(It.IsAny<string>()))
+                    .Callback<string>(p => Directory.CreateDirectory(p));
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns<string>(File.Exists);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.SaveStream(It.IsAny<Stream>(), It.IsAny<string>()))
+                    .Callback<Stream, string>((stream, targetPath) =>
+                    {
+                        var dir = Path.GetDirectoryName(targetPath);
+                        if (!string.IsNullOrWhiteSpace(dir))
+                        {
+                            Directory.CreateDirectory(dir);
+                        }
+
+                        using var outFs = File.Create(targetPath);
+                        stream.CopyTo(outFs);
+                    });
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.DeleteFile(It.IsAny<string>()))
+                    .Callback<string>(p =>
+                    {
+                        if (File.Exists(p))
+                        {
+                            File.Delete(p);
+                        }
+                    });
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(102, new List<string> { outerZipPath }, populateLibraryInfo: false));
+
+                var expectedExtractedRom = Path.Combine(destDir, "USA", "TestGame (USA).nes");
+                File.Exists(expectedExtractedRom).Should().BeTrue();
+                File.ReadAllText(expectedExtractedRom).Should().Be("NESDATA");
+                Directory.GetFiles(destDir, "*.7z", SearchOption.AllDirectories).Should().BeEmpty();
+                Directory.GetFiles(destDir, "*.zip", SearchOption.AllDirectories).Should().BeEmpty();
             }
             finally
             {

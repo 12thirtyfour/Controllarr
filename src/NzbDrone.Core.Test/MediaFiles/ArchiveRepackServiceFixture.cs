@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -372,6 +373,78 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Directory.Delete(workDir, true);
                 }
             }
+        }
+
+        [Test]
+        public void should_unwrap_multi_level_nested_zip_and_7z_archives()
+        {
+            const string tiny7zBase64 = "N3q8ryccAAMNfPnNEQAAAAAAAAB8AAAAAAAAAEtTMMAAJxFGq5zdckZaF5///c8gAAEEBgABCREABwsBAAEjAwEBBV0AAIAADAcACAoBVT5cEwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgBuAGUAcwAAABQKAQAmAGLi6X7dARIKAQAmAGLi6X7dARMKAQBx6mLi6X7dARUGAQAggLaBAAA=";
+            const string zipInside7zBase64 = "N3q8ryccAAMNsEr9WwAAAAAAAAB9AAAAAAAAAOCPeRUAKBK8YCiX1V06UEW0+OYC1yWvWPLyRREzfeYMUgGmbGRjSdAMCxi/KBBYRNWD/rgXmMmVgMi9VVg19GSxuw2QUnBpCUzbBjDxLf76cHt0rzFF5DNRvzn+AOkAAQQGAAEJWwAHCwEAASMDAQEFXQAAgAAMgI8ACAoBKGeMlwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgB6AGkAcAAAABQKAQBzTZX/H4DdARIKAQArkZP/H4DdARMKAQDZXpb/H4DdARUGAQAggLaBAAA=";
+
+            var workDir = Path.Combine(Path.GetTempPath(), "ars_multi_nested_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workDir);
+
+            try
+            {
+                var inner7zPath = Path.Combine(workDir, "inner.7z");
+                File.WriteAllBytes(inner7zPath, Convert.FromBase64String(tiny7zBase64));
+
+                var zipContaining7zPath = Path.Combine(workDir, "zip_containing_7z.zip");
+                using (var zip = ZipFile.Open(zipContaining7zPath, ZipArchiveMode.Create))
+                {
+                    zip.CreateEntryFromFile(inner7zPath, "USA/inner.7z");
+                }
+
+                var zipInside7zPath = Path.Combine(workDir, "zip_inside_7z.7z");
+                File.WriteAllBytes(zipInside7zPath, Convert.FromBase64String(zipInside7zBase64));
+
+                var threeLevelZipPath = Path.Combine(workDir, "three_level.zip");
+                using (var zip = ZipFile.Open(threeLevelZipPath, ZipArchiveMode.Create))
+                {
+                    zip.CreateEntryFromFile(zipInside7zPath, "Nested/level2.7z");
+                }
+
+                ArchiveRepackService.HasNestedArchiveEntries(zipContaining7zPath).Should().BeTrue();
+                ArchiveRepackService.HasValidRomEntries(zipContaining7zPath).Should().BeTrue();
+                ArchiveRepackService.IsMultiGameArchive(zipContaining7zPath).Should().BeTrue();
+
+                ArchiveRepackService.HasNestedArchiveEntries(zipInside7zPath).Should().BeTrue();
+                ArchiveRepackService.HasValidRomEntries(zipInside7zPath).Should().BeTrue();
+                ArchiveRepackService.IsMultiGameArchive(zipInside7zPath).Should().BeTrue();
+
+                var extract1 = Path.Combine(workDir, "ex1");
+                ArchiveRepackService.TryUnwrapGameFromArchive(zipContaining7zPath, extract1, out var primary1, out _).Should().BeTrue();
+                Path.GetFileName(primary1).Should().Be("TestGame (USA).nes");
+                File.ReadAllText(primary1).Should().Be("NESDATA");
+
+                var extract2 = Path.Combine(workDir, "ex2");
+                ArchiveRepackService.TryUnwrapGameFromArchive(zipInside7zPath, extract2, out var primary2, out _).Should().BeTrue();
+                Path.GetFileName(primary2).Should().Be("TestGame (USA).nes");
+                File.ReadAllText(primary2).Should().Be("NESDATA");
+
+                var extract3 = Path.Combine(workDir, "ex3");
+                ArchiveRepackService.TryUnwrapGameFromArchive(threeLevelZipPath, extract3, out var primary3, out _).Should().BeTrue();
+                Path.GetFileName(primary3).Should().Be("TestGame (USA).nes");
+                File.ReadAllText(primary3).Should().Be("NESDATA");
+            }
+            finally
+            {
+                if (Directory.Exists(workDir))
+                {
+                    Directory.Delete(workDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_normalize_archive_entry_paths_and_reject_traversal()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "ars_paths_" + Guid.NewGuid().ToString("N"));
+            var expected = Path.GetFullPath(Path.Combine(root, "USA", "Game.nes"));
+
+            ArchiveRepackService.ToSafeExtractPath(root, @"\USA\Game.nes", preserveRelativePaths: true).Should().Be(expected);
+            ArchiveRepackService.ToSafeExtractPath(root, "/USA/Game.nes", preserveRelativePaths: true).Should().Be(expected);
+            ArchiveRepackService.ToSafeExtractPath(root, "../../evil.nes", preserveRelativePaths: true).Should().BeNull();
         }
     }
 }

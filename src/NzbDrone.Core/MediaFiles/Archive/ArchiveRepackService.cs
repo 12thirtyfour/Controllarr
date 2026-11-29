@@ -8,7 +8,6 @@ using NzbDrone.Core.Bios;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Disc;
 using SharpCompress.Archives;
-using SharpCompress.Common;
 
 namespace NzbDrone.Core.MediaFiles.Archive
 {
@@ -146,6 +145,165 @@ namespace NzbDrone.Core.MediaFiles.Archive
             return false;
         }
 
+        public static string NormalizeArchiveEntryPath(string rawPath)
+        {
+            if (string.IsNullOrWhiteSpace(rawPath))
+            {
+                return string.Empty;
+            }
+
+            return rawPath.Replace('\\', '/').TrimStart('/');
+        }
+
+        public static string ToSafeExtractPath(string targetDirFull, string rawEntryPath, bool preserveRelativePaths)
+        {
+            if (string.IsNullOrWhiteSpace(targetDirFull) || string.IsNullOrWhiteSpace(rawEntryPath))
+            {
+                return null;
+            }
+
+            var normalizedRoot = Path.GetFullPath(targetDirFull);
+            if (!normalizedRoot.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                normalizedRoot += Path.DirectorySeparatorChar;
+            }
+
+            var normalizedEntry = NormalizeArchiveEntryPath(rawEntryPath);
+            if (string.IsNullOrWhiteSpace(normalizedEntry))
+            {
+                return null;
+            }
+
+            var relativeOrName = preserveRelativePaths
+                ? normalizedEntry.Replace('/', Path.DirectorySeparatorChar)
+                : Path.GetFileName(normalizedEntry);
+
+            if (string.IsNullOrWhiteSpace(relativeOrName))
+            {
+                return null;
+            }
+
+            var destPath = Path.GetFullPath(Path.Combine(normalizedRoot, relativeOrName));
+            if (!destPath.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return destPath;
+        }
+
+        public static List<string> ListArchiveEntryPaths(string archivePath)
+        {
+            var entryPaths = new List<string>();
+            if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
+            {
+                return entryPaths;
+            }
+
+            var extension = Path.GetExtension(archivePath);
+            if (extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var zipArchive = ZipFile.OpenRead(archivePath);
+                    foreach (var entry in zipArchive.Entries)
+                    {
+                        if (!entry.FullName.EndsWith("/") && !entry.FullName.EndsWith("\\"))
+                        {
+                            entryPaths.Add(entry.FullName);
+                        }
+                    }
+
+                    return entryPaths;
+                }
+                catch (InvalidDataException)
+                {
+                    entryPaths.Clear();
+                }
+            }
+
+            if (IsArchiveExtension(extension))
+            {
+                using var archive = ArchiveFactory.OpenArchive(archivePath);
+                foreach (var entry in archive.Entries)
+                {
+                    if (!entry.IsDirectory && !string.IsNullOrWhiteSpace(entry.Key))
+                    {
+                        entryPaths.Add(entry.Key);
+                    }
+                }
+            }
+
+            return entryPaths;
+        }
+
+        public static void ForEachArchiveEntry(
+            string archivePath,
+            Action<string, Func<Stream>> onEntry,
+            IReadOnlyList<FileInfo> volumeFiles = null)
+        {
+            if (string.IsNullOrWhiteSpace(archivePath) || onEntry == null || !File.Exists(archivePath))
+            {
+                return;
+            }
+
+            var hasMultiVolume = volumeFiles != null && volumeFiles.Count > 1;
+            var extension = Path.GetExtension(archivePath);
+
+            if (!hasMultiVolume && extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    using var zipArchive = ZipFile.OpenRead(archivePath);
+                    foreach (var entry in zipArchive.Entries)
+                    {
+                        if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
+                        {
+                            continue;
+                        }
+
+                        onEntry(entry.FullName, () => entry.Open());
+                    }
+
+                    return;
+                }
+                catch (InvalidDataException)
+                {
+                    // Fall through to SharpCompress for Deflate64 / LZMA / BZip2 / ZIP64 variants
+                }
+            }
+
+            using var archive = hasMultiVolume
+                ? ArchiveFactory.OpenArchive(volumeFiles)
+                : ArchiveFactory.OpenArchive(archivePath);
+
+            try
+            {
+                using var reader = archive.ExtractAllEntries();
+                while (reader.MoveToNextEntry())
+                {
+                    if (reader.Entry.IsDirectory || string.IsNullOrWhiteSpace(reader.Entry.Key))
+                    {
+                        continue;
+                    }
+
+                    onEntry(reader.Entry.Key, () => reader.OpenEntryStream());
+                }
+            }
+            catch (NotSupportedException)
+            {
+                foreach (var entry in archive.Entries)
+                {
+                    if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
+                    {
+                        continue;
+                    }
+
+                    onEntry(entry.Key, () => entry.OpenEntryStream());
+                }
+            }
+        }
+
         public static bool HasNestedArchiveEntries(string archivePath)
         {
             if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
@@ -155,47 +313,18 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
             try
             {
-                var extension = Path.GetExtension(archivePath);
-                if (extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                foreach (var rawPath in ListArchiveEntryPaths(archivePath))
                 {
-                    using var zipArchive = ZipFile.OpenRead(archivePath);
-                    foreach (var entry in zipArchive.Entries)
+                    var fullName = NormalizeArchiveEntryPath(rawPath);
+                    var name = Path.GetFileName(fullName);
+                    if (IsJunkEntry(fullName, name) || IsNonRomArchiveJunkFile(fullName))
                     {
-                        if (IsJunkEntry(entry.FullName, entry.Name) || IsNonRomArchiveJunkFile(entry.FullName))
-                        {
-                            continue;
-                        }
-
-                        if (IsExtractableEntryName(entry.Name))
-                        {
-                            return true;
-                        }
+                        continue;
                     }
 
-                    return false;
-                }
-
-                if (IsArchiveExtension(extension))
-                {
-                    using var archive = ArchiveFactory.OpenArchive(archivePath);
-                    foreach (var entry in archive.Entries)
+                    if (IsExtractableEntryName(name))
                     {
-                        if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
-                        {
-                            continue;
-                        }
-
-                        var fullName = entry.Key.Replace('\\', '/');
-                        var name = Path.GetFileName(fullName);
-                        if (IsJunkEntry(fullName, name) || IsNonRomArchiveJunkFile(fullName))
-                        {
-                            continue;
-                        }
-
-                        if (IsExtractableEntryName(name))
-                        {
-                            return true;
-                        }
+                        return true;
                     }
                 }
             }
@@ -241,13 +370,22 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 var extension = Path.GetExtension(archivePath);
                 if (extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
                 {
-                    using var fs = File.OpenRead(archivePath);
-                    return HasValidRomEntriesInZipStream(fs, biosService, depth);
+                    try
+                    {
+                        using var fs = File.OpenRead(archivePath);
+                        return HasValidRomEntriesInZipStream(fs, biosService, depth);
+                    }
+                    catch (InvalidDataException)
+                    {
+                        // Fall through to SharpCompress for unsupported ZIP compression modes
+                    }
                 }
 
                 if (IsArchiveExtension(extension))
                 {
                     using var archive = ArchiveFactory.OpenArchive(archivePath);
+                    var inspectInnerViaStream = !archive.IsSolid;
+
                     foreach (var entry in archive.Entries)
                     {
                         if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
@@ -255,7 +393,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
                             continue;
                         }
 
-                        var fullName = entry.Key.Replace('\\', '/');
+                        var fullName = NormalizeArchiveEntryPath(entry.Key);
                         var name = Path.GetFileName(fullName);
                         if (IsJunkEntry(fullName, name) || IsNonRomArchiveJunkFile(fullName))
                         {
@@ -271,7 +409,8 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         var ext = Path.GetExtension(name);
                         if (IsArchiveExtension(ext))
                         {
-                            if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
+                            if (inspectInnerViaStream &&
+                                ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
                                 depth < MaxInspectionArchiveDepth &&
                                 entry.Size <= MaxNestedZipMemoryBytes)
                             {
@@ -290,7 +429,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
                                 }
                                 catch
                                 {
-                                    continue;
+                                    return true;
                                 }
                             }
 
@@ -356,7 +495,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         }
                         catch
                         {
-                            continue;
+                            return true;
                         }
                     }
 
@@ -456,32 +595,8 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
             try
             {
-                var extension = Path.GetExtension(archivePath);
-                var entryFullNames = new List<string>();
-
-                if (extension.Equals(".zip", StringComparison.OrdinalIgnoreCase))
-                {
-                    using var zipArchive = ZipFile.OpenRead(archivePath);
-                    foreach (var entry in zipArchive.Entries)
-                    {
-                        if (!entry.FullName.EndsWith("/") && !entry.FullName.EndsWith("\\"))
-                        {
-                            entryFullNames.Add(entry.FullName);
-                        }
-                    }
-                }
-                else if (IsArchiveExtension(extension))
-                {
-                    using var archive = ArchiveFactory.OpenArchive(archivePath);
-                    foreach (var entry in archive.Entries)
-                    {
-                        if (!entry.IsDirectory && !string.IsNullOrWhiteSpace(entry.Key))
-                        {
-                            entryFullNames.Add(entry.Key);
-                        }
-                    }
-                }
-                else
+                var entryFullNames = ListArchiveEntryPaths(archivePath);
+                if (entryFullNames.Count == 0)
                 {
                     return false;
                 }
@@ -489,14 +604,15 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 var gameEntries = new List<string>();
                 foreach (var fullName in entryFullNames)
                 {
-                    var name = Path.GetFileName(fullName.Replace('\\', '/'));
-                    if (IsJunkEntry(fullName, name) || IsNonRomArchiveJunkFile(fullName))
+                    var normalized = NormalizeArchiveEntryPath(fullName);
+                    var name = Path.GetFileName(normalized);
+                    if (IsJunkEntry(normalized, name) || IsNonRomArchiveJunkFile(normalized))
                     {
                         continue;
                     }
 
                     if ((biosService != null && biosService.IsKnownBiosFileName(name)) ||
-                        RegionHelper.IsBios(name, null, null, fullName))
+                        RegionHelper.IsBios(name, null, null, normalized))
                     {
                         continue;
                     }
@@ -509,7 +625,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
                     if (MediaFileExtensions.RomExtensions.Contains(ext))
                     {
-                        gameEntries.Add(fullName);
+                        gameEntries.Add(normalized);
                     }
                 }
 
@@ -589,24 +705,31 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 return false;
             }
 
-            using (var archive = ZipFile.OpenRead(archivePath))
+            try
             {
-                var nonDirEntries = archive.Entries
-                    .Where(e => !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\"))
-                    .ToList();
-
-                if (nonDirEntries.Count == 1)
+                using (var archive = ZipFile.OpenRead(archivePath))
                 {
-                    var onlyEntry = nonDirEntries[0];
-                    var onlyExt = Path.GetExtension(onlyEntry.Name);
-                    if (!IsJunkEntry(onlyEntry.FullName, onlyEntry.Name) &&
-                        !IsArchiveExtension(onlyExt) &&
-                        MediaFileExtensions.RomExtensions.Contains(onlyExt) &&
-                        string.Equals(onlyEntry.FullName, expectedBaseName + onlyExt, StringComparison.Ordinal))
+                    var nonDirEntries = archive.Entries
+                        .Where(e => !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\"))
+                        .ToList();
+
+                    if (nonDirEntries.Count == 1)
                     {
-                        return false;
+                        var onlyEntry = nonDirEntries[0];
+                        var onlyExt = Path.GetExtension(onlyEntry.Name);
+                        if (!IsJunkEntry(onlyEntry.FullName, onlyEntry.Name) &&
+                            !IsArchiveExtension(onlyExt) &&
+                            MediaFileExtensions.RomExtensions.Contains(onlyExt) &&
+                            string.Equals(onlyEntry.FullName, expectedBaseName + onlyExt, StringComparison.Ordinal))
+                        {
+                            return false;
+                        }
                     }
                 }
+            }
+            catch (InvalidDataException)
+            {
+                // Fall through to repack via SharpCompress
             }
 
             var tempDir = Path.Combine(Path.GetTempPath(), "controllarr_repack_" + Guid.NewGuid().ToString("N"));
@@ -825,114 +948,66 @@ namespace NzbDrone.Core.MediaFiles.Archive
             }
 
             Directory.CreateDirectory(targetDir);
-            var targetDirFull = Path.GetFullPath(targetDir);
-            if (!targetDirFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            {
-                targetDirFull += Path.DirectorySeparatorChar;
-            }
-
             var ext = Path.GetExtension(archivePath);
+            if (!IsArchiveExtension(ext))
+            {
+                return;
+            }
+
             var extractedEntries = new List<string>();
+            var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var entryToDest = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
             {
-                using var archive = ZipFile.OpenRead(archivePath);
-                foreach (var entry in archive.Entries)
+                var entryKey = NormalizeArchiveEntryPath(rawKey);
+                var entryName = Path.GetFileName(entryKey);
+                if (IsJunkEntry(entryKey, entryName) ||
+                    (includeCompanionTracks && RegionHelper.IsBios(entryName, null, null, entryKey)))
                 {
-                    if (IsJunkEntry(entry.FullName, entry.Name) ||
-                        (includeCompanionTracks && RegionHelper.IsBios(entry.Name, null, null, entry.FullName)))
+                    return;
+                }
+
+                var entryExt = Path.GetExtension(entryName);
+                var isSupportedContent = IsArchiveExtension(entryExt) ||
+                                         MediaFileExtensions.RomExtensions.Contains(entryExt) ||
+                                         (includeCompanionTracks && DiscSheetHelper.IsCompanionTrackExtension(entryExt));
+                if (!isSupportedContent)
+                {
+                    return;
+                }
+
+                if (!entryToDest.TryGetValue(entryKey, out var destPath))
+                {
+                    destPath = ToSafeExtractPath(targetDir, entryKey, preserveRelativePaths);
+                    if (string.IsNullOrWhiteSpace(destPath))
                     {
-                        continue;
+                        return;
                     }
 
-                    var entryExt = Path.GetExtension(entry.Name);
-                    var isSupportedContent = IsArchiveExtension(entryExt) ||
-                                             MediaFileExtensions.RomExtensions.Contains(entryExt) ||
-                                             (includeCompanionTracks && DiscSheetHelper.IsCompanionTrackExtension(entryExt));
-                    if (!isSupportedContent)
+                    if (!usedPaths.Add(destPath) || File.Exists(destPath))
                     {
-                        continue;
+                        var destParentForDup = Path.GetDirectoryName(destPath) ?? targetDir;
+                        destPath = Path.Combine(destParentForDup, Guid.NewGuid().ToString("N") + "_" + entryName);
+                        usedPaths.Add(destPath);
                     }
 
-                    var relativeOrName = preserveRelativePaths
-                        ? entry.FullName.Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar)
-                        : entry.Name;
-
-                    var destPath = Path.GetFullPath(Path.Combine(targetDirFull, relativeOrName));
-                    if (!destPath.StartsWith(targetDirFull, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    if (File.Exists(destPath))
-                    {
-                        var destParent = Path.GetDirectoryName(destPath) ?? targetDirFull;
-                        destPath = Path.Combine(destParent, Guid.NewGuid().ToString("N") + "_" + entry.Name);
-                    }
-
-                    var parentDir = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(parentDir) && !Directory.Exists(parentDir))
-                    {
-                        Directory.CreateDirectory(parentDir);
-                    }
-
-                    entry.ExtractToFile(destPath, overwrite: true);
+                    entryToDest[entryKey] = destPath;
                     extractedEntries.Add(destPath);
                 }
-            }
-            else if (IsArchiveExtension(ext))
-            {
-                using var archive = ArchiveFactory.OpenArchive(archivePath);
-                foreach (var entry in archive.Entries)
+
+                var parentDir = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrWhiteSpace(parentDir) && !Directory.Exists(parentDir))
                 {
-                    if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
-                    {
-                        continue;
-                    }
-
-                    var entryKey = entry.Key.Replace('\\', '/');
-                    var entryName = Path.GetFileName(entryKey);
-                    if (IsJunkEntry(entryKey, entryName) ||
-                        (includeCompanionTracks && RegionHelper.IsBios(entryName, null, null, entryKey)))
-                    {
-                        continue;
-                    }
-
-                    var entryExt = Path.GetExtension(entryName);
-                    var isSupportedContent = IsArchiveExtension(entryExt) ||
-                                             MediaFileExtensions.RomExtensions.Contains(entryExt) ||
-                                             (includeCompanionTracks && DiscSheetHelper.IsCompanionTrackExtension(entryExt));
-                    if (!isSupportedContent)
-                    {
-                        continue;
-                    }
-
-                    var relativeOrName = preserveRelativePaths
-                        ? entryKey.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar)
-                        : entryName;
-
-                    var destPath = Path.GetFullPath(Path.Combine(targetDirFull, relativeOrName));
-                    if (!destPath.StartsWith(targetDirFull, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    if (File.Exists(destPath))
-                    {
-                        var destParent = Path.GetDirectoryName(destPath) ?? targetDirFull;
-                        destPath = Path.Combine(destParent, Guid.NewGuid().ToString("N") + "_" + entryName);
-                    }
-
-                    var parentDir = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(parentDir) && !Directory.Exists(parentDir))
-                    {
-                        Directory.CreateDirectory(parentDir);
-                    }
-
-                    entry.WriteToFile(destPath, new ExtractionOptions { ExtractFullPath = false, Overwrite = true });
-                    extractedEntries.Add(destPath);
+                    Directory.CreateDirectory(parentDir);
                 }
-            }
+
+                using (var entryStream = openStream())
+                using (var outputStream = File.Create(destPath))
+                {
+                    entryStream.CopyTo(outputStream);
+                }
+            });
 
             foreach (var extractedPath in extractedEntries)
             {

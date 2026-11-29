@@ -1339,111 +1339,114 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IDatCacheService datCacheService,
             Dictionary<string, string> hashes)
         {
-            using var archive = ZipFile.OpenRead(filePath);
-            var romEntries = archive.Entries
-                .Where(e => IsValidArchiveHashCandidate(e.FullName, e.Name, validExtensionSet, allowNestedArchives: false))
-                .OrderBy(e => GetCandidateHashPriority(e.Name))
-                .ThenBy(e => GetTrackPriorityBoost(e.Name))
-                .ThenByDescending(e => e.Length)
-                .ToList();
-
-            if (romEntries.Count == 0)
+            try
             {
-                var nestedZip = archive.Entries.FirstOrDefault(e =>
-                    !ArchiveRepackService.IsJunkEntry(e.FullName, e.Name) &&
-                    !RegionHelper.IsBios(e.Name, null, null, e.FullName) &&
-                    Path.GetExtension(e.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase));
+                using var archive = ZipFile.OpenRead(filePath);
+                var romEntries = archive.Entries
+                    .Where(e => IsValidArchiveHashCandidate(e.FullName, e.Name, validExtensionSet, allowNestedArchives: false))
+                    .OrderBy(e => GetCandidateHashPriority(e.Name))
+                    .ThenBy(e => GetTrackPriorityBoost(e.Name))
+                    .ThenByDescending(e => e.Length)
+                    .ToList();
 
-                if (nestedZip != null)
+                if (romEntries.Count == 0)
                 {
-                    var (innerName, innerCrc) = GetInnerRomDetails(nestedZip);
-                    hashes["CRC32"] = innerCrc;
-                    hashes["ROM_NAME"] = innerName;
-                    var nestedDat = datCacheService?.FindBestMatch(innerCrc) ?? datCacheService?.FindByCrc32(innerCrc);
-                    if (nestedDat != null)
-                    {
-                        CopyHashesFromDatEntry(nestedDat, hashes);
-                    }
-                }
+                    var hasNestedArchive = archive.Entries.Any(e =>
+                        !e.FullName.EndsWith("/") &&
+                        !e.FullName.EndsWith("\\") &&
+                        !ArchiveRepackService.IsJunkEntry(e.FullName, e.Name) &&
+                        !RegionHelper.IsBios(e.Name, null, null, e.FullName) &&
+                        ArchiveRepackService.IsArchiveExtension(Path.GetExtension(e.Name)));
 
-                return;
-            }
-
-            if (datCacheService != null)
-            {
-                foreach (var candidate in romEntries)
-                {
-                    var crc32Hex = candidate.Crc32.ToString("x8").ToLowerInvariant();
-                    var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                    if (!IsMeaningfulDatMatch(datMatch))
+                    if (hasNestedArchive)
                     {
-                        continue;
-                    }
-
-                    hashes["CRC32"] = crc32Hex;
-                    hashes["ROM_NAME"] = candidate.Name;
-                    if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
-                    {
-                        CopyHashesFromDatEntry(datMatch, hashes);
-                    }
-                    else
-                    {
-                        using var entryStream = candidate.Open();
-                        ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
+                        archive.Dispose();
+                        TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
                     }
 
                     return;
                 }
-            }
 
-            var primary = romEntries[0];
-            hashes["CRC32"] = primary.Crc32.ToString("x8").ToLowerInvariant();
-            hashes["ROM_NAME"] = primary.Name;
-
-            var primaryDat = datCacheService?.FindBestMatch(hashes["CRC32"]) ?? datCacheService?.FindByCrc32(hashes["CRC32"]);
-            if (primaryDat != null && (!string.IsNullOrWhiteSpace(primaryDat.Sha1) || !string.IsNullOrWhiteSpace(primaryDat.Md5) || !string.IsNullOrWhiteSpace(primaryDat.Sha256)))
-            {
-                CopyHashesFromDatEntry(primaryDat, hashes);
-            }
-            else
-            {
-                using var entryStream = primary.Open();
-                ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
-            }
-
-            if (datCacheService != null && !MatchesAnyDatHash(datCacheService, hashes) && romEntries.Count > 1)
-            {
-                var fallbackCandidates = new List<ZipArchiveEntry>();
-                fallbackCandidates.AddRange(romEntries.Skip(1).Where(e => !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(e.Name))).Take(2));
-                var sheetFallback = romEntries.Skip(1).FirstOrDefault(e => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(e.Name)));
-                if (sheetFallback != null)
+                if (datCacheService != null)
                 {
-                    fallbackCandidates.Add(sheetFallback);
-                }
-
-                foreach (var fallback in fallbackCandidates)
-                {
-                    var candidateHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    foreach (var candidate in romEntries)
                     {
-                        ["CRC32"] = fallback.Crc32.ToString("x8").ToLowerInvariant(),
-                        ["ROM_NAME"] = fallback.Name
-                    };
-
-                    using (var fallbackStream = fallback.Open())
-                    {
-                        ComputeStreamHashes(fallbackStream, candidateHashes, computeCrc32: false);
-                    }
-
-                    if (MatchesAnyDatHash(datCacheService, candidateHashes))
-                    {
-                        foreach (var kvp in candidateHashes)
+                        var crc32Hex = candidate.Crc32.ToString("x8").ToLowerInvariant();
+                        var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                        if (!IsMeaningfulDatMatch(datMatch))
                         {
-                            hashes[kvp.Key] = kvp.Value;
+                            continue;
+                        }
+
+                        hashes["CRC32"] = crc32Hex;
+                        hashes["ROM_NAME"] = candidate.Name;
+                        if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
+                        {
+                            CopyHashesFromDatEntry(datMatch, hashes);
+                        }
+                        else
+                        {
+                            using var entryStream = candidate.Open();
+                            ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
                         }
 
                         return;
                     }
                 }
+
+                var primary = romEntries[0];
+                hashes["CRC32"] = primary.Crc32.ToString("x8").ToLowerInvariant();
+                hashes["ROM_NAME"] = primary.Name;
+
+                var primaryDat = datCacheService?.FindBestMatch(hashes["CRC32"]) ?? datCacheService?.FindByCrc32(hashes["CRC32"]);
+                if (primaryDat != null && (!string.IsNullOrWhiteSpace(primaryDat.Sha1) || !string.IsNullOrWhiteSpace(primaryDat.Md5) || !string.IsNullOrWhiteSpace(primaryDat.Sha256)))
+                {
+                    CopyHashesFromDatEntry(primaryDat, hashes);
+                }
+                else
+                {
+                    using var entryStream = primary.Open();
+                    ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
+                }
+
+                if (datCacheService != null && !MatchesAnyDatHash(datCacheService, hashes) && romEntries.Count > 1)
+                {
+                    var fallbackCandidates = new List<ZipArchiveEntry>();
+                    fallbackCandidates.AddRange(romEntries.Skip(1).Where(e => !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(e.Name))).Take(2));
+                    var sheetFallback = romEntries.Skip(1).FirstOrDefault(e => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(e.Name)));
+                    if (sheetFallback != null)
+                    {
+                        fallbackCandidates.Add(sheetFallback);
+                    }
+
+                    foreach (var fallback in fallbackCandidates)
+                    {
+                        var candidateHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["CRC32"] = fallback.Crc32.ToString("x8").ToLowerInvariant(),
+                            ["ROM_NAME"] = fallback.Name
+                        };
+
+                        using (var fallbackStream = fallback.Open())
+                        {
+                            ComputeStreamHashes(fallbackStream, candidateHashes, computeCrc32: false);
+                        }
+
+                        if (MatchesAnyDatHash(datCacheService, candidateHashes))
+                        {
+                            foreach (var kvp in candidateHashes)
+                            {
+                                hashes[kvp.Key] = kvp.Value;
+                            }
+
+                            return;
+                        }
+                    }
+                }
+            }
+            catch (InvalidDataException)
+            {
+                ComputeSharpCompressArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
             }
         }
 
@@ -1453,61 +1456,157 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IDatCacheService datCacheService,
             Dictionary<string, string> hashes)
         {
-            using var archive = ArchiveFactory.OpenArchive(filePath);
-            var romEntries = archive.Entries
-                .Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key))
-                .Select(e =>
-                {
-                    var fullKey = e.Key.Replace('\\', '/');
-                    return (Entry: e, FullName: fullKey, Name: Path.GetFileName(fullKey));
-                })
-                .Where(x => IsValidArchiveHashCandidate(x.FullName, x.Name, validExtensionSet, allowNestedArchives: false))
-                .OrderBy(x => GetCandidateHashPriority(x.Name))
-                .ThenBy(x => GetTrackPriorityBoost(x.Name))
-                .ThenByDescending(x => x.Entry.Size)
-                .ToList();
+            List<(string FullName, string Name, long Size)> romEntries;
+            bool hasNestedArchive;
+
+            using (var archive = ArchiveFactory.OpenArchive(filePath))
+            {
+                var nonDirEntries = archive.Entries
+                    .Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key))
+                    .Select(e =>
+                    {
+                        var fullKey = ArchiveRepackService.NormalizeArchiveEntryPath(e.Key);
+                        return (FullName: fullKey, Name: Path.GetFileName(fullKey), Size: e.Size);
+                    })
+                    .ToList();
+
+                romEntries = nonDirEntries
+                    .Where(x => IsValidArchiveHashCandidate(x.FullName, x.Name, validExtensionSet, allowNestedArchives: false))
+                    .OrderBy(x => GetCandidateHashPriority(x.Name))
+                    .ThenBy(x => GetTrackPriorityBoost(x.Name))
+                    .ThenByDescending(x => x.Size)
+                    .ToList();
+
+                hasNestedArchive = romEntries.Count == 0 && nonDirEntries.Any(x =>
+                    !ArchiveRepackService.IsJunkEntry(x.FullName, x.Name) &&
+                    !RegionHelper.IsBios(x.Name, null, null, x.FullName) &&
+                    ArchiveRepackService.IsArchiveExtension(Path.GetExtension(x.Name)));
+            }
 
             if (romEntries.Count == 0)
             {
+                if (hasNestedArchive)
+                {
+                    TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
+                }
+
                 return;
             }
 
             var primary = romEntries[0];
-            hashes["ROM_NAME"] = primary.Name;
-            using (var entryStream = primary.Entry.OpenEntryStream())
+            var candidateList = new List<(string FullName, string Name, long Size)> { primary };
+            if (datCacheService != null && romEntries.Count > 1)
             {
-                ComputeStreamHashes(entryStream, hashes, computeCrc32: true);
+                candidateList.AddRange(romEntries.Skip(1).Where(x => !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(x.Name))).Take(2));
+                var sheetFallback = romEntries.Skip(1).FirstOrDefault(x => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(x.Name)));
+                if (!string.IsNullOrWhiteSpace(sheetFallback.FullName) && !candidateList.Any(c => string.Equals(c.FullName, sheetFallback.FullName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    candidateList.Add(sheetFallback);
+                }
             }
 
-            if (datCacheService != null && !MatchesAnyDatHash(datCacheService, hashes) && romEntries.Count > 1)
+            var candidateNameByKey = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var candidate in candidateList)
             {
-                var fallbackCandidates = romEntries.Skip(1).Where(x => !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(x.Name))).Take(2).ToList();
-                var sheetFallback = romEntries.Skip(1).FirstOrDefault(x => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(x.Name)));
-                if (sheetFallback.Entry != null)
+                candidateNameByKey[candidate.FullName] = candidate.Name;
+            }
+
+            Dictionary<string, string> primaryHashes = null;
+            Dictionary<string, string> matchedHashes = null;
+
+            ArchiveRepackService.ForEachArchiveEntry(filePath, (rawKey, openStream) =>
+            {
+                if (matchedHashes != null)
                 {
-                    fallbackCandidates.Add(sheetFallback);
+                    return;
                 }
 
-                foreach (var fallback in fallbackCandidates)
+                var normalizedKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
+                if (!candidateNameByKey.TryGetValue(normalizedKey, out var candidateName))
                 {
-                    var candidateHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        ["ROM_NAME"] = fallback.Name
-                    };
+                    return;
+                }
 
-                    using (var fallbackStream = fallback.Entry.OpenEntryStream())
+                var candidateHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["ROM_NAME"] = candidateName
+                };
+
+                using (var entryStream = openStream())
+                {
+                    ComputeStreamHashes(entryStream, candidateHashes, computeCrc32: true);
+                }
+
+                if (string.Equals(normalizedKey, primary.FullName, StringComparison.OrdinalIgnoreCase))
+                {
+                    primaryHashes = candidateHashes;
+                }
+
+                if (datCacheService != null && MatchesAnyDatHash(datCacheService, candidateHashes))
+                {
+                    matchedHashes = candidateHashes;
+                }
+            });
+
+            var winningHashes = matchedHashes ?? primaryHashes;
+            if (winningHashes != null)
+            {
+                foreach (var kvp in winningHashes)
+                {
+                    hashes[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        private static void TryComputeNestedArchiveHashes(
+            string archivePath,
+            HashSet<string> validExtensionSet,
+            IDatCacheService datCacheService,
+            Dictionary<string, string> hashes)
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-nested-hash-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+                if (!ArchiveRepackService.TryUnwrapGameFromArchive(archivePath, tempDir, out var unwrappedRomPath, out _))
+                {
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(unwrappedRomPath) || !File.Exists(unwrappedRomPath))
+                {
+                    return;
+                }
+
+                var romExt = Path.GetExtension(unwrappedRomPath);
+                if (ArchiveRepackService.IsArchiveExtension(romExt))
+                {
+                    return;
+                }
+
+                var unwrappedHashes = ComputeFileOrArchiveHashes(unwrappedRomPath, validExtensionSet, datCacheService);
+                hashes["ROM_NAME"] = Path.GetFileName(unwrappedRomPath);
+                foreach (var kvp in unwrappedHashes)
+                {
+                    if (!hashes.ContainsKey(kvp.Key))
                     {
-                        ComputeStreamHashes(fallbackStream, candidateHashes, computeCrc32: true);
+                        hashes[kvp.Key] = kvp.Value;
                     }
-
-                    if (MatchesAnyDatHash(datCacheService, candidateHashes))
+                }
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    try
                     {
-                        foreach (var kvp in candidateHashes)
-                        {
-                            hashes[kvp.Key] = kvp.Value;
-                        }
-
-                        return;
+                        Directory.Delete(tempDir, true);
+                    }
+                    catch
+                    {
                     }
                 }
             }

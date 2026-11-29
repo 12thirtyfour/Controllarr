@@ -677,5 +677,110 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             scanCalls.Should().Be(1);
             ExceptionVerification.ExpectedWarns(1);
         }
+
+        [Test]
+        public void should_extract_7z_and_nested_7z_in_zip_collection_archives_during_disk_scan()
+        {
+            const string tiny7zBase64 = "N3q8ryccAAMNfPnNEQAAAAAAAAB8AAAAAAAAAEtTMMAAJxFGq5zdckZaF5///c8gAAEEBgABCREABwsBAAEjAwEBBV0AAIAADAcACAoBVT5cEwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgBuAGUAcwAAABQKAQAmAGLi6X7dARIKAQAmAGLi6X7dARMKAQBx6mLi6X7dARUGAQAggLaBAAA=";
+            const string solidTwoGames7zBase64 = "N3q8ryccAANxb47cnAAAAAAAAAAiAAAAAAAAABLk09QAJxFGq5zdckOZ4clXgYxLn5ZzONz/9dKAAAAAgTMHrg/PpC64D+vqngENYgON00xCPw5/Xw1HvIf3nVbm8ocIrH3pFW5JpxmLjWnJ4B0SB5gbbKM7jXqjfdcd72Y6OzGqh/NboCUBBqSDN4hVUQMmY3vBxCIpl5rRkYcB/ZYhXj91CniMJWBI4bOiLcHddomT0EaqBtru//7/1sAXBhoBCYCCAAcLAQABIwMBAQVdAACAAAyAwAoBj8Uj6AAA";
+
+            var tempRoot = Path.Combine(Path.GetTempPath(), "disk_scan_nested_" + Guid.NewGuid().ToString("N"));
+            var seriesPath = Path.Combine(tempRoot, "Nintendo - NES");
+            Directory.CreateDirectory(seriesPath);
+
+            try
+            {
+                var solid7zPath = Path.Combine(seriesPath, "solid_pack.7z");
+                File.WriteAllBytes(solid7zPath, Convert.FromBase64String(solidTwoGames7zBase64));
+
+                var inner7zTemp = Path.Combine(tempRoot, "inner.7z");
+                File.WriteAllBytes(inner7zTemp, Convert.FromBase64String(tiny7zBase64));
+                var outerZipPath = Path.Combine(seriesPath, "outer_nested.zip");
+                using (var zip = ZipFile.Open(outerZipPath, ZipArchiveMode.Create))
+                {
+                    zip.CreateEntryFromFile(inner7zTemp, "USA/inner.7z");
+                }
+
+                File.Delete(inner7zTemp);
+
+                var series = new Series
+                {
+                    Id = 200,
+                    Title = "Nintendo Entertainment System",
+                    CleanTitle = "nes",
+                    TitleSlug = "nes",
+                    Path = seriesPath,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IRootFolderService>()
+                      .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>()))
+                      .Returns(tempRoot);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderExists(It.IsAny<string>()))
+                      .Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderEmpty(It.IsAny<string>()))
+                      .Returns<string>(p => !Directory.Exists(p) || !Directory.EnumerateFileSystemEntries(p).Any());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.CreateFolder(It.IsAny<string>()))
+                      .Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FileExists(It.IsAny<string>()))
+                      .Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                      .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                          ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                          : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetDirectories(It.IsAny<string>()))
+                      .Returns<string>(p => Directory.Exists(p) ? Directory.GetDirectories(p) : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.SaveStream(It.IsAny<Stream>(), It.IsAny<string>()))
+                      .Callback<Stream, string>((stream, dest) =>
+                      {
+                          var dir = Path.GetDirectoryName(dest);
+                          if (!string.IsNullOrWhiteSpace(dir))
+                          {
+                              Directory.CreateDirectory(dir);
+                          }
+
+                          using var fs = File.Create(dest);
+                          stream.CopyTo(fs);
+                      });
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.DeleteFile(It.IsAny<string>()))
+                      .Callback<string>(p =>
+                      {
+                          if (File.Exists(p))
+                          {
+                              File.Delete(p);
+                          }
+                      });
+
+                Subject.Scan(series);
+
+                var game1 = Path.Combine(seriesPath, "USA", "Game1 (USA).nes");
+                var game2 = Path.Combine(seriesPath, "Europe", "Game2 (Europe).nes");
+                var game3 = Path.Combine(seriesPath, "USA", "TestGame (USA).nes");
+
+                File.Exists(game1).Should().BeTrue();
+                File.ReadAllText(game1).Should().Be("NESDATA_ONE");
+                File.Exists(game2).Should().BeTrue();
+                File.ReadAllText(game2).Should().Be("NESDATA_TWO");
+                File.Exists(game3).Should().BeTrue();
+                File.ReadAllText(game3).Should().Be("NESDATA");
+                File.Exists(solid7zPath).Should().BeFalse();
+                File.Exists(outerZipPath).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

@@ -254,5 +254,42 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                 e => e.PublishEvent(It.Is<DownloadCompletedEvent>(ev => ev.TrackedDownload == trackedDownload)),
                 Times.Once());
         }
+
+        [Test]
+        public void should_extract_nested_7z_inside_zip_in_folder_during_manual_import_scan()
+        {
+            const string zipInside7zBase64 = "N3q8ryccAAMNsEr9WwAAAAAAAAB9AAAAAAAAAOCPeRUAKBK8YCiX1V06UEW0+OYC1yWvWPLyRREzfeYMUgGmbGRjSdAMCxi/KBBYRNWD/rgXmMmVgMi9VVg19GSxuw2QUnBpCUzbBjDxLf76cHt0rzFF5DNRvzn+AOkAAQQGAAEJWwAHCwEAASMDAQEFXQAAgAAMgI8ACAoBKGeMlwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgB6AGkAcAAAABQKAQBzTZX/H4DdARIKAQArkZP/H4DdARMKAQDZXpb/H4DdARUGAQAggLaBAAA=";
+
+            var scanDir = Path.Combine(_tempDir, "DownloadBatch");
+            Directory.CreateDirectory(scanDir);
+
+            var inner7zPath = Path.Combine(_tempDir, "inner.7z");
+            File.WriteAllBytes(inner7zPath, Convert.FromBase64String(zipInside7zBase64));
+
+            var outerZipPath = Path.Combine(scanDir, "NestedBundle.zip");
+            using (var outerZip = ZipFile.Open(outerZipPath, ZipArchiveMode.Create))
+            {
+                outerZip.CreateEntryFromFile(inner7zPath, "USA/inner.7z");
+            }
+
+            File.Delete(inner7zPath);
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+            Mocker.GetMock<IUnmanagedDiskScanner>().Setup(s => s.Scan(It.Is<string>(p => Directory.Exists(p))))
+                .Returns<string>(dir => Directory.GetFiles(dir, "*.nes", SearchOption.AllDirectories)
+                    .Select(f => new ManualImportItem
+                    {
+                        Path = f,
+                        Name = Path.GetFileNameWithoutExtension(f)
+                    })
+                    .ToList());
+
+            var items = Subject.GetMediaFiles(scanDir, null, null, false);
+
+            items.Should().ContainSingle();
+            items[0].Path.Should().EndWith("TestGame (USA).nes");
+            File.Exists(outerZipPath).Should().BeTrue();
+        }
     }
 }

@@ -638,6 +638,10 @@ namespace NzbDrone.Core.MediaFiles
                        onlyEntry.FullName.Contains('\\') ||
                        !IsZipCompressibleRom(onlyExt, platform);
             }
+            catch (InvalidDataException)
+            {
+                return true;
+            }
             catch
             {
                 return false;

@@ -23,6 +23,18 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## [Unreleased] - 2026-11-29
+
+### Fixed
+- **Recursive Nested `.zip` / `.7z` / `.rar` Archive Extraction & Solid `.7z` Support**:
+  - Unified archive inspection and streaming in `ArchiveRepackService` (`ForEachArchiveEntry`, `ListArchiveEntryPaths`, `NormalizeArchiveEntryPath`, `ToSafeExtractPath`) with sequential `ExtractAllEntries()` linear extraction for solid `.7z` archives and automatic `InvalidDataException` fallback from `ZipFile` to `SharpCompress` for Deflate64/LZMA/BZip2/ZIP64 `.zip` variants across `ArchiveRepackService`, `DownloadedGamesImportService`, `AddPlatformService`, `DiskScanService`, `ManualImportService`, `RomFileMovingService`, and `UnmanagedDiskScanner`.
+  - Fixed `DownloadedGamesImportService.ProcessMultiGameZipArchive` failing on Windows backslash (`\`) and leading slash (`/`) archive entry paths, and avoided non-unique `_extracted` directory collisions during nested multi-game unpacks.
+  - Fixed `AddPlatformService.ExtractArchiveToDirectory` and `OrganizeRomFilesIntoRegions` skipping nested `.7z`/`.rar` files and multi-level nested archives beyond depth 1.
+  - Fixed `DiskScanService.ExtractCollectionArchives` skipping `.7z`/`.rar` collection archives, skipping `.zip` archives whose sole content was a nested archive, and failing to extract nested `.7z` archives beyond depth 1.
+  - Fixed `ManualImportService` folder scanning and nested `.zip#entry` imports not unwrapping nested `.zip`/`.7z`/`.rar` archives, and updated `UnmanagedDiskScanner` hash computation to hash multi-level nested `.zip`/`.7z` archives and solid `.7z` entries linearly without throwing.
+
+---
+
 ## [Unreleased] - 2026-11-27
 
 ### Security
