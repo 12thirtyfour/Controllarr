@@ -2854,5 +2854,38 @@ game (
             tuple.Item2.Should().Contain(e => e.Title == "Mystery Switch Game" && e.SeasonNumber == GameCatalogProxy.RegionEurope);
             tuple.Item2.Should().Contain(e => e.Title == "Priority Match Game" && e.SeasonNumber == GameCatalogProxy.RegionJapan);
         }
+
+        [Test]
+        public void should_deduplicate_magazine_and_sampler_entries_with_matching_hashes()
+        {
+            Subject.TryGetPlatformEntryBySlug("ps1", out var ps1Platform).Should().BeTrue();
+
+            var first = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Famitsu Wave - 1998-09 (Japan)", 1998, "Redump");
+            first.ExpectedSha1 = "1111111111111111111111111111111111111111";
+            first.ExpectedCrc32 = "deadbeef";
+
+            var duplicateSameHashDifferentTitle = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Famitsu Wave Vol. 1 - September 1998 (Japan)", 1998, "Redump");
+            duplicateSameHashDifferentTitle.ExpectedSha1 = "1111111111111111111111111111111111111111";
+            duplicateSameHashDifferentTitle.ExpectedCrc32 = "deadbeef";
+
+            var distinctIssue = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "PlayStation Underground v2.4 (USA)", 1998, "Redump");
+            distinctIssue.ExpectedSha1 = "2222222222222222222222222222222222222222";
+            distinctIssue.ExpectedCrc32 = "cafebabe";
+
+            var entries = new System.Collections.Generic.List<GameCatalogEntry>
+            {
+                first,
+                duplicateSameHashDifferentTitle,
+                distinctIssue
+            };
+
+            GameCatalogProxy.DeduplicateCatalogEntriesByHash(entries);
+
+            entries.Should().HaveCount(2);
+            entries[0].RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            entries[0].RegionName.Should().Be("Books, Magazines, and Samplers");
+            entries[1].RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            entries[1].RevisionTag.Should().Be("Issue 2.4");
+        }
     }
 }

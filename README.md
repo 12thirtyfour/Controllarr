@@ -28,7 +28,7 @@
 
 **Controllarr** brings the automated library management workflow of Sonarr and Radarr to retro and modern console game collections (port `7050`, .NET 10 + React/TypeScript, SQLite or PostgreSQL).
 
-* **Console-Only Curation**: Supports cartridge, handheld, optical disc, and hardware add-on systems under **1G1R** or **Completionist** modes using the HTGDB 10-region layout (`US`, `EUR`, `JPN`, `Other Regions`, `Unlicensed`, `Aftermarket & Homebrew`, `Translations`, `ROM Hacks`, `Utilities`, `Magazines & Books`) with parent-ROM folding for Betas/Protos/Revisions.
+* **Console-Only Curation**: Supports cartridge, handheld, optical disc, and hardware add-on systems under **1G1R** or **Completionist** modes using the HTGDB 10-region layout (`US`, `EUR`, `JPN`, `Other Regions`, `Unlicensed`, `Aftermarket & Homebrew`, `Translations`, `ROM Hacks`, `Utilities`, `Books, Magazines, and Samplers`) with parent-ROM folding for Betas/Protos/Revisions.
 * **3-Way Acquisition**: Search and download across **Internet Archive (HTTP/S3)**, **Usenet (Newznab)**, and **BitTorrent (Torznab)** with live Activity Queue progress and configurable concurrent imports.
 * **Strict Hash Verification & Patching**: Validates `CRC32`, `MD5`, `SHA-1`, and `SHA-256` checksums against cross-referenced **No-Intro**, **Redump**, **TOSEC**, **SmokeMonster HTGDB/SMDB**, **FBNeo**, and **NSWDB** catalogs (with strict DAT/DB-only region assignment), plus non-destructive `.ips`/`.bps`/`.xdelta` ROM patching.
 * **Hardware Sync & Compression**: Lossless `.chd` (`chdman`) and `.rvz` (`dolphin-tool`) disc compression, non-destructive **Virtual Symlink Libraries**, and FAT32-safe **HTGDB/SMDB SD Card Exports** for MiSTer FPGA, Analogue Pocket, OnionOS, EverDrive, and ODEs.

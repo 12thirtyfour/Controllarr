@@ -1196,6 +1196,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 _logger?.Debug(ex, "Unable to cross-reference DAT entries for platform {0}", platform.Name);
             }
 
+            DeduplicateCatalogEntriesByHash(platformGames);
             PairDlcWithBaseGames(platformGames);
             MarkLatestAndInitialRevisions(platformGames);
 
@@ -2988,6 +2989,146 @@ namespace NzbDrone.Core.MetadataSource.Game
                     !string.IsNullOrWhiteSpace(entry.ExpectedSha1) ||
                     !string.IsNullOrWhiteSpace(entry.ExpectedMd5) ||
                     IsValidCrc32(entry.ExpectedCrc32));
+        }
+
+        internal static void DeduplicateCatalogEntriesByHash(List<GameCatalogEntry> entries)
+        {
+            if (entries == null || entries.Count <= 1)
+            {
+                return;
+            }
+
+            var seenByHash = new Dictionary<string, GameCatalogEntry>(StringComparer.OrdinalIgnoreCase);
+            var kept = new List<GameCatalogEntry>(entries.Count);
+
+            static void IndexHashes(Dictionary<string, GameCatalogEntry> map, GameCatalogEntry entry)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedSha256))
+                {
+                    map.TryAdd($"sha256:{entry.ExpectedSha256.Trim().ToLowerInvariant()}", entry);
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedSha1))
+                {
+                    map.TryAdd($"sha1:{entry.ExpectedSha1.Trim().ToLowerInvariant()}", entry);
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedMd5))
+                {
+                    map.TryAdd($"md5:{entry.ExpectedMd5.Trim().ToLowerInvariant()}", entry);
+                }
+
+                if (IsValidCrc32(entry.ExpectedCrc32))
+                {
+                    map.TryAdd($"crc:{entry.ExpectedCrc32.Trim().ToLowerInvariant()}", entry);
+                }
+            }
+
+            static bool TryFindKeptByHash(Dictionary<string, GameCatalogEntry> map, GameCatalogEntry candidate, out GameCatalogEntry existing)
+            {
+                existing = null;
+                if (!string.IsNullOrWhiteSpace(candidate.ExpectedSha256) &&
+                    map.TryGetValue($"sha256:{candidate.ExpectedSha256.Trim().ToLowerInvariant()}", out var m256) &&
+                    HasMatchingHash(m256, candidate))
+                {
+                    existing = m256;
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(candidate.ExpectedSha1) &&
+                    map.TryGetValue($"sha1:{candidate.ExpectedSha1.Trim().ToLowerInvariant()}", out var m1) &&
+                    HasMatchingHash(m1, candidate))
+                {
+                    existing = m1;
+                    return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(candidate.ExpectedMd5) &&
+                    map.TryGetValue($"md5:{candidate.ExpectedMd5.Trim().ToLowerInvariant()}", out var m5) &&
+                    HasMatchingHash(m5, candidate))
+                {
+                    existing = m5;
+                    return true;
+                }
+
+                if (IsValidCrc32(candidate.ExpectedCrc32) &&
+                    map.TryGetValue($"crc:{candidate.ExpectedCrc32.Trim().ToLowerInvariant()}", out var mcrc) &&
+                    HasMatchingHash(mcrc, candidate))
+                {
+                    existing = mcrc;
+                    return true;
+                }
+
+                return false;
+            }
+
+            foreach (var entry in entries)
+            {
+                if (entry == null)
+                {
+                    continue;
+                }
+
+                if (!HasAnyHash(entry))
+                {
+                    kept.Add(entry);
+                    continue;
+                }
+
+                if (TryFindKeptByHash(seenByHash, entry, out var existing))
+                {
+                    if ((entry.RegionNumber == RegionMagazinesAndBooks ||
+                         entry.RegionNumber == RegionUtilities ||
+                         entry.RegionNumber == RegionAftermarketAndHomebrew ||
+                         entry.RegionNumber == RegionUnlicensed ||
+                         entry.RegionNumber == RegionTranslations ||
+                         entry.RegionNumber == RegionRomHacks) &&
+                        existing.RegionNumber is RegionUsa or RegionEurope or RegionJapan or RegionOtherRegions)
+                    {
+                        existing.RegionNumber = entry.RegionNumber;
+                        existing.RegionName = entry.RegionName;
+                        existing.HasExplicitRegion = true;
+                    }
+                    else if (!existing.HasExplicitRegion && entry.HasExplicitRegion)
+                    {
+                        existing.RegionNumber = entry.RegionNumber;
+                        existing.RegionName = entry.RegionName;
+                        existing.HasExplicitRegion = true;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(existing.ExpectedSha256) && !string.IsNullOrWhiteSpace(entry.ExpectedSha256))
+                    {
+                        existing.ExpectedSha256 = entry.ExpectedSha256;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(existing.ExpectedSha1) && !string.IsNullOrWhiteSpace(entry.ExpectedSha1))
+                    {
+                        existing.ExpectedSha1 = entry.ExpectedSha1;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(existing.ExpectedMd5) && !string.IsNullOrWhiteSpace(entry.ExpectedMd5))
+                    {
+                        existing.ExpectedMd5 = entry.ExpectedMd5;
+                    }
+
+                    if (!IsValidCrc32(existing.ExpectedCrc32) && IsValidCrc32(entry.ExpectedCrc32))
+                    {
+                        existing.ExpectedCrc32 = entry.ExpectedCrc32;
+                    }
+
+                    IndexHashes(seenByHash, existing);
+                    continue;
+                }
+
+                kept.Add(entry);
+                IndexHashes(seenByHash, entry);
+            }
+
+            if (kept.Count != entries.Count)
+            {
+                entries.Clear();
+                entries.AddRange(kept);
+            }
         }
 
         private static bool HasMatchingHash(GameCatalogEntry a, GameCatalogEntry b)
@@ -5315,7 +5456,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 new Season { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
                 new Season { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
                 new Season { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
-                new Season { SeasonNumber = RegionMagazinesAndBooks, Title = "Magazines & Books", Monitored = false }
+                new Season { SeasonNumber = RegionMagazinesAndBooks, Title = "Books, Magazines, and Samplers", Monitored = false }
             };
         }
 
@@ -5429,7 +5570,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionTranslations => "Translations",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionMagazinesAndBooks => "Magazines & Books",
+                RegionMagazinesAndBooks => "Books, Magazines, and Samplers",
                 _ => $"Region {seasonNumber}"
             };
         }
@@ -5508,7 +5649,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionAftermarketAndHomebrew => "Aftermarket & Homebrew",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionMagazinesAndBooks => "Magazines & Books",
+                RegionMagazinesAndBooks => "Books, Magazines, and Samplers",
                 RegionTranslations => "Translations",
                 RegionBios => "BIOS",
                 _ => "Other Regions"

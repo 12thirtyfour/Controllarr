@@ -320,6 +320,21 @@ function parseMagazineBaseAndIssue(item: Game) {
       ? `${issueLabel} • ${extractedDisc}`
       : issueLabel;
 
+  const famitsuWave = cleaned.match(
+    /^Famitsu\s+Wave(?:\s+DVD)?(?:\s*[-:,–—]\s*|\s+)(?<rest>.+)$/i
+  );
+
+  if (famitsuWave?.groups?.rest) {
+    const rest = famitsuWave.groups.rest
+      .trim()
+      .replace(/^(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?/i, '')
+      .replace(/^[\s\-:,–—]+|[\s\-:,–—]+$/g, '');
+    return {
+      baseTitle: 'Famitsu Wave',
+      versionLabel: withDisc(rest ? `Issue ${rest}` : 'Issue'),
+    };
+  }
+
   const volIssue = cleaned.match(
     /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Vol(?:ume)?\.?\s*(?<vol>[A-Za-z0-9]+(?:\.\d+)?))(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?/i
   );
@@ -350,22 +365,26 @@ function parseMagazineBaseAndIssue(item: Game) {
   }
 
   const discOrVol = cleaned.match(
-    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?)\s*#?(?<issue>\d+(?:\.\d+)?)$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$/i
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?|v(?=\d))\s*#?(?<issue>\d+(?:\.\d+)?)(?:\s*[-:,–—]\s*(?<extra>.+))?$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$/i
   );
 
   if (discOrVol?.groups) {
     const rawBase = discOrVol.groups.base || discOrVol.groups.base2;
     const rawIssue = discOrVol.groups.issue || discOrVol.groups.issue2;
+    const extra = discOrVol.groups.extra?.trim();
     if (rawBase && rawIssue) {
+      const label = extra
+        ? `Issue ${rawIssue.trim()} (${extra})`
+        : `Issue ${rawIssue.trim()}`;
       return {
         baseTitle: rawBase.replace(/[\s\-:,–—]+$/g, '').trim(),
-        versionLabel: withDisc(`Issue ${rawIssue.trim()}`),
+        versionLabel: withDisc(label),
       };
     }
   }
 
   const dateIssue = cleaned.match(
-    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-.]\d{2}|\d{2}[-.]\d{4})$/i
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:(?:Jampack|Vol(?:ume)?\.?)\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-\s]?nen(?:\s*\d{1,2}[-\s]*gatsugou)?|\d{4}[-.\s]\d{1,2}(?:[-.]\d{1,2})?|\d{2}[-.]\d{4})$/i
   );
 
   if (dateIssue?.groups?.base && dateIssue?.groups?.date) {

@@ -539,8 +539,8 @@ function EditPlatformModalContent({
           </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Magazines & Books</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Magazines & Books region" />
+            <FormLabel>Track Books, Magazines, and Samplers</FormLabel>
+            <FormInputHelpText text="Enable monitoring of the Books, Magazines, and Samplers region" />
             <FormInput
               type={inputTypes.CHECK}
               name="trackMagazinesAndBooks"

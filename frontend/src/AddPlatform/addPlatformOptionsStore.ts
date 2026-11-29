@@ -68,9 +68,9 @@ export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
   },
   {
     id: 8,
-    label: 'Magazines & Books',
+    label: 'Books, Magazines, and Samplers',
     description:
-      'Magazine cover discs, book companion discs & digital magazines',
+      'Magazine cover discs, book companion discs, digital magazines & sampler discs',
   },
 ];
 

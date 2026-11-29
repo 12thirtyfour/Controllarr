@@ -32,7 +32,8 @@ namespace NzbDrone.Core.Games
                 { "Aftermarket", "Aftermarket & Homebrew" },
                 { "Season 6", "ROM Hacks" },
                 { "Season 06", "ROM Hacks" },
-                { "Test & Utilities", "Utilities" }
+                { "Test & Utilities", "Utilities" },
+                { "Magazines & Books", "Books, Magazines, and Samplers" }
             };
 
         private static readonly string[] TranslationTokens = new[]
@@ -80,7 +81,7 @@ namespace NzbDrone.Core.Games
                 5 => "Aftermarket & Homebrew",
                 6 => "ROM Hacks",
                 7 => "Utilities",
-                8 => "Magazines & Books",
+                8 => "Books, Magazines, and Samplers",
                 9 => "Translations",
                 10 => "Aftermarket & Homebrew",
                 99 => "BIOS",
@@ -106,7 +107,7 @@ namespace NzbDrone.Core.Games
                 "homebrew" or "aftermarket" or "aftermarket & homebrew" or "aftermarket and homebrew" => 5,
                 "rom hacks" or "rom hack" => 6,
                 "utilities" or "utility" or "test & utilities" or "test and utilities" or "test & utility" or "test and utility" or "tools" or "diagnostic" or "diagnostics" => 7,
-                "magazines & books" or "magazines and books" or "magazines" or "magazine" or "books" or "book" => 8,
+                "books, magazines, and samplers" or "books, magazines & samplers" or "books and magazines" or "books & magazines" or "magazines" or "magazine" or "books" or "book" or "samplers" or "sampler" => 8,
                 "translation" or "translations" => 9,
                 "bios" or "firmware" => 99,
                 _ => 4
@@ -265,6 +266,10 @@ namespace NzbDrone.Core.Games
             return false;
         }
 
+        private static readonly Regex FamitsuWaveRegex = new(
+            @"^Famitsu\s+Wave(?:\s+DVD)?(?:\s*[-:,–—]\s*|\s+)(?<rest>.+)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private static readonly Regex MagazineVolIssueRegex = new(
             @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Vol(?:ume)?\.?\s*(?<vol>[A-Za-z0-9]+(?:\.\d+)?))(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?(?:\s+.*)?$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -274,11 +279,15 @@ namespace NzbDrone.Core.Games
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex MagazineDiscOrVolRegex = new(
-            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?)\s*#?(?<issue>\d+(?:\.\d+)?)$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$",
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?|v(?=\d))\s*#?(?<issue>\d+(?:\.\d+)?)(?:\s*[-:,–—]\s*(?<extra>.+))?$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex MagazineDateIssueRegex = new(
-            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-.]\d{2}|\d{2}[-.]\d{4})$",
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:(?:Jampack|Vol(?:ume)?\.?)\s+)?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-\s]?nen(?:\s*\d{1,2}[-\s]?gatsugou)?|\d{4}[-.\s]\d{1,2}(?:[-.]\d{1,2})?|\d{2}[-.]\d{4})$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex LeadingIssuePrefixRegex = new(
+            @"^(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex MagazineKnownExtRegex = new(
@@ -315,6 +324,15 @@ namespace NzbDrone.Core.Games
                 }
 
                 cleaned = next;
+            }
+
+            var famitsuMatch = FamitsuWaveRegex.Match(cleaned);
+            if (famitsuMatch.Success)
+            {
+                baseTitle = "Famitsu Wave";
+                var rest = LeadingIssuePrefixRegex.Replace(famitsuMatch.Groups["rest"].Value.Trim(), string.Empty).Trim(' ', '-', ':', ',', '–', '—');
+                issueLabel = string.IsNullOrWhiteSpace(rest) ? "Issue" : $"Issue {rest}";
+                return true;
             }
 
             var volIssue = MagazineVolIssueRegex.Match(cleaned);
@@ -356,7 +374,10 @@ namespace NzbDrone.Core.Games
 
                 baseTitle = rawBase.Trim(' ', '-', ':', ',', '–', '—');
                 var iss = rawIssue.Trim();
-                issueLabel = $"Issue {iss}";
+                var extra = discOrVol.Groups["extra"].Value.Trim();
+                issueLabel = string.IsNullOrWhiteSpace(extra)
+                    ? $"Issue {iss}"
+                    : $"Issue {iss} ({extra})";
                 return !string.IsNullOrWhiteSpace(baseTitle);
             }
 
@@ -373,23 +394,27 @@ namespace NzbDrone.Core.Games
         }
 
         private static readonly Regex MagazineOrBookRegex = new(
-            @"\b(?:Magazine|Magazin|Digital\s+Magazine|Interactive\s+Magazine|Cover\s*Dis[ck]|Companion\s+Dis[ck]|Issue\s*#?\s*\d+|Volume\s+\d+\s*-\s*Issue|(?:Magazine|CD-i|Issue).*Vol\.\s*\d+|Vol\.\s*\d+\s*[-:]\s*(?:Issue|Magazine)|CD-?Online|CD-?I\s+World|Accent\s+Health|(?:Music|Electronic\s+Comic|Comic|Story)\s+Book|Songbook|(?:United\s+States|World)\s+Atlas|Time[-\s]+Life(?:\s+Presents)?|(?:Title\s+Sampler|Sampler\s+Dis[ck])|Electronic\s+Directory|CD-?Interactive\s+Catalog(?:ue)?|Product\s+Preview|Official\s+(?:PlayStation|Dreamcast|Xbox|Nintendo|Sega|Saturn)\s+Magazine|OPM\s+Issue|OXM\s+(?:Demo\s+)?Dis[ck]|Famitsu\s+(?:Wave|Dis[ck]|CD|DVD)|Dengeki\s+PlayStation\s+D|PlayStation\s+Underground\s+(?:Vol|Issue))\b",
+            @"\b(?:Magazine|Magazin|Digital\s+Magazine|Interactive\s+Magazine|Cover\s*Dis[ck]|Companion\s+Dis[ck]|Issue\s*#?\s*\d+|Volume\s+\d+\s*-\s*Issue|(?:Magazine|CD-i|Issue).*Vol\.\s*\d+|Vol\.\s*\d+\s*[-:]\s*(?:Issue|Magazine)|CD-?Online|CD-?I\s+World|Accent\s+Health|(?:Music|Electronic\s+Comic|Comic|Story)\s+Book|Songbook|(?:United\s+States|World)\s+Atlas|Time[-\s]+Life(?:\s+Presents)?|(?:Interactive\s+CD\s+Samplers?|CD\s+Samplers?|Demo\s+Samplers?|Game\s+Samplers?|Title\s+Samplers?|Sampler\s+Dis[ck]|Samplers?|Jampack)|Electronic\s+Directory|CD-?Interactive\s+Catalog(?:ue)?|Product\s+Preview|Official\s+(?:PlayStation|Dreamcast|Xbox|Nintendo|Sega|Saturn)\s+Magazine|OPM\s+Issue|OXM\s+(?:Demo\s+)?Dis[ck]|Famitsu\s+(?:Wave(?:\s+DVD)?|Dis[ck]|CD|DVD)|Dengeki\s+PlayStation\s+D|PlayStation\s+Underground)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         public static bool IsMagazineOrBook(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
             if (!string.IsNullOrWhiteSpace(verificationSource) && (
+                verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Magazines", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Digital Magazine", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Cover Disc", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Cover Disk", StringComparison.OrdinalIgnoreCase)))
+                verificationSource.Contains("Cover Disk", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Samplers", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Sampler", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
 
             if (dumpTags != null && dumpTags.Any(t =>
                 t.Equals("Magazine", StringComparison.OrdinalIgnoreCase) ||
-                t.Equals("Book", StringComparison.OrdinalIgnoreCase)))
+                t.Equals("Book", StringComparison.OrdinalIgnoreCase) ||
+                t.Equals("Sampler", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
@@ -402,8 +427,10 @@ namespace NzbDrone.Core.Games
                     continue;
                 }
 
-                if (text.Contains("/Magazines & Books/", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("\\Magazines & Books\\", StringComparison.OrdinalIgnoreCase) ||
+                if (text.Contains("/Books, Magazines, and Samplers/", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("\\Books, Magazines, and Samplers\\", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("/Samplers/", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("\\Samplers\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Magazines/", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Magazines\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Books/", StringComparison.OrdinalIgnoreCase) ||

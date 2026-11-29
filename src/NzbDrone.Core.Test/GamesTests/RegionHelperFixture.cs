@@ -119,6 +119,12 @@ namespace NzbDrone.Core.Test.GamesTests
         [TestCase("Louis Armstrong - An American Songbook (USA)", true)]
         [TestCase("Bell Atlantic Info-Active Electronic Directory (USA)", true)]
         [TestCase("Philips CD-i Product Preview (USA)", true)]
+        [TestCase("Interactive CD Sampler (USA)", true)]
+        [TestCase("Interactive CD Sampler Pack Volume 3 (USA)", true)]
+        [TestCase("PlayStation Underground v2.4 (USA)", true)]
+        [TestCase("PlayStation Underground Jampack Summer '99 (USA)", true)]
+        [TestCase("Famitsu Wave - 1998-09 (Japan)", true)]
+        [TestCase("Famitsu Wave DVD - 2003-04 (Japan)", true)]
         [TestCase("Hotel Mario (USA)", false)]
         [TestCase("Zelda - The Wand of Gamelon (USA)", false)]
         [TestCase("Ys Book I & II (USA)", false)]
@@ -134,6 +140,14 @@ namespace NzbDrone.Core.Test.GamesTests
         [TestCase("Official Sega Saturn Magazine - January 1998 (Europe)", "Official Sega Saturn Magazine", "Issue January 1998")]
         [TestCase("Dengeki PlayStation D12 (Japan)", "Dengeki PlayStation", "Issue 12")]
         [TestCase("PlayStation Underground - Issue 2.4 (USA) (Disc 1)", "PlayStation Underground", "Issue 2.4")]
+        [TestCase("PlayStation Underground v2.4 (USA)", "PlayStation Underground", "Issue 2.4")]
+        [TestCase("PlayStation Underground - Jampack Summer '99 (USA)", "PlayStation Underground", "Issue Jampack Summer '99")]
+        [TestCase("Interactive CD Sampler Pack Volume 3 (USA)", "Interactive CD Sampler Pack", "Issue 3")]
+        [TestCase("Famitsu Wave Vol. 1 - 1998-09 (Japan)", "Famitsu Wave", "Issue Vol. 1 - 1998-09")]
+        [TestCase("Famitsu Wave - 1999-05 (Japan)", "Famitsu Wave", "Issue 1999-05")]
+        [TestCase("Famitsu Wave DVD - 2003-04 (Japan)", "Famitsu Wave", "Issue 2003-04")]
+        [TestCase("Famitsu Wave - 2000-nen 5-gatsugou (Japan)", "Famitsu Wave", "Issue 2000-nen 5-gatsugou")]
+        [TestCase("Famitsu Wave 01 (Japan)", "Famitsu Wave", "Issue 01")]
         public void should_extract_magazine_issue_labels(string title, string expectedBase, string expectedIssue)
         {
             RegionHelper.TryExtractMagazineIssueLabel(title, out var baseTitle, out var issueLabel).Should().BeTrue();
@@ -153,7 +167,7 @@ namespace NzbDrone.Core.Test.GamesTests
             RegionHelper.GetRegionName(9).Should().Be("Translations");
             RegionHelper.GetRegionName(6).Should().Be("ROM Hacks");
             RegionHelper.GetRegionName(7).Should().Be("Utilities");
-            RegionHelper.GetRegionName(8).Should().Be("Magazines & Books");
+            RegionHelper.GetRegionName(8).Should().Be("Books, Magazines, and Samplers");
 
             RegionHelper.GetRegionNumber("World").Should().Be(1);
             RegionHelper.GetRegionNumber("US").Should().Be(1);
@@ -162,6 +176,9 @@ namespace NzbDrone.Core.Test.GamesTests
             RegionHelper.GetRegionNumber("Australia").Should().Be(4);
             RegionHelper.GetRegionNumber("Aftermarket & Homebrew").Should().Be(5);
             RegionHelper.GetRegionNumber("Utilities").Should().Be(7);
+            RegionHelper.GetRegionNumber("Books, Magazines, and Samplers").Should().Be(8);
+            RegionHelper.GetRegionNumber("Samplers").Should().Be(8);
+            RegionHelper.GetRegionNumber("Magazines & Books").Should().Be(4);
         }
     }
 }
