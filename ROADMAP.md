@@ -20,25 +20,21 @@
 
 ---
 
-## Active Phase: Release Candidate Verification & Multi-Platform Testing (`v1.0.0-rc.4`)
+## Active Phase: Release Candidate Verification & Multi-Platform Testing (`v1.0.0-rc.4.5`)
 
-Controllarr has entered **Release Candidate** (`v1.0.0-rc.4`). All 10 OS/architecture binary distributions and multi-arch Docker images are built from `main` for end-to-end validation:
+Controllarr has entered **Release Candidate** (`v1.0.0-rc.4.5`). All 10 OS/architecture binary distributions and multi-arch Docker images are built from `main` for end-to-end validation:
 * **First-Run Setup & Guided Onboarding Wizard**:
   * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
 * **Multi-OS Live Testing**:
   * Real-world testing across macOS, Windows, Linux, and Docker for Usenet (`Newznab`), BitTorrent (`Torznab`), and HTTPS (`InternetArchive`).
   * Continuous UI/UX polish based on live testing feedback.
-* **Physical Hardware & Flash-Cart Target Verification**:
-  * End-to-end validation of **Virtual Symlink Libraries** (SMB/NFS network shares and local emulator mounts) on **MiSTer FPGA** and **RetroArch**.
-  * End-to-end validation of **SD Card Exporter** folder layouts, media/`gamelist.xml` assets, and FAT32 bucketing on physical **EverDrive / FXPak Pro**, **Analogue Pocket**, **OnionOS / GarlicOS** handhelds, and **Optical Drive Emulators** (`xStation`, `GDEMU`, `Fenrir`, `GC Loader`).
-  * Place dedicated SD Card Exporter in the sidebar under **Library -> Export** (`/export`).
 * **Torznab / Newznab Game-Specific Indexer Attributes & Volume Factors**:
   * Extend `Torznab` and `Newznab` indexer definitions with game-specific category attributes (ROM container format hints, region tags, and download/upload ratio volume factors) for specialized private retro trackers.
 
 ### Phase: Release Candidate (RC) & Production Distribution
 *Once features work fully as expected in Beta, advance to Release Candidate:*
 * **v1.0.0 Release Candidate (RC)**:
-  * Maintain pre-release tag `v1.0.0-rc.4` to build and validate all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`) via the production release pipeline.
+  * Maintain pre-release tag `v1.0.0-rc.4.5` to build and validate all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`) via the production release pipeline.
 * **Stable Production Release (v1.0.0)**:
   * Merge validated RC state into `main` and publish official `v1.0.0` release.
 
