@@ -14,18 +14,25 @@ namespace NzbDrone.Core.Games
                 { "Specials", "Unlicensed" },
                 { "Season 0", "Unlicensed" },
                 { "Season 00", "Unlicensed" },
-                { "Season 1", "USA" },
-                { "Season 01", "USA" },
-                { "Season 2", "Europe" },
-                { "Season 02", "Europe" },
-                { "Season 3", "Japan" },
-                { "Season 03", "Japan" },
-                { "Season 4", "World" },
-                { "Season 04", "World" },
-                { "Season 5", "Homebrew" },
-                { "Season 05", "Homebrew" },
+                { "Season 1", "US" },
+                { "Season 01", "US" },
+                { "USA", "US" },
+                { "Season 2", "EUR" },
+                { "Season 02", "EUR" },
+                { "Europe", "EUR" },
+                { "Season 3", "JPN" },
+                { "Season 03", "JPN" },
+                { "Japan", "JPN" },
+                { "Season 4", "Other Regions" },
+                { "Season 04", "Other Regions" },
+                { "World", "Other Regions" },
+                { "Season 5", "Aftermarket & Homebrew" },
+                { "Season 05", "Aftermarket & Homebrew" },
+                { "Homebrew", "Aftermarket & Homebrew" },
+                { "Aftermarket", "Aftermarket & Homebrew" },
                 { "Season 6", "ROM Hacks" },
-                { "Season 06", "ROM Hacks" }
+                { "Season 06", "ROM Hacks" },
+                { "Test & Utilities", "Utilities" }
             };
 
         private static readonly string[] TranslationTokens = new[]
@@ -66,16 +73,16 @@ namespace NzbDrone.Core.Games
             return regionNumber switch
             {
                 0 => "Unlicensed",
-                1 => "USA",
-                2 => "Europe",
-                3 => "Japan",
-                4 => "World",
-                5 => "Homebrew",
+                1 => "US",
+                2 => "EUR",
+                3 => "JPN",
+                4 => "Other Regions",
+                5 => "Aftermarket & Homebrew",
                 6 => "ROM Hacks",
-                7 => "Test & Utilities",
+                7 => "Utilities",
                 8 => "Magazines & Books",
                 9 => "Translations",
-                10 => "Aftermarket",
+                10 => "Aftermarket & Homebrew",
                 99 => "BIOS",
                 _ => $"Region {regionNumber}"
             };
@@ -92,18 +99,17 @@ namespace NzbDrone.Core.Games
             return r switch
             {
                 "unlicensed" => 0,
-                "usa" or "us" or "u" or "north america" or "na" or "canada" or "brazil" => 1,
-                "europe" or "eu" or "eur" or "e" or "pal" or "uk" or "united kingdom" or "australia" or "germany" or "france" or "spain" or "italy" or "netherlands" or "belgium" or "austria" or "switzerland" or "sweden" or "denmark" or "finland" or "norway" or "portugal" or "russia" or "poland" or "greece" or "scandinavia" => 2,
-                "japan" or "jp" or "ja" or "jpn" or "j" or "ntsc-j" or "asia" or "korea" or "ntsc-k" or "china" or "taiwan" or "hong kong" => 3,
-                "world" or "global" or "w" or "jue" or "uej" => 4,
-                "homebrew" => 5,
-                "aftermarket" => 10,
+                "usa" or "us" or "u" or "north america" or "na" or "world" or "global" or "w" or "wld" or "jue" or "uej" => 1,
+                "europe" or "eu" or "eur" or "e" or "pal" or "uk" or "united kingdom" or "germany" or "france" or "spain" or "italy" or "netherlands" or "belgium" or "austria" or "switzerland" or "sweden" or "denmark" or "finland" or "norway" or "portugal" or "russia" or "poland" or "greece" or "scandinavia" => 2,
+                "japan" or "jp" or "ja" or "jpn" or "j" or "ntsc-j" => 3,
+                "other regions" or "other" or "australia" or "aus" or "brazil" or "bra" or "canada" or "can" or "mexico" or "mex" or "latin america" or "asia" or "korea" or "kor" or "ntsc-k" or "china" or "chn" or "taiwan" or "twn" or "hong kong" or "hkg" or "unknown" => 4,
+                "homebrew" or "aftermarket" or "aftermarket & homebrew" or "aftermarket and homebrew" => 5,
                 "rom hacks" or "rom hack" => 6,
-                "translation" or "translations" => 9,
-                "test & utilities" or "test and utilities" or "test & utility" or "test and utility" or "utilities" or "utility" or "tools" or "diagnostic" or "diagnostics" => 7,
+                "utilities" or "utility" or "test & utilities" or "test and utilities" or "test & utility" or "test and utility" or "tools" or "diagnostic" or "diagnostics" => 7,
                 "magazines & books" or "magazines and books" or "magazines" or "magazine" or "books" or "book" => 8,
+                "translation" or "translations" => 9,
                 "bios" or "firmware" => 99,
-                _ => 1
+                _ => 4
             };
         }
 
@@ -254,6 +260,113 @@ namespace NzbDrone.Core.Games
                 {
                     return true;
                 }
+            }
+
+            return false;
+        }
+
+        private static readonly Regex MagazineVolIssueRegex = new(
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Vol(?:ume)?\.?\s*(?<vol>[A-Za-z0-9]+(?:\.\d+)?))(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?(?:\s+.*)?$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex MagazineExplicitIssueRegex = new(
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?(?:\s*\((?<parenDate>[^)]+)\))?$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex MagazineDiscOrVolRegex = new(
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?)\s*#?(?<issue>\d+(?:\.\d+)?)$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex MagazineDateIssueRegex = new(
+            @"^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-.]\d{2}|\d{2}[-.]\d{4})$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex MagazineKnownExtRegex = new(
+            @"\.(?:zip|7z|rar|tar|gz|bz2|chd|rvz|cue|bin|iso|gdi|cdi|ccd|img|mds|mdf|m3u|nes|unf|fds|sfc|smc|gba|gbc|gb|nds|dsi|3ds|cia|cci|n64|z64|v64|md|gen|smd|32x|pce|sgx|sms|gg|a26|a52|a78|lnx|j64|jag|ngp|ngc|ws|wsc|vb|col|int|vec|rom|pbp|cso|nsp|xci|nsz)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex TrailingParenOrBracketRegex = new(
+            @"\s*(?:\([^()]*\)|\[[^\[\]]*\])\s*$",
+            RegexOptions.Compiled);
+
+        public static bool TryExtractMagazineIssueLabel(string title, out string baseTitle, out string issueLabel)
+        {
+            baseTitle = null;
+            issueLabel = null;
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return false;
+            }
+
+            var trimmed = title.Trim();
+            var cleaned = MagazineKnownExtRegex.Replace(trimmed, string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(cleaned))
+            {
+                cleaned = trimmed;
+            }
+
+            while (TrailingParenOrBracketRegex.IsMatch(cleaned))
+            {
+                var next = TrailingParenOrBracketRegex.Replace(cleaned, string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(next) || next.Length == cleaned.Length)
+                {
+                    break;
+                }
+
+                cleaned = next;
+            }
+
+            var volIssue = MagazineVolIssueRegex.Match(cleaned);
+            if (volIssue.Success)
+            {
+                baseTitle = volIssue.Groups["base"].Value.Trim(' ', '-', ':', ',', '–', '—');
+                var vol = volIssue.Groups["vol"].Value.Trim();
+                var iss = volIssue.Groups["issue"].Value.Trim();
+                var date = volIssue.Groups["date"].Value.Trim();
+                issueLabel = string.IsNullOrWhiteSpace(date)
+                    ? $"Issue {iss} (Vol. {vol})"
+                    : $"Issue {iss} (Vol. {vol}, {date})";
+                return !string.IsNullOrWhiteSpace(baseTitle);
+            }
+
+            var explicitIssue = MagazineExplicitIssueRegex.Match(cleaned);
+            if (explicitIssue.Success)
+            {
+                baseTitle = explicitIssue.Groups["base"].Value.Trim(' ', '-', ':', ',', '–', '—');
+                var iss = explicitIssue.Groups["issue"].Value.Trim();
+                var date = !string.IsNullOrWhiteSpace(explicitIssue.Groups["date"].Value)
+                    ? explicitIssue.Groups["date"].Value.Trim()
+                    : explicitIssue.Groups["parenDate"].Value.Trim();
+                issueLabel = string.IsNullOrWhiteSpace(date)
+                    ? $"Issue {iss}"
+                    : $"Issue {iss} ({date})";
+                return !string.IsNullOrWhiteSpace(baseTitle);
+            }
+
+            var discOrVol = MagazineDiscOrVolRegex.Match(cleaned);
+            if (discOrVol.Success)
+            {
+                var rawBase = !string.IsNullOrWhiteSpace(discOrVol.Groups["base"].Value)
+                    ? discOrVol.Groups["base"].Value
+                    : discOrVol.Groups["base2"].Value;
+                var rawIssue = !string.IsNullOrWhiteSpace(discOrVol.Groups["issue"].Value)
+                    ? discOrVol.Groups["issue"].Value
+                    : discOrVol.Groups["issue2"].Value;
+
+                baseTitle = rawBase.Trim(' ', '-', ':', ',', '–', '—');
+                var iss = rawIssue.Trim();
+                issueLabel = $"Issue {iss}";
+                return !string.IsNullOrWhiteSpace(baseTitle);
+            }
+
+            var dateMatch = MagazineDateIssueRegex.Match(cleaned);
+            if (dateMatch.Success)
+            {
+                baseTitle = dateMatch.Groups["base"].Value.Trim(' ', '-', ':', ',', '–', '—');
+                var dateStr = dateMatch.Groups["date"].Value.Trim();
+                issueLabel = $"Issue {dateStr}";
+                return !string.IsNullOrWhiteSpace(baseTitle);
             }
 
             return false;

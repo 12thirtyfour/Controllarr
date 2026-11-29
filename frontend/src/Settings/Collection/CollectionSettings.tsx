@@ -138,13 +138,19 @@ function CollectionSettings() {
 
   const handleBooleanOptionChange = useCallback(
     ({ name, value }: InputChanged<boolean>) => {
+      if (name === 'trackAftermarketAndHomebrew') {
+        const checked = Boolean(value);
+        setAddPlatformOption('trackHomebrew', checked);
+        setAddPlatformOption('trackAftermarket', checked);
+        setHasPendingChanges(true);
+        return;
+      }
+
       if (
         name === 'enableCompression' ||
         name === 'trackUnlicensed' ||
         name === 'trackRomHacks' ||
-        name === 'trackTranslations' ||
-        name === 'trackHomebrew' ||
-        name === 'trackAftermarket'
+        name === 'trackTranslations'
       ) {
         setAddPlatformOption(name, Boolean(value));
         setHasPendingChanges(true);
@@ -279,23 +285,14 @@ function CollectionSettings() {
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Track Homebrew by Default</FormLabel>
-                <FormInputHelpText text="Include modern community homebrew releases when adding a new platform" />
+                <FormLabel>Track Aftermarket &amp; Homebrew by Default</FormLabel>
+                <FormInputHelpText text="Include modern aftermarket indie and community homebrew releases when adding a new platform" />
                 <FormInput
                   type={inputTypes.CHECK}
-                  name="trackHomebrew"
-                  value={Boolean(addOptions.trackHomebrew)}
-                  onChange={handleBooleanOptionChange}
-                />
-              </FormRow>
-
-              <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Track Aftermarket by Default</FormLabel>
-                <FormInputHelpText text="Include post-lifecycle commercial indie aftermarket releases when adding a new platform" />
-                <FormInput
-                  type={inputTypes.CHECK}
-                  name="trackAftermarket"
-                  value={Boolean(addOptions.trackAftermarket)}
+                  name="trackAftermarketAndHomebrew"
+                  value={Boolean(
+                    addOptions.trackHomebrew || addOptions.trackAftermarket
+                  )}
                   onChange={handleBooleanOptionChange}
                 />
               </FormRow>

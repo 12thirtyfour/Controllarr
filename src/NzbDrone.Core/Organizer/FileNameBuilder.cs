@@ -836,21 +836,7 @@ namespace NzbDrone.Core.Organizer
 
         private void AddSeasonTitleToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, string title, int seasonNumber = 1)
         {
-            var fallbackRegion = seasonNumber switch
-            {
-                0 => "Unlicensed",
-                1 => "USA",
-                2 => "Europe",
-                3 => "Japan",
-                4 => "World",
-                5 => "Homebrew",
-                6 => "ROM Hacks",
-                7 => "Test & Utilities",
-                8 => "Magazines & Books",
-                9 => "Translations",
-                10 => "Aftermarket",
-                _ => "USA"
-            };
+            var fallbackRegion = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(seasonNumber);
 
             var regionTitle = title.IsNullOrWhiteSpace() ? fallbackRegion : title;
             var regionCode = NormalizeRegionKey(regionTitle);

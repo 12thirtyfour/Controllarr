@@ -695,6 +695,16 @@ namespace NzbDrone.Core.MediaFiles
                             var regionFolder = MetadataSource.Game.GameCatalogProxy.ResolveCanonicalRegionFolderForRom(normalizedKey, entryFileName);
                             relativeTarget = Path.Combine(regionFolder, entryFileName);
                         }
+                        else
+                        {
+                            var currentSegments = relativeTarget.Split(Path.DirectorySeparatorChar);
+                            if (currentSegments.Length > 1 &&
+                                RegionHelper.LegacySeasonFolderMappings.TryGetValue(currentSegments[0], out var canonicalRegionFolder))
+                            {
+                                currentSegments[0] = canonicalRegionFolder;
+                                relativeTarget = string.Join(Path.DirectorySeparatorChar, currentSegments);
+                            }
+                        }
 
                         var destinationPath = Path.GetFullPath(Path.Combine(targetDirectory, relativeTarget));
                         if (!destinationPath.StartsWith(targetDirectory, StringComparison.OrdinalIgnoreCase))
@@ -947,6 +957,7 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var hadLegacyFolder = false;
+            var migratedPrefixes = new List<(string OldPrefix, string NewPrefix)>();
 
             foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
             {
@@ -968,6 +979,32 @@ namespace NzbDrone.Core.MediaFiles
                     else if (!_diskProvider.FolderExists(targetPath))
                     {
                         _diskProvider.MoveFolder(legacyPath, targetPath);
+                        migratedPrefixes.Add((pair.Key, pair.Value));
+                    }
+                    else
+                    {
+                        foreach (var srcFile in _diskProvider.GetFiles(legacyPath, true))
+                        {
+                            var rel = Path.GetRelativePath(legacyPath, srcFile);
+                            var destFile = Path.Combine(targetPath, rel);
+                            var destDir = Path.GetDirectoryName(destFile);
+                            if (!string.IsNullOrWhiteSpace(destDir) && !_diskProvider.FolderExists(destDir))
+                            {
+                                _diskProvider.CreateFolder(destDir);
+                            }
+
+                            if (!_diskProvider.FileExists(destFile))
+                            {
+                                _diskProvider.MoveFile(srcFile, destFile);
+                            }
+                        }
+
+                        if (_diskProvider.GetFiles(legacyPath, true).Empty())
+                        {
+                            _diskProvider.DeleteFolder(legacyPath, true);
+                        }
+
+                        migratedPrefixes.Add((pair.Key, pair.Value));
                     }
                 }
                 catch (Exception ex)
@@ -976,25 +1013,49 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
+            if (migratedPrefixes.Count > 0 && _mediaFileService != null && series.Id > 0)
+            {
+                try
+                {
+                    var mappedFiles = _mediaFileService.GetFilesBySeries(series.Id);
+                    var updatedFiles = new List<EpisodeFile>();
+                    foreach (var file in mappedFiles)
+                    {
+                        if (string.IsNullOrWhiteSpace(file.RelativePath))
+                        {
+                            continue;
+                        }
+
+                        foreach (var (oldPrefix, newPrefix) in migratedPrefixes)
+                        {
+                            if (file.RelativePath.StartsWith(oldPrefix + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                                file.RelativePath.StartsWith(oldPrefix + "/", StringComparison.OrdinalIgnoreCase) ||
+                                file.RelativePath.StartsWith(oldPrefix + "\\", StringComparison.OrdinalIgnoreCase))
+                            {
+                                var suffix = file.RelativePath.Substring(oldPrefix.Length);
+                                file.RelativePath = newPrefix + suffix;
+                                updatedFiles.Add(file);
+                                break;
+                            }
+                        }
+                    }
+
+                    if (updatedFiles.Count > 0)
+                    {
+                        _mediaFileService.Update(updatedFiles);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug(ex, "Unable to update migrated relative paths for {0}", series.Title);
+                }
+            }
+
             if (hadLegacyFolder && series.SeasonFolder && series.Seasons != null)
             {
                 foreach (var season in series.Seasons.Where(s => s.Monitored))
                 {
-                    var regionName = season.SeasonNumber switch
-                    {
-                        0 => "Unlicensed",
-                        1 => "USA",
-                        2 => "Europe",
-                        3 => "Japan",
-                        4 => "World",
-                        5 => "Homebrew",
-                        6 => "ROM Hacks",
-                        7 => "Test & Utilities",
-                        8 => "Magazines & Books",
-                        9 => "Translations",
-                        _ => null
-                    };
-
+                    var regionName = MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(season.SeasonNumber);
                     if (!string.IsNullOrWhiteSpace(regionName))
                     {
                         var regionPath = Path.Combine(series.Path, regionName);

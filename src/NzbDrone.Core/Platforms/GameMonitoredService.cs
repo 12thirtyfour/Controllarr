@@ -139,27 +139,25 @@ namespace NzbDrone.Core.Tv
                     season.Monitored = seasonNumber is GameCatalogProxy.RegionUsa
                         or GameCatalogProxy.RegionEurope
                         or GameCatalogProxy.RegionJapan
-                        or GameCatalogProxy.RegionWorld;
+                        or GameCatalogProxy.RegionOtherRegions;
                     continue;
                 }
 
                 if (monitoringOptions.Monitor == MonitorTypes.NonRetail)
                 {
                     season.Monitored = seasonNumber is GameCatalogProxy.RegionUnlicensed
-                        or GameCatalogProxy.RegionHomebrew
-                        or GameCatalogProxy.RegionAftermarket
+                        or GameCatalogProxy.RegionAftermarketAndHomebrew
                         or GameCatalogProxy.RegionRomHacks
-                        or GameCatalogProxy.RegionTestAndUtilities
+                        or GameCatalogProxy.RegionUtilities
                         or GameCatalogProxy.RegionMagazinesAndBooks
                         or GameCatalogProxy.RegionTranslations;
                     continue;
                 }
 
                 if (seasonNumber == GameCatalogProxy.RegionUnlicensed ||
-                    seasonNumber == GameCatalogProxy.RegionHomebrew ||
-                    seasonNumber == GameCatalogProxy.RegionAftermarket ||
+                    seasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew ||
                     seasonNumber == GameCatalogProxy.RegionRomHacks ||
-                    seasonNumber == GameCatalogProxy.RegionTestAndUtilities ||
+                    seasonNumber == GameCatalogProxy.RegionUtilities ||
                     seasonNumber == GameCatalogProxy.RegionMagazinesAndBooks ||
                     seasonNumber == GameCatalogProxy.RegionTranslations)
                 {
@@ -407,7 +405,7 @@ namespace NzbDrone.Core.Tv
             {
                 "EU" or "EUR" or "EUROPE" or "PAL" => GameCatalogProxy.RegionEurope,
                 "JP" or "JPN" or "JAPAN" or "NTSC-J" => GameCatalogProxy.RegionJapan,
-                "WORLD" => GameCatalogProxy.RegionWorld,
+                "OTHER" or "OTHER REGIONS" => GameCatalogProxy.RegionOtherRegions,
                 _ => GameCatalogProxy.RegionUsa
             };
         }

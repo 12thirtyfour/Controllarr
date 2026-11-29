@@ -137,10 +137,10 @@ export default function formatRegion(
 
   if (seasonNumber === 1) {
     if (shortFormat) {
-      return 'USA';
+      return 'US';
     }
 
-    return regionalConsole ? `USA (${regionalConsole})` : 'USA';
+    return regionalConsole ? `US (${regionalConsole})` : 'US';
   }
 
   if (seasonNumber === 2) {
@@ -148,7 +148,7 @@ export default function formatRegion(
       return 'EUR';
     }
 
-    return regionalConsole ? `Europe (${regionalConsole})` : 'Europe';
+    return regionalConsole ? `EUR (${regionalConsole})` : 'EUR';
   }
 
   if (seasonNumber === 3) {
@@ -156,15 +156,15 @@ export default function formatRegion(
       return 'JPN';
     }
 
-    return regionalConsole ? `Japan (${regionalConsole})` : 'Japan';
+    return regionalConsole ? `JPN (${regionalConsole})` : 'JPN';
   }
 
   if (seasonNumber === 4) {
-    return shortFormat ? 'WLD' : 'World';
+    return shortFormat ? 'OTH' : 'Other Regions';
   }
 
   if (seasonNumber === 5) {
-    return shortFormat ? 'HBW' : 'Homebrew';
+    return shortFormat ? 'HBW' : 'Aftermarket & Homebrew';
   }
 
   if (seasonNumber === 6) {
@@ -172,7 +172,7 @@ export default function formatRegion(
   }
 
   if (seasonNumber === 7) {
-    return shortFormat ? 'UTIL' : 'Test & Utilities';
+    return shortFormat ? 'UTIL' : 'Utilities';
   }
 
   if (seasonNumber === 8) {
@@ -184,7 +184,7 @@ export default function formatRegion(
   }
 
   if (seasonNumber === 10) {
-    return shortFormat ? 'AFT' : 'Aftermarket';
+    return shortFormat ? 'HBW' : 'Aftermarket & Homebrew';
   }
 
   if (seasonNumber > 0) {

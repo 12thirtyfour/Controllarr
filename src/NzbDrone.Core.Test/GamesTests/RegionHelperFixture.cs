@@ -128,5 +128,40 @@ namespace NzbDrone.Core.Test.GamesTests
         {
             RegionHelper.IsMagazineOrBook(name).Should().Be(expected);
         }
+
+        [TestCase("Official PlayStation Magazine - Issue 12 (Europe)", "Official PlayStation Magazine", "Issue 12")]
+        [TestCase("Official U.S. PlayStation Magazine - Vol. 2, Issue 5 (USA)", "Official U.S. PlayStation Magazine", "Issue 5 (Vol. 2)")]
+        [TestCase("Official Sega Saturn Magazine - January 1998 (Europe)", "Official Sega Saturn Magazine", "Issue January 1998")]
+        [TestCase("Dengeki PlayStation D12 (Japan)", "Dengeki PlayStation", "Issue 12")]
+        [TestCase("PlayStation Underground - Issue 2.4 (USA) (Disc 1)", "PlayStation Underground", "Issue 2.4")]
+        public void should_extract_magazine_issue_labels(string title, string expectedBase, string expectedIssue)
+        {
+            RegionHelper.TryExtractMagazineIssueLabel(title, out var baseTitle, out var issueLabel).Should().BeTrue();
+            baseTitle.Should().Be(expectedBase);
+            issueLabel.Should().Be(expectedIssue);
+        }
+
+        [Test]
+        public void should_map_htgdb_region_names_and_numbers()
+        {
+            RegionHelper.GetRegionName(1).Should().Be("US");
+            RegionHelper.GetRegionName(2).Should().Be("EUR");
+            RegionHelper.GetRegionName(3).Should().Be("JPN");
+            RegionHelper.GetRegionName(4).Should().Be("Other Regions");
+            RegionHelper.GetRegionName(0).Should().Be("Unlicensed");
+            RegionHelper.GetRegionName(5).Should().Be("Aftermarket & Homebrew");
+            RegionHelper.GetRegionName(9).Should().Be("Translations");
+            RegionHelper.GetRegionName(6).Should().Be("ROM Hacks");
+            RegionHelper.GetRegionName(7).Should().Be("Utilities");
+            RegionHelper.GetRegionName(8).Should().Be("Magazines & Books");
+
+            RegionHelper.GetRegionNumber("World").Should().Be(1);
+            RegionHelper.GetRegionNumber("US").Should().Be(1);
+            RegionHelper.GetRegionNumber("EUR").Should().Be(2);
+            RegionHelper.GetRegionNumber("JPN").Should().Be(3);
+            RegionHelper.GetRegionNumber("Australia").Should().Be(4);
+            RegionHelper.GetRegionNumber("Aftermarket & Homebrew").Should().Be(5);
+            RegionHelper.GetRegionNumber("Utilities").Should().Be(7);
+        }
     }
 }

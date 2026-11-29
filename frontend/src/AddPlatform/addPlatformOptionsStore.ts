@@ -10,7 +10,7 @@ export interface PlatformRegionItem {
 }
 
 export const DEFAULT_REGION_ORDER: number[] = [
-  -1, 1, 3, 2, 4, 10, 0, 6, 9, 5, 7, 8,
+  -1, 1, 2, 3, 4, 0, 5, 9, 6, 7, 8,
 ];
 
 export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
@@ -21,29 +21,24 @@ export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
   },
   {
     id: 1,
-    label: 'USA',
-    description: 'North America / USA retail releases',
-  },
-  {
-    id: 3,
-    label: 'Japan',
-    description: 'Japan retail releases (e.g. Famicom, Mega Drive)',
+    label: 'US',
+    description: 'North America, World & US-compatible retail releases',
   },
   {
     id: 2,
-    label: 'Europe',
-    description: 'Europe retail releases',
+    label: 'EUR',
+    description: 'Europe & PAL retail releases',
+  },
+  {
+    id: 3,
+    label: 'JPN',
+    description: 'Japan retail releases (e.g. Famicom, Mega Drive)',
   },
   {
     id: 4,
-    label: 'World',
-    description: 'Worldwide & multi-region retail releases',
-  },
-  {
-    id: 10,
-    label: 'Aftermarket',
+    label: 'Other Regions',
     description:
-      'Post-lifecycle commercial indie releases sold as full cartridges/discs',
+      'Australia, Brazil, Canada, Korea, China, Taiwan, Asia & other exclusive retail releases',
   },
   {
     id: 0,
@@ -51,9 +46,9 @@ export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
     description: 'Unlicensed commercial & historical releases',
   },
   {
-    id: 6,
-    label: 'ROM Hacks',
-    description: 'Community ROM hacks & gameplay mods',
+    id: 5,
+    label: 'Aftermarket & Homebrew',
+    description: 'Modern aftermarket indie & community homebrew releases',
   },
   {
     id: 9,
@@ -61,13 +56,13 @@ export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
     description: 'Fan translations & localization patches',
   },
   {
-    id: 5,
-    label: 'Homebrew',
-    description: 'Modern community homebrew & public domain releases',
+    id: 6,
+    label: 'ROM Hacks',
+    description: 'Community ROM hacks & gameplay mods',
   },
   {
     id: 7,
-    label: 'Test & Utilities',
+    label: 'Utilities',
     description:
       'Diagnostic carts, service discs, cheat/enhancer utilities & test suites',
   },

@@ -207,7 +207,7 @@ const FILTER_PREDICATES = {
       seasons?.filter((s) => [0, 5, 6, 7, 8, 9, 10].includes(s.seasonNumber)) ??
       [];
 
-    // Exclude non-retail regions (Unlicensed, Homebrew, Aftermarket, ROM Hacks, Test & Utilities, Magazines & Books, Translations)
+    // Exclude non-retail regions (Unlicensed, Aftermarket & Homebrew, ROM Hacks, Utilities, Magazines & Books, Translations)
     // so monitoring status reflects retail coverage accurately.
 
     const nonRetailMonitoredCount = nonRetailSeasons.reduce(

@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             results.Should().NotBeEmpty();
             results.First().Title.Should().Be("Super Nintendo Entertainment System");
             results.First().TitleSlug.Should().Be("snes");
-            results.First().Seasons.Should().HaveCount(11);
+            results.First().Seasons.Should().HaveCount(10);
         }
 
         [Test]
@@ -485,7 +485,7 @@ game (
             results.Should().NotBeEmpty();
 
             var monsterFruit = results.First(g => g.NoIntroName.Contains("Monster Fruit Academy"));
-            monsterFruit.RegionNumber.Should().Be(GameCatalogProxy.RegionWorld);
+            monsterFruit.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
             monsterFruit.Title.Should().Be("Monster Fruit Academy");
 
             var modelDebut = results.First(g => g.NoIntroName.Contains("MODEL Debut 2 #nicola"));
@@ -501,11 +501,13 @@ game (
             results.Where(g => g.Title == "PJ MASKS: HEROES OF THE NIGHT").Should().HaveCount(2);
 
             var romancingSaga = results.First(g => g.NoIntroName.Contains("Romancing SaGa Remastered"));
-            romancingSaga.RegionNumber.Should().Be(GameCatalogProxy.RegionJapan);
+            romancingSaga.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
 
-            GameCatalogProxy.ResolveCatalogRegionLabel("ALL", "JA", null, "Some Game (JA)").Should().Be("Japan");
-            GameCatalogProxy.ResolveCatalogRegionLabel("PAL", "EN,FR,DE", null, null).Should().Be("Europe");
-            GameCatalogProxy.ResolveCatalogRegionLabel("NTSC-U", "EN", null, null).Should().Be("USA");
+            GameCatalogProxy.ResolveCatalogRegionLabel("ALL", "JA", null, "Some Game (JA)").Should().Be("JPN");
+            GameCatalogProxy.ResolveCatalogRegionLabel("PAL", "EN,FR,DE", null, null).Should().Be("EUR");
+            GameCatalogProxy.ResolveCatalogRegionLabel("NTSC-U", "EN", null, null).Should().Be("US");
+            GameCatalogProxy.ResolveCatalogRegionLabel("World", "EN", null, null).Should().Be("US");
+            GameCatalogProxy.ResolveCatalogRegionLabel("KOR,TWN,CHN", "KO,ZHCN", null, null).Should().Be("Other Regions");
         }
 
         [Test]
@@ -740,7 +742,7 @@ game (
             var official1 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Super Mario Land (World)", 1989, "No-Intro");
             var official2 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Metroid II - Return of Samus (USA)", 1991, "No-Intro");
 
-            official1.RegionNumber.Should().Be(GameCatalogProxy.RegionWorld);
+            official1.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
             official2.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
         }
 
@@ -820,7 +822,7 @@ game (
 
             var worldShort = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(tg16Platform, "Sample Game (W)", 1990, "SmokeMonster HTGDB / SMDB");
             worldShort.Should().NotBeNull();
-            worldShort.RegionNumber.Should().Be(GameCatalogProxy.RegionWorld);
+            worldShort.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
 
             var usaShort = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(tg16Platform, "Sample Game (U)", 1990, "SmokeMonster HTGDB / SMDB");
             usaShort.Should().NotBeNull();
@@ -1666,7 +1668,7 @@ game (
 
             tuple.Item2.Should().Contain(e => e.Title == "Shantae" && e.SeasonNumber == GameCatalogProxy.RegionUsa);
             tuple.Item2.Should().NotContain(e => e.Title == "Shantae" && e.SeasonNumber == GameCatalogProxy.RegionRomHacks);
-            tuple.Item2.Should().Contain(e => e.Title == "Wario Land 3" && e.SeasonNumber == GameCatalogProxy.RegionWorld);
+            tuple.Item2.Should().Contain(e => e.Title == "Wario Land 3" && e.SeasonNumber == GameCatalogProxy.RegionUsa);
             tuple.Item2.Should().Contain(e => e.Title.Contains("Super Mario Land DX") && e.SeasonNumber == GameCatalogProxy.RegionRomHacks);
         }
 
@@ -2016,7 +2018,7 @@ game (
             v100.RevisionTag.Should().Be("Retail (v1.0)");
             ver10.RevisionTag.Should().Be("Retail (v1.0)");
             altV1.RevisionTag.Should().Be("v1.0 • Alt");
-            sgb.RegionNumber.Should().Be(GameCatalogProxy.RegionWorld);
+            sgb.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
             sgb.RevisionTag.Should().Be("SGB Enhanced");
             playersChoice.RevisionTag.Should().Be("Player's Choice");
             revAlt.RevisionTag.Should().Be("Rev 1 • Alt 2");
@@ -2369,25 +2371,24 @@ game (
         }
 
         [Test]
-        public void should_split_aftermarket_and_homebrew_into_separate_regions()
+        public void should_group_aftermarket_and_homebrew_into_unified_region_with_distinct_version_labels()
         {
             Subject.TryGetPlatformEntryBySlug("nes", out var nesPlatform).Should().BeTrue();
 
             var searchResults = Subject.SearchForNewSeries("NES", Language.English);
-            searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionAftermarket && s.Title == "Aftermarket");
-            searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionHomebrew && s.Title == "Homebrew");
+            searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew && s.Title == "Aftermarket & Homebrew");
 
             var aftermarketEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(nesPlatform, "Micro Mages (World) (Aftermarket)", 2019, "No-Intro");
             var homebrewEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(nesPlatform, "Blade Buster (World) (Homebrew)", 2010, "SmokeMonster HTGDB / SMDB");
 
             aftermarketEntry.Should().NotBeNull();
-            aftermarketEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarket);
-            aftermarketEntry.RegionName.Should().Be("Aftermarket");
+            aftermarketEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarketAndHomebrew);
+            aftermarketEntry.RegionName.Should().Be("Aftermarket & Homebrew");
             aftermarketEntry.RevisionTag.Should().Be("Aftermarket");
 
             homebrewEntry.Should().NotBeNull();
-            homebrewEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionHomebrew);
-            homebrewEntry.RegionName.Should().Be("Homebrew");
+            homebrewEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarketAndHomebrew);
+            homebrewEntry.RegionName.Should().Be("Aftermarket & Homebrew");
             homebrewEntry.RevisionTag.Should().Be("Homebrew");
         }
 
@@ -2686,6 +2687,57 @@ game (
             GameCatalogProxy.IsValidGameTitle("Sonic Mega Collection (USA)").Should().BeTrue();
             GameCatalogProxy.IsValidGameTitle("Collection of Mana (USA)").Should().BeTrue();
             GameCatalogProxy.IsValidGameTitle("Namco Museum Archives Vol 2 (USA)").Should().BeTrue();
+        }
+
+        [Test]
+        public void should_follow_htgdb_region_sorting_and_pair_betas_protos_revisions_with_parent_region()
+        {
+            Subject.TryGetPlatformEntryBySlug("genesis", out var genesisPlatform).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("ps1", out var ps1Platform).Should().BeTrue();
+
+            // Priority: US (including World & USA+EUR/JPN combos) -> EUR -> JPN -> Other Regions
+            var worldGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Sonic The Hedgehog (World)", 1991, "No-Intro");
+            var multiUsaGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Streets of Rage 2 (USA, Europe)", 1992, "No-Intro");
+            var eurAusGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Alien Soldier (Europe, Australia)", 1995, "No-Intro");
+            var jpnGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Pulseman (Japan)", 1994, "No-Intro");
+            var brazilGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Duke Nukem 3D (Brazil)", 1998, "No-Intro");
+            var koreaGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Comix Zone (Korea)", 1995, "No-Intro");
+            var australiaGame = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Daze Before Christmas (Australia)", 1994, "No-Intro");
+
+            worldGame.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+            multiUsaGame.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+            eurAusGame.RegionNumber.Should().Be(GameCatalogProxy.RegionEurope);
+            jpnGame.RegionNumber.Should().Be(GameCatalogProxy.RegionJapan);
+            brazilGame.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            koreaGame.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            australiaGame.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+
+            // Betas, Prototypes, and Revisions stay in their parent ROM's geographic region
+            var betaUs = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Sonic The Hedgehog (USA) (Beta)", 1991, "SmokeMonster HTGDB / SMDB | Genesis/4 Betas & Prototypes/Sonic (USA) (Beta).md");
+            var protoEur = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Micro Machines (Europe) (Proto)", 1993, "SmokeMonster HTGDB / SMDB");
+            var revJpn = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(genesisPlatform, "Phantasy Star IV (Japan) (Rev A)", 1993, "SmokeMonster HTGDB / SMDB | Genesis/Revisions/Phantasy Star IV (Japan) (Rev A).md");
+
+            betaUs.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+            betaUs.RevisionTag.Should().Contain("Beta");
+            protoEur.RegionNumber.Should().Be(GameCatalogProxy.RegionEurope);
+            protoEur.RevisionTag.Should().Contain("Proto");
+            revJpn.RegionNumber.Should().Be(GameCatalogProxy.RegionJapan);
+            revJpn.RevisionTag.Should().Contain("Rev A");
+
+            // Magazines & Books stay in RegionMagazinesAndBooks with issues folded under parent magazine title
+            var opm1 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Official PlayStation Magazine - Issue 04 (Europe)", 1996, "Redump");
+            var opm2 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Official PlayStation Magazine - Issue 05 (Europe)", 1996, "Redump");
+
+            opm1.RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            opm2.RegionNumber.Should().Be(GameCatalogProxy.RegionMagazinesAndBooks);
+            opm1.Title.Should().Be(opm2.Title);
+            opm1.RevisionTag.Should().Be("Issue 04");
+            opm2.RevisionTag.Should().Be("Issue 05");
+
+            // Utilities label
+            var util = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Action Replay (USA)", 1997, "Redump");
+            util.RegionNumber.Should().Be(GameCatalogProxy.RegionUtilities);
+            util.RegionName.Should().Be("Utilities");
         }
     }
 }

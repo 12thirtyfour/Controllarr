@@ -301,11 +301,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
                     }
                     else if (season.SeasonNumber == 5)
                     {
-                        season.Monitored = resource.TrackHomebrew;
-                    }
-                    else if (season.SeasonNumber == 10)
-                    {
-                        season.Monitored = resource.TrackAftermarket;
+                        season.Monitored = resource.TrackHomebrew || resource.TrackAftermarket;
                     }
                     else if (season.SeasonNumber == 6)
                     {

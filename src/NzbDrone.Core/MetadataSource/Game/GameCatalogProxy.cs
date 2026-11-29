@@ -28,13 +28,16 @@ namespace NzbDrone.Core.MetadataSource.Game
         public const int RegionUsa = 1;
         public const int RegionEurope = 2;
         public const int RegionJapan = 3;
-        public const int RegionWorld = 4;
-        public const int RegionHomebrew = 5;
+        public const int RegionOtherRegions = 4;
+        public const int RegionWorld = RegionOtherRegions;
+        public const int RegionAftermarketAndHomebrew = 5;
+        public const int RegionHomebrew = RegionAftermarketAndHomebrew;
+        public const int RegionAftermarket = RegionAftermarketAndHomebrew;
         public const int RegionRomHacks = 6;
-        public const int RegionTestAndUtilities = 7;
+        public const int RegionUtilities = 7;
+        public const int RegionTestAndUtilities = RegionUtilities;
         public const int RegionMagazinesAndBooks = 8;
         public const int RegionTranslations = 9;
-        public const int RegionAftermarket = 10;
         public const int RegionBios = 99;
 
         private const int MaxCachedPlatformCatalogs = 4;
@@ -200,12 +203,12 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private static readonly HashSet<string> UsaRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "U", "JU", "UE", "USA", "US", "NTSC-U", "NTSC", "CAN", "CANADA", "BRA", "BRAZIL", "MEX", "MEXICO", "LATIN AMERICA"
+            "U", "JU", "UE", "USA", "US", "NTSC-U", "NTSC"
         };
 
         private static readonly HashSet<string> EuropeRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "E", "EUR", "EU", "EUROPE", "PAL", "PAL-R", "GBR", "UK", "UKV", "UNITED KINGDOM", "AUS", "AUSTRALIA",
+            "E", "EUR", "EU", "EUROPE", "PAL", "PAL-R", "GBR", "UK", "UKV", "UNITED KINGDOM",
             "AUT", "AUSTRIA", "BEL", "BELGIUM", "CHE", "SWITZERLAND",
             "GER", "DEU", "GERMANY", "FRA", "FRANCE", "SPA", "ESP", "SPAIN", "ITA", "ITALY", "HOL", "NLD",
             "NETHERLANDS", "RUS", "RUSSIA", "SWE", "SWEDEN", "NOR", "NORWAY", "DAN", "DEN", "DENMARK",
@@ -214,13 +217,26 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private static readonly HashSet<string> JapanRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "J", "JPN", "JP", "JAPAN", "NTSC-J", "KOR", "KR", "KOREA", "NTSC-K", "TWN", "TW", "TAIWAN", "NTSC-T",
-            "CHN", "CN", "CHINA", "HKG", "HK", "HONG KONG", "ASI", "AS", "ASIA"
+            "J", "JPN", "JP", "JAPAN", "NTSC-J"
         };
 
         private static readonly HashSet<string> WorldRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "W", "WLD", "WORLD", "ALL", "FREE", "REGION FREE", "JUE", "UEJ"
+        };
+
+        private static readonly HashSet<string> OtherRegionTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "AUS", "AUSTRALIA", "BRA", "BRAZIL", "CAN", "CANADA", "MEX", "MEXICO", "LATIN AMERICA",
+            "KOR", "KR", "KOREA", "NTSC-K", "TWN", "TW", "TAIWAN", "NTSC-T",
+            "CHN", "CN", "CHINA", "HKG", "HK", "HONG KONG", "ASI", "AS", "ASIA",
+            "ARG", "ARGENTINA", "NZ", "NEW ZEALAND", "IND", "INDIA", "ISR", "ISRAEL",
+            "ZAF", "SOUTH AFRICA", "UNK", "UNKNOWN"
+        };
+
+        private static readonly HashSet<string> AsianOtherLanguageTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "KO", "KR", "ZH", "ZHCN", "ZHTW", "ZHHK", "CH", "TW", "HK"
         };
 
         private static readonly HashSet<string> AsianLanguageTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -887,16 +903,15 @@ namespace NzbDrone.Core.MetadataSource.Game
                 // If a more specific special category (Homebrew, Aftermarket, Unlicensed, ROM Hack) matches the exact hash of a previously
                 // registered retail/generic entry (e.g. No-Intro Jaguar mixing homebrew into World), reclassify it out of retail
                 // before seenIds/seenNames short-circuits identical titles.
-                if ((candidate.RegionNumber == RegionHomebrew ||
-                     candidate.RegionNumber == RegionAftermarket ||
+                if ((candidate.RegionNumber == RegionAftermarketAndHomebrew ||
                      candidate.RegionNumber == RegionUnlicensed ||
                      candidate.RegionNumber == RegionRomHacks ||
                      candidate.RegionNumber == RegionTranslations ||
-                     candidate.RegionNumber == RegionTestAndUtilities ||
+                     candidate.RegionNumber == RegionUtilities ||
                      candidate.RegionNumber == RegionMagazinesAndBooks) &&
                     TryFindEntryByHash(candidate, out var hashMatchedSpecial))
                 {
-                    if (hashMatchedSpecial.RegionNumber is RegionUsa or RegionWorld or RegionEurope or RegionJapan)
+                    if (hashMatchedSpecial.RegionNumber is RegionUsa or RegionOtherRegions or RegionEurope or RegionJapan)
                     {
                         hashMatchedSpecial.RegionNumber = candidate.RegionNumber;
                         hashMatchedSpecial.RegionName = candidate.RegionName;
@@ -911,7 +926,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return false;
                 }
 
-                if ((candidate.RegionNumber == RegionUsa || candidate.RegionNumber == RegionWorld || candidate.RegionNumber == RegionEurope) &&
+                if ((candidate.RegionNumber == RegionUsa || candidate.RegionNumber == RegionOtherRegions || candidate.RegionNumber == RegionEurope) &&
                     seenSpecialCategoryTitles.Contains(canonicalTitle))
                 {
                     return false;
@@ -1192,11 +1207,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                 game.AbsoluteGameNumber = absoluteGameCounter;
 
                 var isUnofficial = seasonNum == RegionUnlicensed ||
-                                   seasonNum == RegionHomebrew ||
-                                   seasonNum == RegionAftermarket ||
+                                   seasonNum == RegionAftermarketAndHomebrew ||
                                    seasonNum == RegionRomHacks ||
                                    seasonNum == RegionTranslations ||
-                                   seasonNum == RegionTestAndUtilities ||
+                                   seasonNum == RegionUtilities ||
                                    seasonNum == RegionMagazinesAndBooks ||
                                    IsPreReleaseVersion(game.RevisionTag, game.NoIntroName);
 
@@ -3355,11 +3369,17 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var allowMagazinesAndBooks = platform?.Slug is not ("switch" or "switcheshop");
             var regionNumber = ClassifyRegionAndCategory(cleanNoIntroForParse, parsed, verificationSource, allowMagazinesAndBooks);
+            if (regionNumber == RegionMagazinesAndBooks &&
+                RegionHelper.TryExtractMagazineIssueLabel(cleanNoIntroForParse, out var magazineBaseTitle, out _))
+            {
+                baseTitle = NormalizeTitleArticle(magazineBaseTitle);
+            }
+
             var revisionTag = ExtractRevisionTag(noIntroName, parsed, regionNumber, verificationSource);
 
             var tvdbId = ComputeDeterministicGameId(platform.Slug, noIntroName);
             var regionName = GetRegionDisplayName(regionNumber);
-            var isPreRelease = IsPreReleaseVersion(revisionTag, noIntroName);
+            var isPreRelease = regionNumber != RegionMagazinesAndBooks && IsPreReleaseVersion(revisionTag, noIntroName);
             var isEncrypted = IsEncryptedVersion(revisionTag, noIntroName);
             var isValidYear = year >= 1970 && year <= 2035;
             var effectiveYear = isValidYear ? year : platform.ReleaseYear;
@@ -3647,7 +3667,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         }
 
         private static bool IsNonRetailSpecialRegion(int regionNumber) =>
-            regionNumber is RegionRomHacks or RegionTranslations or RegionHomebrew or RegionAftermarket or RegionTestAndUtilities or RegionMagazinesAndBooks or RegionBios;
+            regionNumber is RegionRomHacks or RegionTranslations or RegionAftermarketAndHomebrew or RegionUtilities or RegionMagazinesAndBooks or RegionBios;
 
         internal static void PairDlcWithBaseGames(List<GameCatalogEntry> games)
         {
@@ -4259,7 +4279,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             if (existingCanonical.RegionNumber != candidate.RegionNumber ||
-                existingCanonical.RegionNumber is not (RegionUsa or RegionWorld or RegionEurope or RegionJapan))
+                existingCanonical.RegionNumber is not (RegionUsa or RegionOtherRegions or RegionEurope or RegionJapan))
             {
                 return false;
             }
@@ -4488,7 +4508,18 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
             }
 
-            if (parts.Count == 1 && IsBaseV1Tag(parts[0]) && regionNumber != RegionRomHacks && regionNumber != RegionTranslations && regionNumber != RegionHomebrew && regionNumber != RegionAftermarket)
+            if (regionNumber == RegionMagazinesAndBooks &&
+                RegionHelper.TryExtractMagazineIssueLabel(noIntroName, out _, out var magazineIssueLabel))
+            {
+                var discTags = parts.Where(p => p.Contains("Disc ", StringComparison.OrdinalIgnoreCase) ||
+                                                p.Contains("Disk ", StringComparison.OrdinalIgnoreCase) ||
+                                                p.Contains("Side ", StringComparison.OrdinalIgnoreCase))
+                                    .ToList();
+                discTags.Add(magazineIssueLabel);
+                return string.Join(" • ", discTags.Distinct(StringComparer.OrdinalIgnoreCase));
+            }
+
+            if (parts.Count == 1 && IsBaseV1Tag(parts[0]) && regionNumber != RegionRomHacks && regionNumber != RegionTranslations && regionNumber != RegionAftermarketAndHomebrew)
             {
                 return "Retail (v1.0)";
             }
@@ -4519,14 +4550,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return string.Join(" • ", parts.Distinct(StringComparer.OrdinalIgnoreCase));
             }
 
-            if (regionNumber == RegionHomebrew)
+            if (regionNumber == RegionAftermarketAndHomebrew)
             {
-                return "Homebrew";
-            }
-
-            if (regionNumber == RegionAftermarket)
-            {
-                return "Aftermarket";
+                return RegionHelper.IsAftermarket(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource)
+                    ? "Aftermarket"
+                    : "Homebrew";
             }
 
             if (regionNumber == RegionTranslations)
@@ -4544,9 +4572,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return "Unlicensed";
             }
 
-            if (regionNumber == RegionTestAndUtilities)
+            if (regionNumber == RegionUtilities)
             {
-                return "Test & Utility";
+                return "Utility";
+            }
+
+            if (regionNumber == RegionMagazinesAndBooks)
+            {
+                return "Issue";
             }
 
             return "Retail (v1.0)";
@@ -4561,7 +4594,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (RegionHelper.IsTestOrUtility(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
             {
-                return RegionTestAndUtilities;
+                return RegionUtilities;
             }
 
             if (allowMagazinesAndBooks && RegionHelper.IsMagazineOrBook(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
@@ -4579,14 +4612,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return RegionRomHacks;
             }
 
-            if (RegionHelper.IsAftermarket(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
+            if (RegionHelper.IsHomebrewOrAftermarket(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
             {
-                return RegionAftermarket;
-            }
-
-            if (RegionHelper.IsHomebrew(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
-            {
-                return RegionHomebrew;
+                return RegionAftermarketAndHomebrew;
             }
 
             if (RegionHelper.IsUnlicensed(noIntroName, parsed?.ReleaseTitle, parsed?.DumpTags, verificationSource))
@@ -4594,8 +4622,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return RegionUnlicensed;
             }
 
-            // Note: Prototypes, Betas, Demos, and Samples stay in their geographic region
-            // so they appear as versions of the game itself rather than in a separate region.
+            // Prototypes, Betas, Demos, Samples, and Revisions stay in their parent ROM's geographic region
+            // so they pair directly with their parent game as versions rather than a separate region.
             if (parsed?.Regions != null && parsed.Regions.Count > 0)
             {
                 var regionTokens = parsed.Regions
@@ -4604,14 +4632,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                     .Where(t => !string.IsNullOrWhiteSpace(t))
                     .ToList();
 
-                if (regionTokens.Any(t => WorldRegionTokens.Contains(t)))
-                {
-                    return RegionWorld;
-                }
-
-                if (regionTokens.Any(t => UsaRegionTokens.Contains(t)))
+                if (regionTokens.Any(t => WorldRegionTokens.Contains(t) || UsaRegionTokens.Contains(t)))
                 {
                     return RegionUsa;
+                }
+
+                if (regionTokens.Any(t => EuropeRegionTokens.Contains(t)))
+                {
+                    return RegionEurope;
                 }
 
                 if (regionTokens.Any(t => JapanRegionTokens.Contains(t)))
@@ -4619,9 +4647,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return RegionJapan;
                 }
 
-                if (regionTokens.Any(t => EuropeRegionTokens.Contains(t)))
+                if (regionTokens.Any(t => OtherRegionTokens.Contains(t)))
                 {
-                    return RegionEurope;
+                    return RegionOtherRegions;
                 }
             }
 
@@ -4629,38 +4657,16 @@ namespace NzbDrone.Core.MetadataSource.Game
                 ? string.Join(",", parsed.Regions)
                 : noIntroName;
 
-            if (regionStr.Contains("World", StringComparison.OrdinalIgnoreCase))
-            {
-                return RegionWorld;
-            }
-
-            if (regionStr.Contains("USA", StringComparison.OrdinalIgnoreCase) ||
+            if (regionStr.Contains("World", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("USA", StringComparison.OrdinalIgnoreCase) ||
                 regionStr.Contains("(US", StringComparison.OrdinalIgnoreCase) ||
                 regionStr.Contains("(U)", StringComparison.OrdinalIgnoreCase) ||
-                Regex.IsMatch(regionStr, @"(?:^|[_\-\s])(US|USA)(?:[_\-\s.]|$)", RegexOptions.IgnoreCase) ||
-                regionStr.Contains("Canada", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Brazil", StringComparison.OrdinalIgnoreCase))
+                Regex.IsMatch(regionStr, @"(?:^|[_\-\s])(US|USA)(?:[_\-\s.]|$)", RegexOptions.IgnoreCase))
             {
                 return RegionUsa;
             }
 
-            if (regionStr.Contains("Japan", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Korea", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Asia", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Taiwan", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("China", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Hong Kong", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("NTSC-J", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("NTSC-K", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("(JP", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("(J)", StringComparison.OrdinalIgnoreCase) ||
-                Regex.IsMatch(regionStr, @"(?:^|[_\-\s])(JP|JPN)(?:[_\-\s.]|$)", RegexOptions.IgnoreCase))
-            {
-                return RegionJapan;
-            }
-
             if (regionStr.Contains("Europe", StringComparison.OrdinalIgnoreCase) ||
-                regionStr.Contains("Australia", StringComparison.OrdinalIgnoreCase) ||
                 regionStr.Contains("UK", StringComparison.OrdinalIgnoreCase) ||
                 regionStr.Contains("United Kingdom", StringComparison.OrdinalIgnoreCase) ||
                 regionStr.Contains("Germany", StringComparison.OrdinalIgnoreCase) ||
@@ -4688,12 +4694,41 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return RegionEurope;
             }
 
+            if (regionStr.Contains("Japan", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("NTSC-J", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("(JP", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("(J)", StringComparison.OrdinalIgnoreCase) ||
+                Regex.IsMatch(regionStr, @"(?:^|[_\-\s])(JP|JPN)(?:[_\-\s.]|$)", RegexOptions.IgnoreCase))
+            {
+                return RegionJapan;
+            }
+
+            if (regionStr.Contains("Australia", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Brazil", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Canada", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Mexico", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Korea", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Asia", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Taiwan", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("China", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Hong Kong", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("NTSC-K", StringComparison.OrdinalIgnoreCase) ||
+                regionStr.Contains("Other Regions", StringComparison.OrdinalIgnoreCase))
+            {
+                return RegionOtherRegions;
+            }
+
             var langTokens = ExtractLanguageTokens(null, noIntroName);
             if (langTokens.Count > 0)
             {
-                if (langTokens.All(l => AsianLanguageTokens.Contains(l)))
+                if (langTokens.All(l => l.Equals("JA", StringComparison.OrdinalIgnoreCase) || l.Equals("JP", StringComparison.OrdinalIgnoreCase)))
                 {
                     return RegionJapan;
+                }
+
+                if (langTokens.All(l => AsianOtherLanguageTokens.Contains(l)))
+                {
+                    return RegionOtherRegions;
                 }
 
                 if (!langTokens.Contains("EN", StringComparer.OrdinalIgnoreCase) &&
@@ -4704,7 +4739,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 if (langTokens.Count >= 2)
                 {
-                    return RegionWorld;
+                    return RegionUsa;
                 }
             }
 
@@ -4713,26 +4748,36 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var pathSegments = verificationSource.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
                 foreach (var segment in pathSegments)
                 {
-                    if (segment.Contains("Japan", StringComparison.OrdinalIgnoreCase) ||
+                    if (segment.Contains("Other Regions", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("Australia", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("Brazil", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("Canada", StringComparison.OrdinalIgnoreCase) ||
                         segment.Contains("Korea", StringComparison.OrdinalIgnoreCase) ||
                         segment.Contains("Asia", StringComparison.OrdinalIgnoreCase) ||
-                        segment.Contains("PC Engine", StringComparison.OrdinalIgnoreCase) ||
-                        segment.Contains("SuperGrafx", StringComparison.OrdinalIgnoreCase))
+                        segment.Contains("Taiwan", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("China", StringComparison.OrdinalIgnoreCase))
                     {
-                        return RegionJapan;
+                        return RegionOtherRegions;
                     }
 
-                    if (segment.Contains("Europe", StringComparison.OrdinalIgnoreCase))
+                    if (segment.Contains("Europe", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Equals("EUR", StringComparison.OrdinalIgnoreCase))
                     {
                         return RegionEurope;
                     }
 
-                    if (segment.Contains("World", StringComparison.OrdinalIgnoreCase))
+                    if (segment.Contains("Japan", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Equals("JPN", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("PC Engine", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("SuperGrafx", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("Famicom", StringComparison.OrdinalIgnoreCase))
                     {
-                        return RegionWorld;
+                        return RegionJapan;
                     }
 
                     if (segment.Contains("USA", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Equals("US", StringComparison.OrdinalIgnoreCase) ||
+                        segment.Contains("World", StringComparison.OrdinalIgnoreCase) ||
                         segment.Contains("TurboGrafx", StringComparison.OrdinalIgnoreCase))
                     {
                         return RegionUsa;
@@ -4754,31 +4799,24 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var specificTokens = tokens.Where(t => !WorldRegionTokens.Contains(t)).ToList();
 
-            var hasUsa = specificTokens.Any(t => UsaRegionTokens.Contains(t));
-            var hasEur = specificTokens.Any(t => EuropeRegionTokens.Contains(t));
-            var hasJpn = specificTokens.Any(t => JapanRegionTokens.Contains(t));
-
-            if (hasUsa && hasEur && hasJpn)
+            if (specificTokens.Any(t => UsaRegionTokens.Contains(t)))
             {
-                return "World";
+                return "US";
             }
 
-            foreach (var token in specificTokens)
+            if (specificTokens.Any(t => EuropeRegionTokens.Contains(t)))
             {
-                if (UsaRegionTokens.Contains(token))
-                {
-                    return "USA";
-                }
+                return "EUR";
+            }
 
-                if (EuropeRegionTokens.Contains(token))
-                {
-                    return "Europe";
-                }
+            if (specificTokens.Any(t => JapanRegionTokens.Contains(t)))
+            {
+                return "JPN";
+            }
 
-                if (JapanRegionTokens.Contains(token))
-                {
-                    return "Japan";
-                }
+            if (specificTokens.Any(t => OtherRegionTokens.Contains(t)))
+            {
+                return "Other Regions";
             }
 
             if (specificTokens.Count == 0 && !string.IsNullOrWhiteSpace(gameId))
@@ -4789,19 +4827,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                     var regionChar = char.ToUpperInvariant(trimmedId[3]);
                     if (regionChar == 'E' || regionChar == 'N')
                     {
-                        return "USA";
+                        return "US";
                     }
 
-                    if (regionChar == 'J' || regionChar == 'K' || regionChar == 'W' || regionChar == 'C')
+                    if (regionChar == 'J')
                     {
-                        return "Japan";
+                        return "JPN";
+                    }
+
+                    if (regionChar == 'K' || regionChar == 'W' || regionChar == 'C')
+                    {
+                        return "Other Regions";
                     }
 
                     if (regionChar == 'P' || regionChar == 'D' || regionChar == 'F' || regionChar == 'S' ||
                         regionChar == 'I' || regionChar == 'H' || regionChar == 'U' || regionChar == 'X' ||
                         regionChar == 'Y' || regionChar == 'Z' || regionChar == 'R')
                     {
-                        return "Europe";
+                        return "EUR";
                     }
                 }
             }
@@ -4809,19 +4852,24 @@ namespace NzbDrone.Core.MetadataSource.Game
             var langTokens = ExtractLanguageTokens(languages, rawName);
             if (langTokens.Count > 0)
             {
-                if (langTokens.All(l => AsianLanguageTokens.Contains(l)))
+                if (langTokens.All(l => l.Equals("JA", StringComparison.OrdinalIgnoreCase) || l.Equals("JP", StringComparison.OrdinalIgnoreCase)))
                 {
-                    return "Japan";
+                    return "JPN";
+                }
+
+                if (langTokens.All(l => AsianOtherLanguageTokens.Contains(l)))
+                {
+                    return "Other Regions";
                 }
 
                 if (!langTokens.Contains("EN", StringComparer.OrdinalIgnoreCase) &&
                     langTokens.All(l => EuropeanNonEnglishLanguageTokens.Contains(l)))
                 {
-                    return "Europe";
+                    return "EUR";
                 }
             }
 
-            return "World";
+            return "US";
         }
 
         public static string EnsureGeographicRegionTag(string rawName, string fallbackTitle, string regionLabel)
@@ -5228,17 +5276,16 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             return new List<Season>
             {
+                new Season { SeasonNumber = RegionUsa, Title = "US", Monitored = true },
+                new Season { SeasonNumber = RegionEurope, Title = "EUR", Monitored = true },
+                new Season { SeasonNumber = RegionJapan, Title = "JPN", Monitored = true },
+                new Season { SeasonNumber = RegionOtherRegions, Title = "Other Regions", Monitored = true },
                 new Season { SeasonNumber = RegionUnlicensed, Title = "Unlicensed", Monitored = false },
-                new Season { SeasonNumber = RegionUsa, Title = "USA", Monitored = true },
-                new Season { SeasonNumber = RegionEurope, Title = "Europe", Monitored = true },
-                new Season { SeasonNumber = RegionJapan, Title = "Japan", Monitored = true },
-                new Season { SeasonNumber = RegionWorld, Title = "World", Monitored = true },
-                new Season { SeasonNumber = RegionHomebrew, Title = "Homebrew", Monitored = false },
-                new Season { SeasonNumber = RegionAftermarket, Title = "Aftermarket", Monitored = false },
+                new Season { SeasonNumber = RegionAftermarketAndHomebrew, Title = "Aftermarket & Homebrew", Monitored = false },
+                new Season { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
                 new Season { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
-                new Season { SeasonNumber = RegionTestAndUtilities, Title = "Test & Utilities", Monitored = false },
-                new Season { SeasonNumber = RegionMagazinesAndBooks, Title = "Magazines & Books", Monitored = false },
-                new Season { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false }
+                new Season { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
+                new Season { SeasonNumber = RegionMagazinesAndBooks, Title = "Magazines & Books", Monitored = false }
             };
         }
 
@@ -5343,17 +5390,16 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             return seasonNumber switch
             {
-                RegionUsa => "USA",
-                RegionEurope => "Europe",
-                RegionJapan => "Japan",
-                RegionWorld => "World",
+                RegionUsa => "US",
+                RegionEurope => "EUR",
+                RegionJapan => "JPN",
+                RegionOtherRegions => "Other Regions",
                 RegionUnlicensed => "Unlicensed",
-                RegionRomHacks => "ROM Hacks",
-                RegionHomebrew => "Homebrew",
-                RegionTestAndUtilities => "Test & Utilities",
-                RegionMagazinesAndBooks => "Magazines & Books",
+                RegionAftermarketAndHomebrew => "Aftermarket & Homebrew",
                 RegionTranslations => "Translations",
-                RegionAftermarket => "Aftermarket",
+                RegionRomHacks => "ROM Hacks",
+                RegionUtilities => "Utilities",
+                RegionMagazinesAndBooks => "Magazines & Books",
                 _ => $"Region {seasonNumber}"
             };
         }
@@ -5365,8 +5411,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionUsa => 1,
                 RegionEurope => 2,
                 RegionJapan => 3,
-                RegionWorld => 4,
-                _ => 10 + seasonNumber
+                RegionOtherRegions => 4,
+                RegionUnlicensed => 5,
+                RegionAftermarketAndHomebrew => 6,
+                RegionTranslations => 7,
+                RegionRomHacks => 8,
+                RegionUtilities => 9,
+                RegionMagazinesAndBooks => 10,
+                _ => 20 + seasonNumber
             };
         }
 
@@ -5419,18 +5471,17 @@ namespace NzbDrone.Core.MetadataSource.Game
             return regionNumber switch
             {
                 RegionUnlicensed => "Unlicensed",
-                RegionUsa => "USA",
-                RegionEurope => "Europe",
-                RegionJapan => "Japan",
-                RegionWorld => "World",
-                RegionHomebrew => "Homebrew",
+                RegionUsa => "US",
+                RegionEurope => "EUR",
+                RegionJapan => "JPN",
+                RegionOtherRegions => "Other Regions",
+                RegionAftermarketAndHomebrew => "Aftermarket & Homebrew",
                 RegionRomHacks => "ROM Hacks",
-                RegionTestAndUtilities => "Test & Utilities",
+                RegionUtilities => "Utilities",
                 RegionMagazinesAndBooks => "Magazines & Books",
                 RegionTranslations => "Translations",
-                RegionAftermarket => "Aftermarket",
                 RegionBios => "BIOS",
-                _ => "USA"
+                _ => "US"
             };
         }
 

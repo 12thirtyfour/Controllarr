@@ -172,15 +172,25 @@ namespace NzbDrone.Core.Tv
 
             foreach (var season in seasons)
             {
+                season.Title = GameCatalogProxy.GetRegionDisplayName(season.SeasonNumber);
                 var existingSeason = series.Seasons?.FirstOrDefault(s => s.SeasonNumber == season.SeasonNumber);
 
                 if (existingSeason == null)
                 {
+                    if (season.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew)
+                    {
+                        var legacyAftermarket = series.Seasons?.FirstOrDefault(s => s.SeasonNumber == 10);
+                        if (legacyAftermarket != null)
+                        {
+                            season.Monitored = legacyAftermarket.Monitored;
+                            continue;
+                        }
+                    }
+
                     if (season.SeasonNumber is GameCatalogProxy.RegionUnlicensed
-                        or GameCatalogProxy.RegionHomebrew
-                        or GameCatalogProxy.RegionAftermarket
+                        or GameCatalogProxy.RegionAftermarketAndHomebrew
                         or GameCatalogProxy.RegionRomHacks
-                        or GameCatalogProxy.RegionTestAndUtilities
+                        or GameCatalogProxy.RegionUtilities
                         or GameCatalogProxy.RegionMagazinesAndBooks
                         or GameCatalogProxy.RegionTranslations)
                     {

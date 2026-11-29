@@ -970,6 +970,11 @@ namespace NzbDrone.Core.Tv
 
         private static string ResolveCanonicalRegionFolderName(int seasonNumber, string seasonTitle)
         {
+            if (seasonNumber >= 0 && (seasonNumber <= 10 || seasonNumber == 99))
+            {
+                return GameCatalogProxy.GetRegionFolderName(seasonNumber);
+            }
+
             if (!string.IsNullOrWhiteSpace(seasonTitle) &&
                 !seasonTitle.StartsWith("Season ", StringComparison.OrdinalIgnoreCase) &&
                 !seasonTitle.Equals("Specials", StringComparison.OrdinalIgnoreCase))
@@ -977,21 +982,7 @@ namespace NzbDrone.Core.Tv
                 return seasonTitle;
             }
 
-            return seasonNumber switch
-            {
-                0 => "Unlicensed",
-                1 => "USA",
-                2 => "Europe",
-                3 => "Japan",
-                4 => "World",
-                5 => "Homebrew",
-                6 => "ROM Hacks",
-                7 => "Test & Utilities",
-                8 => "Magazines & Books",
-                9 => "Translations",
-                10 => "Aftermarket",
-                _ => "USA"
-            };
+            return "US";
         }
 
         private void MigrateLegacySeasonFolders(string platformPath)
@@ -1019,6 +1010,29 @@ namespace NzbDrone.Core.Tv
                     else if (!_diskProvider.FolderExists(targetPath))
                     {
                         _diskProvider.MoveFolder(legacyPath, targetPath);
+                    }
+                    else
+                    {
+                        foreach (var srcFile in _diskProvider.GetFiles(legacyPath, true))
+                        {
+                            var rel = Path.GetRelativePath(legacyPath, srcFile);
+                            var destFile = Path.Combine(targetPath, rel);
+                            var destDir = Path.GetDirectoryName(destFile);
+                            if (!string.IsNullOrWhiteSpace(destDir) && !_diskProvider.FolderExists(destDir))
+                            {
+                                _diskProvider.CreateFolder(destDir);
+                            }
+
+                            if (!_diskProvider.FileExists(destFile))
+                            {
+                                _diskProvider.MoveFile(srcFile, destFile);
+                            }
+                        }
+
+                        if (_diskProvider.GetFiles(legacyPath, true).Empty())
+                        {
+                            _diskProvider.DeleteFolder(legacyPath, true);
+                        }
                     }
                 }
                 catch (Exception ex)

@@ -112,6 +112,19 @@ function getRevisionScore(label: string): number {
     return 1_000_000;
   }
 
+  const issueMatch = stripped.match(
+    /^issue\s+#?(?<num>\d+)(?:\.(?<subnum>\d+))?/i
+  );
+
+  if (issueMatch?.groups?.num) {
+    const num = parseInt(issueMatch.groups.num);
+    const subnum = issueMatch.groups.subnum
+      ? parseInt(issueMatch.groups.subnum)
+      : 0;
+
+    return 1_000_000 + num * 10_000 + subnum * 100;
+  }
+
   const verMatch = stripped.match(
     /(?:^|[\s(,])(?:version\s+|v)(?<major>\d+)(?:\.(?<minor>\d+)(?:\.(?<patch>\d+))?)?/i
   );
@@ -284,6 +297,95 @@ function normalizeGroupKey(title: string): string {
     .toLowerCase();
 }
 
+function parseMagazineBaseAndIssue(item: Game) {
+  let rawTitle = (item.title ?? '').trim();
+  const extractedDisc = extractDiscTag(rawTitle);
+
+  if (extractedDisc) {
+    rawTitle = rawTitle
+      .replace(
+        /\s*\((?:Disc\s*\d+(?:\s*of\s*\d+)?|Disk\s*[A-Z0-9]+(?:\s*of\s*\d+)?|Side\s*[A-Z0-9]+(?:\s*of\s*\d+)?)\)/gi,
+        ''
+      )
+      .trim();
+  }
+
+  let cleaned = rawTitle.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/g, '').trim();
+  while (/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/.test(cleaned)) {
+    cleaned = cleaned.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/g, '').trim();
+  }
+
+  const withDisc = (issueLabel: string) =>
+    extractedDisc && !hasDiscTag(issueLabel)
+      ? `${issueLabel} • ${extractedDisc}`
+      : issueLabel;
+
+  const volIssue = cleaned.match(
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Vol(?:ume)?\.?\s*(?<vol>[A-Za-z0-9]+(?:\.\d+)?))(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?/i
+  );
+
+  if (volIssue?.groups?.base && volIssue?.groups?.issue) {
+    const baseTitle = volIssue.groups.base.replace(/[\s\-:,–—]+$/g, '').trim();
+    const vol = volIssue.groups.vol.trim();
+    const iss = volIssue.groups.issue.trim();
+    const date = volIssue.groups.date?.trim();
+    const label = date
+      ? `Issue ${iss} (Vol. ${vol}, ${date})`
+      : `Issue ${iss} (Vol. ${vol})`;
+    return { baseTitle, versionLabel: withDisc(label) };
+  }
+
+  const explicitIssue = cleaned.match(
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Issue|Iss\.?|No\.?|Number|Nr\.?|#)\s*#?(?<issue>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)?)(?:\s*[-:,–—]\s*(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}))?$/i
+  );
+
+  if (explicitIssue?.groups?.base && explicitIssue?.groups?.issue) {
+    const baseTitle = explicitIssue.groups.base
+      .replace(/[\s\-:,–—]+$/g, '')
+      .trim();
+    const iss = explicitIssue.groups.issue.trim();
+    const date = explicitIssue.groups.date?.trim();
+    const label = date ? `Issue ${iss} (${date})` : `Issue ${iss}`;
+    return { baseTitle, versionLabel: withDisc(label) };
+  }
+
+  const discOrVol = cleaned.match(
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?:Cover\s*Dis[ck]|Companion\s*Dis[ck]|Sampler\s*Dis[ck]|Demo\s*Dis[ck]|Demo|Vol(?:ume)?\.?)\s*#?(?<issue>\d+(?:\.\d+)?)$|^(?<base2>.+?)\s+D(?<issue2>\d{1,3})$/i
+  );
+
+  if (discOrVol?.groups) {
+    const rawBase = discOrVol.groups.base || discOrVol.groups.base2;
+    const rawIssue = discOrVol.groups.issue || discOrVol.groups.issue2;
+    if (rawBase && rawIssue) {
+      return {
+        baseTitle: rawBase.replace(/[\s\-:,–—]+$/g, '').trim(),
+        versionLabel: withDisc(`Issue ${rawIssue.trim()}`),
+      };
+    }
+  }
+
+  const dateIssue = cleaned.match(
+    /^(?<base>.+?)(?:\s*[-:,–—]\s*|\s+)(?<date>(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*(?:'?\d{2,4}))|\d{4}[-.]\d{2}|\d{2}[-.]\d{4})$/i
+  );
+
+  if (dateIssue?.groups?.base && dateIssue?.groups?.date) {
+    return {
+      baseTitle: dateIssue.groups.base.replace(/[\s\-:,–—]+$/g, '').trim(),
+      versionLabel: withDisc(`Issue ${dateIssue.groups.date.trim()}`),
+    };
+  }
+
+  const existingIssue =
+    item.finaleType && /^issue\b/i.test(item.finaleType.trim())
+      ? item.finaleType.trim()
+      : 'Issue';
+
+  return {
+    baseTitle: cleaned || rawTitle,
+    versionLabel: withDisc(existingIssue),
+  };
+}
+
 function parseBaseGameAndVersion(item: Game) {
   let rawTitle = item.title ?? '';
   const extractedDisc = extractDiscTag(rawTitle);
@@ -319,20 +421,30 @@ function parseBaseGameAndVersion(item: Game) {
     };
   }
 
-  const match = rawTitle.match(
-    /^(.*?)\s*[([](Rev\.?\s*[A-Za-z0-9.]+|v\d+[.\dA-Za-z]*|Version\s*[\d.]+|Alt\s*\d*|PRG\d+|Encrypted[^)\]]*|Beta[^)\]]*|Proto[^)\]]*|Prototype[^)\]]*|Demo[^)\]]*|Sample[^)\]]*|Virtual Console[^)\]]*|Re-Release|Unlicensed|Unl|Pirate|Homebrew|Aftermarket|ROM Hack|(?:(?:Title\s+Update|Update|Patch|DLC(?:\s+(?:Pack|Content))?|Add-?on|Unlock\s+Key|Additional\s+Content|Downloadable\s+Content|Season\s+Pass)(?:\s*#?\s*v?[\d.]+)?|TU\s*#?\s*\d+(?:\.\d+)*|v?[\d.]+\s*(?:Title\s+Update|Update|Patch)|UPD))[)\]]$/i
-  );
+  const trailingTagPattern =
+    /^(.*?)\s*[([](Rev\.?\s*[A-Za-z0-9.]+|v\d+[.\dA-Za-z]*|Version\s*[\d.]+|Alt\s*\d*|PRG\d+|Encrypted[^)\]]*|Beta[^)\]]*|Proto[^)\]]*|Prototype[^)\]]*|Demo[^)\]]*|Sample[^)\]]*|Virtual Console[^)\]]*|Re-Release|Unlicensed|Unl|Pirate|Homebrew|Aftermarket|ROM Hack|\d{4}-\d{2}-\d{2}|\d{4}-\d{2}|(?:(?:Title\s+Update|Update|Patch|DLC(?:\s+(?:Pack|Content))?|Add-?on|Unlock\s+Key|Additional\s+Content|Downloadable\s+Content|Season\s+Pass)(?:\s*#?\s*v?[\d.]+)?|TU\s*#?\s*\d+(?:\.\d+)*|v?[\d.]+\s*(?:Title\s+Update|Update|Patch)|UPD))[)\]]$/i;
 
-  if (match) {
-    const rawVer =
-      normalizedFinale || normalizeBaseVersionLabel(match[2].trim());
+  const strippedTags: string[] = [];
+  let workingTitle = rawTitle.trim();
+  let match = workingTitle.match(trailingTagPattern);
+
+  while (match && match[1].trim()) {
+    strippedTags.unshift(match[2].trim());
+    workingTitle = match[1].trim();
+    match = workingTitle.match(trailingTagPattern);
+  }
+
+  if (strippedTags.length > 0) {
+    const combinedRawVer =
+      normalizedFinale ||
+      strippedTags.map((tag) => normalizeBaseVersionLabel(tag)).join(' • ');
     const versionLabel =
-      extractedDisc && !hasDiscTag(rawVer)
-        ? `${extractedDisc} • ${rawVer}`
-        : rawVer;
+      extractedDisc && !hasDiscTag(combinedRawVer)
+        ? `${extractedDisc} • ${combinedRawVer}`
+        : combinedRawVer;
 
     return {
-      baseTitle: match[1].trim(),
+      baseTitle: workingTitle,
       versionLabel,
     };
   }
@@ -501,7 +613,10 @@ function PlatformDetailsRegion({
     >();
 
     items.forEach((item) => {
-      const { baseTitle, versionLabel } = parseBaseGameAndVersion(item);
+      const { baseTitle, versionLabel } =
+        seasonNumber === 8
+          ? parseMagazineBaseAndIssue(item)
+          : parseBaseGameAndVersion(item);
       const key = normalizeGroupKey(baseTitle);
       const existing = groupsMap.get(key);
 
@@ -573,6 +688,7 @@ function PlatformDetailsRegion({
       // Sort unencrypted retail base releases first, then encrypted retail, then updates/DLC, then pre-releases (Demo/Beta/Proto/Sample)
       const getEntryBucket = (entry: (typeof uniqueEntries)[number]) => {
         if (
+          seasonNumber !== 8 &&
           isPreReleaseLabel(
             entry.versionLabel,
             entry.item.title,
@@ -593,7 +709,8 @@ function PlatformDetailsRegion({
         return 0;
       };
 
-      const sortAscending = !isCompletionist && preferOriginalRelease;
+      const sortAscending =
+        seasonNumber === 8 || (!isCompletionist && preferOriginalRelease);
 
       const entries = [...uniqueEntries].sort((a, b) => {
         const aBucket = getEntryBucket(a);
@@ -617,18 +734,26 @@ function PlatformDetailsRegion({
         return aDisc - bDisc;
       });
 
-      const retailEntries = entries.filter(
-        (e) => !isPreReleaseLabel(e.versionLabel, e.item.title, e.item.overview)
-      );
+      const retailEntries =
+        seasonNumber === 8
+          ? entries
+          : entries.filter(
+              (e) =>
+                !isPreReleaseLabel(
+                  e.versionLabel,
+                  e.item.title,
+                  e.item.overview
+                )
+            );
 
       // Demos, Protos, Betas, and Samples are never considered for 1G1R at all
-      if (!isCompletionist && retailEntries.length === 0) {
+      if (!isCompletionist && seasonNumber !== 8 && retailEntries.length === 0) {
         return;
       }
 
       let effectiveEntries = entries;
 
-      if (!isCompletionist) {
+      if (!isCompletionist && seasonNumber !== 8) {
         const patchUpdateEntries = entries.filter((e) =>
           isPatchUpdateLabel(e.versionLabel, e.item.title)
         );

@@ -626,7 +626,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
                 Subject.Execute(new ImportPlatformFilesCommand(101, new List<string> { archivePath }, populateLibraryInfo: false));
 
-                var expectedExtractedRom = Path.Combine(destDir, "USA", "TestGame (USA).nes");
+                var expectedExtractedRom = Path.Combine(destDir, "US", "TestGame (USA).nes");
                 File.Exists(expectedExtractedRom).Should().BeTrue();
                 File.ReadAllText(expectedExtractedRom).Should().Be("NESDATA");
 
@@ -724,7 +724,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
                 Subject.Execute(new ImportPlatformFilesCommand(102, new List<string> { outerZipPath }, populateLibraryInfo: false));
 
-                var expectedExtractedRom = Path.Combine(destDir, "USA", "TestGame (USA).nes");
+                var expectedExtractedRom = Path.Combine(destDir, "US", "TestGame (USA).nes");
                 File.Exists(expectedExtractedRom).Should().BeTrue();
                 File.ReadAllText(expectedExtractedRom).Should().Be("NESDATA");
                 Directory.GetFiles(destDir, "*.7z", SearchOption.AllDirectories).Should().BeEmpty();

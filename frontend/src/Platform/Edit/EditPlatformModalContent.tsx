@@ -237,11 +237,9 @@ function EditPlatformModalContent({
   const isUnlicensedMonitored = Boolean(
     currentSeasons.find((s) => s.seasonNumber === 0)?.monitored
   );
-  const isHomebrewMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 5)?.monitored
-  );
-  const isAftermarketMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 10)?.monitored
+  const isAftermarketAndHomebrewMonitored = Boolean(
+    currentSeasons.find((s) => s.seasonNumber === 5)?.monitored ||
+      currentSeasons.find((s) => s.seasonNumber === 10)?.monitored
   );
   const isRomHacksMonitored = Boolean(
     currentSeasons.find((s) => s.seasonNumber === 6)?.monitored
@@ -249,7 +247,7 @@ function EditPlatformModalContent({
   const isTranslationsMonitored = Boolean(
     currentSeasons.find((s) => s.seasonNumber === 9)?.monitored
   );
-  const isTestAndUtilitiesMonitored = Boolean(
+  const isUtilitiesMonitored = Boolean(
     currentSeasons.find((s) => s.seasonNumber === 7)?.monitored
   );
   const isMagazinesAndBooksMonitored = Boolean(
@@ -290,21 +288,14 @@ function EditPlatformModalContent({
     [handleRegionMonitorToggle]
   );
 
-  const handleHomebrewMonitorChange = useCallback(
+  const handleAftermarketAndHomebrewMonitorChange = useCallback(
     ({ value }: InputChanged) => {
       handleRegionMonitorToggle(5, Boolean(value));
     },
     [handleRegionMonitorToggle]
   );
 
-  const handleAftermarketMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(10, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleTestAndUtilitiesMonitorChange = useCallback(
+  const handleUtilitiesMonitorChange = useCallback(
     ({ value }: InputChanged) => {
       handleRegionMonitorToggle(7, Boolean(value));
     },
@@ -526,35 +517,24 @@ function EditPlatformModalContent({
           </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Homebrew</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Homebrew region" />
+            <FormLabel>Track Aftermarket &amp; Homebrew</FormLabel>
+            <FormInputHelpText text="Enable monitoring of the Aftermarket & Homebrew region" />
             <FormInput
               type={inputTypes.CHECK}
-              name="trackHomebrew"
-              value={isHomebrewMonitored}
-              onChange={handleHomebrewMonitorChange}
+              name="trackAftermarketAndHomebrew"
+              value={isAftermarketAndHomebrewMonitored}
+              onChange={handleAftermarketAndHomebrewMonitorChange}
             />
           </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Aftermarket</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Aftermarket region" />
+            <FormLabel>Track Utilities</FormLabel>
+            <FormInputHelpText text="Enable monitoring of the Utilities region" />
             <FormInput
               type={inputTypes.CHECK}
-              name="trackAftermarket"
-              value={isAftermarketMonitored}
-              onChange={handleAftermarketMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Test & Utilities</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Test & Utilities region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackTestAndUtilities"
-              value={isTestAndUtilitiesMonitored}
-              onChange={handleTestAndUtilitiesMonitorChange}
+              name="trackUtilities"
+              value={isUtilitiesMonitored}
+              onChange={handleUtilitiesMonitorChange}
             />
           </FormRow>
 

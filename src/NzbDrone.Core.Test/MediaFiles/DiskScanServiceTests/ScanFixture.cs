@@ -761,9 +761,9 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
                 Subject.Scan(series);
 
-                var game1 = Path.Combine(seriesPath, "USA", "Game1 (USA).nes");
-                var game2 = Path.Combine(seriesPath, "Europe", "Game2 (Europe).nes");
-                var game3 = Path.Combine(seriesPath, "USA", "TestGame (USA).nes");
+                var game1 = Path.Combine(seriesPath, "US", "Game1 (USA).nes");
+                var game2 = Path.Combine(seriesPath, "EUR", "Game2 (Europe).nes");
+                var game3 = Path.Combine(seriesPath, "US", "TestGame (USA).nes");
 
                 File.Exists(game1).Should().BeTrue();
                 File.ReadAllText(game1).Should().Be("NESDATA_ONE");
@@ -773,6 +773,112 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 File.ReadAllText(game3).Should().Be("NESDATA");
                 File.Exists(solid7zPath).Should().BeFalse();
                 File.Exists(outerZipPath).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_migrate_and_merge_legacy_region_folders_and_update_mapped_paths()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "disk_scan_migrate_" + Guid.NewGuid().ToString("N"));
+            var seriesPath = Path.Combine(tempRoot, "Nintendo - NES");
+            Directory.CreateDirectory(Path.Combine(seriesPath, "USA"));
+            Directory.CreateDirectory(Path.Combine(seriesPath, "Homebrew"));
+            Directory.CreateDirectory(Path.Combine(seriesPath, "Aftermarket"));
+            Directory.CreateDirectory(Path.Combine(seriesPath, "Test & Utilities"));
+
+            var usaFile = Path.Combine(seriesPath, "USA", "Super Mario Bros. (USA).nes");
+            var hbwFile = Path.Combine(seriesPath, "Homebrew", "Blade Buster (World) (Homebrew).nes");
+            var aftFile = Path.Combine(seriesPath, "Aftermarket", "Micro Mages (World) (Aftermarket).nes");
+            var utilFile = Path.Combine(seriesPath, "Test & Utilities", "NTF2 Test Cart (USA).nes");
+
+            File.WriteAllText(usaFile, "USAROM");
+            File.WriteAllText(hbwFile, "HBWROM");
+            File.WriteAllText(aftFile, "AFTROM");
+            File.WriteAllText(utilFile, "UTILROM");
+
+            try
+            {
+                var mappedFiles = new List<EpisodeFile>
+                {
+                    new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario Bros. (USA).nes") },
+                    new EpisodeFile { Id = 2, RelativePath = Path.Combine("Aftermarket", "Micro Mages (World) (Aftermarket).nes") }
+                };
+
+                var series = new Series
+                {
+                    Id = 205,
+                    Title = "Nintendo Entertainment System",
+                    CleanTitle = "nes",
+                    TitleSlug = "nes",
+                    Path = seriesPath,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IRootFolderService>()
+                      .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>()))
+                      .Returns(tempRoot);
+                Mocker.GetMock<IMediaFileService>()
+                      .Setup(s => s.GetFilesBySeries(205))
+                      .Returns(mappedFiles);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderExists(It.IsAny<string>()))
+                      .Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderEmpty(It.IsAny<string>()))
+                      .Returns<string>(p => !Directory.Exists(p) || !Directory.EnumerateFileSystemEntries(p).Any());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.CreateFolder(It.IsAny<string>()))
+                      .Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FileExists(It.IsAny<string>()))
+                      .Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                      .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                          ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                          : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetDirectories(It.IsAny<string>()))
+                      .Returns<string>(p => Directory.Exists(p) ? Directory.GetDirectories(p) : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.MoveFolder(It.IsAny<string>(), It.IsAny<string>()))
+                      .Callback<string, string>(Directory.Move);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                      .Callback<string, string, bool>((src, dest, overwrite) => File.Move(src, dest, overwrite));
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.DeleteFolder(It.IsAny<string>(), It.IsAny<bool>()))
+                      .Callback<string, bool>((p, rec) =>
+                      {
+                          if (Directory.Exists(p))
+                          {
+                              Directory.Delete(p, rec);
+                          }
+                      });
+
+                Subject.Scan(series);
+
+                File.Exists(Path.Combine(seriesPath, "US", "Super Mario Bros. (USA).nes")).Should().BeTrue();
+                File.Exists(Path.Combine(seriesPath, "Aftermarket & Homebrew", "Blade Buster (World) (Homebrew).nes")).Should().BeTrue();
+                File.Exists(Path.Combine(seriesPath, "Aftermarket & Homebrew", "Micro Mages (World) (Aftermarket).nes")).Should().BeTrue();
+                File.Exists(Path.Combine(seriesPath, "Utilities", "NTF2 Test Cart (USA).nes")).Should().BeTrue();
+
+                Directory.Exists(Path.Combine(seriesPath, "USA")).Should().BeFalse();
+                Directory.Exists(Path.Combine(seriesPath, "Homebrew")).Should().BeFalse();
+                Directory.Exists(Path.Combine(seriesPath, "Aftermarket")).Should().BeFalse();
+                Directory.Exists(Path.Combine(seriesPath, "Test & Utilities")).Should().BeFalse();
+
+                mappedFiles[0].RelativePath.Should().Be(Path.Combine("US", "Super Mario Bros. (USA).nes"));
+                mappedFiles[1].RelativePath.Should().Be(Path.Combine("Aftermarket & Homebrew", "Micro Mages (World) (Aftermarket).nes"));
+                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<EpisodeFile>>(l => l.Count == 2)), Times.Once());
             }
             finally
             {

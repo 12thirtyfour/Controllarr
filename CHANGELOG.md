@@ -25,6 +25,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-11-29
 
+### Changed
+- **HTGDB Region Library Sorting & Issue/Version Folding (`RegionHelper`, `GameCatalogProxy`, Migration `251`, Frontend)**:
+  - Reordered and renamed regions to match Hardware Target Game Database (HTGDB) sorting: **US**, **EUR**, **JPN**, **Other Regions**, **Unlicensed**, **Aftermarket & Homebrew**, **Translations**, **ROM Hacks**, **Utilities**, and **Magazines & Books**.
+  - Updated geographic priority so `(World)` and US-inclusive multi-region titles sort under **US**, followed by **EUR**, **JPN**, and exclusive non-US/EUR/JPN countries (`Australia`, `Brazil`, `Canada`, `Korea`, `China`, `Taiwan`, `Asia`) under **Other Regions**.
+  - Merged `Homebrew` (`5`) and `Aftermarket` (`10`) into unified region `5` (**Aftermarket & Homebrew**) while preserving distinct `"Aftermarket"` / `"Homebrew"` version badges, and renamed `Test & Utilities` (`7`) to **Utilities**.
+  - Added EF/FluentMigrator migration `251_migrate_htgdb_region_sorting` plus automatic folder merging/renaming in `DiskScanService` and `AddPlatformService` (migrating `USA` → `US`, `Europe` → `EUR`, `Japan` → `JPN`, `World` → `Other Regions`, `Homebrew`/`Aftermarket` → `Aftermarket & Homebrew`, and `Test & Utilities` → `Utilities`).
+  - Paired **Betas**, **Prototypes**, **Demos**, **Samples**, and **Revisions** with their parent ROM in its geographic region (stripping chained trailing release tags in `PlatformDetailsRegion`), and kept **Magazines & Books** as its own region with monthly/numbered releases grouped under the magazine title as **`Issue ...`** versions.
+
 ### Added
 - **Pipelined Concurrent Download Imports (`MaxConcurrentImports`)**:
   - Added configurable **Concurrent Imports** (`MaxConcurrentImports`, default `2`, range `1–8`) under **Settings → Download Clients** (`IConfigService`, V3/V5 API, and `DownloadClientOptions.tsx`).
