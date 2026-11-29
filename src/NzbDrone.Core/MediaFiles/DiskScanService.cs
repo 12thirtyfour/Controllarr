@@ -1013,10 +1013,11 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            if (migratedPrefixes.Count > 0 && _mediaFileService != null && series.Id > 0)
+            if (_mediaFileService != null && series.Id > 0)
             {
                 try
                 {
+                    var migratedPairSet = migratedPrefixes.ToHashSet();
                     var mappedFiles = _mediaFileService.GetFilesBySeries(series.Id);
                     var updatedFiles = new List<EpisodeFile>();
                     foreach (var file in mappedFiles)
@@ -1026,16 +1027,22 @@ namespace NzbDrone.Core.MediaFiles
                             continue;
                         }
 
-                        foreach (var (oldPrefix, newPrefix) in migratedPrefixes)
+                        foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
                         {
-                            if (file.RelativePath.StartsWith(oldPrefix + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
-                                file.RelativePath.StartsWith(oldPrefix + "/", StringComparison.OrdinalIgnoreCase) ||
-                                file.RelativePath.StartsWith(oldPrefix + "\\", StringComparison.OrdinalIgnoreCase))
+                            if (file.RelativePath.StartsWith(pair.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                                file.RelativePath.StartsWith(pair.Key + "/", StringComparison.OrdinalIgnoreCase) ||
+                                file.RelativePath.StartsWith(pair.Key + "\\", StringComparison.OrdinalIgnoreCase))
                             {
-                                var suffix = file.RelativePath.Substring(oldPrefix.Length);
-                                file.RelativePath = newPrefix + suffix;
-                                updatedFiles.Add(file);
-                                break;
+                                var suffix = file.RelativePath.Substring(pair.Key.Length);
+                                var candidateRelativePath = pair.Value + suffix;
+                                var candidateFullPath = Path.Combine(series.Path, candidateRelativePath);
+                                if (migratedPairSet.Contains((pair.Key, pair.Value)) ||
+                                    _diskProvider.FileExists(candidateFullPath))
+                                {
+                                    file.RelativePath = candidateRelativePath;
+                                    updatedFiles.Add(file);
+                                    break;
+                                }
                             }
                         }
                     }

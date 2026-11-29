@@ -888,5 +888,70 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 }
             }
         }
+
+        [Test]
+        public void should_repair_stale_legacy_relative_paths_even_when_legacy_folders_are_already_renamed()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "disk_scan_stale_relpath_" + Guid.NewGuid().ToString("N"));
+            var seriesPath = Path.Combine(tempRoot, "Nintendo - Game Boy");
+            Directory.CreateDirectory(Path.Combine(seriesPath, "US"));
+            var canonicalFile = Path.Combine(seriesPath, "US", "Kirby's Dream Land.zip");
+            File.WriteAllText(canonicalFile, "GBROM");
+
+            try
+            {
+                var mappedFiles = new List<EpisodeFile>
+                {
+                    new EpisodeFile { Id = 10, RelativePath = Path.Combine("USA", "Kirby's Dream Land.zip") }
+                };
+
+                var series = new Series
+                {
+                    Id = 206,
+                    Title = "Game Boy",
+                    CleanTitle = "gb",
+                    TitleSlug = "gb",
+                    Path = seriesPath,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IRootFolderService>()
+                      .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>()))
+                      .Returns(tempRoot);
+                Mocker.GetMock<IMediaFileService>()
+                      .Setup(s => s.GetFilesBySeries(206))
+                      .Returns(mappedFiles);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderExists(It.IsAny<string>()))
+                      .Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderEmpty(It.IsAny<string>()))
+                      .Returns<string>(p => !Directory.Exists(p) || !Directory.EnumerateFileSystemEntries(p).Any());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FileExists(It.IsAny<string>()))
+                      .Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                      .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                          ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                          : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetDirectories(It.IsAny<string>()))
+                      .Returns<string>(p => Directory.Exists(p) ? Directory.GetDirectories(p) : Array.Empty<string>());
+
+                Subject.Scan(series);
+
+                mappedFiles[0].RelativePath.Should().Be(Path.Combine("US", "Kirby's Dream Land.zip"));
+                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<EpisodeFile>>(l => l.Count == 1)), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

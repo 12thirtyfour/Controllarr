@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -564,6 +565,104 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
             Mocker.GetMock<IEpisodeService>()
                 .Verify(e => e.InsertMany(It.Is<List<Episode>>(l => l.Count == 1 && l[0].SeasonNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
+        }
+
+        [Test]
+        public void should_compute_and_verify_hashes_for_neogeo_split_chip_zip()
+        {
+            var neogeoDir = Path.Combine(_tempRoot, "NeoGeo");
+            Directory.CreateDirectory(neogeoDir);
+            var zipPath = Path.Combine(neogeoDir, "Metal Slug X (mslugx).zip");
+
+            var p1Bytes = new byte[] { 0x11, 0x22, 0x33, 0x44, 0x55 };
+            var s1Bytes = new byte[] { 0x66, 0x77, 0x88, 0x99 };
+
+            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                var p1Entry = archive.CreateEntry("250-p1.p1");
+                using (var s = p1Entry.Open())
+                {
+                    s.Write(p1Bytes, 0, p1Bytes.Length);
+                }
+
+                var s1Entry = archive.CreateEntry("250-s1.s1");
+                using (var s = s1Entry.Open())
+                {
+                    s.Write(s1Bytes, 0, s1Bytes.Length);
+                }
+            }
+
+            var p1Temp = Path.Combine(neogeoDir, "250-p1.p1");
+            File.WriteAllBytes(p1Temp, p1Bytes);
+            var rawP1Hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(p1Temp);
+            File.Delete(p1Temp);
+
+            var expectedCrc32 = rawP1Hashes["CRC32"];
+            var expectedMd5 = rawP1Hashes["MD5"];
+            var expectedSha1 = rawP1Hashes["SHA-1"];
+            var expectedSha256 = rawP1Hashes["SHA-256"];
+
+            var computedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipPath, new[] { ".zip" });
+            computedHashes.Should().ContainKey("CRC32");
+            computedHashes["CRC32"].Should().Be(expectedCrc32);
+            computedHashes["SHA-1"].Should().Be(expectedSha1);
+            computedHashes["ROM_NAME"].Should().Be("250-p1.p1");
+
+            var neogeoSeries = new Series
+            {
+                Id = 90,
+                TvdbId = 1090,
+                Title = "SNK Neo Geo",
+                CleanTitle = "neogeo",
+                TitleSlug = "neogeo",
+                Path = neogeoDir
+            };
+
+            var game = new Episode
+            {
+                Id = 901,
+                SeriesId = 90,
+                SeasonNumber = GameCatalogProxy.RegionOtherRegions,
+                EpisodeNumber = 1,
+                Title = "Metal Slug X",
+                FinaleType = "Retail (v1.0)"
+            };
+
+            var datEntry = new DatEntry
+            {
+                DatFileId = 91,
+                GameName = "mslugx",
+                RomName = "250-p1.p1",
+                Crc32 = expectedCrc32,
+                Md5 = expectedMd5,
+                Sha1 = expectedSha1,
+                Sha256 = expectedSha256
+            };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series> { neogeoSeries });
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(e => e.GetEpisodeBySeries(90))
+                .Returns(new List<Episode> { game });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, expectedSha256, "neogeo", "SNK Neo Geo"))
+                .Returns(datEntry);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetDatFileById(91))
+                .Returns(new DatFile { Id = 91, Name = "FBNeo (Neo Geo)", Category = "FBNeo" });
+
+            var localEpisode = new LocalEpisode
+            {
+                Path = zipPath,
+                Series = neogeoSeries,
+                Episodes = new List<Episode>()
+            };
+
+            Subject.VerifyAndEnrichLocalEpisode(localEpisode);
+
+            localEpisode.RomHashVerified.Should().BeTrue();
+            localEpisode.RomHashes["ROM_NAME"].Should().Be("250-p1.p1");
         }
     }
 }

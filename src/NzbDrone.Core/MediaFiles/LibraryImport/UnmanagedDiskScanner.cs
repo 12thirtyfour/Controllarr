@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
@@ -33,6 +34,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     public class UnmanagedDiskScanner : IUnmanagedDiskScanner
     {
         private static readonly string[] ArchiveExtensions = { ".zip" };
+        private static readonly Regex SplitRomChipExtensionRegex = new(
+            @"^\.(?:[pmscv]\d{1,2}[a-z]?|ep\d{1,2}|sp\d{1,2}|rom\d*)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly HashSet<string> ExcludedNonGameExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".txt", ".nfo", ".url", ".xml", ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".db", ".ini",
@@ -1380,6 +1384,34 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     {
                         archive.Dispose();
                         TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
+                        return;
+                    }
+
+                    if (datCacheService != null)
+                    {
+                        foreach (var fallbackEntry in archive.Entries.Where(e => IsBasicArchiveHashCandidate(e.FullName, e.Name, allowNestedArchives: false)))
+                        {
+                            var crc32Hex = fallbackEntry.Crc32.ToString("x8").ToLowerInvariant();
+                            var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                            if (!IsMeaningfulDatMatch(datMatch))
+                            {
+                                continue;
+                            }
+
+                            hashes["CRC32"] = crc32Hex;
+                            hashes["ROM_NAME"] = fallbackEntry.Name;
+                            if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
+                            {
+                                CopyHashesFromDatEntry(datMatch, hashes);
+                            }
+                            else
+                            {
+                                using var entryStream = fallbackEntry.Open();
+                                ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
+                            }
+
+                            return;
+                        }
                     }
 
                     return;
@@ -1506,6 +1538,42 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 if (hasNestedArchive)
                 {
                     TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
+                    return;
+                }
+
+                if (datCacheService != null)
+                {
+                    using var archive = ArchiveFactory.OpenArchive(filePath);
+                    foreach (var entry in archive.Entries.Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key) && e.Crc != 0))
+                    {
+                        var fullKey = ArchiveRepackService.NormalizeArchiveEntryPath(entry.Key);
+                        var entryName = Path.GetFileName(fullKey);
+                        if (!IsBasicArchiveHashCandidate(fullKey, entryName, allowNestedArchives: false))
+                        {
+                            continue;
+                        }
+
+                        var crc32Hex = ((uint)entry.Crc).ToString("x8").ToLowerInvariant();
+                        var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                        if (!IsMeaningfulDatMatch(datMatch))
+                        {
+                            continue;
+                        }
+
+                        hashes["CRC32"] = crc32Hex;
+                        hashes["ROM_NAME"] = entryName;
+                        if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
+                        {
+                            CopyHashesFromDatEntry(datMatch, hashes);
+                        }
+                        else
+                        {
+                            using var entryStream = entry.OpenEntryStream();
+                            ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
+                        }
+
+                        return;
+                    }
                 }
 
                 return;
@@ -1754,32 +1822,47 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
         }
 
-        private static bool IsValidArchiveHashCandidate(string fullName, string name, HashSet<string> validExtensionSet, bool allowNestedArchives)
+        private static bool IsBasicArchiveHashCandidate(string fullName, string name, bool allowNestedArchives)
         {
-            if (ArchiveRepackService.IsJunkEntry(fullName, name))
+            if (string.IsNullOrWhiteSpace(fullName) ||
+                fullName.EndsWith("/") ||
+                fullName.EndsWith("\\") ||
+                ArchiveRepackService.IsJunkEntry(fullName, name))
             {
                 return false;
             }
 
             var ext = Path.GetExtension(name);
-            if (string.IsNullOrWhiteSpace(ext) || ExcludedNonGameExtensions.Contains(ext))
+            if (!string.IsNullOrWhiteSpace(ext) && ExcludedNonGameExtensions.Contains(ext))
             {
                 return false;
             }
 
-            if (!allowNestedArchives && ArchiveRepackService.IsArchiveExtension(ext))
+            if (!allowNestedArchives && !string.IsNullOrWhiteSpace(ext) && ArchiveRepackService.IsArchiveExtension(ext))
             {
                 return false;
             }
 
-            if (RegionHelper.IsBios(name, null, null, fullName))
+            return !RegionHelper.IsBios(name, null, null, fullName);
+        }
+
+        private static bool IsValidArchiveHashCandidate(string fullName, string name, HashSet<string> validExtensionSet, bool allowNestedArchives)
+        {
+            if (!IsBasicArchiveHashCandidate(fullName, name, allowNestedArchives))
+            {
+                return false;
+            }
+
+            var ext = Path.GetExtension(name);
+            if (string.IsNullOrWhiteSpace(ext))
             {
                 return false;
             }
 
             return (validExtensionSet != null && validExtensionSet.Contains(ext)) ||
                    MediaFileExtensions.RomExtensions.Contains(ext) ||
-                   DiscSheetHelper.IsCompanionTrackExtension(ext);
+                   DiscSheetHelper.IsCompanionTrackExtension(ext) ||
+                   SplitRomChipExtensionRegex.IsMatch(ext);
         }
 
         private static int GetCandidateHashPriority(string fileName)
