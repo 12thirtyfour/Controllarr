@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Parser;
 
 namespace NzbDrone.Core.Dat
 {
@@ -207,6 +208,22 @@ namespace NzbDrone.Core.Dat
                             ResolveEffectiveGameName(localGameName, currentGameDescription),
                             isBiosEntry);
 
+                        var explicitRegions = new List<string>();
+                        var gameRegion = ((string)gameEl.Element("region"))?.Trim();
+                        if (!string.IsNullOrWhiteSpace(gameRegion))
+                        {
+                            explicitRegions.Add(gameRegion);
+                        }
+
+                        foreach (var rel in gameEl.Elements("release"))
+                        {
+                            var relRegion = ((string)rel.Attribute("region"))?.Trim();
+                            if (!string.IsNullOrWhiteSpace(relRegion))
+                            {
+                                explicitRegions.Add(relRegion);
+                            }
+                        }
+
                         foreach (var rom in gameEl.Elements("rom"))
                         {
                             var romName = (string)rom.Attribute("name");
@@ -224,6 +241,7 @@ namespace NzbDrone.Core.Dat
                                 Md5 = (string)rom.Attribute("md5"),
                                 Sha1 = (string)rom.Attribute("sha1"),
                                 Sha256 = (string)rom.Attribute("sha256"),
+                                Region = ResolveDatEntryRegion(explicitRegions, effectiveGameName, romName),
                                 Status = (string)rom.Attribute("status")
                             };
                             AddOrMergeEntry(datEntries, hashIndex, entry);
@@ -266,6 +284,7 @@ namespace NzbDrone.Core.Dat
                         ExtractClrField(gameHeaderBody, "name"),
                         ExtractClrField(gameHeaderBody, "description")),
                     isBiosEntry);
+                var gameRegion = ExtractClrField(gameHeaderBody, "region");
 
                 foreach (Match romMatch in ClrRomBlockRegex.Matches(body))
                 {
@@ -300,15 +319,20 @@ namespace NzbDrone.Core.Dat
                         effectiveGameName = baseRomName;
                     }
 
+                    var effectiveRomName = !string.IsNullOrWhiteSpace(romName) ? romName : gameName;
                     AddOrMergeEntry(datEntries, hashIndex, new DatEntry
                     {
                         GameName = effectiveGameName,
-                        RomName = !string.IsNullOrWhiteSpace(romName) ? romName : gameName,
+                        RomName = effectiveRomName,
                         Size = long.TryParse(sizeStr, out var size) ? size : 0L,
                         Crc32 = crc,
                         Md5 = md5,
                         Sha1 = sha1,
                         Sha256 = sha256,
+                        Region = ResolveDatEntryRegion(
+                            string.IsNullOrWhiteSpace(gameRegion) ? null : new[] { gameRegion },
+                            effectiveGameName,
+                            effectiveRomName),
                         Status = status
                     });
                 }
@@ -341,6 +365,54 @@ namespace NzbDrone.Core.Dat
 
             datEntries.Add(incoming);
             DatEntryHashHelper.IndexEntryHashes(hashIndex, incoming);
+        }
+
+        private static string ResolveDatEntryRegion(IEnumerable<string> explicitRegions, string gameName, string romName)
+        {
+            var tokens = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (explicitRegions != null)
+            {
+                foreach (var raw in explicitRegions)
+                {
+                    if (string.IsNullOrWhiteSpace(raw))
+                    {
+                        continue;
+                    }
+
+                    foreach (var part in raw.Split(new[] { ',', ';', '/' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var trimmed = part.Trim();
+                        if (!string.IsNullOrWhiteSpace(trimmed) && seen.Add(trimmed))
+                        {
+                            tokens.Add(trimmed);
+                        }
+                    }
+                }
+            }
+
+            if (tokens.Count == 0)
+            {
+                var parsed = !string.IsNullOrWhiteSpace(gameName) ? RomParser.ParseRomName(gameName) : null;
+                if (parsed?.Regions == null || parsed.Regions.Count == 0)
+                {
+                    parsed = !string.IsNullOrWhiteSpace(romName) ? RomParser.ParseRomName(romName) : parsed;
+                }
+
+                if (parsed?.Regions != null)
+                {
+                    foreach (var regionToken in parsed.Regions)
+                    {
+                        if (!string.IsNullOrWhiteSpace(regionToken) && seen.Add(regionToken.Trim()))
+                        {
+                            tokens.Add(regionToken.Trim());
+                        }
+                    }
+                }
+            }
+
+            return tokens.Count > 0 ? string.Join(", ", tokens) : null;
         }
 
         private static string ExtractClrField(string text, string fieldName)

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Qualities;
 
@@ -78,10 +79,26 @@ namespace NzbDrone.Core.Parser.Model
 
                 if (Regions != null && Regions.Count > 0)
                 {
-                    return RegionHelper.GetRegionNumber(Regions[0]);
+                    var mapped = Regions.Select(RegionHelper.GetRegionNumber).ToList();
+                    if (mapped.Contains(1))
+                    {
+                        return 1;
+                    }
+
+                    if (mapped.Contains(2))
+                    {
+                        return 2;
+                    }
+
+                    if (mapped.Contains(3))
+                    {
+                        return 3;
+                    }
+
+                    return mapped[0];
                 }
 
-                return 1;
+                return 4;
             }
         }
 

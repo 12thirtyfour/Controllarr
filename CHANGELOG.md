@@ -26,6 +26,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-11-29
 
 ### Changed
+- **Strict DAT/DB-Only Region Assignment & Cross-DB Fallback (`GameCatalogProxy`, `DatParserService`, `SmdbParserService`, `UnmanagedDiskScanner`, `RegionHelper`, `ParsedRomInfo`)**:
+  - Eliminated all heuristic region guessing: removed language-tag inference (`(Ja)`, `(En,Fr,De)`, `<languages>`), loose unparenthesized title-substring scanning (`"World"`, `"UK"`, `"France"`, `"PAL"`, `"USA"`), GameTDB 4th-character `gameId` inference, and silent defaulting of unknown/unregionalized titles to `US` (`1`) or fabricated `"(World)"` tags (unknown entries now strictly fall back to **Other Regions**, `4`).
+  - Enforced strict authoritative DAT/DB priority: HTGDB/SMDB folder & category metadata takes precedence when present, automatically falling back to the next verification database's explicit region metadata (`DatEntry.Region`, Logiqx XML `<region>` / `<release region>`, ClrMamePro `region`, parenthesized DAT region tags, or explicit uppercase underscore DAT tokens) via cross-DB hash matching (`HasExplicitRegion`).
+  - Populated full region metadata in `DatParserService` (`ResolveDatEntryRegion`) and preserved full multi-region strings in `SmdbParserService`.
+  - Updated `UnmanagedDiskScanner` to classify verified ROMs strictly from the matched verification `DatFile` + `DatEntry.Region` (falling back to `Other Regions` when unverified/unregionalized) and removed the cross-region `RegionWorld` matching leak.
 - **TrueNAS Community App Docker Compliance (`Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml`)**:
   - Pre-created standard `568:568` (`controllarr`) user/group and pre-owned `/config`, `/roms`, and `/downloads` (`chown 568:568`) so direct non-root TrueNAS deployments (`user: "568:568"`, `cap_drop: ALL`, `no-new-privileges`, `read_only: true`) start cleanly without root or `gosu`.
   - Restricted declared `VOLUME` to `["/config"]` to avoid orphaned anonymous volumes for custom media/download mounts, updated `HEALTHCHECK` to honor `${CONTROLLARR__SERVER__PORT:-7050}`, added `USER_ID`/`GROUP_ID`/`UMASK_SET` fallbacks, narrowed boot-time `find /config` ownership scans to `-maxdepth 1`, and added an explicit error diagnostic when `gosu` lacks `CAP_SETUID`/`CAP_SETGID`.

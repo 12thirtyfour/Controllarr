@@ -9,6 +9,7 @@ using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
@@ -469,6 +470,100 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             scanned[0].IsDatHashVerified.Should().BeFalse();
             scanned[0].IsHighConfidenceMatch.Should().BeFalse();
             scanned[0].Episodes.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_assign_region_strictly_from_dat_db_and_not_cross_region_match_other_regions_rom()
+        {
+            var switchPath = Path.Combine(_tempRoot, "Nintendo", "Switch");
+            var romPath = Path.Combine(switchPath, "Unlabeled_Title.nsp");
+            Directory.CreateDirectory(switchPath);
+            var payload = new byte[] { 0x4E, 0x53, 0x50, 0x31 };
+            File.WriteAllBytes(romPath, payload);
+
+            using var sha256Algo = System.Security.Cryptography.SHA256.Create();
+            using var sha1Algo = System.Security.Cryptography.SHA1.Create();
+            using var md5Algo = System.Security.Cryptography.MD5.Create();
+            var expectedSha256 = Convert.ToHexString(sha256Algo.ComputeHash(payload)).ToLowerInvariant();
+            var expectedSha1 = Convert.ToHexString(sha1Algo.ComputeHash(payload)).ToLowerInvariant();
+            var expectedMd5 = Convert.ToHexString(md5Algo.ComputeHash(payload)).ToLowerInvariant();
+            var expectedCrc32 = "7c8e5821";
+
+            var switchSeries = new Series
+            {
+                Id = 88,
+                Title = "Nintendo Switch",
+                CleanTitle = "nintendoswitch",
+                TitleSlug = "switch",
+                Path = switchPath
+            };
+
+            // Only a US (1) episode exists initially; the DB verification DAT says this hash is Korea (Other Regions = 4).
+            var usEpisode = new Episode
+            {
+                Id = 8801,
+                SeriesId = 88,
+                SeasonNumber = GameCatalogProxy.RegionUsa,
+                EpisodeNumber = 1,
+                Title = "Regional Exclusive",
+                FinaleType = "Retail (v1.0)"
+            };
+
+            var datEntry = new DatEntry
+            {
+                DatFileId = 77,
+                GameName = "Regional Exclusive",
+                RomName = "Regional Exclusive.nsp",
+                Region = "Korea",
+                Crc32 = expectedCrc32,
+                Md5 = expectedMd5,
+                Sha1 = expectedSha1,
+                Sha256 = expectedSha256
+            };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series> { switchSeries });
+
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(e => e.GetEpisodeBySeries(88))
+                .Returns(new List<Episode> { usEpisode });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), expectedMd5, expectedSha1, expectedSha256, "switch", "Nintendo Switch"))
+                .Returns(datEntry);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), expectedSha1, expectedMd5, expectedSha256))
+                .Returns(new DatEntryWithPlatform
+                {
+                    DatEntry = datEntry,
+                    DatFile = new DatFile { Id = 77, Name = "Nintendo - Nintendo Switch (No-Intro)", Category = "No-Intro" },
+                    PlatformSlug = "switch"
+                });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetDatFileById(77))
+                .Returns(new DatFile { Id = 77, Name = "Nintendo - Nintendo Switch (No-Intro)", Category = "No-Intro" });
+
+            var localEpisode = new LocalEpisode
+            {
+                Path = romPath,
+                Series = switchSeries,
+                Episodes = new List<Episode>()
+            };
+
+            Subject.VerifyAndEnrichLocalEpisode(localEpisode);
+
+            localEpisode.RomHashVerified.Should().BeTrue();
+            localEpisode.Episodes.Should().BeEmpty();
+
+            var scanned = Subject.Scan(switchPath);
+            scanned.Should().ContainSingle();
+            scanned[0].IsDatHashVerified.Should().BeTrue();
+            scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            Mocker.GetMock<IEpisodeService>()
+                .Verify(e => e.InsertMany(It.Is<List<Episode>>(l => l.Count == 1 && l[0].SeasonNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
         }
     }
 }

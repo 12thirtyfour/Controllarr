@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 
@@ -93,7 +92,9 @@ namespace NzbDrone.Core.Dat
                     }
 
                     var parsedRom = RomParser.ParseRomName(cleanRomName);
-                    var region = parsedRom?.Regions?.FirstOrDefault();
+                    var region = parsedRom?.Regions != null && parsedRom.Regions.Count > 0
+                        ? string.Join(", ", parsedRom.Regions)
+                        : null;
 
                     string sha1 = null;
                     if (tab2 >= 0)

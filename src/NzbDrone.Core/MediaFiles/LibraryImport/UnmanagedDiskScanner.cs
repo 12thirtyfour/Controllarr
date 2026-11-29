@@ -1110,7 +1110,21 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         ? RomParser.NormalizeTitleArticle(parsedRom.GameTitle)
                         : fileNameNoExt);
 
-                var isBios = RegionHelper.IsBios(bestTitle, datRawName ?? romName, parsedDat?.DumpTags ?? parsedRom?.DumpTags);
+                var matchedDatFile = matchedDatEntry != null && matchedDatEntry.DatFileId > 0 && _datCacheService != null
+                    ? _datCacheService.GetDatFileById(matchedDatEntry.DatFileId)
+                    : null;
+                var datCategoryOrName = !string.IsNullOrWhiteSpace(matchedDatFile?.Category)
+                    ? matchedDatFile.Category
+                    : matchedDatFile?.Name;
+                var effectiveVerificationSource = matchedDatEntry != null
+                    ? (string.IsNullOrWhiteSpace(matchedDatEntry.SmdbPath)
+                        ? datCategoryOrName
+                        : (string.IsNullOrWhiteSpace(datCategoryOrName)
+                            ? $"SMDB | {matchedDatEntry.SmdbPath}"
+                            : $"{datCategoryOrName} | {matchedDatEntry.SmdbPath}"))
+                    : null;
+
+                var isBios = RegionHelper.IsBios(bestTitle, datRawName ?? romName, parsedDat?.DumpTags ?? parsedRom?.DumpTags, effectiveVerificationSource);
                 int seasonNum;
                 bool hasExplicitRegion;
                 if (isBios)
@@ -1118,15 +1132,19 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     seasonNum = GameCatalogProxy.RegionBios;
                     hasExplicitRegion = true;
                 }
-                else if (matchedDatEntry != null && !string.IsNullOrWhiteSpace(datRawName))
+                else if (matchedDatEntry != null)
                 {
-                    seasonNum = GameCatalogProxy.ClassifyRegionAndCategory(datRawName, parsedDat);
-                    hasExplicitRegion = (parsedDat?.Regions != null && parsedDat.Regions.Count > 0) ||
-                                        seasonNum != GameCatalogProxy.RegionUsa;
+                    seasonNum = GameCatalogProxy.ClassifyRegionAndCategoryDetailed(
+                        datRawName ?? Path.GetFileNameWithoutExtension(romName),
+                        parsedDat,
+                        effectiveVerificationSource,
+                        allowMagazinesAndBooks: true,
+                        explicitDatRegion: matchedDatEntry.Region,
+                        out hasExplicitRegion);
                 }
                 else
                 {
-                    seasonNum = parsedRom?.RegionNumber ?? 1;
+                    seasonNum = parsedRom?.RegionNumber ?? GameCatalogProxy.RegionOtherRegions;
                     hasExplicitRegion = parsedRom?.Regions != null && parsedRom.Regions.Count > 0;
                 }
 
@@ -1144,7 +1162,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
                     regionMatches.FirstOrDefault();
 
-                if (matched == null && (!hasExplicitRegion || seasonNum == GameCatalogProxy.RegionWorld))
+                if (matched == null && !hasExplicitRegion)
                 {
                     var crossRegionMatches = games.Where(g => g.Title != null && (
                         candidateTitles.Contains(g.Title) ||

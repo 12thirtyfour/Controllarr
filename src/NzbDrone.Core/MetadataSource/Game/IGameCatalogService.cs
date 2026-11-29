@@ -42,6 +42,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         public int RegionNumber { get; set; }
         public int RegionId => RegionNumber;
         public string RegionName { get; set; }
+        public bool HasExplicitRegion { get; set; }
         public int GameNumber { get; set; }
         public int AbsoluteGameNumber { get; set; }
         public int ReleaseYear { get; set; }

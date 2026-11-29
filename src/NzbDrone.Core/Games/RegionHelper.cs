@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Games
         {
             if (string.IsNullOrWhiteSpace(region))
             {
-                return 1;
+                return 4;
             }
 
             var r = region.Trim().ToLowerInvariant();

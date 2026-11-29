@@ -503,7 +503,7 @@ game (
             var romancingSaga = results.First(g => g.NoIntroName.Contains("Romancing SaGa Remastered"));
             romancingSaga.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
 
-            GameCatalogProxy.ResolveCatalogRegionLabel("ALL", "JA", null, "Some Game (JA)").Should().Be("JPN");
+            GameCatalogProxy.ResolveCatalogRegionLabel("ALL", "JA", null, "Some Game (JA)").Should().Be("US");
             GameCatalogProxy.ResolveCatalogRegionLabel("PAL", "EN,FR,DE", null, null).Should().Be("EUR");
             GameCatalogProxy.ResolveCatalogRegionLabel("NTSC-U", "EN", null, null).Should().Be("US");
             GameCatalogProxy.ResolveCatalogRegionLabel("World", "EN", null, null).Should().Be("US");
@@ -2738,6 +2738,121 @@ game (
             var util = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(ps1Platform, "Action Replay (USA)", 1997, "Redump");
             util.RegionNumber.Should().Be(GameCatalogProxy.RegionUtilities);
             util.RegionName.Should().Be("Utilities");
+        }
+
+        [Test]
+        public void should_assign_regions_strictly_from_dat_db_without_guessing_and_fallback_to_next_db()
+        {
+            Subject.TryGetPlatformEntryBySlug("switch", out var switchPlatform).Should().BeTrue();
+
+            // 1. No guessing from language tags or title substrings when DAT/DB provides no explicit region
+            var titleTrap1 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "Duke Nukem Forever", 2020, "No-Intro");
+            var titleTrap2 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "Super Mario World", 2020, "No-Intro");
+            var titleTrap3 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "France 98", 2020, "No-Intro");
+            var titleTrap4 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "Paladin's Quest", 2020, "No-Intro");
+            var titleTrap5 = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "USA Basketball", 2020, "No-Intro");
+            var langOnlyJa = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "Some Game (Ja)", 2020, "No-Intro");
+            var langOnlyEu = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(switchPlatform, "Some Game (En,Fr,De)", 2020, "No-Intro");
+
+            titleTrap1.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            titleTrap1.HasExplicitRegion.Should().BeFalse();
+            titleTrap2.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            titleTrap3.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            titleTrap4.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            titleTrap5.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            langOnlyJa.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            langOnlyJa.HasExplicitRegion.Should().BeFalse();
+            langOnlyEu.RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            langOnlyEu.HasExplicitRegion.Should().BeFalse();
+
+            GameCatalogProxy.ResolveCatalogRegionLabel(null, "JA", "RMGJ01", "Some Game (Ja)").Should().Be("Other Regions");
+            GameCatalogProxy.EnsureGeographicRegionTag("Mystery Title", "Mystery Title", null).Should().Be("Mystery Title");
+
+            // 2. DatParserService populates DatEntry.Region from Logiqx XML <release region="..."> / <region>
+            var datParser = new NzbDrone.Core.Dat.DatParserService();
+            var xmlDat = @"<datafile>
+  <header><name>Test DAT</name><category>Redump</category></header>
+  <game name=""Ico"">
+    <region>EUR</region>
+    <rom name=""Ico.bin"" size=""1024"" crc=""12345678"" />
+  </game>
+  <game name=""Mother 3"">
+    <release name=""Mother 3"" region=""Japan"" />
+    <rom name=""Mother 3.gba"" size=""1024"" crc=""87654321"" />
+  </game>
+</datafile>";
+            var (_, parsedDatEntries) = datParser.Parse(xmlDat);
+            parsedDatEntries.Should().HaveCount(2);
+            parsedDatEntries[0].Region.Should().Be("EUR");
+            parsedDatEntries[1].Region.Should().Be("Japan");
+
+            // 3. SmdbParserService preserves full multi-region tags on DatEntry.Region
+            var smdbParser = new NzbDrone.Core.Dat.SmdbParserService();
+            var smdbLine = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tEverDrive/1 USA/Multi Game (Japan, USA).nes\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\tcccccccccccccccccccccccccccccccc\t11223344";
+            using var smdbStream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(smdbLine));
+            var (_, parsedSmdbEntries) = smdbParser.Parse(smdbStream, "Test SMDB");
+            parsedSmdbEntries.Should().ContainSingle();
+            parsedSmdbEntries[0].Region.Should().Be("Japan, USA");
+
+            // 4. Cross-DB fallback: Switch is uncovered by HTGDB (or HTGDB entry lacks region), so fallback to Switch verification DB succeeds;
+            //    when HTGDB explicitly specifies a region folder/category for a hash, HTGDB takes precedence.
+            const string sharedHashFallback = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            const string sharedHashHtgdbWins = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetAllDatFiles())
+                .Returns(new List<NzbDrone.Core.Dat.DatFile>
+                {
+                    new NzbDrone.Core.Dat.DatFile { Id = 2101, Name = "SmokeMonster SMDB", Category = "SmokeMonster SMDB" },
+                    new NzbDrone.Core.Dat.DatFile { Id = 2102, Name = "Nintendo - Nintendo Switch (No-Intro)", Category = "No-Intro" }
+                });
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("switch", "Nintendo Switch", Moq.It.IsAny<string>()))
+                .Returns(new List<NzbDrone.Core.Dat.DatEntry>
+                {
+                    new NzbDrone.Core.Dat.DatEntry
+                    {
+                        DatFileId = 2101,
+                        GameName = "Mystery Switch Game",
+                        RomName = "Mystery Switch Game.xci",
+                        SmdbPath = "Misc/Mystery Switch Game.xci",
+                        Sha256 = sharedHashFallback,
+                        Crc32 = "aa000001"
+                    },
+                    new NzbDrone.Core.Dat.DatEntry
+                    {
+                        DatFileId = 2102,
+                        GameName = "Mystery Switch Game (Europe)",
+                        RomName = "Mystery Switch Game (Europe).xci",
+                        Sha256 = sharedHashFallback,
+                        Crc32 = "aa000001",
+                        Region = "EUR"
+                    },
+                    new NzbDrone.Core.Dat.DatEntry
+                    {
+                        DatFileId = 2102,
+                        GameName = "Priority Match Game (USA)",
+                        RomName = "Priority Match Game (USA).xci",
+                        Sha256 = sharedHashHtgdbWins,
+                        Crc32 = "bb000002",
+                        Region = "USA"
+                    },
+                    new NzbDrone.Core.Dat.DatEntry
+                    {
+                        DatFileId = 2101,
+                        GameName = "Priority Match Game",
+                        RomName = "Priority Match Game.xci",
+                        SmdbPath = "2 Japan/Priority Match Game.xci",
+                        Sha256 = sharedHashHtgdbWins,
+                        Crc32 = "bb000002"
+                    }
+                });
+
+            Subject.InvalidatePlatformCache(1014);
+            var tuple = Subject.GetSeriesInfo(1014, Language.English, null);
+
+            tuple.Item2.Should().Contain(e => e.Title == "Mystery Switch Game" && e.SeasonNumber == GameCatalogProxy.RegionEurope);
+            tuple.Item2.Should().Contain(e => e.Title == "Priority Match Game" && e.SeasonNumber == GameCatalogProxy.RegionJapan);
         }
     }
 }
