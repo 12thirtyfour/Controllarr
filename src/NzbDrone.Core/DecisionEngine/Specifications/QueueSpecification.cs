@@ -57,6 +57,28 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Full collection '{0}' is currently in queue for {1}; waiting for it to finish importing", activeFullCollection.Title, subject.Series.Title);
             }
 
+            if (subject.Release != null &&
+                (!string.IsNullOrWhiteSpace(subject.Release.DownloadUrl) || !string.IsNullOrWhiteSpace(subject.Release.Guid)))
+            {
+                var duplicateReleaseInQueue = queue.FirstOrDefault(q =>
+                    q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
+                    q.RemoteEpisode?.Series != null &&
+                    q.RemoteEpisode.Series.Id == subject.Series.Id &&
+                    q.RemoteEpisode.Release != null &&
+                    ((!string.IsNullOrWhiteSpace(subject.Release.DownloadUrl) &&
+                      !string.IsNullOrWhiteSpace(q.RemoteEpisode.Release.DownloadUrl) &&
+                      string.Equals(q.RemoteEpisode.Release.DownloadUrl, subject.Release.DownloadUrl, System.StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(subject.Release.Guid) &&
+                      !string.IsNullOrWhiteSpace(q.RemoteEpisode.Release.Guid) &&
+                      string.Equals(q.RemoteEpisode.Release.Guid, subject.Release.Guid, System.StringComparison.OrdinalIgnoreCase))));
+
+                if (duplicateReleaseInQueue != null)
+                {
+                    _logger.Debug("Release '{0}' is already in the download queue for platform '{1}'; rejecting duplicate grab.", subject.Release.Title, subject.Series.Title);
+                    return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Release '{0}' is already in the download queue", subject.Release.Title);
+                }
+            }
+
             var subjectEpisodeIds = subject.Episodes.Select(e => e.Id).ToHashSet();
 
             var matchingEpisode = queue.Where(q => q.RemoteEpisode?.Series != null &&

@@ -241,10 +241,11 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 if (!string.IsNullOrWhiteSpace(platformLuceneClause))
                 {
                     pageableRequests.Add(GetPagedRequests(primaryTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, platformLuceneClause: platformLuceneClause));
-                    pageableRequests.AddTier();
                 }
-
-                pageableRequests.Add(GetPagedRequests(primaryTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, titleScoped: true));
+                else
+                {
+                    pageableRequests.Add(GetPagedRequests(primaryTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, titleScoped: true));
+                }
 
                 if (pagedTerms.Count > 1)
                 {
@@ -255,8 +256,10 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         {
                             pageableRequests.Add(GetPagedRequests(fallbackTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, platformLuceneClause: platformLuceneClause));
                         }
-
-                        pageableRequests.Add(GetPagedRequests(fallbackTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, titleScoped: true));
+                        else
+                        {
+                            pageableRequests.Add(GetPagedRequests(fallbackTerm, platformParam, ignorePrimaryArchives: true, isCollectionSearch: false, maxPagesOverride: 1, titleScoped: true));
+                        }
                     }
                 }
             }
@@ -341,7 +344,14 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
             if (clauses.Length == 0)
             {
-                return null;
+                if (!string.IsNullOrWhiteSpace(platformName))
+                {
+                    clauses = new[] { platformName.Trim() };
+                }
+                else
+                {
+                    return null;
+                }
             }
 
             return $"({string.Join(" OR ", clauses.Select(c => $"\"{c}\""))})";

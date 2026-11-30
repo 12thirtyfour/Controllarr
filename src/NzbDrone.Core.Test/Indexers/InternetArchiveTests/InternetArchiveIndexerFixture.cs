@@ -422,6 +422,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                             ""identifier"": ""sonic_cd_standalone_release"",
                             ""title"": ""Sonic CD (USA)"",
                             ""mediatype"": ""software"",
+                            ""subject"": [""Sega CD""],
                             ""item_size"": 471859200
                         }
                     ]
@@ -800,6 +801,141 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             genesisReleases.Should().ContainSingle()
                 .Which.Title.Should().Be("Sonic the Hedgehog (USA).bin");
+        }
+
+        [Test]
+        public void should_reject_unscoped_non_platform_items_and_scripts_during_single_game_search()
+        {
+            var settings = new InternetArchiveIndexerSettings { BaseUrl = "https://archive.org" };
+            var parser = new InternetArchiveParser(settings);
+
+            var gx4000Json = @"{
+                ""response"": {
+                    ""numFound"": 4,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""arcade_stinger"",
+                            ""title"": ""Stinger"",
+                            ""mediatype"": ""software"",
+                            ""collection"": [""internetarcade"", ""softwarelibrary""],
+                            ""item_size"": 85000
+                        },
+                        {
+                            ""identifier"": ""gx4000-stinger"",
+                            ""title"": ""Stinger (Europe)"",
+                            ""mediatype"": ""software"",
+                            ""subject"": [""Amstrad GX4000""],
+                            ""item_size"": 131072
+                        },
+                        {
+                            ""identifier"": ""wilbur-ttt-shuriken"",
+                            ""title"": ""[Wilbur TTT] Shuriken"",
+                            ""mediatype"": ""data"",
+                            ""item_size"": 12000
+                        },
+                        {
+                            ""identifier"": ""amstrad-gx4000-tenebra"",
+                            ""title"": ""Tenebra"",
+                            ""mediatype"": ""software"",
+                            ""collection"": [""roms""],
+                            ""item_size"": 892000
+                        }
+                    ]
+                }
+            }";
+
+            var gxStingerReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=gx4000&_platformName=Amstrad%20GX4000&_searchTerm=Stinger");
+            var gxStingerReleases = parser.ParseResponse(new IndexerResponse(new IndexerRequest(gxStingerReq), new HttpResponse(gxStingerReq, new HttpHeader(), gx4000Json)));
+            gxStingerReleases.Should().ContainSingle().Which.Guid.Should().Be("IA-gx4000-stinger");
+
+            var gxTenebraReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=gx4000&_platformName=Amstrad%20GX4000&_searchTerm=Tenebra");
+            var gxTenebraReleases = parser.ParseResponse(new IndexerResponse(new IndexerRequest(gxTenebraReq), new HttpResponse(gxTenebraReq, new HttpHeader(), gx4000Json)));
+            gxTenebraReleases.Should().ContainSingle().Which.Guid.Should().Be("IA-amstrad-gx4000-tenebra");
+
+            var arduboyJson = @"{
+                ""response"": {
+                    ""numFound"": 4,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""random-yumyum-py"",
+                            ""title"": ""yumyum.py"",
+                            ""mediatype"": ""data"",
+                            ""subject"": [""Arduboy""],
+                            ""item_size"": 1500
+                        },
+                        {
+                            ""identifier"": ""web-whg-dir"",
+                            ""title"": ""/whg"",
+                            ""mediatype"": ""data"",
+                            ""subject"": [""Arduboy""],
+                            ""item_size"": 4000
+                        },
+                        {
+                            ""identifier"": ""generic-waternet"",
+                            ""title"": ""Waternet"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 5000
+                        },
+                        {
+                            ""identifier"": ""arduboy-yatzy"",
+                            ""title"": ""Yatzy"",
+                            ""mediatype"": ""software"",
+                            ""subject"": [""Arduboy"", ""Homebrew""],
+                            ""item_size"": 32768
+                        }
+                    ]
+                }
+            }";
+
+            var yumReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=arduboy&_platformName=Arduboy&_searchTerm=YUM%20YUM");
+            parser.ParseResponse(new IndexerResponse(new IndexerRequest(yumReq), new HttpResponse(yumReq, new HttpHeader(), arduboyJson))).Should().BeEmpty();
+
+            var whgReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=arduboy&_platformName=Arduboy&_searchTerm=WHG");
+            parser.ParseResponse(new IndexerResponse(new IndexerRequest(whgReq), new HttpResponse(whgReq, new HttpHeader(), arduboyJson))).Should().BeEmpty();
+
+            var waternetReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=arduboy&_platformName=Arduboy&_searchTerm=Waternet");
+            parser.ParseResponse(new IndexerResponse(new IndexerRequest(waternetReq), new HttpResponse(waternetReq, new HttpHeader(), arduboyJson))).Should().BeEmpty();
+
+            var yatzyReq = new HttpRequest("https://archive.org/advancedsearch.php?q=test#_platform=arduboy&_platformName=Arduboy&_searchTerm=Yatzy");
+            parser.ParseResponse(new IndexerResponse(new IndexerRequest(yatzyReq), new HttpResponse(yatzyReq, new HttpHeader(), arduboyJson)))
+                .Should().ContainSingle().Which.Guid.Should().Be("IA-arduboy-yatzy");
+        }
+
+        [Test]
+        public void should_not_emit_unscoped_global_fallback_for_automated_single_game_search_when_platform_is_known()
+        {
+            var settings = new InternetArchiveIndexerSettings
+            {
+                BaseUrl = "https://archive.org",
+                PrimaryArchiveUrls = new[] { "https://archive.org/details/htgdb-gamepacks" }
+            };
+            var generator = new InternetArchiveRequestGenerator { Settings = settings };
+
+            var gxCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = new Series { Title = "Amstrad GX4000", TitleSlug = "amstrad-gx4000" },
+                Episodes = new List<Episode> { new Episode { Title = "Stinger" } },
+                InteractiveSearch = false
+            };
+
+            var gxUrls = generator.GetSearchRequests(gxCriteria).GetAllTiers().SelectMany(t => t).Select(r => Uri.UnescapeDataString(r.Url.FullUri)).ToList();
+            gxUrls.Where(u => u.Contains("advancedsearch.php") && !u.Contains("htgdb-gamepacks"))
+                .Should().NotBeEmpty()
+                .And.OnlyContain(u => u.Contains("gx4000") || u.Contains("Amstrad GX4000"));
+
+            var arduboyCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = new Series { Title = "Arduboy", TitleSlug = "arduboy" },
+                Episodes = new List<Episode> { new Episode { Title = "Yatzy" } },
+                InteractiveSearch = false
+            };
+
+            var arduboyUrls = generator.GetSearchRequests(arduboyCriteria).GetAllTiers().SelectMany(t => t).Select(r => Uri.UnescapeDataString(r.Url.FullUri)).ToList();
+            arduboyUrls.Where(u => u.Contains("advancedsearch.php") && !u.Contains("htgdb-gamepacks"))
+                .Should().NotBeEmpty()
+                .And.OnlyContain(u => u.Contains("arduboy") || u.Contains("Arduboy"));
         }
     }
 }

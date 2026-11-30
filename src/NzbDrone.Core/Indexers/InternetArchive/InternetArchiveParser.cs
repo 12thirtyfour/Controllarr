@@ -360,7 +360,10 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             ".xml", ".sqlite", ".torrent", ".json", ".txt", ".png", ".jpg", ".jpeg",
             ".pdf", ".gif", ".bmp", ".webp", ".nfo", ".sfv", ".md5", ".sha1", ".dat",
             ".html", ".htm", ".db", ".ini", ".log", ".mp3", ".flac", ".ogg", ".wav",
-            ".cue", ".gdi", ".ccd", ".mds", ".mdf", ".sub", ".sbi", ".toc", ".m3u"
+            ".cue", ".gdi", ".ccd", ".mds", ".mdf", ".sub", ".sbi", ".toc", ".m3u",
+            ".py", ".pyc", ".js", ".ts", ".jsx", ".tsx", ".php", ".rb", ".pl",
+            ".sh", ".bat", ".cmd", ".ps1", ".css", ".scss", ".md", ".rst",
+            ".csv", ".tsv", ".yml", ".yaml", ".toml"
         };
 
         private static readonly HashSet<string> LooseDiscTrackExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -707,11 +710,18 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 var title = doc.Title.IsNotNullOrWhiteSpace() ? doc.Title : doc.Identifier;
                 var archiveContext = BuildArchiveContext(doc);
 
-                if (PlatformCompatibilityValidator.IsTvOrVideoRelease(title) ||
+                if (title.TrimStart().StartsWith('/') ||
+                    PlatformCompatibilityValidator.IsTvOrVideoRelease(title) ||
                     IsNonRomContent(title) ||
                     IsNonRomContent(doc.Identifier) ||
                     PcComputerContextRegex.IsMatch(archiveContext) ||
                     PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(archiveContext))
+                {
+                    continue;
+                }
+
+                var docExt = Path.GetExtension(title);
+                if (!string.IsNullOrWhiteSpace(docExt) && IgnoredArchiveExtensions.Contains(docExt))
                 {
                     continue;
                 }
@@ -736,9 +746,8 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         continue;
                     }
 
-                    // For collection searches, require positive platform identification in archive ID, title, collection, subject, or description
-                    if (isCollectionSearchQuery &&
-                        !MatchesPlatformInMultiPlatformArchive(title, $"{doc.Collection} {doc.Subject} {doc.Description}", doc.Identifier, platformSlug, platformName))
+                    // Require positive platform identification in archive ID, title, collection, subject, or description
+                    if (!MatchesPlatformInMultiPlatformArchive(title, $"{doc.Collection} {doc.Subject} {doc.Description}", doc.Identifier, platformSlug, platformName))
                     {
                         continue;
                     }
@@ -746,7 +755,6 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
                 var publishDate = doc.PublicDate ?? doc.Date ?? DateTime.UtcNow;
                 var requiresCredentials = doc.IsAccessRestricted() || (_settings != null && _settings.RequireCredentials);
-                var docExt = Path.GetExtension(title);
                 var isValidDocExt = !string.IsNullOrWhiteSpace(docExt) && ValidDocExtensionRegex.IsMatch(docExt);
                 var docContainer = isValidDocExt ? docExt.TrimStart('.').ToUpperInvariant() : "ZIP";
                 var docRomInfo = RomParser.ParseRomName(title) ?? new ParsedRomInfo { ReleaseTitle = title };
@@ -853,6 +861,14 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 return true;
             }
 
+            if (!string.IsNullOrWhiteSpace(doc.Collection) &&
+                !PlatformCompatibilityValidator.IsArcadePlatform(targetSlug) &&
+                (doc.Collection.Contains("internetarcade", StringComparison.OrdinalIgnoreCase) ||
+                 doc.Collection.Contains("softwarelibrary_arcade", StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
             foreach (var metadataField in new[] { doc.Collection, doc.Subject })
             {
                 if (string.IsNullOrWhiteSpace(metadataField))
@@ -920,9 +936,10 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 return true;
             }
 
+            var combined = $"{archiveId} {fileName} {fileFormat}";
+
             if (!string.IsNullOrWhiteSpace(platformName) &&
-                !string.IsNullOrWhiteSpace(fileName) &&
-                fileName.Contains(platformName, StringComparison.OrdinalIgnoreCase))
+                combined.Contains(platformName, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -930,7 +947,6 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             var aliases = PlatformCompatibilityValidator.GetAliasesForPlatform(targetSlug);
             if (aliases.Length > 0)
             {
-                var combined = $"{archiveId} {fileName} {fileFormat}";
                 foreach (var alias in aliases)
                 {
                     if (alias.Length >= 2)

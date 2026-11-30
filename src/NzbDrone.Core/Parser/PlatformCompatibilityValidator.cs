@@ -19,6 +19,17 @@ namespace NzbDrone.Core.Parser
 
         private static readonly HashSet<string> CartridgePlatforms = PlatformCatalogService.CartridgePlatforms;
 
+        private static readonly HashSet<string> ArcadePlatforms = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "arcade", "mame", "fbneo", "fba", "neogeo", "cps1", "cps2", "cps3",
+            "naomi", "atomiswave", "model2", "model3", "hikaru", "daphne"
+        };
+
+        public static bool IsArcadePlatform(string targetSlug)
+        {
+            return !string.IsNullOrWhiteSpace(targetSlug) && ArcadePlatforms.Contains(targetSlug);
+        }
+
         private static readonly HashSet<string> DiscExclusiveExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".iso", ".chd", ".cso", ".cue", ".gdi", ".cdi", ".rvz", ".wbfs", ".wua", ".wux", ".wud"
@@ -592,6 +603,13 @@ namespace NzbDrone.Core.Parser
                     lowerArchiveId.Contains("official-gog") ||
                     lowerArchiveId.Contains("gog_games") ||
                     lowerArchiveId.Contains("goggames"))
+                {
+                    return false;
+                }
+
+                // Reject Archive.org Internet Arcade (MAME) items for non-arcade console platforms
+                if (lowerArchiveId.StartsWith("arcade_", StringComparison.Ordinal) &&
+                    !IsArcadePlatform(targetSlug))
                 {
                     return false;
                 }

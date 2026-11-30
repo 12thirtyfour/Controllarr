@@ -477,7 +477,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
             var existingActiveDuplicate = TrackedItems.Values.FirstOrDefault(s =>
                 s != null &&
-                s.Status is DownloadItemStatus.Downloading or DownloadItemStatus.Queued &&
+                s.Status is DownloadItemStatus.Downloading or DownloadItemStatus.Queued or DownloadItemStatus.Completed &&
                 ((!string.IsNullOrWhiteSpace(url) &&
                   !string.IsNullOrWhiteSpace(s.SourceUrl) &&
                   string.Equals(s.SourceUrl, url, StringComparison.OrdinalIgnoreCase)) ||
@@ -486,7 +486,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
             if (existingActiveDuplicate != null)
             {
-                _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already active in queue as '{1}'.", rawTitle, existingActiveDuplicate.DownloadId);
+                _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already tracked ({1}) in queue as '{2}'.", rawTitle, existingActiveDuplicate.Status, existingActiveDuplicate.DownloadId);
                 return existingActiveDuplicate.DownloadId;
             }
 

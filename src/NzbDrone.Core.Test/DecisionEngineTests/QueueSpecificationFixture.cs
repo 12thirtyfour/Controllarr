@@ -553,5 +553,35 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
         }
+
+        [Test]
+        public void should_reject_duplicate_release_url_or_guid_in_queue_for_different_game_row_on_same_platform()
+        {
+            var queuedRelease = Builder<ReleaseInfo>.CreateNew()
+                .With(r => r.Guid = "IA-arcade_stinger")
+                .With(r => r.DownloadUrl = "https://archive.org/compress/arcade_stinger")
+                .Build();
+
+            var queuedRemoteEpisode = Builder<RemoteEpisode>.CreateNew()
+                .With(r => r.Series = _series)
+                .With(r => r.Episodes = new List<Episode> { _otherEpisode })
+                .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
+                {
+                    Quality = new QualityModel(Quality.Unknown),
+                    Languages = new List<Language> { Language.English }
+                })
+                .With(r => r.Release = queuedRelease)
+                .With(r => r.CustomFormats = new List<CustomFormat>())
+                .Build();
+
+            GivenQueue(new List<RemoteEpisode> { queuedRemoteEpisode });
+
+            _remoteEpisode.Release = Builder<ReleaseInfo>.CreateNew()
+                .With(r => r.Guid = "IA-arcade_stinger")
+                .With(r => r.DownloadUrl = "https://archive.org/compress/arcade_stinger")
+                .Build();
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+        }
     }
 }
