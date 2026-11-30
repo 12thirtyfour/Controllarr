@@ -315,6 +315,14 @@ namespace NzbDrone.Core.Download
                 allEpisodesImported = true;
             }
 
+            if (!allEpisodesImported &&
+                importResults.Any() &&
+                importResults.All(c => c.Result == ImportResultType.Imported) &&
+                importResults.SelectMany(c => c.ImportDecision?.LocalEpisode?.Episodes ?? Enumerable.Empty<Episode>()).Any())
+            {
+                allEpisodesImported = true;
+            }
+
             var historyItems = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
                 .OrderByDescending(h => h.Date)
                 .ToList();
@@ -463,7 +471,11 @@ namespace NzbDrone.Core.Download
 
             if (!trackedDownload.HasNotifiedManualInteractionRequired)
             {
-                _logger.Warn("Import blocked for '{0}': {1}", trackedDownload.DownloadItem.Title, trackedDownload.StatusMessages.SelectMany(m => m.Messages).ConcatToString("; "));
+                var reasons = trackedDownload.StatusMessages
+                    .SelectMany(m => m.Messages.Any() ? m.Messages : new List<string> { m.Title })
+                    .Where(s => s.IsNotNullOrWhiteSpace())
+                    .ConcatToString("; ");
+                _logger.Warn("Import blocked for '{0}': {1}", trackedDownload.DownloadItem.Title, reasons);
 
                 var grabbedHistories = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId).Where(h => h.EventType == GameHistoryEventType.Grabbed).ToList();
 

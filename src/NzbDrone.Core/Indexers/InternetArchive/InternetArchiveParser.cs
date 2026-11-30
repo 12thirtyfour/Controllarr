@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.Indexers.Exceptions;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -358,8 +359,18 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         {
             ".xml", ".sqlite", ".torrent", ".json", ".txt", ".png", ".jpg", ".jpeg",
             ".pdf", ".gif", ".bmp", ".webp", ".nfo", ".sfv", ".md5", ".sha1", ".dat",
-            ".html", ".htm", ".db", ".ini", ".log", ".mp3", ".flac", ".ogg", ".wav"
+            ".html", ".htm", ".db", ".ini", ".log", ".mp3", ".flac", ".ogg", ".wav",
+            ".cue", ".gdi", ".ccd", ".mds", ".mdf", ".sub", ".sbi", ".toc", ".m3u"
         };
+
+        private static readonly HashSet<string> LooseDiscTrackExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".bin", ".raw", ".img", ".pcm", ".ape"
+        };
+
+        private static readonly Regex LooseDiscTrackRegex = new Regex(
+            @"(?:\(\s*track\s*\d{1,3}\s*\)|\[\s*track\s*\d{1,3}\s*\]|\btrack[\s._-]?\d{1,3}\b)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly HashSet<string> IgnoredFileFormats = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -552,6 +563,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
                     var ext = Path.GetExtension(file.Name);
                     if (IgnoredArchiveExtensions.Contains(ext) ||
+                        IsLooseDiscTrackFile(file.Name, ext, platformSlug, platformName) ||
                         PlatformCompatibilityValidator.IsTvOrVideoRelease(file.Name, ext) ||
                         PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(file.Name) ||
                         IsNonRomContent(file.Name))
@@ -771,6 +783,27 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             }
 
             return results;
+        }
+
+        private static bool IsLooseDiscTrackFile(string fileName, string ext, string platformSlug, string platformName)
+        {
+            if (string.IsNullOrWhiteSpace(ext) || !LooseDiscTrackExtensions.Contains(ext))
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(fileName) && LooseDiscTrackRegex.IsMatch(fileName))
+            {
+                return true;
+            }
+
+            if ((!string.IsNullOrWhiteSpace(platformSlug) || !string.IsNullOrWhiteSpace(platformName)) &&
+                PlatformCatalogService.IsDiscBasedPlatform(platformSlug, platformName))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static bool IsNonRomContent(string text)

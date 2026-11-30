@@ -647,6 +647,27 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             _trackedDownload.DownloadItem.CanBeRemoved.Should().BeTrue();
         }
 
+        [Test]
+        public void should_mark_single_file_download_imported_when_remote_game_matches_duplicate_catalog_entries()
+        {
+            var primaryGame = new Episode { Id = 10, Title = "Alshark" };
+            var duplicateGame = new Episode { Id = 11, Title = "Alshark" };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { primaryGame, duplicateGame };
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Alshark (Japan).chd", Episodes = new List<Episode> { primaryGame } }))
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertImported();
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.IsAny<ManualInteractionRequiredEvent>()), Times.Never());
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()

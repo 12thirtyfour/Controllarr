@@ -755,5 +755,51 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             var tier0 = chain.GetTier(0).SelectMany(p => p).Select(r => r.Url.FullUri).ToList();
             tier0.Should().ContainSingle().Which.Should().Contain("/metadata/htgdb-gamepacks/files?search=Pokemon%20Diamond%20Version");
         }
+
+        [Test]
+        public void should_skip_loose_disc_tracks_and_standalone_cue_sheets_while_preserving_complete_disc_releases_and_cartridge_bin_roms()
+        {
+            var settings = new InternetArchiveIndexerSettings { BaseUrl = "https://archive.org" };
+            var parser = new InternetArchiveParser(settings);
+
+            var segaCdMetadataJson = @"{
+                ""result"": [
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan) (Track 01).bin"", ""size"": ""5242880"", ""format"": ""Binary"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan) (Track 02).bin"", ""size"": ""10485760"", ""format"": ""Binary"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).cue"", ""size"": ""2048"", ""format"": ""Cue Sheet"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).gdi"", ""size"": ""1024"", ""format"": ""Text"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).bin"", ""size"": ""314572800"", ""format"": ""Binary"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).chd"", ""size"": ""209715200"", ""format"": ""CHD"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).7z"", ""size"": ""205000000"", ""format"": ""7z"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).zip"", ""size"": ""215000000"", ""format"": ""ZIP"" },
+                    { ""name"": ""Mahou no Shoujo - Silky Lip (Japan).iso"", ""size"": ""300000000"", ""format"": ""ISO"" }
+                ]
+            }";
+
+            var segaCdRequest = new HttpRequest("https://archive.org/metadata/redump_segacd/files?search=Silky%20Lip#_platform=segacd&_platformName=Sega%20CD");
+            var segaCdResponse = new HttpResponse(segaCdRequest, new HttpHeader(), segaCdMetadataJson);
+            var segaCdReleases = parser.ParseResponse(new IndexerResponse(new IndexerRequest(segaCdRequest), segaCdResponse));
+
+            segaCdReleases.Select(r => r.Title).Should().BeEquivalentTo(new[]
+            {
+                "Mahou no Shoujo - Silky Lip (Japan).chd",
+                "Mahou no Shoujo - Silky Lip (Japan).7z",
+                "Mahou no Shoujo - Silky Lip (Japan).zip",
+                "Mahou no Shoujo - Silky Lip (Japan).iso"
+            });
+
+            var genesisMetadataJson = @"{
+                ""result"": [
+                    { ""name"": ""Sonic the Hedgehog (USA).bin"", ""size"": ""524288"", ""format"": ""Binary"" }
+                ]
+            }";
+
+            var genesisRequest = new HttpRequest("https://archive.org/metadata/no_intro_genesis/files?search=Sonic%20the%20Hedgehog#_platform=genesis&_platformName=Sega%20Genesis");
+            var genesisResponse = new HttpResponse(genesisRequest, new HttpHeader(), genesisMetadataJson);
+            var genesisReleases = parser.ParseResponse(new IndexerResponse(new IndexerRequest(genesisRequest), genesisResponse));
+
+            genesisReleases.Should().ContainSingle()
+                .Which.Title.Should().Be("Sonic the Hedgehog (USA).bin");
+        }
     }
 }
