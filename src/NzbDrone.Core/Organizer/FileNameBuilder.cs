@@ -92,6 +92,20 @@ namespace NzbDrone.Core.Organizer
 
         private static readonly Regex ReservedDeviceNamesRegex = new Regex(@"^(?:aux|com[1-9]|con|lpt[1-9]|nul|prn)\.", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        private static readonly Regex RomVariantTagRegex = new Regex(
+            @"^(?:Proto(?:type)?(?:\s*\d+)?|Beta(?:\s*\d+)?|Alpha(?:\s*\d+)?|Demo(?:\s*\d+)?|Sample(?:\s*\d+)?|Preview(?:\s*\d+)?|Pre-?release(?:\s*\d+)?|Kiosk(?:\s*\d+)?|Promo(?:\s*\d+)?|Trial(?:\s*\d+)?|Debug(?:\s*\d+)?|Competition(?:\s*\d+)?|WIP(?:\s*\d+)?|Rev\s*[A-Z0-9.]+|v\d+(?:\.\d+)*[a-z]?|Alt(?:\s*\d+)?|Disc\s*[A-Z0-9]+|Disk\s*[A-Z0-9]+|Side\s*[A-Z0-9]+|Issue\s*#?\d+.*|Update(?:\s+v?\d+.*)?|DLC(?:\s+.*)?|Encrypted|Virtual\s+Console|Re-Release|Unl)$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex DiscVariantTagRegex = new Regex(
+            @"^(?:Disc\s*[A-Z0-9]+|Disk\s*[A-Z0-9]+|Side\s*[A-Z0-9]+)$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex VersionTokenRegex = new Regex(@"\{Version(?::[^}]*)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex DiscTokenRegex = new Regex(@"\{Disc(?::[^}]*)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex GameTitleTokenRegex = new Regex(@"\{(?:Game|Episode)(?:[- ._])(?:Clean)?Title(?::[^}]*)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         // generated from https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt
         public static readonly ImmutableDictionary<string, string> Iso639BTMap = new Dictionary<string, string>
         {
@@ -229,6 +243,38 @@ namespace NzbDrone.Core.Organizer
 
                 AddEpisodeTitleTokens(tokenHandlers, episodes, maxEpisodeTitleLength, isFolderComponent);
                 component = ReplaceTokens(component, tokenHandlers, namingConfig).Trim();
+
+                if (!isFolderComponent && episodes.Count == 1 && GameTitleTokenRegex.IsMatch(splitPattern))
+                {
+                    var variantTags = ExtractVariantTagsFromFinaleType(episodes[0].FinaleType);
+                    if (variantTags.Count > 0)
+                    {
+                        var hasVersionToken = VersionTokenRegex.IsMatch(splitPattern);
+                        var hasDiscToken = DiscTokenRegex.IsMatch(splitPattern);
+
+                        foreach (var tag in variantTags)
+                        {
+                            var isDiscTag = DiscVariantTagRegex.IsMatch(tag);
+                            if ((isDiscTag && hasDiscToken) || (!isDiscTag && hasVersionToken))
+                            {
+                                continue;
+                            }
+
+                            if (component.Contains($"({tag})", StringComparison.OrdinalIgnoreCase) ||
+                                component.Contains($"[{tag}]", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            var cleanTag = CleanFileName(tag, namingConfig)?.Trim();
+                            if (!string.IsNullOrWhiteSpace(cleanTag) &&
+                                component.GetByteCount() + cleanTag.GetByteCount() + 3 <= maxPathSegmentLength)
+                            {
+                                component += $" ({cleanTag})";
+                            }
+                        }
+                    }
+                }
 
                 component = FileNameCleanupRegex.Replace(component, match => match.Captures[0].Value[0].ToString());
                 component = TrimSeparatorsRegex.Replace(component, string.Empty);
@@ -862,18 +908,56 @@ namespace NzbDrone.Core.Organizer
                 tokenHandlers["{Release Year}"] = m => (series?.Year ?? 0) > 0 ? series.Year.ToString() : "Unknown";
             }
 
+            var variantTags = ExtractVariantTagsFromFinaleType(firstEpisode.FinaleType);
+            var finaleVersionParts = variantTags.Where(t => !DiscVariantTagRegex.IsMatch(t)).ToList();
             var parsedRom = Parser.RomParser.ParseRomName(firstEpisode.Title ?? string.Empty);
-            var versionTag = !string.IsNullOrWhiteSpace(parsedRom?.Revision)
-                ? $"Rev {parsedRom.Revision}"
-                : (!string.IsNullOrWhiteSpace(parsedRom?.Version) ? $"v{parsedRom.Version}" : string.Empty);
+            var versionTag = finaleVersionParts.Count > 0
+                ? string.Join(" ", finaleVersionParts)
+                : (!string.IsNullOrWhiteSpace(parsedRom?.Revision)
+                    ? $"Rev {parsedRom.Revision}"
+                    : (!string.IsNullOrWhiteSpace(parsedRom?.Version) ? $"v{parsedRom.Version}" : string.Empty));
             var discMatch = Regex.Match(firstEpisode.Title ?? string.Empty, @"\b(Disc\s*\d+|Disk\s*\d+|Side\s*[A-B])\b", RegexOptions.IgnoreCase);
-            var discTag = discMatch.Success ? discMatch.Groups[1].Value : string.Empty;
+            var discTag = discMatch.Success
+                ? discMatch.Groups[1].Value
+                : (variantTags.FirstOrDefault(t => DiscVariantTagRegex.IsMatch(t)) ?? string.Empty);
 
             tokenHandlers["{Version}"] = m => Truncate(versionTag, m.CustomFormat);
             tokenHandlers["{Disc}"] = m => Truncate(discTag, m.CustomFormat);
             tokenHandlers["{Game FirstLetter}"] = m => ResolveGameFirstLetter(firstEpisode.Title);
             tokenHandlers["{Language}"] = m => ResolveGameLanguageCode(firstEpisode);
             tokenHandlers["{Dump Tags}"] = m => ResolveDumpTags(firstEpisode.Title);
+        }
+
+        private static List<string> ExtractVariantTagsFromFinaleType(string finaleType)
+        {
+            if (string.IsNullOrWhiteSpace(finaleType))
+            {
+                return new List<string>();
+            }
+
+            var result = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var rawPart in finaleType.Split('•', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var part = rawPart.Trim().Trim('(', ')', ' ');
+                if (string.IsNullOrWhiteSpace(part) ||
+                    part.Equals("Retail (v1.0)", StringComparison.OrdinalIgnoreCase) ||
+                    part.Equals("Retail", StringComparison.OrdinalIgnoreCase) ||
+                    part.Equals("Standard", StringComparison.OrdinalIgnoreCase) ||
+                    part.Equals("v1.0", StringComparison.OrdinalIgnoreCase) ||
+                    part.Equals("v1.00", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (RomVariantTagRegex.IsMatch(part) && seen.Add(part))
+                {
+                    result.Add(part);
+                }
+            }
+
+            return result;
         }
 
         private static string ResolveGameFirstLetter(string title)

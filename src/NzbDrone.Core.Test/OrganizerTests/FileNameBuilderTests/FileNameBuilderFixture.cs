@@ -1076,6 +1076,52 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 .Should().Be("South.Park.S15.E06...City.Sushi");
         }
 
+        [Test]
+        public void should_preserve_proto_and_beta_tags_from_finale_type_when_using_game_title_format()
+        {
+            _namingConfig.StandardGameFormat = "{Game Title}";
+
+            _episode1.Title = "Sonic the Hedgehog (USA)";
+            _episode1.FinaleType = "Proto";
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Sonic the Hedgehog (USA) (Proto)");
+
+            _episode1.FinaleType = "Beta 1";
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Sonic the Hedgehog (USA) (Beta 1)");
+
+            _episode1.FinaleType = "Retail (v1.0)";
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Sonic the Hedgehog (USA)");
+
+            _episode1.Title = "Sonic the Hedgehog (USA) (Proto)";
+            _episode1.FinaleType = "Proto";
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Sonic the Hedgehog (USA) (Proto)");
+        }
+
+        [Test]
+        public void should_preserve_multi_tag_finale_type_on_filename_but_not_on_disc_folder()
+        {
+            _namingConfig.DiscGameFormat = "{Game Title}/{Game Title}";
+            _episode1.Title = "Road Rash (USA)";
+            _episode1.FinaleType = "Disc 1 • Beta";
+
+            var result = Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, ".chd");
+            result.Should().Be(Path.Combine("Road Rash (USA)", "Road Rash (USA) (Disc 1) (Beta).chd"));
+        }
+
+        [Test]
+        public void should_populate_version_token_from_finale_type_without_duplicating_tag()
+        {
+            _namingConfig.StandardGameFormat = "{Game Title} ({Version})";
+            _episode1.Title = "Road Rash (USA)";
+            _episode1.FinaleType = "Proto";
+
+            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Road Rash (USA) (Proto)");
+        }
+
         private void GivenMediaInfoModel(string videoCodec = "h264",
                                          string audioCodec = "dts",
                                          int audioChannels = 6,
