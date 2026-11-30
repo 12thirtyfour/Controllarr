@@ -8,8 +8,10 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 using NLog;
 using NzbDrone.Common;
+using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat;
@@ -48,11 +50,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         private static readonly uint[][] Crc32Tables = InitializeCrc32SlicingBy8Tables();
         private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks)> UnverifiedChdCache = new(PathEqualityComparer.Instance);
-
-        internal static void ClearUnverifiedChdCache()
-        {
-            UnverifiedChdCache.Clear();
-        }
+        private static readonly object UnverifiedChdCachePersistLock = new();
+        private static string _unverifiedChdCacheFilePath;
+        private static bool _unverifiedChdCacheLoaded;
 
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -71,7 +71,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             Logger logger,
             IBiosService biosService = null,
             IGameCatalogService gameCatalogService = null,
-            IDiscCompressionService discCompressionService = null)
+            IDiscCompressionService discCompressionService = null,
+            IAppFolderInfo appFolderInfo = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -81,6 +82,140 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             _biosService = biosService;
             _gameCatalogService = gameCatalogService;
             _discCompressionService = discCompressionService;
+
+            if (!string.IsNullOrWhiteSpace(appFolderInfo?.AppDataFolder))
+            {
+                ConfigureUnverifiedChdCachePath(Path.Combine(appFolderInfo.AppDataFolder, "unverified_chd_cache.json"));
+            }
+        }
+
+        internal static void ClearUnverifiedChdCache()
+        {
+            lock (UnverifiedChdCachePersistLock)
+            {
+                UnverifiedChdCache.Clear();
+                _unverifiedChdCacheLoaded = false;
+
+                if (!string.IsNullOrWhiteSpace(_unverifiedChdCacheFilePath))
+                {
+                    try
+                    {
+                        if (File.Exists(_unverifiedChdCacheFilePath))
+                        {
+                            File.Delete(_unverifiedChdCacheFilePath);
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+
+        internal static void ConfigureUnverifiedChdCachePath(string cacheFilePath)
+        {
+            lock (UnverifiedChdCachePersistLock)
+            {
+                var normalized = string.IsNullOrWhiteSpace(cacheFilePath) ? null : cacheFilePath;
+                if (!string.Equals(_unverifiedChdCacheFilePath, normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    _unverifiedChdCacheFilePath = normalized;
+                    _unverifiedChdCacheLoaded = false;
+                }
+
+                EnsureUnverifiedChdCacheLoaded();
+            }
+        }
+
+        internal static void ReloadUnverifiedChdCacheForTests()
+        {
+            lock (UnverifiedChdCachePersistLock)
+            {
+                UnverifiedChdCache.Clear();
+                _unverifiedChdCacheLoaded = false;
+                EnsureUnverifiedChdCacheLoaded();
+            }
+        }
+
+        private static void EnsureUnverifiedChdCacheLoaded()
+        {
+            lock (UnverifiedChdCachePersistLock)
+            {
+                if (_unverifiedChdCacheLoaded)
+                {
+                    return;
+                }
+
+                _unverifiedChdCacheLoaded = true;
+                if (string.IsNullOrWhiteSpace(_unverifiedChdCacheFilePath) || !File.Exists(_unverifiedChdCacheFilePath))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var json = File.ReadAllText(_unverifiedChdCacheFilePath);
+                    var entries = JsonConvert.DeserializeObject<Dictionary<string, UnverifiedChdStamp>>(json);
+                    if (entries == null)
+                    {
+                        return;
+                    }
+
+                    foreach (var kvp in entries)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value != null)
+                        {
+                            UnverifiedChdCache[kvp.Key] = (kvp.Value.Length, kvp.Value.LastWriteTicks);
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private static void PersistUnverifiedChdCache()
+        {
+            lock (UnverifiedChdCachePersistLock)
+            {
+                if (string.IsNullOrWhiteSpace(_unverifiedChdCacheFilePath))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var dir = Path.GetDirectoryName(_unverifiedChdCacheFilePath);
+                    if (!string.IsNullOrWhiteSpace(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    var snapshot = new Dictionary<string, UnverifiedChdStamp>(PathEqualityComparer.Instance);
+                    foreach (var kvp in UnverifiedChdCache)
+                    {
+                        snapshot[kvp.Key] = new UnverifiedChdStamp
+                        {
+                            Length = kvp.Value.Length,
+                            LastWriteTicks = kvp.Value.LastWriteTicks
+                        };
+                    }
+
+                    var tempPath = _unverifiedChdCacheFilePath + ".tmp";
+                    File.WriteAllText(tempPath, JsonConvert.SerializeObject(snapshot));
+                    File.Move(tempPath, _unverifiedChdCacheFilePath, overwrite: true);
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private sealed class UnverifiedChdStamp
+        {
+            public long Length { get; set; }
+            public long LastWriteTicks { get; set; }
         }
 
         public List<ManualImportItem> Scan(string rootFolder)
@@ -1758,17 +1893,17 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         hashes["SHA-1"] = candidateSha1;
                         CopyHashesFromDatEntry(datMatch, hashes);
                         hashes["ROM_NAME"] = Path.GetFileName(chdPath);
-                        UnverifiedChdCache.TryRemove(chdPath, out _);
+                        if (UnverifiedChdCache.TryRemove(chdPath, out _))
+                        {
+                            PersistUnverifiedChdCache();
+                        }
+
                         return;
                     }
                 }
             }
 
-            if (discCompressionService == null)
-            {
-                return;
-            }
-
+            EnsureUnverifiedChdCacheLoaded();
             var chdFileInfo = File.Exists(chdPath) ? new FileInfo(chdPath) : null;
             if (datCacheService != null &&
                 chdFileInfo != null &&
@@ -1777,6 +1912,49 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 cachedStamp.LastWriteTicks == chdFileInfo.LastWriteTimeUtc.Ticks)
             {
                 hashes["INNER_TRACKS_HASHED"] = "true";
+                return;
+            }
+
+            if (ChdCdTrackReader.TryHashCdTracks(
+                    chdPath,
+                    candidate => datCacheService == null || MatchesAnyDatHash(datCacheService, candidate),
+                    out var cdMatchedHashes,
+                    out var allDataTracksHashed))
+            {
+                foreach (var kvp in cdMatchedHashes)
+                {
+                    hashes[kvp.Key] = kvp.Value;
+                }
+
+                hashes["INNER_TRACKS_HASHED"] = "true";
+                hashes["ROM_NAME"] = Path.GetFileName(chdPath);
+                if (UnverifiedChdCache.TryRemove(chdPath, out _))
+                {
+                    PersistUnverifiedChdCache();
+                }
+
+                return;
+            }
+
+            if (allDataTracksHashed && datCacheService != null)
+            {
+                hashes["INNER_TRACKS_HASHED"] = "true";
+                if (chdFileInfo != null)
+                {
+                    if (UnverifiedChdCache.Count > 4096)
+                    {
+                        UnverifiedChdCache.Clear();
+                    }
+
+                    UnverifiedChdCache[chdPath] = (chdFileInfo.Length, chdFileInfo.LastWriteTimeUtc.Ticks);
+                    PersistUnverifiedChdCache();
+                }
+
+                return;
+            }
+
+            if (discCompressionService == null)
+            {
                 return;
             }
 
@@ -1798,7 +1976,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     {
                         if (MatchesAnyDatHash(datCacheService, hashes))
                         {
-                            UnverifiedChdCache.TryRemove(chdPath, out _);
+                            if (UnverifiedChdCache.TryRemove(chdPath, out _))
+                            {
+                                PersistUnverifiedChdCache();
+                            }
                         }
                         else
                         {
@@ -1808,6 +1989,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             }
 
                             UnverifiedChdCache[chdPath] = (chdFileInfo.Length, chdFileInfo.LastWriteTimeUtc.Ticks);
+                            PersistUnverifiedChdCache();
                         }
                     }
                 }
@@ -1879,6 +2061,24 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             return;
                         }
 
+                        if (slice.IsDataTrack && slice.LengthBytes >= 2352 && slice.LengthBytes % 2352 == 0)
+                        {
+                            var userDataHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                            ChdCdTrackReader.ComputeMode1OrMode2UserDataHashes(stream, slice.StartOffsetBytes, slice.LengthBytes, userDataHashes, computeCrc32: true);
+                            if (MatchesAnyDatHash(datCacheService, userDataHashes))
+                            {
+                                foreach (var kvp in userDataHashes)
+                                {
+                                    hashes[kvp.Key] = kvp.Value;
+                                }
+
+                                hashes["ROM_NAME"] = !string.IsNullOrWhiteSpace(originalRomName)
+                                    ? originalRomName
+                                    : Path.GetFileName(sheetPath);
+                                return;
+                            }
+                        }
+
                         if (slice.PregapStartOffsetBytes.HasValue)
                         {
                             var pregapLength = (slice.StartOffsetBytes + slice.LengthBytes) - slice.PregapStartOffsetBytes.Value;
@@ -1896,6 +2096,24 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                                     ? originalRomName
                                     : Path.GetFileName(sheetPath);
                                 return;
+                            }
+
+                            if (slice.IsDataTrack && pregapLength >= 2352 && pregapLength % 2352 == 0)
+                            {
+                                var pregapUserHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                                ChdCdTrackReader.ComputeMode1OrMode2UserDataHashes(stream, slice.PregapStartOffsetBytes.Value, pregapLength, pregapUserHashes, computeCrc32: true);
+                                if (MatchesAnyDatHash(datCacheService, pregapUserHashes))
+                                {
+                                    foreach (var kvp in pregapUserHashes)
+                                    {
+                                        hashes[kvp.Key] = kvp.Value;
+                                    }
+
+                                    hashes["ROM_NAME"] = !string.IsNullOrWhiteSpace(originalRomName)
+                                        ? originalRomName
+                                        : Path.GetFileName(sheetPath);
+                                    return;
+                                }
                             }
                         }
                     }
