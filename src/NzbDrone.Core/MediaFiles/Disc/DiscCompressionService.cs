@@ -48,6 +48,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
         private static readonly SemaphoreSlim CompressionGate = new SemaphoreSlim(1, 1);
 
+        private static int _splitBinSupportState = -1;
+
         private readonly IProcessProvider _processProvider;
         private readonly Logger _logger;
 
@@ -259,6 +261,11 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return true;
         }
 
+        internal static void ResetSplitBinSupportCacheForTests()
+        {
+            Interlocked.Exchange(ref _splitBinSupportState, -1);
+        }
+
         public bool ExtractChdTracksForVerification(string chdPath, string targetDirectory, out string cuePath)
         {
             cuePath = null;
@@ -273,10 +280,23 @@ namespace NzbDrone.Core.MediaFiles.Disc
             {
                 Directory.CreateDirectory(targetDirectory);
 
-                var splitResult = _processProvider.StartAndCapture("chdman", $"extractcd -i \"{chdPath}\" -o \"{cuePath}\" -sb");
-                if (splitResult != null && splitResult.ExitCode == 0 && File.Exists(cuePath))
+                ProcessOutput splitResult = null;
+                if (Volatile.Read(ref _splitBinSupportState) != 0)
                 {
-                    return true;
+                    splitResult = _processProvider.StartAndCapture("chdman", $"extractcd -i \"{chdPath}\" -o \"{cuePath}\" -sb");
+                    if (splitResult != null && splitResult.ExitCode == 0 && File.Exists(cuePath))
+                    {
+                        Interlocked.Exchange(ref _splitBinSupportState, 1);
+                        return true;
+                    }
+
+                    if (splitResult?.Lines != null &&
+                        splitResult.Lines.Any(l => l.Content != null &&
+                            (l.Content.Contains("not valid for this command", StringComparison.OrdinalIgnoreCase) ||
+                             l.Content.Contains("unknown option", StringComparison.OrdinalIgnoreCase))))
+                    {
+                        Interlocked.Exchange(ref _splitBinSupportState, 0);
+                    }
                 }
 
                 var fallbackResult = _processProvider.StartAndCapture("chdman", $"extractcd -i \"{chdPath}\" -o \"{cuePath}\"");

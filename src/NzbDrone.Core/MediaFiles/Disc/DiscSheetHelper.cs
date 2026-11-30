@@ -229,6 +229,234 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return dataTracks.Concat(otherTracks).ToList();
         }
 
+        public static List<CueTrackSlice> ResolveCueTrackSlicesPrioritizingData(string cuePath)
+        {
+            if (string.IsNullOrWhiteSpace(cuePath) || !File.Exists(cuePath))
+            {
+                return new List<CueTrackSlice>();
+            }
+
+            if (!string.Equals(Path.GetExtension(cuePath), ".cue", StringComparison.OrdinalIgnoreCase) ||
+                !IsLikelyTextDiscSheet(cuePath))
+            {
+                return ResolveTrackFilesPrioritizingData(cuePath)
+                    .Where(File.Exists)
+                    .Select((path, idx) => new CueTrackSlice(path, idx + 1, false, 0, new FileInfo(path).Length, null))
+                    .ToList();
+            }
+
+            var sheetDir = Path.GetDirectoryName(cuePath);
+            if (string.IsNullOrWhiteSpace(sheetDir) || !Directory.Exists(sheetDir))
+            {
+                return new List<CueTrackSlice>();
+            }
+
+            var parsedFiles = new List<(string Reference, List<ParsedCueTrack> Tracks)>();
+            try
+            {
+                foreach (var rawLine in File.ReadLines(cuePath))
+                {
+                    var line = rawLine?.Trim();
+                    if (string.IsNullOrWhiteSpace(line))
+                    {
+                        continue;
+                    }
+
+                    var fileRef = TryParseCueFileReference(line);
+                    if (!string.IsNullOrWhiteSpace(fileRef))
+                    {
+                        parsedFiles.Add((fileRef, new List<ParsedCueTrack>()));
+                        continue;
+                    }
+
+                    if (parsedFiles.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var tracks = parsedFiles[parsedFiles.Count - 1].Tracks;
+                    var parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length >= 3 && string.Equals(parts[0], "TRACK", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!int.TryParse(parts[1], out var trackNum))
+                        {
+                            trackNum = tracks.Count + 1;
+                        }
+
+                        var mode = parts[2];
+                        var sectorBytes = GetSectorSizeFromCueMode(mode);
+                        var isDataTrack = mode.StartsWith("MODE1", StringComparison.OrdinalIgnoreCase) ||
+                                          mode.StartsWith("MODE2", StringComparison.OrdinalIgnoreCase);
+
+                        tracks.Add(new ParsedCueTrack
+                        {
+                            TrackNumber = trackNum,
+                            SectorBytes = sectorBytes,
+                            IsDataTrack = isDataTrack
+                        });
+                    }
+                    else if (tracks.Count > 0 &&
+                             parts.Length >= 3 &&
+                             string.Equals(parts[0], "INDEX", StringComparison.OrdinalIgnoreCase) &&
+                             TryParseCueTimecodeFrames(parts[2], out var frames))
+                    {
+                        var currentTrack = tracks[tracks.Count - 1];
+                        if (parts[1] == "00")
+                        {
+                            currentTrack.Index00Frames ??= frames;
+                        }
+                        else if (parts[1] == "01")
+                        {
+                            currentTrack.Index01Frames ??= frames;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            if (parsedFiles.Count == 0)
+            {
+                return ResolveTrackFilesPrioritizingData(cuePath)
+                    .Where(File.Exists)
+                    .Select((path, idx) => new CueTrackSlice(path, idx + 1, false, 0, new FileInfo(path).Length, null))
+                    .ToList();
+            }
+
+            string[] dirFiles = null;
+            var dataSlices = new List<CueTrackSlice>();
+            var audioSlices = new List<CueTrackSlice>();
+            var totalRefCount = parsedFiles.Count;
+
+            foreach (var (reference, tracks) in parsedFiles)
+            {
+                var trackPath = ResolveSingleTrackReference(sheetDir, reference, totalRefCount, true, ref dirFiles);
+                if (string.IsNullOrWhiteSpace(trackPath) || !File.Exists(trackPath))
+                {
+                    continue;
+                }
+
+                var fileLength = new FileInfo(trackPath).Length;
+                if (fileLength <= 0)
+                {
+                    continue;
+                }
+
+                if (tracks.Count <= 1)
+                {
+                    var singleIsData = tracks.Count == 1 && tracks[0].IsDataTrack;
+                    var trackNum = tracks.Count == 1 ? tracks[0].TrackNumber : 1;
+                    var slice = new CueTrackSlice(trackPath, trackNum, singleIsData, 0, fileLength, null);
+                    (singleIsData ? dataSlices : audioSlices).Add(slice);
+                    continue;
+                }
+
+                for (var i = 0; i < tracks.Count; i++)
+                {
+                    var track = tracks[i];
+                    var startFrames = track.Index01Frames ?? track.Index00Frames ?? 0;
+                    var startOffset = startFrames * track.SectorBytes;
+                    if (startOffset < 0 || startOffset >= fileLength)
+                    {
+                        continue;
+                    }
+
+                    var endOffset = fileLength;
+                    if (i + 1 < tracks.Count)
+                    {
+                        var next = tracks[i + 1];
+                        var nextBoundaryFrames = next.Index00Frames ?? next.Index01Frames;
+                        if (nextBoundaryFrames.HasValue)
+                        {
+                            var candidateEnd = nextBoundaryFrames.Value * next.SectorBytes;
+                            if (candidateEnd > startOffset && candidateEnd <= fileLength)
+                            {
+                                endOffset = candidateEnd;
+                            }
+                        }
+                    }
+
+                    long? pregapOffset = null;
+                    if (track.Index00Frames.HasValue && track.Index00Frames.Value < startFrames)
+                    {
+                        var candidatePregap = track.Index00Frames.Value * track.SectorBytes;
+                        if (candidatePregap >= 0 && candidatePregap < startOffset)
+                        {
+                            pregapOffset = candidatePregap;
+                        }
+                    }
+
+                    var length = endOffset - startOffset;
+                    if (length <= 0)
+                    {
+                        continue;
+                    }
+
+                    var slice = new CueTrackSlice(trackPath, track.TrackNumber, track.IsDataTrack, startOffset, length, pregapOffset);
+                    (track.IsDataTrack ? dataSlices : audioSlices).Add(slice);
+                }
+            }
+
+            return dataSlices.Concat(audioSlices).ToList();
+        }
+
+        private static int GetSectorSizeFromCueMode(string mode)
+        {
+            if (string.Equals(mode, "MODE1/2048", StringComparison.OrdinalIgnoreCase))
+            {
+                return 2048;
+            }
+
+            if (string.Equals(mode, "MODE2/2336", StringComparison.OrdinalIgnoreCase))
+            {
+                return 2336;
+            }
+
+            return 2352;
+        }
+
+        private static bool TryParseCueTimecodeFrames(string timecode, out long totalFrames)
+        {
+            totalFrames = 0;
+            if (string.IsNullOrWhiteSpace(timecode))
+            {
+                return false;
+            }
+
+            var parts = timecode.Trim().Split(':');
+            if (parts.Length != 3 ||
+                !int.TryParse(parts[0], out var minutes) ||
+                !int.TryParse(parts[1], out var seconds) ||
+                !int.TryParse(parts[2], out var frames) ||
+                minutes < 0 ||
+                seconds < 0 ||
+                frames < 0)
+            {
+                return false;
+            }
+
+            totalFrames = (((minutes * 60L) + seconds) * 75L) + frames;
+            return true;
+        }
+
+        private sealed class ParsedCueTrack
+        {
+            public int TrackNumber { get; set; }
+            public int SectorBytes { get; set; }
+            public bool IsDataTrack { get; set; }
+            public long? Index00Frames { get; set; }
+            public long? Index01Frames { get; set; }
+        }
+
+        public sealed record CueTrackSlice(
+            string FilePath,
+            int TrackNumber,
+            bool IsDataTrack,
+            long StartOffsetBytes,
+            long LengthBytes,
+            long? PregapStartOffsetBytes);
+
         private static bool IsCueDataTrackLine(string line)
         {
             if (string.IsNullOrWhiteSpace(line))

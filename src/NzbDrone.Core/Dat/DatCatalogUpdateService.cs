@@ -163,7 +163,12 @@ namespace NzbDrone.Core.Dat
 
             if (refreshedSeriesIds.Count > 0 && _commandQueueManager != null)
             {
+                MediaFiles.LibraryImport.UnmanagedDiskScanner.ClearUnverifiedChdCache();
                 _commandQueueManager.Push(new RefreshPlatformCommand(refreshedSeriesIds, false));
+            }
+            else
+            {
+                MediaFiles.LibraryImport.UnmanagedDiskScanner.ClearUnverifiedChdCache();
             }
 
             return result;

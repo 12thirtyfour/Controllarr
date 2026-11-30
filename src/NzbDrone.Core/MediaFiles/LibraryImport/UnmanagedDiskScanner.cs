@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -8,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using NLog;
+using NzbDrone.Common;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat;
@@ -45,6 +47,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         };
 
         private static readonly uint[][] Crc32Tables = InitializeCrc32SlicingBy8Tables();
+        private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks)> UnverifiedChdCache = new(PathEqualityComparer.Instance);
+
+        internal static void ClearUnverifiedChdCache()
+        {
+            UnverifiedChdCache.Clear();
+        }
 
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -1733,6 +1741,45 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             Logger logger,
             Dictionary<string, string> hashes)
         {
+            if (datCacheService != null &&
+                ChdHeaderReader.TryReadV5Sha1Hashes(chdPath, out var rawSha1, out var dataSha1))
+            {
+                foreach (var candidateSha1 in new[] { dataSha1, rawSha1 })
+                {
+                    if (string.IsNullOrWhiteSpace(candidateSha1))
+                    {
+                        continue;
+                    }
+
+                    var datMatch = datCacheService.FindBestMatch(null, null, candidateSha1, null) ??
+                                   datCacheService.FindBySha1(candidateSha1);
+                    if (IsMeaningfulDatMatch(datMatch))
+                    {
+                        hashes["SHA-1"] = candidateSha1;
+                        CopyHashesFromDatEntry(datMatch, hashes);
+                        hashes["ROM_NAME"] = Path.GetFileName(chdPath);
+                        UnverifiedChdCache.TryRemove(chdPath, out _);
+                        return;
+                    }
+                }
+            }
+
+            if (discCompressionService == null)
+            {
+                return;
+            }
+
+            var chdFileInfo = File.Exists(chdPath) ? new FileInfo(chdPath) : null;
+            if (datCacheService != null &&
+                chdFileInfo != null &&
+                UnverifiedChdCache.TryGetValue(chdPath, out var cachedStamp) &&
+                cachedStamp.Length == chdFileInfo.Length &&
+                cachedStamp.LastWriteTicks == chdFileInfo.LastWriteTimeUtc.Ticks)
+            {
+                hashes["INNER_TRACKS_HASHED"] = "true";
+                return;
+            }
+
             var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-chd-verify-" + Guid.NewGuid().ToString("N"));
             try
             {
@@ -1746,6 +1793,23 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
 
                     EnrichDiscSheetHashesFromTracks(cuePath, datCacheService, logger, hashes, Path.GetFileName(chdPath));
+
+                    if (datCacheService != null && chdFileInfo != null)
+                    {
+                        if (MatchesAnyDatHash(datCacheService, hashes))
+                        {
+                            UnverifiedChdCache.TryRemove(chdPath, out _);
+                        }
+                        else
+                        {
+                            if (UnverifiedChdCache.Count > 4096)
+                            {
+                                UnverifiedChdCache.Clear();
+                            }
+
+                            UnverifiedChdCache[chdPath] = (chdFileInfo.Length, chdFileInfo.LastWriteTimeUtc.Ticks);
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -1776,6 +1840,71 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         {
             if (datCacheService != null && MatchesAnyDatHash(datCacheService, hashes))
             {
+                return;
+            }
+
+            if (string.Equals(Path.GetExtension(sheetPath), ".cue", StringComparison.OrdinalIgnoreCase))
+            {
+                var slices = DiscSheetHelper.ResolveCueTrackSlicesPrioritizingData(sheetPath);
+                if (slices.Count == 0)
+                {
+                    return;
+                }
+
+                var maxSlicesToCheck = datCacheService == null ? 1 : Math.Min(16, slices.Count);
+                for (var i = 0; i < maxSlicesToCheck; i++)
+                {
+                    var slice = slices[i];
+                    if (!File.Exists(slice.FilePath))
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        using var stream = new FileStream(slice.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 2 * 1024 * 1024, FileOptions.SequentialScan);
+                        var trackHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        ComputeStreamSliceHashes(stream, slice.StartOffsetBytes, slice.LengthBytes, trackHashes, computeCrc32: true);
+
+                        if (datCacheService == null || MatchesAnyDatHash(datCacheService, trackHashes))
+                        {
+                            foreach (var kvp in trackHashes)
+                            {
+                                hashes[kvp.Key] = kvp.Value;
+                            }
+
+                            hashes["ROM_NAME"] = !string.IsNullOrWhiteSpace(originalRomName)
+                                ? originalRomName
+                                : Path.GetFileName(sheetPath);
+                            return;
+                        }
+
+                        if (slice.PregapStartOffsetBytes.HasValue)
+                        {
+                            var pregapLength = (slice.StartOffsetBytes + slice.LengthBytes) - slice.PregapStartOffsetBytes.Value;
+                            var pregapHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                            ComputeStreamSliceHashes(stream, slice.PregapStartOffsetBytes.Value, pregapLength, pregapHashes, computeCrc32: true);
+
+                            if (MatchesAnyDatHash(datCacheService, pregapHashes))
+                            {
+                                foreach (var kvp in pregapHashes)
+                                {
+                                    hashes[kvp.Key] = kvp.Value;
+                                }
+
+                                hashes["ROM_NAME"] = !string.IsNullOrWhiteSpace(originalRomName)
+                                    ? originalRomName
+                                    : Path.GetFileName(sheetPath);
+                                return;
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        logger?.Debug(ex, "Unable to compute track slice hashes for {0} (track {1})", slice.FilePath, slice.TrackNumber);
+                    }
+                }
+
                 return;
             }
 
@@ -1950,6 +2079,20 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         private static void ComputeStreamHashes(Stream stream, Dictionary<string, string> hashes, bool computeCrc32)
         {
+            ComputeStreamSliceHashes(stream, 0, -1, hashes, computeCrc32);
+        }
+
+        private static void ComputeStreamSliceHashes(Stream stream, long offset, long length, Dictionary<string, string> hashes, bool computeCrc32)
+        {
+            if (offset > 0 && stream.CanSeek)
+            {
+                stream.Seek(offset, SeekOrigin.Begin);
+            }
+            else if (offset == 0 && stream.CanSeek && stream.Position != 0)
+            {
+                stream.Seek(0, SeekOrigin.Begin);
+            }
+
             using var sha256 = SHA256.Create();
             using var sha1 = SHA1.Create();
             using var md5 = MD5.Create();
@@ -1958,10 +2101,24 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             try
             {
                 var crc = 0xFFFFFFFFu;
-                int bytesRead;
+                var remaining = length;
 
-                while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
+                while (remaining != 0)
                 {
+                    var toRead = remaining > 0
+                        ? (int)Math.Min(buffer.Length, remaining)
+                        : buffer.Length;
+                    var bytesRead = stream.Read(buffer, 0, toRead);
+                    if (bytesRead <= 0)
+                    {
+                        break;
+                    }
+
+                    if (remaining > 0)
+                    {
+                        remaining -= bytesRead;
+                    }
+
                     sha256.TransformBlock(buffer, 0, bytesRead, buffer, 0);
                     sha1.TransformBlock(buffer, 0, bytesRead, buffer, 0);
                     md5.TransformBlock(buffer, 0, bytesRead, buffer, 0);

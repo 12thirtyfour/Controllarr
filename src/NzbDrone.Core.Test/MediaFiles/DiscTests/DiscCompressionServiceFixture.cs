@@ -14,6 +14,12 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
     [TestFixture]
     public class DiscCompressionServiceFixture : CoreTest<DiscCompressionService>
     {
+        [SetUp]
+        public void ResetStaticCaches()
+        {
+            DiscCompressionService.ResetSplitBinSupportCacheForTests();
+        }
+
         [Test]
         public void Should_build_chdman_createcd_command_for_ps1()
         {

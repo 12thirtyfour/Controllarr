@@ -57,6 +57,10 @@ All notable changes to **Controllarr** are documented in this file.
   - `DownloadProcessingService` processes independent pending imports in parallel (grouping any items sharing an identical `OutputPath`), while `DiscCompressionService` serializes heavy multi-threaded `chdman`/`dolphin-tool` compression via a `SemaphoreSlim` gate so the next game extracts and verifies while the current disc compresses without CPU contention.
 
 ### Improved
+- **Zero-Disk-Write CHD v5/v4 Header Verification, CUE Track-Slice Hashing & `-sb`/Unverified Caching (`ChdHeaderReader`, `DiscSheetHelper`, `DiscCompressionService`, `UnmanagedDiskScanner`)**:
+  - Added pure-C# `ChdHeaderReader` to match CHD v5/v4 `Sha1` / `RawSha1` headers directly against verified DATs with zero `chdman` spawns or disk writes for single-track/DVD images.
+  - Added `DiscSheetHelper.ResolveCueTrackSlicesPrioritizingData` + streaming `ComputeStreamSliceHashes` so multi-track `chdman extractcd` outputs (single merged `disc.bin`, e.g., under `chdman 0.264` where `-sb` is unsupported) hash exact per-track byte slices against Redump DATs (including optional pregap bounds).
+  - Cached unsupported `chdman -sb` detection per process in `DiscCompressionService` and unchanged unverified `.chd` stamps (`UnverifiedChdCache` cleared on `DatCatalogUpdateService` updates) to eliminate redundant `chdman` runs and temp disk writes across refreshes.
 - **Zero-Decompression `.7z` / `.rar` Header CRC32 Verification (`UnmanagedDiskScanner`)**: When `ComputeSharpCompressArchiveHashes` finds a valid DAT entry matching the archive header's CRC32 with SHA-1/MD5/SHA-256 metadata, hash verification returns immediately without decompressing the archive payload twice before import.
 - **Same-Volume Atomic Staging (`RomFileMovingService`)**: Pre-move extraction, `.zip` creation, and `chdman`/`.rvz` compression now stage inside a hidden `.controllarr_stage_*` directory under the destination platform folder (when writable) with per-destination-directory locking, eliminating extra cross-volume copies after compression.
 
