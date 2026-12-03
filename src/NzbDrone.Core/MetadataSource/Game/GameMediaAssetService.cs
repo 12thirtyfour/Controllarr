@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -96,6 +97,27 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool GenerateGamelistXml { get; set; } = true;
     }
 
+    public class GameMediaMetadataModel
+    {
+        public int GameId { get; set; }
+        public int PlatformId { get; set; }
+        public string Description { get; set; }
+        public string ReleaseDate { get; set; }
+        public string Developer { get; set; }
+        public string Publisher { get; set; }
+        public string Genre { get; set; }
+        public string Players { get; set; }
+        public string Rating { get; set; }
+        public string Box2dUrl { get; set; }
+        public string Box3dUrl { get; set; }
+        public string MarqueeUrl { get; set; }
+        public string ScreenshotUrl { get; set; }
+        public string TitleScreenUrl { get; set; }
+        public string VideoUrl { get; set; }
+        public string ManualUrl { get; set; }
+        public bool HasAnyAssets { get; set; }
+    }
+
     public interface IGameMediaAssetService
     {
         UnifiedMetadataSettingsModel GetUnifiedSettings();
@@ -109,6 +131,9 @@ namespace NzbDrone.Core.MetadataSource.Game
         void SyncAllPlatforms();
         List<DatFile> GetDatFiles();
         DatImportResultModel ImportDatOrSmdb(DatImportRequestModel request);
+        GameMediaMetadataModel GetGameMediaMetadata(int gameId);
+        string ResolveGameMediaAssetPath(int gameId, string assetType);
+        Stream OpenGameMediaAssetStream(int gameId, string assetType, out string contentType);
     }
 
     public class GameMediaAssetService :
@@ -131,6 +156,26 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private static readonly ConcurrentDictionary<string, object> GamelistWriteLocks =
             new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly Dictionary<string, string[]> AllowedAssetExtensionsByType =
+            new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["box2d"] = [".png", ".jpg", ".jpeg", ".webp"],
+                ["box3d"] = [".png", ".jpg", ".jpeg", ".webp"],
+                ["marquee"] = [".png", ".jpg", ".jpeg", ".webp"],
+                ["screenshots"] = [".png", ".jpg", ".jpeg", ".webp"],
+                ["titlescreens"] = [".png", ".jpg", ".jpeg", ".webp"],
+                ["videos"] = [".mp4", ".webm"],
+                ["manuals"] = [".pdf"]
+            };
+
+        private static readonly Regex DiscSuffixStripRegex = new Regex(
+            @"\s*\(\s*(?:Disc|Disk|CD|Side|GD-ROM)\s*(?:\d+(?:\s*of\s*\d+)?|[A-Z])\s*\)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex TrailingParenTagsRegex = new Regex(
+            @"(?:\s*(?:\([^)]+\)|\[[^\]]+\]))+\s*$",
+            RegexOptions.Compiled);
 
         private readonly IConfigService _configService;
         private readonly ISeriesService _seriesService;
@@ -631,6 +676,103 @@ namespace NzbDrone.Core.MetadataSource.Game
                     RegisterScraperCooldown(scraper.Id, TimeSpan.FromMinutes(1));
                 }
             }
+        }
+
+        public GameMediaMetadataModel GetGameMediaMetadata(int gameId)
+        {
+            var result = new GameMediaMetadataModel
+            {
+                GameId = gameId
+            };
+
+            if (!TryLoadGameMediaContext(gameId, out var game, out var platform, out var romFile))
+            {
+                return result;
+            }
+
+            result.PlatformId = platform.Id;
+
+            var gamelistEntry = FindMatchingGamelistEntry(platform, game, romFile);
+            if (gamelistEntry != null)
+            {
+                result.Description = gamelistEntry.Description;
+                result.ReleaseDate = FormatGamelistReleaseDate(gamelistEntry.ReleaseDate);
+                result.Genre = gamelistEntry.Genre;
+                result.Players = gamelistEntry.Players;
+                result.Rating = gamelistEntry.Rating;
+
+                var platformManufacturer = platform.Network?.Replace(" (Platform)", string.Empty).Trim();
+                var isSyntheticDeveloper =
+                    !string.IsNullOrWhiteSpace(gamelistEntry.Developer) &&
+                    !string.IsNullOrWhiteSpace(gamelistEntry.Publisher) &&
+                    string.Equals(gamelistEntry.Developer, gamelistEntry.Publisher, StringComparison.OrdinalIgnoreCase) &&
+                    ((!string.IsNullOrWhiteSpace(platformManufacturer) &&
+                      string.Equals(gamelistEntry.Developer, platformManufacturer, StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(platform.Title) &&
+                      string.Equals(gamelistEntry.Developer, platform.Title, StringComparison.OrdinalIgnoreCase)));
+
+                if (!isSyntheticDeveloper)
+                {
+                    result.Developer = gamelistEntry.Developer;
+                    result.Publisher = gamelistEntry.Publisher;
+                }
+            }
+
+            result.Box2dUrl = BuildAssetEndpointUrl(gameId, "box2d", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "box2d"));
+            result.Box3dUrl = BuildAssetEndpointUrl(gameId, "box3d", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "box3d"));
+            result.MarqueeUrl = BuildAssetEndpointUrl(gameId, "marquee", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "marquee"));
+            result.ScreenshotUrl = BuildAssetEndpointUrl(gameId, "screenshots", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "screenshots"));
+            result.TitleScreenUrl = BuildAssetEndpointUrl(gameId, "titlescreens", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "titlescreens"));
+            result.VideoUrl = BuildAssetEndpointUrl(gameId, "videos", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "videos"));
+            result.ManualUrl = BuildAssetEndpointUrl(gameId, "manuals", ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, "manuals"));
+
+            result.HasAnyAssets =
+                result.Box2dUrl != null ||
+                result.Box3dUrl != null ||
+                result.MarqueeUrl != null ||
+                result.ScreenshotUrl != null ||
+                result.TitleScreenUrl != null ||
+                result.VideoUrl != null ||
+                result.ManualUrl != null;
+
+            return result;
+        }
+
+        public string ResolveGameMediaAssetPath(int gameId, string assetType)
+        {
+            if (string.IsNullOrWhiteSpace(assetType) ||
+                !TryLoadGameMediaContext(gameId, out var game, out var platform, out var romFile))
+            {
+                return null;
+            }
+
+            var gamelistEntry = FindMatchingGamelistEntry(platform, game, romFile);
+            return ResolveGameMediaAssetPathInternal(platform, game, romFile, gamelistEntry, assetType);
+        }
+
+        public Stream OpenGameMediaAssetStream(int gameId, string assetType, out string contentType)
+        {
+            contentType = "application/octet-stream";
+
+            var assetPath = ResolveGameMediaAssetPath(gameId, assetType);
+            if (string.IsNullOrWhiteSpace(assetPath) || !File.Exists(assetPath))
+            {
+                return null;
+            }
+
+            contentType = Path.GetExtension(assetPath)?.ToLowerInvariant() switch
+            {
+                ".png" => "image/png",
+                ".jpg" => "image/jpeg",
+                ".jpeg" => "image/jpeg",
+                ".webp" => "image/webp",
+                ".mp4" => "video/mp4",
+                ".webm" => "video/webm",
+                ".pdf" => "application/pdf",
+                _ => "application/octet-stream"
+            };
+
+            return new FileStream(assetPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
 
         public void SyncAllPlatforms()
@@ -1413,6 +1555,384 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             File.WriteAllBytes(destinationPath, response.ResponseData);
+        }
+
+        private static string BuildAssetEndpointUrl(int gameId, string assetType, string resolvedPath)
+        {
+            if (string.IsNullOrWhiteSpace(resolvedPath) || !File.Exists(resolvedPath))
+            {
+                return null;
+            }
+
+            var ticks = File.GetLastWriteTimeUtc(resolvedPath).Ticks;
+            return $"/api/v5/gamemetadata/game/{gameId}/asset/{assetType}?v={ticks}";
+        }
+
+        private bool TryLoadGameMediaContext(int gameId, out Episode game, out Series platform, out EpisodeFile romFile)
+        {
+            game = null;
+            platform = null;
+            romFile = null;
+
+            if (gameId <= 0 || _episodeService == null || _seriesService == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                game = _episodeService.GetEpisode(gameId);
+            }
+            catch
+            {
+                return false;
+            }
+
+            if (game == null || game.SeriesId <= 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                platform = _seriesService.GetSeries(game.SeriesId);
+            }
+            catch
+            {
+                return false;
+            }
+
+            if (platform == null || string.IsNullOrWhiteSpace(platform.Path))
+            {
+                return false;
+            }
+
+            if (game.EpisodeFileId > 0 && _mediaFileService != null)
+            {
+                try
+                {
+                    romFile = _mediaFileService.Get(game.EpisodeFileId);
+                }
+                catch
+                {
+                    romFile = null;
+                }
+            }
+
+            return true;
+        }
+
+        private string ResolveGameMediaAssetPathInternal(
+            Series platform,
+            Episode game,
+            EpisodeFile romFile,
+            GamelistGameEntry gamelistEntry,
+            string assetType)
+        {
+            if (platform == null || string.IsNullOrWhiteSpace(platform.Path) || string.IsNullOrWhiteSpace(assetType))
+            {
+                return null;
+            }
+
+            var normalizedType = assetType.Trim().ToLowerInvariant();
+            if (!AllowedAssetExtensionsByType.TryGetValue(normalizedType, out var allowedExtensions))
+            {
+                return null;
+            }
+
+            var candidateStems = BuildCandidateAssetStems(game, romFile);
+            var mediaTypeDir = Path.Combine(platform.Path, "media", normalizedType);
+
+            foreach (var stem in candidateStems)
+            {
+                foreach (var ext in allowedExtensions)
+                {
+                    var candidate = Path.Combine(mediaTypeDir, $"{stem}{ext}");
+                    if (IsNonEmptyFileWithinRoot(candidate, platform.Path))
+                    {
+                        return Path.GetFullPath(candidate);
+                    }
+                }
+            }
+
+            if (gamelistEntry != null)
+            {
+                var rawGamelistAsset = normalizedType switch
+                {
+                    "box2d" => gamelistEntry.Image,
+                    "box3d" => gamelistEntry.Thumbnail,
+                    "marquee" => gamelistEntry.Marquee,
+                    "videos" => gamelistEntry.Video,
+                    "manuals" => gamelistEntry.Manual,
+                    _ => null
+                };
+
+                if (!string.IsNullOrWhiteSpace(rawGamelistAsset))
+                {
+                    var normalizedRel = rawGamelistAsset.Trim().Replace('/', Path.DirectorySeparatorChar).Replace('\\', Path.DirectorySeparatorChar);
+                    var candidate = Path.IsPathRooted(normalizedRel)
+                        ? normalizedRel
+                        : Path.Combine(platform.Path, normalizedRel);
+
+                    var ext = Path.GetExtension(candidate);
+                    if (!string.IsNullOrWhiteSpace(ext) &&
+                        allowedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase) &&
+                        IsNonEmptyFileWithinRoot(candidate, platform.Path))
+                    {
+                        return Path.GetFullPath(candidate);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static List<string> BuildCandidateAssetStems(Episode game, EpisodeFile romFile)
+        {
+            var stems = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void AddStem(string raw)
+            {
+                if (string.IsNullOrWhiteSpace(raw))
+                {
+                    return;
+                }
+
+                var trimmed = raw.Trim();
+                if (seen.Add(trimmed))
+                {
+                    stems.Add(trimmed);
+                }
+
+                var sanitized = SanitizeAssetFileStem(trimmed);
+                if (!string.IsNullOrWhiteSpace(sanitized) && seen.Add(sanitized))
+                {
+                    stems.Add(sanitized);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(romFile?.RelativePath))
+            {
+                var romStem = Path.GetFileNameWithoutExtension(romFile.RelativePath);
+                AddStem(romStem);
+                AddStem(StripDiscAndParentheticalSuffixes(romStem, stripAllParens: false));
+                AddStem(StripDiscAndParentheticalSuffixes(romStem, stripAllParens: true));
+            }
+
+            if (!string.IsNullOrWhiteSpace(game?.Title))
+            {
+                AddStem(game.Title);
+                AddStem(StripDiscAndParentheticalSuffixes(game.Title, stripAllParens: false));
+                AddStem(StripDiscAndParentheticalSuffixes(game.Title, stripAllParens: true));
+            }
+
+            return stems;
+        }
+
+        private static string SanitizeAssetFileStem(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return string.Empty;
+            }
+
+            return name
+                .Replace('&', '_')
+                .Replace('*', '_')
+                .Replace('/', '_')
+                .Replace(':', '_')
+                .Replace('`', '_')
+                .Replace('<', '_')
+                .Replace('>', '_')
+                .Replace('?', '_')
+                .Replace('\\', '_')
+                .Replace('|', '_');
+        }
+
+        private static string StripDiscAndParentheticalSuffixes(string stem, bool stripAllParens)
+        {
+            if (string.IsNullOrWhiteSpace(stem))
+            {
+                return string.Empty;
+            }
+
+            var current = DiscSuffixStripRegex.Replace(stem, string.Empty);
+            if (stripAllParens)
+            {
+                current = TrailingParenTagsRegex.Replace(current, string.Empty);
+            }
+
+            return Regex.Replace(current, @"\s{2,}", " ").Trim();
+        }
+
+        private static bool IsNonEmptyFileWithinRoot(string candidatePath, string platformRoot)
+        {
+            if (string.IsNullOrWhiteSpace(candidatePath) || string.IsNullOrWhiteSpace(platformRoot))
+            {
+                return false;
+            }
+
+            try
+            {
+                var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(platformRoot)) + Path.DirectorySeparatorChar;
+                var fullCandidate = Path.GetFullPath(candidatePath);
+
+                if (!fullCandidate.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                return File.Exists(fullCandidate) && new FileInfo(fullCandidate).Length > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private GamelistGameEntry FindMatchingGamelistEntry(Series platform, Episode game, EpisodeFile romFile)
+        {
+            if (platform == null || string.IsNullOrWhiteSpace(platform.Path))
+            {
+                return null;
+            }
+
+            var gamelistPath = Path.Combine(platform.Path, "gamelist.xml");
+            if (!File.Exists(gamelistPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                var doc = XDocument.Load(gamelistPath);
+                var gameElements = doc.Root?.Elements("game");
+                if (gameElements == null)
+                {
+                    return null;
+                }
+
+                var targetRelativeNorm = NormalizeGamelistPath(romFile?.RelativePath);
+                var targetFileName = !string.IsNullOrWhiteSpace(targetRelativeNorm)
+                    ? Path.GetFileName(targetRelativeNorm)
+                    : null;
+
+                XElement filenameMatch = null;
+                XElement titleMatch = null;
+
+                foreach (var el in gameElements)
+                {
+                    var elPath = NormalizeGamelistPath(el.Element("path")?.Value);
+                    if (!string.IsNullOrWhiteSpace(targetRelativeNorm) && !string.IsNullOrWhiteSpace(elPath))
+                    {
+                        if (string.Equals(elPath, targetRelativeNorm, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return ParseGamelistEntry(el);
+                        }
+
+                        if (filenameMatch == null &&
+                            !string.IsNullOrWhiteSpace(targetFileName) &&
+                            string.Equals(Path.GetFileName(elPath), targetFileName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            filenameMatch = el;
+                        }
+                    }
+
+                    if (titleMatch == null && !string.IsNullOrWhiteSpace(game?.Title))
+                    {
+                        var elName = el.Element("name")?.Value?.Trim();
+                        if (!string.IsNullOrWhiteSpace(elName) &&
+                            string.Equals(elName, game.Title.Trim(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            titleMatch = el;
+                        }
+                    }
+                }
+
+                var bestMatch = filenameMatch ?? titleMatch;
+                return bestMatch != null ? ParseGamelistEntry(bestMatch) : null;
+            }
+            catch (Exception ex)
+            {
+                _logger?.Debug(ex, "Unable to parse gamelist.xml for platform {0}", platform.Title);
+                return null;
+            }
+        }
+
+        private static string NormalizeGamelistPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return null;
+            }
+
+            var norm = path.Trim().Replace('\\', '/');
+            if (norm.StartsWith("./", StringComparison.Ordinal))
+            {
+                norm = norm[2..];
+            }
+
+            return norm.TrimStart('/');
+        }
+
+        private static GamelistGameEntry ParseGamelistEntry(XElement el)
+        {
+            string ReadValue(string name)
+            {
+                var value = el.Element(name)?.Value?.Trim();
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+
+            return new GamelistGameEntry
+            {
+                Description = ReadValue("desc"),
+                ReleaseDate = ReadValue("releasedate"),
+                Developer = ReadValue("developer"),
+                Publisher = ReadValue("publisher"),
+                Genre = ReadValue("genre"),
+                Players = ReadValue("players"),
+                Rating = ReadValue("rating"),
+                Image = ReadValue("image"),
+                Thumbnail = ReadValue("thumbnail"),
+                Marquee = ReadValue("marquee"),
+                Video = ReadValue("video"),
+                Manual = ReadValue("manual")
+            };
+        }
+
+        private static string FormatGamelistReleaseDate(string rawDate)
+        {
+            if (string.IsNullOrWhiteSpace(rawDate))
+            {
+                return null;
+            }
+
+            var trimmed = rawDate.Trim();
+            string[] formats = ["yyyyMMdd'T'HHmmss", "yyyyMMdd", "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm:ss"];
+            if (DateTime.TryParseExact(trimmed, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) &&
+                parsed.Year >= 1970)
+            {
+                return parsed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+
+            return null;
+        }
+
+        private sealed class GamelistGameEntry
+        {
+            public string Description { get; set; }
+            public string ReleaseDate { get; set; }
+            public string Developer { get; set; }
+            public string Publisher { get; set; }
+            public string Genre { get; set; }
+            public string Players { get; set; }
+            public string Rating { get; set; }
+            public string Image { get; set; }
+            public string Thumbnail { get; set; }
+            public string Marquee { get; set; }
+            public string Video { get; set; }
+            public string Manual { get; set; }
         }
     }
 }

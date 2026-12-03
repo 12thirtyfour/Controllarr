@@ -32,6 +32,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Added persistent `verified_chd_cache.json` (`UnmanagedDiskScanner.VerifiedChdCache`) mapping CHD v5/v4 header SHA-1 hashes (`DataSha1` / `RawSha1`) to verified inner track hashes, automatically populated whenever CHDs verify or when `RomFileMovingService` compresses discs to `.chd`, enabling O(1) header-only verification without hunk decompression or `chdman extractcd` disk writes on future scans.
 - **In-Memory CHD `cdfl` FLAC, `huff`, `flac` Codecs & DVD CHD (`unitBytes == 2048`) Support (`ChdCdTrackReader`)**:
   - Implemented pure-C# RFC 9639 FLAC (`cdfl` / `flac`) and CHD Huffman (`huff` via `ImportTreeHuffman`) decoders and extended `ChdCdTrackReader` to hash CHD v5 DVD/ISO (`unitBytes == 2048`) images directly in memory without `chdman extractcd` temp extraction.
+- **Single-Game Downloaded Media & `gamelist.xml` Metadata Display (`GameMediaAssetService`, `GameMetadataSettingsController`, `GameSummary`)**:
+  - Added `GetGameMediaMetadata`, `ResolveGameMediaAssetPath`, and `OpenGameMediaAssetStream` (exposed via `/api/v5/gamemetadata/game/{gameId}` and `/api/v5/gamemetadata/game/{gameId}/asset/{assetType}` with HTTP range support and platform-root boundary enforcement) to safely resolve downloaded artwork (`box2d`, `box3d`, `marquee`, `screenshots`, `titlescreens`), video previews, PDF manuals, and `gamelist.xml` fields (`desc`, `releasedate`, `developer`, `publisher`, `genre`, `players`, `rating`).
+  - Enhanced the single-game details summary (`GameSummary`) with a responsive box art hero (2D/3D switcher and click-to-zoom lightbox), clear logo header, enriched metadata badges, PDF manual launch button, and an optional media gallery for screenshots, title screens, and video previews.
 
 ### Fixed
 - **PlayStation `MODE2_RAW` CHD ECC Verification & Unverified CHD Cache Schema Invalidation (`ChdCdTrackReader`, `UnmanagedDiskScanner`)**:

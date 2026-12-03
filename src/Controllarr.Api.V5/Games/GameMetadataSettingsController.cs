@@ -124,5 +124,24 @@ namespace Sonarr.Api.V5.Games
 
             return Ok(_romPatchingService.ApplyPatchToLibrary(request));
         }
+
+        [HttpGet("game/{gameId:int}")]
+        [Produces("application/json")]
+        public ActionResult<GameMediaMetadataModel> GetGameMediaMetadata([FromRoute] int gameId)
+        {
+            return Ok(_gameMediaAssetService.GetGameMediaMetadata(gameId));
+        }
+
+        [HttpGet("game/{gameId:int}/asset/{assetType}")]
+        public IActionResult GetGameMediaAsset([FromRoute] int gameId, [FromRoute] string assetType)
+        {
+            var stream = _gameMediaAssetService.OpenGameMediaAssetStream(gameId, assetType, out var contentType);
+            if (stream == null)
+            {
+                return NotFound();
+            }
+
+            return File(stream, contentType, enableRangeProcessing: true);
+        }
     }
 }

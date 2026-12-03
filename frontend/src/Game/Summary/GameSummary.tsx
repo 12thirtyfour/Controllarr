@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from 'Components/Icon';
 import Label from 'Components/Label';
+import Button from 'Components/Link/Button';
 import ProgressBar from 'Components/ProgressBar';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
@@ -21,6 +22,10 @@ import { useRomFile } from 'RomFile/RomFileProvider';
 import { useDeleteRomFile } from 'RomFile/useRomFiles';
 import translate from 'Utilities/String/translate';
 import RomFileRow from './RomFileRow';
+import {
+  buildGameAssetUrl,
+  useGameMediaMetadata,
+} from './useGameMediaMetadata';
 import styles from './GameSummary.module.css';
 
 const COLUMNS: Column[] = [
@@ -78,6 +83,25 @@ interface GameSummaryProps {
   romFileId?: number;
 }
 
+interface LightboxImageState {
+  src: string;
+  caption: string;
+}
+
+function formatGameRating(rawRating?: string | null): string | null {
+  if (!rawRating) {
+    return null;
+  }
+
+  const trimmed = rawRating.trim();
+  const parsed = Number(trimmed);
+  if (!Number.isNaN(parsed) && parsed > 0 && parsed <= 1) {
+    return `${Math.round(parsed * 100)}%`;
+  }
+
+  return trimmed;
+}
+
 function GameSummary({
   seriesId,
   gameId,
@@ -97,6 +121,69 @@ function GameSummary({
     finaleType,
     overview,
   } = useGame(gameId, gameEntity) as Game;
+
+  const { data: mediaMetadata } = useGameMediaMetadata(gameId);
+
+  const [boxArtMode, setBoxArtMode] = useState<'2d' | '3d'>('2d');
+  const [failedAssets, setFailedAssets] = useState<Record<string, boolean>>({});
+  const [lightboxImage, setLightboxImage] =
+    useState<LightboxImageState | null>(null);
+
+  useEffect(() => {
+    setBoxArtMode('2d');
+    setFailedAssets({});
+    setLightboxImage(null);
+  }, [gameId]);
+
+  useEffect(() => {
+    if (!lightboxImage) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setLightboxImage(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [lightboxImage]);
+
+  const markAssetFailed = useCallback((assetKey: string) => {
+    setFailedAssets((prev) =>
+      prev[assetKey] ? prev : { ...prev, [assetKey]: true }
+    );
+  }, []);
+
+  const box2dSrc = failedAssets.box2d
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.box2dUrl);
+  const box3dSrc = failedAssets.box3d
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.box3dUrl);
+  const marqueeSrc = failedAssets.marquee
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.marqueeUrl);
+  const screenshotSrc = failedAssets.screenshots
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.screenshotUrl);
+  const titleScreenSrc = failedAssets.titlescreens
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.titleScreenUrl);
+  const videoSrc = failedAssets.videos
+    ? undefined
+    : buildGameAssetUrl(mediaMetadata?.videoUrl);
+  const manualSrc = buildGameAssetUrl(mediaMetadata?.manualUrl);
+
+  const hasBothBoxArts = Boolean(box2dSrc && box3dSrc);
+  const activeBoxArtKey =
+    boxArtMode === '3d' && box3dSrc ? 'box3d' : box2dSrc ? 'box2d' : 'box3d';
+  const activeBoxArtSrc =
+    boxArtMode === '3d' && box3dSrc ? box3dSrc : box2dSrc ?? box3dSrc;
+  const hasGalleryAssets = Boolean(screenshotSrc || titleScreenSrc || videoSrc);
 
   const {
     path,
@@ -134,7 +221,19 @@ function GameSummary({
     [title, seasonNumber, raLibraryVersion, platformTitle]
   );
 
-  const hasOverview = !!overview;
+  const resolvedOverview = overview || mediaMetadata?.description;
+  const resolvedReleaseDate =
+    airDateUtc && parseInt(airDateUtc.slice(0, 4), 10) >= 1970
+      ? airDate ?? airDateUtc.slice(0, 10)
+      : mediaMetadata?.releaseDate || translate('Unknown');
+  const developer = mediaMetadata?.developer;
+  const publisher = mediaMetadata?.publisher;
+  const isSameDevAndPub =
+    Boolean(developer) &&
+    Boolean(publisher) &&
+    developer!.toLowerCase() === publisher!.toLowerCase();
+  const formattedRating = formatGameRating(mediaMetadata?.rating);
+
   let achievementTierLabel = (
     <Label outline={true} size={sizes.MEDIUM}>
       ◇ Achievements Available (0 Earned)
@@ -165,39 +264,241 @@ function GameSummary({
 
   return (
     <div>
-      <div className={styles.meta}>
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>{translate('ReleaseDate')}</span>
+      <div
+        className={classNames(
+          styles.hero,
+          activeBoxArtSrc && styles.heroWithArt
+        )}
+      >
+        {activeBoxArtSrc ? (
+          <div className={styles.boxArtColumn}>
+            <button
+              type="button"
+              className={styles.boxArtButton}
+              title="Click to enlarge box art"
+              onClick={() =>
+                setLightboxImage({
+                  src: activeBoxArtSrc,
+                  caption: `${title} (${activeBoxArtKey === 'box3d' ? '3D Box Art' : '2D Box Art'})`,
+                })
+              }
+            >
+              <img
+                src={activeBoxArtSrc}
+                alt={`${title} box art`}
+                className={styles.boxArtImage}
+                onError={() => markAssetFailed(activeBoxArtKey)}
+              />
+            </button>
 
-          <div className={styles.metaValue}>
-            {airDateUtc && parseInt(airDateUtc.slice(0, 4)) >= 1970
-              ? airDate ?? airDateUtc.slice(0, 10)
-              : translate('Unknown')}
-          </div>
-        </div>
-
-        <div className={styles.metaItem}>
-          <span className={styles.metaLabel}>Version / Type</span>
-
-          <Label outline={true} size={sizes.MEDIUM}>
-            {finaleType || 'Retail (v1.0)'}
-          </Label>
-        </div>
-
-        {network ? (
-          <div className={styles.metaItem}>
-            <span className={styles.metaLabel}>{translate('Network')}</span>
-
-            <Label outline={true} size={sizes.MEDIUM}>
-              {network}
-            </Label>
+            {hasBothBoxArts ? (
+              <div className={styles.boxArtToggle}>
+                <button
+                  type="button"
+                  className={classNames(
+                    styles.boxArtToggleButton,
+                    boxArtMode === '2d' && styles.boxArtToggleActive
+                  )}
+                  onClick={() => setBoxArtMode('2d')}
+                >
+                  2D
+                </button>
+                <button
+                  type="button"
+                  className={classNames(
+                    styles.boxArtToggleButton,
+                    boxArtMode === '3d' && styles.boxArtToggleActive
+                  )}
+                  onClick={() => setBoxArtMode('3d')}
+                >
+                  3D
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : null}
+
+        <div className={styles.heroDetails}>
+          {marqueeSrc ? (
+            <div className={styles.marqueeWrapper}>
+              <img
+                src={marqueeSrc}
+                alt={`${title} logo`}
+                className={styles.marqueeImage}
+                onError={() => markAssetFailed('marquee')}
+              />
+            </div>
+          ) : null}
+
+          <div className={styles.meta}>
+            <div className={styles.metaItem}>
+              <span className={styles.metaLabel}>{translate('ReleaseDate')}</span>
+
+              <div className={styles.metaValue}>{resolvedReleaseDate}</div>
+            </div>
+
+            <div className={styles.metaItem}>
+              <span className={styles.metaLabel}>Version / Type</span>
+
+              <Label outline={true} size={sizes.MEDIUM}>
+                {finaleType || 'Retail (v1.0)'}
+              </Label>
+            </div>
+
+            {network ? (
+              <div className={styles.metaItem}>
+                <span className={styles.metaLabel}>{translate('Network')}</span>
+
+                <Label outline={true} size={sizes.MEDIUM}>
+                  {network}
+                </Label>
+              </div>
+            ) : null}
+
+            {isSameDevAndPub ? (
+              <div className={styles.metaItem}>
+                <span className={styles.metaLabel}>Developer / Publisher</span>
+
+                <div className={styles.metaValue}>{developer}</div>
+              </div>
+            ) : (
+              <>
+                {developer ? (
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Developer</span>
+
+                    <div className={styles.metaValue}>{developer}</div>
+                  </div>
+                ) : null}
+
+                {publisher ? (
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Publisher</span>
+
+                    <div className={styles.metaValue}>{publisher}</div>
+                  </div>
+                ) : null}
+              </>
+            )}
+
+            {mediaMetadata?.genre ? (
+              <div className={styles.metaItem}>
+                <span className={styles.metaLabel}>Genre</span>
+
+                <Label outline={true} size={sizes.MEDIUM}>
+                  {mediaMetadata.genre}
+                </Label>
+              </div>
+            ) : null}
+
+            {mediaMetadata?.players ? (
+              <div className={styles.metaItem}>
+                <span className={styles.metaLabel}>Players</span>
+
+                <div className={styles.metaValue}>{mediaMetadata.players}</div>
+              </div>
+            ) : null}
+
+            {formattedRating ? (
+              <div className={styles.metaItem}>
+                <span className={styles.metaLabel}>Rating</span>
+
+                <Label kind={kinds.INFO} size={sizes.MEDIUM}>
+                  {formattedRating}
+                </Label>
+              </div>
+            ) : null}
+          </div>
+
+          <div className={styles.overview}>
+            {resolvedOverview || translate('NoGameOverview')}
+          </div>
+
+          {manualSrc ? (
+            <div className={styles.actionsRow}>
+              <Button
+                to={manualSrc}
+                target="_blank"
+                rel="noopener noreferrer"
+                noRouter={true}
+                size={sizes.SMALL}
+              >
+                <Icon name={icons.EXTERNAL_LINK} /> View Manual (PDF)
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <div className={styles.overview}>
-        {hasOverview ? overview : translate('NoGameOverview')}
-      </div>
+      {hasGalleryAssets ? (
+        <div className={styles.mediaSection}>
+          <div className={styles.mediaSectionTitle}>Media</div>
+
+          <div className={styles.mediaGrid}>
+            {screenshotSrc ? (
+              <div className={styles.mediaCard}>
+                <button
+                  type="button"
+                  className={styles.mediaCardButton}
+                  title="Click to enlarge screenshot"
+                  onClick={() =>
+                    setLightboxImage({
+                      src: screenshotSrc,
+                      caption: `${title} — In-Game Screenshot`,
+                    })
+                  }
+                >
+                  <img
+                    src={screenshotSrc}
+                    alt={`${title} screenshot`}
+                    className={styles.mediaThumb}
+                    onError={() => markAssetFailed('screenshots')}
+                  />
+                </button>
+                <div className={styles.mediaCaption}>In-Game Screenshot</div>
+              </div>
+            ) : null}
+
+            {titleScreenSrc ? (
+              <div className={styles.mediaCard}>
+                <button
+                  type="button"
+                  className={styles.mediaCardButton}
+                  title="Click to enlarge title screen"
+                  onClick={() =>
+                    setLightboxImage({
+                      src: titleScreenSrc,
+                      caption: `${title} — Title Screen`,
+                    })
+                  }
+                >
+                  <img
+                    src={titleScreenSrc}
+                    alt={`${title} title screen`}
+                    className={styles.mediaThumb}
+                    onError={() => markAssetFailed('titlescreens')}
+                  />
+                </button>
+                <div className={styles.mediaCaption}>Title Screen</div>
+              </div>
+            ) : null}
+
+            {videoSrc ? (
+              <div className={styles.mediaCard}>
+                <video
+                  src={videoSrc}
+                  poster={screenshotSrc || titleScreenSrc}
+                  controls={true}
+                  preload="metadata"
+                  className={styles.mediaVideo}
+                  onError={() => markAssetFailed('videos')}
+                />
+                <div className={styles.mediaCaption}>Video Preview</div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {achievementSummary.tier === 'none' ? null : (
         <div className={styles.achievementsSection}>
@@ -275,6 +576,38 @@ function GameSummary({
             />
           </TableBody>
         </Table>
+      ) : null}
+
+      {lightboxImage ? (
+        <div
+          className={styles.lightboxOverlay}
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxImage(null);
+          }}
+        >
+          <div
+            className={styles.lightboxContent}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={lightboxImage.src}
+              alt={lightboxImage.caption}
+              className={styles.lightboxImage}
+            />
+            <div className={styles.lightboxFooter}>
+              <span>{lightboxImage.caption}</span>
+              <Button
+                size={sizes.SMALL}
+                onPress={() => setLightboxImage(null)}
+              >
+                {translate('Close')}
+              </Button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

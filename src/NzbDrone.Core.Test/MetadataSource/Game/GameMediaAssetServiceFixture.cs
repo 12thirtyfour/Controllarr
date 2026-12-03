@@ -549,5 +549,236 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 }
             }
         }
+
+        [Test]
+        public void should_resolve_downloaded_media_assets_and_gamelist_metadata_for_single_game_view()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_GameMediaView_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var stem = "Chrono Trigger (USA)";
+                var subFolders = new Dictionary<string, string>
+                {
+                    ["box2d"] = ".png",
+                    ["box3d"] = ".png",
+                    ["marquee"] = ".png",
+                    ["screenshots"] = ".png",
+                    ["titlescreens"] = ".png",
+                    ["videos"] = ".mp4",
+                    ["manuals"] = ".pdf"
+                };
+
+                foreach (var (folder, ext) in subFolders)
+                {
+                    var dir = Path.Combine(tempPlatformDir, "media", folder);
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllBytes(Path.Combine(dir, $"{stem}{ext}"), new byte[] { 1, 2, 3, 4 });
+                }
+
+                var gamelistXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<gameList>
+  <game>
+    <path>./USA/Chrono Trigger (USA).zip</path>
+    <name>Chrono Trigger</name>
+    <desc>A time-traveling RPG classic.</desc>
+    <releasedate>19950811T000000</releasedate>
+    <developer>Square</developer>
+    <publisher>Square</publisher>
+    <genre>Role Playing</genre>
+    <players>1</players>
+    <rating>0.95</rating>
+  </game>
+</gameList>";
+                File.WriteAllText(Path.Combine(tempPlatformDir, "gamelist.xml"), gamelistXml);
+
+                var platform = new Series
+                {
+                    Id = 19,
+                    Title = "Super Nintendo Entertainment System",
+                    Network = "Nintendo",
+                    Path = tempPlatformDir
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 55,
+                    SeriesId = 19,
+                    RelativePath = Path.Combine("USA", "Chrono Trigger (USA).zip")
+                };
+
+                var game = new Episode
+                {
+                    Id = 101,
+                    SeriesId = 19,
+                    EpisodeFileId = 55,
+                    Title = "Chrono Trigger"
+                };
+
+                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(101)).Returns(game);
+                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(19)).Returns(platform);
+                Mocker.GetMock<IMediaFileService>().Setup(s => s.Get(55)).Returns(romFile);
+
+                var metadata = Subject.GetGameMediaMetadata(101);
+
+                metadata.Should().NotBeNull();
+                metadata.GameId.Should().Be(101);
+                metadata.PlatformId.Should().Be(19);
+                metadata.HasAnyAssets.Should().BeTrue();
+                metadata.Description.Should().Be("A time-traveling RPG classic.");
+                metadata.ReleaseDate.Should().Be("1995-08-11");
+                metadata.Developer.Should().Be("Square");
+                metadata.Publisher.Should().Be("Square");
+                metadata.Genre.Should().Be("Role Playing");
+                metadata.Players.Should().Be("1");
+                metadata.Rating.Should().Be("0.95");
+
+                metadata.Box2dUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/box2d?v=");
+                metadata.Box3dUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/box3d?v=");
+                metadata.MarqueeUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/marquee?v=");
+                metadata.ScreenshotUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/screenshots?v=");
+                metadata.TitleScreenUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/titlescreens?v=");
+                metadata.VideoUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/videos?v=");
+                metadata.ManualUrl.Should().StartWith("/api/v5/gamemetadata/game/101/asset/manuals?v=");
+
+                Subject.ResolveGameMediaAssetPath(101, "box2d")
+                    .Should().Be(Path.GetFullPath(Path.Combine(tempPlatformDir, "media", "box2d", $"{stem}.png")));
+                Subject.ResolveGameMediaAssetPath(101, "videos")
+                    .Should().Be(Path.GetFullPath(Path.Combine(tempPlatformDir, "media", "videos", $"{stem}.mp4")));
+                Subject.ResolveGameMediaAssetPath(101, "manuals")
+                    .Should().Be(Path.GetFullPath(Path.Combine(tempPlatformDir, "media", "manuals", $"{stem}.pdf")));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_reject_path_traversal_and_invalid_asset_types_when_resolving_game_media_assets()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_AssetTraversal_" + Guid.NewGuid().ToString("N"));
+            var platformDir = Path.Combine(tempRoot, "platform");
+            Directory.CreateDirectory(platformDir);
+
+            try
+            {
+                var outsideFile = Path.Combine(tempRoot, "outside.png");
+                File.WriteAllBytes(outsideFile, new byte[] { 1, 2, 3, 4 });
+
+                var gamelistXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<gameList>
+  <game>
+    <path>./USA/Test Game (USA).zip</path>
+    <name>Test Game</name>
+    <image>../outside.png</image>
+  </game>
+</gameList>";
+                File.WriteAllText(Path.Combine(platformDir, "gamelist.xml"), gamelistXml);
+
+                var platform = new Series
+                {
+                    Id = 20,
+                    Title = "Sega Genesis",
+                    Path = platformDir
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 66,
+                    SeriesId = 20,
+                    RelativePath = Path.Combine("USA", "Test Game (USA).zip")
+                };
+
+                var game = new Episode
+                {
+                    Id = 202,
+                    SeriesId = 20,
+                    EpisodeFileId = 66,
+                    Title = "Test Game"
+                };
+
+                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(202)).Returns(game);
+                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(20)).Returns(platform);
+                Mocker.GetMock<IMediaFileService>().Setup(s => s.Get(66)).Returns(romFile);
+
+                Subject.ResolveGameMediaAssetPath(202, "../secrets").Should().BeNull();
+                Subject.ResolveGameMediaAssetPath(202, "box2d").Should().BeNull();
+                Subject.GetGameMediaMetadata(202).Box2dUrl.Should().BeNull();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_fallback_to_game_title_stem_and_suppress_synthetic_platform_developer()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_AssetTitleFallback_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var box2dDir = Path.Combine(tempPlatformDir, "media", "box2d");
+                Directory.CreateDirectory(box2dDir);
+                var expectedBoxPath = Path.Combine(box2dDir, "Super Metroid.png");
+                File.WriteAllBytes(expectedBoxPath, new byte[] { 10, 20, 30, 40 });
+
+                var gamelistXml = @"<?xml version=""1.0"" encoding=""utf-8""?>
+<gameList>
+  <game>
+    <path>./USA/Super Metroid (USA).zip</path>
+    <name>Super Metroid</name>
+    <desc>Explore Planet Zebes.</desc>
+    <developer>Nintendo</developer>
+    <publisher>Nintendo</publisher>
+  </game>
+</gameList>";
+                File.WriteAllText(Path.Combine(tempPlatformDir, "gamelist.xml"), gamelistXml);
+
+                var platform = new Series
+                {
+                    Id = 21,
+                    Title = "Super Nintendo Entertainment System",
+                    Network = "Nintendo",
+                    Path = tempPlatformDir
+                };
+
+                var game = new Episode
+                {
+                    Id = 303,
+                    SeriesId = 21,
+                    EpisodeFileId = 0,
+                    Title = "Super Metroid"
+                };
+
+                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(303)).Returns(game);
+                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(21)).Returns(platform);
+
+                var metadata = Subject.GetGameMediaMetadata(303);
+
+                metadata.HasAnyAssets.Should().BeTrue();
+                metadata.Box2dUrl.Should().StartWith("/api/v5/gamemetadata/game/303/asset/box2d?v=");
+                metadata.Description.Should().Be("Explore Planet Zebes.");
+                metadata.Developer.Should().BeNull();
+                metadata.Publisher.Should().BeNull();
+                Subject.ResolveGameMediaAssetPath(303, "box2d").Should().Be(Path.GetFullPath(expectedBoxPath));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
     }
 }
