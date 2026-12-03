@@ -32,6 +32,7 @@ namespace NzbDrone.Core.Parser.Model
         public bool SceneSource { get; set; }
         public string ReleaseGroup { get; set; }
         public string ReleaseHash { get; set; }
+        public string ChdHash { get; set; }
         public string SceneName { get; set; }
         public bool OtherVideoFiles { get; set; }
         public List<CustomFormat> CustomFormats { get; set; } = [];
@@ -104,6 +105,7 @@ namespace NzbDrone.Core.Parser.Model
                 Episodes = Episodes,
                 ReleaseGroup = ReleaseGroup,
                 ReleaseHash = ReleaseHash,
+                ChdHash = ChdHash,
                 Languages = Languages,
                 IndexerFlags = IndexerFlags,
                 ReleaseType = ReleaseType,

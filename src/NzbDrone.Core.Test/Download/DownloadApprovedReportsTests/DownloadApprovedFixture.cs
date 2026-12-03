@@ -289,5 +289,25 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
 
             ExceptionVerification.ExpectedWarns(1);
         }
+
+        [Test]
+        public async Task should_skip_release_when_download_client_rejects_duplicate()
+        {
+            var episodes = new List<Episode> { GetEpisode(1) };
+            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Http);
+            var decision = new DownloadDecision(remoteEpisode);
+
+            Mocker.GetMock<IDownloadService>()
+                  .Setup(s => s.DownloadReport(It.IsAny<RemoteEpisode>(), null))
+                  .Throws(new DownloadClientRejectedReleaseException(remoteEpisode.Release, "Already tracked in queue"));
+
+            var singleResult = await Subject.ProcessDecision(decision, null);
+            singleResult.Should().Be(ProcessedDecisionResult.Skipped);
+
+            var batchResult = await Subject.ProcessDecisions(new List<DownloadDecision> { decision });
+            batchResult.Grabbed.Should().BeEmpty();
+            batchResult.Pending.Should().BeEmpty();
+            batchResult.Rejected.Should().BeEmpty();
+        }
     }
 }

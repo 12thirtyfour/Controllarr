@@ -29,6 +29,8 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             DiscCompressionService.ResetSplitBinSupportCacheForTests();
             UnmanagedDiskScanner.ConfigureUnverifiedChdCachePath(null);
             UnmanagedDiskScanner.ClearUnverifiedChdCache();
+            UnmanagedDiskScanner.ConfigureVerifiedChdCachePath(null);
+            UnmanagedDiskScanner.ClearVerifiedChdCache();
         }
 
         [TearDown]
@@ -36,6 +38,8 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
         {
             UnmanagedDiskScanner.ConfigureUnverifiedChdCachePath(null);
             UnmanagedDiskScanner.ClearUnverifiedChdCache();
+            UnmanagedDiskScanner.ConfigureVerifiedChdCachePath(null);
+            UnmanagedDiskScanner.ClearVerifiedChdCache();
             if (Directory.Exists(_tempRoot))
             {
                 Directory.Delete(_tempRoot, true);
@@ -375,6 +379,241 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             extractCalls.Should().Be(2);
         }
 
+        [Test]
+        public void should_verify_cdzl_chd_v5_mode2_raw_playstation_in_memory_without_calling_chdman()
+        {
+            var sector0 = BuildValidMode2Sector(0x11, 0x00, 0x02, 0x00, seed: 101);
+            var sector1 = BuildValidMode2Sector(0x22, 0x00, 0x02, 0x01, seed: 202);
+            var rawTrack = new byte[2352 * 2];
+            Buffer.BlockCopy(sector0, 0, rawTrack, 0, 2352);
+            Buffer.BlockCopy(sector1, 0, rawTrack, 2352, 2352);
+
+            var expectedRawSha1 = Convert.ToHexString(SHA1.HashData(rawTrack)).ToLowerInvariant();
+            var chdPath = Path.Combine(_tempRoot, "Pocket Fighter (USA).chd");
+            WriteSyntheticUncompressedMapCdzlChd(chdPath, sector0, sector1, "TRACK:1 TYPE:MODE2_RAW SUBTYPE:NONE FRAMES:2 PREGAP:0 PGTYPE:MODE2_RAW PGSUB:RW POSTGAP:0");
+
+            var compressionMock = new Mock<IDiscCompressionService>(MockBehavior.Strict);
+            var datCacheMock = new Mock<IDatCacheService>();
+            datCacheMock
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), expectedRawSha1, It.IsAny<string>(), null, null))
+                .Returns(new DatEntry
+                {
+                    GameName = "Pocket Fighter (USA)",
+                    RomName = "Pocket Fighter (USA) (Track 1).bin",
+                    Sha1 = expectedRawSha1
+                });
+
+            var result = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                datCacheMock.Object,
+                discCompressionService: compressionMock.Object);
+
+            result["SHA-1"].Should().Be(expectedRawSha1);
+            result["INNER_TRACKS_HASHED"].Should().Be("true");
+            compressionMock.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void should_decode_cdfl_flac_hunk_in_memory_without_calling_chdman()
+        {
+            const int framesPerHunk = 8;
+            var audioFrames = new byte[4 * 2352];
+            var track2Sector0 = BuildValidMode1Sector(0x41, 0x00, 0x02, 0x04, seed: 303);
+            var track2Sector1 = BuildValidMode1Sector(0x42, 0x00, 0x02, 0x05, seed: 404);
+            var track2Data = new byte[2352 * 2];
+            Buffer.BlockCopy(track2Sector0, 0, track2Data, 0, 2352);
+            Buffer.BlockCopy(track2Sector1, 0, track2Data, 2352, 2352);
+            var expectedTrack2Sha1 = Convert.ToHexString(SHA1.HashData(track2Data)).ToLowerInvariant();
+
+            var allBaseSectors = new byte[framesPerHunk * 2352];
+            Buffer.BlockCopy(audioFrames, 0, allBaseSectors, 0, audioFrames.Length);
+            Buffer.BlockCopy(track2Data, 0, allBaseSectors, 4 * 2352, track2Data.Length);
+
+            var flacHunkPayload = BuildVerbatimFlacHunk(allBaseSectors, framesPerHunk);
+            var chdPath = Path.Combine(_tempRoot, "TurboGrafx Sample (Japan).chd");
+
+            WriteSingleHunkV5Chd(
+                chdPath,
+                0x6364666Cu, // 'cdfl'
+                flacHunkPayload,
+                (uint)(framesPerHunk * 2448),
+                2448,
+                (ulong)(framesPerHunk * 2448),
+                new[]
+                {
+                    Encoding.ASCII.GetBytes("TRACK:1 TYPE:AUDIO SUBTYPE:NONE FRAMES:4 PREGAP:0 PGTYPE:VA PGSUB:NONE POSTGAP:0\0"),
+                    Encoding.ASCII.GetBytes("TRACK:2 TYPE:MODE1_RAW SUBTYPE:NONE FRAMES:2 PREGAP:0 PGTYPE:MODE1 PGSUB:NONE POSTGAP:0\0")
+                });
+
+            var compressionMock = new Mock<IDiscCompressionService>(MockBehavior.Strict);
+            var datCacheMock = new Mock<IDatCacheService>();
+            datCacheMock
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), expectedTrack2Sha1, It.IsAny<string>(), null, null))
+                .Returns(new DatEntry
+                {
+                    GameName = "TurboGrafx Sample (Japan)",
+                    RomName = "TurboGrafx Sample (Japan) (Track 02).bin",
+                    Sha1 = expectedTrack2Sha1
+                });
+
+            var result = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                datCacheMock.Object,
+                discCompressionService: compressionMock.Object);
+
+            result["SHA-1"].Should().Be(expectedTrack2Sha1);
+            result["INNER_TRACKS_HASHED"].Should().Be("true");
+            compressionMock.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void should_verify_dvd_chd_v5_unit_2048_in_memory_without_calling_chdman()
+        {
+            var isoPayload = new byte[4096];
+            new Random(505).NextBytes(isoPayload);
+            var expectedIsoSha1 = Convert.ToHexString(SHA1.HashData(isoPayload)).ToLowerInvariant();
+
+            byte[] deflated;
+            using (var ms = new MemoryStream())
+            {
+                using (var df = new DeflateStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+                {
+                    df.Write(isoPayload, 0, isoPayload.Length);
+                }
+
+                deflated = ms.ToArray();
+            }
+
+            var chdPath = Path.Combine(_tempRoot, "TestDVD (USA).chd");
+            WriteSingleHunkV5Chd(
+                chdPath,
+                0x7A6C6962u, // 'zlib'
+                deflated,
+                4096,
+                2048,
+                (ulong)isoPayload.Length,
+                metaPayloads: null);
+
+            var compressionMock = new Mock<IDiscCompressionService>(MockBehavior.Strict);
+            var datCacheMock = new Mock<IDatCacheService>();
+            datCacheMock
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), expectedIsoSha1, It.IsAny<string>(), null, null))
+                .Returns(new DatEntry
+                {
+                    GameName = "TestDVD (USA)",
+                    RomName = "TestDVD (USA).iso",
+                    Sha1 = expectedIsoSha1
+                });
+
+            var result = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                datCacheMock.Object,
+                discCompressionService: compressionMock.Object);
+
+            result["SHA-1"].Should().Be(expectedIsoSha1);
+            result["INNER_TRACKS_HASHED"].Should().Be("true");
+            compressionMock.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void should_persist_verified_chd_hash_cache_and_verify_from_header_without_reextracting()
+        {
+            var verifiedCacheFile = Path.Combine(_tempRoot, "verified_chd_cache.json");
+            UnmanagedDiskScanner.ConfigureVerifiedChdCachePath(verifiedCacheFile);
+
+            var sector0 = BuildValidMode1Sector(0x55, 0x00, 0x02, 0x00, seed: 606);
+            var sector1 = BuildValidMode1Sector(0x66, 0x00, 0x02, 0x01, seed: 707);
+            var rawTrack = new byte[2352 * 2];
+            Buffer.BlockCopy(sector0, 0, rawTrack, 0, 2352);
+            Buffer.BlockCopy(sector1, 0, rawTrack, 2352, 2352);
+            var expectedRawSha1 = Convert.ToHexString(SHA1.HashData(rawTrack)).ToLowerInvariant();
+            var dataSha1Bytes = Convert.FromHexString("aabbccddeeff00112233445566778899aabbccdd");
+            var expectedChdSha1 = "aabbccddeeff00112233445566778899aabbccdd";
+
+            var chdPath = Path.Combine(_tempRoot, "CachedGame (USA).chd");
+            WriteSyntheticUncompressedMapCdzlChd(chdPath, sector0, sector1, dataSha1Bytes: dataSha1Bytes);
+
+            var compressionMock = new Mock<IDiscCompressionService>(MockBehavior.Strict);
+            var datCacheMock = new Mock<IDatCacheService>();
+            datCacheMock
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), expectedRawSha1, It.IsAny<string>(), null, null))
+                .Returns(new DatEntry
+                {
+                    Id = 12,
+                    GameName = "CachedGame (USA)",
+                    RomName = "CachedGame (USA).bin",
+                    Sha1 = expectedRawSha1
+                });
+
+            var first = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                datCacheMock.Object,
+                discCompressionService: compressionMock.Object);
+
+            first["SHA-1"].Should().Be(expectedRawSha1);
+            first["CHD-SHA1"].Should().Be(expectedChdSha1);
+            File.Exists(verifiedCacheFile).Should().BeTrue();
+            datCacheMock.Verify(d => d.SaveChdSha1(12, expectedChdSha1), Times.Once());
+
+            // Simulate container restart and truncate CHD file to only its 124-byte header
+            // to prove the second scan resolves strictly from header + verified_chd_cache.json
+            UnmanagedDiskScanner.ReloadVerifiedChdCacheForTests();
+            var headerOnly = File.ReadAllBytes(chdPath)[..124];
+            File.WriteAllBytes(chdPath, headerOnly);
+
+            var second = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                datCacheMock.Object,
+                discCompressionService: compressionMock.Object);
+
+            second["SHA-1"].Should().Be(expectedRawSha1);
+            second["CHD-SHA1"].Should().Be(expectedChdSha1);
+            second["INNER_TRACKS_HASHED"].Should().Be("true");
+            compressionMock.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void should_invalidate_v1_unverified_chd_cache_entries_without_schema_version()
+        {
+            var cacheFile = Path.Combine(_tempRoot, "unverified_chd_cache.json");
+            var chdPath = Path.Combine(_tempRoot, "StalePlayStation.chd");
+            File.WriteAllBytes(chdPath, new byte[] { 1, 2, 3, 4 });
+            var info = new FileInfo(chdPath);
+
+            // Legacy v1 format without __schema_version sentinel
+            var legacyJson = Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<string, object>
+            {
+                [chdPath] = new { Length = info.Length, LastWriteTicks = info.LastWriteTimeUtc.Ticks }
+            });
+            File.WriteAllText(cacheFile, legacyJson);
+
+            UnmanagedDiskScanner.ConfigureUnverifiedChdCachePath(cacheFile);
+
+            var extractCalls = 0;
+            var compressionMock = new Mock<IDiscCompressionService>();
+            compressionMock
+                .Setup(c => c.ExtractChdTracksForVerification(chdPath, It.IsAny<string>(), out It.Ref<string>.IsAny))
+                .Returns((string src, string targetDir, out string cueOut) =>
+                {
+                    extractCalls++;
+                    cueOut = null;
+                    return false;
+                });
+
+            UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                chdPath,
+                new[] { ".chd" },
+                new Mock<IDatCacheService>().Object,
+                discCompressionService: compressionMock.Object);
+
+            extractCalls.Should().Be(1);
+        }
+
         private static byte[] BuildValidMode1Sector(byte fill, byte m, byte s, byte f, int seed)
         {
             var sector = new byte[2352];
@@ -436,7 +675,89 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             }
         }
 
-        private static void WriteSyntheticUncompressedMapCdzlChd(string path, byte[] sector0, byte[] sector1)
+        private static byte[] BuildValidMode2Sector(byte fill, byte m, byte s, byte f, int seed)
+        {
+            var sector = new byte[2352];
+            sector[0] = 0x00;
+            for (var i = 1; i <= 10; i++)
+            {
+                sector[i] = 0xFF;
+            }
+
+            sector[11] = 0x00;
+            sector[12] = m;
+            sector[13] = s;
+            sector[14] = f;
+            sector[15] = 0x02; // MODE 2 (CD-ROM XA)
+
+            new Random(seed).NextBytes(sector.AsSpan(16, 2056));
+            sector[2072] = fill;
+
+            var fLut = new byte[256];
+            var bLut = new byte[256];
+            for (var i = 0; i < 256; i++)
+            {
+                var j = (i << 1) ^ ((i & 0x80) != 0 ? 0x11D : 0);
+                fLut[i] = (byte)j;
+                bLut[i ^ j] = (byte)i;
+            }
+
+            // Mode 2 ECC temporarily zeroes bytes 12..15 (MSF+Mode header)
+            Span<byte> savedHeader = stackalloc byte[4];
+            sector.AsSpan(12, 4).CopyTo(savedHeader);
+            sector.AsSpan(12, 4).Clear();
+            ComputeEccBlock(sector.AsSpan(12), 86, 24, 2, 86, sector.AsSpan(0x81C), fLut, bLut);
+            ComputeEccBlock(sector.AsSpan(12), 52, 43, 86, 88, sector.AsSpan(0x8C8), fLut, bLut);
+            savedHeader.CopyTo(sector.AsSpan(12, 4));
+            return sector;
+        }
+
+        private static byte[] BuildVerbatimFlacHunk(byte[] bigEndianPcm2352PerFrame, int framesPerHunk)
+        {
+            var blockSize = framesPerHunk * (2352 / 4);
+            var pairCount = blockSize;
+            var payload = new MemoryStream();
+
+            // Frame header: sync 0xFFF8 (fixed blocksize), bsCode=7 (16-bit), srCode=9 (44.1kHz), chAssign=1 (L/R), bpsCode=4 (16-bit)
+            payload.WriteByte(0xFF);
+            payload.WriteByte(0xF8);
+            payload.WriteByte(0x79);
+            payload.WriteByte(0x18);
+            payload.WriteByte(0x00); // UTF-8 sample number 0
+            payload.WriteByte((byte)((blockSize - 1) >> 8));
+            payload.WriteByte((byte)((blockSize - 1) & 0xFF));
+            payload.WriteByte(0x00); // header CRC-8
+
+            // Subframe 0 (Left) VERBATIM: 0x02
+            payload.WriteByte(0x02);
+            for (var i = 0; i < pairCount; i++)
+            {
+                var off = i * 4;
+                payload.WriteByte(bigEndianPcm2352PerFrame[off]);
+                payload.WriteByte(bigEndianPcm2352PerFrame[off + 1]);
+            }
+
+            // Subframe 1 (Right) VERBATIM: 0x02
+            payload.WriteByte(0x02);
+            for (var i = 0; i < pairCount; i++)
+            {
+                var off = i * 4;
+                payload.WriteByte(bigEndianPcm2352PerFrame[off + 2]);
+                payload.WriteByte(bigEndianPcm2352PerFrame[off + 3]);
+            }
+
+            // Frame CRC-16
+            payload.WriteByte(0x00);
+            payload.WriteByte(0x00);
+            return payload.ToArray();
+        }
+
+        private static void WriteSyntheticUncompressedMapCdzlChd(
+            string path,
+            byte[] sector0,
+            byte[] sector1,
+            string trackMetadata = "TRACK:1 TYPE:MODE1_RAW SUBTYPE:NONE FRAMES:2 PREGAP:0 PGTYPE:MODE1 PGSUB:RW POSTGAP:0",
+            byte[] dataSha1Bytes = null)
         {
             // Uses compressed CHD hunk ('cdzl' with ecc bit set on sector 0) inside a v5 compressed-map container
             const int framesPerHunk = 4;
@@ -470,23 +791,43 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             Buffer.BlockCopy(compBase, 0, hunkPayload, 3, compBase.Length);
             hunkPayload[hunkPayload.Length - 1] = 0x00;
 
-            var metaPayload = Encoding.ASCII.GetBytes("TRACK:1 TYPE:MODE1_RAW SUBTYPE:NONE FRAMES:2 PREGAP:0 PGTYPE:MODE1 PGSUB:RW POSTGAP:0\0");
+            var metaPayload = Encoding.ASCII.GetBytes(trackMetadata + "\0");
+            WriteSingleHunkV5Chd(path, 0x63647A6Cu, hunkPayload, hunkBytes, 2448, logicalBytes, new[] { metaPayload }, dataSha1Bytes);
+        }
 
+        private static void WriteSingleHunkV5Chd(
+            string path,
+            uint codecFourCc,
+            byte[] hunkPayload,
+            uint hunkBytes,
+            uint unitBytes,
+            ulong logicalBytes,
+            byte[][] metaPayloads,
+            byte[] dataSha1Bytes = null)
+        {
             const ulong hunkDataOffset = 124;
-            var metaOffset = hunkDataOffset + (ulong)hunkPayload.Length;
-            var mapOffset = metaOffset + 16 + (ulong)metaPayload.Length;
+            var hasMeta = metaPayloads != null && metaPayloads.Length > 0;
+            var metaOffset = hasMeta ? hunkDataOffset + (ulong)hunkPayload.Length : 0UL;
+            var totalMetaBytes = 0UL;
+            if (hasMeta)
+            {
+                foreach (var metaPayload in metaPayloads)
+                {
+                    totalMetaBytes += 16UL + (ulong)metaPayload.Length;
+                }
+            }
+
+            var mapOffset = hunkDataOffset + (ulong)hunkPayload.Length + totalMetaBytes;
 
             // Encode 1-entry v5 compressed map:
-            // Huffman tree with length[0]=1 (2 bits for rest=0? Simpler: all codes length 4 (16 codes * 4 bits = 8 bytes): sym 0 has len=4 -> code 0000)
             // In RLE tree format (rleBits=4): 16 codes of length 4 -> 0x44 x 8 bytes!
-            // Then symbol 0 = 4 bits (0000), length (16 bits), crc (16 bits): total 8 + 5 bytes = 13 bytes compressed map.
+            // Then symbol 0 = 4 bits (0000) + length (16 bits) + crc (16 bits) -> 5 bytes.
             var mapBits = new byte[13];
             for (var i = 0; i < 8; i++)
             {
                 mapBits[i] = 0x44;
             }
 
-            // Next bits: 4 bits symbol 0 (0000) + 16 bits compLen + 16 bits crc (0)
             var packedLenCrc = (ulong)hunkPayload.Length << 20;
             mapBits[8] = (byte)(packedLenCrc >> 32);
             mapBits[9] = (byte)(packedLenCrc >> 24);
@@ -499,25 +840,43 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             Encoding.ASCII.GetBytes("MComprHD").CopyTo(header, 0);
             BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8, 4), 124);
             BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(12, 4), 5);
-            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(16, 4), 0x63647A6C); // 'cdzl'
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(16, 4), codecFourCc);
             BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(32, 8), logicalBytes);
             BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(40, 8), mapOffset);
             BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(48, 8), metaOffset);
             BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(56, 4), hunkBytes);
-            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(60, 4), 2448);
-            fs.Write(header);
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(60, 4), unitBytes);
+            if (dataSha1Bytes != null && dataSha1Bytes.Length == 20)
+            {
+                dataSha1Bytes.CopyTo(header, 84);
+            }
 
+            fs.Write(header);
             fs.Write(hunkPayload);
 
-            var metaHdr = new byte[16];
-            BinaryPrimitives.WriteUInt32BigEndian(metaHdr.AsSpan(0, 4), 0x43485432); // 'CHT2'
-            metaHdr[4] = 0x01;
-            metaHdr[5] = (byte)(metaPayload.Length >> 16);
-            metaHdr[6] = (byte)(metaPayload.Length >> 8);
-            metaHdr[7] = (byte)metaPayload.Length;
-            BinaryPrimitives.WriteUInt64BigEndian(metaHdr.AsSpan(8, 8), 0);
-            fs.Write(metaHdr);
-            fs.Write(metaPayload);
+            if (hasMeta)
+            {
+                var currentMetaOffset = metaOffset;
+                for (var idx = 0; idx < metaPayloads.Length; idx++)
+                {
+                    var metaPayload = metaPayloads[idx];
+                    var nextOffset = idx + 1 < metaPayloads.Length
+                        ? currentMetaOffset + 16UL + (ulong)metaPayload.Length
+                        : 0UL;
+
+                    var metaHdr = new byte[16];
+                    BinaryPrimitives.WriteUInt32BigEndian(metaHdr.AsSpan(0, 4), 0x43485432); // 'CHT2'
+                    metaHdr[4] = 0x01;
+                    metaHdr[5] = (byte)(metaPayload.Length >> 16);
+                    metaHdr[6] = (byte)(metaPayload.Length >> 8);
+                    metaHdr[7] = (byte)metaPayload.Length;
+                    BinaryPrimitives.WriteUInt64BigEndian(metaHdr.AsSpan(8, 8), nextOffset);
+                    fs.Write(metaHdr);
+                    fs.Write(metaPayload);
+
+                    currentMetaOffset = nextOffset;
+                }
+            }
 
             var mapHdr = new byte[16];
             BinaryPrimitives.WriteUInt32BigEndian(mapHdr.AsSpan(0, 4), (uint)mapBits.Length);

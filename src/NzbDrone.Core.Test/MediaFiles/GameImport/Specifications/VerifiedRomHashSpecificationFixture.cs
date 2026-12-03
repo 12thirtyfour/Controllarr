@@ -379,5 +379,35 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var decision = Subject.IsSatisfiedBy(localEpisode, null);
             decision.Accepted.Should().BeTrue();
         }
+
+        [Test]
+        public void should_accept_when_chd_sha1_hash_matches_dat_cache()
+        {
+            const string chdSha1 = "deadbeefcafebabe0123456789abcdef01234567";
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindByChdSha1(chdSha1, "ps1", "Sony PlayStation"))
+                .Returns(new DatEntry
+                {
+                    Id = 77,
+                    GameName = "Ridge Racer (USA)",
+                    RomName = "Ridge Racer (USA).chd",
+                    ChdSha1 = chdSha1
+                });
+
+            var localEpisode = new LocalEpisode
+            {
+                Path = @"C:\Roms\Sony\PlayStation\US\Ridge Racer (USA).chd",
+                Series = new NzbDrone.Core.Tv.Series { Id = 10, TitleSlug = "ps1", Title = "Sony PlayStation" },
+                RomHashVerified = false,
+                RomHashes = new Dictionary<string, string>
+                {
+                    { "CHD-SHA1", chdSha1 }
+                }
+            };
+
+            var decision = Subject.IsSatisfiedBy(localEpisode, null);
+            decision.Accepted.Should().BeTrue();
+            localEpisode.RomHashVerified.Should().BeTrue();
+        }
     }
 }

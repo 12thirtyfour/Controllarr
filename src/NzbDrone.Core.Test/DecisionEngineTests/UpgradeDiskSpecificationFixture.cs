@@ -535,5 +535,34 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             result.Accepted.Should().BeTrue();
         }
+
+        [Test]
+        public void should_accept_full_platform_collection_pack_with_missing_games_even_when_mode_is_all()
+        {
+            GivenProfile(new QualityProfile
+            {
+                Cutoff = Quality.NoIntroVerified.Id,
+                Items = Qualities.QualityFixture.GetDefaultQualities(),
+                UpgradeAllowed = true
+            });
+
+            Mocker.GetMock<IConfigService>()
+                  .SetupGet(s => s.SeasonPackUpgrade)
+                  .Returns(PlatformPackUpgradeType.All);
+
+            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true };
+            _parseResultMulti.Episodes = new List<Episode>
+            {
+                new Episode { EpisodeFile = new EpisodeFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 1 },
+                new Episode { EpisodeFile = null, EpisodeFileId = 0 }
+            };
+
+            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
+
+            var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
+
+            result.Accepted.Should().BeTrue();
+        }
     }
 }

@@ -289,5 +289,42 @@ game (
                 });
             }
         }
+
+        [Test]
+        public void Should_parse_disk_elements_into_chd_sha1_for_xml_and_clrmamepro()
+        {
+            const string xmlWithDisk = @"<?xml version=""1.0""?>
+<datafile>
+	<header><name>Sony - PlayStation</name></header>
+	<game name=""Ridge Racer (USA)"">
+		<description>Ridge Racer (USA)</description>
+		<disk name=""Ridge Racer (USA).chd"" sha1=""DEADBEEFCAFEBABE0123456789ABCDEF01234567"" md5=""0123456789ABCDEF0123456789ABCDEF"" />
+	</game>
+</datafile>";
+
+            var (_, xmlEntries) = Subject.Parse(xmlWithDisk);
+            xmlEntries.Should().ContainSingle();
+            xmlEntries[0].GameName.Should().Be("Ridge Racer (USA)");
+            xmlEntries[0].RomName.Should().Be("Ridge Racer (USA).chd");
+            xmlEntries[0].ChdSha1.Should().Be("deadbeefcafebabe0123456789abcdef01234567");
+            xmlEntries[0].Md5.Should().Be("0123456789abcdef0123456789abcdef");
+            xmlEntries[0].Sha1.Should().BeNull();
+
+            const string clrWithDisk = @"
+clrmamepro (
+	name ""Sega - Dreamcast""
+)
+game (
+	name ""Crazy Taxi (USA)""
+	disk ( name ""Crazy Taxi (USA).chd"" sha1 11223344556677889900AABBCCDDEEFF00112233 )
+)";
+
+            var (_, clrEntries) = Subject.Parse(clrWithDisk);
+            clrEntries.Should().ContainSingle();
+            clrEntries[0].GameName.Should().Be("Crazy Taxi (USA)");
+            clrEntries[0].RomName.Should().Be("Crazy Taxi (USA).chd");
+            clrEntries[0].ChdSha1.Should().Be("11223344556677889900aabbccddeeff00112233");
+            clrEntries[0].Sha1.Should().BeNull();
+        }
     }
 }

@@ -22,8 +22,11 @@ namespace NzbDrone.Core.Dat
         DatEntry FindBySha1(string sha1);
         DatEntry FindByMd5(string md5);
         DatEntry FindBySha256(string sha256);
+        DatEntry FindByChdSha1(string chdSha1, string platformSlug = null, string platformName = null);
         DatEntry FindBestMatch(string crc32, string md5 = null, string sha1 = null, string sha256 = null, string platformSlug = null, string platformName = null);
         DatEntryWithPlatform FindPlatformByHash(string crc32, string sha1 = null, string md5 = null, string sha256 = null);
+        DatEntryWithPlatform FindPlatformByChdSha1(string chdSha1);
+        void SaveChdSha1(int datEntryId, string chdSha1);
         List<DatEntry> SearchByName(string query, int limit = 50);
     }
 }

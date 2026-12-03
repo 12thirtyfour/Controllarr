@@ -17,6 +17,7 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Clients;
 using NzbDrone.Core.Download.Clients.InternetArchive;
 using NzbDrone.Core.Download.History;
+using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.Parser.Model;
@@ -827,11 +828,13 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 var firstTask = Subject.Download(new RemoteEpisode { Release = release }, null);
                 await getStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-                var duplicateId = await Subject.Download(new RemoteEpisode { Release = release }, null);
+                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteEpisode { Release = release }, null);
+                await duplicateAttempt.Should().ThrowAsync<DownloadClientRejectedReleaseException>();
+
                 getGate.TrySetResult(true);
                 var firstId = await firstTask;
 
-                duplicateId.Should().Be(firstId);
+                firstId.Should().NotBeNullOrWhiteSpace();
                 httpCalls.Should().Be(1);
             }
             finally

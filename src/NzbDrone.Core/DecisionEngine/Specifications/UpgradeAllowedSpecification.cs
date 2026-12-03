@@ -25,6 +25,16 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteEpisode subject, ReleaseDecisionInformation information)
         {
+            var isFullCollection = (subject.ParsedEpisodeInfo?.FullSeason ?? false) ||
+                                   (subject.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                                   (subject.Release?.ParsedRomInfo?.IsFullSetArchive ?? false);
+
+            if (isFullCollection && subject.Episodes != null && subject.Episodes.Any(c => c.EpisodeFileId == 0))
+            {
+                _logger.Debug("Collection pack contains missing games; allowing download even though quality profile disables upgrades for existing files.");
+                return DownloadSpecDecision.Accept();
+            }
+
             var qualityProfile = subject.Series.QualityProfile.Value;
 
             foreach (var file in subject.Episodes.Where(c => c.EpisodeFileId != 0).Select(c => c.EpisodeFile.Value))

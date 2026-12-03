@@ -1015,6 +1015,7 @@ namespace NzbDrone.Core.MediaFiles
                 hashes.TryGetValue("SHA-1", out var sha1);
                 hashes.TryGetValue("MD5", out var md5);
                 hashes.TryGetValue("SHA-256", out var sha256);
+                hashes.TryGetValue("CHD-SHA1", out var chdSha1);
 
                 var duplicateLibraryFile = TryFindMatchingLibraryFile(fileInfo, hashes);
                 if (duplicateLibraryFile != null)
@@ -1037,7 +1038,8 @@ namespace NzbDrone.Core.MediaFiles
                     return null;
                 }
 
-                var matchedWithPlatform = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256);
+                var matchedWithPlatform = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256) ??
+                                          (!string.IsNullOrWhiteSpace(chdSha1) ? _datCacheService.FindPlatformByChdSha1(chdSha1) : null);
                 var matchedEntry = matchedWithPlatform?.DatEntry;
                 if (matchedEntry == null)
                 {
@@ -1160,6 +1162,7 @@ namespace NzbDrone.Core.MediaFiles
             hashes.TryGetValue("SHA-1", out var sha1);
             hashes.TryGetValue("MD5", out var md5);
             hashes.TryGetValue("SHA-256", out var sha256);
+            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
 
             foreach (var libraryFile in libraryFiles)
             {
@@ -1168,6 +1171,13 @@ namespace NzbDrone.Core.MediaFiles
                      string.Equals(libraryFile.ReleaseHash, sha1, StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(libraryFile.ReleaseHash, md5, StringComparison.OrdinalIgnoreCase) ||
                      string.Equals(libraryFile.ReleaseHash, sha256, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return libraryFile;
+                }
+
+                if (!string.IsNullOrWhiteSpace(libraryFile.ChdHash) &&
+                    !string.IsNullOrWhiteSpace(chdSha1) &&
+                    string.Equals(libraryFile.ChdHash, chdSha1, StringComparison.OrdinalIgnoreCase))
                 {
                     return libraryFile;
                 }

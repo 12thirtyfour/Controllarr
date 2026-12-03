@@ -17,6 +17,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download.History;
+using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.Localization;
@@ -487,7 +488,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             if (existingActiveDuplicate != null)
             {
                 _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already tracked ({1}) in queue as '{2}'.", rawTitle, existingActiveDuplicate.Status, existingActiveDuplicate.DownloadId);
-                return existingActiveDuplicate.DownloadId;
+                throw new DownloadClientRejectedReleaseException(remoteEpisode?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
             }
 
             if (TrackedItems.TryGetValue(downloadPath, out var existingState) &&

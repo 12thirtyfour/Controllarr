@@ -2,6 +2,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
+using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
 
@@ -51,6 +52,16 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 if (missingEpisodesCount == totalEpisodesInPack)
                 {
                     _logger.Debug("All games in region pack are missing, accepting.");
+                    return DownloadSpecDecision.Accept();
+                }
+
+                var isPlatformCollectionPack = (subject.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                                               (subject.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                                               information?.SearchCriteria is SeasonSearchCriteria { IsPlatformCollectionSearch: true };
+
+                if (missingEpisodesCount > 0 && isPlatformCollectionPack)
+                {
+                    _logger.Debug("Full platform collection pack fills {0} missing games; accepting.", missingEpisodesCount);
                     return DownloadSpecDecision.Accept();
                 }
 

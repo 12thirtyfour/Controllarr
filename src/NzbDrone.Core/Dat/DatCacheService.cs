@@ -27,6 +27,7 @@ namespace NzbDrone.Core.Dat
             using (var connection = _database.OpenConnection())
             using (var transaction = connection.BeginTransaction())
             {
+                var learnedChdByHash = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 if (!string.IsNullOrWhiteSpace(datFile.Name))
                 {
                     var lowerName = datFile.Name.Trim().ToLowerInvariant();
@@ -37,6 +38,40 @@ namespace NzbDrone.Core.Dat
 
                     foreach (var existingId in existingIds)
                     {
+                        var existingChdEntries = connection.Query<DatEntry>(
+                            @"SELECT ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"" FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId AND ""ChdSha1"" IS NOT NULL",
+                            new { existingId },
+                            transaction).ToList();
+
+                        foreach (var prev in existingChdEntries)
+                        {
+                            var normChd = DatEntryHashHelper.NormalizeHash(prev.ChdSha1);
+                            if (normChd == null)
+                            {
+                                continue;
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(prev.Sha256))
+                            {
+                                learnedChdByHash.TryAdd("sha256:" + prev.Sha256.Trim().ToLowerInvariant(), normChd);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(prev.Sha1))
+                            {
+                                learnedChdByHash.TryAdd("sha1:" + prev.Sha1.Trim().ToLowerInvariant(), normChd);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(prev.Md5))
+                            {
+                                learnedChdByHash.TryAdd("md5:" + prev.Md5.Trim().ToLowerInvariant(), normChd);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(prev.Crc32))
+                            {
+                                learnedChdByHash.TryAdd("crc:" + prev.Crc32.Trim().ToLowerInvariant(), normChd);
+                            }
+                        }
+
                         connection.Execute(
                             @"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId",
                             new { existingId },
@@ -102,6 +137,26 @@ namespace NzbDrone.Core.Dat
                         }
 
                         DatEntryHashHelper.NormalizeEntryHashes(entry);
+                        if (string.IsNullOrWhiteSpace(entry.ChdSha1) && learnedChdByHash.Count > 0)
+                        {
+                            if (!string.IsNullOrWhiteSpace(entry.Sha256) && learnedChdByHash.TryGetValue("sha256:" + entry.Sha256, out var learned256))
+                            {
+                                entry.ChdSha1 = learned256;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(entry.Sha1) && learnedChdByHash.TryGetValue("sha1:" + entry.Sha1, out var learned1))
+                            {
+                                entry.ChdSha1 = learned1;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(entry.Md5) && learnedChdByHash.TryGetValue("md5:" + entry.Md5, out var learned5))
+                            {
+                                entry.ChdSha1 = learned5;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(entry.Crc32) && learnedChdByHash.TryGetValue("crc:" + entry.Crc32, out var learnedCrc))
+                            {
+                                entry.ChdSha1 = learnedCrc;
+                            }
+                        }
+
                         if (!DatEntryHashHelper.HasAnyHash(entry))
                         {
                             continue;
@@ -146,6 +201,7 @@ namespace NzbDrone.Core.Dat
                             ""Md5"" = @Md5,
                             ""Sha1"" = @Sha1,
                             ""Sha256"" = @Sha256,
+                            ""ChdSha1"" = @ChdSha1,
                             ""SmdbPath"" = @SmdbPath,
                             ""Region"" = @Region,
                             ""Status"" = @Status
@@ -157,8 +213,8 @@ namespace NzbDrone.Core.Dat
                 if (entriesToInsert.Count > 0)
                 {
                     var datEntrySql = @"
-                        INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""SmdbPath"", ""Region"", ""Status"")
-                        VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @SmdbPath, @Region, @Status);";
+                        INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"")
+                        VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @ChdSha1, @SmdbPath, @Region, @Status);";
 
                     connection.Execute(datEntrySql, entriesToInsert, transaction);
                 }
@@ -485,6 +541,102 @@ namespace NzbDrone.Core.Dat
             {
                 return connection.QueryFirstOrDefault<DatEntry>(sql, new { sha256 = sha256.ToLowerInvariant() });
             }
+        }
+
+        public DatEntry FindByChdSha1(string chdSha1, string platformSlug = null, string platformName = null)
+        {
+            var norm = DatEntryHashHelper.NormalizeHash(chdSha1);
+            if (norm == null)
+            {
+                return null;
+            }
+
+            using (var connection = _database.OpenConnection())
+            {
+                return FindByChdSha1WithConnection(connection, norm, platformSlug, platformName);
+            }
+        }
+
+        public DatEntryWithPlatform FindPlatformByChdSha1(string chdSha1)
+        {
+            var norm = DatEntryHashHelper.NormalizeHash(chdSha1);
+            if (norm == null)
+            {
+                return null;
+            }
+
+            using (var connection = _database.OpenConnection())
+            {
+                var entry = FindByChdSha1WithConnection(connection, norm, null, null);
+                if (entry == null)
+                {
+                    return null;
+                }
+
+                var datFile = connection.QueryFirstOrDefault<DatFile>(@"SELECT * FROM ""DatFiles"" WHERE ""Id"" = @id LIMIT 1", new { id = entry.DatFileId });
+                var desc = datFile?.Description?.Trim().ToLowerInvariant();
+                var platformSlug = !string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc)
+                    ? desc
+                    : PlatformCompatibilityValidator.NormalizePlatformSlug(null, datFile?.Name ?? datFile?.Description);
+
+                return new DatEntryWithPlatform
+                {
+                    DatEntry = entry,
+                    DatFile = datFile,
+                    PlatformSlug = platformSlug
+                };
+            }
+        }
+
+        public void SaveChdSha1(int datEntryId, string chdSha1)
+        {
+            var norm = DatEntryHashHelper.NormalizeHash(chdSha1);
+            if (datEntryId <= 0 || norm == null)
+            {
+                return;
+            }
+
+            using (var connection = _database.OpenConnection())
+            {
+                connection.Execute(
+                    @"UPDATE ""DatEntries"" SET ""ChdSha1"" = @chdSha1 WHERE ""Id"" = @id AND (""ChdSha1"" IS NULL OR ""ChdSha1"" = '')",
+                    new { id = datEntryId, chdSha1 = norm });
+            }
+        }
+
+        private static DatEntry FindByChdSha1WithConnection(
+            System.Data.IDbConnection connection,
+            string normChdSha1,
+            string platformSlug,
+            string platformName)
+        {
+            var candidates = connection.Query<DatEntry>(
+                @"SELECT * FROM ""DatEntries"" WHERE ""ChdSha1"" = @hash LIMIT 100",
+                new { hash = normChdSha1 }).ToList();
+
+            if (candidates.Count == 0)
+            {
+                return null;
+            }
+
+            if (candidates.Count == 1)
+            {
+                return candidates[0];
+            }
+
+            if (!string.IsNullOrWhiteSpace(platformSlug) || !string.IsNullOrWhiteSpace(platformName))
+            {
+                var ids = GetMatchedDatFileIds(connection, platformSlug, platformName, null);
+                if (ids.Count > 0)
+                {
+                    var matchedFileIds = new HashSet<int>(ids);
+                    return candidates
+                        .OrderByDescending(c => matchedFileIds.Contains(c.DatFileId) ? 1 : 0)
+                        .First();
+                }
+            }
+
+            return candidates[0];
         }
 
         public DatFile GetDatFileById(int id)

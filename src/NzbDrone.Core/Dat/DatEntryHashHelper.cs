@@ -30,6 +30,7 @@ namespace NzbDrone.Core.Dat
 
             entry.Sha256 = NormalizeHash(entry.Sha256);
             entry.Sha1 = NormalizeHash(entry.Sha1);
+            entry.ChdSha1 = NormalizeHash(entry.ChdSha1);
             entry.Md5 = NormalizeHash(entry.Md5);
             entry.Crc32 = NormalizeHash(entry.Crc32, isCrc32: true);
         }
@@ -39,6 +40,7 @@ namespace NzbDrone.Core.Dat
             return entry != null &&
                    (!string.IsNullOrWhiteSpace(entry.Sha256) ||
                     !string.IsNullOrWhiteSpace(entry.Sha1) ||
+                    !string.IsNullOrWhiteSpace(entry.ChdSha1) ||
                     !string.IsNullOrWhiteSpace(entry.Md5) ||
                     !string.IsNullOrWhiteSpace(entry.Crc32));
         }
@@ -64,6 +66,14 @@ namespace NzbDrone.Core.Dat
                 !HasConflictingHash(match1, candidate))
             {
                 existing = match1;
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(candidate.ChdSha1) &&
+                hashIndex.TryGetValue("chdsha1:" + candidate.ChdSha1, out var matchChd) &&
+                !HasConflictingHash(matchChd, candidate))
+            {
+                existing = matchChd;
                 return true;
             }
 
@@ -107,6 +117,13 @@ namespace NzbDrone.Core.Dat
                 return true;
             }
 
+            if (!string.IsNullOrWhiteSpace(existing.ChdSha1) &&
+                !string.IsNullOrWhiteSpace(candidate.ChdSha1) &&
+                !string.Equals(existing.ChdSha1, candidate.ChdSha1, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
             if (!string.IsNullOrWhiteSpace(existing.Md5) &&
                 !string.IsNullOrWhiteSpace(candidate.Md5) &&
                 !string.Equals(existing.Md5, candidate.Md5, StringComparison.OrdinalIgnoreCase))
@@ -142,6 +159,12 @@ namespace NzbDrone.Core.Dat
             if (string.IsNullOrWhiteSpace(target.Sha1) && !string.IsNullOrWhiteSpace(source.Sha1))
             {
                 target.Sha1 = source.Sha1;
+                changed = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(target.ChdSha1) && !string.IsNullOrWhiteSpace(source.ChdSha1))
+            {
+                target.ChdSha1 = source.ChdSha1;
                 changed = true;
             }
 
@@ -216,6 +239,11 @@ namespace NzbDrone.Core.Dat
             if (!string.IsNullOrWhiteSpace(entry.Sha1))
             {
                 hashIndex.TryAdd("sha1:" + entry.Sha1, entry);
+            }
+
+            if (!string.IsNullOrWhiteSpace(entry.ChdSha1))
+            {
+                hashIndex.TryAdd("chdsha1:" + entry.ChdSha1, entry);
             }
 
             if (!string.IsNullOrWhiteSpace(entry.Md5))

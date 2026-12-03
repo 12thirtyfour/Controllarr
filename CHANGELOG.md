@@ -23,6 +23,26 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## [Unreleased] - 2026-12-03
+
+### Added
+- **First-Class CHD Hash Indexing (`ChdSha1` / `ChdHash`) & Persistent Verified CHD Cache (`Migration 253`, `DatParserService`, `DatCacheService`, `UnmanagedDiskScanner`, `VerifiedRomHashSpecification`, `RomFileMovingService`, `DownloadedGamesImportService`)**:
+  - Added database migration `253_add_chd_hash_columns` adding `DatEntries.ChdSha1` (indexed via `IX_DatEntries_ChdSha1`) and `RomFiles.ChdHash`.
+  - Extended `DatParserService` (`<disk>` XML elements and `disk (...)` ClrMamePro blocks) and `DatCacheService` (`FindByChdSha1`, `FindPlatformByChdSha1`, `SaveChdSha1`, plus preservation of learned `ChdSha1` mappings across DAT refreshes) to store and match CHD SHA-1 digests alongside existing `CRC32`, `MD5`, `SHA-1`, and `SHA-256` hashes.
+  - Added persistent `verified_chd_cache.json` (`UnmanagedDiskScanner.VerifiedChdCache`) mapping CHD v5/v4 header SHA-1 hashes (`DataSha1` / `RawSha1`) to verified inner track hashes, automatically populated whenever CHDs verify or when `RomFileMovingService` compresses discs to `.chd`, enabling O(1) header-only verification without hunk decompression or `chdman extractcd` disk writes on future scans.
+- **In-Memory CHD `cdfl` FLAC, `huff`, `flac` Codecs & DVD CHD (`unitBytes == 2048`) Support (`ChdCdTrackReader`)**:
+  - Implemented pure-C# RFC 9639 FLAC (`cdfl` / `flac`) and CHD Huffman (`huff` via `ImportTreeHuffman`) decoders and extended `ChdCdTrackReader` to hash CHD v5 DVD/ISO (`unitBytes == 2048`) images directly in memory without `chdman extractcd` temp extraction.
+
+### Fixed
+- **PlayStation `MODE2_RAW` CHD ECC Verification & Unverified CHD Cache Schema Invalidation (`ChdCdTrackReader`, `UnmanagedDiskScanner`)**:
+  - Fixed `ChdCdTrackReader.RestoreSyncAndEcc` temporarily zeroing the 4-byte MSF/Mode header (`sector[12..15]`) during ECMA-130 P/Q parity calculation for CD-ROM XA Mode 2 (`sector[15] == 2`) frames and used `header.HunkBytes < 65536` for CD hunk compressed-length header width, fixing false-negative `UnverifiedRomHash` rejections on PlayStation `.chd` files.
+  - Bumped `unverified_chd_cache.json` to schema v2 (`UnverifiedChdCacheDocument` wrapper) to automatically invalidate legacy v1 entries poisoned by the Mode 2 ECC bug.
+- **Full-Platform Collection Pack Acceptance & Internet Archive Duplicate Rejection (`UpgradeAllowedSpecification`, `UpgradeDiskSpecification`, `InternetArchive`, `ProcessDownloadDecisions`)**:
+  - Allowed full-platform collection packs (`FullSeason` / `IsFullSetArchive` / `IsPlatformCollectionSearch`) to be accepted whenever missing games exist on disk, even when `QualityProfile.UpgradeAllowed == false` or `SeasonPackUpgrade == PlatformPackUpgradeType.All`.
+  - Updated `InternetArchive.Download` to throw `DownloadClientRejectedReleaseException` when an active/completed duplicate release is already tracked in `TrackedItems`, and handled it as `ProcessedDecisionResult.Skipped` in `ProcessDownloadDecisions` to eliminate duplicate `"Report sent to Internet Archive"` grab history events.
+
+---
+
 ## [Unreleased] - 2026-11-29
 
 ### Changed

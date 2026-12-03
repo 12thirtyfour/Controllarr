@@ -59,9 +59,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 localEpisode.RomHashes.TryGetValue("SHA-1", out var sha1);
                 localEpisode.RomHashes.TryGetValue("MD5", out var md5);
                 localEpisode.RomHashes.TryGetValue("CRC32", out var crc32);
+                localEpisode.RomHashes.TryGetValue("CHD-SHA1", out var chdSha1);
 
                 var matchedDat = _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title);
                 if (IsValidDatEntry(matchedDat) ||
+                    (chdSha1 != null && IsValidDatEntry(_datCacheService.FindByChdSha1(chdSha1, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title))) ||
                     (sha256 != null && IsValidDatEntry(_datCacheService.FindBySha256(sha256))) ||
                     (sha1 != null && IsValidDatEntry(_datCacheService.FindBySha1(sha1))) ||
                     (md5 != null && IsValidDatEntry(_datCacheService.FindByMd5(md5))) ||
@@ -150,6 +152,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                     !string.IsNullOrWhiteSpace(entry.RomName) ||
                     !string.IsNullOrWhiteSpace(entry.Crc32) ||
                     !string.IsNullOrWhiteSpace(entry.Sha1) ||
+                    !string.IsNullOrWhiteSpace(entry.ChdSha1) ||
                     !string.IsNullOrWhiteSpace(entry.Md5) ||
                     !string.IsNullOrWhiteSpace(entry.Sha256));
         }

@@ -14,15 +14,19 @@ namespace NzbDrone.Core.MediaFiles.Disc
     {
         private const int CdFrameBytes = 2448;
         private const int CdSectorBytes = 2352;
+        private const int DvdUnitBytes = 2048;
         private const int CdTrackPadding = 4;
         private const int MaxDataTracksToCheck = 16;
 
         private const uint CodecZlib = 0x7A6C6962;
         private const uint CodecLzma = 0x6C7A6D61;
         private const uint CodecZstd = 0x7A737464;
+        private const uint CodecHuff = 0x68756666;
+        private const uint CodecFlac = 0x666C6163;
         private const uint CodecCdZlib = 0x63647A6C;
         private const uint CodecCdLzma = 0x63646C7A;
         private const uint CodecCdZstd = 0x63647A73;
+        private const uint CodecCdFlac = 0x6364666C;
 
         private const uint TagCht2 = 0x43485432;
         private const uint TagChtr = 0x43485452;
@@ -54,27 +58,50 @@ namespace NzbDrone.Core.MediaFiles.Disc
             string chdPath,
             Func<Dictionary<string, string>, bool> isDatMatch,
             out Dictionary<string, string> matchedHashes,
-            out bool allDataTracksHashed)
+            out bool allDataTracksHashed,
+            Action<string> onDiagnostic = null)
         {
             matchedHashes = null;
             allDataTracksHashed = false;
 
             if (string.IsNullOrWhiteSpace(chdPath) || !File.Exists(chdPath))
             {
+                onDiagnostic?.Invoke("file not found");
                 return false;
             }
 
             try
             {
                 using var stream = new FileStream(chdPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.RandomAccess);
-                if (!TryReadV5CdHeader(stream, out var header))
+                if (!TryReadV5Header(stream, out var header))
                 {
+                    onDiagnostic?.Invoke("not CHD v5 CD/DVD");
                     return false;
+                }
+
+                var mapEntries = ReadV5Map(stream, header);
+                if (mapEntries == null)
+                {
+                    onDiagnostic?.Invoke("failed to read v5 map");
+                    return false;
+                }
+
+                if (header.UnitBytes == DvdUnitBytes)
+                {
+                    return TryHashDvdImage(
+                        stream,
+                        header,
+                        mapEntries,
+                        isDatMatch,
+                        onDiagnostic,
+                        out matchedHashes,
+                        out allDataTracksHashed);
                 }
 
                 var tracks = ReadCdTracksMetadata(stream, header.MetaOffset);
                 if (tracks.Count == 0)
                 {
+                    onDiagnostic?.Invoke("no CD track metadata");
                     return false;
                 }
 
@@ -89,18 +116,14 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                 if (dataTracks.Count == 0)
                 {
-                    return false;
-                }
-
-                var mapEntries = ReadV5Map(stream, header);
-                if (mapEntries == null)
-                {
+                    onDiagnostic?.Invoke("no data tracks");
                     return false;
                 }
 
                 var framesPerHunk = (int)(header.HunkBytes / CdFrameBytes);
                 if (framesPerHunk <= 0)
                 {
+                    onDiagnostic?.Invoke("invalid hunk frame count");
                     return false;
                 }
 
@@ -126,6 +149,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
                                 track.SectorSize,
                                 track.UserDataOffset,
                                 isDatMatch,
+                                onDiagnostic,
                                 out var trackMatch))
                         {
                             if (trackMatch == null)
@@ -156,6 +180,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
                                     track.SectorSize,
                                     track.UserDataOffset,
                                     isDatMatch,
+                                    onDiagnostic,
                                     out var trimmedMatch))
                             {
                                 if (trimmedMatch == null)
@@ -180,8 +205,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     ArrayPool<byte>.Shared.Return(hunkBuffer);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                onDiagnostic?.Invoke($"exception: {ex.Message}");
                 matchedHashes = null;
                 allDataTracksHashed = false;
                 return false;
@@ -254,6 +280,71 @@ namespace NzbDrone.Core.MediaFiles.Disc
             }
         }
 
+        private static bool TryHashDvdImage(
+            Stream stream,
+            ChdV5Header header,
+            MapEntry[] mapEntries,
+            Func<Dictionary<string, string>, bool> isDatMatch,
+            Action<string> onDiagnostic,
+            out Dictionary<string, string> matchedHashes,
+            out bool allDataTracksHashed)
+        {
+            matchedHashes = null;
+            allDataTracksHashed = false;
+
+            var hunkBuffer = ArrayPool<byte>.Shared.Rent((int)header.HunkBytes);
+            try
+            {
+                using var sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                using var sha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+                using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+                var crc = 0xFFFFFFFFu;
+                var remaining = header.LogicalBytes;
+
+                for (var hunkIdx = 0; hunkIdx < mapEntries.Length && remaining > 0; hunkIdx++)
+                {
+                    if (!TryDecompressHunk(stream, header, mapEntries, hunkIdx, 0, hunkBuffer, 0))
+                    {
+                        var failedEntry = mapEntries[hunkIdx];
+                        var codecLabel = failedEntry.Compression <= 3 && failedEntry.Compression < header.Compressors.Length
+                            ? FormatFourCc(header.Compressors[failedEntry.Compression])
+                            : $"comp#{failedEntry.Compression}";
+                        onDiagnostic?.Invoke($"failed to decompress DVD hunk {hunkIdx} (comp={failedEntry.Compression}, codec={codecLabel})");
+                        return false;
+                    }
+
+                    var toHash = (int)Math.Min(header.HunkBytes, remaining);
+                    var slice = hunkBuffer.AsSpan(0, toHash);
+                    sha256.AppendData(slice);
+                    sha1.AppendData(slice);
+                    md5.AppendData(slice);
+                    crc = UpdateCrc32(crc, slice);
+                    remaining -= (ulong)toHash;
+                }
+
+                var isoHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["SHA-256"] = Convert.ToHexString(sha256.GetHashAndReset()).ToLowerInvariant(),
+                    ["SHA-1"] = Convert.ToHexString(sha1.GetHashAndReset()).ToLowerInvariant(),
+                    ["MD5"] = Convert.ToHexString(md5.GetHashAndReset()).ToLowerInvariant(),
+                    ["CRC32"] = (~crc).ToString("x8").ToLowerInvariant()
+                };
+
+                allDataTracksHashed = true;
+                if (isDatMatch != null && isDatMatch(isoHashes))
+                {
+                    matchedHashes = isoHashes;
+                    return true;
+                }
+
+                return false;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(hunkBuffer);
+            }
+        }
+
         private static bool TryHashTrackFrames(
             Stream stream,
             ChdV5Header header,
@@ -266,6 +357,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
             int sectorSize,
             int defaultUserDataOffset,
             Func<Dictionary<string, string>, bool> isDatMatch,
+            Action<string> onDiagnostic,
             out Dictionary<string, string> matchedHashes)
         {
             // Returns: true + matchedHashes==null -> hashed cleanly, no DAT match;
@@ -295,6 +387,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                 if (hunkIdx < 0 || hunkIdx >= mapEntries.Length)
                 {
+                    onDiagnostic?.Invoke($"hunk {hunkIdx} out of range (count={mapEntries.Length})");
                     return false;
                 }
 
@@ -302,6 +395,11 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 {
                     if (!TryDecompressHunk(stream, header, mapEntries, hunkIdx, framesPerHunk, hunkBuffer, 0))
                     {
+                        var failedEntry = mapEntries[hunkIdx];
+                        var codecLabel = failedEntry.Compression <= 3 && failedEntry.Compression < header.Compressors.Length
+                            ? FormatFourCc(header.Compressors[failedEntry.Compression])
+                            : $"comp#{failedEntry.Compression}";
+                        onDiagnostic?.Invoke($"failed to decompress hunk {hunkIdx} (comp={failedEntry.Compression}, codec={codecLabel})");
                         cachedHunkIndex = -1;
                         return false;
                     }
@@ -367,7 +465,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return true;
         }
 
-        private static bool TryReadV5CdHeader(Stream stream, out ChdV5Header header)
+        private static bool TryReadV5Header(Stream stream, out ChdV5Header header)
         {
             header = default;
             Span<byte> buf = stackalloc byte[124];
@@ -411,7 +509,10 @@ namespace NzbDrone.Core.MediaFiles.Disc
             var hunkBytes = BinaryPrimitives.ReadUInt32BigEndian(buf.Slice(56, 4));
             var unitBytes = BinaryPrimitives.ReadUInt32BigEndian(buf.Slice(60, 4));
 
-            if (unitBytes != CdFrameBytes || hunkBytes == 0 || hunkBytes % CdFrameBytes != 0 || logicalBytes == 0 || metaOffset == 0 || mapOffset == 0)
+            var isCdUnit = unitBytes == CdFrameBytes && hunkBytes > 0 && hunkBytes % CdFrameBytes == 0 && metaOffset != 0;
+            var isDvdUnit = unitBytes == DvdUnitBytes && hunkBytes > 0 && hunkBytes % DvdUnitBytes == 0;
+
+            if ((!isCdUnit && !isDvdUnit) || logicalBytes == 0 || mapOffset == 0)
             {
                 return false;
             }
@@ -422,7 +523,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 return false;
             }
 
-            header = new ChdV5Header(compressors, logicalBytes, mapOffset, metaOffset, hunkBytes, (int)hunkCount);
+            header = new ChdV5Header(compressors, logicalBytes, mapOffset, metaOffset, hunkBytes, unitBytes, (int)hunkCount);
             return true;
         }
 
@@ -655,23 +756,39 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 }
                 else
                 {
-                    var val = (byte)decoder.DecodeOne(ref bits);
+                    var val = decoder.DecodeOne(ref bits);
+                    if (val < 0)
+                    {
+                        return null;
+                    }
+
                     if (val == CompRleSmall)
                     {
+                        var countSym = decoder.DecodeOne(ref bits);
+                        if (countSym < 0)
+                        {
+                            return null;
+                        }
+
                         types[i] = lastComp;
-                        repCount = 2 + decoder.DecodeOne(ref bits);
+                        repCount = 2 + countSym;
                     }
                     else if (val == CompRleLarge)
                     {
-                        types[i] = lastComp;
                         var high = decoder.DecodeOne(ref bits);
                         var low = decoder.DecodeOne(ref bits);
+                        if (high < 0 || low < 0)
+                        {
+                            return null;
+                        }
+
+                        types[i] = lastComp;
                         repCount = 2 + 16 + (high << 4) + low;
                     }
                     else
                     {
-                        types[i] = val;
-                        lastComp = val;
+                        types[i] = (byte)val;
+                        lastComp = (byte)val;
                     }
                 }
             }
@@ -800,8 +917,16 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     CodecZlib => TryDecompressDeflateToHunk(compBuf, 0, (int)entry.Length, dest, (int)header.HunkBytes),
                     CodecLzma => TryDecompressLzma(compBuf.AsSpan(0, (int)entry.Length), dest.AsSpan(0, (int)header.HunkBytes)),
                     CodecZstd => TryDecompressZstd(compBuf, 0, (int)entry.Length, dest, (int)header.HunkBytes),
+                    CodecHuff => TryDecompressHuff(compBuf.AsSpan(0, (int)entry.Length), dest.AsSpan(0, (int)header.HunkBytes)),
+                    CodecFlac => TryDecompressFlacHunk(compBuf, (int)entry.Length, dest, (int)header.HunkBytes),
                     CodecCdZlib or CodecCdLzma or CodecCdZstd => TryDecompressCdHunk(
                         codec,
+                        compBuf,
+                        (int)entry.Length,
+                        framesPerHunk,
+                        header.HunkBytes,
+                        dest),
+                    CodecCdFlac => TryDecompressCdFlacHunk(
                         compBuf,
                         (int)entry.Length,
                         framesPerHunk,
@@ -815,16 +940,507 @@ namespace NzbDrone.Core.MediaFiles.Disc
             }
         }
 
-        private static bool TryDecompressCdHunk(
-            uint cdCodec,
+        private static string FormatFourCc(uint fourCc)
+        {
+            Span<char> chars =
+            [
+                (char)((fourCc >> 24) & 0xFF),
+                (char)((fourCc >> 16) & 0xFF),
+                (char)((fourCc >> 8) & 0xFF),
+                (char)(fourCc & 0xFF)
+            ];
+            return new string(chars);
+        }
+
+        private static bool TryDecompressFlacHunk(
+            byte[] compBuf,
+            int compLength,
+            byte[] dest,
+            int expectedLen)
+        {
+            if (compLength < 2 || expectedLen <= 0 || expectedLen % 4 != 0)
+            {
+                return false;
+            }
+
+            var endianTag = compBuf[0];
+            if (endianTag != (byte)'L' && endianTag != (byte)'B')
+            {
+                return false;
+            }
+
+            var bigEndianSamples = endianTag == (byte)'B';
+            var totalSamplePairsNeeded = expectedLen / 4;
+            return TryDecompressFlacCore(
+                compBuf.AsSpan(1, compLength - 1),
+                dest.AsSpan(0, expectedLen),
+                totalSamplePairsNeeded,
+                isCdLayout: false,
+                bigEndianSamples: bigEndianSamples);
+        }
+
+        private static bool TryDecompressCdFlacHunk(
             byte[] compBuf,
             int compLength,
             int framesPerHunk,
             byte[] dest)
         {
+            const int samplesPerCdFrame = CdSectorBytes / 4; // 588 stereo 16-bit pairs
+            var totalSamplePairsNeeded = framesPerHunk * samplesPerCdFrame;
+
+            for (var f = 0; f < framesPerHunk; f++)
+            {
+                dest.AsSpan((f * CdFrameBytes) + CdSectorBytes, CdFrameBytes - CdSectorBytes).Clear();
+            }
+
+            return TryDecompressFlacCore(
+                compBuf.AsSpan(0, compLength),
+                dest.AsSpan(0, framesPerHunk * CdFrameBytes),
+                totalSamplePairsNeeded,
+                isCdLayout: true,
+                bigEndianSamples: true);
+        }
+
+        private static bool TryDecompressFlacCore(
+            ReadOnlySpan<byte> flacPayload,
+            Span<byte> dest,
+            int totalSamplePairsNeeded,
+            bool isCdLayout,
+            bool bigEndianSamples)
+        {
+            const int samplesPerCdFrame = CdSectorBytes / 4; // 588 stereo 16-bit pairs
+            var reader = new BitReader(flacPayload);
+            var decodedPairs = 0;
+            var channel0 = ArrayPool<long>.Shared.Rent(65536);
+            var channel1 = ArrayPool<long>.Shared.Rent(65536);
+            var qlpCoefs = ArrayPool<int>.Shared.Rent(32);
+
+            try
+            {
+                while (decodedPairs < totalSamplePairsNeeded)
+                {
+                    if (!reader.HasRemainingBits)
+                    {
+                        return false;
+                    }
+
+                    var syncAndStrategy = reader.Read(16);
+                    if ((syncAndStrategy & 0xFFFCu) != 0xFFF8u || (syncAndStrategy & 0x0002u) != 0)
+                    {
+                        return false;
+                    }
+
+                    var bsCode = (int)reader.Read(4);
+                    var srCode = (int)reader.Read(4);
+                    var chAssign = (int)reader.Read(4);
+                    var bpsCode = (int)reader.Read(3);
+                    var reservedBit = reader.Read(1);
+                    if (bsCode == 0 || srCode == 15 || bpsCode == 3 || reservedBit != 0)
+                    {
+                        return false;
+                    }
+
+                    if (chAssign != 1 && chAssign != 8 && chAssign != 9 && chAssign != 10)
+                    {
+                        return false;
+                    }
+
+                    var bps = bpsCode switch
+                    {
+                        0 => 16,
+                        1 => 8,
+                        2 => 12,
+                        4 => 16,
+                        5 => 20,
+                        6 => 24,
+                        7 => 32,
+                        _ => 0
+                    };
+
+                    if (bps != 16)
+                    {
+                        return false;
+                    }
+
+                    if (!SkipFlacUtf8Number(ref reader))
+                    {
+                        return false;
+                    }
+
+                    var blockSize = bsCode switch
+                    {
+                        1 => 192,
+                        >= 2 and <= 5 => 576 << (bsCode - 2),
+                        6 => (int)reader.Read(8) + 1,
+                        7 => (int)reader.Read(16) + 1,
+                        _ => 256 << (bsCode - 8)
+                    };
+
+                    if (blockSize <= 0 || blockSize > 65535 || decodedPairs + blockSize > totalSamplePairsNeeded)
+                    {
+                        return false;
+                    }
+
+                    if (srCode == 12)
+                    {
+                        reader.Read(8);
+                    }
+                    else if (srCode is 13 or 14)
+                    {
+                        reader.Read(16);
+                    }
+
+                    // Header CRC-8
+                    reader.Read(8);
+
+                    var sub0Bps = chAssign == 9 ? bps + 1 : bps;
+                    var sub1Bps = (chAssign == 8 || chAssign == 10) ? bps + 1 : bps;
+
+                    if (!TryDecodeFlacSubframe(ref reader, blockSize, sub0Bps, channel0.AsSpan(0, blockSize), qlpCoefs) ||
+                        !TryDecodeFlacSubframe(ref reader, blockSize, sub1Bps, channel1.AsSpan(0, blockSize), qlpCoefs))
+                    {
+                        return false;
+                    }
+
+                    reader.AlignToByte();
+                    reader.Read(16); // Frame CRC-16
+
+                    for (var i = 0; i < blockSize; i++)
+                    {
+                        long left;
+                        long right;
+                        switch (chAssign)
+                        {
+                            case 8:
+                                left = channel0[i];
+                                right = left - channel1[i];
+                                break;
+                            case 9:
+                                right = channel1[i];
+                                left = channel0[i] + right;
+                                break;
+                            case 10:
+                            {
+                                var mid = (channel0[i] << 1) | (channel1[i] & 1L);
+                                var side = channel1[i];
+                                left = (mid + side) >> 1;
+                                right = (mid - side) >> 1;
+                                break;
+                            }
+
+                            default:
+                                left = channel0[i];
+                                right = channel1[i];
+                                break;
+                        }
+
+                        var pairIndex = decodedPairs + i;
+                        int dstOffset;
+                        if (isCdLayout)
+                        {
+                            var frameIdx = pairIndex / samplesPerCdFrame;
+                            var pairInFrame = pairIndex % samplesPerCdFrame;
+                            dstOffset = (frameIdx * CdFrameBytes) + (pairInFrame * 4);
+                        }
+                        else
+                        {
+                            dstOffset = pairIndex * 4;
+                        }
+
+                        if (bigEndianSamples)
+                        {
+                            dest[dstOffset] = (byte)(left >> 8);
+                            dest[dstOffset + 1] = (byte)(left & 0xFF);
+                            dest[dstOffset + 2] = (byte)(right >> 8);
+                            dest[dstOffset + 3] = (byte)(right & 0xFF);
+                        }
+                        else
+                        {
+                            dest[dstOffset] = (byte)(left & 0xFF);
+                            dest[dstOffset + 1] = (byte)(left >> 8);
+                            dest[dstOffset + 2] = (byte)(right & 0xFF);
+                            dest[dstOffset + 3] = (byte)(right >> 8);
+                        }
+                    }
+
+                    decodedPairs += blockSize;
+                }
+
+                return decodedPairs == totalSamplePairsNeeded;
+            }
+            finally
+            {
+                ArrayPool<long>.Shared.Return(channel0);
+                ArrayPool<long>.Shared.Return(channel1);
+                ArrayPool<int>.Shared.Return(qlpCoefs);
+            }
+        }
+
+        private static bool SkipFlacUtf8Number(ref BitReader reader)
+        {
+            var first = (int)reader.Read(8);
+            if ((first & 0x80) == 0)
+            {
+                return true;
+            }
+
+            var extraBytes = 0;
+            var mask = 0x40;
+            while (extraBytes < 6 && (first & mask) != 0)
+            {
+                extraBytes++;
+                mask >>= 1;
+            }
+
+            if (extraBytes == 0 || (first & mask) != 0)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < extraBytes; i++)
+            {
+                if ((reader.Read(8) & 0xC0) != 0x80)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool TryDecodeFlacSubframe(
+            ref BitReader reader,
+            int blockSize,
+            int bps,
+            Span<long> output,
+            int[] qlpCoefs)
+        {
+            if (reader.Read(1) != 0)
+            {
+                return false;
+            }
+
+            var subframeType = (int)reader.Read(6);
+            var wastedBits = 0;
+            if (reader.Read(1) != 0)
+            {
+                var unaryZeros = reader.ReadUnary0();
+                if (unaryZeros < 0 || unaryZeros + 1 >= bps)
+                {
+                    return false;
+                }
+
+                wastedBits = unaryZeros + 1;
+            }
+
+            var effectiveBps = bps - wastedBits;
+            if (effectiveBps <= 0)
+            {
+                return false;
+            }
+
+            if (subframeType == 0)
+            {
+                var value = reader.ReadSigned(effectiveBps) << wastedBits;
+                output.Fill(value);
+                return true;
+            }
+
+            if (subframeType == 1)
+            {
+                for (var i = 0; i < blockSize; i++)
+                {
+                    output[i] = reader.ReadSigned(effectiveBps) << wastedBits;
+                }
+
+                return true;
+            }
+
+            if ((subframeType & 0x38) == 0x08 && (subframeType & 0x07) <= 4)
+            {
+                var order = subframeType & 0x07;
+                if (order > blockSize)
+                {
+                    return false;
+                }
+
+                for (var i = 0; i < order; i++)
+                {
+                    output[i] = reader.ReadSigned(effectiveBps);
+                }
+
+                if (!TryDecodeFlacResidual(ref reader, blockSize, order, output.Slice(order)))
+                {
+                    return false;
+                }
+
+                for (var i = order; i < blockSize; i++)
+                {
+                    var residual = output[i];
+                    output[i] = order switch
+                    {
+                        0 => residual,
+                        1 => residual + output[i - 1],
+                        2 => residual + (2 * output[i - 1]) - output[i - 2],
+                        3 => residual + (3 * output[i - 1]) - (3 * output[i - 2]) + output[i - 3],
+                        4 => residual + (4 * output[i - 1]) - (6 * output[i - 2]) + (4 * output[i - 3]) - output[i - 4],
+                        _ => residual
+                    };
+                }
+
+                if (wastedBits > 0)
+                {
+                    for (var i = 0; i < blockSize; i++)
+                    {
+                        output[i] <<= wastedBits;
+                    }
+                }
+
+                return true;
+            }
+
+            if ((subframeType & 0x20) != 0)
+            {
+                var order = (subframeType & 0x1F) + 1;
+                if (order > blockSize || order > 32)
+                {
+                    return false;
+                }
+
+                for (var i = 0; i < order; i++)
+                {
+                    output[i] = reader.ReadSigned(effectiveBps);
+                }
+
+                var rawPrecision = (int)reader.Read(4);
+                if (rawPrecision == 15)
+                {
+                    return false;
+                }
+
+                var qlpPrecision = rawPrecision + 1;
+                var qlpShift = (int)reader.ReadSigned(5);
+
+                for (var i = 0; i < order; i++)
+                {
+                    qlpCoefs[i] = (int)reader.ReadSigned(qlpPrecision);
+                }
+
+                if (!TryDecodeFlacResidual(ref reader, blockSize, order, output.Slice(order)))
+                {
+                    return false;
+                }
+
+                for (var i = order; i < blockSize; i++)
+                {
+                    long prediction = 0;
+                    for (var j = 0; j < order; j++)
+                    {
+                        prediction += qlpCoefs[j] * output[i - j - 1];
+                    }
+
+                    var shifted = qlpShift >= 0
+                        ? (prediction >> qlpShift)
+                        : (prediction << -qlpShift);
+                    output[i] = shifted + output[i];
+                }
+
+                if (wastedBits > 0)
+                {
+                    for (var i = 0; i < blockSize; i++)
+                    {
+                        output[i] <<= wastedBits;
+                    }
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryDecodeFlacResidual(
+            ref BitReader reader,
+            int blockSize,
+            int predictorOrder,
+            Span<long> residualDest)
+        {
+            var codingMethod = (int)reader.Read(2);
+            if (codingMethod > 1)
+            {
+                return false;
+            }
+
+            var partitionOrder = (int)reader.Read(4);
+            var numPartitions = 1 << partitionOrder;
+            if ((blockSize & (numPartitions - 1)) != 0)
+            {
+                return false;
+            }
+
+            var defaultPartitionSamples = blockSize >> partitionOrder;
+            if (defaultPartitionSamples < predictorOrder)
+            {
+                return false;
+            }
+
+            var paramBits = codingMethod == 0 ? 4 : 5;
+            var escapeCode = (1 << paramBits) - 1;
+            var outIdx = 0;
+
+            for (var p = 0; p < numPartitions; p++)
+            {
+                var sampleCount = p == 0 ? defaultPartitionSamples - predictorOrder : defaultPartitionSamples;
+                var riceParam = (int)reader.Read(paramBits);
+
+                if (riceParam == escapeCode)
+                {
+                    var unencodedBits = (int)reader.Read(5);
+                    if (unencodedBits == 0)
+                    {
+                        residualDest.Slice(outIdx, sampleCount).Clear();
+                        outIdx += sampleCount;
+                    }
+                    else
+                    {
+                        for (var s = 0; s < sampleCount; s++)
+                        {
+                            residualDest[outIdx++] = reader.ReadSigned(unencodedBits);
+                        }
+                    }
+                }
+                else
+                {
+                    for (var s = 0; s < sampleCount; s++)
+                    {
+                        var q = reader.ReadUnary0();
+                        if (q < 0)
+                        {
+                            return false;
+                        }
+
+                        var r = (ulong)reader.Read(riceParam);
+                        var folded = ((ulong)q << riceParam) | r;
+                        var val = (long)(folded >> 1) ^ -(long)(folded & 1UL);
+                        residualDest[outIdx++] = val;
+                    }
+                }
+            }
+
+            return outIdx == residualDest.Length;
+        }
+
+        private static bool TryDecompressCdHunk(
+            uint cdCodec,
+            byte[] compBuf,
+            int compLength,
+            int framesPerHunk,
+            uint hunkBytes,
+            byte[] dest)
+        {
             var eccBytes = (framesPerHunk + 7) / 8;
             var baseUncompressedLen = framesPerHunk * CdSectorBytes;
-            var compLenBytes = baseUncompressedLen < 65536 ? 2 : 3;
+            var compLenBytes = hunkBytes < 65536 ? 2 : 3;
 
             if (compLength < eccBytes + compLenBytes)
             {
@@ -866,7 +1482,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                     if ((compBuf[f >> 3] & (1 << (f & 7))) != 0)
                     {
-                        RestoreMode1SyncAndEcc(dstSpan.Slice(0, CdSectorBytes));
+                        RestoreSyncAndEcc(dstSpan.Slice(0, CdSectorBytes));
                     }
                 }
 
@@ -878,9 +1494,20 @@ namespace NzbDrone.Core.MediaFiles.Disc
             }
         }
 
-        private static void RestoreMode1SyncAndEcc(Span<byte> sector2352)
+        private static void RestoreSyncAndEcc(Span<byte> sector2352)
         {
             CdSyncBytes.CopyTo(sector2352.Slice(0, 12));
+            if (sector2352[15] == 2)
+            {
+                Span<byte> savedHeader = stackalloc byte[4];
+                sector2352.Slice(12, 4).CopyTo(savedHeader);
+                sector2352.Slice(12, 4).Clear();
+                EccComputeBlock(sector2352.Slice(12), 86, 24, 2, 86, sector2352.Slice(0x81C));
+                EccComputeBlock(sector2352.Slice(12), 52, 43, 86, 88, sector2352.Slice(0x8C8));
+                savedHeader.CopyTo(sector2352.Slice(12, 4));
+                return;
+            }
+
             EccComputeBlock(sector2352.Slice(12), 86, 24, 2, 86, sector2352.Slice(0x81C));
             EccComputeBlock(sector2352.Slice(12), 52, 43, 86, 88, sector2352.Slice(0x8C8));
         }
@@ -955,6 +1582,34 @@ namespace NzbDrone.Core.MediaFiles.Disc
         {
             // MAME CHD LZMA codec encodes raw LZMA1 stream using lc=3, lp=0, pb=2 (prop = 0x5D)
             return RawLzmaDecoder.Decode(compressed, output, lc: 3, lp: 0, pb: 2);
+        }
+
+        private static bool TryDecompressHuff(ReadOnlySpan<byte> compressed, Span<byte> output)
+        {
+            if (compressed.IsEmpty || output.IsEmpty)
+            {
+                return false;
+            }
+
+            var bits = new BitReader(compressed);
+            var decoder = HuffmanDecoder.ImportTreeHuffman(256, 16, ref bits);
+            if (decoder == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < output.Length; i++)
+            {
+                var sym = decoder.DecodeOne(ref bits);
+                if (sym < 0)
+                {
+                    return false;
+                }
+
+                output[i] = (byte)sym;
+            }
+
+            return true;
         }
 
         private static int ResolveUserDataOffsetFromSector(byte[] sector2352)
@@ -1094,13 +1749,14 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
         private readonly struct ChdV5Header
         {
-            public ChdV5Header(uint[] compressors, ulong logicalBytes, ulong mapOffset, ulong metaOffset, uint hunkBytes, int hunkCount)
+            public ChdV5Header(uint[] compressors, ulong logicalBytes, ulong mapOffset, ulong metaOffset, uint hunkBytes, uint unitBytes, int hunkCount)
             {
                 Compressors = compressors;
                 LogicalBytes = logicalBytes;
                 MapOffset = mapOffset;
                 MetaOffset = metaOffset;
                 HunkBytes = hunkBytes;
+                UnitBytes = unitBytes;
                 HunkCount = hunkCount;
             }
 
@@ -1109,6 +1765,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
             public ulong MapOffset { get; }
             public ulong MetaOffset { get; }
             public uint HunkBytes { get; }
+            public uint UnitBytes { get; }
             public int HunkCount { get; }
         }
 
@@ -1136,7 +1793,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
         {
             private readonly ReadOnlySpan<byte> _data;
             private int _byteOffset;
-            private uint _buffer;
+            private ulong _buffer;
             private int _bits;
 
             public BitReader(ReadOnlySpan<byte> data)
@@ -1146,6 +1803,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 _buffer = 0;
                 _bits = 0;
             }
+
+            public bool HasRemainingBits => _bits > 0 || _byteOffset < _data.Length;
 
             public uint Read(int numBits)
             {
@@ -1162,8 +1821,61 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 }
 
                 _bits -= numBits;
-                var result = (_buffer >> _bits) & ((1u << numBits) - 1u);
-                return result;
+                var mask = numBits >= 32 ? 0xFFFFFFFFUL : (1UL << numBits) - 1UL;
+                return (uint)((_buffer >> _bits) & mask);
+            }
+
+            public long ReadSigned(int numBits)
+            {
+                if (numBits <= 0)
+                {
+                    return 0;
+                }
+
+                var raw = (ulong)Read(numBits);
+                var signBit = 1UL << (numBits - 1);
+                if ((raw & signBit) != 0)
+                {
+                    var extendMask = numBits >= 64 ? 0UL : ~((1UL << numBits) - 1UL);
+                    return (long)(raw | extendMask);
+                }
+
+                return (long)raw;
+            }
+
+            public int ReadUnary0()
+            {
+                var zeros = 0;
+                while (true)
+                {
+                    if (_bits == 0)
+                    {
+                        if (_byteOffset >= _data.Length)
+                        {
+                            return -1;
+                        }
+
+                        _buffer = (_buffer << 8) | _data[_byteOffset++];
+                        _bits += 8;
+                    }
+
+                    _bits--;
+                    if (((_buffer >> _bits) & 1UL) != 0)
+                    {
+                        return zeros;
+                    }
+
+                    zeros++;
+                }
+            }
+
+            public void AlignToByte()
+            {
+                var discard = _bits & 7;
+                if (discard > 0)
+                {
+                    _bits -= discard;
+                }
             }
 
             public ulong Read64(int numBits)
@@ -1188,7 +1900,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     _bits += 8;
                 }
 
-                return (_buffer >> (_bits - numBits)) & ((1u << numBits) - 1u);
+                var mask = numBits >= 32 ? 0xFFFFFFFFUL : (1UL << numBits) - 1UL;
+                return (uint)((_buffer >> (_bits - numBits)) & mask);
             }
 
             public void Remove(int numBits)
@@ -1238,6 +1951,80 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
                 }
 
+                return BuildFromLengths(numCodes, maxBits, lengths);
+            }
+
+            public static HuffmanDecoder ImportTreeHuffman(int numCodes, int maxBits, ref BitReader bits)
+            {
+                var smallLengths = new int[24];
+                smallLengths[0] = (int)bits.Read(3);
+                var start = (int)bits.Read(3) + 1;
+                var count = 0;
+
+                for (var index = 1; index < smallLengths.Length; index++)
+                {
+                    if (index < start || count == 7)
+                    {
+                        smallLengths[index] = 0;
+                    }
+                    else
+                    {
+                        count = (int)bits.Read(3);
+                        smallLengths[index] = count == 7 ? 0 : count;
+                    }
+                }
+
+                var smallHuff = BuildFromLengths(24, 6, smallLengths);
+                if (smallHuff == null)
+                {
+                    return null;
+                }
+
+                var temp = numCodes - 9;
+                var fullBits = 0;
+                while (temp > 0)
+                {
+                    temp >>= 1;
+                    fullBits++;
+                }
+
+                var lengths = new int[numCodes];
+                var cur = 0;
+                var last = 0;
+
+                while (cur < numCodes)
+                {
+                    var v = smallHuff.DecodeOne(ref bits);
+                    if (v < 0)
+                    {
+                        return null;
+                    }
+
+                    if (v != 0)
+                    {
+                        last = v - 1;
+                        lengths[cur++] = last;
+                    }
+                    else
+                    {
+                        var repeat = (int)bits.Read(3) + 2;
+                        if (repeat == 9)
+                        {
+                            repeat += (int)bits.Read(fullBits);
+                        }
+
+                        for (var r = 0; r < repeat && cur < numCodes; r++)
+                        {
+                            lengths[cur++] = last;
+                        }
+                    }
+                }
+
+                return BuildFromLengths(numCodes, maxBits, lengths);
+            }
+
+            private static HuffmanDecoder BuildFromLengths(int numCodes, int maxBits, int[] lengths)
+            {
                 var bitHisto = new int[33];
                 for (var i = 0; i < numCodes; i++)
                 {
@@ -1291,11 +2078,12 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 var peek = (int)bits.Peek(_maxBits);
                 var entry = _lookup[peek];
                 var len = entry & 0x1F;
-                if (len > 0)
+                if (len <= 0)
                 {
-                    bits.Remove(len);
+                    return -1;
                 }
 
+                bits.Remove(len);
                 return entry >> 5;
             }
         }

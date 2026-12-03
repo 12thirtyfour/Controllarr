@@ -24,6 +24,10 @@ namespace NzbDrone.Core.Dat
             @"rom\s*\((?<rombody>(?:""[^""]*""|[^""\)])*)\)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private static readonly Regex ClrDiskBlockRegex = new Regex(
+            @"disk\s*\((?<diskbody>(?:""[^""]*""|[^""\)])*)\)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private static readonly ConcurrentDictionary<string, Regex> ClrQuotedFieldRegexCache = new ConcurrentDictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
         private static readonly ConcurrentDictionary<string, Regex> ClrTokenRegexCache = new ConcurrentDictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
 
@@ -246,6 +250,21 @@ namespace NzbDrone.Core.Dat
                             };
                             AddOrMergeEntry(datEntries, hashIndex, entry);
                         }
+
+                        foreach (var disk in gameEl.Elements("disk"))
+                        {
+                            var diskName = (string)disk.Attribute("name");
+                            var entry = new DatEntry
+                            {
+                                GameName = effectiveGameName,
+                                RomName = diskName,
+                                Md5 = (string)disk.Attribute("md5"),
+                                ChdSha1 = (string)disk.Attribute("sha1"),
+                                Region = ResolveDatEntryRegion(explicitRegions, effectiveGameName, diskName),
+                                Status = (string)disk.Attribute("status")
+                            };
+                            AddOrMergeEntry(datEntries, hashIndex, entry);
+                        }
                     }
                     else
                     {
@@ -275,7 +294,7 @@ namespace NzbDrone.Core.Dat
             foreach (Match gameMatch in ClrGameBlockRegex.Matches(content))
             {
                 var body = gameMatch.Groups["body"].Value;
-                var gameHeaderBody = ClrRomBlockRegex.Replace(body, string.Empty);
+                var gameHeaderBody = ClrDiskBlockRegex.Replace(ClrRomBlockRegex.Replace(body, string.Empty), string.Empty);
                 var isBiosToken = ExtractClrToken(gameHeaderBody, "isbios");
                 var categoryField = ExtractClrField(gameHeaderBody, "category");
                 var isBiosEntry = IsBiosMetadata(isBiosToken, categoryField);
@@ -288,55 +307,71 @@ namespace NzbDrone.Core.Dat
 
                 foreach (Match romMatch in ClrRomBlockRegex.Matches(body))
                 {
-                    var romBody = romMatch.Groups["rombody"].Value;
-                    var romName = ExtractClrField(romBody, "name");
-                    if (string.IsNullOrWhiteSpace(romName) && string.IsNullOrWhiteSpace(gameName))
-                    {
-                        continue;
-                    }
+                    AddClrItemEntry(romMatch.Groups["rombody"].Value, isDisk: false, gameName, gameRegion, datEntries, hashIndex);
+                }
 
-                    if (!string.IsNullOrWhiteSpace(romName) && romName.EndsWith(".unh", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    var sizeStr = ExtractClrToken(romBody, "size");
-                    var crc = ExtractClrToken(romBody, "crc");
-                    var md5 = ExtractClrToken(romBody, "md5");
-                    var sha1 = ExtractClrToken(romBody, "sha1");
-                    var sha256 = ExtractClrToken(romBody, "sha256");
-                    var status = ExtractClrToken(romBody, "status");
-
-                    var baseRomName = !string.IsNullOrWhiteSpace(romName) ? Path.GetFileNameWithoutExtension(romName) : null;
-                    var effectiveGameName = !string.IsNullOrWhiteSpace(gameName) ? gameName : baseRomName;
-
-                    if (!string.IsNullOrWhiteSpace(baseRomName) &&
-                        (baseRomName.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase) ||
-                         baseRomName.Contains("(Unl)", StringComparison.OrdinalIgnoreCase) ||
-                         baseRomName.Contains("(Pirate)", StringComparison.OrdinalIgnoreCase) ||
-                         baseRomName.Contains("(Homebrew)", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        effectiveGameName = baseRomName;
-                    }
-
-                    var effectiveRomName = !string.IsNullOrWhiteSpace(romName) ? romName : gameName;
-                    AddOrMergeEntry(datEntries, hashIndex, new DatEntry
-                    {
-                        GameName = effectiveGameName,
-                        RomName = effectiveRomName,
-                        Size = long.TryParse(sizeStr, out var size) ? size : 0L,
-                        Crc32 = crc,
-                        Md5 = md5,
-                        Sha1 = sha1,
-                        Sha256 = sha256,
-                        Region = ResolveDatEntryRegion(
-                            string.IsNullOrWhiteSpace(gameRegion) ? null : new[] { gameRegion },
-                            effectiveGameName,
-                            effectiveRomName),
-                        Status = status
-                    });
+                foreach (Match diskMatch in ClrDiskBlockRegex.Matches(body))
+                {
+                    AddClrItemEntry(diskMatch.Groups["diskbody"].Value, isDisk: true, gameName, gameRegion, datEntries, hashIndex);
                 }
             }
+        }
+
+        private static void AddClrItemEntry(
+            string itemBody,
+            bool isDisk,
+            string gameName,
+            string gameRegion,
+            List<DatEntry> datEntries,
+            Dictionary<string, DatEntry> hashIndex)
+        {
+            var romName = ExtractClrField(itemBody, "name");
+            if (string.IsNullOrWhiteSpace(romName) && string.IsNullOrWhiteSpace(gameName))
+            {
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(romName) && romName.EndsWith(".unh", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var sizeStr = ExtractClrToken(itemBody, "size");
+            var crc = ExtractClrToken(itemBody, "crc");
+            var md5 = ExtractClrToken(itemBody, "md5");
+            var sha1 = ExtractClrToken(itemBody, "sha1");
+            var sha256 = ExtractClrToken(itemBody, "sha256");
+            var status = ExtractClrToken(itemBody, "status");
+
+            var baseRomName = !string.IsNullOrWhiteSpace(romName) ? Path.GetFileNameWithoutExtension(romName) : null;
+            var effectiveGameName = !string.IsNullOrWhiteSpace(gameName) ? gameName : baseRomName;
+
+            if (!string.IsNullOrWhiteSpace(baseRomName) &&
+                (baseRomName.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase) ||
+                 baseRomName.Contains("(Unl)", StringComparison.OrdinalIgnoreCase) ||
+                 baseRomName.Contains("(Pirate)", StringComparison.OrdinalIgnoreCase) ||
+                 baseRomName.Contains("(Homebrew)", StringComparison.OrdinalIgnoreCase)))
+            {
+                effectiveGameName = baseRomName;
+            }
+
+            var effectiveRomName = !string.IsNullOrWhiteSpace(romName) ? romName : gameName;
+            AddOrMergeEntry(datEntries, hashIndex, new DatEntry
+            {
+                GameName = effectiveGameName,
+                RomName = effectiveRomName,
+                Size = long.TryParse(sizeStr, out var size) ? size : 0L,
+                Crc32 = isDisk ? null : crc,
+                Md5 = md5,
+                Sha1 = isDisk ? null : sha1,
+                Sha256 = isDisk ? null : sha256,
+                ChdSha1 = isDisk ? sha1 : null,
+                Region = ResolveDatEntryRegion(
+                    string.IsNullOrWhiteSpace(gameRegion) ? null : new[] { gameRegion },
+                    effectiveGameName,
+                    effectiveRomName),
+                Status = status
+            });
         }
 
         private static void AddOrMergeEntry(

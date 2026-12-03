@@ -229,6 +229,11 @@ namespace NzbDrone.Core.Download
                 _logger.Warn("Failed to download release '{0}' from Indexer {1}. Release not available", remoteEpisode, remoteIndexer);
                 return ProcessedDecisionResult.Rejected;
             }
+            catch (DownloadClientRejectedReleaseException ex)
+            {
+                _logger.Debug("Release '{0}' from Indexer {1} rejected by download client: {2}", remoteEpisode, remoteIndexer, ex.Message);
+                return ProcessedDecisionResult.Skipped;
+            }
             catch (Exception ex)
             {
                 if (ex is DownloadClientUnavailableException || ex is DownloadClientAuthenticationException)
