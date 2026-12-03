@@ -41,6 +41,7 @@ namespace NzbDrone.Core.Test.ParserTests
             Parser.Parser.ParsePath("/roms/Nintendo/Nintendo 64/USA/WWF No Mercy.zip").Should().BeNull();
             Parser.Parser.ParseTitle("1015 Pokemon Diamond Version").Should().BeNull();
             Parser.Parser.ParseTitle("Pokemon Diamond Version r9792").Should().BeNull();
+            Parser.Parser.ParseTitle("Startling Odyssey II - Maryuu Sensou (J) T-En v20100331 TruMisery.chd").Should().BeNull();
         }
 
         [TestCase("Super.Mario.64.USA.English.[No-Intro].z64", "English")]

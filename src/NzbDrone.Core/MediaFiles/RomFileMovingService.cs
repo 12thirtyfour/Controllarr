@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -170,11 +171,21 @@ namespace NzbDrone.Core.MediaFiles
                 throw new SameFilenameException("File not moved, source and destination are the same", romFilePath);
             }
 
+            var overwriteExistingDestination = false;
+
             if (!romFilePath.PathEquals(destinationFilePath) && DestinationExists(destinationFilePath))
             {
-                var originalDestination = destinationFilePath;
-                destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, romFilePath, romFile, games, localGame);
-                _logger.Info("Destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
+                if (IsIdenticalRomFileOnDisk(romFilePath, destinationFilePath))
+                {
+                    overwriteExistingDestination = true;
+                    _logger.Info("Destination '{0}' already exists with an identical ROM; replacing in place instead of creating a duplicate.", destinationFilePath);
+                }
+                else
+                {
+                    var originalDestination = destinationFilePath;
+                    destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, romFilePath, romFile, games, localGame);
+                    _logger.Info("Destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
+                }
             }
 
             romFile.RelativePath = platform.Path.GetRelativePath(destinationFilePath);
@@ -231,15 +242,23 @@ namespace NzbDrone.Core.MediaFiles
                             !originalRomFilePath.PathEquals(destinationFilePath) &&
                             DestinationExists(destinationFilePath))
                         {
-                            var originalDestination = destinationFilePath;
-                            destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, originalRomFilePath, romFile, games, localGame);
-                            romFile.RelativePath = platform.Path.GetRelativePath(destinationFilePath);
-                            if (localGame is not null)
+                            if (IsIdenticalRomFileOnDisk(transferSourcePath, destinationFilePath))
                             {
-                                localGame.FileNameBeforeRename = romFile.RelativePath;
+                                overwriteExistingDestination = true;
+                                _logger.Info("Staged destination '{0}' already exists with an identical ROM; replacing in place instead of creating a duplicate.", destinationFilePath);
                             }
+                            else
+                            {
+                                var originalDestination = destinationFilePath;
+                                destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, originalRomFilePath, romFile, games, localGame);
+                                romFile.RelativePath = platform.Path.GetRelativePath(destinationFilePath);
+                                if (localGame is not null)
+                                {
+                                    localGame.FileNameBeforeRename = romFile.RelativePath;
+                                }
 
-                            _logger.Info("Staged destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
+                                _logger.Info("Staged destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
+                            }
                         }
 
                         _importActivityService?.SetCurrentActivity(mode == TransferMode.Move ? "Moving..." : "Copying...");
@@ -253,7 +272,7 @@ namespace NzbDrone.Core.MediaFiles
                         }
                         else
                         {
-                            _diskTransferService.TransferFile(transferSourcePath, destinationFilePath, transferMode, false);
+                            _diskTransferService.TransferFile(transferSourcePath, destinationFilePath, transferMode, overwriteExistingDestination);
                         }
                     }
 
@@ -998,6 +1017,54 @@ namespace NzbDrone.Core.MediaFiles
         private bool DestinationExists(string destinationPath)
         {
             return (_diskProvider != null && _diskProvider.FileExists(destinationPath)) || File.Exists(destinationPath);
+        }
+
+        private static bool IsIdenticalRomFileOnDisk(string sourcePath, string destinationPath)
+        {
+            if (string.IsNullOrWhiteSpace(sourcePath) ||
+                string.IsNullOrWhiteSpace(destinationPath) ||
+                !File.Exists(sourcePath) ||
+                !File.Exists(destinationPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                if (string.Equals(Path.GetExtension(sourcePath), ".chd", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(Path.GetExtension(destinationPath), ".chd", StringComparison.OrdinalIgnoreCase) &&
+                    ChdHeaderReader.TryReadV5Sha1Hashes(sourcePath, out var srcRawSha1, out var srcDataSha1) &&
+                    ChdHeaderReader.TryReadV5Sha1Hashes(destinationPath, out var dstRawSha1, out var dstDataSha1))
+                {
+                    if (!string.IsNullOrWhiteSpace(srcDataSha1) && !string.IsNullOrWhiteSpace(dstDataSha1))
+                    {
+                        return string.Equals(srcDataSha1, dstDataSha1, StringComparison.OrdinalIgnoreCase);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(srcRawSha1) && !string.IsNullOrWhiteSpace(dstRawSha1))
+                    {
+                        return string.Equals(srcRawSha1, dstRawSha1, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+
+                var sourceLength = new FileInfo(sourcePath).Length;
+                var destinationLength = new FileInfo(destinationPath).Length;
+                if (sourceLength <= 0 || sourceLength != destinationLength)
+                {
+                    return false;
+                }
+
+                using var sha1 = SHA1.Create();
+                using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var destStream = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                var sourceHash = sha1.ComputeHash(sourceStream);
+                var destHash = sha1.ComputeHash(destStream);
+                return sourceHash.SequenceEqual(destHash);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private string ResolveCollisionFreeDestinationPath(

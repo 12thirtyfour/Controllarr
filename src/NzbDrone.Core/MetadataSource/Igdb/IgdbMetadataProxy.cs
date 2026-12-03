@@ -13,6 +13,8 @@ namespace NzbDrone.Core.MetadataSource.Igdb
 {
     public class IgdbMetadataProxy : Game.IGameMetadataProxy
     {
+        private static DateTime _screenScraperCooldownUntilUtc = DateTime.MinValue;
+
         private readonly IIgdbTokenProvider _tokenProvider;
         private readonly IConfigService _configService;
         private readonly IHttpClient _httpClient;
@@ -226,12 +228,23 @@ namespace NzbDrone.Core.MetadataSource.Igdb
         private async Task<List<GameMetadata>> SearchScreenScraperAsync(string title, int? platformId)
         {
             var results = new List<GameMetadata>();
+            if (DateTime.UtcNow < _screenScraperCooldownUntilUtc)
+            {
+                return results;
+            }
+
             try
             {
+                var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
+                var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
+                    ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
+                    : string.Empty;
+
                 var user = Uri.EscapeDataString(_configService.ScreenScraperUsername.Trim());
                 var pass = Uri.EscapeDataString(_configService.ScreenScraperPassword?.Trim() ?? string.Empty);
                 var query = Uri.EscapeDataString(title.Trim());
-                var url = $"https://api.screenscraper.fr/api2/jeuRecherche.php?ssid={user}&sspassword={pass}&softname=Controllarr&output=json&recherche={query}";
+                var url = $"https://api.screenscraper.fr/api2/jeuRecherche.php?ssid={user}&sspassword={pass}{devParams}&softname=Controllarr&output=json&recherche={query}";
                 var request = new HttpRequest(url)
                 {
                     SuppressHttpError = true,
@@ -244,7 +257,20 @@ namespace NzbDrone.Core.MetadataSource.Igdb
                     return results;
                 }
 
-                var root = JObject.Parse(response.Content);
+                var trimmedContent = response.Content.Trim();
+                if (!trimmedContent.StartsWith('{') && !trimmedContent.StartsWith('['))
+                {
+                    if (trimmedContent.Contains("Erreur de login", StringComparison.OrdinalIgnoreCase) ||
+                        trimmedContent.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _screenScraperCooldownUntilUtc = DateTime.UtcNow.AddHours(6);
+                        _logger.Warn("ScreenScraper.fr rejected login credentials ('{0}'); pausing ScreenScraper metadata search for 6 hours. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", trimmedContent);
+                    }
+
+                    return results;
+                }
+
+                var root = JObject.Parse(trimmedContent);
                 var gamesArray = root["response"]?["jeux"] as JArray;
                 if (gamesArray == null)
                 {

@@ -14,12 +14,19 @@ using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.MetadataSource.Game
 {
     [TestFixture]
     public class GameMediaAssetServiceFixture : CoreTest<GameMediaAssetService>
     {
+        [SetUp]
+        public void ResetCooldowns()
+        {
+            NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+        }
+
         [Test]
         public void should_cascade_scrapers_by_priority_to_complete_missing_assets_without_overwriting()
         {
@@ -442,6 +449,97 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var fallbackBoxPath = Path.Combine(tempPlatformDir, "media", "box2d", "3D Crazy Coaster (USA).png");
                 File.Exists(fallbackBoxPath).Should().BeTrue();
                 File.ReadAllBytes(fallbackBoxPath).Should().Equal(fallbackPngBytes);
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_pause_screenscraper_on_developer_login_error_and_cascade_without_retrying()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_SS_LoginCooldown_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.EnableScreenScraper)
+                    .Returns(true);
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.ScreenScraperUsername)
+                    .Returns("testuser");
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.ScreenScraperPassword)
+                    .Returns("testpass");
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.EnableLaunchBox)
+                    .Returns(true);
+
+                var vectrexEntry = new PlatformCatalogEntry
+                {
+                    TvdbId = 1045,
+                    Slug = "vectrex",
+                    Name = "GCE Vectrex",
+                    LibretroSystemName = "GCE - Vectrex"
+                };
+
+                Mocker.GetMock<IGameCatalogService>()
+                    .Setup(s => s.TryGetPlatformEntry(1045, out vectrexEntry))
+                    .Returns(true);
+
+                var fallbackPngBytes = Encoding.UTF8.GetBytes("LIBRETRO_FALLBACK_ASSET_PAYLOAD_AT_LEAST_64_BYTES_LONG_0123456789012345");
+                var screenScraperAttempts = 0;
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        var url = req.Url?.ToString() ?? string.Empty;
+                        if (url.Contains("api.screenscraper.fr", StringComparison.OrdinalIgnoreCase))
+                        {
+                            screenScraperAttempts++;
+                            return new HttpResponse(req, new HttpHeader(), "Erreur de login : Vérifier vos identifiants développeur !");
+                        }
+
+                        return new HttpResponse(req, new HttpHeader(), fallbackPngBytes);
+                    });
+
+                var platform = new Series
+                {
+                    Id = 137,
+                    TvdbId = 1045,
+                    Title = "GCE Vectrex",
+                    TitleSlug = "vectrex",
+                    Path = tempPlatformDir
+                };
+
+                var firstRom = new EpisodeFile
+                {
+                    Id = 1,
+                    RelativePath = Path.Combine("USA", "3D Crazy Coaster (USA).zip")
+                };
+
+                var secondRom = new EpisodeFile
+                {
+                    Id = 2,
+                    RelativePath = Path.Combine("USA", "Armor Attack (USA).zip")
+                };
+
+                var firstGame = new Episode { Id = 422490, Title = "3D Crazy Coaster" };
+                var secondGame = new Episode { Id = 422491, Title = "Armor Attack" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, firstRom, firstGame);
+                Subject.ScrapeMediaAssetsForImportedRom(platform, secondRom, secondGame);
+
+                screenScraperAttempts.Should().Be(1);
+                File.Exists(Path.Combine(tempPlatformDir, "media", "box2d", "3D Crazy Coaster (USA).png")).Should().BeTrue();
+                File.Exists(Path.Combine(tempPlatformDir, "media", "box2d", "Armor Attack (USA).png")).Should().BeTrue();
+                ExceptionVerification.ExpectedWarns(1);
             }
             finally
             {

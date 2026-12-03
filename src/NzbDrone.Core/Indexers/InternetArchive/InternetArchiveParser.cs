@@ -564,9 +564,11 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         continue;
                     }
 
+                    var fileNameOnly = Path.GetFileName(file.Name);
                     var ext = Path.GetExtension(file.Name);
                     if (IgnoredArchiveExtensions.Contains(ext) ||
                         IsLooseDiscTrackFile(file.Name, ext, platformSlug, platformName) ||
+                        RegionHelper.IsBios(fileNameOnly, file.Name) ||
                         PlatformCompatibilityValidator.IsTvOrVideoRelease(file.Name, ext) ||
                         PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(file.Name) ||
                         IsNonRomContent(file.Name))
@@ -580,7 +582,6 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         continue;
                     }
 
-                    var fileNameOnly = Path.GetFileName(file.Name);
                     var isCollectionSearch = requestUrl.IndexOf("_collection=true", StringComparison.OrdinalIgnoreCase) >= 0;
 
                     if (isCollectionSearch)
@@ -711,6 +712,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 var archiveContext = BuildArchiveContext(doc);
 
                 if (title.TrimStart().StartsWith('/') ||
+                    RegionHelper.IsBios(title, doc.Identifier) ||
                     PlatformCompatibilityValidator.IsTvOrVideoRelease(title) ||
                     IsNonRomContent(title) ||
                     IsNonRomContent(doc.Identifier) ||

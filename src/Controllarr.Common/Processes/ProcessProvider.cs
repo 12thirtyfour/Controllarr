@@ -33,6 +33,24 @@ namespace NzbDrone.Common.Processes
 
     public class ProcessProvider : IProcessProvider
     {
+        private static readonly string[] BenignChdmanStderrPrefixes =
+        {
+            "Compressing,",
+            "Compression complete",
+            "Verifying,",
+            "Extracting,",
+            "Extraction complete",
+            "Output CHD:",
+            "Input TOC:",
+            "Input file:",
+            "Output file:",
+            "Logical size:",
+            "Raw SHA1",
+            "Overall SHA1",
+            "Data SHA1",
+            "chdman - MAME Compressed Hunks of Data"
+        };
+
         private readonly Logger _logger;
 
         public const string CONTROLLARR_PROCESS_NAME = "Controllarr";
@@ -183,7 +201,14 @@ namespace NzbDrone.Common.Processes
                     return;
                 }
 
-                logger.Error(eventArgs.Data);
+                if (IsBenignStderrLine(logger.Name, eventArgs.Data))
+                {
+                    logger.Debug(eventArgs.Data);
+                }
+                else
+                {
+                    logger.Error(eventArgs.Data);
+                }
 
                 if (onErrorDataReceived != null)
                 {
@@ -197,6 +222,31 @@ namespace NzbDrone.Common.Processes
             process.BeginOutputReadLine();
 
             return process;
+        }
+
+        public static bool IsBenignStderrLine(string processName, string line)
+        {
+            if (string.IsNullOrWhiteSpace(processName) || string.IsNullOrWhiteSpace(line))
+            {
+                return false;
+            }
+
+            var baseName = Path.GetFileNameWithoutExtension(processName);
+            if (!string.Equals(baseName, "chdman", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var trimmed = line.Trim();
+            foreach (var prefix in BenignChdmanStderrPrefixes)
+            {
+                if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public Process SpawnNewProcess(string path, string args = null, StringDictionary environmentVariables = null, bool noWindow = false)

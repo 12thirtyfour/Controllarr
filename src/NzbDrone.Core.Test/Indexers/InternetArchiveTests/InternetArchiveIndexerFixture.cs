@@ -937,5 +937,33 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                 .Should().NotBeEmpty()
                 .And.OnlyContain(u => u.Contains("arduboy") || u.Contains("Arduboy"));
         }
+
+        [Test]
+        public void should_exclude_bios_files_from_metadata_file_results()
+        {
+            var settings = new InternetArchiveIndexerSettings
+            {
+                BaseUrl = "https://archive.org",
+                PrimaryArchiveUrls = new[] { "https://archive.org/details/chd_segacd" }
+            };
+
+            var parser = new InternetArchiveParser(settings);
+            var metadataJson = @"{
+                ""result"": [
+                    { ""name"": ""cd_bios.rom"", ""size"": ""131072"", ""format"": ""Unknown"" },
+                    { ""name"": ""bios_CD_U.bin"", ""size"": ""131072"", ""format"": ""Unknown"" },
+                    { ""name"": ""Burai - Hachigyoku no Yuushi Densetsu (Japan).chd"", ""size"": ""350000000"", ""format"": ""CHD"" }
+                ]
+            }";
+
+            var request = new HttpRequest("https://archive.org/metadata/chd_segacd/files#_platform=segacd&_platformName=Sega%20CD");
+            var response = new HttpResponse(request, new HttpHeader(), metadataJson);
+            var indexerResponse = new IndexerResponse(new IndexerRequest(request), response);
+
+            var releases = parser.ParseResponse(indexerResponse);
+
+            releases.Should().ContainSingle();
+            releases[0].Title.Should().Be("Burai - Hachigyoku no Yuushi Densetsu (Japan).chd");
+        }
     }
 }

@@ -40,6 +40,14 @@ All notable changes to **Controllarr** are documented in this file.
 - **Full-Platform Collection Pack Acceptance & Internet Archive Duplicate Rejection (`UpgradeAllowedSpecification`, `UpgradeDiskSpecification`, `InternetArchive`, `ProcessDownloadDecisions`)**:
   - Allowed full-platform collection packs (`FullSeason` / `IsFullSetArchive` / `IsPlatformCollectionSearch`) to be accepted whenever missing games exist on disk, even when `QualityProfile.UpgradeAllowed == false` or `SeasonPackUpgrade == PlatformPackUpgradeType.All`.
   - Updated `InternetArchive.Download` to throw `DownloadClientRejectedReleaseException` when an active/completed duplicate release is already tracked in `TrackedItems`, and handled it as `ProcessedDecisionResult.Skipped` in `ProcessDownloadDecisions` to eliminate duplicate `"Report sent to Internet Archive"` grab history events.
+- **Identical ROM Destination Deduplication (`RomFileMovingService`)**:
+  - Updated `RomFileMovingService.TransferFile` (both direct moves and post-staging compressed `.chd` moves) to check `IsIdenticalRomFileOnDisk` (matching CHD v5/v4 header SHA-1 digests for `.chd` files or file size + SHA-1 for other ROMs) when a destination file already exists, replacing the identical file in place rather than creating spurious `(CRC32)` duplicate files while continuing to disambiguate distinct ROM revisions.
+- **ScreenScraper.fr Developer Credential Handling & Cooldown (`GameMediaAssetService`, `IgdbMetadataProxy`)**:
+  - Added optional `CONTROLLARR_SCREENSCRAPER_DEVID` and `CONTROLLARR_SCREENSCRAPER_DEVPASSWORD` query parameters for ScreenScraper API v2 requests and registered a 6-hour warning-logged cooldown whenever ScreenScraper returns developer login rejection responses (`Erreur de login` / `identifiants`), cascading cleanly to fallback scrapers without repeated failed requests.
+- **Log Noise & Legacy Parser Cleanup (`ProcessProvider`, `InternetArchiveParser`, `Parser`)**:
+  - Downgraded benign `chdman` stderr progress/completion output (`Compressing,`, `Verifying,`, `Extracting,`, `Compression complete`, etc.) from `Error` to `Debug` in `ProcessProvider.Start` while keeping genuine errors at `Error`.
+  - Filtered BIOS/firmware files (e.g., `cd_bios.rom`, `bios_CD_U.bin`) via `RegionHelper.IsBios` in `InternetArchiveParser` so BIOS dumps are excluded from indexer results before decisioning.
+  - Tightened the 8-digit date boundary in `Parser` (`(?<![A-Za-z0-9])...(?![A-Za-z0-9])`) and skipped airdate-only parses for known ROM file extensions so version tags like `v20100331` do not trigger false TV daily-episode parses, and renamed the debug log wording from `Episode Parsed` to `Release Parsed`.
 
 ---
 

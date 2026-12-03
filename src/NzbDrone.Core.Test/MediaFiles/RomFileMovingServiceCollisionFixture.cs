@@ -1,6 +1,8 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -186,6 +188,225 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Mocker.GetMock<IDiskTransferService>()
                 .Verify(t => t.TransferFile(sourcePath, expectedDest, TransferMode.Move, false), Times.Once());
+        }
+
+        [Test]
+        public void should_overwrite_destination_in_place_when_identical_chd_already_exists_on_disk()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_ChdIdentical_" + Guid.NewGuid().ToString("N"));
+            var platformDir = Path.Combine(tempRoot, "Sega", "Sega CD");
+            var regionDir = Path.Combine(platformDir, "US");
+            var gameDir = Path.Combine(regionDir, "Slam City with Scottie Pippen");
+            var downloadDir = Path.Combine(tempRoot, "downloads");
+            Directory.CreateDirectory(gameDir);
+            Directory.CreateDirectory(downloadDir);
+
+            try
+            {
+                var sourcePath = Path.Combine(downloadDir, "Slam City with Scottie Pippen (USA) (Disc 1).chd");
+                var destPath = Path.Combine(gameDir, "Slam City with Scottie Pippen (Disc 1).chd");
+
+                var identicalDataSha1 = new byte[20];
+                for (var i = 0; i < identicalDataSha1.Length; i++)
+                {
+                    identicalDataSha1[i] = (byte)(i + 1);
+                }
+
+                WriteMinimalChdV5File(sourcePath, identicalDataSha1);
+                WriteMinimalChdV5File(destPath, identicalDataSha1);
+
+                var platform = new Series
+                {
+                    Id = 1,
+                    Title = "Sega CD",
+                    TitleSlug = "segacd",
+                    Path = platformDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "chd"
+                };
+
+                var game = new Episode
+                {
+                    Id = 10,
+                    SeriesId = 1,
+                    SeasonNumber = 1,
+                    Title = "Slam City with Scottie Pippen",
+                    FinaleType = "Retail (v1.0)"
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 0,
+                    SeriesId = 1,
+                    RelativePath = Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1).chd"),
+                    Path = sourcePath
+                };
+
+                var localGame = new LocalEpisode
+                {
+                    Path = sourcePath,
+                    Series = platform,
+                    Episodes = new List<Episode> { game },
+                    RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["CRC32"] = "BECD1484"
+                    }
+                };
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Returns(destPath);
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildSeasonPath(platform, 1))
+                    .Returns(regionDir);
+
+                Mocker.GetMock<IRootFolderService>()
+                    .Setup(r => r.GetBestRootFolderPath(platformDir))
+                    .Returns(tempRoot);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns(true);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+
+                Mocker.GetMock<IImportScript>()
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Returns(ScriptImportDecision.DeferMove);
+
+                var result = Subject.MoveEpisodeFile(romFile, localGame);
+
+                result.RelativePath.Should().Be(Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1).chd"));
+
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(sourcePath, destPath, TransferMode.Move, true), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_disambiguate_destination_when_different_chd_already_exists_on_disk()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_ChdDifferent_" + Guid.NewGuid().ToString("N"));
+            var platformDir = Path.Combine(tempRoot, "Sega", "Sega CD");
+            var regionDir = Path.Combine(platformDir, "US");
+            var gameDir = Path.Combine(regionDir, "Slam City with Scottie Pippen");
+            var downloadDir = Path.Combine(tempRoot, "downloads");
+            Directory.CreateDirectory(gameDir);
+            Directory.CreateDirectory(downloadDir);
+
+            try
+            {
+                var sourcePath = Path.Combine(downloadDir, "Slam City with Scottie Pippen (USA) (Disc 1) (BECD1484).chd");
+                var collidingDest = Path.Combine(gameDir, "Slam City with Scottie Pippen (Disc 1).chd");
+                var expectedDisambiguatedDest = Path.Combine(gameDir, "Slam City with Scottie Pippen (Disc 1) (BECD1484).chd");
+
+                var srcSha1 = new byte[20];
+                var dstSha1 = new byte[20];
+                for (var i = 0; i < 20; i++)
+                {
+                    srcSha1[i] = (byte)(i + 1);
+                    dstSha1[i] = (byte)(i + 50);
+                }
+
+                WriteMinimalChdV5File(sourcePath, srcSha1);
+                WriteMinimalChdV5File(collidingDest, dstSha1);
+
+                var platform = new Series
+                {
+                    Id = 1,
+                    Title = "Sega CD",
+                    TitleSlug = "segacd",
+                    Path = platformDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "chd"
+                };
+
+                var game = new Episode
+                {
+                    Id = 10,
+                    SeriesId = 1,
+                    SeasonNumber = 1,
+                    Title = "Slam City with Scottie Pippen",
+                    FinaleType = "Retail (v1.0)"
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 0,
+                    SeriesId = 1,
+                    RelativePath = Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1) (BECD1484).chd"),
+                    Path = sourcePath
+                };
+
+                var localGame = new LocalEpisode
+                {
+                    Path = sourcePath,
+                    Series = platform,
+                    Episodes = new List<Episode> { game },
+                    RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["CRC32"] = "BECD1484"
+                    }
+                };
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Returns(collidingDest);
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildSeasonPath(platform, 1))
+                    .Returns(regionDir);
+
+                Mocker.GetMock<IRootFolderService>()
+                    .Setup(r => r.GetBestRootFolderPath(platformDir))
+                    .Returns(tempRoot);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns(true);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+
+                Mocker.GetMock<IImportScript>()
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Returns(ScriptImportDecision.DeferMove);
+
+                var result = Subject.MoveEpisodeFile(romFile, localGame);
+
+                result.RelativePath.Should().Be(Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1) (BECD1484).chd"));
+
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(sourcePath, expectedDisambiguatedDest, TransferMode.Move, false), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        private static void WriteMinimalChdV5File(string path, byte[] dataSha1)
+        {
+            var header = new byte[124];
+            Encoding.ASCII.GetBytes("MComprHD").CopyTo(header, 0);
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8, 4), 124);
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(12, 4), 5);
+            dataSha1.AsSpan(0, 20).CopyTo(header.AsSpan(84, 20));
+            File.WriteAllBytes(path, header);
         }
     }
 }

@@ -371,7 +371,7 @@ namespace NzbDrone.Core.Parser
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Episodes with airdate (20180428)
-                new Regex(@"^(?<title>.+?)?\W*(?<!\d+)(?<airyear>\d{4})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?!\d+)",
+                new Regex(@"^(?<title>.+?)?\W*(?<![A-Za-z0-9])(?<airyear>\d{4})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?![A-Za-z0-9])",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Anime - Title Absolute Episode Number (E195 or E1206)
@@ -775,6 +775,16 @@ namespace NzbDrone.Core.Parser
 
                             if (result != null)
                             {
+                                var titleExtension = Path.GetExtension(title);
+                                if (!string.IsNullOrWhiteSpace(result.AirDate) &&
+                                    result.SeasonNumber == 0 &&
+                                    (result.EpisodeNumbers == null || result.EpisodeNumbers.Length == 0) &&
+                                    !string.IsNullOrWhiteSpace(titleExtension) &&
+                                    MediaFileExtensions.Extensions.Contains(titleExtension))
+                                {
+                                    continue;
+                                }
+
                                 if (result.FullSeason && result.ReleaseTokens.ContainsIgnoreCase("Special"))
                                 {
                                     result.FullSeason = false;
@@ -1248,7 +1258,7 @@ namespace NzbDrone.Core.Parser
             result.SeriesTitle = seriesName;
             result.SeriesTitleInfo = GetSeriesTitleInfo(result.SeriesTitle, matchCollection);
 
-            Logger.Debug("Episode Parsed. {0}", result);
+            Logger.Debug("Release Parsed. {0}", result);
 
             return result;
         }

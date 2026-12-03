@@ -1004,6 +1004,12 @@ namespace NzbDrone.Core.MetadataSource.Game
             ScraperCooldownUntil[scraperId] = DateTime.UtcNow.Add(duration);
         }
 
+        internal static void ResetScraperCooldownsForTests()
+        {
+            ScraperCooldownUntil.Clear();
+            ScraperRequestWindows.Clear();
+        }
+
         private Dictionary<string, string> ResolveScraperAssetUrls(
             MetadataScraperConfigModel scraper,
             PlatformCatalogEntry platformEntry,
@@ -1042,7 +1048,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                      !string.IsNullOrWhiteSpace(scraper.Username) &&
                      !string.IsNullOrWhiteSpace(scraper.Password))
             {
-                var url = $"https://api.screenscraper.fr/api2/jeuRecherche.php?output=json&ssid={Uri.EscapeDataString(scraper.Username)}&sspassword={Uri.EscapeDataString(scraper.Password)}&softname=Controllarr&recherche={Uri.EscapeDataString(gameTitle)}";
+                var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
+                var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
+                    ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
+                    : string.Empty;
+
+                var url = $"https://api.screenscraper.fr/api2/jeuRecherche.php?output=json{devParams}&ssid={Uri.EscapeDataString(scraper.Username)}&sspassword={Uri.EscapeDataString(scraper.Password)}&softname=Controllarr&recherche={Uri.EscapeDataString(gameTitle)}";
                 var response = ExecuteRateLimitedRequest(scraper.Id, url);
                 if (response != null && TryParseScraperJson(scraper.Id, scraper.Name, response.Content, out var doc))
                 {
@@ -1315,6 +1327,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 if (singleLine.Length > 160)
                 {
                     singleLine = string.Concat(singleLine.AsSpan(0, 160), "...");
+                }
+
+                if (singleLine.Contains("Erreur de login", StringComparison.OrdinalIgnoreCase) ||
+                    singleLine.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger?.Warn("Scraper {0} rejected login credentials ('{1}'); pausing for 6 hours and cascading to next priority scraper. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", scraperName, singleLine);
+                    RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6));
+                    return false;
                 }
 
                 _logger?.Debug("Scraper {0} returned non-JSON response ('{1}'); registering cooldown and cascading to next priority scraper.", scraperName, singleLine);

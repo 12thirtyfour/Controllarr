@@ -185,5 +185,15 @@ namespace NzbDrone.Common.Test
             Console.WriteLine(new ProcessInfo().ToString());
             ExceptionVerification.MarkInconclusive(typeof(Win32Exception));
         }
+
+        [TestCase("chdman", "Compressing, 7.6% complete... (ratio=33.5%)", true)]
+        [TestCase("chdman.exe", "Compression complete ... final ratio = 45.4%", true)]
+        [TestCase("chdman", "Verifying, 5.8% complete...", true)]
+        [TestCase("chdman", "Error opening input file", false)]
+        [TestCase("7z", "Compressing, 7.6% complete...", false)]
+        public void IsBenignStderrLine_should_downgrade_chdman_progress_only(string processName, string line, bool expected)
+        {
+            ProcessProvider.IsBenignStderrLine(processName, line).Should().Be(expected);
+        }
     }
 }
