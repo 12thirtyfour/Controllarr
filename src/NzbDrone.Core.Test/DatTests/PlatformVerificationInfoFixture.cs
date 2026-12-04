@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.DatTests
             ps2.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "CHD Verify");
 
             var gamecube = GameCatalogProxy.GetPlatformVerificationInfo(1007, "gamecube", "Nintendo GameCube");
-            gamecube.Databases.Should().Equal("Redump", "GameTDB");
+            gamecube.Databases.Should().Equal("Redump");
             gamecube.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "RVZ / Disc Hashing");
 
             var xbox360 = GameCatalogProxy.GetPlatformVerificationInfo(1033, "xbox360", "Microsoft Xbox 360");
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             var info = GameCatalogProxy.GetPlatformVerificationInfo(1012, "nds", "Nintendo DS", preference);
 
-            info.Databases.Should().Equal(expectedNoIntro, "GameTDB");
+            info.Databases.Should().Equal(expectedNoIntro);
             info.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 
@@ -164,13 +164,6 @@ namespace NzbDrone.Core.Test.DatTests
                     Name = "Nintendo - Nintendo DS (No-Intro (Encrypted))",
                     Description = "nds",
                     Category = "No-Intro (Encrypted)"
-                },
-                new DatFile
-                {
-                    Id = 12,
-                    Name = "Nintendo DS (GameTDB)",
-                    Description = "nds",
-                    Category = "GameTDB"
                 }
             };
 
@@ -181,7 +174,7 @@ namespace NzbDrone.Core.Test.DatTests
                 EncryptionPreference.Both,
                 cachedDats);
 
-            info.Databases.Should().Equal("No-Intro (Decrypted & Encrypted)", "GameTDB");
+            info.Databases.Should().Equal("No-Intro (Decrypted & Encrypted)");
         }
     }
 }

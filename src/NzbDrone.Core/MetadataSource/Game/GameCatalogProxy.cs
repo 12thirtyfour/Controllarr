@@ -525,6 +525,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 encryptionPref,
                 forceRefresh);
 
+            if (forceRefresh)
+            {
+                _datCacheService?.PruneEmptyDatFiles();
+            }
+
             return synced?.Count ?? 0;
         }
 
@@ -1269,7 +1274,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 foreach (var feed in datFeeds)
                 {
                     if (hasAuthoritativeRetailFeed &&
-                        string.Equals(feed.SourceLabel, "TOSEC", StringComparison.OrdinalIgnoreCase))
+                        (string.Equals(feed.SourceLabel, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase)))
                     {
                         continue;
                     }
@@ -1359,6 +1365,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                             syncedList.AddRange(tdbEntries);
                         }
                     }
+                }
+
+                if (forceRefresh && hasAuthoritativeRetailFeed)
+                {
+                    _datCacheService?.PruneRedundantDatFilesForPlatform(
+                        platform.Slug,
+                        removeRetiredGameTdb: string.IsNullOrWhiteSpace(gameTdbUrl));
                 }
             }
             catch (Exception ex)
@@ -1567,10 +1580,15 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 // Nintendo Switch and Switch eShop catalogs are sourced from NSWDB and GameTDB (switchtdb.zip)
             }
+            else if (OpticalRedumpPlatformSlugs.Contains(slug))
+            {
+                feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/redump/{escapedSystem}.dat", "Redump"));
+                feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/tosec/{escapedSystem}.dat", "TOSEC"));
+                feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/dat/{escapedSystem}.dat", "Libretro DAT"));
+            }
             else
             {
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/{escapedSystem}.dat", "No-Intro"));
-                feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/redump/{escapedSystem}.dat", "Redump"));
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/tosec/{escapedSystem}.dat", "TOSEC"));
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/dat/{escapedSystem}.dat", "Libretro DAT"));
             }
@@ -2049,11 +2067,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return slug?.ToLowerInvariant() switch
             {
                 "switch" or "switcheshop" => "https://www.gametdb.com/switchtdb.zip",
-                "wii" or "wiiware" or "gamecube" => "https://www.gametdb.com/wiitdb.zip",
                 "wiiu" or "wiiueshop" => "https://www.gametdb.com/wiiutdb.zip",
-                "3ds" or "3dseshop" => "https://www.gametdb.com/3dstdb.zip",
-                "nds" or "dsiware" => "https://www.gametdb.com/dstdb.zip",
-                "ps3" => "https://www.gametdb.com/ps3tdb.zip",
                 _ => null
             };
         }
@@ -2176,34 +2190,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                             }
 
                             var targetSlug = platform?.Slug?.ToLowerInvariant();
-                            if (targetSlug == "gamecube" &&
-                                !string.Equals(gameType, "GameCube", StringComparison.OrdinalIgnoreCase))
-                            {
-                                continue;
-                            }
-
-                            if (targetSlug is "wii" or "wiiware" &&
-                                string.Equals(gameType, "GameCube", StringComparison.OrdinalIgnoreCase))
-                            {
-                                continue;
-                            }
-
-                            var isDsiWareType = string.Equals(gameType, "DSiWare", StringComparison.OrdinalIgnoreCase);
-                            if (isDsiWareType && targetSlug != "dsiware")
-                            {
-                                continue;
-                            }
-
-                            var isDigitalType = !string.IsNullOrWhiteSpace(gameType) &&
-                                                (gameType.Equals("WiiWare", StringComparison.OrdinalIgnoreCase) ||
-                                                 gameType.Equals("3DSWare", StringComparison.OrdinalIgnoreCase) ||
-                                                 gameType.Equals("New3DSWare", StringComparison.OrdinalIgnoreCase) ||
-                                                 gameType.Equals("eShop", StringComparison.OrdinalIgnoreCase) ||
-                                                 isDsiWareType ||
-                                                 gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase));
-
-                            var isEshopPlatform = targetSlug is
-                                "wiiware" or "wiiueshop" or "dsiware" or "3dseshop" or "switcheshop";
+                            var isDigitalType = string.Equals(gameType, "eShop", StringComparison.OrdinalIgnoreCase);
+                            var isEshopPlatform = targetSlug is "wiiueshop" or "switcheshop";
 
                             if (isEshopPlatform && !isDigitalType)
                             {

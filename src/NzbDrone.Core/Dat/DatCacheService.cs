@@ -114,17 +114,6 @@ namespace NzbDrone.Core.Dat
                     }
                 }
 
-                var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
-                    ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
-                        VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt)
-                        RETURNING ""Id"";"
-                    : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
-                        VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt);
-                        SELECT last_insert_rowid();";
-
-                var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
-                datFile.Id = datFileId;
-
                 var entriesToInsert = new List<DatEntry>();
                 if (datEntries != null)
                 {
@@ -161,8 +150,6 @@ namespace NzbDrone.Core.Dat
                         {
                             continue;
                         }
-
-                        entry.DatFileId = datFileId;
 
                         if (DatEntryHashHelper.TryFindMatchingEntry(hashIndex, entry, out var existing))
                         {
@@ -212,6 +199,22 @@ namespace NzbDrone.Core.Dat
 
                 if (entriesToInsert.Count > 0)
                 {
+                    var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
+                        ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
+                            VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt)
+                            RETURNING ""Id"";"
+                        : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
+                            VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt);
+                            SELECT last_insert_rowid();";
+
+                    var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
+                    datFile.Id = datFileId;
+
+                    foreach (var entry in entriesToInsert)
+                    {
+                        entry.DatFileId = datFileId;
+                    }
+
                     var datEntrySql = @"
                         INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"")
                         VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @ChdSha1, @SmdbPath, @Region, @Status);";
@@ -221,10 +224,83 @@ namespace NzbDrone.Core.Dat
 
                 var syncedEntryCount = entriesToInsert.Count + entriesToUpdate.Count;
                 transaction.Commit();
-                _eventAggregator?.PublishEvent(new DatDatabaseUpdatedEvent(datFile, syncedEntryCount));
+                if (syncedEntryCount > 0)
+                {
+                    _eventAggregator?.PublishEvent(new DatDatabaseUpdatedEvent(datFile, syncedEntryCount));
+                }
             }
 
             return datFile;
+        }
+
+        public int PruneEmptyDatFiles()
+        {
+            const string sql = @"
+                DELETE FROM ""DatFiles""
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM ""DatEntries"" WHERE ""DatEntries"".""DatFileId"" = ""DatFiles"".""Id""
+                );";
+
+            using (var connection = _database.OpenConnection())
+            {
+                return connection.Execute(sql);
+            }
+        }
+
+        public int PruneRedundantDatFilesForPlatform(string platformSlug, bool removeRetiredGameTdb = false)
+        {
+            if (string.IsNullOrWhiteSpace(platformSlug))
+            {
+                return 0;
+            }
+
+            var platformFiles = GetDatFilesForPlatform(platformSlug);
+            if (platformFiles.Count == 0)
+            {
+                return 0;
+            }
+
+            var hasAuthoritativeRetail = platformFiles.Any(f =>
+                (f.Category != null &&
+                 (f.Category.StartsWith("No-Intro", StringComparison.OrdinalIgnoreCase) ||
+                  f.Category.StartsWith("Redump", StringComparison.OrdinalIgnoreCase))) ||
+                (f.Name != null &&
+                 (f.Name.Contains("(No-Intro", StringComparison.OrdinalIgnoreCase) ||
+                  f.Name.Contains("(Redump", StringComparison.OrdinalIgnoreCase))));
+
+            if (!hasAuthoritativeRetail)
+            {
+                return 0;
+            }
+
+            var redundantIds = platformFiles
+                .Where(f =>
+                    string.Equals(f.Category, "Libretro DAT", StringComparison.OrdinalIgnoreCase) ||
+                    (f.Name?.EndsWith("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true) ||
+                    string.Equals(f.Category, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
+                    (f.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true) ||
+                    (removeRetiredGameTdb &&
+                     (string.Equals(f.Category, "GameTDB", StringComparison.OrdinalIgnoreCase) ||
+                      f.Name?.EndsWith("(GameTDB)", StringComparison.OrdinalIgnoreCase) == true)))
+                .Select(f => f.Id)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (redundantIds.Count == 0)
+            {
+                return 0;
+            }
+
+            var idList = string.Join(",", redundantIds);
+            using (var connection = _database.OpenConnection())
+            using (var transaction = connection.BeginTransaction())
+            {
+                connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
+                var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
+                transaction.Commit();
+                return deleted;
+            }
         }
 
         private static List<int> GetSiblingPlatformDatFileIds(

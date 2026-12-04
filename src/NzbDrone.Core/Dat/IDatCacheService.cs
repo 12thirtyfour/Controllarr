@@ -23,6 +23,8 @@ namespace NzbDrone.Core.Dat
     public interface IDatCacheService
     {
         DatFile Insert(DatFile datFile, List<DatEntry> datEntries);
+        int PruneEmptyDatFiles();
+        int PruneRedundantDatFilesForPlatform(string platformSlug, bool removeRetiredGameTdb = false);
         List<DatFile> GetAllDatFiles();
         DatFile GetDatFileById(int id);
         List<DatFileEntryStats> GetDatFileEntryStats();

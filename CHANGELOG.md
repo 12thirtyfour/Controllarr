@@ -31,6 +31,12 @@ All notable changes to **Controllarr** are documented in this file.
   - Shows KPI totals, per-platform library membership badges, database source coverage (`No-Intro`, `Redump`, `SMDB`, `TOSEC`, and supplemental catalogs), and per-algorithm verification hash counts & coverage bars (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `CHD-SHA1`).
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
+### Removed
+- **Redundant Verification Databases & Dead GameTDB Parser Branches (`GameCatalogProxy`, `DatCacheService`)**:
+  - Retired `GameTDB` feeds for platforms already authoritatively covered by `Redump` or `No-Intro` (`GameCube`, `Wii`, `WiiWare`, `NDS`, `DSiWare`, `3DS`, `3DS eShop`, and `PS3`) and removed their orphaned type-filtering branches in `ParseGameTdbXmlReader`, retaining `GameTDB` exclusively for `Nintendo Switch` (`switchtdb.zip`) and `Wii U` (`wiiutdb.zip`).
+  - Made `Libretro DAT` (`dat/<System>.dat`) fallback-only (skipped whenever `No-Intro` or `Redump` succeeds) and stopped probing `metadat/redump/` on cartridge platforms or `metadat/no-intro/` on optical platforms.
+  - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
+
 ### Fixed
 - **Sega Genesis / Mega Drive `.md` ROM Scanning, Hashing & SMDB Recognition (`UnmanagedDiskScanner`, `ArchiveRepackService`, `InternetArchiveParser`, `PlatformCatalogService`)**:
   - Removed `.md` from `UnmanagedDiskScanner.ExcludedNonGameExtensions` and `InternetArchiveParser.IgnoredArchiveExtensions` so loose and archived Sega Genesis / Mega Drive / Sega Pico `.md` ROMs (including HTGDB Mega EverDrive packs) are scanned, hashed, and DAT-verified instead of being rejected as `Unverified ROM Hash`.

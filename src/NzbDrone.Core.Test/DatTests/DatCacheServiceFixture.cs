@@ -540,5 +540,92 @@ namespace NzbDrone.Core.Test.DatTests
             var nameFiltered = Subject.SearchEntriesForDatFiles(new[] { ps1Dat.Id }, "Zero Placeholder", 25);
             nameFiltered.Should().ContainSingle(e => e.GameName == "Zero Placeholder CRC Game (USA)");
         }
+
+        [Test]
+        public void Should_not_create_ghost_dat_file_when_all_entries_merge_and_should_prune_redundant_dats()
+        {
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo - Nintendo Entertainment System (No-Intro)",
+                    Description = "nes",
+                    Category = "No-Intro"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Super Mario Bros. (World)",
+                        RomName = "Super Mario Bros. (World).nes",
+                        Crc32 = "d445f698",
+                        Sha1 = "ea343f4e445a9050d4b4fbac2c77d0693b1d0922"
+                    }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo - Nintendo Entertainment System (Libretro DAT)",
+                    Description = "nes",
+                    Category = "Libretro DAT"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Super Mario Bros. (World)",
+                        RomName = "Super Mario Bros. (World).nes",
+                        Crc32 = "d445f698",
+                        Md5 = "811b027eaf99c2def7b933c5208636de",
+                        Sha1 = "ea343f4e445a9050d4b4fbac2c77d0693b1d0922"
+                    }
+                });
+
+            var filesAfterMerge = Subject.GetAllDatFiles();
+            filesAfterMerge.Should().ContainSingle(f => f.Category == "No-Intro");
+            filesAfterMerge.Should().NotContain(f => f.Category == "Libretro DAT");
+
+            var mergedEntries = Subject.GetEntriesForPlatform("nes", "Nintendo Entertainment System");
+            mergedEntries.Should().ContainSingle();
+            mergedEntries[0].Md5.Should().Be("811b027eaf99c2def7b933c5208636de");
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo - Nintendo DS (No-Intro (Decrypted))",
+                    Description = "nds",
+                    Category = "No-Intro (Decrypted)"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Mario Kart DS (USA)",
+                        RomName = "Mario Kart DS (USA).nds",
+                        Crc32 = "12345678"
+                    }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo DS (GameTDB)",
+                    Description = "nds",
+                    Category = "GameTDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Mario Kart DS (USA)",
+                        RomName = "Mario Kart DS (USA).nds",
+                        Crc32 = "99999999"
+                    }
+                });
+
+            var pruned = Subject.PruneRedundantDatFilesForPlatform("nds", removeRetiredGameTdb: true);
+            pruned.Should().Be(1);
+            Subject.GetAllDatFiles().Should().NotContain(f => f.Category == "GameTDB");
+        }
     }
 }

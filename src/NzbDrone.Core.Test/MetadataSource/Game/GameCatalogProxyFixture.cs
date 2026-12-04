@@ -423,9 +423,15 @@ game (
             game.ExpectedSha1.Should().Be("0123456789abcdef0123456789abcdef01234567");
 
             GameCatalogProxy.GetGameTdbUrl("switch").Should().Be("https://www.gametdb.com/switchtdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("wii").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("switcheshop").Should().Be("https://www.gametdb.com/switchtdb.zip");
             GameCatalogProxy.GetGameTdbUrl("wiiu").Should().Be("https://www.gametdb.com/wiiutdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("3ds").Should().Be("https://www.gametdb.com/3dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("wiiueshop").Should().Be("https://www.gametdb.com/wiiutdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("wii").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("3ds").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("nds").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("ps3").Should().BeNull();
             GameCatalogProxy.GetGameTdbUrl("nes").Should().BeNull();
         }
 
@@ -1809,28 +1815,26 @@ game (
         }
 
         [Test]
-        public void should_route_3dsware_and_new3dsware_to_3ds_eshop_and_exclude_custom_types()
+        public void should_route_wiiu_eshop_and_retail_in_gametdb_and_exclude_updates_and_custom_types()
         {
-            Subject.TryGetPlatformEntry(1013, out var retail3ds).Should().BeTrue();
-            Subject.TryGetPlatformEntry(1054, out var eshop3ds).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiu", out var retailWiiU).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiueshop", out var eshopWiiU).Should().BeTrue();
 
             var xml = @"<xml>
-  <game name=""Pokemon X (USA)""><id>EKJA</id><type>3DS</type><region>USA</region><locale lang=""EN""><title>Pokemon X</title></locale><rom crc=""CC110001"" name=""Pokemon X.3ds"" size=""1000"" /></game>
-  <game name=""Pushmo (USA)""><id>JCAA</id><type>3DSWare</type><region>USA</region><locale lang=""EN""><title>Pushmo</title></locale><rom crc=""CC110002"" name=""Pushmo.cia"" size=""1000"" /></game>
-  <game name=""Binding of Isaac Rebirth (USA)""><id>FNBA</id><type>New3DSWare</type><region>USA</region><locale lang=""EN""><title>The Binding of Isaac: Rebirth</title></locale><rom crc=""CC110003"" name=""Binding of Isaac.cia"" size=""1000"" /></game>
-  <game name=""Shantae DSiWare (USA)""><id>KSHA</id><type>DSiWare</type><region>USA</region><locale lang=""EN""><title>Shantae DSiWare</title></locale><rom crc=""CC110004"" name=""Shantae.nds"" size=""1000"" /></game>
-  <game name=""Custom Theme (USA)""><id>CUST</id><type>CUSTOM</type><region>USA</region><locale lang=""EN""><title>Custom Theme</title></locale><rom crc=""CC110005"" name=""Custom Theme.cia"" size=""1000"" /></game>
+  <game name=""Mario Kart 8 (USA)""><id>AMKE01</id><type>WiiU</type><region>USA</region><locale lang=""EN""><title>Mario Kart 8</title></locale><rom crc=""CC110001"" name=""Mario Kart 8.wud"" size=""1000"" /></game>
+  <game name=""Fast Racing NEO (USA)""><id>AFRE01</id><type>eShop</type><region>USA</region><locale lang=""EN""><title>Fast Racing NEO</title></locale><rom crc=""CC110002"" name=""Fast Racing NEO.wua"" size=""1000"" /></game>
+  <game name=""Mario Kart 8 Update (USA)""><id>0005000E1010EC00</id><type>WiiU</type><region>USA</region><locale lang=""EN""><title>Mario Kart 8 Update</title></locale><rom crc=""CC110003"" name=""MK8 Update.wua"" size=""1000"" /></game>
+  <game name=""Custom Theme (USA)""><id>CUST</id><type>CUSTOM</type><region>USA</region><locale lang=""EN""><title>Custom Theme</title></locale><rom crc=""CC110005"" name=""Custom Theme.wua"" size=""1000"" /></game>
 </xml>";
 
-            var retailGames = Subject.ParseGameTdbXmlContent(retail3ds, xml, new HashSet<string>());
-            retailGames.Should().ContainSingle(g => g.Title == "Pokemon X");
-            retailGames.Should().NotContain(g => g.Title == "Pushmo");
+            var retailGames = Subject.ParseGameTdbXmlContent(retailWiiU, xml, new HashSet<string>());
+            retailGames.Should().ContainSingle(g => g.Title == "Mario Kart 8");
+            retailGames.Should().NotContain(g => g.Title == "Fast Racing NEO");
 
-            var eshopGames = Subject.ParseGameTdbXmlContent(eshop3ds, xml, new HashSet<string>());
-            eshopGames.Should().Contain(g => g.Title == "Pushmo");
-            eshopGames.Should().Contain(g => g.Title == "Binding of Isaac Rebirth");
-            eshopGames.Should().NotContain(g => g.Title == "Pokemon X");
-            eshopGames.Should().NotContain(g => g.Title == "Shantae DSiWare");
+            var eshopGames = Subject.ParseGameTdbXmlContent(eshopWiiU, xml, new HashSet<string>());
+            eshopGames.Should().ContainSingle(g => g.Title == "Fast Racing NEO");
+            eshopGames.Should().NotContain(g => g.Title == "Mario Kart 8");
+            eshopGames.Should().NotContain(g => g.Title == "Mario Kart 8 Update");
             eshopGames.Should().NotContain(g => g.Title == "Custom Theme");
         }
 
@@ -1855,56 +1859,48 @@ game (
         }
 
         [Test]
-        public void should_provide_gametdb_urls_for_gamecube_nds_and_ps3_and_filter_gamecube_from_wiitdb()
+        public void should_skip_redundant_libretro_dat_and_tosec_and_retire_gametdb_for_authoritative_platforms()
         {
-            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().Be("https://www.gametdb.com/wiitdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("nds").Should().Be("https://www.gametdb.com/dstdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().Be("https://www.gametdb.com/dstdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("ps3").Should().Be("https://www.gametdb.com/ps3tdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("wii").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("nds").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("3ds").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("ps3").Should().BeNull();
 
-            Subject.TryGetPlatformEntry(1007, out var gamecubePlatform).Should().BeTrue();
-            Subject.TryGetPlatformEntry(1008, out var wiiPlatform).Should().BeTrue();
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntry(1001, out var nesPlatform).Should().BeTrue();
 
-            const string wiiAndGcXml = @"<xml>
-  <game name=""Super Mario Sunshine (USA)"">
-    <id>GMSE01</id>
-    <type>GameCube</type>
-    <region>USA</region>
-    <locale lang=""EN""><title>Super Mario Sunshine</title></locale>
-    <rom crc=""DD110001"" name=""Super Mario Sunshine.iso"" size=""1000"" />
-  </game>
-  <game name=""Super Mario Galaxy (USA)"">
-    <id>RMGE01</id>
-    <type>Wii</type>
-    <region>USA</region>
-    <locale lang=""EN""><title>Super Mario Galaxy</title></locale>
-    <rom crc=""DD110002"" name=""Super Mario Galaxy.iso"" size=""1000"" />
-  </game>
-</xml>";
+            var requestedUrls = new List<string>();
+            const string noIntroNesDat = @"clrmamepro (
+	name ""Nintendo - Nintendo Entertainment System""
+)
+game (
+	name ""Super Mario Bros. (World)""
+	rom ( name ""Super Mario Bros. (World).nes"" size 40976 crc D445F698 md5 811B027EAF99C2DEF7B933C5208636DE sha1 EA343F4E445A9050D4B4FBAC2C77D0693B1D0922 )
+)";
 
-            var gcGames = Subject.ParseGameTdbXmlContent(gamecubePlatform, wiiAndGcXml, new HashSet<string>());
-            gcGames.Should().ContainSingle(g => g.Title == "Super Mario Sunshine");
-            gcGames.Should().NotContain(g => g.Title == "Super Mario Galaxy");
+            Mocker.GetMock<NzbDrone.Common.Http.IHttpClient>()
+                .Setup(c => c.Execute(Moq.It.IsAny<NzbDrone.Common.Http.HttpRequest>()))
+                .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                {
+                    var url = req.Url.ToString();
+                    requestedUrls.Add(url);
 
-            var wiiGames = Subject.ParseGameTdbXmlContent(wiiPlatform, wiiAndGcXml, new HashSet<string>());
-            wiiGames.Should().ContainSingle(g => g.Title == "Super Mario Galaxy");
-            wiiGames.Should().NotContain(g => g.Title == "Super Mario Sunshine");
+                    if (url.Contains("/metadat/no-intro/", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), noIntroNesDat);
+                    }
 
-            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
-                .Verify(d => d.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()), Moq.Times.Exactly(2));
+                    return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), string.Empty, System.Net.HttpStatusCode.NotFound);
+                });
 
-            const string hashlessXml = @"<xml>
-  <game name=""Hashless Wii Game (USA)"">
-    <id>RHLE01</id>
-    <type>Wii</type>
-    <region>USA</region>
-    <locale lang=""EN""><title>Hashless Wii Game</title></locale>
-  </game>
-</xml>";
-            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>().Invocations.Clear();
-            Subject.ParseGameTdbXmlContent(wiiPlatform, hashlessXml, new HashSet<string>()).Should().BeEmpty();
-            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
-                .Verify(d => d.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()), Moq.Times.Never());
+            var synced = Subject.SyncPlatformDatCatalogs(nesPlatform.TvdbId, forceRefresh: true);
+
+            synced.Should().BeGreaterThan(0);
+            requestedUrls.Should().NotContain(u => u.Contains("/metadat/redump/", System.StringComparison.OrdinalIgnoreCase));
+            requestedUrls.Should().NotContain(u => u.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase));
+            requestedUrls.Should().NotContain(u => u.Contains("/dat/", System.StringComparison.OrdinalIgnoreCase));
         }
 
         [Test]
