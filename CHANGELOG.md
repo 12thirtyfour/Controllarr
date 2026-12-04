@@ -25,6 +25,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-12-04
 
+### Added
+- **Cached Verification Databases Matrix & ROM Checksum Inspector (`DatCacheService`, `GameMediaAssetService`, `GameMetadataSettingsController`, `MetadataSettings`)**:
+  - Replaced the flat chip list under **Cached Verification Databases** in Metadata Settings with an interactive **Platform × Database × Checksum Matrix/Chart** backed by `GET /api/v5/gamemetadata/dats/matrix` and `GET /api/v5/gamemetadata/dats/entries`.
+  - Shows KPI totals, per-platform library membership badges, database source coverage (`No-Intro`, `Redump`, `SMDB`, `TOSEC`, and supplemental catalogs), and per-algorithm verification hash counts & coverage bars (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `CHD-SHA1`).
+  - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
+
 ### Fixed
 - **Sega Genesis / Mega Drive `.md` ROM Scanning, Hashing & SMDB Recognition (`UnmanagedDiskScanner`, `ArchiveRepackService`, `InternetArchiveParser`, `PlatformCatalogService`)**:
   - Removed `.md` from `UnmanagedDiskScanner.ExcludedNonGameExtensions` and `InternetArchiveParser.IgnoredArchiveExtensions` so loose and archived Sega Genesis / Mega Drive / Sega Pico `.md` ROMs (including HTGDB Mega EverDrive packs) are scanned, hashed, and DAT-verified instead of being rejected as `Unverified ROM Hash`.

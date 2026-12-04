@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using FluentAssertions;
@@ -1030,6 +1031,138 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Directory.Delete(tempPlatformDir, true);
                 }
             }
+        }
+
+        [Test]
+        public void should_build_dat_verification_matrix_grouped_by_platform_with_hash_counts_and_entries()
+        {
+            var datFiles = new List<NzbDrone.Core.Dat.DatFile>
+            {
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 10,
+                    Name = "Nintendo - Super Nintendo Entertainment System (No-Intro)",
+                    Description = "snes",
+                    Category = "No-Intro",
+                    CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+                },
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 11,
+                    Name = "Super EverDrive & SD2SNES SMDB",
+                    Description = "snes",
+                    Category = "SmokeMonster SMDB",
+                    CreatedAt = new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc)
+                },
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 12,
+                    Name = "Sony - PlayStation (Redump)",
+                    Description = "ps1",
+                    Category = "Redump",
+                    CreatedAt = new DateTime(2026, 12, 3, 0, 0, 0, DateTimeKind.Utc)
+                }
+            };
+
+            var stats = new List<NzbDrone.Core.Dat.DatFileEntryStats>
+            {
+                new NzbDrone.Core.Dat.DatFileEntryStats
+                {
+                    DatFileId = 10,
+                    TotalEntries = 500,
+                    Crc32Count = 500,
+                    Md5Count = 500,
+                    Sha1Count = 500,
+                    Sha256Count = 0,
+                    ChdSha1Count = 0
+                },
+                new NzbDrone.Core.Dat.DatFileEntryStats
+                {
+                    DatFileId = 11,
+                    TotalEntries = 100,
+                    Crc32Count = 100,
+                    Md5Count = 100,
+                    Sha1Count = 100,
+                    Sha256Count = 100,
+                    ChdSha1Count = 0
+                },
+                new NzbDrone.Core.Dat.DatFileEntryStats
+                {
+                    DatFileId = 12,
+                    TotalEntries = 200,
+                    Crc32Count = 200,
+                    Md5Count = 200,
+                    Sha1Count = 200,
+                    Sha256Count = 0,
+                    ChdSha1Count = 150
+                }
+            };
+
+            var snesPlatform = new Series
+            {
+                Id = 1,
+                Title = "Super Nintendo Entertainment System",
+                TitleSlug = "snes"
+            };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series> { snesPlatform });
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetAllDatFiles())
+                .Returns(datFiles);
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetDatFileEntryStats())
+                .Returns(stats);
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.SearchEntriesForDatFiles(
+                    It.Is<IReadOnlyCollection<int>>(ids => ids.Contains(10) && ids.Contains(11)),
+                    "chrono",
+                    25))
+                .Returns(new List<NzbDrone.Core.Dat.DatEntry>
+                {
+                    new NzbDrone.Core.Dat.DatEntry
+                    {
+                        Id = 999,
+                        DatFileId = 10,
+                        GameName = "Chrono Trigger (USA)",
+                        RomName = "Chrono Trigger (USA).sfc",
+                        Region = "USA",
+                        Crc32 = "2d206bf7",
+                        Sha1 = "de1234"
+                    }
+                });
+
+            var matrix = Subject.GetDatVerificationMatrix();
+
+            matrix.CachedPlatformCount.Should().Be(2);
+            matrix.TotalDatabases.Should().Be(3);
+            matrix.TotalVerifiedEntries.Should().Be(800);
+            matrix.TotalSha256.Should().Be(100);
+            matrix.TotalChdSha1.Should().Be(150);
+
+            matrix.Rows.Should().HaveCount(2);
+            matrix.Rows[0].PlatformKey.Should().Be("snes");
+            matrix.Rows[0].InLibrary.Should().BeTrue();
+            matrix.Rows[0].HasNoIntro.Should().BeTrue();
+            matrix.Rows[0].HasSmdb.Should().BeTrue();
+            matrix.Rows[0].HasRedump.Should().BeFalse();
+            matrix.Rows[0].TotalEntries.Should().Be(600);
+            matrix.Rows[0].Sha256Count.Should().Be(100);
+            matrix.Rows[0].Databases.Should().HaveCount(2);
+
+            matrix.Rows[1].PlatformKey.Should().Be("ps1");
+            matrix.Rows[1].InLibrary.Should().BeFalse();
+            matrix.Rows[1].HasRedump.Should().BeTrue();
+            matrix.Rows[1].ChdSha1Count.Should().Be(150);
+
+            var entries = Subject.GetDatVerificationEntries("snes", "chrono", 25);
+            entries.Should().ContainSingle();
+            entries[0].SourceDatabase.Should().Be("Nintendo - Super Nintendo Entertainment System (No-Intro)");
+            entries[0].Crc32.Should().Be("2d206bf7");
         }
     }
 }

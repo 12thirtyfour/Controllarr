@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import CheckInput from 'Components/Form/CheckInput';
@@ -9,6 +9,7 @@ import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
+import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import Modal from 'Components/Modal/Modal';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
@@ -26,6 +27,63 @@ import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
+import styles from './MetadataSettings.module.css';
+
+interface DatDatabaseSummary {
+  id: number;
+  name: string;
+  sourceType: string;
+  category?: string;
+  version?: string;
+  entryCount: number;
+  createdAt?: string;
+}
+
+interface DatVerificationMatrixRow {
+  platformKey: string;
+  platformSlug: string;
+  platformName: string;
+  inLibrary: boolean;
+  hasNoIntro: boolean;
+  hasRedump: boolean;
+  hasSmdb: boolean;
+  hasTosec: boolean;
+  supplementalSources: string[];
+  databases: DatDatabaseSummary[];
+  totalEntries: number;
+  crc32Count: number;
+  md5Count: number;
+  sha1Count: number;
+  sha256Count: number;
+  chdSha1Count: number;
+  lastUpdatedUtc?: string;
+}
+
+interface DatVerificationMatrix {
+  cachedPlatformCount: number;
+  totalDatabases: number;
+  totalVerifiedEntries: number;
+  totalCrc32: number;
+  totalMd5: number;
+  totalSha1: number;
+  totalSha256: number;
+  totalChdSha1: number;
+  rows: DatVerificationMatrixRow[];
+}
+
+interface DatVerificationEntrySample {
+  id: number;
+  gameName: string;
+  romName: string;
+  region?: string;
+  size: number;
+  sourceDatabase: string;
+  crc32?: string;
+  md5?: string;
+  sha1?: string;
+  sha256?: string;
+  chdSha1?: string;
+}
 
 interface DatFileRecord {
   id: number;
@@ -307,15 +365,37 @@ function MetadataSettings() {
   const [editingScraperId, setEditingScraperId] = useState<string | null>(null);
   const [datServerPath, setDatServerPath] = useState('');
   const [datImportStatus, setDatImportStatus] = useState<string | null>(null);
+  const [matrixFilter, setMatrixFilter] = useState('');
+  const [libraryOnlyFilter, setLibraryOnlyFilter] = useState(false);
+  const [expandedPlatformKey, setExpandedPlatformKey] = useState<string | null>(
+    null
+  );
+  const [entryQuery, setEntryQuery] = useState('');
 
   const { data: serverSettings } = useApiQuery<UnifiedMetadataSettings>({
     path: '/gamemetadata/settings',
   });
 
-  const { data: importedDats, refetch: refetchDats } = useApiQuery<
-    DatFileRecord[]
+  const {
+    data: verificationMatrix,
+    isFetching: isLoadingMatrix,
+    refetch: refetchMatrix,
+  } = useApiQuery<DatVerificationMatrix>({
+    path: '/gamemetadata/dats/matrix',
+  });
+
+  const { data: inspectedEntries, isFetching: isLoadingEntries } = useApiQuery<
+    DatVerificationEntrySample[]
   >({
-    path: '/gamemetadata/dats',
+    path: '/gamemetadata/dats/entries',
+    queryParams: {
+      platformKey: expandedPlatformKey ?? '',
+      query: entryQuery.trim(),
+      limit: 25,
+    },
+    queryOptions: {
+      enabled: Boolean(expandedPlatformKey),
+    },
   });
 
   useEffect(() => {
@@ -366,7 +446,7 @@ function MetadataSettings() {
             } verified ROM entries cached and cross-referenced).`
           );
           setDatServerPath('');
-          refetchDats();
+          refetchMatrix();
         },
         onError: () => {
           setDatImportStatus(
@@ -385,7 +465,7 @@ function MetadataSettings() {
           setDatImportStatus(
             `Synced online No-Intro / Redump / TOSEC / SmokeMonster SMDB catalogs across ${result.platformsSynced} library platform(s) (${result.totalEntriesSynced} verified ROM entries refreshed).`
           );
-          refetchDats();
+          refetchMatrix();
         },
         onError: () => {
           setDatImportStatus(
@@ -540,6 +620,84 @@ function MetadataSettings() {
     syncOnlineDatCatalogs({});
   }, [syncOnlineDatCatalogs]);
 
+  const handleMatrixFilterChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setMatrixFilter(event.target.value);
+    },
+    []
+  );
+
+  const handleLibraryOnlyToggle = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setLibraryOnlyFilter(event.target.checked);
+    },
+    []
+  );
+
+  const handleEntryQueryChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setEntryQuery(event.target.value);
+    },
+    []
+  );
+
+  const handleTogglePlatformRow = useCallback((platformKey: string) => {
+    setExpandedPlatformKey((prev) =>
+      prev === platformKey ? null : platformKey
+    );
+    setEntryQuery('');
+  }, []);
+
+  const filteredMatrixRows = useMemo(() => {
+    const rows = verificationMatrix?.rows ?? [];
+    const normalizedFilter = matrixFilter.trim().toLowerCase();
+
+    return rows.filter((row) => {
+      if (libraryOnlyFilter && !row.inLibrary) {
+        return false;
+      }
+
+      if (!normalizedFilter) {
+        return true;
+      }
+
+      if (
+        row.platformName.toLowerCase().includes(normalizedFilter) ||
+        row.platformSlug.toLowerCase().includes(normalizedFilter)
+      ) {
+        return true;
+      }
+
+      return (
+        row.supplementalSources.some((s) =>
+          s.toLowerCase().includes(normalizedFilter)
+        ) ||
+        row.databases.some((d) =>
+          d.name.toLowerCase().includes(normalizedFilter)
+        )
+      );
+    });
+  }, [verificationMatrix, matrixFilter, libraryOnlyFilter]);
+
+  const hasLibraryPlatforms = useMemo(
+    () => (verificationMatrix?.rows ?? []).some((r) => r.inLibrary),
+    [verificationMatrix]
+  );
+
+  const activeChecksumSummary = useMemo(() => {
+    if (!verificationMatrix) {
+      return '';
+    }
+
+    const active: string[] = [];
+    if (verificationMatrix.totalCrc32 > 0) active.push('CRC32');
+    if (verificationMatrix.totalMd5 > 0) active.push('MD5');
+    if (verificationMatrix.totalSha1 > 0) active.push('SHA-1');
+    if (verificationMatrix.totalSha256 > 0) active.push('SHA-256');
+    if (verificationMatrix.totalChdSha1 > 0) active.push('CHD-SHA1');
+    return active.join(' · ') || 'None cached yet';
+  }, [verificationMatrix]);
+
   const sortedScrapers = [...settings.scrapers].sort(
     (a, b) => a.priority - b.priority
   );
@@ -669,56 +827,591 @@ function MetadataSettings() {
                 </div>
               </FormRow>
 
-              {importedDats && importedDats.length > 0 ? (
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Cached Verification Databases</FormLabel>
-                  <FormInputHelpText
-                    text={`${importedDats.length} separate DAT / SMDB database(s) cached and cross-referenced`}
-                  />
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 6,
-                      maxWidth: '100%',
-                      overflow: 'hidden',
-                      maxHeight: '260px',
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {importedDats.map((dat) => (
-                      <span
-                        key={dat.id}
-                        title={`${dat.name}${
-                          dat.category ? ` (${dat.category})` : ''
-                        }`}
-                        style={{
-                          maxWidth: '100%',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          display: 'inline-block',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        <Label kind={kinds.DEFAULT} size={sizes.SMALL}>
-                          <span
-                            style={{
-                              maxWidth: '380px',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              display: 'inline-block',
-                            }}
-                          >
-                            {dat.name}
-                            {dat.category ? ` (${dat.category})` : ''}
-                          </span>
-                        </Label>
-                      </span>
-                    ))}
+              <div className={styles.matrixWrapper}>
+                <div className={styles.matrixHeader}>
+                  <div className={styles.matrixTitleGroup}>
+                    <div className={styles.matrixTitle}>
+                      Cached Verification Databases Matrix
+                    </div>
+                    <div className={styles.matrixSubtitle}>
+                      Per-platform coverage across DAT / SMDB sources and exact
+                      cryptographic checksum algorithms used during ROM
+                      verification. Click any platform row to inspect cached
+                      files and ROM checksum values.
+                    </div>
                   </div>
-                </FormRow>
-              ) : null}
+                </div>
+
+                {verificationMatrix ? (
+                  <>
+                    <div className={styles.kpiStrip}>
+                      <div className={styles.kpiCard}>
+                        <span className={styles.kpiLabel}>Cached Platforms</span>
+                        <span className={styles.kpiValue}>
+                          {verificationMatrix.cachedPlatformCount}
+                        </span>
+                        <span className={styles.kpiMeta}>
+                          {verificationMatrix.rows.filter((r) => r.inLibrary).length}{' '}
+                          in library
+                        </span>
+                      </div>
+
+                      <div className={styles.kpiCard}>
+                        <span className={styles.kpiLabel}>
+                          Cached DAT / SMDB Files
+                        </span>
+                        <span className={styles.kpiValue}>
+                          {verificationMatrix.totalDatabases}
+                        </span>
+                        <span className={styles.kpiMeta}>
+                          No-Intro · Redump · SMDB · TOSEC
+                        </span>
+                      </div>
+
+                      <div className={styles.kpiCard}>
+                        <span className={styles.kpiLabel}>
+                          Verified ROM Signatures
+                        </span>
+                        <span className={styles.kpiValue}>
+                          {verificationMatrix.totalVerifiedEntries.toLocaleString()}
+                        </span>
+                        <span className={styles.kpiMeta}>
+                          Deduplicated per platform
+                        </span>
+                      </div>
+
+                      <div className={styles.kpiCard}>
+                        <span className={styles.kpiLabel}>
+                          Active Checksums
+                        </span>
+                        <span className={styles.kpiValue}>
+                          {
+                            [
+                              verificationMatrix.totalCrc32,
+                              verificationMatrix.totalMd5,
+                              verificationMatrix.totalSha1,
+                              verificationMatrix.totalSha256,
+                              verificationMatrix.totalChdSha1,
+                            ].filter((c) => c > 0).length
+                          }
+                          /5
+                        </span>
+                        <span className={styles.kpiMeta}>
+                          {activeChecksumSummary}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className={styles.toolbar}>
+                      <input
+                        type="search"
+                        className={styles.searchInput}
+                        value={matrixFilter}
+                        placeholder="Filter by platform, database name, or source..."
+                        onChange={handleMatrixFilterChange}
+                      />
+
+                      <div className={styles.filterControls}>
+                        {hasLibraryPlatforms ? (
+                          <label className={styles.toggleLabel}>
+                            <input
+                              type="checkbox"
+                              checked={libraryOnlyFilter}
+                              onChange={handleLibraryOnlyToggle}
+                            />
+                            Library Platforms Only
+                          </label>
+                        ) : null}
+
+                        <span className={styles.countSummary}>
+                          Showing {filteredMatrixRows.length} of{' '}
+                          {verificationMatrix.rows.length} platform(s)
+                        </span>
+                      </div>
+                    </div>
+
+                    {filteredMatrixRows.length > 0 ? (
+                      <div className={styles.tableContainer}>
+                        <table className={styles.matrixTable}>
+                          <thead>
+                            <tr className={styles.groupHeaderRow}>
+                              <th colSpan={1}>Platform</th>
+                              <th colSpan={5} className={styles.groupDivider}>
+                                Databases Used
+                              </th>
+                              <th colSpan={5} className={styles.groupDivider}>
+                                Verification Checksums (Verified Hash Count &amp;
+                                Coverage)
+                              </th>
+                            </tr>
+                            <tr className={styles.columnHeaderRow}>
+                              <th>Platform / ROM Entries</th>
+                              <th className={styles.groupDivider}>No-Intro</th>
+                              <th>Redump</th>
+                              <th>SMDB</th>
+                              <th>TOSEC</th>
+                              <th>Other</th>
+                              <th className={styles.groupDivider}>CRC32</th>
+                              <th>MD5</th>
+                              <th>SHA-1</th>
+                              <th>SHA-256</th>
+                              <th>CHD-SHA1</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredMatrixRows.map((row) => {
+                              const isExpanded =
+                                expandedPlatformKey === row.platformKey;
+
+                              const renderHashCell = (
+                                count: number,
+                                isFirstInGroup = false,
+                                isChd = false
+                              ) => {
+                                const pct =
+                                  row.totalEntries > 0 && count > 0
+                                    ? Math.min(
+                                        100,
+                                        Math.round(
+                                          (count / row.totalEntries) * 100
+                                        )
+                                      )
+                                    : 0;
+
+                                return (
+                                  <td
+                                    className={`${styles.hashCell} ${
+                                      isFirstInGroup ? styles.groupDivider : ''
+                                    }`}
+                                  >
+                                    <span
+                                      className={
+                                        count > 0
+                                          ? styles.hashCount
+                                          : styles.hashCountZero
+                                      }
+                                    >
+                                      {count > 0 ? count.toLocaleString() : '—'}
+                                    </span>
+                                    {count > 0 ? (
+                                      <div
+                                        className={styles.coverageTrack}
+                                        title={`${pct}% of cached entries (${count.toLocaleString()} / ${row.totalEntries.toLocaleString()})`}
+                                      >
+                                        <div
+                                          className={
+                                            isChd
+                                              ? styles.coverageFillAccent
+                                              : styles.coverageFill
+                                          }
+                                          style={{ width: `${pct}%` }}
+                                        />
+                                      </div>
+                                    ) : null}
+                                  </td>
+                                );
+                              };
+
+                              return (
+                                <React.Fragment key={row.platformKey}>
+                                  <tr
+                                    className={`${styles.matrixRow} ${
+                                      isExpanded ? styles.matrixRowExpanded : ''
+                                    }`}
+                                    onClick={() =>
+                                      handleTogglePlatformRow(row.platformKey)
+                                    }
+                                  >
+                                    <td className={styles.platformCell}>
+                                      <div className={styles.platformRowTop}>
+                                        <span className={styles.chevron}>
+                                          {isExpanded ? '▼' : '▶'}
+                                        </span>
+                                        <span className={styles.platformName}>
+                                          {row.platformName}
+                                        </span>
+                                        {row.inLibrary ? (
+                                          <Label
+                                            kind={kinds.INFO}
+                                            size={sizes.SMALL}
+                                          >
+                                            Library
+                                          </Label>
+                                        ) : null}
+                                      </div>
+                                      <div className={styles.platformMeta}>
+                                        {row.totalEntries.toLocaleString()}{' '}
+                                        ROMs · {row.databases.length}{' '}
+                                        {row.databases.length === 1
+                                          ? 'database'
+                                          : 'databases'}
+                                      </div>
+                                    </td>
+
+                                    <td
+                                      className={`${styles.sourceCell} ${styles.groupDivider}`}
+                                    >
+                                      {row.hasNoIntro ? (
+                                        <span
+                                          className={styles.checkActive}
+                                          title="No-Intro DAT active"
+                                        >
+                                          ✓
+                                        </span>
+                                      ) : (
+                                        <span className={styles.checkEmpty}>
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className={styles.sourceCell}>
+                                      {row.hasRedump ? (
+                                        <span
+                                          className={styles.checkActive}
+                                          title="Redump DAT active"
+                                        >
+                                          ✓
+                                        </span>
+                                      ) : (
+                                        <span className={styles.checkEmpty}>
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className={styles.sourceCell}>
+                                      {row.hasSmdb ? (
+                                        <span
+                                          className={styles.checkActive}
+                                          title="SmokeMonster HTGDB / SMDB active"
+                                        >
+                                          ✓
+                                        </span>
+                                      ) : (
+                                        <span className={styles.checkEmpty}>
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className={styles.sourceCell}>
+                                      {row.hasTosec ? (
+                                        <span
+                                          className={styles.checkActive}
+                                          title="TOSEC DAT active"
+                                        >
+                                          ✓
+                                        </span>
+                                      ) : (
+                                        <span className={styles.checkEmpty}>
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td className={styles.sourceCell}>
+                                      {row.supplementalSources.length > 0 ? (
+                                        <div className={styles.supplementalList}>
+                                          {row.supplementalSources.map((src) => (
+                                            <span
+                                              key={src}
+                                              className={styles.supplementalTag}
+                                            >
+                                              {src}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        <span className={styles.checkEmpty}>
+                                          —
+                                        </span>
+                                      )}
+                                    </td>
+
+                                    {renderHashCell(row.crc32Count, true)}
+                                    {renderHashCell(row.md5Count)}
+                                    {renderHashCell(row.sha1Count)}
+                                    {renderHashCell(row.sha256Count)}
+                                    {renderHashCell(row.chdSha1Count, false, true)}
+                                  </tr>
+
+                                  {isExpanded ? (
+                                    <tr className={styles.drawerRow}>
+                                      <td colSpan={11}>
+                                        <div className={styles.drawerContent}>
+                                          <div>
+                                            <div
+                                              className={
+                                                styles.drawerSectionTitle
+                                              }
+                                            >
+                                              Databases Used for{' '}
+                                              {row.platformName}
+                                            </div>
+                                            {row.databases.length > 0 ? (
+                                              <div className={styles.dbList}>
+                                                {row.databases.map((db) => (
+                                                  <div
+                                                    key={db.id}
+                                                    className={styles.dbCard}
+                                                  >
+                                                    <span
+                                                      className={
+                                                        styles.dbCardName
+                                                      }
+                                                    >
+                                                      {db.name}
+                                                    </span>
+                                                    <span
+                                                      className={
+                                                        styles.dbCardMeta
+                                                      }
+                                                    >
+                                                      {db.sourceType}
+                                                      {db.version
+                                                        ? ` · v${db.version}`
+                                                        : ''}{' '}
+                                                      ·{' '}
+                                                      {db.entryCount.toLocaleString()}{' '}
+                                                      entries
+                                                    </span>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            ) : (
+                                              <div
+                                                className={styles.matrixSubtitle}
+                                              >
+                                                No cached DAT or SMDB files for
+                                                this platform yet. Click Sync
+                                                Online DAT &amp; SMDB Catalogs
+                                                or upload a DAT/SMDB file above.
+                                              </div>
+                                            )}
+                                          </div>
+
+                                          {row.databases.length > 0 ? (
+                                            <div>
+                                              <div
+                                                className={styles.entriesToolbar}
+                                              >
+                                                <div
+                                                  className={
+                                                    styles.drawerSectionTitle
+                                                  }
+                                                >
+                                                  ROM Verification Checksum
+                                                  Values
+                                                </div>
+                                                <input
+                                                  type="search"
+                                                  className={
+                                                    styles.entriesSearchInput
+                                                  }
+                                                  value={entryQuery}
+                                                  placeholder="Search ROM title or hex hash (CRC32, MD5, SHA-1, SHA-256, CHD)..."
+                                                  onChange={handleEntryQueryChange}
+                                                />
+                                              </div>
+
+                                              {isLoadingEntries ? (
+                                                <LoadingIndicator />
+                                              ) : inspectedEntries &&
+                                                inspectedEntries.length > 0 ? (
+                                                <div
+                                                  className={
+                                                    styles.entriesTableWrap
+                                                  }
+                                                >
+                                                  <table
+                                                    className={styles.entriesTable}
+                                                  >
+                                                    <thead>
+                                                      <tr>
+                                                        <th>
+                                                          Game / Expected ROM
+                                                        </th>
+                                                        <th>Source Database</th>
+                                                        <th>
+                                                          Verification Checksums
+                                                        </th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                      {inspectedEntries.map(
+                                                        (entry) => (
+                                                          <tr key={entry.id}>
+                                                            <td>
+                                                              <div
+                                                                className={
+                                                                  styles.entryRomName
+                                                                }
+                                                              >
+                                                                {entry.romName ||
+                                                                  entry.gameName}
+                                                              </div>
+                                                              <div
+                                                                className={
+                                                                  styles.entryMeta
+                                                                }
+                                                              >
+                                                                {entry.gameName}
+                                                                {entry.region
+                                                                  ? ` · ${entry.region}`
+                                                                  : ''}
+                                                              </div>
+                                                            </td>
+                                                            <td>
+                                                              <div
+                                                                className={
+                                                                  styles.entryMeta
+                                                                }
+                                                              >
+                                                                {
+                                                                  entry.sourceDatabase
+                                                                }
+                                                              </div>
+                                                            </td>
+                                                            <td>
+                                                              <div
+                                                                className={
+                                                                  styles.hashValueList
+                                                                }
+                                                              >
+                                                                {entry.crc32 ? (
+                                                                  <div
+                                                                    className={
+                                                                      styles.hashValueRow
+                                                                    }
+                                                                  >
+                                                                    <span
+                                                                      className={
+                                                                        styles.hashAlgTag
+                                                                      }
+                                                                    >
+                                                                      CRC32
+                                                                    </span>
+                                                                    <span>
+                                                                      {
+                                                                        entry.crc32
+                                                                      }
+                                                                    </span>
+                                                                  </div>
+                                                                ) : null}
+                                                                {entry.md5 ? (
+                                                                  <div
+                                                                    className={
+                                                                      styles.hashValueRow
+                                                                    }
+                                                                  >
+                                                                    <span
+                                                                      className={
+                                                                        styles.hashAlgTag
+                                                                      }
+                                                                    >
+                                                                      MD5
+                                                                    </span>
+                                                                    <span>
+                                                                      {entry.md5}
+                                                                    </span>
+                                                                  </div>
+                                                                ) : null}
+                                                                {entry.sha1 ? (
+                                                                  <div
+                                                                    className={
+                                                                      styles.hashValueRow
+                                                                    }
+                                                                  >
+                                                                    <span
+                                                                      className={
+                                                                        styles.hashAlgTag
+                                                                      }
+                                                                    >
+                                                                      SHA-1
+                                                                    </span>
+                                                                    <span>
+                                                                      {entry.sha1}
+                                                                    </span>
+                                                                  </div>
+                                                                ) : null}
+                                                                {entry.sha256 ? (
+                                                                  <div
+                                                                    className={
+                                                                      styles.hashValueRow
+                                                                    }
+                                                                  >
+                                                                    <span
+                                                                      className={
+                                                                        styles.hashAlgTag
+                                                                      }
+                                                                    >
+                                                                      SHA-256
+                                                                    </span>
+                                                                    <span>
+                                                                      {
+                                                                        entry.sha256
+                                                                      }
+                                                                    </span>
+                                                                  </div>
+                                                                ) : null}
+                                                                {entry.chdSha1 ? (
+                                                                  <div
+                                                                    className={
+                                                                      styles.hashValueRow
+                                                                    }
+                                                                  >
+                                                                    <span
+                                                                      className={
+                                                                        styles.hashAlgTag
+                                                                      }
+                                                                    >
+                                                                      CHD-SHA1
+                                                                    </span>
+                                                                    <span>
+                                                                      {
+                                                                        entry.chdSha1
+                                                                      }
+                                                                    </span>
+                                                                  </div>
+                                                                ) : null}
+                                                              </div>
+                                                            </td>
+                                                          </tr>
+                                                        )
+                                                      )}
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              ) : (
+                                                <div
+                                                  className={
+                                                    styles.matrixSubtitle
+                                                  }
+                                                >
+                                                  No ROM checksum entries match
+                                                  your search filter.
+                                                </div>
+                                              )}
+                                            </div>
+                                          ) : null}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ) : null}
+                                </React.Fragment>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <Alert kind={kinds.INFO}>
+                        No verification databases match your current filter.
+                        Sync online catalogs or import a DAT/SMDB file above.
+                      </Alert>
+                    )}
+                  </>
+                ) : isLoadingMatrix ? (
+                  <LoadingIndicator />
+                ) : null}
+              </div>
             </FieldSet>
           </Form>
 

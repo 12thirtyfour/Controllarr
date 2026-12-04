@@ -2,6 +2,17 @@ using System.Collections.Generic;
 
 namespace NzbDrone.Core.Dat
 {
+    public class DatFileEntryStats
+    {
+        public int DatFileId { get; set; }
+        public int TotalEntries { get; set; }
+        public int Crc32Count { get; set; }
+        public int Md5Count { get; set; }
+        public int Sha1Count { get; set; }
+        public int Sha256Count { get; set; }
+        public int ChdSha1Count { get; set; }
+    }
+
     public class DatEntryWithPlatform
     {
         public DatEntry DatEntry { get; set; }
@@ -14,6 +25,8 @@ namespace NzbDrone.Core.Dat
         DatFile Insert(DatFile datFile, List<DatEntry> datEntries);
         List<DatFile> GetAllDatFiles();
         DatFile GetDatFileById(int id);
+        List<DatFileEntryStats> GetDatFileEntryStats();
+        List<DatEntry> SearchEntriesForDatFiles(IReadOnlyCollection<int> datFileIds, string query = null, int limit = 50);
         List<DatFile> GetDatFilesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);
         List<DatEntry> GetEntriesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);
         bool HasEntriesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);

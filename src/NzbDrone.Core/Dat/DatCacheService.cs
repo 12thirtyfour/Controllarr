@@ -767,6 +767,78 @@ namespace NzbDrone.Core.Dat
             return candidates[0];
         }
 
+        public List<DatFileEntryStats> GetDatFileEntryStats()
+        {
+            const string sql = @"
+                SELECT
+                    ""DatFileId"" AS DatFileId,
+                    COUNT(*) AS TotalEntries,
+                    COALESCE(SUM(CASE WHEN COALESCE(""Crc32"", '') != '' AND LOWER(TRIM(""Crc32"")) != '00000000' THEN 1 ELSE 0 END), 0) AS Crc32Count,
+                    COALESCE(SUM(CASE WHEN COALESCE(""Md5"", '') != '' THEN 1 ELSE 0 END), 0) AS Md5Count,
+                    COALESCE(SUM(CASE WHEN COALESCE(""Sha1"", '') != '' THEN 1 ELSE 0 END), 0) AS Sha1Count,
+                    COALESCE(SUM(CASE WHEN COALESCE(""Sha256"", '') != '' THEN 1 ELSE 0 END), 0) AS Sha256Count,
+                    COALESCE(SUM(CASE WHEN COALESCE(""ChdSha1"", '') != '' THEN 1 ELSE 0 END), 0) AS ChdSha1Count
+                FROM ""DatEntries""
+                GROUP BY ""DatFileId""";
+
+            using (var connection = _database.OpenConnection())
+            {
+                return connection.Query<DatFileEntryStats>(sql).ToList();
+            }
+        }
+
+        public List<DatEntry> SearchEntriesForDatFiles(IReadOnlyCollection<int> datFileIds, string query = null, int limit = 50)
+        {
+            if (datFileIds == null || datFileIds.Count == 0)
+            {
+                return new List<DatEntry>();
+            }
+
+            var validIds = datFileIds.Where(id => id > 0).Distinct().ToList();
+            if (validIds.Count == 0)
+            {
+                return new List<DatEntry>();
+            }
+
+            var safeLimit = Math.Clamp(limit, 1, 200);
+            var idList = string.Join(",", validIds);
+
+            using (var connection = _database.OpenConnection())
+            {
+                if (string.IsNullOrWhiteSpace(query))
+                {
+                    var sql = $@"
+                        SELECT *
+                        FROM ""DatEntries""
+                        WHERE ""DatFileId"" IN ({idList})
+                        ORDER BY
+                            CASE WHEN COALESCE(""ChdSha1"", '') != '' OR COALESCE(""Sha256"", '') != '' THEN 0 ELSE 1 END,
+                            ""GameName"" ASC,
+                            ""Id"" ASC
+                        LIMIT @safeLimit";
+
+                    return connection.Query<DatEntry>(sql, new { safeLimit }).ToList();
+                }
+
+                var pattern = $"%{query.Trim().ToLowerInvariant()}%";
+                var searchSql = $@"
+                    SELECT *
+                    FROM ""DatEntries""
+                    WHERE ""DatFileId"" IN ({idList})
+                      AND (LOWER(COALESCE(""GameName"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""RomName"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""Crc32"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""Md5"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""Sha1"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""Sha256"", '')) LIKE @pattern
+                           OR LOWER(COALESCE(""ChdSha1"", '')) LIKE @pattern)
+                    ORDER BY ""GameName"" ASC, ""Id"" ASC
+                    LIMIT @safeLimit";
+
+                return connection.Query<DatEntry>(searchSql, new { pattern, safeLimit }).ToList();
+            }
+        }
+
         public List<DatEntry> SearchByName(string query, int limit = 50)
         {
             if (string.IsNullOrWhiteSpace(query))

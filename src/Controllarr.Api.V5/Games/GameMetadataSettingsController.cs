@@ -76,6 +76,23 @@ namespace Sonarr.Api.V5.Games
             return Ok(_gameMediaAssetService.GetDatFiles());
         }
 
+        [HttpGet("dats/matrix")]
+        [Produces("application/json")]
+        public ActionResult<DatVerificationMatrixModel> GetDatVerificationMatrix()
+        {
+            return Ok(_gameMediaAssetService.GetDatVerificationMatrix());
+        }
+
+        [HttpGet("dats/entries")]
+        [Produces("application/json")]
+        public ActionResult<List<DatVerificationEntrySampleModel>> GetDatVerificationEntries(
+            [FromQuery] string? platformKey,
+            [FromQuery] string? query = null,
+            [FromQuery] int limit = 50)
+        {
+            return Ok(_gameMediaAssetService.GetDatVerificationEntries(platformKey ?? string.Empty, query, limit));
+        }
+
         [HttpPost("dats/import")]
         [Consumes("application/json")]
         [Produces("application/json")]

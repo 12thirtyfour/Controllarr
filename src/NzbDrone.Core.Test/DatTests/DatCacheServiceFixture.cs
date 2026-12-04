@@ -490,5 +490,55 @@ namespace NzbDrone.Core.Test.DatTests
             Subject.GetEntriesForPlatform("n64", "Nintendo 64").Should().ContainSingle(e => e.GameName == "Super Mario 64 (USA)");
             Subject.GetEntriesForPlatform("ngpc", "SNK Neo Geo Pocket Color").Should().ContainSingle(e => e.GameName == "Metal Slug - 1st Mission (World)");
         }
+
+        [Test]
+        public void Should_aggregate_entry_hash_stats_per_dat_file_and_search_by_name_or_hash()
+        {
+            var ps1Dat = Subject.Insert(
+                new DatFile
+                {
+                    Name = "Sony - PlayStation (Redump)",
+                    Description = "ps1",
+                    Category = "Redump"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Metal Gear Solid (USA) (Disc 1)",
+                        RomName = "Metal Gear Solid (USA) (Disc 1) (Track 1).bin",
+                        Crc32 = "a1b2c3d4",
+                        Md5 = "11112222333344445555666677778888",
+                        Sha1 = "aaaa111122223333444455556666777788889999",
+                        ChdSha1 = "cccc111122223333444455556666777788889999"
+                    },
+                    new DatEntry
+                    {
+                        GameName = "Zero Placeholder CRC Game (USA)",
+                        RomName = "Zero Placeholder CRC Game (USA).bin",
+                        Crc32 = "00000000",
+                        Sha1 = "bbbb111122223333444455556666777788889999"
+                    }
+                });
+
+            var stats = Subject.GetDatFileEntryStats();
+            var ps1Stats = stats.Find(s => s.DatFileId == ps1Dat.Id);
+            ps1Stats.Should().NotBeNull();
+            ps1Stats.TotalEntries.Should().Be(2);
+            ps1Stats.Crc32Count.Should().Be(1);
+            ps1Stats.Md5Count.Should().Be(1);
+            ps1Stats.Sha1Count.Should().Be(2);
+            ps1Stats.Sha256Count.Should().Be(0);
+            ps1Stats.ChdSha1Count.Should().Be(1);
+
+            var allEntries = Subject.SearchEntriesForDatFiles(new[] { ps1Dat.Id }, null, 25);
+            allEntries.Should().HaveCount(2);
+
+            var hashFiltered = Subject.SearchEntriesForDatFiles(new[] { ps1Dat.Id }, "cccc11112222", 25);
+            hashFiltered.Should().ContainSingle(e => e.GameName == "Metal Gear Solid (USA) (Disc 1)");
+
+            var nameFiltered = Subject.SearchEntriesForDatFiles(new[] { ps1Dat.Id }, "Zero Placeholder", 25);
+            nameFiltered.Should().ContainSingle(e => e.GameName == "Zero Placeholder CRC Game (USA)");
+        }
     }
 }

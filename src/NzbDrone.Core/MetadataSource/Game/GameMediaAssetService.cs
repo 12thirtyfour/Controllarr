@@ -16,9 +16,11 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
@@ -117,6 +119,66 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool HasAnyAssets { get; set; }
     }
 
+    public class DatDatabaseSummaryModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string SourceType { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string Version { get; set; } = string.Empty;
+        public int EntryCount { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public class DatVerificationMatrixRowModel
+    {
+        public string PlatformKey { get; set; } = string.Empty;
+        public string PlatformSlug { get; set; } = string.Empty;
+        public string PlatformName { get; set; } = string.Empty;
+        public bool InLibrary { get; set; }
+        public bool HasNoIntro { get; set; }
+        public bool HasRedump { get; set; }
+        public bool HasSmdb { get; set; }
+        public bool HasTosec { get; set; }
+        public List<string> SupplementalSources { get; set; } = new List<string>();
+        public List<DatDatabaseSummaryModel> Databases { get; set; } = new List<DatDatabaseSummaryModel>();
+        public int TotalEntries { get; set; }
+        public int Crc32Count { get; set; }
+        public int Md5Count { get; set; }
+        public int Sha1Count { get; set; }
+        public int Sha256Count { get; set; }
+        public int ChdSha1Count { get; set; }
+        public DateTime? LastUpdatedUtc { get; set; }
+    }
+
+    public class DatVerificationMatrixModel
+    {
+        public int CachedPlatformCount { get; set; }
+        public int TotalDatabases { get; set; }
+        public int TotalVerifiedEntries { get; set; }
+        public int TotalCrc32 { get; set; }
+        public int TotalMd5 { get; set; }
+        public int TotalSha1 { get; set; }
+        public int TotalSha256 { get; set; }
+        public int TotalChdSha1 { get; set; }
+        public List<DatVerificationMatrixRowModel> Rows { get; set; } = new List<DatVerificationMatrixRowModel>();
+    }
+
+    public class DatVerificationEntrySampleModel
+    {
+        public int Id { get; set; }
+        public string GameName { get; set; } = string.Empty;
+        public string RomName { get; set; } = string.Empty;
+        public string Region { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public string SourceDatabase { get; set; } = string.Empty;
+        public string Crc32 { get; set; } = string.Empty;
+        public string Md5 { get; set; } = string.Empty;
+        public string Sha1 { get; set; } = string.Empty;
+        public string Sha256 { get; set; } = string.Empty;
+        public string ChdSha1 { get; set; } = string.Empty;
+    }
+
     public interface IGameMediaAssetService
     {
         UnifiedMetadataSettingsModel GetUnifiedSettings();
@@ -129,6 +191,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         void ScrapeMediaAssetsForImportedRom(Series platform, EpisodeFile romFile, Episode game);
         void SyncAllPlatforms();
         List<DatFile> GetDatFiles();
+        DatVerificationMatrixModel GetDatVerificationMatrix();
+        List<DatVerificationEntrySampleModel> GetDatVerificationEntries(string platformKey, string query = null, int limit = 50);
         DatImportResultModel ImportDatOrSmdb(DatImportRequestModel request);
         GameMediaMetadataModel GetGameMediaMetadata(int gameId);
         string ResolveGameMediaAssetPath(int gameId, string assetType);
@@ -509,6 +573,323 @@ namespace NzbDrone.Core.MetadataSource.Game
         public List<DatFile> GetDatFiles()
         {
             return _datCacheService?.GetAllDatFiles() ?? new List<DatFile>();
+        }
+
+        public DatVerificationMatrixModel GetDatVerificationMatrix()
+        {
+            var result = new DatVerificationMatrixModel();
+            var datFiles = _datCacheService?.GetAllDatFiles() ?? new List<DatFile>();
+            var entryStats = (_datCacheService?.GetDatFileEntryStats() ?? new List<DatFileEntryStats>())
+                .ToDictionary(s => s.DatFileId);
+            var librarySeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+
+            var librarySlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var rowsByKey = new Dictionary<string, DatVerificationMatrixRowModel>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var series in librarySeries)
+            {
+                if (series == null)
+                {
+                    continue;
+                }
+
+                var normalizedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(series.TitleSlug, series.Title);
+                var platformKey = !string.IsNullOrWhiteSpace(normalizedSlug) ? normalizedSlug : $"series:{series.Id}";
+                librarySlugs.Add(platformKey);
+
+                if (!rowsByKey.ContainsKey(platformKey))
+                {
+                    var canonicalName = !string.IsNullOrWhiteSpace(normalizedSlug) &&
+                                        PlatformCatalogService.CanonicalPlatformNames.TryGetValue(normalizedSlug, out var knownName)
+                        ? knownName
+                        : series.Title;
+
+                    rowsByKey[platformKey] = new DatVerificationMatrixRowModel
+                    {
+                        PlatformKey = platformKey,
+                        PlatformSlug = normalizedSlug ?? string.Empty,
+                        PlatformName = !string.IsNullOrWhiteSpace(canonicalName) ? canonicalName : series.Title,
+                        InLibrary = true
+                    };
+                }
+            }
+
+            foreach (var datFile in datFiles)
+            {
+                if (datFile == null)
+                {
+                    continue;
+                }
+
+                var (platformKey, platformSlug, platformName) = ResolveDatPlatformIdentity(datFile);
+
+                if (!rowsByKey.TryGetValue(platformKey, out var row))
+                {
+                    row = new DatVerificationMatrixRowModel
+                    {
+                        PlatformKey = platformKey,
+                        PlatformSlug = platformSlug ?? string.Empty,
+                        PlatformName = platformName,
+                        InLibrary = !string.IsNullOrWhiteSpace(platformSlug) && librarySlugs.Contains(platformSlug)
+                    };
+                    rowsByKey[platformKey] = row;
+                }
+                else if (string.IsNullOrWhiteSpace(row.PlatformSlug) && !string.IsNullOrWhiteSpace(platformSlug))
+                {
+                    row.PlatformSlug = platformSlug;
+                }
+
+                var sourceType = ClassifyDatSource(datFile);
+                switch (sourceType)
+                {
+                    case "No-Intro":
+                        row.HasNoIntro = true;
+                        break;
+                    case "Redump":
+                        row.HasRedump = true;
+                        break;
+                    case "HTGDB / SMDB":
+                        row.HasSmdb = true;
+                        break;
+                    case "TOSEC":
+                        row.HasTosec = true;
+                        break;
+                    default:
+                        if (!string.IsNullOrWhiteSpace(sourceType) &&
+                            !row.SupplementalSources.Contains(sourceType, StringComparer.OrdinalIgnoreCase))
+                        {
+                            row.SupplementalSources.Add(sourceType);
+                        }
+
+                        break;
+                }
+
+                entryStats.TryGetValue(datFile.Id, out var stats);
+                var count = stats?.TotalEntries ?? 0;
+
+                row.Databases.Add(new DatDatabaseSummaryModel
+                {
+                    Id = datFile.Id,
+                    Name = datFile.Name ?? string.Empty,
+                    SourceType = sourceType,
+                    Category = datFile.Category ?? string.Empty,
+                    Version = datFile.Version ?? string.Empty,
+                    EntryCount = count,
+                    CreatedAt = datFile.CreatedAt
+                });
+
+                row.TotalEntries += count;
+                row.Crc32Count += stats?.Crc32Count ?? 0;
+                row.Md5Count += stats?.Md5Count ?? 0;
+                row.Sha1Count += stats?.Sha1Count ?? 0;
+                row.Sha256Count += stats?.Sha256Count ?? 0;
+                row.ChdSha1Count += stats?.ChdSha1Count ?? 0;
+
+                if (datFile.CreatedAt > DateTime.MinValue &&
+                    (!row.LastUpdatedUtc.HasValue || datFile.CreatedAt > row.LastUpdatedUtc.Value))
+                {
+                    row.LastUpdatedUtc = datFile.CreatedAt;
+                }
+            }
+
+            result.Rows = rowsByKey.Values
+                .OrderByDescending(r => r.InLibrary)
+                .ThenByDescending(r => r.Databases.Count > 0)
+                .ThenBy(r => r.PlatformName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var row in result.Rows)
+            {
+                row.Databases = row.Databases
+                    .OrderByDescending(d => d.EntryCount)
+                    .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                row.SupplementalSources.Sort(StringComparer.OrdinalIgnoreCase);
+
+                if (row.Databases.Count > 0)
+                {
+                    result.CachedPlatformCount++;
+                }
+
+                result.TotalDatabases += row.Databases.Count;
+                result.TotalVerifiedEntries += row.TotalEntries;
+                result.TotalCrc32 += row.Crc32Count;
+                result.TotalMd5 += row.Md5Count;
+                result.TotalSha1 += row.Sha1Count;
+                result.TotalSha256 += row.Sha256Count;
+                result.TotalChdSha1 += row.ChdSha1Count;
+            }
+
+            return result;
+        }
+
+        public List<DatVerificationEntrySampleModel> GetDatVerificationEntries(string platformKey, string query = null, int limit = 50)
+        {
+            if (string.IsNullOrWhiteSpace(platformKey) || _datCacheService == null)
+            {
+                return new List<DatVerificationEntrySampleModel>();
+            }
+
+            var datFiles = _datCacheService.GetAllDatFiles() ?? new List<DatFile>();
+            var matchingFiles = new Dictionary<int, string>();
+
+            foreach (var datFile in datFiles)
+            {
+                if (datFile == null)
+                {
+                    continue;
+                }
+
+                var (resolvedKey, _, _) = ResolveDatPlatformIdentity(datFile);
+                if (string.Equals(resolvedKey, platformKey.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    matchingFiles[datFile.Id] = datFile.Name ?? string.Empty;
+                }
+            }
+
+            if (matchingFiles.Count == 0)
+            {
+                return new List<DatVerificationEntrySampleModel>();
+            }
+
+            var entries = _datCacheService.SearchEntriesForDatFiles(matchingFiles.Keys.ToList(), query, limit) ?? new List<DatEntry>();
+
+            return entries.Select(e => new DatVerificationEntrySampleModel
+            {
+                Id = e.Id,
+                GameName = e.GameName ?? string.Empty,
+                RomName = e.RomName ?? string.Empty,
+                Region = e.Region ?? string.Empty,
+                Size = e.Size,
+                SourceDatabase = matchingFiles.TryGetValue(e.DatFileId, out var dbName) ? dbName : string.Empty,
+                Crc32 = !string.IsNullOrWhiteSpace(e.Crc32) && !string.Equals(e.Crc32.Trim(), "00000000", StringComparison.OrdinalIgnoreCase)
+                    ? e.Crc32.Trim().ToLowerInvariant()
+                    : string.Empty,
+                Md5 = e.Md5?.Trim().ToLowerInvariant() ?? string.Empty,
+                Sha1 = e.Sha1?.Trim().ToLowerInvariant() ?? string.Empty,
+                Sha256 = e.Sha256?.Trim().ToLowerInvariant() ?? string.Empty,
+                ChdSha1 = e.ChdSha1?.Trim().ToLowerInvariant() ?? string.Empty
+            }).ToList();
+        }
+
+        private (string PlatformKey, string PlatformSlug, string PlatformName) ResolveDatPlatformIdentity(DatFile datFile)
+        {
+            var desc = (datFile.Description ?? string.Empty).Trim();
+            var name = (datFile.Name ?? string.Empty).Trim();
+
+            if (!string.IsNullOrWhiteSpace(desc) && PlatformCatalogService.KnownPlatformSlugs.Contains(desc))
+            {
+                var slug = desc.ToLowerInvariant();
+                var platformName = ResolvePlatformDisplayName(slug, desc);
+                return (slug, slug, platformName);
+            }
+
+            var inferred = _gameCatalogService?.InferPlatformForText($"{name} {desc}");
+            if (inferred != null && !string.IsNullOrWhiteSpace(inferred.Slug))
+            {
+                var slug = inferred.Slug.Trim().ToLowerInvariant();
+                var platformName = !string.IsNullOrWhiteSpace(inferred.Name)
+                    ? inferred.Name
+                    : ResolvePlatformDisplayName(slug, name);
+                return (slug, slug, platformName);
+            }
+
+            var normalizedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(desc, name);
+            if (!string.IsNullOrWhiteSpace(normalizedSlug) &&
+                (PlatformCatalogService.KnownPlatformSlugs.Contains(normalizedSlug) ||
+                 PlatformCatalogService.CanonicalPlatformNames.ContainsKey(normalizedSlug)))
+            {
+                return (normalizedSlug, normalizedSlug, ResolvePlatformDisplayName(normalizedSlug, name));
+            }
+
+            var fallbackName = !string.IsNullOrWhiteSpace(desc) &&
+                               !desc.Equals("Hardware Target Game Database (SMDB)", StringComparison.OrdinalIgnoreCase)
+                ? desc
+                : (!string.IsNullOrWhiteSpace(name) ? name : $"Database #{datFile.Id}");
+
+            return ($"dat:{datFile.Id}", string.Empty, fallbackName);
+        }
+
+        private string ResolvePlatformDisplayName(string slug, string fallback)
+        {
+            if (PlatformCatalogService.CanonicalPlatformNames.TryGetValue(slug, out var canonical) &&
+                !string.IsNullOrWhiteSpace(canonical))
+            {
+                return canonical;
+            }
+
+            if (_gameCatalogService != null &&
+                _gameCatalogService.TryGetPlatformEntryBySlug(slug, out var entry) &&
+                !string.IsNullOrWhiteSpace(entry?.Name))
+            {
+                return entry.Name;
+            }
+
+            return !string.IsNullOrWhiteSpace(fallback) ? fallback : slug;
+        }
+
+        private static string ClassifyDatSource(DatFile datFile)
+        {
+            var category = (datFile.Category ?? string.Empty).Trim();
+            var name = (datFile.Name ?? string.Empty).Trim();
+            var author = (datFile.Author ?? string.Empty).Trim();
+            var combined = $"{category} {name} {author}";
+
+            if (combined.Contains("No-Intro", StringComparison.OrdinalIgnoreCase))
+            {
+                return "No-Intro";
+            }
+
+            if (combined.Contains("Redump", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Redump";
+            }
+
+            if (combined.Contains("SMDB", StringComparison.OrdinalIgnoreCase) ||
+                combined.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase) ||
+                combined.Contains("HTGDB", StringComparison.OrdinalIgnoreCase))
+            {
+                return "HTGDB / SMDB";
+            }
+
+            if (combined.Contains("TOSEC", StringComparison.OrdinalIgnoreCase))
+            {
+                return "TOSEC";
+            }
+
+            if (combined.Contains("NSWDB", StringComparison.OrdinalIgnoreCase))
+            {
+                return "NSWDB";
+            }
+
+            if (combined.Contains("GameTDB", StringComparison.OrdinalIgnoreCase))
+            {
+                return "GameTDB";
+            }
+
+            if (combined.Contains("FBNeo", StringComparison.OrdinalIgnoreCase))
+            {
+                return "FBNeo";
+            }
+
+            if (combined.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
+                combined.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Homebrew";
+            }
+
+            if (combined.Contains("Hacks", StringComparison.OrdinalIgnoreCase))
+            {
+                return "ROM Hacks";
+            }
+
+            if (combined.Contains("Libretro", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Libretro";
+            }
+
+            return !string.IsNullOrWhiteSpace(category) ? category : "Custom DAT";
         }
 
         public DatImportResultModel ImportDatOrSmdb(DatImportRequestModel request)
