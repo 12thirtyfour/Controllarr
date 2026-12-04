@@ -609,5 +609,131 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             result.Accepted.Should().BeFalse();
             result.Reason.Should().Be(ImportRejectionReason.NotCustomFormatUpgradeAfterRename);
         }
+
+        [Test]
+        public void should_reject_when_rom_hash_matches_existing_file_with_equal_quality_and_format_score()
+        {
+            var episodeFile = new EpisodeFile
+            {
+                RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
+                Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
+                ReleaseHash = "AABBCCDD11223344"
+            };
+
+            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _localEpisode.RomHashes = new Dictionary<string, string>
+            {
+                ["SHA-1"] = "aabbccdd11223344"
+            };
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                .All()
+                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .Build()
+                .ToList();
+
+            var result = Subject.IsSatisfiedBy(_localEpisode, null);
+            result.Accepted.Should().BeFalse();
+            result.Reason.Should().Be(ImportRejectionReason.DuplicateLibraryHash);
+        }
+
+        [Test]
+        public void should_reject_when_chd_hash_matches_existing_file_with_equal_quality_and_format_score()
+        {
+            var episodeFile = new EpisodeFile
+            {
+                RelativePath = "USA/Sonic Adventure.chd",
+                Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
+                ChdHash = "11223344556677889900AABBCCDDEEFF00112233"
+            };
+
+            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _localEpisode.RomHashes = new Dictionary<string, string>
+            {
+                ["CHD-SHA1"] = "11223344556677889900aabbccddeeff00112233"
+            };
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                .All()
+                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .Build()
+                .ToList();
+
+            var result = Subject.IsSatisfiedBy(_localEpisode, null);
+            result.Accepted.Should().BeFalse();
+            result.Reason.Should().Be(ImportRejectionReason.DuplicateLibraryHash);
+        }
+
+        [Test]
+        public void should_allow_quality_upgrade_even_when_rom_hash_matches_existing_file()
+        {
+            var episodeFile = new EpisodeFile
+            {
+                RelativePath = "USA/Chrono Trigger.sfc",
+                Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
+                ReleaseHash = "2D206BF7"
+            };
+
+            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _localEpisode.RomHashes = new Dictionary<string, string>
+            {
+                ["CRC32"] = "2d206bf7"
+            };
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                .All()
+                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .Build()
+                .ToList();
+
+            var result = Subject.IsSatisfiedBy(_localEpisode, null);
+            result.Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_reject_equal_quality_and_format_score_for_existing_library_file_during_disk_scan()
+        {
+            var episodeFile = new EpisodeFile
+            {
+                RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
+                Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
+            };
+
+            _localEpisode.ExistingFile = true;
+            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                .All()
+                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .Build()
+                .ToList();
+
+            var result = Subject.IsSatisfiedBy(_localEpisode, null);
+            result.Accepted.Should().BeFalse();
+            result.Reason.Should().Be(ImportRejectionReason.NotQualityUpgrade);
+        }
+
+        [Test]
+        public void should_allow_custom_format_upgrade_for_existing_library_file_during_disk_scan()
+        {
+            var episodeFile = new EpisodeFile
+            {
+                RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
+                Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
+            };
+
+            _localEpisode.ExistingFile = true;
+            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _localEpisode.CustomFormatScore = 50;
+            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                .All()
+                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .Build()
+                .ToList();
+
+            var result = Subject.IsSatisfiedBy(_localEpisode, null);
+            result.Accepted.Should().BeTrue();
+        }
     }
 }

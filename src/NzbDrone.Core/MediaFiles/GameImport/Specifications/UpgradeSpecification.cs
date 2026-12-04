@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
@@ -65,6 +66,16 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 var newFormatsBeforeRename = localEpisode.OriginalFileNameCustomFormats;
                 var newFormatScoreBeforeRename = localEpisode.OriginalFileNameCustomFormatScore;
 
+                if (qualityCompare == 0 &&
+                    newFormatScore <= currentFormatScore &&
+                    HasMatchingRomHash(localEpisode, episodeFile))
+                {
+                    _logger.Debug("Candidate ROM hash matches existing library file {0}; skipping redundant replacement of {1}", episodeFile, localEpisode.Path);
+                    return ImportSpecDecision.Reject(ImportRejectionReason.DuplicateLibraryHash,
+                        "ROM hash matches existing library file ({0}); skipping duplicate replacement.",
+                        episodeFile.RelativePath ?? episodeFile.Path);
+                }
+
                 if (qualityCompare == 0 && newFormatScore < currentFormatScore)
                 {
                     _logger.Debug("New item's custom formats [{0}] ({1}) do not improve on [{2}] ({3}), skipping",
@@ -93,6 +104,23 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                         currentFormatScore);
                 }
 
+                if (localEpisode.ExistingFile &&
+                    downloadClientItem == null &&
+                    qualityCompare == 0 &&
+                    localEpisode.Quality.Revision.CompareTo(episodeFile.Quality.Revision) <= 0 &&
+                    newFormatScore == currentFormatScore)
+                {
+                    _logger.Debug("Existing library file {0} already has equal quality ({1}) and custom format score ({2}); skipping replacement with {3}",
+                        episodeFile,
+                        episodeFile.Quality.Quality,
+                        currentFormatScore,
+                        localEpisode.Path);
+                    return ImportSpecDecision.Reject(ImportRejectionReason.NotQualityUpgrade,
+                        "Existing library file already has equal quality ({0}) and custom format score ({1}); skipping replacement.",
+                        episodeFile.Quality.Quality,
+                        currentFormatScore);
+                }
+
                 _logger.Debug("New item's custom formats [{0}] ({1}) improve on [{2}] ({3}), accepting",
                     newFormats != null ? newFormats.ConcatToString() : "",
                     newFormatScore,
@@ -101,6 +129,48 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             }
 
             return ImportSpecDecision.Accept();
+        }
+
+        private static bool HasMatchingRomHash(LocalEpisode localEpisode, EpisodeFile episodeFile)
+        {
+            if (localEpisode == null || episodeFile == null)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(episodeFile.ReleaseHash))
+            {
+                if (string.Equals(episodeFile.ReleaseHash, localEpisode.ReleaseHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (localEpisode.RomHashes != null &&
+                    ((localEpisode.RomHashes.TryGetValue("CRC32", out var crc32) && string.Equals(episodeFile.ReleaseHash, crc32, StringComparison.OrdinalIgnoreCase)) ||
+                     (localEpisode.RomHashes.TryGetValue("SHA-1", out var sha1) && string.Equals(episodeFile.ReleaseHash, sha1, StringComparison.OrdinalIgnoreCase)) ||
+                     (localEpisode.RomHashes.TryGetValue("MD5", out var md5) && string.Equals(episodeFile.ReleaseHash, md5, StringComparison.OrdinalIgnoreCase)) ||
+                     (localEpisode.RomHashes.TryGetValue("SHA-256", out var sha256) && string.Equals(episodeFile.ReleaseHash, sha256, StringComparison.OrdinalIgnoreCase))))
+                {
+                    return true;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(episodeFile.ChdHash))
+            {
+                if (string.Equals(episodeFile.ChdHash, localEpisode.ChdHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                if (localEpisode.RomHashes != null &&
+                    ((localEpisode.RomHashes.TryGetValue("CHD-SHA1", out var chdSha1) && string.Equals(episodeFile.ChdHash, chdSha1, StringComparison.OrdinalIgnoreCase)) ||
+                     (localEpisode.RomHashes.TryGetValue("CHD-RAW-SHA1", out var chdRawSha1) && string.Equals(episodeFile.ChdHash, chdRawSha1, StringComparison.OrdinalIgnoreCase))))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

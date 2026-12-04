@@ -38,6 +38,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **Redundant ROM Delete/Replace During Library Scans & Duplicate-Hash Imports (`UpgradeSpecification`)**:
+  - Rejected equal-or-lower custom-format-score candidates whose verified ROM or CHD hash (`ReleaseHash`, `ChdHash`, or `RomHashes`) matches the game's already-linked `EpisodeFile` (`ImportRejectionReason.DuplicateLibraryHash`).
+  - Rejected equal-quality, equal-revision, and equal-custom-format-score `ExistingFile` candidates during disk scans (`downloadClientItem == null`) so unmapped duplicate or sibling-variant ROMs in a platform folder no longer delete and overwrite already-imported files.
 - **Verification Matrix DAT Source Classification & Empty Ghost Rows (`GameMediaAssetService`, `DatParserService`)**:
   - Updated `GameMediaAssetService.ClassifyDatSource` to evaluate `Category` and `Name` before `Author` so cached Redump, Homebrew, and other DATs with the legacy `"No-Intro / Libretro"` fallback author are no longer misclassified as `No-Intro`.
   - Updated `DatParserService.ParseClrMamePro` to default missing `author` headers to `string.Empty` instead of `"No-Intro / Libretro"`.
