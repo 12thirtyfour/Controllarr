@@ -46,7 +46,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         private static readonly HashSet<string> OpticalDiscExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            ".iso", ".bin", ".img", ".cue", ".gdi", ".cdi", ".chd", ".rvz", ".cso", ".wbfs", ".gcm", ".nrg", ".mdf", ".pbp", ".wud", ".wux"
+            ".iso", ".xiso", ".bin", ".img", ".cue", ".gdi", ".cdi", ".chd", ".rvz", ".cso", ".wbfs", ".gcm", ".nrg", ".mdf", ".pbp", ".wud", ".wux"
         };
 
         private static readonly string[] ArchiveExtensions = { ".zip" };

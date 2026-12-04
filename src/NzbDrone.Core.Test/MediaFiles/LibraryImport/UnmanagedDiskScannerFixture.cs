@@ -912,5 +912,45 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 }
             }
         }
+
+        [Test]
+        public void should_accept_wad_for_wiiware_and_all_configured_verifiable_platform_extensions()
+        {
+            var expectedExtensions = new[]
+            {
+                ".wad", ".xiso", ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2",
+                ".pc2", ".raw", ".rom", ".sc", ".sf", ".sf7", ".gam", ".fxe", ".gxb", ".hex", ".arduboy"
+            };
+
+            foreach (var ext in expectedExtensions)
+            {
+                NzbDrone.Core.MediaFiles.MediaFileExtensions.Extensions.Should().Contain(ext);
+                NzbDrone.Core.MediaFiles.MediaFileExtensions.RomExtensions.Should().Contain(ext);
+            }
+
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsLocalFileCompatible("World of Goo (USA).wad", "wiiware", "Nintendo WiiWare").Should().BeTrue();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsLocalFileCompatible("World of Goo (USA).wad", "snes", "Super Nintendo Entertainment System").Should().BeFalse();
+
+            UnmanagedDiskScanner.ClearFileHashCache();
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_wad_hash_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var wadPath = Path.Combine(tempDir, "World of Goo (USA).wad");
+                File.WriteAllBytes(wadPath, new byte[] { 0x00, 0x01, 0x02, 0x03, 0x49, 0x73, 0x00, 0x00 });
+
+                var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(wadPath);
+                hashes.Should().ContainKeys("CRC32", "MD5", "SHA-1", "SHA-256");
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

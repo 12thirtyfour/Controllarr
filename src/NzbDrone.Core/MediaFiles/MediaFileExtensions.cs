@@ -79,6 +79,25 @@ namespace NzbDrone.Core.MediaFiles
             { ".img", Quality.Unknown },
             { ".nrg", Quality.Unknown },
             { ".pkg", Quality.Unknown },
+            { ".wad", Quality.Unknown },
+            { ".xiso", Quality.Unknown },
+            { ".min", Quality.Unknown },
+            { ".chf", Quality.Unknown },
+            { ".cpr", Quality.Unknown },
+            { ".st", Quality.Unknown },
+            { ".st2", Quality.Unknown },
+            { ".sv", Quality.Unknown },
+            { ".tgc", Quality.Unknown },
+            { ".o2", Quality.Unknown },
+            { ".pc2", Quality.Unknown },
+            { ".raw", Quality.Unknown },
+            { ".rom", Quality.Unknown },
+            { ".sc", Quality.Unknown },
+            { ".sf", Quality.Unknown },
+            { ".sf7", Quality.Unknown },
+            { ".gam", Quality.Unknown },
+            { ".fxe", Quality.Unknown },
+            { ".gxb", Quality.Unknown },
             { ".hex", Quality.Unknown },
             { ".arduboy", Quality.Unknown },
             { ".mgw", Quality.Unknown },
@@ -91,7 +110,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public static HashSet<string> Extensions => new(FileExtensions.Keys, StringComparer.OrdinalIgnoreCase);
 
-        public static HashSet<string> DiskExtensions => new([".img", ".iso", ".bin", ".nrg"], StringComparer.OrdinalIgnoreCase);
+        public static HashSet<string> DiskExtensions => new([".img", ".iso", ".xiso", ".bin", ".nrg"], StringComparer.OrdinalIgnoreCase);
 
         public static HashSet<string> StreamingExtensions => new([], StringComparer.OrdinalIgnoreCase);
 
@@ -101,8 +120,9 @@ namespace NzbDrone.Core.MediaFiles
             ".nes", ".unf", ".fds", ".sfc", ".smc", ".bs", ".z64", ".n64", ".v64", ".ndd", ".gb", ".gbc", ".gba", ".nds", ".dsi",
             ".3ds", ".cia", ".cci", ".vb", ".sg", ".sms", ".md", ".smd", ".gen", ".32x", ".cdi", ".gdi", ".cue", ".ccd",
             ".gg", ".pbp", ".cso", ".vpk", ".xbe", ".xex", ".pce", ".sgx", ".neo", ".ngp", ".ngc", ".a26", ".a52",
-            ".a78", ".j64", ".jag", ".lnx", ".ws", ".wsc", ".col", ".int", ".vec", ".iso", ".bin", ".img", ".nrg", ".pkg",
-            ".mgw", ".gnw", ".ips", ".bps", ".xdelta", ".vcdiff"
+            ".a78", ".j64", ".jag", ".lnx", ".ws", ".wsc", ".col", ".int", ".vec", ".iso", ".xiso", ".bin", ".img", ".nrg", ".pkg",
+            ".wad", ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2", ".pc2", ".raw", ".rom", ".sc", ".sf", ".sf7",
+            ".gam", ".fxe", ".gxb", ".hex", ".arduboy", ".mgw", ".gnw", ".ips", ".bps", ".xdelta", ".vcdiff"
         ],
         StringComparer.OrdinalIgnoreCase);
 
@@ -112,7 +132,8 @@ namespace NzbDrone.Core.MediaFiles
             ".gb", ".gbc", ".gba", ".nds", ".dsi", ".vb", ".sg", ".sms", ".md", ".smd",
             ".gen", ".32x", ".gg", ".pce", ".sgx", ".neo", ".ngp", ".ngc", ".a26", ".a52",
             ".a78", ".j64", ".jag", ".lnx", ".ws", ".wsc", ".col", ".int", ".vec",
-            ".mgw", ".gnw"
+            ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2", ".pc2", ".raw",
+            ".rom", ".sc", ".sf", ".sf7", ".gam", ".fxe", ".gxb", ".hex", ".mgw", ".gnw"
         ],
         StringComparer.OrdinalIgnoreCase);
 
