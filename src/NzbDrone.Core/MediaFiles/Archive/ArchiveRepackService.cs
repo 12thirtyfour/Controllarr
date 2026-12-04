@@ -8,6 +8,8 @@ using NzbDrone.Core.Bios;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Disc;
 using SharpCompress.Archives;
+using SharpCompress.Common;
+using SharpCompress.Readers;
 
 namespace NzbDrone.Core.MediaFiles.Archive
 {
@@ -277,30 +279,47 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 ? ArchiveFactory.OpenArchive(volumeFiles)
                 : ArchiveFactory.OpenArchive(archivePath);
 
-            try
+            if (archive.IsSolid || archive.Type == ArchiveType.SevenZip)
             {
-                using var reader = archive.ExtractAllEntries();
-                while (reader.MoveToNextEntry())
+                IReader reader = null;
+                try
                 {
-                    if (reader.Entry.IsDirectory || string.IsNullOrWhiteSpace(reader.Entry.Key))
+                    reader = archive.ExtractAllEntries();
+                }
+                catch (NotSupportedException)
+                {
+                }
+                catch (SharpCompressException)
+                {
+                }
+
+                if (reader != null)
+                {
+                    using (reader)
                     {
-                        continue;
+                        while (reader.MoveToNextEntry())
+                        {
+                            if (reader.Entry.IsDirectory || string.IsNullOrWhiteSpace(reader.Entry.Key))
+                            {
+                                continue;
+                            }
+
+                            onEntry(reader.Entry.Key, () => reader.OpenEntryStream());
+                        }
                     }
 
-                    onEntry(reader.Entry.Key, () => reader.OpenEntryStream());
+                    return;
                 }
             }
-            catch (NotSupportedException)
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
-                    {
-                        continue;
-                    }
 
-                    onEntry(entry.Key, () => entry.OpenEntryStream());
+            foreach (var entry in archive.Entries)
+            {
+                if (entry.IsDirectory || string.IsNullOrWhiteSpace(entry.Key))
+                {
+                    continue;
                 }
+
+                onEntry(entry.Key, () => entry.OpenEntryStream());
             }
         }
 

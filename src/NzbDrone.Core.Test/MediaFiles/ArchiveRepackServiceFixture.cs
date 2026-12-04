@@ -446,5 +446,44 @@ namespace NzbDrone.Core.Test.MediaFiles
             ArchiveRepackService.ToSafeExtractPath(root, "/USA/Game.nes", preserveRelativePaths: true).Should().Be(expected);
             ArchiveRepackService.ToSafeExtractPath(root, "../../evil.nes", preserveRelativePaths: true).Should().BeNull();
         }
+
+        [Test]
+        public void should_iterate_non_solid_sharpcompress_archive_without_extract_all_entries_error()
+        {
+            var workDir = Path.Combine(Path.GetTempPath(), "ars_nonsolid_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workDir);
+
+            try
+            {
+                var tarPath = Path.Combine(workDir, "pack.tar");
+                using (var stream = File.Create(tarPath))
+                using (var writer = SharpCompress.Writers.WriterFactory.OpenWriter(stream, SharpCompress.Common.ArchiveType.Tar, new SharpCompress.Writers.WriterOptions(SharpCompress.Common.CompressionType.None)))
+                {
+                    using var data1 = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("ROM1"));
+                    writer.Write("Game One (USA).nes", data1, null);
+                    using var data2 = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("ROM2"));
+                    writer.Write("Sub/Game Two (USA).nes", data2, null);
+                }
+
+                var extracted = new Dictionary<string, string>();
+                ArchiveRepackService.ForEachArchiveEntry(tarPath, (key, openStream) =>
+                {
+                    using var s = openStream();
+                    using var reader = new StreamReader(s);
+                    extracted[key] = reader.ReadToEnd();
+                });
+
+                extracted.Should().HaveCount(2);
+                extracted["Game One (USA).nes"].Should().Be("ROM1");
+                extracted["Sub/Game Two (USA).nes"].Should().Be("ROM2");
+            }
+            finally
+            {
+                if (Directory.Exists(workDir))
+                {
+                    Directory.Delete(workDir, true);
+                }
+            }
+        }
     }
 }
