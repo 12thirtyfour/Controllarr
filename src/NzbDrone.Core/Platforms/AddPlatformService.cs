@@ -903,6 +903,13 @@ namespace NzbDrone.Core.Tv
 
             foreach (var file in files)
             {
+                var fileName = Path.GetFileName(file);
+                if (string.IsNullOrWhiteSpace(fileName) ||
+                    ArchiveRepackService.IsJunkEntry(file, fileName))
+                {
+                    continue;
+                }
+
                 var ext = Path.GetExtension(file);
                 if (!validExtensions.Contains(ext) && !ArchiveRepackService.IsArchiveExtension(ext))
                 {
@@ -920,7 +927,6 @@ namespace NzbDrone.Core.Tv
                     continue;
                 }
 
-                var fileName = Path.GetFileName(file);
                 var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(file, fileName);
                 var targetRegionDir = Path.Combine(destinationDirectory, regionFolder);
                 if (!_diskProvider.FolderExists(targetRegionDir))

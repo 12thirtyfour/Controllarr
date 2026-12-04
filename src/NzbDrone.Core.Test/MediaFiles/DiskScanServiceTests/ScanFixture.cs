@@ -953,5 +953,66 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 }
             }
         }
+
+        [Test]
+        public void should_skip_appledouble_zip_files_during_collection_extraction()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_appledouble_{Guid.NewGuid():N}");
+            var platformPath = Path.Combine(tempRoot, "Game Boy Color");
+            var usDir = Path.Combine(platformPath, "US");
+            Directory.CreateDirectory(usDir);
+
+            try
+            {
+                var appleDoubleZip = Path.Combine(usDir, "._Super Bowling (USA).zip");
+                File.WriteAllBytes(appleDoubleZip, new byte[] { 0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00 });
+
+                var series = new Series
+                {
+                    Id = 207,
+                    Title = "Nintendo Game Boy Color",
+                    TitleSlug = "gbc",
+                    Path = platformPath,
+                    SeasonFolder = true
+                };
+
+                Mocker.GetMock<IRootFolderService>()
+                      .Setup(s => s.GetBestRootFolderPath(It.IsAny<string>()))
+                      .Returns(tempRoot);
+                Mocker.GetMock<IMediaFileService>()
+                      .Setup(s => s.GetFilesBySeries(207))
+                      .Returns(new List<EpisodeFile>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderExists(It.IsAny<string>()))
+                      .Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FolderEmpty(It.IsAny<string>()))
+                      .Returns<string>(p => !Directory.Exists(p) || !Directory.EnumerateFileSystemEntries(p).Any());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.FileExists(It.IsAny<string>()))
+                      .Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                      .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                          ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                          : Array.Empty<string>());
+                Mocker.GetMock<IDiskProvider>()
+                      .Setup(s => s.GetDirectories(It.IsAny<string>()))
+                      .Returns<string>(p => Directory.Exists(p) ? Directory.GetDirectories(p) : Array.Empty<string>());
+
+                Subject.Scan(series);
+
+                File.Exists(appleDoubleZip).Should().BeTrue();
+                Mocker.GetMock<IMakeImportDecision>()
+                      .Verify(v => v.GetImportDecisions(It.Is<List<string>>(l => l.Count == 0), series, false), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

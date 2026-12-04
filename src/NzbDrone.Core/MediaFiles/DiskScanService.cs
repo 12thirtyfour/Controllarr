@@ -531,6 +531,15 @@ namespace NzbDrone.Core.MediaFiles
                     continue;
                 }
 
+                var archiveFileName = Path.GetFileName(archiveFile);
+                if (string.IsNullOrWhiteSpace(archiveFileName) ||
+                    ExcludedFilesRegex.IsMatch(archiveFileName) ||
+                    ExcludedSubFoldersRegex.IsMatch(archiveFile) ||
+                    ArchiveRepackService.IsJunkEntry(archiveFile, archiveFileName))
+                {
+                    continue;
+                }
+
                 var archiveExt = Path.GetExtension(archiveFile);
                 if (!ArchiveRepackService.IsArchiveExtension(archiveExt))
                 {
