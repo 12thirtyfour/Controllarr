@@ -38,6 +38,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **Verification Matrix DAT Source Classification & Empty Ghost Rows (`GameMediaAssetService`, `DatParserService`)**:
+  - Updated `GameMediaAssetService.ClassifyDatSource` to evaluate `Category` and `Name` before `Author` so cached Redump, Homebrew, and other DATs with the legacy `"No-Intro / Libretro"` fallback author are no longer misclassified as `No-Intro`.
+  - Updated `DatParserService.ParseClrMamePro` to default missing `author` headers to `string.Empty` instead of `"No-Intro / Libretro"`.
+  - Filtered `0`-entry ghost `DatFile` rows out of `GameMediaAssetService.GetDatVerificationMatrix` so stale empty DAT entries do not appear in the matrix or drawer.
 - **Sega Genesis / Mega Drive `.md` ROM Scanning, Hashing & SMDB Recognition (`UnmanagedDiskScanner`, `ArchiveRepackService`, `InternetArchiveParser`, `PlatformCatalogService`)**:
   - Removed `.md` from `UnmanagedDiskScanner.ExcludedNonGameExtensions` and `InternetArchiveParser.IgnoredArchiveExtensions` so loose and archived Sega Genesis / Mega Drive / Sega Pico `.md` ROMs (including HTGDB Mega EverDrive packs) are scanned, hashed, and DAT-verified instead of being rejected as `Unverified ROM Hash`.
   - Added `ArchiveRepackService.IsMarkdownDocumentationFile` (matching documentation stems such as `README.md`, `CHANGELOG.md`, `LICENSE.md`, etc.) and wired it into `IsJunkEntry`, `UnmanagedDiskScanner.Scan`, and `InternetArchiveParser` so Markdown documentation files remain excluded without blocking `.md` ROMs.

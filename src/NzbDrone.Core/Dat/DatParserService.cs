@@ -287,7 +287,7 @@ namespace NzbDrone.Core.Dat
                 datFile.Name = ExtractClrField(headerBody, "name");
                 datFile.Description = ExtractClrField(headerBody, "description");
                 datFile.Version = ExtractClrField(headerBody, "version");
-                datFile.Author = ExtractClrField(headerBody, "author") ?? "No-Intro / Libretro";
+                datFile.Author = ExtractClrField(headerBody, "author") ?? string.Empty;
                 datFile.Category = ExtractClrField(headerBody, "category") ?? "DAT";
             }
 

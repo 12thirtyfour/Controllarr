@@ -621,6 +621,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                     continue;
                 }
 
+                entryStats.TryGetValue(datFile.Id, out var stats);
+                var count = stats?.TotalEntries ?? 0;
+                if (count == 0)
+                {
+                    continue;
+                }
+
                 var (platformKey, platformSlug, platformName) = ResolveDatPlatformIdentity(datFile);
 
                 if (!rowsByKey.TryGetValue(platformKey, out var row))
@@ -663,9 +670,6 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                         break;
                 }
-
-                entryStats.TryGetValue(datFile.Id, out var stats);
-                var count = stats?.TotalEntries ?? 0;
 
                 row.Databases.Add(new DatDatabaseSummaryModel
                 {
@@ -834,62 +838,73 @@ namespace NzbDrone.Core.MetadataSource.Game
             var category = (datFile.Category ?? string.Empty).Trim();
             var name = (datFile.Name ?? string.Empty).Trim();
             var author = (datFile.Author ?? string.Empty).Trim();
-            var combined = $"{category} {name} {author}";
 
-            if (combined.Contains("No-Intro", StringComparison.OrdinalIgnoreCase))
+            return ClassifySourceText($"{category} {name}") ??
+                   ClassifySourceText(author) ??
+                   (!string.IsNullOrWhiteSpace(category) ? category : "Custom DAT");
+        }
+
+        private static string ClassifySourceText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            if (text.Contains("No-Intro", StringComparison.OrdinalIgnoreCase))
             {
                 return "No-Intro";
             }
 
-            if (combined.Contains("Redump", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("Redump", StringComparison.OrdinalIgnoreCase))
             {
                 return "Redump";
             }
 
-            if (combined.Contains("SMDB", StringComparison.OrdinalIgnoreCase) ||
-                combined.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase) ||
-                combined.Contains("HTGDB", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("SMDB", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("HTGDB", StringComparison.OrdinalIgnoreCase))
             {
                 return "HTGDB / SMDB";
             }
 
-            if (combined.Contains("TOSEC", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("TOSEC", StringComparison.OrdinalIgnoreCase))
             {
                 return "TOSEC";
             }
 
-            if (combined.Contains("NSWDB", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("NSWDB", StringComparison.OrdinalIgnoreCase))
             {
                 return "NSWDB";
             }
 
-            if (combined.Contains("GameTDB", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("GameTDB", StringComparison.OrdinalIgnoreCase))
             {
                 return "GameTDB";
             }
 
-            if (combined.Contains("FBNeo", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("FBNeo", StringComparison.OrdinalIgnoreCase))
             {
                 return "FBNeo";
             }
 
-            if (combined.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
-                combined.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase))
             {
                 return "Homebrew";
             }
 
-            if (combined.Contains("Hacks", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("Hacks", StringComparison.OrdinalIgnoreCase))
             {
                 return "ROM Hacks";
             }
 
-            if (combined.Contains("Libretro", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("Libretro", StringComparison.OrdinalIgnoreCase))
             {
                 return "Libretro";
             }
 
-            return !string.IsNullOrWhiteSpace(category) ? category : "Custom DAT";
+            return null;
         }
 
         public DatImportResultModel ImportDatOrSmdb(DatImportRequestModel request)

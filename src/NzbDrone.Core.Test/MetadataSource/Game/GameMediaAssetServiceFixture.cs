@@ -1164,5 +1164,69 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             entries[0].SourceDatabase.Should().Be("Nintendo - Super Nintendo Entertainment System (No-Intro)");
             entries[0].Crc32.Should().Be("2d206bf7");
         }
+
+        [Test]
+        public void should_classify_redump_and_homebrew_dats_accurately_even_with_legacy_author_and_skip_empty_dats()
+        {
+            var datFiles = new List<NzbDrone.Core.Dat.DatFile>
+            {
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 10,
+                    Name = "Sega - Dreamcast (Redump)",
+                    Category = "DAT",
+                    Author = "No-Intro / Libretro",
+                    Version = "v2026.11.14",
+                    CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+                },
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 11,
+                    Name = "Sega - Dreamcast (Homebrew & Aftermarket)",
+                    Category = "DAT",
+                    Author = "No-Intro / Libretro",
+                    CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+                },
+                new NzbDrone.Core.Dat.DatFile
+                {
+                    Id = 12,
+                    Name = "Sega Dreamcast (Redump)",
+                    Category = "DAT",
+                    Author = "No-Intro / Libretro",
+                    CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc)
+                }
+            };
+
+            var stats = new List<NzbDrone.Core.Dat.DatFileEntryStats>
+            {
+                new NzbDrone.Core.Dat.DatFileEntryStats { DatFileId = 10, TotalEntries = 1469, Crc32Count = 1469, Md5Count = 1469, Sha1Count = 1469 },
+                new NzbDrone.Core.Dat.DatFileEntryStats { DatFileId = 11, TotalEntries = 1, Crc32Count = 1, Md5Count = 1, Sha1Count = 1 }
+            };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series>());
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(x => x.GetAllDatFiles())
+                .Returns(datFiles);
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(x => x.GetDatFileEntryStats())
+                .Returns(stats);
+
+            var matrix = Subject.GetDatVerificationMatrix();
+
+            matrix.Rows.Should().ContainSingle();
+            var row = matrix.Rows[0];
+            row.PlatformKey.Should().Be("dreamcast");
+            row.HasRedump.Should().BeTrue();
+            row.HasNoIntro.Should().BeFalse();
+            row.SupplementalSources.Should().Contain("Homebrew");
+            row.Databases.Should().HaveCount(2);
+            row.Databases.Should().Contain(d => d.Id == 10 && d.SourceType == "Redump");
+            row.Databases.Should().Contain(d => d.Id == 11 && d.SourceType == "Homebrew");
+            row.Databases.Should().NotContain(d => d.Id == 12);
+        }
     }
 }
