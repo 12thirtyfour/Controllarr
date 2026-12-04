@@ -1182,6 +1182,19 @@ namespace NzbDrone.Core.MediaFiles
                     return libraryFile;
                 }
 
+                var hasComparableReleaseHash = !string.IsNullOrWhiteSpace(libraryFile.ReleaseHash) &&
+                                               (!string.IsNullOrWhiteSpace(crc32) ||
+                                                !string.IsNullOrWhiteSpace(sha1) ||
+                                                !string.IsNullOrWhiteSpace(md5) ||
+                                                !string.IsNullOrWhiteSpace(sha256));
+                var hasComparableChdHash = !string.IsNullOrWhiteSpace(libraryFile.ChdHash) &&
+                                           !string.IsNullOrWhiteSpace(chdSha1);
+
+                if (hasComparableReleaseHash || hasComparableChdHash)
+                {
+                    continue;
+                }
+
                 if (libraryFile.Size != fileInfo.Length)
                 {
                     continue;
@@ -1200,6 +1213,48 @@ namespace NzbDrone.Core.MediaFiles
                 }
 
                 var candidateHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(candidatePath, MediaFileExtensions.RomExtensions, _datCacheService, _logger, _discCompressionService);
+
+                var updatedHash = false;
+                if (string.IsNullOrWhiteSpace(libraryFile.ReleaseHash))
+                {
+                    if (candidateHashes.TryGetValue("SHA-1", out var candidateSha1) && !string.IsNullOrWhiteSpace(candidateSha1))
+                    {
+                        libraryFile.ReleaseHash = candidateSha1;
+                        updatedHash = true;
+                    }
+                    else if (candidateHashes.TryGetValue("CRC32", out var candidateCrc32) && !string.IsNullOrWhiteSpace(candidateCrc32))
+                    {
+                        libraryFile.ReleaseHash = candidateCrc32;
+                        updatedHash = true;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(libraryFile.ChdHash))
+                {
+                    if (candidateHashes.TryGetValue("CHD-SHA1", out var candidateChdSha1) && !string.IsNullOrWhiteSpace(candidateChdSha1))
+                    {
+                        libraryFile.ChdHash = candidateChdSha1;
+                        updatedHash = true;
+                    }
+                    else if (candidateHashes.TryGetValue("CHD-RAW-SHA1", out var candidateChdRawSha1) && !string.IsNullOrWhiteSpace(candidateChdRawSha1))
+                    {
+                        libraryFile.ChdHash = candidateChdRawSha1;
+                        updatedHash = true;
+                    }
+                }
+
+                if (updatedHash)
+                {
+                    try
+                    {
+                        _mediaFileService.Update(libraryFile);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Failed to backfill hash metadata for library file {0}", libraryFile);
+                    }
+                }
+
                 if (HashesMatch(hashes, candidateHashes))
                 {
                     return libraryFile;

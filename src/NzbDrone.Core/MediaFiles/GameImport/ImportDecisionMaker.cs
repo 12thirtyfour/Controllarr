@@ -85,6 +85,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
             var decisions = new List<ImportDecision>();
 
+            if (newFiles.Count > 1)
+            {
+                _unmanagedDiskScanner?.PrecomputeHashes(newFiles, series);
+            }
+
             foreach (var file in newFiles)
             {
                 var localEpisode = new LocalEpisode

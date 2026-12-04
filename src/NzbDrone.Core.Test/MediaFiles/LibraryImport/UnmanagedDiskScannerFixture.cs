@@ -812,5 +812,105 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             localEpisode.RomHashVerified.Should().BeTrue();
             localEpisode.RomHashes["ROM_NAME"].Should().Be("Streets of Rage 2 (USA).md");
         }
+
+        [Test]
+        public void should_skip_sha256_on_optical_disc_images_and_compute_it_on_cartridge_roms()
+        {
+            UnmanagedDiskScanner.ClearFileHashCache();
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_sha256_skip_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var isoPath = Path.Combine(tempDir, "Game (USA).iso");
+                var sfcPath = Path.Combine(tempDir, "Game (USA).sfc");
+                File.WriteAllBytes(isoPath, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+                File.WriteAllBytes(sfcPath, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+                var isoHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(isoPath);
+                var sfcHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(sfcPath);
+
+                isoHashes.Should().ContainKeys("CRC32", "MD5", "SHA-1");
+                isoHashes.Should().NotContainKey("SHA-256");
+
+                sfcHashes.Should().ContainKeys("CRC32", "MD5", "SHA-1", "SHA-256");
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_cache_file_hashes_and_invalidate_when_file_changes()
+        {
+            UnmanagedDiskScanner.ClearFileHashCache();
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_hash_cache_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var romPath = Path.Combine(tempDir, "Test (USA).sfc");
+                File.WriteAllBytes(romPath, new byte[] { 10, 20, 30, 40 });
+
+                var firstHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(romPath);
+                var secondHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(romPath);
+
+                secondHashes["SHA-1"].Should().Be(firstHashes["SHA-1"]);
+                secondHashes["CRC32"].Should().Be(firstHashes["CRC32"]);
+
+                File.WriteAllBytes(romPath, new byte[] { 50, 60, 70, 80, 90 });
+                File.SetLastWriteTimeUtc(romPath, DateTime.UtcNow.AddSeconds(5));
+
+                var updatedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(romPath);
+                updatedHashes["SHA-1"].Should().NotBe(firstHashes["SHA-1"]);
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_precompute_hashes_in_parallel_for_multiple_compatible_roms()
+        {
+            UnmanagedDiskScanner.ClearFileHashCache();
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_precompute_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var rom1 = Path.Combine(tempDir, "Game One (USA).sfc");
+                var rom2 = Path.Combine(tempDir, "Game Two (USA).sfc");
+                File.WriteAllBytes(rom1, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(rom2, new byte[] { 5, 6, 7, 8 });
+
+                var snesSeries = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
+                Subject.PrecomputeHashes(new List<string> { rom1, rom2 }, snesSeries);
+
+                var h1 = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rom1);
+                var h2 = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rom2);
+
+                h1.Should().ContainKey("CRC32");
+                h2.Should().ContainKey("CRC32");
+                h1["CRC32"].Should().NotBe(h2["CRC32"]);
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

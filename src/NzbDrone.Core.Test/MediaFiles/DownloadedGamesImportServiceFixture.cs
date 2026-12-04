@@ -1215,5 +1215,82 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [Test]
+        public void should_skip_disk_hashing_same_size_library_file_when_stored_hash_differs()
+        {
+            GivenValidSeries();
+
+            var tempFile = Path.Combine(Path.GetTempPath(), $"controllarr_skip_rehash_{Guid.NewGuid():N}.nes");
+            File.WriteAllBytes(tempFile, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+            try
+            {
+                var platform = _trackedDownload.RemoteEpisode.Series;
+                platform.Path = Path.Combine(Path.GetTempPath(), "nes_lib");
+
+                Mocker.GetMock<ISeriesService>()
+                    .Setup(s => s.GetAllSeries())
+                    .Returns(new List<Series> { platform });
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(s => s.FolderExists(tempFile))
+                    .Returns(false);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(s => s.FileExists(tempFile))
+                    .Returns(true);
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, _trackedDownload.DownloadItem, It.IsAny<ParsedEpisodeInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalEpisode
+                            {
+                                Path = tempFile,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string>
+                                {
+                                    { "SHA-1", "1111111111111111111111111111111111111111" }
+                                }
+                            },
+                            new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "ROM hash not found in DAT"))
+                    });
+
+                Mocker.GetMock<IMediaFileService>()
+                    .Setup(s => s.GetFilesBySeriesIds(It.IsAny<List<int>>()))
+                    .Returns(new List<EpisodeFile>
+                    {
+                        new EpisodeFile
+                        {
+                            SeriesId = platform.Id,
+                            RelativePath = "Existing Game.nes",
+                            Size = 8,
+                            ReleaseHash = "2222222222222222222222222222222222222222"
+                        }
+                    });
+
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, _trackedDownload.DownloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var result = Subject.ProcessPath(tempFile, ImportMode.Auto, platform, _trackedDownload.DownloadItem);
+
+                result.Should().ContainSingle();
+                result.First().Result.Should().Be(ImportResultType.Rejected);
+                result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.UnverifiedRomHash);
+                Mocker.GetMock<IDiskProvider>()
+                    .Verify(d => d.FileExists(It.Is<string>(p => p.EndsWith("Existing Game.nes", StringComparison.OrdinalIgnoreCase))), Times.Never);
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
     }
 }
