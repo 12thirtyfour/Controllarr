@@ -84,19 +84,19 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s*64\s*dd|nintendo\s*64dd|n64dd|64dd)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "64dd"),
 
             // Nintendo 64
-            (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s*64|ultra\s*64|n64)(?:\b|_|\]|\))|\bNUS-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "n64"),
+            (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s*64|ultra\s*64|n64|everdrive[\s._-]*64|64drive|ed64|summercart64)(?:\b|_|\]|\))|\bNUS-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "n64"),
 
             // Nintendo e-Reader (must precede GBA)
             (new Regex(@"(?:\b|_|\[|\()(?:nintendo[\s._-]*e-?reader|card[\s._-]*e-?reader)(?:\b|_|\]|\))|(?:\[|\()e-?reader(?:\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "ereader"),
 
             // Game Boy Advance
-            (new Regex(@"(?:\b|_|\[|\()(?:game\s*boy\s+advance|gba|agb)(?:\b|_|\]|\))|\bAGB-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gba"),
+            (new Regex(@"(?:\b|_|\[|\()(?:game\s*boy\s+advance|gba|agb|everdrive[\s._-]*gba|ez-?flash)(?:\b|_|\]|\))|\bAGB-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gba"),
 
             // Game Boy Color
             (new Regex(@"(?:\b|_|\[|\()(?:game\s*boy\s+color|gbc|cgb)(?:\b|_|\]|\))|\bCGB-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gbc"),
 
             // Game Boy
-            (new Regex(@"(?:\b|_|\[|\()(?:game\s*boy|gameboy|dmg)(?:\b|_|\]|\))|(?<![0-9]\s*)(?:\b|_|\[|\()gb(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gb"),
+            (new Regex(@"(?:\b|_|\[|\()(?:game\s*boy|gameboy|dmg|everdrive[\s._-]*gb|elcheaposd)(?:\b|_|\]|\))|(?<![0-9]\s*)(?:\b|_|\[|\()gb(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gb"),
 
             // Nintendo Game & Watch
             (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?game\s*(?:&|and)\s*watch|handheld\s+electronic\s+game)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gameandwatch"),
@@ -105,14 +105,14 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:(?:bandai|nintendo)?[\s._-]*sufami[\s._-]*turbo)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "sufamiturbo"),
 
             // Super Nintendo / Super Famicom (keep pattern index below Sufami Turbo & Satellaview)
-            (new Regex(@"(?:\b|_|\[|\()(?:super\s+nintendo(?:\s+entertainment\s+system)?|super\s+nes|super\s+famicom|snes|sfc)(?:\b|_|\]|\))|\b(?:SHVC|SNS)-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "snes"),
+            (new Regex(@"(?:\b|_|\[|\()(?:super\s+nintendo(?:\s+entertainment\s+system)?|super\s+nes|super\s+famicom|snes|sfc|super[\s._-]*everdrive|sd2snes|fxpak(?:\s*pro)?)(?:\b|_|\]|\))|\b(?:SHVC|SNS)-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "snes"),
 
             // Super Nintendo already above; keep FDS and NES immediately below:
             // Famicom Disk System
             (new Regex(@"(?:\b|_|\[|\()(?:famicom\s+disk\s+system|fds)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "fds"),
 
             // NES / Famicom
-            (new Regex(@"(?:\b|_|\[|\(|@)(?:nintendo\s+entertainment\s+system|nes(?:\s*2\.0)?|famicom)(?:\b|_|\]|\))|\b(?:NES|HVC)-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "nes"),
+            (new Regex(@"(?:\b|_|\[|\(|@)(?:nintendo\s+entertainment\s+system|nes(?:\s*2\.0)?|famicom|everdrive[\s._-]*n8(?:\s*pro)?|powerpak)(?:\b|_|\]|\))|\b(?:NES|HVC)-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "nes"),
 
             // Nintendo 3DS eShop (must precede Nintendo 3DS)
             (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?(?:new\s+)?3ds\s*(?:e\s*shop|digital)|3ds\s*\(?(?:eshop|digital)\)?)(?:\b|_|\]|\))|(?:e\s*shop.*\b3ds\b|\b3ds\b.*e\s*shop)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "3dseshop"),
@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:original\s+xbox|og\s+xbox|xbox|xboxdvd)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "xbox"),
 
             // Sega Genesis / Mega Drive
-            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+genesis|mega\s*drive|megadrive)(?:\b|_|\]|\))|(?:^|[\s@\[\(\._\-])\s*genesis\s*(?:$|[\s\]\)\._\-])", RegexOptions.IgnoreCase | RegexOptions.Compiled), "genesis"),
+            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+genesis|mega\s*drive|megadrive|mega[\s._-]*everdrive(?:\s*pro)?)(?:\b|_|\]|\))|(?:^|[\s@\[\(\._\-])\s*genesis\s*(?:$|[\s\]\)\._\-])", RegexOptions.IgnoreCase | RegexOptions.Compiled), "genesis"),
 
             // Sega CD / Mega CD
             (new Regex(@"(?:\b|_|\[|\()(?:sega[\s._-]*cd|mega[\s._-]*cd|segacd|megacd|scd)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "segacd"),
@@ -184,10 +184,10 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:sega\s+dreamcast|dreamcast)(?:\b|_|\]|\))|(?:\[|\()dc(?:\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "dreamcast"),
 
             // Sega Master System
-            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+master\s+system|master\s+system|sms)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "sms"),
+            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+master\s+system|master\s+system|master[\s._-]*everdrive|sms)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "sms"),
 
             // Sega Game Gear
-            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+game\s+gear|game\s+gear|gg)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gg"),
+            (new Regex(@"(?:\b|_|\[|\()(?:sega\s+game\s+gear|game\s+gear|everdrive[\s._-]*gg|gg)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "gg"),
 
             // Sega SG-1000
             (new Regex(@"(?:\b|_|\[|\()(?:sega[\s._-]*sg-?1000|sg-?1000|sc-?3000)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "sg1000"),
@@ -205,10 +205,10 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:turbografx(?:[\s._-]*16)?[\s._-]*cd|turbografxcd|pc[\s._-]*engine[\s._-]*(?:super[\s._-]*)?cd(?:-?rom2?)?|pcenginecd|tg(?:fx)?16[\s._-]*cd|tg-?cd|pce[\s._-]*cd(?:rom2?)?)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "tgcd"),
 
             // TurboGrafx-16 / PC Engine
-            (new Regex(@"(?:\b|_|\[|\()(?:turbografx(?:-16|\s*16)?|pc\s*engine|tg16|pce)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "tg16"),
+            (new Regex(@"(?:\b|_|\[|\()(?:turbografx(?:-16|\s*16)?|pc\s*engine|turbo[\s._-]*everdrive(?:\s*pro)?|super[\s._-]*sd[\s._-]*system[\s._-]*3|ssds3|tg16|pce)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "tg16"),
 
             // Neo Geo Pocket Color (must precede Neo Geo Pocket and Neo Geo)
-            (new Regex(@"(?:\b|_|\[|\()(?:(?:snk\s+)?neo\s*geo\s*pocket\s*color|ngpc)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "ngpc"),
+            (new Regex(@"(?:\b|_|\[|\()(?:(?:snk\s+)?neo\s*geo\s*pocket\s*color|ngpc(?:\s*retrohq)?|neopocket[\s._-]*gamedrive)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "ngpc"),
 
             // Neo Geo Pocket (must precede Neo Geo)
             (new Regex(@"(?:\b|_|\[|\()(?:(?:snk\s+)?neo\s*geo\s*pocket(?!\s*color)|ngp)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "ngp"),

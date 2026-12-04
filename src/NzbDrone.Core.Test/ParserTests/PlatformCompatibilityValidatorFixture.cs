@@ -327,5 +327,23 @@ namespace NzbDrone.Core.Test.ParserTests
         {
             PlatformCompatibilityValidator.ResolvePlatformName(releaseTitle).Should().Be(expectedPlatform);
         }
+
+        [TestCase("Super EverDrive & SD2SNES SMDB", "snes")]
+        [TestCase("FXPAK Pro Pack", "snes")]
+        [TestCase("Turbo EverDrive & Super SD System 3 SMDB", "tg16")]
+        [TestCase("SSDS3 Pack", "tg16")]
+        [TestCase("EverDrive N8 & PowerPak SMDB", "nes")]
+        [TestCase("EverDrive 64 & 64drive SMDB", "n64")]
+        [TestCase("Mega EverDrive SMDB", "genesis")]
+        [TestCase("Master EverDrive SMDB", "sms")]
+        [TestCase("EverDrive GG SMDB", "gg")]
+        [TestCase("EverDrive GBA SMDB", "gba")]
+        [TestCase("NGPC RetroHQ SMDB", "ngpc")]
+        public void should_detect_and_normalize_htgdb_flash_cart_platform_names(string packOrSmdbName, string expectedSlug)
+        {
+            PlatformCompatibilityValidator.NormalizePlatformSlug(null, packOrSmdbName).Should().Be(expectedSlug);
+            PlatformCompatibilityValidator.DetectPlatforms(packOrSmdbName).Should().Contain(expectedSlug);
+            PlatformCompatibilityValidator.IsCompatible(packOrSmdbName, expectedSlug).Should().BeTrue();
+        }
     }
 }

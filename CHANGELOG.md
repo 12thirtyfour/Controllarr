@@ -30,6 +30,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Removed `.md` from `UnmanagedDiskScanner.ExcludedNonGameExtensions` and `InternetArchiveParser.IgnoredArchiveExtensions` so loose and archived Sega Genesis / Mega Drive / Sega Pico `.md` ROMs (including HTGDB Mega EverDrive packs) are scanned, hashed, and DAT-verified instead of being rejected as `Unverified ROM Hash`.
   - Added `ArchiveRepackService.IsMarkdownDocumentationFile` (matching documentation stems such as `README.md`, `CHANGELOG.md`, `LICENSE.md`, etc.) and wired it into `IsJunkEntry`, `UnmanagedDiskScanner.Scan`, and `InternetArchiveParser` so Markdown documentation files remain excluded without blocking `.md` ROMs.
   - Added `"mega everdrive"` to `PlatformAliases["genesis"]` in `PlatformCatalogService` so `Mega EverDrive SMDB.txt` DAT files and `Mega EverDrive` HTGDB folder paths resolve accurately to the `genesis` platform.
+- **Cross-Platform HTGDB Flash-Cart Alias & Detection Coverage (`PlatformCatalogService`, `PlatformCompatibilityValidator`)**:
+  - Audited all non-ROM extension exclusion lists across all console platforms and confirmed no other ROM extensions besides `.md` were affected.
+  - Added HTGDB / flash-cart aliases and detection patterns across SNES (`Super EverDrive`, `SD2SNES`, `FXPAK`, `FXPAK Pro`), TG16/PCE (`Turbo EverDrive`, `Super SD System 3`, `SSDS3`), NES (`EverDrive N8`, `PowerPak`), N64 (`EverDrive 64`, `64drive`, `ED64`, `SummerCart64`), Game Boy (`EverDrive GB`, `ElCheapoSD`), GBA (`EverDrive GBA`, `EZ-Flash`), Master System (`Master EverDrive`), Game Gear (`EverDrive GG`), Neo Geo (`Darksoft Neo Geo`, `NeoSD`), Neo Geo Pocket Color (`NGPC RetroHQ`, `NeoPocket GameDrive`), and Virtual Boy (`FlashBoy`, `HyperFlash32`) so manually imported SMDB DATs and flash-cart folder layouts resolve accurately without cross-platform bleed.
 
 ## [Unreleased] - 2026-12-03
 

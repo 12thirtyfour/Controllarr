@@ -407,5 +407,88 @@ namespace NzbDrone.Core.Test.DatTests
             entries.Should().ContainSingle();
             entries[0].GameName.Should().Be("Oil Panic (Multi Screen)");
         }
+
+        [Test]
+        public void Should_match_htgdb_flash_cart_smdb_names_to_respective_platforms_without_cross_bleed()
+        {
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Super EverDrive & SD2SNES SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Chrono Trigger (USA)", RomName = "Chrono Trigger (USA).sfc", Crc32 = "2d206bf7" }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Turbo EverDrive & Super SD System 3 SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Bonk's Adventure (USA)", RomName = "Bonk's Adventure (USA).pce", Crc32 = "11223344" }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "EverDrive N8 & PowerPak SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Super Mario Bros. (World)", RomName = "Super Mario Bros. (World).nes", Crc32 = "d445f698" }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Mega EverDrive SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Sonic The Hedgehog (USA, Europe)", RomName = "Sonic The Hedgehog (USA, Europe).md", Crc32 = "f9394e97" }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "EverDrive 64 & 64drive SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Super Mario 64 (USA)", RomName = "Super Mario 64 (USA).z64", Crc32 = "635a2bff" }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "NGPC RetroHQ SMDB",
+                    Description = "Hardware Target Game Database (SMDB)",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry { GameName = "Metal Slug - 1st Mission (World)", RomName = "Metal Slug - 1st Mission (World).ngc", Crc32 = "e2a9e04f" }
+                });
+
+            Subject.GetEntriesForPlatform("snes", "Super Nintendo Entertainment System").Should().ContainSingle(e => e.GameName == "Chrono Trigger (USA)");
+            Subject.GetEntriesForPlatform("tg16", "NEC TurboGrafx-16").Should().ContainSingle(e => e.GameName == "Bonk's Adventure (USA)");
+            Subject.GetEntriesForPlatform("nes", "Nintendo Entertainment System").Should().ContainSingle(e => e.GameName == "Super Mario Bros. (World)");
+            Subject.GetEntriesForPlatform("genesis", "Sega Genesis").Should().ContainSingle(e => e.GameName == "Sonic The Hedgehog (USA, Europe)");
+            Subject.GetEntriesForPlatform("n64", "Nintendo 64").Should().ContainSingle(e => e.GameName == "Super Mario 64 (USA)");
+            Subject.GetEntriesForPlatform("ngpc", "SNK Neo Geo Pocket Color").Should().ContainSingle(e => e.GameName == "Metal Slug - 1st Mission (World)");
+        }
     }
 }
