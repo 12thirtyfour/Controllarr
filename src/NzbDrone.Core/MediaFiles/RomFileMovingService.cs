@@ -262,7 +262,11 @@ namespace NzbDrone.Core.MediaFiles
                         }
 
                         _importActivityService?.SetCurrentActivity(mode == TransferMode.Move ? "Moving..." : "Copying...");
-                        if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(transferSourcePath)) && File.Exists(transferSourcePath))
+                        if (transferSourcePath.PathEquals(destinationFilePath))
+                        {
+                            _logger.Debug("ROM file is already at its final disambiguated destination: {0}", destinationFilePath);
+                        }
+                        else if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(transferSourcePath)) && File.Exists(transferSourcePath))
                         {
                             TransferDiscSheetAndTracks(transferSourcePath, destinationFilePath, transferMode);
                             if (File.Exists(destinationFilePath))
@@ -276,7 +280,9 @@ namespace NzbDrone.Core.MediaFiles
                         }
                     }
 
-                    if (stagedPreprocessed && mode == TransferMode.Move)
+                    if (stagedPreprocessed &&
+                        mode == TransferMode.Move &&
+                        !originalRomFilePath.PathEquals(destinationFilePath))
                     {
                         DeleteDiscSourceAndTracks(originalRomFilePath);
                     }

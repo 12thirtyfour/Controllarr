@@ -399,6 +399,100 @@ namespace NzbDrone.Core.Test.MediaFiles
             }
         }
 
+        [Test]
+        public void should_skip_transfer_when_disambiguation_resolves_to_existing_source_path()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_SameDisambig_" + Guid.NewGuid().ToString("N"));
+            var platformDir = Path.Combine(tempRoot, "Nintendo", "Famicom Disk System");
+            var regionDir = Path.Combine(platformDir, "JPN");
+            Directory.CreateDirectory(regionDir);
+
+            try
+            {
+                var sourcePath = Path.Combine(regionDir, "Akumajou Dracula (90E99457).zip");
+                var collidingDest = Path.Combine(regionDir, "Akumajou Dracula.zip");
+
+                File.WriteAllBytes(sourcePath, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(collidingDest, new byte[] { 5, 6, 7, 8, 9 });
+
+                var platform = new Series
+                {
+                    Id = 1,
+                    Title = "Nintendo Famicom Disk System",
+                    TitleSlug = "fds",
+                    Path = platformDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                var game = new Episode
+                {
+                    Id = 10,
+                    SeriesId = 1,
+                    SeasonNumber = 1,
+                    Title = "Akumajou Dracula",
+                    FinaleType = "Retail (v1.0)"
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 0,
+                    SeriesId = 1,
+                    RelativePath = Path.Combine("JPN", "Akumajou Dracula (90E99457).zip"),
+                    Path = sourcePath
+                };
+
+                var localGame = new LocalEpisode
+                {
+                    Path = sourcePath,
+                    Series = platform,
+                    Episodes = new List<Episode> { game },
+                    RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["CRC32"] = "90E99457"
+                    }
+                };
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Returns(collidingDest);
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildSeasonPath(platform, 1))
+                    .Returns(regionDir);
+
+                Mocker.GetMock<IRootFolderService>()
+                    .Setup(r => r.GetBestRootFolderPath(platformDir))
+                    .Returns(tempRoot);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns(true);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+
+                Mocker.GetMock<IImportScript>()
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Returns(ScriptImportDecision.DeferMove);
+
+                var result = Subject.MoveEpisodeFile(romFile, localGame);
+
+                result.RelativePath.Should().Be(Path.Combine("JPN", "Akumajou Dracula (90E99457).zip"));
+
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TransferMode>(), It.IsAny<bool>()), Times.Never());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
         private static void WriteMinimalChdV5File(string path, byte[] dataSha1)
         {
             var header = new byte[124];
