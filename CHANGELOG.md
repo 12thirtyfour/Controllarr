@@ -34,6 +34,12 @@ All notable changes to **Controllarr** are documented in this file.
   - Audited all non-ROM extension exclusion lists across all console platforms and confirmed no other ROM extensions besides `.md` were affected.
   - Added HTGDB / flash-cart aliases and detection patterns across SNES (`Super EverDrive`, `SD2SNES`, `FXPAK`, `FXPAK Pro`), TG16/PCE (`Turbo EverDrive`, `Super SD System 3`, `SSDS3`), NES (`EverDrive N8`, `PowerPak`), N64 (`EverDrive 64`, `64drive`, `ED64`, `SummerCart64`), Game Boy (`EverDrive GB`, `ElCheapoSD`), GBA (`EverDrive GBA`, `EZ-Flash`), Master System (`Master EverDrive`), Game Gear (`EverDrive GG`), Neo Geo (`Darksoft Neo Geo`, `NeoSD`), Neo Geo Pocket Color (`NGPC RetroHQ`, `NeoPocket GameDrive`), and Virtual Boy (`FlashBoy`, `HyperFlash32`) so manually imported SMDB DATs and flash-cart folder layouts resolve accurately without cross-platform bleed.
 
+### Changed
+- **Provider-Accurate Metadata Scraper Rate Limits & Dynamic Cooldowns (`GameMediaAssetService`, `IgdbMetadataProxy`, `MetadataSettings`)**:
+  - Replaced guessed per-minute caps and generic 2-minute error lockouts with hardcoded official provider rate limits (`IGDB`: 4 req/sec / 240 req/min with 250ms request pacing; `ScreenScraper.fr`: 50 req/min free-tier baseline dynamically scaled from `ssuser.maxrequestspermin`; `TheGamesDB`: 120 req/min burst ceiling with 500ms pacing; `Libretro Thumbnails & LaunchBox`: 300 req/min CDN ceiling) and removed the manual `Max Requests / Minute` UI setting (`MetadataScraperConfigModel.MaxRequestsPerMinute` / `MetadataSettings.tsx`).
+  - Added `Retry-After` header support, dynamic ScreenScraper daily quota tracking (`ssuser.requeststoday` / `maxrequestsperday` and HTTP `430`/`431` pausing until next midnight `Europe/Paris`), and TheGamesDB monthly allowance tracking (`remaining_monthly_allowance`, `extra_allowance`, `allowance_refresh_timer`).
+  - Separated CDN asset download errors from API authentication cooldowns so image 403/404 responses no longer pause entire scrapers, and cleared active cooldowns immediately when saving metadata settings.
+
 ## [Unreleased] - 2026-12-03
 
 ### Added

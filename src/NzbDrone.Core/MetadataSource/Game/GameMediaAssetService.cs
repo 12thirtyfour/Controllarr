@@ -46,7 +46,6 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool RequiresCredentials { get; set; }
         public bool Enabled { get; set; }
         public int Priority { get; set; } = 1;
-        public int MaxRequestsPerMinute { get; set; } = 60;
         public string Username { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
         public string ClientId { get; set; } = string.Empty;
@@ -154,6 +153,9 @@ namespace NzbDrone.Core.MetadataSource.Game
         private static readonly ConcurrentDictionary<string, DateTime> ScraperCooldownUntil =
             new ConcurrentDictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly ConcurrentDictionary<string, int> DynamicRequestsPerMinute =
+            new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
         private static readonly ConcurrentDictionary<string, object> GamelistWriteLocks =
             new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
@@ -249,7 +251,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                             {
                                 def.Enabled = match.Enabled;
                                 def.Priority = match.Priority > 0 ? match.Priority : def.Priority;
-                                def.MaxRequestsPerMinute = match.MaxRequestsPerMinute > 0 ? match.MaxRequestsPerMinute : def.MaxRequestsPerMinute;
                                 def.Username = match.Username ?? def.Username;
                                 def.Password = match.Password ?? def.Password;
                                 def.ClientId = match.ClientId ?? def.ClientId;
@@ -337,6 +338,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             PersistUnifiedSettings(model);
+
+            ScraperCooldownUntil.Clear();
+            Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             SyncAllPlatforms();
             return GetUnifiedSettings();
@@ -436,6 +440,9 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 PersistUnifiedSettings(unified);
             }
+
+            ScraperCooldownUntil.Clear();
+            Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             return GetMetadataSources();
         }
@@ -625,9 +632,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                     break;
                 }
 
-                if (!TryAcquireRateLimitSlot(scraper.Id, scraper.MaxRequestsPerMinute))
+                if (!TryAcquireRateLimitSlot(scraper.Id))
                 {
-                    _logger?.Debug("Rate-limit fail-safe active for {0}; cascading to next priority scraper.", scraper.Name);
+                    _logger?.Debug("Rate-limit or cooldown active for {0}; cascading to next priority scraper.", scraper.Name);
                     continue;
                 }
 
@@ -673,7 +680,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 catch (Exception ex)
                 {
                     _logger?.Debug(ex, "Scraper {0} failed while gathering assets for {1}; moving to next priority scraper.", scraper.Name, gameTitle);
-                    RegisterScraperCooldown(scraper.Id, TimeSpan.FromMinutes(1));
+                    RegisterScraperCooldown(scraper.Id, TimeSpan.FromSeconds(15));
                 }
             }
         }
@@ -1010,7 +1017,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     RequiresCredentials = true,
                     Enabled = _configService.EnableScreenScraper,
                     Priority = 1,
-                    MaxRequestsPerMinute = 30,
                     Username = _configService.ScreenScraperUsername ?? string.Empty,
                     Password = _configService.ScreenScraperPassword ?? string.Empty,
                     PublishingMetadata = true,
@@ -1030,7 +1036,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     RequiresCredentials = true,
                     Enabled = _configService.EnableIgdb,
                     Priority = 2,
-                    MaxRequestsPerMinute = 120,
                     ClientId = _configService.IgdbClientId ?? string.Empty,
                     ClientSecret = _configService.IgdbClientSecret ?? string.Empty,
                     PublishingMetadata = true,
@@ -1050,7 +1055,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     RequiresCredentials = true,
                     Enabled = _configService.EnableTheGamesDb,
                     Priority = 3,
-                    MaxRequestsPerMinute = 60,
                     ApiKey = _configService.TheGamesDbApiKey ?? string.Empty,
                     PublishingMetadata = true,
                     BoxArt2d = true,
@@ -1069,7 +1073,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     RequiresCredentials = false,
                     Enabled = _configService.EnableLaunchBox,
                     Priority = 4,
-                    MaxRequestsPerMinute = 180,
                     PublishingMetadata = true,
                     BoxArt2d = true,
                     BoxArt3d = false,
@@ -1113,7 +1116,89 @@ namespace NzbDrone.Core.MetadataSource.Game
             return File.Exists(path) && new FileInfo(path).Length > 0;
         }
 
-        private static bool TryAcquireRateLimitSlot(string scraperId, int maxRequestsPerMinute)
+        internal static int GetEffectiveMaxRequestsPerMinute(string scraperId)
+        {
+            if (!string.IsNullOrWhiteSpace(scraperId) &&
+                DynamicRequestsPerMinute.TryGetValue(scraperId, out var dynamicCap) &&
+                dynamicCap > 0)
+            {
+                return dynamicCap;
+            }
+
+            if (string.Equals(scraperId, "screenscraper", StringComparison.OrdinalIgnoreCase))
+            {
+                return 50;
+            }
+
+            if (string.Equals(scraperId, "igdb", StringComparison.OrdinalIgnoreCase))
+            {
+                return 240;
+            }
+
+            if (string.Equals(scraperId, "thegamesdb", StringComparison.OrdinalIgnoreCase))
+            {
+                return 120;
+            }
+
+            if (string.Equals(scraperId, "libretro_launchbox", StringComparison.OrdinalIgnoreCase))
+            {
+                return 300;
+            }
+
+            return 60;
+        }
+
+        internal static TimeSpan? GetRemainingCooldown(string scraperId)
+        {
+            if (string.IsNullOrWhiteSpace(scraperId) ||
+                !ScraperCooldownUntil.TryGetValue(scraperId, out var cooldownUntil))
+            {
+                return null;
+            }
+
+            var remaining = cooldownUntil - DateTime.UtcNow;
+            return remaining > TimeSpan.Zero ? remaining : null;
+        }
+
+        internal static TimeSpan GetDurationUntilNextParisMidnightUtc(DateTime utcNow)
+        {
+            TimeZoneInfo parisTz = null;
+            foreach (var id in new[] { "Europe/Paris", "Romance Standard Time" })
+            {
+                try
+                {
+                    parisTz = TimeZoneInfo.FindSystemTimeZoneById(id);
+                    break;
+                }
+                catch (TimeZoneNotFoundException)
+                {
+                }
+                catch (InvalidTimeZoneException)
+                {
+                }
+            }
+
+            TimeSpan untilMidnight;
+            if (parisTz != null)
+            {
+                var parisNow = TimeZoneInfo.ConvertTimeFromUtc(utcNow, parisTz);
+                var nextMidnightParis = parisNow.Date.AddDays(1);
+                var nextMidnightUtc = TimeZoneInfo.ConvertTimeToUtc(nextMidnightParis, parisTz);
+                untilMidnight = nextMidnightUtc - utcNow;
+            }
+            else
+            {
+                var parisApproxNow = utcNow.AddHours(1);
+                var nextMidnightUtc = parisApproxNow.Date.AddDays(1).AddHours(-1);
+                untilMidnight = nextMidnightUtc - utcNow;
+            }
+
+            return untilMidnight < TimeSpan.FromMinutes(5)
+                ? TimeSpan.FromMinutes(5)
+                : untilMidnight;
+        }
+
+        private static bool TryAcquireRateLimitSlot(string scraperId)
         {
             var now = DateTime.UtcNow;
             if (ScraperCooldownUntil.TryGetValue(scraperId, out var cooldownUntil) && now < cooldownUntil)
@@ -1121,7 +1206,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            var cap = Math.Max(5, maxRequestsPerMinute);
+            var cap = Math.Max(5, GetEffectiveMaxRequestsPerMinute(scraperId));
             var queue = ScraperRequestWindows.GetOrAdd(scraperId, _ => new Queue<DateTime>());
 
             lock (queue)
@@ -1150,6 +1235,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             ScraperCooldownUntil.Clear();
             ScraperRequestWindows.Clear();
+            DynamicRequestsPerMinute.Clear();
         }
 
         private Dictionary<string, string> ResolveScraperAssetUrls(
@@ -1202,53 +1288,57 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     using (doc)
                     {
-                        if (doc.RootElement.TryGetProperty("response", out var respEl) &&
-                            respEl.TryGetProperty("jeux", out var jeuxEl) &&
-                            jeuxEl.ValueKind == JsonValueKind.Array)
+                        if (doc.RootElement.TryGetProperty("response", out var respEl))
                         {
-                            var firstGame = jeuxEl.EnumerateArray().FirstOrDefault();
-                            if (firstGame.ValueKind == JsonValueKind.Object &&
-                                firstGame.TryGetProperty("medias", out var mediasEl) &&
-                                mediasEl.ValueKind == JsonValueKind.Array)
-                            {
-                                foreach (var media in mediasEl.EnumerateArray())
-                                {
-                                    var mediaType = media.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
-                                    var mediaUrl = media.TryGetProperty("url", out var uEl) ? uEl.GetString() : null;
-                                    if (string.IsNullOrWhiteSpace(mediaType) || string.IsNullOrWhiteSpace(mediaUrl))
-                                    {
-                                        continue;
-                                    }
+                            UpdateScreenScraperUserLimits(respEl);
 
-                                    if (mediaType.StartsWith("box-2D", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("box2d"))
+                            if (respEl.TryGetProperty("jeux", out var jeuxEl) &&
+                                jeuxEl.ValueKind == JsonValueKind.Array)
+                            {
+                                var firstGame = jeuxEl.EnumerateArray().FirstOrDefault();
+                                if (firstGame.ValueKind == JsonValueKind.Object &&
+                                    firstGame.TryGetProperty("medias", out var mediasEl) &&
+                                    mediasEl.ValueKind == JsonValueKind.Array)
+                                {
+                                    foreach (var media in mediasEl.EnumerateArray())
                                     {
-                                        urls["box2d"] = mediaUrl;
-                                    }
-                                    else if (mediaType.StartsWith("box-3D", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("box3d"))
-                                    {
-                                        urls["box3d"] = mediaUrl;
-                                    }
-                                    else if (string.Equals(mediaType, "ss", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("screenshots"))
-                                    {
-                                        urls["screenshots"] = mediaUrl;
-                                    }
-                                    else if (string.Equals(mediaType, "sstitle", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("titlescreens"))
-                                    {
-                                        urls["titlescreens"] = mediaUrl;
-                                    }
-                                    else if ((string.Equals(mediaType, "wheel", StringComparison.OrdinalIgnoreCase) ||
-                                              string.Equals(mediaType, "wheel-hd", StringComparison.OrdinalIgnoreCase)) &&
-                                             !urls.ContainsKey("marquee"))
-                                    {
-                                        urls["marquee"] = mediaUrl;
-                                    }
-                                    else if (mediaType.StartsWith("video", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("videos"))
-                                    {
-                                        urls["videos"] = mediaUrl;
-                                    }
-                                    else if (string.Equals(mediaType, "manuel", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("manuals"))
-                                    {
-                                        urls["manuals"] = mediaUrl;
+                                        var mediaType = media.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
+                                        var mediaUrl = media.TryGetProperty("url", out var uEl) ? uEl.GetString() : null;
+                                        if (string.IsNullOrWhiteSpace(mediaType) || string.IsNullOrWhiteSpace(mediaUrl))
+                                        {
+                                            continue;
+                                        }
+
+                                        if (mediaType.StartsWith("box-2D", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("box2d"))
+                                        {
+                                            urls["box2d"] = mediaUrl;
+                                        }
+                                        else if (mediaType.StartsWith("box-3D", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("box3d"))
+                                        {
+                                            urls["box3d"] = mediaUrl;
+                                        }
+                                        else if (string.Equals(mediaType, "ss", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("screenshots"))
+                                        {
+                                            urls["screenshots"] = mediaUrl;
+                                        }
+                                        else if (string.Equals(mediaType, "sstitle", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("titlescreens"))
+                                        {
+                                            urls["titlescreens"] = mediaUrl;
+                                        }
+                                        else if ((string.Equals(mediaType, "wheel", StringComparison.OrdinalIgnoreCase) ||
+                                                  string.Equals(mediaType, "wheel-hd", StringComparison.OrdinalIgnoreCase)) &&
+                                                 !urls.ContainsKey("marquee"))
+                                        {
+                                            urls["marquee"] = mediaUrl;
+                                        }
+                                        else if (mediaType.StartsWith("video", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("videos"))
+                                        {
+                                            urls["videos"] = mediaUrl;
+                                        }
+                                        else if (string.Equals(mediaType, "manuel", StringComparison.OrdinalIgnoreCase) && !urls.ContainsKey("manuals"))
+                                        {
+                                            urls["manuals"] = mediaUrl;
+                                        }
                                     }
                                 }
                             }
@@ -1265,6 +1355,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     using (doc)
                     {
+                        UpdateTheGamesDbMonthlyAllowance(doc.RootElement);
+
                         if (doc.RootElement.TryGetProperty("include", out var incEl) &&
                             incEl.TryGetProperty("boxart", out var boxartEl))
                         {
@@ -1329,14 +1421,32 @@ namespace NzbDrone.Core.MetadataSource.Game
                     {
                         Method = HttpMethod.Post,
                         SuppressHttpError = true,
-                        RequestTimeout = TimeSpan.FromSeconds(10)
+                        RequestTimeout = TimeSpan.FromSeconds(10),
+                        RateLimit = TimeSpan.FromMilliseconds(250),
+                        RateLimitKey = "igdb"
                     };
                     igdbReq.Headers.Set("Client-ID", scraper.ClientId);
                     igdbReq.Headers.Set("Authorization", $"Bearer {accessToken}");
                     igdbReq.SetContent($"search \"{safeQuery}\"; fields name,cover.image_id,screenshots.image_id,artworks.image_id; limit 1;");
 
                     var igdbResp = _httpClient?.Execute(igdbReq);
-                    if (igdbResp != null && !igdbResp.HasHttpError && TryParseScraperJson(scraper.Id, scraper.Name, igdbResp.Content, out var igdbDoc))
+                    if (igdbResp != null && igdbResp.HasHttpError)
+                    {
+                        if (igdbResp.StatusCode == HttpStatusCode.Unauthorized)
+                        {
+                            lock (_igdbTokenLock)
+                            {
+                                _cachedIgdbAccessToken = null;
+                            }
+                        }
+
+                        var cooldown = ComputeApiErrorCooldown("igdb", igdbResp);
+                        if (cooldown.HasValue)
+                        {
+                            RegisterScraperCooldown("igdb", cooldown.Value);
+                        }
+                    }
+                    else if (igdbResp != null && !igdbResp.HasHttpError && TryParseScraperJson(scraper.Id, scraper.Name, igdbResp.Content, out var igdbDoc))
                     {
                         using (igdbDoc)
                         {
@@ -1479,8 +1589,17 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return false;
                 }
 
+                if (singleLine.Contains("fermée", StringComparison.OrdinalIgnoreCase) ||
+                    singleLine.Contains("fermee", StringComparison.OrdinalIgnoreCase) ||
+                    singleLine.Contains("closed", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger?.Debug("Scraper {0} API temporarily closed ('{1}'); pausing for 15 minutes and cascading to next priority scraper.", scraperName, singleLine);
+                    RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(15));
+                    return false;
+                }
+
                 _logger?.Debug("Scraper {0} returned non-JSON response ('{1}'); registering cooldown and cascading to next priority scraper.", scraperName, singleLine);
-                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(5));
+                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2));
                 return false;
             }
 
@@ -1492,12 +1611,12 @@ namespace NzbDrone.Core.MetadataSource.Game
             catch (JsonException ex)
             {
                 _logger?.Debug(ex, "Scraper {0} returned malformed JSON; registering cooldown.", scraperName);
-                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2));
+                RegisterScraperCooldown(scraperId, TimeSpan.FromSeconds(30));
                 return false;
             }
         }
 
-        private HttpResponse ExecuteRateLimitedRequest(string scraperId, string url)
+        private HttpResponse ExecuteRateLimitedRequest(string scraperId, string url, bool isCdnDownload = false)
         {
             if (_httpClient == null)
             {
@@ -1510,21 +1629,42 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RequestTimeout = TimeSpan.FromSeconds(12)
             };
 
-            var response = _httpClient.Execute(request);
-            if (response != null)
+            if (!isCdnDownload)
             {
-                var statusCode = (int)response.StatusCode;
-                if (response.StatusCode == HttpStatusCode.TooManyRequests ||
-                    response.StatusCode == HttpStatusCode.Forbidden ||
-                    response.StatusCode == HttpStatusCode.Unauthorized ||
-                    response.StatusCode == HttpStatusCode.ServiceUnavailable ||
-                    statusCode == 430 ||
-                    statusCode == 431 ||
-                    statusCode == 432)
+                if (string.Equals(scraperId, "igdb", StringComparison.OrdinalIgnoreCase))
                 {
-                    RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2));
+                    request.RateLimit = TimeSpan.FromMilliseconds(250);
+                    request.RateLimitKey = "igdb";
+                }
+                else if (string.Equals(scraperId, "thegamesdb", StringComparison.OrdinalIgnoreCase))
+                {
+                    request.RateLimit = TimeSpan.FromMilliseconds(500);
+                    request.RateLimitKey = "thegamesdb";
+                }
+            }
+
+            var response = _httpClient.Execute(request);
+            if (response != null && response.HasHttpError)
+            {
+                if (isCdnDownload)
+                {
+                    if (response.StatusCode == HttpStatusCode.TooManyRequests ||
+                        response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                    {
+                        var cdnCooldown = TryParseRetryAfter(response) ?? TimeSpan.FromSeconds(15);
+                        RegisterScraperCooldown(scraperId, cdnCooldown);
+                    }
+
                     return null;
                 }
+
+                var cooldown = ComputeApiErrorCooldown(scraperId, response);
+                if (cooldown.HasValue)
+                {
+                    RegisterScraperCooldown(scraperId, cooldown.Value);
+                }
+
+                return null;
             }
 
             return response != null && !response.HasHttpError ? response : null;
@@ -1542,7 +1682,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return;
             }
 
-            var response = ExecuteRateLimitedRequest(scraperId, url);
+            var response = ExecuteRateLimitedRequest(scraperId, url, isCdnDownload: true);
             if (response?.ResponseData == null || response.ResponseData.Length < 64)
             {
                 return;
@@ -1555,6 +1695,230 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             File.WriteAllBytes(destinationPath, response.ResponseData);
+        }
+
+        private static TimeSpan? ComputeApiErrorCooldown(string scraperId, HttpResponse response)
+        {
+            if (response == null)
+            {
+                return null;
+            }
+
+            var retryAfter = TryParseRetryAfter(response);
+            var statusCode = (int)response.StatusCode;
+
+            if (string.Equals(scraperId, "igdb", StringComparison.OrdinalIgnoreCase))
+            {
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(2);
+                }
+
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(30);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    return TimeSpan.FromSeconds(10);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    return TimeSpan.FromMinutes(15);
+                }
+
+                return null;
+            }
+
+            if (string.Equals(scraperId, "screenscraper", StringComparison.OrdinalIgnoreCase))
+            {
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(15);
+                }
+
+                if (statusCode == 430 || statusCode == 431)
+                {
+                    return GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow);
+                }
+
+                if (statusCode == 423 || statusCode == 432)
+                {
+                    return TimeSpan.FromMinutes(15);
+                }
+
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(30);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized ||
+                    response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    return TimeSpan.FromHours(6);
+                }
+
+                return null;
+            }
+
+            if (string.Equals(scraperId, "thegamesdb", StringComparison.OrdinalIgnoreCase))
+            {
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(15);
+                }
+
+                if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
+                {
+                    return retryAfter ?? TimeSpan.FromSeconds(30);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    return TryParseTheGamesDbRefreshCooldown(response.Content) ?? TimeSpan.FromHours(1);
+                }
+
+                if (response.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    return TimeSpan.FromHours(1);
+                }
+
+                return null;
+            }
+
+            if (response.StatusCode == HttpStatusCode.TooManyRequests ||
+                response.StatusCode == HttpStatusCode.ServiceUnavailable)
+            {
+                return retryAfter ?? TimeSpan.FromSeconds(15);
+            }
+
+            return null;
+        }
+
+        private static TimeSpan? TryParseRetryAfter(HttpResponse response)
+        {
+            if (response?.Headers == null || !response.Headers.ContainsKey("Retry-After"))
+            {
+                return null;
+            }
+
+            var raw = response.Headers["Retry-After"]?.ToString();
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return null;
+            }
+
+            if (int.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds) && seconds > 0)
+            {
+                return TimeSpan.FromSeconds(seconds);
+            }
+
+            if (DateTime.TryParse(raw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date))
+            {
+                var delta = date - DateTime.UtcNow;
+                if (delta > TimeSpan.Zero)
+                {
+                    return delta;
+                }
+            }
+
+            return null;
+        }
+
+        private static void UpdateScreenScraperUserLimits(JsonElement responseElement)
+        {
+            if (!responseElement.TryGetProperty("ssuser", out var ssUserEl) ||
+                ssUserEl.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+
+            if (TryGetFlexibleInt(ssUserEl, "maxrequestspermin", out var maxPerMin) && maxPerMin > 0)
+            {
+                DynamicRequestsPerMinute["screenscraper"] = Math.Clamp(maxPerMin, 5, 1000);
+            }
+
+            if (TryGetFlexibleInt(ssUserEl, "requeststoday", out var requestsToday) &&
+                TryGetFlexibleInt(ssUserEl, "maxrequestsperday", out var maxPerDay) &&
+                maxPerDay > 0 &&
+                requestsToday >= maxPerDay)
+            {
+                RegisterScraperCooldown("screenscraper", GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow));
+            }
+        }
+
+        private static void UpdateTheGamesDbMonthlyAllowance(JsonElement rootElement)
+        {
+            if (!TryGetFlexibleInt(rootElement, "remaining_monthly_allowance", out var remaining))
+            {
+                return;
+            }
+
+            TryGetFlexibleInt(rootElement, "extra_allowance", out var extra);
+            if (remaining + extra > 0)
+            {
+                return;
+            }
+
+            var cooldown = TimeSpan.FromHours(1);
+            if (TryGetFlexibleInt(rootElement, "allowance_refresh_timer", out var refreshSeconds) && refreshSeconds > 0)
+            {
+                cooldown = ClampTheGamesDbRefreshTimer(refreshSeconds);
+            }
+
+            RegisterScraperCooldown("thegamesdb", cooldown);
+        }
+
+        private static TimeSpan? TryParseTheGamesDbRefreshCooldown(string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return null;
+            }
+
+            try
+            {
+                using var doc = JsonDocument.Parse(content);
+                if (TryGetFlexibleInt(doc.RootElement, "allowance_refresh_timer", out var refreshSeconds) && refreshSeconds > 0)
+                {
+                    return ClampTheGamesDbRefreshTimer(refreshSeconds);
+                }
+            }
+            catch
+            {
+            }
+
+            return null;
+        }
+
+        private static TimeSpan ClampTheGamesDbRefreshTimer(int refreshSeconds)
+        {
+            var clamped = Math.Clamp(refreshSeconds, 60, 31 * 24 * 3600);
+            return TimeSpan.FromSeconds(clamped);
+        }
+
+        private static bool TryGetFlexibleInt(JsonElement element, string propertyName, out int value)
+        {
+            value = 0;
+            if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(propertyName, out var prop))
+            {
+                return false;
+            }
+
+            if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out value))
+            {
+                return true;
+            }
+
+            if (prop.ValueKind == JsonValueKind.String &&
+                int.TryParse(prop.GetString()?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private static string BuildAssetEndpointUrl(int gameId, string assetType, string resolvedPath)

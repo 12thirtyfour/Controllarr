@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Text;
 using FluentAssertions;
 using Moq;
@@ -771,6 +772,256 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 metadata.Developer.Should().BeNull();
                 metadata.Publisher.Should().BeNull();
                 Subject.ResolveGameMediaAssetPath(303, "box2d").Should().Be(Path.GetFullPath(expectedBoxPath));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [TestCase("screenscraper", 50)]
+        [TestCase("igdb", 240)]
+        [TestCase("thegamesdb", 120)]
+        [TestCase("libretro_launchbox", 300)]
+        public void should_use_provider_documented_static_default_rate_limits(string scraperId, int expectedRpm)
+        {
+            NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetEffectiveMaxRequestsPerMinute(scraperId).Should().Be(expectedRpm);
+        }
+
+        [Test]
+        public void should_use_two_second_or_retry_after_cooldown_for_igdb_429()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_Igdb429_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var configMock = Mocker.GetMock<IConfigService>();
+                configMock.SetupGet(c => c.EnableIgdb).Returns(true);
+                configMock.SetupGet(c => c.EnableLaunchBox).Returns(false);
+                configMock.SetupGet(c => c.IgdbClientId).Returns("twitch-id");
+                configMock.SetupGet(c => c.IgdbClientSecret).Returns("twitch-secret");
+                configMock.SetupGet(c => c.MetadataBoxArt2d).Returns(true);
+
+                var sendRetryAfterHeader = false;
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        var url = req.Url.ToString();
+                        if (url.Contains("id.twitch.tv/oauth2/token", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new HttpResponse(req, new HttpHeader(), "{\"access_token\":\"igdb-token\",\"expires_in\":3600}");
+                        }
+
+                        var headers = new HttpHeader();
+                        if (sendRetryAfterHeader)
+                        {
+                            headers["Retry-After"] = "7";
+                        }
+
+                        return new HttpResponse(req, headers, "Too Many Requests", HttpStatusCode.TooManyRequests);
+                    });
+
+                var platform = new Series { Id = 31, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
+                var game = new Episode { Id = 1, Title = "Chrono Trigger" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                var defaultRemaining = NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("igdb");
+                defaultRemaining.Should().NotBeNull();
+                defaultRemaining.Value.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(2));
+
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+                sendRetryAfterHeader = true;
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                var headerRemaining = NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("igdb");
+                headerRemaining.Should().NotBeNull();
+                headerRemaining.Value.Should().BeGreaterThan(TimeSpan.FromSeconds(4));
+                headerRemaining.Value.Should().BeLessThanOrEqualTo(TimeSpan.FromSeconds(7));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_update_screenscraper_dynamic_rpm_and_pause_until_paris_midnight_on_http_430()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_SS430_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var configMock = Mocker.GetMock<IConfigService>();
+                configMock.SetupGet(c => c.EnableScreenScraper).Returns(true);
+                configMock.SetupGet(c => c.ScreenScraperUsername).Returns("donoruser");
+                configMock.SetupGet(c => c.ScreenScraperPassword).Returns("donorpass");
+                configMock.SetupGet(c => c.EnableLaunchBox).Returns(false);
+
+                var return430 = false;
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        if (return430)
+                        {
+                            return new HttpResponse(req, new HttpHeader(), "Daily quota reached", (HttpStatusCode)430);
+                        }
+
+                        const string ssJson = "{\"response\":{\"ssuser\":{\"maxrequestspermin\":\"120\",\"requeststoday\":\"5\",\"maxrequestsperday\":\"20000\"},\"jeux\":[]}}";
+                        return new HttpResponse(req, new HttpHeader(), ssJson);
+                    });
+
+                var platform = new Series { Id = 32, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 2, RelativePath = Path.Combine("USA", "Super Metroid (USA).sfc") };
+                var game = new Episode { Id = 2, Title = "Super Metroid" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetEffectiveMaxRequestsPerMinute("screenscraper").Should().Be(120);
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("screenscraper").Should().BeNull();
+
+                return430 = true;
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                var cooldown = NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("screenscraper");
+                cooldown.Should().NotBeNull();
+                cooldown.Value.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMinutes(4));
+                cooldown.Value.Should().BeLessThanOrEqualTo(TimeSpan.FromHours(24));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_pause_thegamesdb_for_allowance_refresh_timer_when_monthly_allowance_exhausted()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_TGDB_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var configMock = Mocker.GetMock<IConfigService>();
+                configMock.SetupGet(c => c.EnableTheGamesDb).Returns(true);
+                configMock.SetupGet(c => c.TheGamesDbApiKey).Returns("tgdb-key");
+                configMock.SetupGet(c => c.EnableLaunchBox).Returns(false);
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        const string tgdbJson = "{\"code\":200,\"status\":\"Success\",\"data\":{\"count\":0},\"remaining_monthly_allowance\":0,\"extra_allowance\":0,\"allowance_refresh_timer\":1800,\"include\":{\"boxart\":{}}}";
+                        return new HttpResponse(req, new HttpHeader(), tgdbJson);
+                    });
+
+                var platform = new Series { Id = 33, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 3, RelativePath = Path.Combine("USA", "EarthBound (USA).sfc") };
+                var game = new Episode { Id = 3, Title = "EarthBound" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+
+                var cooldown = NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("thegamesdb");
+                cooldown.Should().NotBeNull();
+                cooldown.Value.Should().BeGreaterThan(TimeSpan.FromMinutes(25));
+                cooldown.Value.Should().BeLessThanOrEqualTo(TimeSpan.FromMinutes(30));
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_not_trigger_scraper_cooldown_when_cdn_asset_download_returns_403()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_Cdn403_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.EnableLaunchBox)
+                    .Returns(true);
+
+                var snesEntry = new PlatformCatalogEntry
+                {
+                    TvdbId = 1002,
+                    Slug = "snes",
+                    Name = "Super Nintendo Entertainment System",
+                    LibretroSystemName = "Nintendo - Super Nintendo Entertainment System"
+                };
+
+                Mocker.GetMock<IGameCatalogService>()
+                    .Setup(s => s.TryGetPlatformEntry(1002, out snesEntry))
+                    .Returns(true);
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Forbidden", HttpStatusCode.Forbidden));
+
+                var platform = new Series { Id = 34, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 4, RelativePath = Path.Combine("USA", "Missing Game (USA).sfc") };
+                var game = new Episode { Id = 4, Title = "Missing Game" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("libretro_launchbox").Should().BeNull();
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_clear_active_scraper_cooldowns_when_saving_unified_settings()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_ClearCooldown_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var configMock = Mocker.GetMock<IConfigService>();
+                configMock.SetupGet(c => c.EnableTheGamesDb).Returns(true);
+                configMock.SetupGet(c => c.TheGamesDbApiKey).Returns("bad-key");
+                configMock.SetupGet(c => c.EnableLaunchBox).Returns(false);
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Unauthorized", HttpStatusCode.Unauthorized));
+
+                var platform = new Series { Id = 35, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 5, RelativePath = Path.Combine("USA", "F-Zero (USA).sfc") };
+                var game = new Episode { Id = 5, Title = "F-Zero" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("thegamesdb").Should().NotBeNull();
+
+                Subject.SaveUnifiedSettings(new UnifiedMetadataSettingsModel
+                {
+                    GenerateGamelistXml = false,
+                    Scrapers = new List<MetadataScraperConfigModel>()
+                });
+
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("thegamesdb").Should().BeNull();
             }
             finally
             {

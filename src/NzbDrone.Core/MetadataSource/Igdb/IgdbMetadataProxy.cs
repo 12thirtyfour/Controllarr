@@ -15,6 +15,11 @@ namespace NzbDrone.Core.MetadataSource.Igdb
     {
         private static DateTime _screenScraperCooldownUntilUtc = DateTime.MinValue;
 
+        internal static void ResetScreenScraperCooldown()
+        {
+            _screenScraperCooldownUntilUtc = DateTime.MinValue;
+        }
+
         private readonly IIgdbTokenProvider _tokenProvider;
         private readonly IConfigService _configService;
         private readonly IHttpClient _httpClient;
@@ -40,6 +45,7 @@ namespace NzbDrone.Core.MetadataSource.Igdb
             }
 
             return new HttpRequestBuilder($"https://api.igdb.com/v4/{endpoint}")
+                .WithRateLimit(0.25)
                 .SetHeader("Client-ID", clientId)
                 .SetHeader("Authorization", $"Bearer {token}")
                 .SetHeader("Accept", "application/json");
@@ -54,6 +60,7 @@ namespace NzbDrone.Core.MetadataSource.Igdb
             }
 
             var request = requestBuilder.Post().Build();
+            request.RateLimitKey = "igdb";
             request.Headers.ContentType = "text/plain";
 
             var body = "fields id,name,slug,generation,summary; limit 500;";
@@ -97,6 +104,7 @@ namespace NzbDrone.Core.MetadataSource.Igdb
             if (requestBuilder != null)
             {
                 var request = requestBuilder.Post().Build();
+                request.RateLimitKey = "igdb";
                 request.Headers.ContentType = "text/plain";
 
                 var body = $"search \"{title}\"; fields id,name,summary,cover.url,first_release_date,platforms; limit 50;";
@@ -179,6 +187,18 @@ namespace NzbDrone.Core.MetadataSource.Igdb
                 };
 
                 var response = await _httpClient.ExecuteAsync(request);
+                if (response != null)
+                {
+                    var statusCode = (int)response.StatusCode;
+                    if (statusCode == 430 || statusCode == 431)
+                    {
+                        var cooldown = Game.GameMediaAssetService.GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow);
+                        _screenScraperCooldownUntilUtc = DateTime.UtcNow.Add(cooldown);
+                        _logger.Warn("ScreenScraper.fr daily quota exceeded (HTTP {0}); pausing ScreenScraper search until next Paris midnight UTC.", statusCode);
+                        return results;
+                    }
+                }
+
                 if (response == null || response.HasHttpError || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;
@@ -252,6 +272,18 @@ namespace NzbDrone.Core.MetadataSource.Igdb
                 };
 
                 var response = await _httpClient.ExecuteAsync(request);
+                if (response != null)
+                {
+                    var statusCode = (int)response.StatusCode;
+                    if (statusCode == 430 || statusCode == 431)
+                    {
+                        var cooldown = Game.GameMediaAssetService.GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow);
+                        _screenScraperCooldownUntilUtc = DateTime.UtcNow.Add(cooldown);
+                        _logger.Warn("ScreenScraper.fr daily quota exceeded (HTTP {0}); pausing ScreenScraper search until next Paris midnight UTC.", statusCode);
+                        return results;
+                    }
+                }
+
                 if (response == null || response.HasHttpError || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;
@@ -323,6 +355,7 @@ namespace NzbDrone.Core.MetadataSource.Igdb
             }
 
             var request = requestBuilder.Post().Build();
+            request.RateLimitKey = "igdb";
             request.Headers.ContentType = "text/plain";
 
             var body = $"fields id,name,summary,cover.url,first_release_date,platforms,involved_companies.developer,involved_companies.publisher,involved_companies.company.name; where id = {gameId}; limit 1;";

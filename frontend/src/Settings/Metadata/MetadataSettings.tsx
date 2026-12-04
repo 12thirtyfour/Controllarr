@@ -61,7 +61,6 @@ interface MetadataScraperConfig {
   requiresCredentials: boolean;
   enabled: boolean;
   priority: number;
-  maxRequestsPerMinute: number;
   username: string;
   password: string;
   clientId: string;
@@ -93,7 +92,6 @@ const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     requiresCredentials: true,
     enabled: false,
     priority: 1,
-    maxRequestsPerMinute: 30,
     username: '',
     password: '',
     clientId: '',
@@ -116,7 +114,6 @@ const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     requiresCredentials: true,
     enabled: false,
     priority: 2,
-    maxRequestsPerMinute: 60,
     username: '',
     password: '',
     clientId: '',
@@ -139,7 +136,6 @@ const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     requiresCredentials: true,
     enabled: false,
     priority: 3,
-    maxRequestsPerMinute: 60,
     username: '',
     password: '',
     clientId: '',
@@ -162,7 +158,6 @@ const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     requiresCredentials: false,
     enabled: true,
     priority: 4,
-    maxRequestsPerMinute: 120,
     username: '',
     password: '',
     clientId: '',
@@ -283,7 +278,6 @@ function ScraperSettingsCard({
         segments={[
           translate(scraper.enabled ? 'Enabled' : 'Disabled'),
           `Priority: ${scraper.priority}`,
-          `${scraper.maxRequestsPerMinute} req/min`,
         ]}
       />
 
@@ -472,12 +466,6 @@ function MetadataSettings() {
           editingScraperId,
           field,
           Math.max(1, Number(value) || 1)
-        );
-      } else if (field === 'maxRequestsPerMinute') {
-        updateScraperField(
-          editingScraperId,
-          field,
-          Math.max(5, Number(value) || 30)
         );
       } else if (
         field === 'username' ||
@@ -770,19 +758,6 @@ function MetadataSettings() {
                         value={editingScraper.priority}
                         min={1}
                         max={10}
-                        onChange={handleScraperFieldChange}
-                      />
-                    </FormRow>
-
-                    <FormRow size={sizes.MEDIUM}>
-                      <FormLabel>Max Requests / Minute</FormLabel>
-                      <FormInputHelpText text="API rate-limit fail-safe; automatically cools down and cascades on HTTP 429/503" />
-                      <FormInput
-                        type={inputTypes.NUMBER}
-                        name={`${editingScraper.id}_maxRequestsPerMinute`}
-                        value={editingScraper.maxRequestsPerMinute}
-                        min={5}
-                        max={600}
                         onChange={handleScraperFieldChange}
                       />
                     </FormRow>
