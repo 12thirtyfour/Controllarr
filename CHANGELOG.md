@@ -23,6 +23,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## [Unreleased] - 2026-12-04
+
+### Fixed
+- **Sega Genesis / Mega Drive `.md` ROM Scanning, Hashing & SMDB Recognition (`UnmanagedDiskScanner`, `ArchiveRepackService`, `InternetArchiveParser`, `PlatformCatalogService`)**:
+  - Removed `.md` from `UnmanagedDiskScanner.ExcludedNonGameExtensions` and `InternetArchiveParser.IgnoredArchiveExtensions` so loose and archived Sega Genesis / Mega Drive / Sega Pico `.md` ROMs (including HTGDB Mega EverDrive packs) are scanned, hashed, and DAT-verified instead of being rejected as `Unverified ROM Hash`.
+  - Added `ArchiveRepackService.IsMarkdownDocumentationFile` (matching documentation stems such as `README.md`, `CHANGELOG.md`, `LICENSE.md`, etc.) and wired it into `IsJunkEntry`, `UnmanagedDiskScanner.Scan`, and `InternetArchiveParser` so Markdown documentation files remain excluded without blocking `.md` ROMs.
+  - Added `"mega everdrive"` to `PlatformAliases["genesis"]` in `PlatformCatalogService` so `Mega EverDrive SMDB.txt` DAT files and `Mega EverDrive` HTGDB folder paths resolve accurately to the `genesis` platform.
+
 ## [Unreleased] - 2026-12-03
 
 ### Added

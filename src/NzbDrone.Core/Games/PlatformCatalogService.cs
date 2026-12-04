@@ -1251,7 +1251,7 @@ namespace NzbDrone.Core.Games
             ["3dseshop"] = new[] { "3dseshop", "3ds-eshop", "3ds eshop", "nintendo 3ds eshop", "nintendo-3ds-eshop", "3ds digital", "eshop 3ds" },
             ["switch"] = new[] { "nintendo-switch", "nintendo switch", "switch", "nsw", "nx" },
             ["switcheshop"] = new[] { "switcheshop", "switch-eshop", "switch eshop", "nintendo switch eshop", "nintendo-switch-eshop", "nsw eshop", "switch digital" },
-            ["genesis"] = new[] { "sega-genesis", "sega genesis", "genesis", "mega-drive", "mega drive", "megadrive", "md" },
+            ["genesis"] = new[] { "sega-genesis", "sega genesis", "genesis", "mega-drive", "mega drive", "megadrive", "mega everdrive", "md" },
             ["segacd"] = new[] { "sega-cd", "sega cd", "segacd", "mega-cd", "mega cd", "megacd", "scd" },
             ["32x"] = new[] { "sega-32x", "sega 32x", "sega32x", "32x", "super 32x" },
             ["saturn"] = new[] { "sega-saturn", "sega saturn", "saturn", "ss" },

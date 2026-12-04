@@ -664,5 +664,153 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             localEpisode.RomHashVerified.Should().BeTrue();
             localEpisode.RomHashes["ROM_NAME"].Should().Be("250-p1.p1");
         }
+
+        [Test]
+        public void should_scan_loose_genesis_md_rom_and_skip_markdown_readme()
+        {
+            var megaDir = Path.Combine(_tempRoot, "Mega EverDrive", "1 USA - A-M");
+            Directory.CreateDirectory(megaDir);
+            var romPath = Path.Combine(megaDir, "Sonic the Hedgehog (USA).md");
+            var readmePath = Path.Combine(megaDir, "README.md");
+
+            var romBytes = new byte[] { 0x53, 0x45, 0x47, 0x41, 0x20, 0x4D, 0x45, 0x47, 0x41 };
+            File.WriteAllBytes(romPath, romBytes);
+            File.WriteAllText(readmePath, "# Mega EverDrive Pack");
+
+            var genesisSeries = new Series
+            {
+                Id = 92,
+                TvdbId = 1092,
+                Title = "Sega Genesis",
+                CleanTitle = "segagenesis",
+                TitleSlug = "genesis",
+                Path = megaDir
+            };
+
+            Mocker.GetMock<IPlatformCatalogService>()
+                .Setup(s => s.GetAll())
+                .Returns(new List<PlatformDefinition>
+                {
+                    new PlatformDefinition
+                    {
+                        Slug = "genesis",
+                        Name = "Sega Genesis",
+                        RomFileExtensions = new List<string> { ".md", ".gen", ".bin" }
+                    }
+                });
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series> { genesisSeries });
+
+            var results = Subject.Scan(megaDir);
+
+            results.Should().ContainSingle();
+            results[0].Path.Should().Be(romPath);
+            results[0].Series.Should().NotBeNull();
+            results[0].Series.TitleSlug.Should().Be("genesis");
+            results[0].Hashes.Should().ContainKey("CRC32");
+            results[0].Hashes.Should().ContainKey("SHA-1");
+            results[0].Hashes.Should().ContainKey("MD5");
+            results[0].Hashes.Should().ContainKey("SHA-256");
+        }
+
+        [Test]
+        public void should_compute_and_verify_hashes_for_genesis_md_inside_zip_with_readme()
+        {
+            var megaDir = Path.Combine(_tempRoot, "Mega EverDrive");
+            Directory.CreateDirectory(megaDir);
+            var zipPath = Path.Combine(megaDir, "Streets of Rage 2 (USA).zip");
+
+            var romBytes = new byte[] { 0x10, 0x20, 0x30, 0x40, 0x50, 0x60 };
+            var readmeBytes = System.Text.Encoding.UTF8.GetBytes("# HTGDB Genesis Pack");
+
+            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                var readmeEntry = archive.CreateEntry("README.md");
+                using (var s = readmeEntry.Open())
+                {
+                    s.Write(readmeBytes, 0, readmeBytes.Length);
+                }
+
+                var romEntry = archive.CreateEntry("Streets of Rage 2 (USA).md");
+                using (var s = romEntry.Open())
+                {
+                    s.Write(romBytes, 0, romBytes.Length);
+                }
+            }
+
+            var rawRomTemp = Path.Combine(megaDir, "Streets of Rage 2 (USA).md");
+            File.WriteAllBytes(rawRomTemp, romBytes);
+            var rawRomHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rawRomTemp);
+            File.Delete(rawRomTemp);
+
+            var expectedCrc32 = rawRomHashes["CRC32"];
+            var expectedMd5 = rawRomHashes["MD5"];
+            var expectedSha1 = rawRomHashes["SHA-1"];
+            var expectedSha256 = rawRomHashes["SHA-256"];
+
+            var computedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipPath, new[] { ".zip", ".md", ".gen", ".bin" });
+            computedHashes.Should().ContainKey("CRC32");
+            computedHashes["CRC32"].Should().Be(expectedCrc32);
+            computedHashes["SHA-1"].Should().Be(expectedSha1);
+            computedHashes["ROM_NAME"].Should().Be("Streets of Rage 2 (USA).md");
+
+            var genesisSeries = new Series
+            {
+                Id = 93,
+                TvdbId = 1093,
+                Title = "Sega Genesis",
+                CleanTitle = "segagenesis",
+                TitleSlug = "genesis",
+                Path = megaDir
+            };
+
+            var game = new Episode
+            {
+                Id = 931,
+                SeriesId = 93,
+                SeasonNumber = GameCatalogProxy.RegionUsa,
+                EpisodeNumber = 1,
+                Title = "Streets of Rage 2",
+                FinaleType = "Retail (v1.0)"
+            };
+
+            var datEntry = new DatEntry
+            {
+                DatFileId = 94,
+                GameName = "Streets of Rage 2 (USA)",
+                RomName = "Streets of Rage 2 (USA).md",
+                Crc32 = expectedCrc32,
+                Md5 = expectedMd5,
+                Sha1 = expectedSha1,
+                Sha256 = expectedSha256
+            };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Series> { genesisSeries });
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(e => e.GetEpisodeBySeries(93))
+                .Returns(new List<Episode> { game });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, expectedSha256, "genesis", "Sega Genesis"))
+                .Returns(datEntry);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetDatFileById(94))
+                .Returns(new DatFile { Id = 94, Name = "Mega EverDrive SMDB", Category = "SmokeMonster SMDB" });
+
+            var localEpisode = new LocalEpisode
+            {
+                Path = zipPath,
+                Series = genesisSeries,
+                Episodes = new List<Episode>()
+            };
+
+            Subject.VerifyAndEnrichLocalEpisode(localEpisode);
+
+            localEpisode.RomHashVerified.Should().BeTrue();
+            localEpisode.RomHashes["ROM_NAME"].Should().Be("Streets of Rage 2 (USA).md");
+        }
     }
 }

@@ -674,6 +674,51 @@ namespace NzbDrone.Core.MediaFiles.Archive
             }
         }
 
+        private static readonly HashSet<string> MarkdownDocumentationStems = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "README",
+            "CHANGELOG",
+            "CHANGES",
+            "HISTORY",
+            "LICENSE",
+            "LICENCE",
+            "COPYING",
+            "CONTRIBUTING",
+            "CODE_OF_CONDUCT",
+            "SECURITY",
+            "AUTHORS",
+            "CREDITS",
+            "NOTICE",
+            "NOTES",
+            "TODO",
+            "FAQ",
+            "INSTALL",
+            "USAGE",
+            "INFO"
+        };
+
+        public static bool IsMarkdownDocumentationFile(string fileNameOrPath)
+        {
+            if (string.IsNullOrWhiteSpace(fileNameOrPath))
+            {
+                return false;
+            }
+
+            var fileName = Path.GetFileName(fileNameOrPath);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                return false;
+            }
+
+            if (!string.Equals(Path.GetExtension(fileName), ".md", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var stem = Path.GetFileNameWithoutExtension(fileName);
+            return !string.IsNullOrWhiteSpace(stem) && MarkdownDocumentationStems.Contains(stem);
+        }
+
         public static bool IsJunkEntry(string fullName, string entryName)
         {
             if (string.IsNullOrWhiteSpace(entryName) || string.IsNullOrWhiteSpace(fullName))
@@ -689,7 +734,8 @@ namespace NzbDrone.Core.MediaFiles.Archive
             return fullName.IndexOf("__MACOSX", StringComparison.OrdinalIgnoreCase) >= 0 ||
                    entryName.StartsWith(".", StringComparison.Ordinal) ||
                    entryName.Equals("Thumbs.db", StringComparison.OrdinalIgnoreCase) ||
-                   entryName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase);
+                   entryName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase) ||
+                   IsMarkdownDocumentationFile(entryName);
         }
 
         public static bool SanitizeSingleRomZip(string archivePath)

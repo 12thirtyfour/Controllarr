@@ -11,6 +11,7 @@ using Newtonsoft.Json.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Indexers.Exceptions;
+using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 
@@ -362,7 +363,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             ".html", ".htm", ".db", ".ini", ".log", ".mp3", ".flac", ".ogg", ".wav",
             ".cue", ".gdi", ".ccd", ".mds", ".mdf", ".sub", ".sbi", ".toc", ".m3u",
             ".py", ".pyc", ".js", ".ts", ".jsx", ".tsx", ".php", ".rb", ".pl",
-            ".sh", ".bat", ".cmd", ".ps1", ".css", ".scss", ".md", ".rst",
+            ".sh", ".bat", ".cmd", ".ps1", ".css", ".scss", ".rst",
             ".csv", ".tsv", ".yml", ".yaml", ".toml"
         };
 
@@ -567,6 +568,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     var fileNameOnly = Path.GetFileName(file.Name);
                     var ext = Path.GetExtension(file.Name);
                     if (IgnoredArchiveExtensions.Contains(ext) ||
+                        ArchiveRepackService.IsMarkdownDocumentationFile(fileNameOnly) ||
                         IsLooseDiscTrackFile(file.Name, ext, platformSlug, platformName) ||
                         RegionHelper.IsBios(fileNameOnly, file.Name) ||
                         PlatformCompatibilityValidator.IsTvOrVideoRelease(file.Name, ext) ||
@@ -723,7 +725,8 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 }
 
                 var docExt = Path.GetExtension(title);
-                if (!string.IsNullOrWhiteSpace(docExt) && IgnoredArchiveExtensions.Contains(docExt))
+                if ((!string.IsNullOrWhiteSpace(docExt) && IgnoredArchiveExtensions.Contains(docExt)) ||
+                    ArchiveRepackService.IsMarkdownDocumentationFile(title))
                 {
                     continue;
                 }
