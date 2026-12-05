@@ -2,6 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using FluentAssertions;
 using Moq;
@@ -575,6 +576,38 @@ namespace NzbDrone.Core.Test.MediaFiles
                 result.RelativePath.Should().Be(Path.Combine("Unlicensed", "1996 Super HiK 4-in-1 (Unlicensed - JY-055).zip"));
                 Mocker.GetMock<IDiskTransferService>()
                     .Verify(t => t.TransferFile(sourcePath, expectedAsciiDest, TransferMode.Move, false), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_not_unwrap_neo_geo_split_chip_zip_before_move()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_NeoGeoZip_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempRoot);
+            var zipPath = Path.Combine(tempRoot, "breakers.zip");
+
+            try
+            {
+                using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+                {
+                    foreach (var chipName in new[] { "230-p1.p1", "230-m1.m1", "230-v1.v1", "230-c1.c1" })
+                    {
+                        var entry = zip.CreateEntry(chipName);
+                        using var s = entry.Open();
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                var neoGeo = new Series { Id = 1, Title = "SNK Neo Geo", TitleSlug = "neogeo" };
+                RomFileMovingService.ShouldUnwrapArchiveBeforeMove(zipPath, ".zip", shouldCompress: false, neoGeo).Should().BeFalse();
+                RomFileMovingService.ShouldUnwrapArchiveBeforeMove(zipPath, ".zip", shouldCompress: true, neoGeo).Should().BeFalse();
             }
             finally
             {

@@ -740,6 +740,11 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
+            if (ArchiveRepackService.IsSplitChipRomZip(sourceFilePath))
+            {
+                return false;
+            }
+
             if (!shouldCompress)
             {
                 return true;

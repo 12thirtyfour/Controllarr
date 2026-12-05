@@ -699,7 +699,8 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
-            if (!ArchiveRepackService.IsArchiveExtension(ext))
+            if (!ArchiveRepackService.IsArchiveExtension(ext) ||
+                ArchiveRepackService.IsSplitChipRomZip(archivePath))
             {
                 return false;
             }
