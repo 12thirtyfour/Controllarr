@@ -18,7 +18,7 @@ This document provides explicit credit and license disclosures for the upstream 
 
 ## 2. External Command-Line Tools & Runtime Utilities
 
-Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools` and `p7zip-full` are installed from upstream Debian repositories.
+Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools`, `dolphin-emu` (`dolphin-tool`), `p7zip-full`, and (on `amd64` / `linux-x64`) `virtualjaguar-libretro` `jagcd-tools` (`chdman`) are installed.
 
 ### `chdman` (MAME Compressed Hunks of Data Manager)
 - **Project**: [MAME (Multiple Arcade Machine Emulator)](https://github.com/mamedev/mame)
@@ -34,8 +34,8 @@ Controllarr invokes external command-line utilities via separate OS processes (`
 
 ### `extract-xiso` (Xbox ISO Creation / Extraction Utility)
 - **Project**: [XboxDev/extract-xiso](https://github.com/XboxDev/extract-xiso)
-- **Authors**: in / XboxDev Contributors
-- **License**: **GPL-2.0-or-later** (historical XboxDev license)
+- **Authors**: `in <in@fishtank.com>` and XboxDev Contributors
+- **License**: **BSD-4-Clause (Modified Berkeley Software License)** — Copyright (c) 2003 `in <in@fishtank.com>` — see [LICENSE.TXT](https://github.com/XboxDev/extract-xiso/blob/master/LICENSE.TXT). *This product includes software developed by in <in@fishtank.com>.*
 - **Usage in Controllarr**: Invoked as an external CLI process (`extract-xiso -r -d <dir> <iso>`) by `DiscCompressionService` to rewrite Redump Original Xbox `.iso` dumps into emulator-ready `.xiso.iso` images.
 
 ### 7-Zip / `p7zip`
@@ -75,6 +75,7 @@ Controllarr parses online and user-supplied DAT/SMDB catalogs and communicates w
 - **Hardware Target Game Database (HTGDB / SMDB)**: Created by **SmokeMonster**, **Frédéric Mahé**, and HTGDB contributors ([frederic-mahe/Hardware-Target-Game-Database](https://github.com/frederic-mahe/Hardware-Target-Game-Database) and [SmokeMonsterPacks/EverDrive-Packs-Lists-Database](https://github.com/SmokeMonsterPacks/EverDrive-Packs-Lists-Database)). Controllarr's `SmdbParserService` and `GameCatalogProxy` parse tab-delimited `SHA-256` / `SHA-1` / `MD5` / `CRC32` SMDB manifests and support SmokeMonster/HTGDB directory naming presets.
 - **No-Intro** ([no-intro.org](https://www.no-intro.org/)), **Redump** ([redump.org](http://redump.org/)), **TOSEC** ([tosecdev.org](https://www.tosecdev.org/)), **FinalBurn Neo (`FBNeo`)** ([finalburnneo/FBNeo](https://github.com/finalburnneo/FBNeo)), & **Libretro Database** ([libretro/libretro-database](https://github.com/libretro/libretro-database)): Controllarr's `DatParserService`, `GameCatalogProxy`, and `UnmanagedDiskScanner` parse Logiqx XML and ClrMamePro `.dat` catalogs provided by these preservation projects for cross-referenced `CRC32`, `MD5`, `SHA-1`, and `SHA-256` ROM verification (including SNK Neo Geo AES/MVS/CD and default decrypted Nintendo DS/3DS verification).
 - **NSWDB (`nswdb.com`)**: [NSWDB Community Switch Release Database](http://nswdb.com/) (`http://nswdb.com/xml.php`). Parsed by `GameCatalogProxy` to cross-reference Nintendo Switch cartridge releases (`CRC32`, `TitleID`, region, and revision).
+- **GameTDB (`gametdb.com`)**: [GameTDB](https://www.gametdb.com/). Parsed by `GameCatalogProxy` (`switchtdb.zip`, `wiiutdb.zip`) for Nintendo Switch and Wii U verification catalogs.
 - **IGDB (Internet Game Database / Twitch Developer API)**: [IGDB.com](https://www.igdb.com/). Integrated via `IgdbMetadataProxy`, `IgdbAuthService`, and `GameMediaAssetService` for console platform metadata, descriptions, box art, screenshots, and video previews using user-supplied Twitch Client ID/Secret credentials.
 - **ScreenScraper (`ScreenScraper.fr`)**: [ScreenScraper.fr](https://www.screenscraper.fr/). Integrated in `GameMediaAssetService` for 2D/3D box art, screenshots, title screens, clear logos/wheels, video previews, and PDF game manuals.
 - **TheGamesDB (`TGDB`)**: [TheGamesDB.net](https://thegamesdb.net/). Integrated in `GameMediaAssetService` for community game metadata, box art, screenshots, and clear logos.
@@ -109,5 +110,10 @@ Controllarr parses online and user-supplied DAT/SMDB catalogs and communicates w
 - **Swashbuckle.AspNetCore** — [MIT License](https://github.com/domaindrivendev/Swashbuckle.AspNetCore/blob/master/LICENSE) (OpenAPI v3/v5 specification generation)
 - **NLog** — [BSD-3-Clause License](https://github.com/NLog/NLog/blob/master/LICENSE.txt) (Structured logging)
 - **DryIoc** — [MIT License](https://github.com/dadhi/DryIoc/blob/master/LICENSE.txt) (Dependency injection container)
+- **Lib.Harmony** — [MIT License](https://github.com/pardeike/Harmony/blob/master/LICENSE) (Runtime patching in `Controllarr.RuntimePatches`)
+- **Openur.FFMpegCore / Openur.FFprobeStatic** — MIT / LGPL-2.1 (Media container probing)
+- **Sentry (`Sentry` / `@sentry/browser`)** — [MIT License](https://github.com/getsentry/sentry-dotnet/blob/main/LICENSE) (Optional error reporting SDK)
+- **MiniProfiler.AspNetCore** — [MIT License](https://github.com/MiniProfiler/dotnet/blob/main/LICENSE.txt) (Optional request profiling)
+- **IPAddressRange** — [MPL-2.0 License](https://github.com/jsakamoto/ipaddressrange/blob/master/LICENSE) (Trusted network CIDR range matching)
 - **NUnit / Moq / FluentAssertions** — MIT / BSD-3-Clause / Apache-2.0 (Offline unit test suite)
-- **React, Redux, Vite, FontAwesome & TypeScript** — MIT / CC-BY-4.0 / Apache-2.0 (Frontend SPA)
+- **React, TanStack Query, Zustand, React Router, Vite, Lucide React, Chart.js, Fuse.js, @dnd-kit, @floating-ui/react, @microsoft/signalr & TypeScript** — MIT / ISC / Apache-2.0 (Frontend SPA)

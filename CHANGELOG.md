@@ -45,6 +45,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
 ### Changed
+- **Third-Party Declarations & Credits Audit (`THIRD_PARTY_NOTICES.md`, `README.md`)**:
+  - Corrected `extract-xiso` license to BSD-4-Clause (Modified Berkeley Software License with required `in <in@fishtank.com>` acknowledgement), added `GameTDB`, added missing runtime .NET packages (`Lib.Harmony`, `Openur.FFMpegCore`, `Sentry`, `MiniProfiler.AspNetCore`, `IPAddressRange`), updated the frontend SPA stack list (`TanStack Query`, `Zustand`, `Lucide React`, `Chart.js`, `Fuse.js`, `@dnd-kit`, etc.), and synchronized `README.md`.
 - **Wiki & External Links Cleanup (`PageHeader`, `MoreInfo`, Frontend Settings/Modals, `HealthCheck`, `ProviderResource`, `DbFactory`, `CustomFormats`)**:
   - Updated all legacy `wiki.servarr.com/controllarr/...` and `wiki.servarr.com/sonarr/system` URLs across the React UI and .NET backend to point to live pages and anchors on the official GitHub Wiki (`https://github.com/12thirtyfour/Controllarr/wiki`), and added corresponding `Settings`, `System-Health-Checks`, `Supported-Providers`, and `Troubleshooting-and-FAQ` sections in `Controllarr.wiki`.
   - Updated `System → Status → More Info` links (`HomePage`, `Wiki`) to point to the GitHub repository and Wiki.

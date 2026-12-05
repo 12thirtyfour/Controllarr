@@ -31,7 +31,7 @@
 * **Console-Only Curation**: Supports cartridge, handheld, optical disc, and hardware add-on systems under **1G1R** or **Completionist** modes using the HTGDB 10-region layout (`US`, `EUR`, `JPN`, `Other Regions`, `Unlicensed`, `Aftermarket & Homebrew`, `Translations`, `ROM Hacks`, `Utilities`, `Books, Magazines, and Samplers`) with parent-ROM folding for Betas/Protos/Revisions.
 * **3-Way Acquisition**: Search and download across **Internet Archive (HTTP/S3)**, **Usenet (Newznab)**, and **BitTorrent (Torznab)** with live Activity Queue progress and configurable concurrent imports.
 * **Strict Hash Verification & Patching**: Validates `CRC32`, `MD5`, `SHA-1`, and `SHA-256` checksums against cross-referenced **No-Intro**, **Redump**, **TOSEC**, **SmokeMonster HTGDB/SMDB**, **FBNeo**, and **NSWDB** catalogs (with strict DAT/DB-only region assignment), plus non-destructive `.ips`/`.bps`/`.xdelta` ROM patching.
-* **Hardware Sync & Compression**: Lossless `.chd` (`chdman`) and `.rvz` (`dolphin-tool`) disc compression, non-destructive **Virtual Symlink Libraries**, and FAT32-safe **HTGDB/SMDB SD Card Exports** for MiSTer FPGA, Analogue Pocket, OnionOS, EverDrive, and ODEs.
+* **Hardware Sync & Compression**: Lossless `.chd` (`chdman`), `.rvz` (`dolphin-tool`), and `.xiso.iso` (`extract-xiso`) disc conversion, non-destructive **Virtual Symlink Libraries**, and FAT32-safe **HTGDB/SMDB SD Card Exports** for MiSTer FPGA, Analogue Pocket, OnionOS, EverDrive, and ODEs.
 * **BIOS, Metadata & Play Anywhere**: Per-console/add-on BIOS verification & downloader, priority-cascading artwork/metadata scrapers with `gamelist.xml` export, RetroAchievements badges, in-browser Libretro play, and desktop emulator launch (`controllarr://play/{gameId}`).
 
 ---
@@ -86,7 +86,7 @@ Full guides and reference material live in the [**Controllarr Wiki**](https://gi
 
 ## Credits & License
 
-Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE.md)**. Originally forked from **[Sonarr](https://github.com/Sonarr/Sonarr)** (GPL-3.0) and built alongside preservation catalogs and tools including No-Intro, Redump, TOSEC, SmokeMonster HTGDB/SMDB, FBNeo, NSWDB, ScreenScraper, IGDB, TheGamesDB, Libretro/EmulatorJS, RetroAchievements, `chdman`, and `dolphin-tool`. Full attributions are listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
+Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE.md)**. Originally forked from **[Sonarr](https://github.com/Sonarr/Sonarr)** (GPL-3.0) and built alongside preservation catalogs and tools including No-Intro, Redump, TOSEC, SmokeMonster HTGDB/SMDB, FBNeo, NSWDB, GameTDB, ScreenScraper, IGDB, TheGamesDB, Libretro/EmulatorJS, RetroAchievements, `chdman`, `dolphin-tool`, and `extract-xiso`. Full attributions are listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 
 ---
 
