@@ -62,6 +62,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **RSS Sync Retail-to-Translations/ROM-Hacks Loop (`DownloadDecisionMaker`)**:
+  - Applied the retail-dump vs. Season 6 (`ROM Hacks`) / Season 9 (`Translations`) guard to RSS Sync (`searchCriteria == null`) in addition to active searches, preventing repeated RSS Sync grabs of plain retail dumps for monitored translation/hack slots.
 - **Disambiguated Same-Path ROM Import (`RomFileMovingService`)**:
   - Skipped the physical file transfer in `RomFileMovingService.TransferFile` when destination collision disambiguation resolves to the exact path the ROM already occupies (`transferSourcePath.PathEquals(destinationFilePath)`), preventing `IOException: Source and destination can't be the same` during Famicom Disk System and multi-variant library imports.
 - **macOS AppleDouble (`._*`) & OS Junk Archive Filtering (`DiskScanService`, `AddPlatformService`)**:

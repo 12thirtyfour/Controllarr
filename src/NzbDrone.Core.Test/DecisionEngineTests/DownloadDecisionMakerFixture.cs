@@ -876,5 +876,44 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decisions.Should().ContainSingle();
             decisions[0].Approved.Should().BeFalse();
         }
+
+        [Test]
+        public void should_not_match_retail_dump_to_translation_slot_during_rss_sync()
+        {
+            var segaCdSeries = Builder<Series>.CreateNew()
+                .With(s => s.Id = 91)
+                .With(s => s.Title = "Sega CD")
+                .With(s => s.TitleSlug = "segacd")
+                .Build();
+
+            var translationGame = Builder<Episode>.CreateNew()
+                .With(e => e.Id = 902)
+                .With(e => e.SeriesId = 91)
+                .With(e => e.SeasonNumber = 9)
+                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.Title = "Game no Kandume Vol. 1")
+                .Build();
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo { Title = "Game no Kandume Vol. 1 (Japan).chd", Indexer = "Internet Archive" }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
+                {
+                    Series = segaCdSeries,
+                    Episodes = new List<Episode> { translationGame },
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var decisions = Subject.GetRssDecision(reports).ToList();
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().BeFalse();
+        }
     }
 }

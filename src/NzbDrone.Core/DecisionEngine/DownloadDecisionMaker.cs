@@ -208,11 +208,10 @@ namespace NzbDrone.Core.DecisionEngine
                         {
                             decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Unable to identify correct game(s) using release name"));
                         }
-                        else if (searchCriteria != null &&
-                                 (!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
+                        else if ((!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
                                  IsMismatchedRetailForHackOrTranslationSearch(report.Title, remoteEpisode.Episodes))
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations search"));
+                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations slot"));
                         }
                         else
                         {
