@@ -2966,5 +2966,39 @@ game (
             var dsiWareResults = Subject.ParseGameTdbXmlContent(dsiWarePlatform, dsTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
             dsiWareResults.Should().ContainSingle(g => g.Title == "Shantae: Risky's Revenge");
         }
+
+        [Test]
+        public void should_parse_arduboy_community_repo_json_catalog()
+        {
+            GameCatalogProxy.GetIndieHandheldCatalogUrl("arduboy").Should().Be("https://arduboy.ried.cl/repo.json");
+            GameCatalogProxy.GetIndieHandheldCatalogUrl("nes").Should().BeNull();
+
+            var arduboyPlatform = new PlatformCatalogEntry { Name = "Arduboy", Slug = "arduboy", ReleaseYear = 2016 };
+            const string sampleJson = @"{
+  ""items"": [
+    {
+      ""title"": ""101 Starships"",
+      ""description"": ""Destroy this huge fleet and survive."",
+      ""genre"": ""Shooter"",
+      ""banner"": ""https://raw.githubusercontent.com/eried/ArduboyCollection/master/Shooter/101.png"",
+      ""date"": ""2017-10-31T13:25:29Z""
+    },
+    {
+      ""title"": ""101 Starships"",
+      ""description"": ""Duplicate entry should be skipped.""
+    }
+  ]
+}";
+
+            var results = Subject.ParseArduboyRepoJsonContent(arduboyPlatform, sampleJson, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+
+            results.Should().ContainSingle();
+            var game = results[0];
+            game.Title.Should().Be("101 Starships");
+            game.ReleaseYear.Should().Be(2017);
+            game.Overview.Should().Be("Destroy this huge fleet and survive.");
+            game.PosterUrl.Should().Be("https://raw.githubusercontent.com/eried/ArduboyCollection/master/Shooter/101.png");
+            game.VerificationSource.Should().Be("Arduboy Community Repo");
+        }
     }
 }

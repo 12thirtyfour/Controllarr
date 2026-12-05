@@ -1367,6 +1367,21 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
                 }
 
+                var indieCatalogUrl = GetIndieHandheldCatalogUrl(platform.Slug);
+                if (!string.IsNullOrWhiteSpace(indieCatalogUrl) &&
+                    string.Equals(platform.Slug, "arduboy", StringComparison.OrdinalIgnoreCase))
+                {
+                    var arduboyJson = FetchRemoteContentWithRetry(indieCatalogUrl, TimeSpan.FromSeconds(45), platform.Name, forceRefresh);
+                    if (!string.IsNullOrWhiteSpace(arduboyJson))
+                    {
+                        var arduboyEntries = ParseArduboyRepoJsonContent(platform, arduboyJson, seenNames);
+                        if (arduboyEntries.Count > 0)
+                        {
+                            syncedList.AddRange(arduboyEntries);
+                        }
+                    }
+                }
+
                 if (forceRefresh && hasAuthoritativeRetailFeed)
                 {
                     _datCacheService?.PruneRedundantDatFilesForPlatform(
@@ -2072,6 +2087,90 @@ namespace NzbDrone.Core.MetadataSource.Game
             catch (Exception ex)
             {
                 _logger?.Warn(ex, "Unable to parse NSWDB XML catalog for {0}", platform.Name);
+            }
+
+            return results;
+        }
+
+        public static string GetIndieHandheldCatalogUrl(string slug)
+        {
+            return slug?.ToLowerInvariant() switch
+            {
+                "arduboy" => "https://arduboy.ried.cl/repo.json",
+                _ => null
+            };
+        }
+
+        public List<GameCatalogEntry> ParseArduboyRepoJsonContent(
+            PlatformCatalogEntry platform,
+            string jsonContent,
+            HashSet<string> seenNames)
+        {
+            var results = new List<GameCatalogEntry>();
+
+            if (platform == null || string.IsNullOrWhiteSpace(jsonContent))
+            {
+                return results;
+            }
+
+            try
+            {
+                var root = Newtonsoft.Json.Linq.JObject.Parse(jsonContent);
+                if (root["items"] is not Newtonsoft.Json.Linq.JArray items)
+                {
+                    return results;
+                }
+
+                foreach (var item in items.OfType<Newtonsoft.Json.Linq.JObject>())
+                {
+                    var title = ((string)item["title"])?.Trim();
+                    if (string.IsNullOrWhiteSpace(title) || !IsValidGameTitle(title))
+                    {
+                        continue;
+                    }
+
+                    var formattedName = title.Contains('(') ? title : $"{title} (World)";
+                    if (seenNames != null && !seenNames.Add(formattedName))
+                    {
+                        continue;
+                    }
+
+                    var releaseYear = platform.ReleaseYear;
+                    var dateString = ((string)item["date"])?.Trim();
+                    if (!string.IsNullOrWhiteSpace(dateString) &&
+                        DateTime.TryParse(dateString, out var parsedDate) &&
+                        parsedDate.Year >= 2010 &&
+                        parsedDate.Year <= 2035)
+                    {
+                        releaseYear = parsedDate.Year;
+                    }
+
+                    var entry = CreateCatalogEntryFromNoIntroName(platform, formattedName, releaseYear, "Arduboy Community Repo");
+                    if (entry == null)
+                    {
+                        continue;
+                    }
+
+                    var description = ((string)item["description"])?.Trim();
+                    if (!string.IsNullOrWhiteSpace(description))
+                    {
+                        entry.Overview = description;
+                    }
+
+                    var banner = ((string)item["banner"])?.Trim();
+                    if (!string.IsNullOrWhiteSpace(banner) &&
+                        banner.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                        string.IsNullOrWhiteSpace(entry.PosterUrl))
+                    {
+                        entry.PosterUrl = banner;
+                    }
+
+                    results.Add(entry);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.Debug(ex, "Failed to parse Arduboy repository JSON for {0}", platform.Name);
             }
 
             return results;
@@ -5967,6 +6066,11 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 databases.Add("GameTDB");
             }
+
+            if (slug == "arduboy")
+            {
+                databases.Add("Arduboy Community Repo");
+            }
         }
 
         private static List<string> OrderVerificationDatabases(HashSet<string> databases)
@@ -5984,6 +6088,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "Libretro",
                 "SMDB",
                 "GameTDB",
+                "Arduboy Community Repo",
                 "Custom DAT"
             };
 
