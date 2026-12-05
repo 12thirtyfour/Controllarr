@@ -66,6 +66,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **PC/GOG Installer & Frontend Asset Pack Rejection + PlayStation Serial Region Detection (`DownloadDecisionMaker`)**:
+  - Rejected PC/GOG installer identifiers (`setup_*`, `gog installer`, `fitgirl`, `dodi repack`, `elamigos`) and frontend asset packs (`EmulationStation Assets`, `artwork pack`, `media pack`, `bezel pack`, `overlay pack`) across release titles and URLs.
+  - Added PlayStation regional serial prefix detection (`BLUS`/`BCUS`/`SLUS` -> `US`, `BLES`/`BCES`/`SLES` -> `EUR`, `BLJM`/`BCJS`/`SLPM` -> `JPN`, `BLAS`/`BCAS` -> `Other Regions`) to `IsMismatchedExplicitRegion`.
 - **Infinite Re-Download Loop on Duplicate-Hash Rejections (`RejectedImportService`)**:
   - Blocklisted releases rejected for `DuplicateLibraryHash` instead of calling `Fail(skipBlocklist: true)`, stopping the immediate follow-up search from re-grabbing the exact same release in an infinite loop.
 - **Strict Explicit Region Guard (`DownloadDecisionMaker`)**:

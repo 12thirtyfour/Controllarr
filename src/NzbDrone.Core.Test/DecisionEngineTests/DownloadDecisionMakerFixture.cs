@@ -921,12 +921,18 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [TestCase("Total Eclipse (Panasonic 3DO)", 1, true)]
         [TestCase("Total Eclipse (USA, Europe) (3DO)", 2, true)]
         [TestCase("Total Eclipse (World) (3DO)", 3, true)]
+        [TestCase("Fallout 3 [BCAS-20061]", 1, false)]
+        [TestCase("Fallout 3 [BCAS-20061]", 4, true)]
+        [TestCase("Fallout New Vegas Ultimate Edition [BLES01478]", 1, false)]
+        [TestCase("Fallout New Vegas Ultimate Edition [BLES01478]", 2, true)]
+        [TestCase("Fallout 3 [BLUS-30185]", 1, true)]
         public void should_reject_explicit_region_mismatch_on_game_search(string releaseTitle, int targetSeasonNumber, bool expectedApproved)
         {
-            var threeDoSeries = Builder<Series>.CreateNew()
+            var isPs3 = releaseTitle.Contains("Fallout", StringComparison.OrdinalIgnoreCase);
+            var series = Builder<Series>.CreateNew()
                 .With(s => s.Id = 92)
-                .With(s => s.Title = "3DO Interactive Multiplayer")
-                .With(s => s.TitleSlug = "3do")
+                .With(s => s.Title = isPs3 ? "Sony PlayStation 3" : "3DO Interactive Multiplayer")
+                .With(s => s.TitleSlug = isPs3 ? "ps3" : "3do")
                 .Build();
 
             var targetGame = Builder<Episode>.CreateNew()
@@ -934,12 +940,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .With(e => e.SeriesId = 92)
                 .With(e => e.SeasonNumber = targetSeasonNumber)
                 .With(e => e.EpisodeNumber = 1)
-                .With(e => e.Title = "Total Eclipse")
+                .With(e => e.Title = isPs3 ? "Fallout 3" : "Total Eclipse")
                 .Build();
 
             var searchCriteria = new SingleEpisodeSearchCriteria
             {
-                Series = threeDoSeries,
+                Series = series,
                 Episodes = new List<Episode> { targetGame }
             };
 
@@ -952,7 +958,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
-                    Series = threeDoSeries,
+                    Series = series,
                     Episodes = new List<Episode> { targetGame },
                     ParsedEpisodeInfo = p
                 });
@@ -963,6 +969,62 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             decisions.Should().ContainSingle();
             decisions[0].Approved.Should().Be(expectedApproved);
+        }
+
+        [Test]
+        public void should_reject_pc_gog_installer_and_frontend_asset_pack_releases()
+        {
+            var ps3Series = Builder<Series>.CreateNew()
+                .With(s => s.Id = 93)
+                .With(s => s.Title = "Sony PlayStation 3")
+                .With(s => s.TitleSlug = "ps3")
+                .Build();
+
+            var falloutNv = Builder<Episode>.CreateNew()
+                .With(e => e.Id = 904)
+                .With(e => e.SeriesId = 93)
+                .With(e => e.SeasonNumber = 1)
+                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.Title = "Fallout: New Vegas")
+                .Build();
+
+            var searchCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = ps3Series,
+                Episodes = new List<Episode> { falloutNv }
+            };
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo
+                {
+                    Title = "Fallout New Vegas: Ultimate Edition",
+                    DownloadUrl = "https://archive.org/compress/setup_fallout_new_vegas_1.4.0.525_12010-1_202602",
+                    Indexer = "Internet Archive"
+                },
+                new ReleaseInfo
+                {
+                    Title = "EmulationStation Assets",
+                    DownloadUrl = "https://archive.org/compress/emulationstation-assets",
+                    Indexer = "Internet Archive"
+                }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
+                {
+                    Series = ps3Series,
+                    Episodes = new List<Episode> { falloutNv },
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var decisions = Subject.GetSearchDecision(reports, searchCriteria).ToList();
+
+            decisions.Should().HaveCount(2);
+            decisions.Should().OnlyContain(d => !d.Approved);
         }
     }
 }

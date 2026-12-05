@@ -28,6 +28,14 @@ namespace NzbDrone.Core.DecisionEngine
 
     public class DownloadDecisionMaker : IMakeDownloadDecision
     {
+        private static readonly Regex PcInstallerOrAssetPackRegex = new(
+            @"(?:^|[/_\-\s])setup_[a-z0-9]|\b(?:gog[\s._-]*installer|fitgirl|dodi[\s._-]*repack|elamigos|emulationstation[\s._-]+assets|artwork[\s._-]+pack|media[\s._-]+pack|bezel[\s._-]+pack|overlay[\s._-]+pack)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex PlayStationSerialRegex = new(
+            @"\b(BLUS|BCUS|NPUB|SLUS|SCUS|ULUS|UCUS|PCSE|PCSA|BLES|BCES|NPEB|SLES|SCES|ULES|UCES|PCSB|PCSF|BLJM|BCJS|BLJS|NPJB|SLPM|SLPS|SCPS|ULJM|ULJS|UCJS|PCSG|PCSC|BLAS|BCAS|NPHB|ULAS|UCAS|PCSH|PCSD|SCKA|SLKA|BLKS|BCKS)[-_ ]?\d{4,5}\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private readonly IDownloadDecisionEngineSpecification[][] _orderedSpecificationGroups;
         private readonly IParsingService _parsingService;
         private readonly ICustomFormatCalculationService _formatCalculator;
@@ -203,6 +211,10 @@ namespace NzbDrone.Core.DecisionEngine
                         if (remoteEpisode.Series == null)
                         {
                             decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownPlatform, "Unknown Platform"));
+                        }
+                        else if (IsPcInstallerOrNonRomAssetPack(report))
+                        {
+                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release appears to be a PC installer or non-ROM asset pack"));
                         }
                         else if (remoteEpisode.Episodes.Empty())
                         {
@@ -1079,6 +1091,66 @@ namespace NzbDrone.Core.DecisionEngine
                 }
             }
 
+            foreach (Match serialMatch in PlayStationSerialRegex.Matches(releaseTitle))
+            {
+                if (serialMatch.Groups.Count > 1)
+                {
+                    var prefix = serialMatch.Groups[1].Value.ToUpperInvariant();
+                    switch (prefix)
+                    {
+                        case "BLUS":
+                        case "BCUS":
+                        case "NPUB":
+                        case "SLUS":
+                        case "SCUS":
+                        case "ULUS":
+                        case "UCUS":
+                        case "PCSE":
+                        case "PCSA":
+                            explicitRegions.Add(1);
+                            break;
+                        case "BLES":
+                        case "BCES":
+                        case "NPEB":
+                        case "SLES":
+                        case "SCES":
+                        case "ULES":
+                        case "UCES":
+                        case "PCSB":
+                        case "PCSF":
+                            explicitRegions.Add(2);
+                            break;
+                        case "BLJM":
+                        case "BCJS":
+                        case "BLJS":
+                        case "NPJB":
+                        case "SLPM":
+                        case "SLPS":
+                        case "SCPS":
+                        case "ULJM":
+                        case "ULJS":
+                        case "UCJS":
+                        case "PCSG":
+                        case "PCSC":
+                            explicitRegions.Add(3);
+                            break;
+                        case "BLAS":
+                        case "BCAS":
+                        case "NPHB":
+                        case "ULAS":
+                        case "UCAS":
+                        case "PCSH":
+                        case "PCSD":
+                        case "SCKA":
+                        case "SLKA":
+                        case "BLKS":
+                        case "BCKS":
+                            explicitRegions.Add(4);
+                            break;
+                    }
+                }
+            }
+
             foreach (var rawTag in rawTags)
             {
                 foreach (var token in rawTag.Split(new[] { ',', '/', '+' }, StringSplitOptions.RemoveEmptyEntries))
@@ -1181,6 +1253,18 @@ namespace NzbDrone.Core.DecisionEngine
             }
 
             return !episodes.Any(e => explicitRegions.Contains(e.SeasonNumber));
+        }
+
+        private static bool IsPcInstallerOrNonRomAssetPack(ReleaseInfo report)
+        {
+            if (report == null)
+            {
+                return false;
+            }
+
+            return (!string.IsNullOrWhiteSpace(report.Title) && PcInstallerOrAssetPackRegex.IsMatch(report.Title)) ||
+                   (!string.IsNullOrWhiteSpace(report.DownloadUrl) && PcInstallerOrAssetPackRegex.IsMatch(report.DownloadUrl)) ||
+                   (!string.IsNullOrWhiteSpace(report.InfoUrl) && PcInstallerOrAssetPackRegex.IsMatch(report.InfoUrl));
         }
     }
 }
