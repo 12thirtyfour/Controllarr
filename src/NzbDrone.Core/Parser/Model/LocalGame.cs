@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Parser.Model
                 DateAdded = DateTime.UtcNow,
                 SeriesId = Series.Id,
                 Path = Path.CleanFilePath(),
-                Quality = Quality,
+                Quality = Quality ?? new QualityModel(RomHashVerified ? Qualities.Quality.VerifiedGoodDump : Qualities.Quality.Unknown),
                 MediaInfo = MediaInfo,
                 Series = Series,
                 SeasonNumber = SeasonNumber,

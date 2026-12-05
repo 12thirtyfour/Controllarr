@@ -66,6 +66,8 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         private static readonly object QueueLock = new object();
 
+        private static readonly object EnqueueDuplicateLock = new object();
+
         private static readonly List<QueuedDownloadJob> PendingQueue = new List<QueuedDownloadJob>();
 
         private static int _activeBackgroundDownloads;
@@ -475,29 +477,6 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
             var filename = cleanTitle + extension;
             var downloadPath = Path.Combine(workingFolder, filename);
-
-            var existingActiveDuplicate = TrackedItems.Values.FirstOrDefault(s =>
-                s != null &&
-                s.Status is DownloadItemStatus.Downloading or DownloadItemStatus.Queued or DownloadItemStatus.Completed &&
-                ((!string.IsNullOrWhiteSpace(url) &&
-                  !string.IsNullOrWhiteSpace(s.SourceUrl) &&
-                  string.Equals(s.SourceUrl, url, StringComparison.OrdinalIgnoreCase)) ||
-                 string.Equals(s.DownloadId, downloadPath, StringComparison.OrdinalIgnoreCase) ||
-                 string.Equals(s.OutputPath, downloadPath, StringComparison.OrdinalIgnoreCase)));
-
-            if (existingActiveDuplicate != null)
-            {
-                _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already tracked ({1}) in queue as '{2}'.", rawTitle, existingActiveDuplicate.Status, existingActiveDuplicate.DownloadId);
-                throw new DownloadClientRejectedReleaseException(remoteEpisode?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
-            }
-
-            if (TrackedItems.TryGetValue(downloadPath, out var existingState) &&
-                existingState.Status is DownloadItemStatus.Downloading or DownloadItemStatus.Queued)
-            {
-                filename = cleanTitle + "_" + Guid.NewGuid().ToString("N")[..6] + extension;
-                downloadPath = Path.Combine(workingFolder, filename);
-            }
-
             var normalizedWorkingFolder = Path.GetFullPath(workingFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             var fullDestinationPath = Path.GetFullPath(downloadPath);
 
@@ -507,19 +486,42 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             }
 
             var initialSize = Math.Max(0L, remoteEpisode?.Release?.Size ?? 0L);
-            var state = new InternetArchiveDownloadState
-            {
-                DownloadId = downloadPath,
-                Title = rawTitle,
-                SourceUrl = url,
-                OutputPath = downloadPath,
-                TotalSize = initialSize,
-                DownloadedBytes = 0,
-                SpeedBytesPerSec = 0,
-                Status = DownloadItemStatus.Queued
-            };
+            InternetArchiveDownloadState state;
 
-            TrackedItems[downloadPath] = state;
+            lock (EnqueueDuplicateLock)
+            {
+                var existingActiveDuplicate = TrackedItems.Values.FirstOrDefault(s =>
+                    s != null &&
+                    s.Status is DownloadItemStatus.Downloading or DownloadItemStatus.Queued or DownloadItemStatus.Completed &&
+                    ((!string.IsNullOrWhiteSpace(url) &&
+                      !string.IsNullOrWhiteSpace(s.SourceUrl) &&
+                      string.Equals(s.SourceUrl, url, StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(rawTitle) &&
+                      !string.IsNullOrWhiteSpace(s.Title) &&
+                      string.Equals(s.Title, rawTitle, StringComparison.OrdinalIgnoreCase)) ||
+                     string.Equals(s.DownloadId, downloadPath, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(s.OutputPath, downloadPath, StringComparison.OrdinalIgnoreCase)));
+
+                if (existingActiveDuplicate != null)
+                {
+                    _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already tracked ({1}) in queue as '{2}'.", rawTitle, existingActiveDuplicate.Status, existingActiveDuplicate.DownloadId);
+                    throw new DownloadClientRejectedReleaseException(remoteEpisode?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
+                }
+
+                state = new InternetArchiveDownloadState
+                {
+                    DownloadId = downloadPath,
+                    Title = rawTitle,
+                    SourceUrl = url,
+                    OutputPath = downloadPath,
+                    TotalSize = initialSize,
+                    DownloadedBytes = 0,
+                    SpeedBytesPerSec = 0,
+                    Status = DownloadItemStatus.Queued
+                };
+
+                TrackedItems[downloadPath] = state;
+            }
 
             var isBackgroundRun = remoteEpisode?.Series != null &&
                                   _httpClient.GetType().FullName?.Contains("Castle.Proxies", StringComparison.Ordinal) != true;

@@ -386,5 +386,22 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                   .Verify(v => v.UpgradeEpisodeFile(It.Is<EpisodeFile>(e => e.SceneName == firstDecision.LocalEpisode.SceneName), _approvedDecisions.First().LocalEpisode, false),
                       Times.Once());
         }
+
+        [TestCase(true, nameof(Quality.VerifiedGoodDump))]
+        [TestCase(false, nameof(Quality.Unknown))]
+        public void should_default_null_quality_before_adding_rom_file(bool romHashVerified, string expectedQualityName)
+        {
+            var decision = _approvedDecisions.First();
+            decision.LocalEpisode.Quality = null;
+            decision.LocalEpisode.RomHashVerified = romHashVerified;
+
+            var expectedQuality = romHashVerified ? Quality.VerifiedGoodDump : Quality.Unknown;
+
+            Subject.Import(new List<ImportDecision> { decision }, true);
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Verify(v => v.Add(It.Is<EpisodeFile>(e => e.Quality != null && e.Quality.Quality == expectedQuality)),
+                      Times.Once());
+        }
     }
 }

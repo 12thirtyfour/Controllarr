@@ -875,5 +875,49 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
             id1.Should().NotBe(id2);
             httpCalls.Should().Be(2);
         }
+
+        [Test]
+        public async Task should_reject_duplicate_active_download_by_title_even_with_different_url_or_extension()
+        {
+            var getGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var httpCalls = 0;
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(s => s.GetAsync(It.IsAny<HttpRequest>(), It.IsAny<CancellationToken>()))
+                  .Returns(async (HttpRequest req, CancellationToken _) =>
+                  {
+                      Interlocked.Increment(ref httpCalls);
+                      await getGate.Task;
+                      return new HttpResponse(req, new HttpHeader(), new byte[] { 1, 2, 3, 4 });
+                  });
+
+            try
+            {
+                var firstRelease = new ReleaseInfo
+                {
+                    DownloadUrl = "https://archive.org/download/item1/i%20Cat%20(PAL).a78",
+                    Title = "i Cat (PAL) (Harp) (Hack) (20130124)"
+                };
+
+                var secondRelease = new ReleaseInfo
+                {
+                    DownloadUrl = "https://archive.org/download/item2/i%20Cat%20(PAL).zip",
+                    Title = "i Cat (PAL) (Harp) (Hack) (20130124)"
+                };
+
+                var firstTask = Subject.Download(new RemoteEpisode { Release = firstRelease }, null);
+
+                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteEpisode { Release = secondRelease }, null);
+                await duplicateAttempt.Should().ThrowAsync<DownloadClientRejectedReleaseException>();
+
+                getGate.TrySetResult(true);
+                await firstTask;
+                httpCalls.Should().Be(1);
+            }
+            finally
+            {
+                getGate.TrySetResult(true);
+            }
+        }
     }
 }
