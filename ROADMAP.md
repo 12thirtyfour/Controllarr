@@ -44,3 +44,11 @@ Controllarr has entered **Release Candidate** (`v1.0.0-rc.4.5`). All 10 OS/archi
 
 * **Battery Save & Save State Synchronization**:
   * Optional bi-directional backup and synchronization of `.srm`/`.sav` battery saves and emulator save states across local emulators, network shares, and handheld SD cards.
+* **Existing Library Duplicate & Misfiled ROM Sweeper (with Dry-Run Preview)**:
+  * Manual "Scan & Clean Unmapped Files" action to preview and remove redundant duplicate ROMs on disk and relocate misfiled sibling-platform ROMs (e.g., GBC in GB, Atari 2600 in 7800, SG-1000 in ColecoVision).
+* **Per-Platform "Unmatched Files" Triage Drawer**:
+  * Surface unverified/rejected ROMs (homebrew, ROM hacks, bad dumps) per platform with computed CRC32/SHA-1 hashes and quick actions (Move to Platform, Delete, Ignore).
+* **Indexed Database File Hash Cache (100k+ ROM Libraries)**:
+  * Migrate `file_hash_cache.json` to an indexed SQLite/PostgreSQL table for massive multi-console completionist collections.
+* **Service Modularization**:
+  * Split `GameCatalogProxy`, `UnmanagedDiskScanner`, and `GameMediaAssetService` into smaller focused services (`RomHashService`, `ChdVerificationService`, `DatVerificationMatrixService`, `GamelistXmlService`).

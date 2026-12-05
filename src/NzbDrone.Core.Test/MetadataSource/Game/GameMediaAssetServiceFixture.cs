@@ -1305,5 +1305,51 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 }
             }
         }
+
+        [Test]
+        public void should_surface_active_scraper_cooldown_in_unified_settings_and_clear_on_save()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), $"controllarr_cooldown_status_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var configMock = Mocker.GetMock<IConfigService>();
+                configMock.SetupGet(c => c.EnableScreenScraper).Returns(true);
+                configMock.SetupGet(c => c.ScreenScraperUsername).Returns("baduser");
+                configMock.SetupGet(c => c.ScreenScraperPassword).Returns("badpass");
+                configMock.SetupGet(c => c.EnableLaunchBox).Returns(false);
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Erreur de login : Vérifier vos identifiants développeur !", HttpStatusCode.OK));
+
+                var platform = new Series { Id = 36, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new EpisodeFile { Id = 6, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
+                var game = new Episode { Id = 6, Title = "Chrono Trigger" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+
+                var settingsDuringCooldown = Subject.GetUnifiedSettings();
+                var ss = settingsDuringCooldown.Scrapers.First(s => s.Id == "screenscraper");
+                ss.CooldownRemainingSeconds.Should().BeGreaterThan(0);
+                ss.CooldownReason.Should().Contain("Authentication failed");
+
+                Subject.SaveUnifiedSettings(settingsDuringCooldown);
+
+                var settingsAfterSave = Subject.GetUnifiedSettings();
+                var ssAfter = settingsAfterSave.Scrapers.First(s => s.Id == "screenscraper");
+                ssAfter.CooldownRemainingSeconds.Should().Be(0);
+                ssAfter.CooldownReason.Should().BeEmpty();
+            }
+            finally
+            {
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
     }
 }

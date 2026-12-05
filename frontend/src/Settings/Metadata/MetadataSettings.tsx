@@ -132,6 +132,8 @@ interface MetadataScraperConfig {
   clearLogos: boolean;
   videoPreviews: boolean;
   manualsPdf: boolean;
+  cooldownRemainingSeconds?: number;
+  cooldownReason?: string;
 }
 
 interface UnifiedMetadataSettings {
@@ -312,6 +314,18 @@ function getEnabledAssetLabels(scraper: MetadataScraperConfig): string[] {
   return labels;
 }
 
+function formatCooldownDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  if (minutes > 0) {
+    return `${minutes}m`;
+  }
+  return `${totalSeconds}s`;
+}
+
 function ScraperSettingsCard({
   scraper,
   onSelect,
@@ -340,6 +354,16 @@ function ScraperSettingsCard({
       />
 
       <div className={settingsCardStyles.labels}>
+        {scraper.cooldownRemainingSeconds &&
+        scraper.cooldownRemainingSeconds > 0 ? (
+          <Label
+            kind={kinds.WARNING}
+            size={sizes.SMALL}
+            title={scraper.cooldownReason || undefined}
+          >
+            {`Cooldown: ${formatCooldownDuration(scraper.cooldownRemainingSeconds)}`}
+          </Label>
+        ) : null}
         {assetLabels.map((lbl) => (
           <Label
             key={lbl}

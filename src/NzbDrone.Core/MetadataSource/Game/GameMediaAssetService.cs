@@ -61,6 +61,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool ClearLogos { get; set; } = true;
         public bool VideoPreviews { get; set; }
         public bool ManualsPdf { get; set; } = true;
+        public int CooldownRemainingSeconds { get; set; }
+        public string CooldownReason { get; set; } = string.Empty;
     }
 
     public class UnifiedMetadataSettingsModel
@@ -217,6 +219,9 @@ namespace NzbDrone.Core.MetadataSource.Game
         private static readonly ConcurrentDictionary<string, DateTime> ScraperCooldownUntil =
             new ConcurrentDictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly ConcurrentDictionary<string, string> ScraperCooldownReason =
+            new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         private static readonly ConcurrentDictionary<string, int> DynamicRequestsPerMinute =
             new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -334,10 +339,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                             }
                         }
 
+                        var ordered = defaultScrapers.OrderBy(s => s.Priority).ToList();
+                        PopulateScraperRuntimeStatus(ordered);
+
                         return new UnifiedMetadataSettingsModel
                         {
                             GenerateGamelistXml = loaded.GenerateGamelistXml,
-                            Scrapers = defaultScrapers.OrderBy(s => s.Priority).ToList()
+                            Scrapers = ordered
                         };
                     }
                 }
@@ -347,10 +355,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
             }
 
+            var defaultsOrdered = defaultScrapers.OrderBy(s => s.Priority).ToList();
+            PopulateScraperRuntimeStatus(defaultsOrdered);
+
             return new UnifiedMetadataSettingsModel
             {
                 GenerateGamelistXml = _configService.MetadataGenerateGamelistXml,
-                Scrapers = defaultScrapers.OrderBy(s => s.Priority).ToList()
+                Scrapers = defaultsOrdered
             };
         }
 
@@ -407,6 +418,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             PersistUnifiedSettings(model);
 
             ScraperCooldownUntil.Clear();
+            ScraperCooldownReason.Clear();
             Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             SyncAllPlatforms();
@@ -509,6 +521,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             ScraperCooldownUntil.Clear();
+            ScraperCooldownReason.Clear();
             Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             return GetMetadataSources();
@@ -1649,14 +1662,44 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        private static void RegisterScraperCooldown(string scraperId, TimeSpan duration)
+        private static void PopulateScraperRuntimeStatus(List<MetadataScraperConfigModel> scrapers)
+        {
+            if (scrapers == null)
+            {
+                return;
+            }
+
+            foreach (var scraper in scrapers)
+            {
+                var remaining = GetRemainingCooldown(scraper.Id);
+                if (remaining.HasValue && remaining.Value > TimeSpan.Zero)
+                {
+                    scraper.CooldownRemainingSeconds = (int)Math.Ceiling(remaining.Value.TotalSeconds);
+                    scraper.CooldownReason = ScraperCooldownReason.TryGetValue(scraper.Id, out var reason)
+                        ? reason
+                        : string.Empty;
+                }
+                else
+                {
+                    scraper.CooldownRemainingSeconds = 0;
+                    scraper.CooldownReason = string.Empty;
+                }
+            }
+        }
+
+        private static void RegisterScraperCooldown(string scraperId, TimeSpan duration, string reason = null)
         {
             ScraperCooldownUntil[scraperId] = DateTime.UtcNow.Add(duration);
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                ScraperCooldownReason[scraperId] = reason;
+            }
         }
 
         internal static void ResetScraperCooldownsForTests()
         {
             ScraperCooldownUntil.Clear();
+            ScraperCooldownReason.Clear();
             ScraperRequestWindows.Clear();
             DynamicRequestsPerMinute.Clear();
         }
@@ -2008,7 +2051,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     singleLine.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger?.Warn("Scraper {0} rejected login credentials ('{1}'); pausing for 6 hours and cascading to next priority scraper. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", scraperName, singleLine);
-                    RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6));
+                    RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6), "Authentication failed — check credentials");
                     return false;
                 }
 
@@ -2017,12 +2060,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                     singleLine.Contains("closed", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger?.Debug("Scraper {0} API temporarily closed ('{1}'); pausing for 15 minutes and cascading to next priority scraper.", scraperName, singleLine);
-                    RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(15));
+                    RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(15), "Provider API temporarily closed");
                     return false;
                 }
 
                 _logger?.Debug("Scraper {0} returned non-JSON response ('{1}'); registering cooldown and cascading to next priority scraper.", scraperName, singleLine);
-                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2));
+                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2), "Unexpected non-JSON response");
                 return false;
             }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -42,6 +43,9 @@ namespace NzbDrone.Core.Bios
 
     public class BiosService : IBiosService
     {
+        private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)> BiosHashCache =
+            new ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)>(StringComparer.OrdinalIgnoreCase);
+
         // Maps canonical platform catalog slugs (from GameCatalogProxy) only when the catalog slug differs from the BIOS group key for the exact same device
         private static readonly Dictionary<string, string> CompanionBiosGroupBySlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -5500,6 +5504,46 @@ namespace NzbDrone.Core.Bios
             }
         }
 
+        private static (string Md5, string Sha1) ComputeBiosHashes(string filePath)
+        {
+            var info = new FileInfo(filePath);
+            var length = info.Length;
+            var lastWriteTicks = info.LastWriteTimeUtc.Ticks;
+
+            if (BiosHashCache.TryGetValue(filePath, out var cached) &&
+                cached.Length == length &&
+                cached.LastWriteTicks == lastWriteTicks)
+            {
+                return (cached.Md5, cached.Sha1);
+            }
+
+            using var md5 = MD5.Create();
+            using var sha1 = SHA1.Create();
+            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1024 * 1024, FileOptions.SequentialScan);
+
+            var buffer = new byte[1024 * 1024];
+            int bytesRead;
+            while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                md5.TransformBlock(buffer, 0, bytesRead, buffer, 0);
+                sha1.TransformBlock(buffer, 0, bytesRead, buffer, 0);
+            }
+
+            md5.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+
+            var md5Hash = Convert.ToHexString(md5.Hash).ToLowerInvariant();
+            var sha1Hash = Convert.ToHexString(sha1.Hash).ToLowerInvariant();
+
+            if (BiosHashCache.Count >= 4096)
+            {
+                BiosHashCache.Clear();
+            }
+
+            BiosHashCache[filePath] = (length, lastWriteTicks, md5Hash, sha1Hash);
+            return (md5Hash, sha1Hash);
+        }
+
         private static bool IsCompressedArchive(string filePath)
         {
             if (!File.Exists(filePath))
@@ -5714,37 +5758,30 @@ namespace NzbDrone.Core.Bios
                     return false;
                 }
 
-                using (var md5 = MD5.Create())
-                using (var sha1 = SHA1.Create())
-                using (var stream = File.OpenRead(filePath))
+                var (md5Hash, sha1Hash) = ComputeBiosHashes(filePath);
+                var hasExpectedHash = !string.IsNullOrWhiteSpace(expectedMd5) || !string.IsNullOrWhiteSpace(expectedSha1);
+                var md5Match = string.IsNullOrWhiteSpace(expectedMd5) ||
+                               string.Equals(md5Hash, expectedMd5, StringComparison.InvariantCultureIgnoreCase);
+                var sha1Match = string.IsNullOrWhiteSpace(expectedSha1) ||
+                                string.Equals(sha1Hash, expectedSha1, StringComparison.InvariantCultureIgnoreCase);
+
+                if ((hasExpectedHash && md5Match && sha1Match) ||
+                    IsMatchingAlternateBiosHash(fileName, expectedMd5, expectedSha1, md5Hash, sha1Hash))
                 {
-                    var md5HashBytes = md5.ComputeHash(stream);
-                    var md5Hash = BitConverter.ToString(md5HashBytes).Replace("-", "").ToLowerInvariant();
+                    _logger.Debug($"BIOS Verified successfully: {filePath}");
+                    return true;
+                }
 
-                    stream.Position = 0;
-
-                    var sha1HashBytes = sha1.ComputeHash(stream);
-                    var sha1Hash = BitConverter.ToString(sha1HashBytes).Replace("-", "").ToLowerInvariant();
-
-                    var hasExpectedHash = !string.IsNullOrWhiteSpace(expectedMd5) || !string.IsNullOrWhiteSpace(expectedSha1);
-                    var md5Match = string.IsNullOrWhiteSpace(expectedMd5) ||
-                                   string.Equals(md5Hash, expectedMd5, StringComparison.InvariantCultureIgnoreCase);
-                    var sha1Match = string.IsNullOrWhiteSpace(expectedSha1) ||
-                                    string.Equals(sha1Hash, expectedSha1, StringComparison.InvariantCultureIgnoreCase);
-
-                    if ((hasExpectedHash && md5Match && sha1Match) ||
-                        IsMatchingAlternateBiosHash(fileName, expectedMd5, expectedSha1, md5Hash, sha1Hash))
+                // Support 16-bit byte-swapped 128 KB Sega CD / Mega-CD BIOS dumps (e.g. bios_CD_J.bin from RetroPieBIOS)
+                if (fileName.StartsWith("bios_CD_", StringComparison.OrdinalIgnoreCase))
+                {
+                    var fileInfo = new FileInfo(filePath);
+                    if (fileInfo.Length == 131072)
                     {
-                        _logger.Debug($"BIOS Verified successfully: {filePath}");
-                        return true;
-                    }
-
-                    // Support 16-bit byte-swapped 128 KB Sega CD / Mega-CD BIOS dumps (e.g. bios_CD_J.bin from RetroPieBIOS)
-                    if (stream.Length == 131072 && fileName.StartsWith("bios_CD_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        stream.Position = 0;
-                        var rawBytes = new byte[131072];
-                        if (stream.Read(rawBytes, 0, rawBytes.Length) == rawBytes.Length)
+                        using var md5 = MD5.Create();
+                        using var sha1 = SHA1.Create();
+                        var rawBytes = File.ReadAllBytes(filePath);
+                        if (rawBytes.Length == 131072)
                         {
                             for (var i = 0; i < rawBytes.Length - 1; i += 2)
                             {
@@ -5767,8 +5804,9 @@ namespace NzbDrone.Core.Bios
                             }
                         }
                     }
+                }
 
-                    if (IsCompressedArchive(filePath) && IsArchiveBiosCatalogEntry(fileName))
+                if (IsCompressedArchive(filePath) && IsArchiveBiosCatalogEntry(fileName))
                     {
                         try
                         {
@@ -5786,12 +5824,9 @@ namespace NzbDrone.Core.Bios
                                     entryStream.CopyTo(memStream);
                                     memStream.Position = 0;
 
-                                    var entryMd5Bytes = md5.ComputeHash(memStream);
-                                    var entryMd5 = BitConverter.ToString(entryMd5Bytes).Replace("-", "").ToLowerInvariant();
-
-                                    memStream.Position = 0;
-                                    var entrySha1Bytes = sha1.ComputeHash(memStream);
-                                    var entrySha1 = BitConverter.ToString(entrySha1Bytes).Replace("-", "").ToLowerInvariant();
+                                    var entryBytes = memStream.ToArray();
+                                    var entryMd5 = Convert.ToHexString(MD5.HashData(entryBytes)).ToLowerInvariant();
+                                    var entrySha1 = Convert.ToHexString(SHA1.HashData(entryBytes)).ToLowerInvariant();
 
                                     var entryMd5Match = string.IsNullOrWhiteSpace(expectedMd5) ||
                                                         string.Equals(entryMd5, expectedMd5, StringComparison.InvariantCultureIgnoreCase);
@@ -5813,9 +5848,8 @@ namespace NzbDrone.Core.Bios
                         }
                     }
 
-                    _logger.Warn($"BIOS Verification failed. MD5: {md5Hash} (Expected: {expectedMd5}), SHA1: {sha1Hash} (Expected: {expectedSha1})");
-                    return false;
-                }
+                _logger.Warn($"BIOS Verification failed. MD5: {md5Hash} (Expected: {expectedMd5}), SHA1: {sha1Hash} (Expected: {expectedSha1})");
+                return false;
             }
             catch (Exception ex)
             {
