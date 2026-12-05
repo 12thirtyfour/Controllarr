@@ -39,6 +39,14 @@ namespace Sonarr.Api.V5.Games
             return Ok(_gameMediaAssetService.SaveUnifiedSettings(request));
         }
 
+        [HttpPost("scrapers/test")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        public ActionResult<MetadataScraperTestResultModel> TestScraper([FromBody] MetadataScraperConfigModel? request)
+        {
+            return Ok(_gameMediaAssetService.TestScraperConnection(request));
+        }
+
         [HttpGet("sources")]
         [Produces("application/json")]
         public ActionResult<MetadataSourceConfigModel> GetSources()

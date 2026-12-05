@@ -1351,5 +1351,55 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 }
             }
         }
+
+        [Test]
+        public void should_test_scraper_connection_and_populate_live_quota_summary()
+        {
+            try
+            {
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("api.thegamesdb.net"))))
+                    .Returns((HttpRequest req) => new HttpResponse(
+                        req,
+                        new HttpHeader(),
+                        "{\"code\":200,\"remaining_monthly_allowance\":2950,\"extra_allowance\":0}",
+                        HttpStatusCode.OK));
+
+                var tgdbResult = Subject.TestScraperConnection(new MetadataScraperConfigModel
+                {
+                    Id = "thegamesdb",
+                    ApiKey = "valid-key"
+                });
+
+                tgdbResult.Success.Should().BeTrue();
+                tgdbResult.QuotaSummary.Should().Be("2,950 remaining this month");
+
+                var settings = Subject.GetUnifiedSettings();
+                var tgdb = settings.Scrapers.First(s => s.Id == "thegamesdb");
+                tgdb.QuotaSummary.Should().Be("2,950 remaining this month");
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("ssuserInfos.php"))))
+                    .Returns((HttpRequest req) => new HttpResponse(
+                        req,
+                        new HttpHeader(),
+                        "Erreur de login : Vérifier vos identifiants développeur !",
+                        HttpStatusCode.OK));
+
+                var ssResult = Subject.TestScraperConnection(new MetadataScraperConfigModel
+                {
+                    Id = "screenscraper",
+                    Username = "user",
+                    Password = "bad"
+                });
+
+                ssResult.Success.Should().BeFalse();
+                ssResult.Message.Should().Contain("Erreur de login");
+            }
+            finally
+            {
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+            }
+        }
     }
 }

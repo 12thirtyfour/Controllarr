@@ -134,6 +134,13 @@ interface MetadataScraperConfig {
   manualsPdf: boolean;
   cooldownRemainingSeconds?: number;
   cooldownReason?: string;
+  quotaSummary?: string;
+}
+
+interface MetadataScraperTestResult {
+  success: boolean;
+  message: string;
+  quotaSummary?: string;
 }
 
 interface UnifiedMetadataSettings {
@@ -364,6 +371,11 @@ function ScraperSettingsCard({
             {`Cooldown: ${formatCooldownDuration(scraper.cooldownRemainingSeconds)}`}
           </Label>
         ) : null}
+        {scraper.quotaSummary ? (
+          <Label kind={kinds.INFO} size={sizes.SMALL}>
+            {scraper.quotaSummary}
+          </Label>
+        ) : null}
         {assetLabels.map((lbl) => (
           <Label
             key={lbl}
@@ -387,6 +399,8 @@ function MetadataSettings() {
   hasPendingChangesRef.current = hasPendingChanges;
   const [savedNotice, setSavedNotice] = useState(false);
   const [editingScraperId, setEditingScraperId] = useState<string | null>(null);
+  const [scraperTestResult, setScraperTestResult] =
+    useState<MetadataScraperTestResult | null>(null);
   const [datServerPath, setDatServerPath] = useState('');
   const [datImportStatus, setDatImportStatus] = useState<string | null>(null);
   const [matrixFilter, setMatrixFilter] = useState('');
@@ -457,6 +471,33 @@ function MetadataSettings() {
       },
     },
   });
+
+  const { mutate: testScraperConnection, isPending: isTestingScraper } =
+    useApiMutation<MetadataScraperTestResult, MetadataScraperConfig>({
+      path: '/gamemetadata/scrapers/test',
+      method: 'POST',
+      mutationOptions: {
+        onSuccess: (result, testedScraper) => {
+          setScraperTestResult(result);
+          if (result.quotaSummary) {
+            setSettings((prev) => ({
+              ...prev,
+              scrapers: prev.scrapers.map((s) =>
+                s.id === testedScraper.id
+                  ? { ...s, quotaSummary: result.quotaSummary }
+                  : s
+              ),
+            }));
+          }
+        },
+        onError: () => {
+          setScraperTestResult({
+            success: false,
+            message: 'Failed to contact server to test scraper connection.',
+          });
+        },
+      },
+    });
 
   const { mutate: importDatCatalog, isPending: isImportingDat } =
     useApiMutation<DatImportResult, DatImportRequest>({
@@ -549,10 +590,12 @@ function MetadataSettings() {
   const handleModalSavePress = useCallback(() => {
     persistSettings(settings);
     setEditingScraperId(null);
+    setScraperTestResult(null);
   }, [persistSettings, settings]);
 
   const handleCloseScraperModal = useCallback(() => {
     setEditingScraperId(null);
+    setScraperTestResult(null);
   }, []);
 
   const handleScraperFieldChange = useCallback(
@@ -1456,6 +1499,21 @@ function MetadataSettings() {
                       {editingScraper.description}
                     </Alert>
 
+                    {scraperTestResult ? (
+                      <Alert
+                        kind={
+                          scraperTestResult.success
+                            ? kinds.SUCCESS
+                            : kinds.DANGER
+                        }
+                      >
+                        {scraperTestResult.message}
+                        {scraperTestResult.quotaSummary
+                          ? ` (${scraperTestResult.quotaSummary})`
+                          : ''}
+                      </Alert>
+                    ) : null}
+
                     <FormRow size={sizes.MEDIUM}>
                       <FormLabel>Enable</FormLabel>
                       <FormInputHelpText text="Enable this metadata and artwork scraper" />
@@ -1640,6 +1698,15 @@ function MetadataSettings() {
                 </ModalBody>
 
                 <ModalFooter>
+                  <Button
+                    isDisabled={isTestingScraper}
+                    onPress={() => {
+                      setScraperTestResult(null);
+                      testScraperConnection(editingScraper);
+                    }}
+                  >
+                    {isTestingScraper ? 'Testing...' : 'Test Connection'}
+                  </Button>
                   <Button onPress={handleCloseScraperModal}>
                     {translate('Cancel')}
                   </Button>

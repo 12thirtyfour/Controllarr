@@ -64,6 +64,14 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool ManualsPdf { get; set; } = true;
         public int CooldownRemainingSeconds { get; set; }
         public string CooldownReason { get; set; } = string.Empty;
+        public string QuotaSummary { get; set; } = string.Empty;
+    }
+
+    public class MetadataScraperTestResultModel
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; } = string.Empty;
+        public string QuotaSummary { get; set; } = string.Empty;
     }
 
     public class UnifiedMetadataSettingsModel
@@ -186,6 +194,7 @@ namespace NzbDrone.Core.MetadataSource.Game
     {
         UnifiedMetadataSettingsModel GetUnifiedSettings();
         UnifiedMetadataSettingsModel SaveUnifiedSettings(UnifiedMetadataSettingsModel model);
+        MetadataScraperTestResultModel TestScraperConnection(MetadataScraperConfigModel scraper);
         MetadataSourceConfigModel GetMetadataSources();
         MetadataSourceConfigModel SaveMetadataSources(MetadataSourceConfigModel config);
         GameMediaAssetSettingsModel GetMediaAssetSettings();
@@ -221,6 +230,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             new ConcurrentDictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly ConcurrentDictionary<string, string> ScraperCooldownReason =
+            new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly ConcurrentDictionary<string, string> ScraperQuotaSummary =
             new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly ConcurrentDictionary<string, int> DynamicRequestsPerMinute =
@@ -435,6 +447,182 @@ namespace NzbDrone.Core.MetadataSource.Game
             });
 
             return GetUnifiedSettings();
+        }
+
+        public MetadataScraperTestResultModel TestScraperConnection(MetadataScraperConfigModel scraper)
+        {
+            if (scraper == null || string.IsNullOrWhiteSpace(scraper.Id))
+            {
+                return new MetadataScraperTestResultModel
+                {
+                    Success = false,
+                    Message = "Scraper configuration is required."
+                };
+            }
+
+            if (_httpClient == null)
+            {
+                return new MetadataScraperTestResultModel
+                {
+                    Success = false,
+                    Message = "HTTP client is unavailable."
+                };
+            }
+
+            var id = scraper.Id.Trim().ToLowerInvariant();
+            try
+            {
+                if (id == "screenscraper")
+                {
+                    if (string.IsNullOrWhiteSpace(scraper.Username) || string.IsNullOrWhiteSpace(scraper.Password))
+                    {
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = false,
+                            Message = "ScreenScraper username and password are required."
+                        };
+                    }
+
+                    var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
+                    var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                    var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
+                        ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
+                        : string.Empty;
+
+                    var url = $"https://api.screenscraper.fr/api2/ssuserInfos.php?output=json{devParams}&ssid={Uri.EscapeDataString(scraper.Username)}&sspassword={Uri.EscapeDataString(scraper.Password)}&softname=Controllarr";
+                    var req = new HttpRequest(url) { SuppressHttpError = true };
+                    var resp = _httpClient.Execute(req);
+                    if (resp == null)
+                    {
+                        return new MetadataScraperTestResultModel { Success = false, Message = "No response from ScreenScraper.fr." };
+                    }
+
+                    var trimmed = (resp.Content ?? string.Empty).Trim();
+                    if (!trimmed.StartsWith("{", StringComparison.Ordinal))
+                    {
+                        var singleLine = trimmed.Replace("\r", " ").Replace("\n", " ").Trim();
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = false,
+                            Message = string.IsNullOrWhiteSpace(singleLine) ? $"HTTP {(int)resp.StatusCode}" : singleLine
+                        };
+                    }
+
+                    using var doc = JsonDocument.Parse(trimmed);
+                    if (doc.RootElement.TryGetProperty("response", out var respEl) &&
+                        respEl.TryGetProperty("ssuser", out _))
+                    {
+                        UpdateScreenScraperUserLimits(respEl);
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = true,
+                            Message = "Connected to ScreenScraper.fr.",
+                            QuotaSummary = ScraperQuotaSummary.TryGetValue("screenscraper", out var quota) ? quota : string.Empty
+                        };
+                    }
+
+                    return new MetadataScraperTestResultModel
+                    {
+                        Success = false,
+                        Message = $"Unexpected response from ScreenScraper.fr (HTTP {(int)resp.StatusCode})."
+                    };
+                }
+
+                if (id == "igdb")
+                {
+                    if (string.IsNullOrWhiteSpace(scraper.ClientId) || string.IsNullOrWhiteSpace(scraper.ClientSecret))
+                    {
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = false,
+                            Message = "Twitch / IGDB Client ID and Client Secret are required."
+                        };
+                    }
+
+                    var tokenUrl = $"https://id.twitch.tv/oauth2/token?client_id={Uri.EscapeDataString(scraper.ClientId)}&client_secret={Uri.EscapeDataString(scraper.ClientSecret)}&grant_type=client_credentials";
+                    var req = new HttpRequest(tokenUrl) { Method = HttpMethod.Post, SuppressHttpError = true };
+                    var resp = _httpClient.Execute(req);
+                    if (resp != null && !resp.HasHttpError && !string.IsNullOrWhiteSpace(resp.Content))
+                    {
+                        using var doc = JsonDocument.Parse(resp.Content);
+                        if (doc.RootElement.TryGetProperty("access_token", out _))
+                        {
+                            return new MetadataScraperTestResultModel
+                            {
+                                Success = true,
+                                Message = "Connected to Twitch / IGDB API."
+                            };
+                        }
+                    }
+
+                    return new MetadataScraperTestResultModel
+                    {
+                        Success = false,
+                        Message = resp != null ? $"Twitch / IGDB auth failed (HTTP {(int)resp.StatusCode})." : "No response from Twitch / IGDB."
+                    };
+                }
+
+                if (id == "thegamesdb")
+                {
+                    if (string.IsNullOrWhiteSpace(scraper.ApiKey))
+                    {
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = false,
+                            Message = "TheGamesDB API Key is required."
+                        };
+                    }
+
+                    var url = $"https://api.thegamesdb.net/v1/Platforms?apikey={Uri.EscapeDataString(scraper.ApiKey)}";
+                    var req = new HttpRequest(url) { SuppressHttpError = true };
+                    var resp = _httpClient.Execute(req);
+                    if (resp != null && !resp.HasHttpError && !string.IsNullOrWhiteSpace(resp.Content))
+                    {
+                        using var doc = JsonDocument.Parse(resp.Content);
+                        UpdateTheGamesDbMonthlyAllowance(doc.RootElement);
+                        return new MetadataScraperTestResultModel
+                        {
+                            Success = true,
+                            Message = "Connected to TheGamesDB.",
+                            QuotaSummary = ScraperQuotaSummary.TryGetValue("thegamesdb", out var quota) ? quota : string.Empty
+                        };
+                    }
+
+                    return new MetadataScraperTestResultModel
+                    {
+                        Success = false,
+                        Message = resp != null ? $"TheGamesDB returned HTTP {(int)resp.StatusCode}." : "No response from TheGamesDB."
+                    };
+                }
+
+                if (id == "libretro_launchbox")
+                {
+                    var req = new HttpRequest("https://thumbnails.libretro.com/") { SuppressHttpError = true };
+                    var resp = _httpClient.Execute(req);
+                    var ok = resp != null && !resp.HasHttpError;
+                    return new MetadataScraperTestResultModel
+                    {
+                        Success = ok,
+                        Message = ok
+                            ? "Connected to Libretro Thumbnails CDN."
+                            : (resp != null ? $"Libretro CDN returned HTTP {(int)resp.StatusCode}." : "No response from Libretro CDN.")
+                    };
+                }
+
+                return new MetadataScraperTestResultModel
+                {
+                    Success = false,
+                    Message = $"Unknown scraper '{scraper.Id}'."
+                };
+            }
+            catch (Exception ex)
+            {
+                return new MetadataScraperTestResultModel
+                {
+                    Success = false,
+                    Message = ex.Message
+                };
+            }
         }
 
         private void PersistUnifiedSettings(UnifiedMetadataSettingsModel model)
@@ -1696,6 +1884,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                     scraper.CooldownRemainingSeconds = 0;
                     scraper.CooldownReason = string.Empty;
                 }
+
+                scraper.QuotaSummary = ScraperQuotaSummary.TryGetValue(scraper.Id, out var quota)
+                    ? quota
+                    : string.Empty;
             }
         }
 
@@ -1712,6 +1904,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             ScraperCooldownUntil.Clear();
             ScraperCooldownReason.Clear();
+            ScraperQuotaSummary.Clear();
             ScraperRequestWindows.Clear();
             DynamicRequestsPerMinute.Clear();
         }
@@ -2320,10 +2513,13 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (TryGetFlexibleInt(ssUserEl, "requeststoday", out var requestsToday) &&
                 TryGetFlexibleInt(ssUserEl, "maxrequestsperday", out var maxPerDay) &&
-                maxPerDay > 0 &&
-                requestsToday >= maxPerDay)
+                maxPerDay > 0)
             {
-                RegisterScraperCooldown("screenscraper", GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow));
+                ScraperQuotaSummary["screenscraper"] = $"{requestsToday:N0} / {maxPerDay:N0} today";
+                if (requestsToday >= maxPerDay)
+                {
+                    RegisterScraperCooldown("screenscraper", GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow), "Daily quota reached");
+                }
             }
         }
 
@@ -2335,7 +2531,10 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             TryGetFlexibleInt(rootElement, "extra_allowance", out var extra);
-            if (remaining + extra > 0)
+            var totalRemaining = Math.Max(0, remaining + extra);
+            ScraperQuotaSummary["thegamesdb"] = $"{totalRemaining:N0} remaining this month";
+
+            if (totalRemaining > 0)
             {
                 return;
             }
@@ -2346,7 +2545,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 cooldown = ClampTheGamesDbRefreshTimer(refreshSeconds);
             }
 
-            RegisterScraperCooldown("thegamesdb", cooldown);
+            RegisterScraperCooldown("thegamesdb", cooldown, "Monthly allowance exhausted");
         }
 
         private static TimeSpan? TryParseTheGamesDbRefreshCooldown(string content)

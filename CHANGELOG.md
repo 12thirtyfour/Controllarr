@@ -62,6 +62,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Added HTGDB / flash-cart aliases and detection patterns across SNES (`Super EverDrive`, `SD2SNES`, `FXPAK`, `FXPAK Pro`), TG16/PCE (`Turbo EverDrive`, `Super SD System 3`, `SSDS3`), NES (`EverDrive N8`, `PowerPak`), N64 (`EverDrive 64`, `64drive`, `ED64`, `SummerCart64`), Game Boy (`EverDrive GB`, `ElCheapoSD`), GBA (`EverDrive GBA`, `EZ-Flash`), Master System (`Master EverDrive`), Game Gear (`EverDrive GG`), Neo Geo (`Darksoft Neo Geo`, `NeoSD`), Neo Geo Pocket Color (`NGPC RetroHQ`, `NeoPocket GameDrive`), and Virtual Boy (`FlashBoy`, `HyperFlash32`) so manually imported SMDB DATs and flash-cart folder layouts resolve accurately without cross-platform bleed.
 
 ### Changed
+- **Metadata Scraper Test Connection & Live Quota Counters (`GameMediaAssetService`, `GameMetadataSettingsController`, `MetadataSettings`)**:
+  - Added `POST /api/v5/gamemetadata/scrapers/test` (`TestScraperConnection`) and a **Test Connection** button inside each scraper's edit modal in `MetadataSettings.tsx`.
+  - Surfaced live `QuotaSummary` counters (`ScreenScraper` daily usage and `TheGamesDB` remaining monthly allowance) on scraper cards and test results.
 - **Concurrent Platform Imports, Download Polling Throttle, API Caching & ROM Hack Search Guard (`CommandQueue`, `DownloadMonitoringService`, `ImportFolderService`, `PlatformController`, `DownloadDecisionMaker`)**:
   - Allowed up to 2 concurrent `ImportPlatformFilesCommand` workers for distinct `SeriesId`s in `CommandQueue` so fast cartridge imports are not blocked behind large 3DS/Switch archive extractions.
   - Increased `DownloadMonitoringService` refresh debounce from 5s to 15s and stopped bulk disk-scan `GameImportedEvent`s (`NewDownload == false`) from triggering `RefreshMonitoredDownloadsCommand`.
