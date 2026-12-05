@@ -915,5 +915,54 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decisions.Should().ContainSingle();
             decisions[0].Approved.Should().BeFalse();
         }
+
+        [TestCase("Wing Commander III - Heart of the Tiger (3DO) (German)", 1, false)]
+        [TestCase("Total Eclipse (Japanese) (Panasonic 3DO)", 2, false)]
+        [TestCase("Total Eclipse (Panasonic 3DO)", 1, true)]
+        [TestCase("Total Eclipse (USA, Europe) (3DO)", 2, true)]
+        [TestCase("Total Eclipse (World) (3DO)", 3, true)]
+        public void should_reject_explicit_region_mismatch_on_game_search(string releaseTitle, int targetSeasonNumber, bool expectedApproved)
+        {
+            var threeDoSeries = Builder<Series>.CreateNew()
+                .With(s => s.Id = 92)
+                .With(s => s.Title = "3DO Interactive Multiplayer")
+                .With(s => s.TitleSlug = "3do")
+                .Build();
+
+            var targetGame = Builder<Episode>.CreateNew()
+                .With(e => e.Id = 903)
+                .With(e => e.SeriesId = 92)
+                .With(e => e.SeasonNumber = targetSeasonNumber)
+                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.Title = "Total Eclipse")
+                .Build();
+
+            var searchCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = threeDoSeries,
+                Episodes = new List<Episode> { targetGame }
+            };
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo { Title = releaseTitle, Indexer = "Internet Archive" }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
+                {
+                    Series = threeDoSeries,
+                    Episodes = new List<Episode> { targetGame },
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var decisions = Subject.GetSearchDecision(reports, searchCriteria).ToList();
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().Be(expectedApproved);
+        }
     }
 }

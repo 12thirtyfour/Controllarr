@@ -62,6 +62,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **Strict Explicit Region Guard (`DownloadDecisionMaker`)**:
+  - Added `IsMismatchedExplicitRegion` to reject releases tagged with a conflicting region (e.g., `(German)` for a `US` slot or `(Japanese)` for an `EUR` slot) during both Search and RSS Sync, while still allowing untagged releases and matching multi-region/`World` releases.
 - **RSS Sync Retail-to-Translations/ROM-Hacks Loop (`DownloadDecisionMaker`)**:
   - Applied the retail-dump vs. Season 6 (`ROM Hacks`) / Season 9 (`Translations`) guard to RSS Sync (`searchCriteria == null`) in addition to active searches, preventing repeated RSS Sync grabs of plain retail dumps for monitored translation/hack slots.
 - **Disambiguated Same-Path ROM Import (`RomFileMovingService`)**:

@@ -213,6 +213,12 @@ namespace NzbDrone.Core.DecisionEngine
                         {
                             decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations slot"));
                         }
+                        else if (searchCriteria is not SeasonSearchCriteria &&
+                                 (!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
+                                 IsMismatchedExplicitRegion(report.Title, remoteEpisode.Episodes))
+                        {
+                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release region does not match target game region"));
+                        }
                         else
                         {
                             _aggregationService.Augment(remoteEpisode);
@@ -1048,6 +1054,133 @@ namespace NzbDrone.Core.DecisionEngine
             }
 
             return false;
+        }
+
+        private static bool IsMismatchedExplicitRegion(string releaseTitle, List<Episode> episodes)
+        {
+            if (string.IsNullOrWhiteSpace(releaseTitle) || episodes == null || episodes.Count == 0)
+            {
+                return false;
+            }
+
+            if (!episodes.All(e => e.SeasonNumber is >= 1 and <= 4))
+            {
+                return false;
+            }
+
+            var explicitRegions = new HashSet<int>();
+            var rawTags = new List<string>();
+
+            foreach (Match match in Regex.Matches(releaseTitle, @"[\(\[]([^\)\]]+)[\)\]]"))
+            {
+                if (match.Groups.Count > 1 && !string.IsNullOrWhiteSpace(match.Groups[1].Value))
+                {
+                    rawTags.Add(match.Groups[1].Value);
+                }
+            }
+
+            foreach (var rawTag in rawTags)
+            {
+                foreach (var token in rawTag.Split(new[] { ',', '/', '+' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var normalized = token.Trim().ToLowerInvariant();
+                    switch (normalized)
+                    {
+                        case "world":
+                        case "global":
+                        case "wld":
+                        case "jue":
+                        case "uej":
+                            explicitRegions.Add(1);
+                            explicitRegions.Add(2);
+                            explicitRegions.Add(3);
+                            explicitRegions.Add(4);
+                            break;
+                        case "usa":
+                        case "us":
+                        case "u":
+                        case "north america":
+                        case "ntsc-u":
+                        case "canada":
+                            explicitRegions.Add(1);
+                            break;
+                        case "europe":
+                        case "eur":
+                        case "eu":
+                        case "e":
+                        case "pal":
+                        case "uk":
+                        case "united kingdom":
+                        case "germany":
+                        case "german":
+                        case "france":
+                        case "french":
+                        case "spain":
+                        case "spanish":
+                        case "italy":
+                        case "italian":
+                        case "netherlands":
+                        case "dutch":
+                        case "sweden":
+                        case "swedish":
+                        case "denmark":
+                        case "danish":
+                        case "norway":
+                        case "norwegian":
+                        case "finland":
+                        case "finnish":
+                        case "portugal":
+                        case "portuguese":
+                        case "russia":
+                        case "russian":
+                        case "poland":
+                        case "polish":
+                        case "greece":
+                        case "greek":
+                        case "austria":
+                        case "belgium":
+                        case "switzerland":
+                        case "scandinavia":
+                            explicitRegions.Add(2);
+                            break;
+                        case "japan":
+                        case "japanese":
+                        case "jpn":
+                        case "jp":
+                        case "j":
+                        case "ntsc-j":
+                            explicitRegions.Add(3);
+                            break;
+                        case "australia":
+                        case "aus":
+                        case "brazil":
+                        case "bra":
+                        case "korea":
+                        case "korean":
+                        case "kor":
+                        case "ntsc-k":
+                        case "china":
+                        case "chinese":
+                        case "chn":
+                        case "taiwan":
+                        case "twn":
+                        case "hong kong":
+                        case "hkg":
+                        case "asia":
+                        case "mexico":
+                        case "latin america":
+                            explicitRegions.Add(4);
+                            break;
+                    }
+                }
+            }
+
+            if (explicitRegions.Count == 0)
+            {
+                return false;
+            }
+
+            return !episodes.Any(e => explicitRegions.Contains(e.SeasonNumber));
         }
     }
 }
