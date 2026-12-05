@@ -32,6 +32,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Added `NarrowToSingleRegion` in `ImportDecisionMaker` to resolve multi-region candidate matches to a single region (preferring explicit filename region, then parsed file region, then monitored/preferred region) instead of throwing `InvalidRegionException`, and updated `LocalGame.SeasonNumber` exception messages to use gaming terminology ("region").
 - **Duplicate Hash Rejection Log Text (`DownloadedGamesImportService`)**:
   - Updated the duplicate-library-hash rejection message to accurately state `"Failing and blocklisting download."` to match `RejectedImportService`.
+- **Frontend OS & Multi-System SD-Card Image Rejection (`DownloadDecisionMaker`)**:
+  - Extended `PcInstallerOrAssetPackRegex` to reject emulation frontend OS / multi-system SD-card image bundles (such as `Recalbox`, `Batocera`, `RetroPie`, `ArkOS`, `OnionOS`, `GarlicOS`, `JELOS`, `ROCKNIX`, `EmuELEC`, `CoinOPS`, `Hyperspin`, `LaunchBox`, `RetroBat`, `Raspberry Pi`, and `SD Card Image/Backup/Build`) so platform collection searches never grab them.
 
 ## [Unreleased] - 2026-12-04
 

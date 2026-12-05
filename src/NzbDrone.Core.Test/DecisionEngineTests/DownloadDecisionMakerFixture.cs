@@ -1026,5 +1026,81 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decisions.Should().HaveCount(2);
             decisions.Should().OnlyContain(d => !d.Approved);
         }
+
+        [Test]
+        public void should_reject_frontend_os_and_sd_card_images_on_collection_and_game_searches()
+        {
+            var n64ddSeries = Builder<Series>.CreateNew()
+                .With(s => s.Id = 94)
+                .With(s => s.Title = "Nintendo 64DD")
+                .With(s => s.TitleSlug = "nintendo-64dd")
+                .Build();
+
+            var game = Builder<Episode>.CreateNew()
+                .With(e => e.Id = 9401)
+                .With(e => e.SeriesId = 94)
+                .With(e => e.SeasonNumber = 3)
+                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.Title = "Dezaemon DD")
+                .Build();
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo
+                {
+                    Title = "RECALBOX 10.0.5 - PI4 - 128Go - ARCADE + NO INTRO",
+                    DownloadUrl = "https://archive.org/compress/recalbox-10.0.5-pi4-128go",
+                    Indexer = "Internet Archive"
+                },
+                new ReleaseInfo
+                {
+                    Title = "Batocera v39 Raspberry Pi 4 256GB Image",
+                    DownloadUrl = "https://archive.org/compress/batocera-v39-pi4",
+                    Indexer = "Internet Archive"
+                },
+                new ReleaseInfo
+                {
+                    Title = "Nintendo 64DD No-Intro Collection",
+                    DownloadUrl = "https://archive.org/compress/nintendo-64dd-no-intro",
+                    Indexer = "Internet Archive"
+                }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
+                {
+                    Series = n64ddSeries,
+                    Episodes = new List<Episode> { game },
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var collectionCriteria = new SeasonSearchCriteria
+            {
+                Series = n64ddSeries,
+                Episodes = new List<Episode> { game },
+                SeasonNumber = 3
+            };
+
+            var collectionDecisions = Subject.GetSearchDecision(reports, collectionCriteria).ToList();
+            collectionDecisions.Should().HaveCount(3);
+            collectionDecisions[0].Approved.Should().BeFalse();
+            collectionDecisions[1].Approved.Should().BeFalse();
+            collectionDecisions[2].Approved.Should().BeTrue();
+
+            var singleCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = n64ddSeries,
+                Episodes = new List<Episode> { game }
+            };
+
+            var singleDecisions = Subject.GetSearchDecision(reports, singleCriteria).ToList();
+            singleDecisions.Should().HaveCount(3);
+            singleDecisions[0].Approved.Should().BeFalse();
+            singleDecisions[1].Approved.Should().BeFalse();
+            singleDecisions[2].Approved.Should().BeTrue();
+        }
     }
 }

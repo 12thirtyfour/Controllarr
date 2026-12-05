@@ -29,7 +29,7 @@ namespace NzbDrone.Core.DecisionEngine
     public class DownloadDecisionMaker : IMakeDownloadDecision
     {
         private static readonly Regex PcInstallerOrAssetPackRegex = new(
-            @"(?:^|[/_\-\s])setup_[a-z0-9]|\b(?:gog[\s._-]*installer|fitgirl|dodi[\s._-]*repack|elamigos|emulationstation[\s._-]+assets|artwork[\s._-]+pack|media[\s._-]+pack|bezel[\s._-]+pack|overlay[\s._-]+pack)\b",
+            @"(?:^|[/_\-\s])setup_[a-z0-9]|\b(?:gog[\s._-]*installer|fitgirl|dodi[\s._-]*repack|elamigos|emulationstation[\s._-]+assets|artwork[\s._-]+pack|media[\s._-]+pack|bezel[\s._-]+pack|overlay[\s._-]+pack|recalbox|batocera|retropie|arkos|onion[\s._-]*os|garlic[\s._-]*os|jelos|rocknix|emuelec|coinops|hyperspin|launchbox|retrobat|raspberry[\s._-]*pi|sd[\s._-]*card[\s._-]*(?:image|backup|build))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex PlayStationSerialRegex = new(
