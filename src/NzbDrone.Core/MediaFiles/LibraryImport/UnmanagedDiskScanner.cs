@@ -8,6 +8,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using NLog;
@@ -43,6 +44,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     {
         private const int UnverifiedChdCacheSchemaVersion = 2;
         private const int MaxFileHashCacheEntries = 50000;
+        private const int FileHashCacheFlushInterval = 50;
 
         private static readonly HashSet<string> OpticalDiscExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -66,16 +68,144 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         private static readonly ConcurrentDictionary<string, VerifiedChdCacheEntry> VerifiedChdCache = new(StringComparer.OrdinalIgnoreCase);
         private static readonly object VerifiedChdCachePersistLock = new();
         private static readonly ConcurrentDictionary<string, FileHashCacheEntry> FileHashCache = new(PathEqualityComparer.Instance);
-
-        internal static void ClearFileHashCache()
-        {
-            FileHashCache.Clear();
-        }
+        private static readonly object FileHashCachePersistLock = new();
 
         private static string _unverifiedChdCacheFilePath;
         private static bool _unverifiedChdCacheLoaded;
         private static string _verifiedChdCacheFilePath;
         private static bool _verifiedChdCacheLoaded;
+        private static string _fileHashCacheFilePath;
+        private static bool _fileHashCacheLoaded;
+        private static int _fileHashCacheDirtyCount;
+
+        internal static void ClearFileHashCache()
+        {
+            lock (FileHashCachePersistLock)
+            {
+                FileHashCache.Clear();
+                _fileHashCacheLoaded = false;
+                _fileHashCacheDirtyCount = 0;
+
+                if (!string.IsNullOrWhiteSpace(_fileHashCacheFilePath))
+                {
+                    try
+                    {
+                        if (File.Exists(_fileHashCacheFilePath))
+                        {
+                            File.Delete(_fileHashCacheFilePath);
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+
+        internal static void ConfigureFileHashCachePath(string cacheFilePath)
+        {
+            lock (FileHashCachePersistLock)
+            {
+                var normalized = string.IsNullOrWhiteSpace(cacheFilePath) ? null : Path.GetFullPath(cacheFilePath);
+                if (!string.Equals(_fileHashCacheFilePath, normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    _fileHashCacheFilePath = normalized;
+                    _fileHashCacheLoaded = false;
+                    _fileHashCacheDirtyCount = 0;
+                }
+
+                EnsureFileHashCacheLoaded();
+            }
+        }
+
+        internal static void ReloadFileHashCacheForTests()
+        {
+            lock (FileHashCachePersistLock)
+            {
+                FileHashCache.Clear();
+                _fileHashCacheLoaded = false;
+                _fileHashCacheDirtyCount = 0;
+                EnsureFileHashCacheLoaded();
+            }
+        }
+
+        private static void EnsureFileHashCacheLoaded()
+        {
+            lock (FileHashCachePersistLock)
+            {
+                if (_fileHashCacheLoaded)
+                {
+                    return;
+                }
+
+                _fileHashCacheLoaded = true;
+                if (string.IsNullOrWhiteSpace(_fileHashCacheFilePath) || !File.Exists(_fileHashCacheFilePath))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var json = File.ReadAllText(_fileHashCacheFilePath);
+                    var entries = JsonConvert.DeserializeObject<Dictionary<string, FileHashCacheEntry>>(json);
+                    if (entries == null)
+                    {
+                        return;
+                    }
+
+                    foreach (var kvp in entries)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value?.Hashes != null && kvp.Value.Hashes.Count > 0)
+                        {
+                            FileHashCache[kvp.Key] = new FileHashCacheEntry
+                            {
+                                Length = kvp.Value.Length,
+                                LastWriteTicks = kvp.Value.LastWriteTicks,
+                                IncludedSha256 = kvp.Value.IncludedSha256,
+                                Hashes = new Dictionary<string, string>(kvp.Value.Hashes, StringComparer.OrdinalIgnoreCase)
+                            };
+                        }
+                    }
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        public static void FlushFileHashCache()
+        {
+            lock (FileHashCachePersistLock)
+            {
+                if (string.IsNullOrWhiteSpace(_fileHashCacheFilePath))
+                {
+                    return;
+                }
+
+                try
+                {
+                    var dir = Path.GetDirectoryName(_fileHashCacheFilePath);
+                    if (!string.IsNullOrWhiteSpace(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    var snapshot = new Dictionary<string, FileHashCacheEntry>(PathEqualityComparer.Instance);
+                    foreach (var kvp in FileHashCache)
+                    {
+                        snapshot[kvp.Key] = kvp.Value;
+                    }
+
+                    var tempPath = _fileHashCacheFilePath + ".tmp";
+                    File.WriteAllText(tempPath, JsonConvert.SerializeObject(snapshot));
+                    File.Move(tempPath, _fileHashCacheFilePath, overwrite: true);
+                    _fileHashCacheDirtyCount = 0;
+                }
+                catch
+                {
+                }
+            }
+        }
 
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -110,6 +240,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             {
                 ConfigureUnverifiedChdCachePath(Path.Combine(appFolderInfo.AppDataFolder, "unverified_chd_cache.json"));
                 ConfigureVerifiedChdCachePath(Path.Combine(appFolderInfo.AppDataFolder, "verified_chd_cache.json"));
+                ConfigureFileHashCachePath(Path.Combine(appFolderInfo.AppDataFolder, "file_hash_cache.json"));
             }
         }
 
@@ -697,6 +828,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         _logger?.Debug(ex, "Parallel hash precomputation failed for {0}", path);
                     }
                 });
+
+            FlushFileHashCache();
         }
 
         public void VerifyAndEnrichLocalEpisode(LocalEpisode localEpisode)
@@ -1727,6 +1860,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             {
                 if (File.Exists(filePath))
                 {
+                    EnsureFileHashCacheLoaded();
                     var info = new FileInfo(filePath);
                     fileLength = info.Length;
                     lastWriteTicks = info.LastWriteTimeUtc.Ticks;
@@ -1819,6 +1953,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     IncludedSha256 = computeSha256,
                     Hashes = new Dictionary<string, string>(hashes, StringComparer.OrdinalIgnoreCase)
                 };
+
+                if (Interlocked.Increment(ref _fileHashCacheDirtyCount) >= FileHashCacheFlushInterval)
+                {
+                    FlushFileHashCache();
+                }
             }
 
             return hashes;

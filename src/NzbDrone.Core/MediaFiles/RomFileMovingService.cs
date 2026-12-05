@@ -1137,7 +1137,16 @@ namespace NzbDrone.Core.MediaFiles
             var triedTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var rawTag in candidates)
             {
-                var cleanTag = FileNameBuilder.CleanFileName(rawTag)?.Trim();
+                var normalizedTag = rawTag.Replace("\u2022", " - ").Replace("•", " - ");
+                var cleanTag = FileNameBuilder.CleanFileName(normalizedTag)?.Trim();
+                if (!string.IsNullOrWhiteSpace(cleanTag))
+                {
+                    while (cleanTag.Contains("  "))
+                    {
+                        cleanTag = cleanTag.Replace("  ", " ");
+                    }
+                }
+
                 if (string.IsNullOrWhiteSpace(cleanTag) || !triedTags.Add(cleanTag))
                 {
                     continue;

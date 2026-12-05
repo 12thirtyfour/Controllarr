@@ -11,11 +11,13 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Dat;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.Game;
@@ -46,6 +48,8 @@ namespace NzbDrone.Core.Tv
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IConfigService _configService;
         private readonly IRefreshGameService _refreshGameService;
+        private readonly IMediaFileService _mediaFileService;
+        private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
 
         public AddPlatformService(ISeriesService seriesService,
@@ -60,7 +64,9 @@ namespace NzbDrone.Core.Tv
                                 IManageCommandQueue commandQueueManager,
                                 Logger logger,
                                 IConfigService configService = null,
-                                IRefreshGameService refreshGameService = null)
+                                IRefreshGameService refreshGameService = null,
+                                IMediaFileService mediaFileService = null,
+                                IDatCacheService datCacheService = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -74,6 +80,8 @@ namespace NzbDrone.Core.Tv
             _commandQueueManager = commandQueueManager;
             _configService = configService;
             _refreshGameService = refreshGameService;
+            _mediaFileService = mediaFileService;
+            _datCacheService = datCacheService;
             _logger = logger;
         }
 
@@ -103,13 +111,23 @@ namespace NzbDrone.Core.Tv
                 PopulatePlatformLibraryInfo(platform);
             }
 
+            var routedPlatformIds = new HashSet<int>();
             foreach (var incomingPath in incomingList)
             {
-                ImportIncomingFilesToPlatform(platform, incomingPath);
+                ImportIncomingFilesToPlatform(platform, incomingPath, routedPlatformIds);
             }
 
             _logger.Info("Completed library file import for {0}; queuing platform scan and metadata refresh", platform.Title);
-            _commandQueueManager?.Push(new RefreshPlatformCommand(new List<int> { platform.Id }, true));
+            var refreshIds = new List<int> { platform.Id };
+            foreach (var routedId in routedPlatformIds)
+            {
+                if (routedId > 0 && routedId != platform.Id)
+                {
+                    refreshIds.Add(routedId);
+                }
+            }
+
+            _commandQueueManager?.Push(new RefreshPlatformCommand(refreshIds, true));
         }
 
         public Series AddSeries(Series newSeries)
@@ -360,7 +378,7 @@ namespace NzbDrone.Core.Tv
             return existing;
         }
 
-        private void ImportIncomingFilesToPlatform(Series series, string incomingSourcePath)
+        private void ImportIncomingFilesToPlatform(Series series, string incomingSourcePath, HashSet<int> routedPlatformIds = null)
         {
             if (_diskProvider == null || string.IsNullOrWhiteSpace(series?.Path))
             {
@@ -383,12 +401,12 @@ namespace NzbDrone.Core.Tv
                          _diskProvider.FolderExists(incomingSourcePath) &&
                          !incomingSourcePath.PathEquals(series.Path))
                 {
-                    CopyFolderContent(incomingSourcePath, series.Path, series);
+                    CopyFolderContent(incomingSourcePath, series.Path, series, routedPlatformIds);
                 }
 
                 if (_diskProvider.FolderExists(series.Path))
                 {
-                    OrganizeLooseFilesInPlatformDirectory(series.Path, series);
+                    OrganizeLooseFilesInPlatformDirectory(series.Path, series, routedPlatformIds);
                 }
             }
             catch (Exception ex)
@@ -857,7 +875,7 @@ namespace NzbDrone.Core.Tv
             }
         }
 
-        private void CopyFolderContent(string sourceDirectory, string destinationDirectory, Series platform)
+        private void CopyFolderContent(string sourceDirectory, string destinationDirectory, Series platform, HashSet<int> routedPlatformIds = null)
         {
             try
             {
@@ -868,7 +886,7 @@ namespace NzbDrone.Core.Tv
 
                 var files = _diskProvider.GetFiles(sourceDirectory, true).ToList();
                 _logger.Info("Organizing {0} file(s) from '{1}' into platform directory '{2}'", files.Count, sourceDirectory, destinationDirectory);
-                OrganizeRomFilesIntoRegions(files, destinationDirectory, platform);
+                OrganizeRomFilesIntoRegions(files, destinationDirectory, platform, routedPlatformIds);
 
                 if (!sourceDirectory.PathEquals(destinationDirectory) && _diskProvider.FolderExists(sourceDirectory))
                 {
@@ -883,12 +901,12 @@ namespace NzbDrone.Core.Tv
             }
         }
 
-        private void OrganizeLooseFilesInPlatformDirectory(string platformDirectory, Series platform)
+        private void OrganizeLooseFilesInPlatformDirectory(string platformDirectory, Series platform, HashSet<int> routedPlatformIds = null)
         {
             try
             {
                 var directFiles = _diskProvider.GetFiles(platformDirectory, false);
-                OrganizeRomFilesIntoRegions(directFiles, platformDirectory, platform);
+                OrganizeRomFilesIntoRegions(directFiles, platformDirectory, platform, routedPlatformIds);
             }
             catch (Exception ex)
             {
@@ -896,10 +914,11 @@ namespace NzbDrone.Core.Tv
             }
         }
 
-        private void OrganizeRomFilesIntoRegions(IEnumerable<string> files, string destinationDirectory, Series platform)
+        private void OrganizeRomFilesIntoRegions(IEnumerable<string> files, string destinationDirectory, Series platform, HashSet<int> routedPlatformIds = null)
         {
             var validExtensions = MediaFileExtensions.RomExtensions;
-            var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(platform);
+            var platformHashesCache = new Dictionary<int, HashSet<string>>();
+            Dictionary<string, Series> libraryPlatformsBySlug = null;
 
             foreach (var file in files)
             {
@@ -921,14 +940,51 @@ namespace NzbDrone.Core.Tv
                     (ArchiveRepackService.IsMultiGameArchive(file) ||
                      ArchiveRepackService.HasNestedArchiveEntries(file) ||
                      !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
-                     !shouldCompress))
+                     !RomFileMovingService.IsPlatformCompressionEnabled(platform)))
                 {
                     ExtractArchiveToDirectory(file, destinationDirectory, platform);
                     continue;
                 }
 
+                var effectivePlatform = platform;
+                var effectiveDestinationDir = destinationDirectory;
+
+                if (File.Exists(file) && (_mediaFileService != null || _datCacheService != null))
+                {
+                    var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(file, validExtensions, _datCacheService, _logger);
+                    if (hashes.Count > 0)
+                    {
+                        if (platform != null && platform.Id > 0)
+                        {
+                            var targetHashes = GetExistingHashesForPlatform(platform.Id, platformHashesCache);
+                            if (HasAnyMatchingHash(hashes, targetHashes))
+                            {
+                                _logger.Debug("Skipping incoming duplicate ROM '{0}'; hash already exists in {1}", fileName, platform.Title);
+                                continue;
+                            }
+                        }
+
+                        var routedPlatform = TryResolveCrossPlatformLibraryTarget(hashes, platform, ref libraryPlatformsBySlug);
+                        if (routedPlatform != null)
+                        {
+                            var routedHashes = GetExistingHashesForPlatform(routedPlatform.Id, platformHashesCache);
+                            if (HasAnyMatchingHash(hashes, routedHashes))
+                            {
+                                _logger.Debug("Skipping incoming cross-platform duplicate ROM '{0}'; hash already exists in {1}", fileName, routedPlatform.Title);
+                                continue;
+                            }
+
+                            _logger.Info("Routing cross-platform ROM '{0}' to '{1}' based on verified DAT hash", fileName, routedPlatform.Title);
+                            effectivePlatform = routedPlatform;
+                            effectiveDestinationDir = routedPlatform.Path;
+                            routedPlatformIds?.Add(routedPlatform.Id);
+                        }
+                    }
+                }
+
+                var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(effectivePlatform);
                 var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(file, fileName);
-                var targetRegionDir = Path.Combine(destinationDirectory, regionFolder);
+                var targetRegionDir = Path.Combine(effectiveDestinationDir, regionFolder);
                 if (!_diskProvider.FolderExists(targetRegionDir))
                 {
                     _diskProvider.CreateFolder(targetRegionDir);
@@ -950,11 +1006,136 @@ namespace NzbDrone.Core.Tv
                 if (shouldCompress &&
                     !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
                     !regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) &&
-                    RomFileMovingService.IsZipCompressibleRom(ext, platform, destFile))
+                    RomFileMovingService.IsZipCompressibleRom(ext, effectivePlatform, destFile))
                 {
                     ArchiveRepackService.TryCompressFileToZipInPlace(destFile, out _, _logger);
                 }
             }
+        }
+
+        private HashSet<string> GetExistingHashesForPlatform(int seriesId, Dictionary<int, HashSet<string>> cache)
+        {
+            if (cache.TryGetValue(seriesId, out var existing))
+            {
+                return existing;
+            }
+
+            existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_mediaFileService != null && seriesId > 0)
+            {
+                var files = _mediaFileService.GetFilesBySeries(seriesId);
+                if (files != null)
+                {
+                    foreach (var f in files)
+                    {
+                        if (!string.IsNullOrWhiteSpace(f?.ReleaseHash))
+                        {
+                            existing.Add(f.ReleaseHash.Trim());
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(f?.ChdHash))
+                        {
+                            existing.Add(f.ChdHash.Trim());
+                        }
+                    }
+                }
+            }
+
+            cache[seriesId] = existing;
+            return existing;
+        }
+
+        private static bool HasAnyMatchingHash(Dictionary<string, string> hashes, HashSet<string> existingHashes)
+        {
+            if (hashes == null || hashes.Count == 0 || existingHashes == null || existingHashes.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (var key in new[] { "CRC32", "SHA-1", "MD5", "SHA-256", "CHD-SHA1", "CHD-RAW-SHA1" })
+            {
+                if (hashes.TryGetValue(key, out var val) &&
+                    !string.IsNullOrWhiteSpace(val) &&
+                    existingHashes.Contains(val.Trim()))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private Series TryResolveCrossPlatformLibraryTarget(
+            Dictionary<string, string> hashes,
+            Series currentPlatform,
+            ref Dictionary<string, Series> libraryPlatformsBySlug)
+        {
+            if (_datCacheService == null || hashes == null || hashes.Count == 0)
+            {
+                return null;
+            }
+
+            hashes.TryGetValue("CRC32", out var crc32);
+            hashes.TryGetValue("MD5", out var md5);
+            hashes.TryGetValue("SHA-1", out var sha1);
+            hashes.TryGetValue("SHA-256", out var sha256);
+            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
+
+            var currentSlug = currentPlatform != null
+                ? PlatformCompatibilityValidator.NormalizePlatformSlug(currentPlatform.TitleSlug, currentPlatform.Title)
+                : null;
+
+            if (!string.IsNullOrWhiteSpace(currentSlug))
+            {
+                var currentMatch = _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, currentSlug, currentPlatform.Title);
+                if (currentMatch != null)
+                {
+                    return null;
+                }
+            }
+
+            var matched = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256) ??
+                          (!string.IsNullOrWhiteSpace(chdSha1) ? _datCacheService.FindPlatformByChdSha1(chdSha1) : null);
+            if (matched == null)
+            {
+                return null;
+            }
+
+            var matchedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(
+                matched.PlatformSlug ?? matched.DatFile?.Name,
+                matched.DatFile?.Name);
+            if (string.IsNullOrWhiteSpace(matchedSlug) ||
+                string.Equals(matchedSlug, currentSlug, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            if (libraryPlatformsBySlug == null)
+            {
+                libraryPlatformsBySlug = new Dictionary<string, Series>(StringComparer.OrdinalIgnoreCase);
+                var allPlatforms = _seriesService?.GetAllSeries();
+                if (allPlatforms != null)
+                {
+                    foreach (var p in allPlatforms)
+                    {
+                        var slug = PlatformCompatibilityValidator.NormalizePlatformSlug(p.TitleSlug, p.Title);
+                        if (!string.IsNullOrWhiteSpace(slug))
+                        {
+                            libraryPlatformsBySlug.TryAdd(slug, p);
+                        }
+                    }
+                }
+            }
+
+            if (libraryPlatformsBySlug.TryGetValue(matchedSlug, out var targetPlatform) &&
+                targetPlatform != null &&
+                (currentPlatform == null || targetPlatform.Id != currentPlatform.Id) &&
+                !string.IsNullOrWhiteSpace(targetPlatform.Path))
+            {
+                return targetPlatform;
+            }
+
+            return null;
         }
 
         private void CleanupSourceDirectoryAfterMove(string sourceDirectory)

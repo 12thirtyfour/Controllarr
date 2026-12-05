@@ -223,6 +223,9 @@ namespace NzbDrone.Core.MetadataSource.Game
         private static readonly ConcurrentDictionary<string, object> GamelistWriteLocks =
             new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
 
+        private readonly ConcurrentDictionary<int, ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>> _pendingScanImports =
+            new ConcurrentDictionary<int, ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>>();
+
         private static readonly Dictionary<string, string[]> AllowedAssetExtensionsByType =
             new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
             {
@@ -1329,6 +1332,21 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return;
             }
 
+            if (_pendingScanImports.TryRemove(message.Series.Id, out var pendingQueue))
+            {
+                while (pendingQueue.TryDequeue(out var item))
+                {
+                    try
+                    {
+                        ScrapeMediaAssetsForImportedRom(message.Series, item.ImportedFile, item.FirstEpisode);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Warn(ex, "Unable to scrape metadata assets after platform scan for {0}", message.Series.Title);
+                    }
+                }
+            }
+
             try
             {
                 GeneratePlatformGamelistXml(message.Series);
@@ -1388,9 +1406,18 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             if (message?.EpisodeInfo?.Series != null)
             {
+                var firstEpisode = message.EpisodeInfo.Episodes?.FirstOrDefault();
+                if (!message.NewDownload)
+                {
+                    var queue = _pendingScanImports.GetOrAdd(
+                        message.EpisodeInfo.Series.Id,
+                        _ => new ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>());
+                    queue.Enqueue((message.ImportedEpisode, firstEpisode));
+                    return;
+                }
+
                 try
                 {
-                    var firstEpisode = message.EpisodeInfo.Episodes?.FirstOrDefault();
                     ScrapeMediaAssetsForImportedRom(message.EpisodeInfo.Series, message.ImportedEpisode, firstEpisode);
                     GeneratePlatformGamelistXml(message.EpisodeInfo.Series);
                 }

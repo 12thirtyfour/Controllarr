@@ -493,6 +493,98 @@ namespace NzbDrone.Core.Test.MediaFiles
             }
         }
 
+        [Test]
+        public void should_replace_unicode_bullet_with_ascii_hyphen_in_disambiguated_filename()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_AsciiTag_" + Guid.NewGuid().ToString("N"));
+            var platformDir = Path.Combine(tempRoot, "Nintendo", "NES");
+            var regionDir = Path.Combine(platformDir, "Unlicensed");
+            var downloadDir = Path.Combine(tempRoot, "downloads");
+            Directory.CreateDirectory(regionDir);
+            Directory.CreateDirectory(downloadDir);
+
+            try
+            {
+                var sourcePath = Path.Combine(downloadDir, "1996 Super HiK 4-in-1 (Unl).zip");
+                var collidingDest = Path.Combine(regionDir, "1996 Super HiK 4-in-1.zip");
+                var expectedAsciiDest = Path.Combine(regionDir, "1996 Super HiK 4-in-1 (Unlicensed - JY-055).zip");
+
+                File.WriteAllBytes(sourcePath, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(collidingDest, new byte[] { 5, 6, 7, 8, 9 });
+
+                var platform = new Series
+                {
+                    Id = 1,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = platformDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                var game = new Episode
+                {
+                    Id = 10,
+                    SeriesId = 1,
+                    SeasonNumber = 1,
+                    Title = "1996 Super HiK 4-in-1",
+                    FinaleType = "Unlicensed \u2022 JY-055"
+                };
+
+                var romFile = new EpisodeFile
+                {
+                    Id = 0,
+                    SeriesId = 1,
+                    RelativePath = Path.Combine("Unlicensed", "1996 Super HiK 4-in-1.zip"),
+                    Path = sourcePath
+                };
+
+                var localGame = new LocalEpisode
+                {
+                    Path = sourcePath,
+                    Series = platform,
+                    Episodes = new List<Episode> { game }
+                };
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Returns(collidingDest);
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildSeasonPath(platform, 1))
+                    .Returns(regionDir);
+
+                Mocker.GetMock<IRootFolderService>()
+                    .Setup(r => r.GetBestRootFolderPath(platformDir))
+                    .Returns(tempRoot);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns(true);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+
+                Mocker.GetMock<IImportScript>()
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Returns(ScriptImportDecision.DeferMove);
+
+                var result = Subject.MoveEpisodeFile(romFile, localGame);
+
+                result.RelativePath.Should().Be(Path.Combine("Unlicensed", "1996 Super HiK 4-in-1 (Unlicensed - JY-055).zip"));
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(sourcePath, expectedAsciiDest, TransferMode.Move, false), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
         private static void WriteMinimalChdV5File(string path, byte[] dataSha1)
         {
             var header = new byte[124];

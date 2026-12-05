@@ -738,5 +738,124 @@ namespace NzbDrone.Core.Test.PlatformTests
                 }
             }
         }
+
+        [Test]
+        public void should_skip_duplicate_incoming_rom_and_route_cross_platform_rom_to_library_platform()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_add_route_{Guid.NewGuid():N}");
+            var incomingDir = Path.Combine(tempRoot, "incoming");
+            var gbDir = Path.Combine(tempRoot, "Nintendo", "Game Boy");
+            var gbcDir = Path.Combine(tempRoot, "Nintendo", "Game Boy Color");
+            Directory.CreateDirectory(incomingDir);
+            Directory.CreateDirectory(gbDir);
+            Directory.CreateDirectory(gbcDir);
+
+            try
+            {
+                var dupBytes = new byte[] { 10, 20, 30, 40 };
+                var gbcBytes = new byte[] { 50, 60, 70, 80 };
+                var dupRomPath = Path.Combine(incomingDir, "Tetris (USA).gb");
+                var gbcRomPath = Path.Combine(incomingDir, "Harvest Moon 2 GBC (USA).gbc");
+                File.WriteAllBytes(dupRomPath, dupBytes);
+                File.WriteAllBytes(gbcRomPath, gbcBytes);
+
+                var dupHashes = NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.ComputeFileOrArchiveHashes(dupRomPath);
+                var gbcHashes = NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.ComputeFileOrArchiveHashes(gbcRomPath);
+
+                var gbSeries = new Series
+                {
+                    Id = 201,
+                    Title = "Nintendo Game Boy",
+                    TitleSlug = "gb",
+                    Path = gbDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                var gbcSeries = new Series
+                {
+                    Id = 202,
+                    Title = "Nintendo Game Boy Color",
+                    TitleSlug = "gbc",
+                    Path = gbcDir,
+                    SeasonFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<ISeriesService>()
+                    .Setup(s => s.GetSeries(201))
+                    .Returns(gbSeries);
+                Mocker.GetMock<ISeriesService>()
+                    .Setup(s => s.GetAllSeries())
+                    .Returns(new List<Series> { gbSeries, gbcSeries });
+
+                Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
+                    .Setup(m => m.GetFilesBySeries(201))
+                    .Returns(new List<NzbDrone.Core.MediaFiles.EpisodeFile>
+                    {
+                        new NzbDrone.Core.MediaFiles.EpisodeFile
+                        {
+                            SeriesId = 201,
+                            RelativePath = "US/Tetris.gb",
+                            ReleaseHash = dupHashes["SHA-1"]
+                        }
+                    });
+                Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
+                    .Setup(m => m.GetFilesBySeries(202))
+                    .Returns(new List<NzbDrone.Core.MediaFiles.EpisodeFile>());
+
+                Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(gbcHashes["CRC32"], gbcHashes["SHA-1"], gbcHashes["MD5"], gbcHashes["SHA-256"]))
+                    .Returns(new NzbDrone.Core.Dat.DatEntryWithPlatform
+                    {
+                        PlatformSlug = "gbc",
+                        DatFile = new NzbDrone.Core.Dat.DatFile { Id = 1, Name = "Nintendo - Game Boy Color (No-Intro)" },
+                        DatEntry = new NzbDrone.Core.Dat.DatEntry { GameName = "Harvest Moon 2 GBC (USA)" }
+                    });
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.CreateFolder(It.IsAny<string>()))
+                    .Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                    .Callback<string, string, bool>((src, dst, _) =>
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                        File.Move(src, dst);
+                    });
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(201, new List<string> { incomingDir }, populateLibraryInfo: false));
+
+                File.Exists(Path.Combine(gbDir, "US", "Tetris (USA).gb")).Should().BeFalse();
+                File.Exists(dupRomPath).Should().BeTrue();
+                File.Exists(Path.Combine(gbcDir, "US", "Harvest Moon 2 GBC (USA).gbc")).Should().BeTrue();
+
+                Mocker.GetMock<NzbDrone.Core.Messaging.Commands.IManageCommandQueue>()
+                    .Verify(
+                        q => q.Push(
+                            It.Is<NzbDrone.Core.Tv.Commands.RefreshPlatformCommand>(c => c.SeriesIds.Contains(201) && c.SeriesIds.Contains(202)),
+                            It.IsAny<NzbDrone.Core.Messaging.Commands.CommandPriority>(),
+                            It.IsAny<NzbDrone.Core.Messaging.Commands.CommandTrigger>()),
+                        Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

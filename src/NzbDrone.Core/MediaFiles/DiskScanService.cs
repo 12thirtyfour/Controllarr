@@ -268,6 +268,7 @@ namespace NzbDrone.Core.MediaFiles
             decisionsStopwatch.Stop();
             _logger.Trace("Import decisions complete for: {0} [{1}]", series, decisionsStopwatch.Elapsed);
             _importApprovedEpisodes.Import(decisions, false);
+            NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.FlushFileHashCache();
 
             // Refresh existing files after import in case any files were moved or upgraded
             seriesFiles = _mediaFileService.GetFilesBySeries(series.Id);

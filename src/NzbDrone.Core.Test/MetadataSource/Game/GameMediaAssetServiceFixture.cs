@@ -1228,5 +1228,82 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             row.Databases.Should().Contain(d => d.Id == 11 && d.SourceType == "Homebrew");
             row.Databases.Should().NotContain(d => d.Id == 12);
         }
+
+        [Test]
+        public void should_defer_gamelist_generation_for_bulk_scan_imports_until_platform_scanned_event()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), $"controllarr_gamelist_batch_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var platform = new Series
+                {
+                    Id = 777,
+                    Title = "Super Nintendo Entertainment System",
+                    TitleSlug = "snes",
+                    Path = tempPlatformDir
+                };
+
+                var game = new Episode
+                {
+                    Id = 888,
+                    SeriesId = 777,
+                    SeasonNumber = 1,
+                    Title = "Chrono Trigger"
+                };
+
+                var importedFile = new EpisodeFile
+                {
+                    Id = 999,
+                    SeriesId = 777,
+                    RelativePath = "US/Chrono Trigger.sfc"
+                };
+
+                var localEpisode = new NzbDrone.Core.Parser.Model.LocalEpisode
+                {
+                    Series = platform,
+                    Episodes = new List<Episode> { game },
+                    Path = Path.Combine(tempPlatformDir, "US", "Chrono Trigger.sfc")
+                };
+
+                Subject.SaveUnifiedSettings(new UnifiedMetadataSettingsModel
+                {
+                    GenerateGamelistXml = true,
+                    Scrapers = new List<MetadataScraperConfigModel>()
+                });
+
+                Mocker.GetMock<IConfigService>()
+                    .SetupGet(c => c.MetadataGenerateGamelistXml)
+                    .Returns(true);
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(tempPlatformDir))
+                    .Returns(true);
+                Mocker.GetMock<IMediaFileService>()
+                    .Setup(m => m.GetFilesBySeries(777))
+                    .Returns(new List<EpisodeFile> { importedFile });
+                Mocker.GetMock<IEpisodeService>()
+                    .Setup(e => e.GetEpisodeBySeries(777))
+                    .Returns(new List<Episode> { game });
+
+                Subject.Handle(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(localEpisode, importedFile, new List<DeletedRomFile>(), newDownload: false, downloadClientItem: null));
+
+                var gamelistPath = Path.Combine(tempPlatformDir, "gamelist.xml");
+                Mocker.GetMock<IDiskProvider>().Verify(d => d.WriteAllText(gamelistPath, It.IsAny<string>()), Times.Never);
+                Mocker.GetMock<IMediaFileService>().Verify(m => m.GetFilesBySeries(777), Times.Never);
+
+                Subject.Handle(new NzbDrone.Core.MediaFiles.Events.PlatformScannedEvent(platform, new List<string>()));
+
+                Mocker.GetMock<IDiskProvider>().Verify(d => d.WriteAllText(gamelistPath, It.IsAny<string>()), Times.Once);
+                Mocker.GetMock<IMediaFileService>().Verify(m => m.GetFilesBySeries(777), Times.Once);
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
     }
 }

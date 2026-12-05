@@ -952,5 +952,41 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 }
             }
         }
+
+        [Test]
+        public void should_persist_and_reload_file_hash_cache_across_restarts()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_persist_hash_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var cacheFile = Path.Combine(tempDir, "file_hash_cache.json");
+
+            try
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                UnmanagedDiskScanner.ConfigureFileHashCachePath(cacheFile);
+
+                var isoPath = Path.Combine(tempDir, "Sonic Adventure (USA).iso");
+                File.WriteAllBytes(isoPath, new byte[] { 11, 22, 33, 44, 55, 66 });
+
+                var computed = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(isoPath);
+                UnmanagedDiskScanner.FlushFileHashCache();
+                File.Exists(cacheFile).Should().BeTrue();
+
+                UnmanagedDiskScanner.ReloadFileHashCacheForTests();
+                var reloaded = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(isoPath);
+
+                reloaded["CRC32"].Should().Be(computed["CRC32"]);
+                reloaded["SHA-1"].Should().Be(computed["SHA-1"]);
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                UnmanagedDiskScanner.ConfigureFileHashCachePath(null);
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }
