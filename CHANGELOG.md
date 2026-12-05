@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to **Controllarr** are documented in this file.
 
@@ -99,11 +99,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Made `Libretro DAT` (`dat/<System>.dat`) fallback-only (skipped whenever `No-Intro` or `Redump` succeeds) and stopped probing `metadat/redump/` on cartridge platforms or `metadat/no-intro/` on optical platforms.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Prevent Unwrapping Split-Chip Neo Geo `.zip` Sets During Import/Move (`DownloadedGamesImportService`, `RomFileMovingService`)**:
   - Guarded `ShouldExtractSingleGameArchiveForImport` and `ShouldUnwrapArchiveBeforeMove` with `ArchiveRepackService.IsSplitChipRomZip` so verified Neo Geo / MAME split-chip `.zip` archives move directly into the library intact instead of being unwrapped into loose chip files.
@@ -187,11 +182,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Added `GetGameMediaMetadata`, `ResolveGameMediaAssetPath`, and `OpenGameMediaAssetStream` (exposed via `/api/v5/gamemetadata/game/{gameId}` and `/api/v5/gamemetadata/game/{gameId}/asset/{assetType}` with HTTP range support and platform-root boundary enforcement) to safely resolve downloaded artwork (`box2d`, `box3d`, `marquee`, `screenshots`, `titlescreens`), video previews, PDF manuals, and `gamelist.xml` fields (`desc`, `releasedate`, `developer`, `publisher`, `genre`, `players`, `rating`).
   - Enhanced the single-game details summary (`GameSummary`) with a responsive box art hero (2D/3D switcher and click-to-zoom lightbox), clear logo header, enriched metadata badges, PDF manual launch button, and an optional media gallery for screenshots, title screens, and video previews.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **PlayStation `MODE2_RAW` CHD ECC Verification & Unverified CHD Cache Schema Invalidation (`ChdCdTrackReader`, `UnmanagedDiskScanner`)**:
   - Fixed `ChdCdTrackReader.RestoreSyncAndEcc` temporarily zeroing the 4-byte MSF/Mode header (`sector[12..15]`) during ECMA-130 P/Q parity calculation for CD-ROM XA Mode 2 (`sector[15] == 2`) frames and used `header.HunkBytes < 65536` for CD hunk compressed-length header width, fixing false-negative `UnverifiedRomHash` rejections on PlayStation `.chd` files.
@@ -255,11 +245,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Zero-Decompression `.7z` / `.rar` Header CRC32 Verification (`UnmanagedDiskScanner`)**: When `ComputeSharpCompressArchiveHashes` finds a valid DAT entry matching the archive header's CRC32 with SHA-1/MD5/SHA-256 metadata, hash verification returns immediately without decompressing the archive payload twice before import.
 - **Same-Volume Atomic Staging (`RomFileMovingService`)**: Pre-move extraction, `.zip` creation, and `chdman`/`.rvz` compression now stage inside a hidden `.controllarr_stage_*` directory under the destination platform folder (when writable) with per-destination-directory locking, eliminating extra cross-volume copies after compression.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Preview Rename & Rename Preservation of ROM Variant Tags (`FileNameBuilder`)**:
   - Updated `FileNameBuilder` (`BuildFileName`, `AddEpisodeTokens`, and `ExtractVariantTagsFromFinaleType`) to preserve authentic variant/build tags stored in `Episode.FinaleType` (`Proto`, `Beta`, `Demo`, `Sample`, `Rev`, `v1.x`, `Alt`, `Disc`, `Update`, `DLC`, etc.) on both `{Version}` / `{Disc}` tokens and `{Game Title}` / `{Game Title}/{Game Title}` filenames—preventing **Preview Rename** and **Rename** from stripping tags that were kept on initial import while avoiding duplicates and leaving parent disc folders clean.
@@ -293,11 +278,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **ROM Hack Acquisition SSRF & Path Containment (`RomHackAutomationService`)**: Validated `DownloadUrl`/`PageUrl` to permit only external `http://`/`https://` targets (blocking loopback, RFC1918, link-local, CGNAT, and IPv6 ULA/link-local addresses) and constrained `BaseRomPath` to the selected platform directory.
 - **Libretro WebPlayer & Desktop Launcher Hardening (`WebPlayerPage.tsx`, `GameLauncherService`)**: Escaped script-embedded JSON and HTML attributes, sanitized `emulatorJsDataPath`, added `sandbox` restrictions on the player `<iframe>`, switched desktop RetroArch execution to `ProcessStartInfo.ArgumentList` with executable allowlisting (`retroarch*`), and gated `BuildLaunchDescriptor` `File.Exists` checks behind `IsPathWithinConfiguredLibrary`.
 - **MediaCover Traversal, Tar Arg Injection, HTTP Headers, Errors & Docker (`MediaCoverController`, `BiosService`, `Startup`, `ControllarrErrorPipeline`, `AuthenticationController`, `Dockerfile`, `entrypoint.sh`)**: Blocked directory traversal in V3/V5 `MediaCoverController`, migrated `BiosService` `tar` invocation to `ArgumentList`, added `X-Content-Type-Options`/`X-Frame-Options`/`Referrer-Policy` headers, suppressed full exception stack traces in Release `ErrorModel` responses, URL-encoded failed-login `returnUrl`, tightened `/config` mode to `750`, and prevented `entrypoint.sh` from silently falling back to `UID 0` (`root`).
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Duplicate-Variant Collision Protection, `.7z` Library Import, Game & Watch Verification, ScreenScraper Resilience & RSS Tag Parsing (`RomFileMovingService`, `AddPlatformService`, `MediaFileExtensions`, `PlatformCatalogService`, `DatCacheService`, `VerifiedRomHashSpecification`, `GameMediaAssetService`, `PlatformCompatibilityValidator`, `DownloadDecisionMaker`)**:
@@ -369,11 +349,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Obsolete TV/Anime/Video-Quality Parser Test Fixtures**:
   - Removed `AbsoluteGameNumberParserFixture.cs`, `BracketedHashParserFixture.cs`, `DailyGameParserFixture.cs`, `ExtendedQualityParserRegex.cs`, `HashedReleaseFixture.cs`, `IsPossibleSpecialGameFixture.cs`, `MiniPlatformGameParserFixture.cs`, `MultiGameParserFixture.cs`, `PathParserFixture.cs`, `RegionParserFixture.cs`, `RegionTitleParserFixture.cs`, `SingleGameParserFixture.cs`, `SubGroupParserFixture.cs`, `UnicodeReleaseParserFixture.cs`, `117_add_webrip_qualites_in_profileFixture.cs`, and `215_add_blurary576p_quality_in_profiles_with_grouped_blurary480pFixture.cs`, and converted `UrlFixture`, `QualityParserFixture`, `ReleaseRevisionParserFixture`, `SceneCheckerFixture`, `LanguageParserFixture`, `ReleaseGroupParserFixture`, `ParserFixture`, `PlatformTitleInfoFixture`, `NormalizeGameTitleFixture`, `CrapParserFixture`, `ReleaseComparerFixture`, and affected quality/organizer test fixtures to ROM-focused test cases.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Deep Nested Archive Extraction & Unverified DAT Hash Failure Handling (`DownloadedGamesImportService`, `ManualImportService`, `CompletedDownloadService`, `RejectedImportService`, `FailedDownloadService`, `VerifiedRomHashSpecification`)**:
   - Updated `DownloadedGamesImportService` (`ShouldExtractRejectedArchive`) to extract rejected archives at `archiveDepth == 0` as well as deeper levels rather than skipping extraction when `HasNestedArchiveEntries` returns false, and tracked only files with produced decisions in `handledPaths` so remaining archives are picked up recursively.
@@ -411,11 +386,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Split `Aftermarket` into its own independent region (`RegionAftermarket = 10`) separate from `Homebrew` (`RegionHomebrew = 5`), wired across `RegionHelper`, `GameCatalogProxy`, `FileNameBuilder`, `AddPlatformService`, `GameMonitoredService`, `RefreshPlatformService`, `AddAllPlatformsResource`/`PlatformController` (`TrackAftermarket`), and frontend region formatting, ordering, collection defaults, and edit controls.
   - Tightened `RegionHelper.IsMagazineOrBook` / `MagazineOrBookRegex` so `Magazines & Books` strictly captures actual magazine cover discs, book companion discs, and digital magazines rather than retail encyclopedias, almanacs, lexicons, dictionaries, atlases, or interactive catalogs.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Internet Archive Download Cleanup, Atomic Partial Streaming & Restart Reconciliation (`InternetArchive`, `DownloadClientBase`, `RejectedImportService`, `DownloadProcessingService`, `DownloadEventHub`)**:
   - Updated `InternetArchive` background streaming to write to a temporary `.ia.part` file, delete partial files on failure/interruption, disambiguate colliding active download filenames, persist active/completed download tracking across restarts (`internet_archive_downloads.json`), and safely reconcile leftover files/extracted folders on startup via `IDownloadHistoryService` without touching files owned by other download clients in shared folders.
@@ -445,11 +415,6 @@ All notable changes to **Controllarr** are documented in this file.
 ---
 
 ## [1.0.0-rc.4.5] - 2026-11-25
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Concurrent Disk Scan & `gamelist.xml` Lock Storm Prevention (`DiskScanService`, `GameMediaAssetService`)**:
@@ -508,11 +473,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated notification message formatting in `NotificationService`, `Discord`, `Slack`, `CustomScript`, and `Webhook` to use platform, region (`RegionHelper.GetRegionName`), and game/ROM vocabulary instead of TV season/episode (`1x04`, `Season X`, `AirDate`, `Series`, `Episode`, `Proper`, `Codecs`, `Subtitles`, `IMDb`, `Trakt`) terminology.
   - Replaced remaining `"Sonarr"` test messages, `pushover.net/apps/clone/sonarr` link, `Sonarr_*` custom script variables, and dead `wiki.servarr.com` links with Controllarr branding (`Controllarr - Test Notification`, `Controllarr_*` script variables, and Controllarr logo assets on `main`).
   - Removed TV media server and TV player connection providers (`SynologyIndexer`, `Notifiarr`, `MediaServerUpdateQueue`) and added database migration `248_remove_tv_media_notifications` to clean up legacy TV connection records (`SynologyIndexer`, `Notifiarr`, `PlexClient`, `PlexServer`, `Xbmc`, `MediaBrowser`, `Emby`, `Trakt`, `Subgen`).
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Game Boy Catalog Separation, TOSEC Filtering, SMDB Routing & Non-Duplicated Hack Versioning (`GameCatalogProxy`, `RegionHelper`)**:
@@ -576,11 +536,6 @@ All notable changes to **Controllarr** are documented in this file.
     - **Console Add-Ons**: Bandai Sufami Turbo (`sufamiturbo`), Nintendo e-Reader (`ereader`).
   - Added sibling DAT collision exclusions in `DatCacheService`, shortest-prefix overrides in `GameCatalogProxy.InferPlatformForText`, shared extension handling and sibling disambiguation in `PlatformCompatibilityValidator`, console-only exceptions for `Commodore - CD32` and `Amstrad - GX4000` in `GameMediaAssetService`, RetroAchievements console ID mappings, and MiSTer/RetroArch/Analogue Pocket/OnionOS/Batocera/EverDrive preset folder mappings in `VirtualLibraryService`.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Newznab Rate-Limit & Capabilities Failure Propagation (`NewznabRequestGenerator`)**:
   - Restored `_capabilitiesProvider.GetCapabilities(Settings)` preflight invocation in `GetRecentRequests`, `GetSearchRequests(SingleEpisodeSearchCriteria)`, and `GetSearchRequests(SeasonSearchCriteria)` so HTTP `429` (`TooManyRequestsException`) and `Retry-After` backoff intervals propagate to `HttpIndexerBase` instead of being swallowed in page-size resolution.
@@ -629,11 +584,6 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-11-20
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Verified Archive Extraction, Junk Filtering, Renaming & Disc Compression on Download Import (`DownloadedGamesImportService`, `RomFileMovingService`, `DiscSheetHelper`, `ArchiveRepackService`, `UnmanagedDiskScanner`, `PlatformFormatSpecification`, `PlatformCompatibilityValidator`, `DiskScanService`, `ExtraService`, `OtherExtraService`, `ImportApprovedGames`, `ImportDecisionMaker`, `FileNameBuilder`)**:
   - Verified ROM/disc hashes inside `.zip`, `.7z`, and `.rar` archives before extraction (ignoring Internet Archive/OS junk, prioritizing binary data tracks ahead of `.cue`/`.gdi`/`.ccd` sheets, rejecting junk-only or unverified archives without extracting, and falling back to referenced `.bin` tracks when hashing loose disc sheets).
@@ -663,11 +613,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **TV Terminology Cleanup (`RomRevisionUpgradeSpecification`, `DiskScanService`, `ImportDecisionMaker`, `DownloadDecisionMaker`)**:
   - Removed obsolete `AirDateSpecification` / `AirDateSpecificationFixture`, renamed `AnimeVersionUpgradeSpecification` (+ fixture) to `RomRevisionUpgradeSpecification`, renamed TV-named parser/search test fixtures (`AbsoluteNumberingSearchFixture`, `BracketedHashParserFixture`, `ReleaseRevisionParserFixture`), and updated legacy TV log and rejection messages to gaming terminology.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Catalog Region Resolution & Unlicensed Classification (`GameCatalogProxy`, `RegionHelper`)**:
   - Updated `GameCatalogProxy.ResolveCatalogRegionLabel` (`specificTokens.Count == 0` plus `FREE`/`REGION FREE` tokens) so GameTDB entries marked `<region>ALL</region>` or `<region>FREE</region>` still resolve their regional release from the 4th character of the 4/6-character game ID.
@@ -688,11 +633,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Pre-compiled platform detection, alias word-boundary, scene group tag, and version-word regexes with a bounded cache in `PlatformCompatibilityValidator.DetectPlatforms`, and skipped full-database platform scanning in `ParsingService.ParseSpecialEpisodeTitle` when `searchCriteria.Series` is already known.
   - Eliminated N+1 SQLite history/file lazy-loads and redundant language/Custom Format parsing on multi-game and full-collection releases: batched episode history via `IHistoryService.GetBySeries`, checked missing-game and upgrade threshold short-circuits before lazy-loading `EpisodeFile` records, cached `CustomFormat` parses per file, replaced $O(Q \times E^2)$ `QueueSpecification` intersections with a `HashSet<int>`, and skipped per-episode title language stripping on large packs.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Nintendo eShop / Digital Catalog Parsing, GameTDB Type Routing, & Region Classification (`GameCatalogProxy`, `DatCacheService`, `RegionHelper`)**:
   - Updated `ParseGameTdbXmlReader` to recognize `3DSWare` and `New3DSWare` as digital types for `Nintendo 3DS eShop` (adding ~2,695 titles), route `DSiWare` away from `3ds`/`3dseshop`, exclude `CUSTOM`/`Homebrew`/`GameCube` entries from `wii`/`wiiware`/`3ds`/`3dseshop`, and isolate each `<game>` entry in its own `try/catch` so a malformed node never aborts the feed.
@@ -706,11 +646,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated all platform catalog display names to consistently include their manufacturer prefix (`Nintendo Famicom Disk System`, `Nintendo Satellaview`, `Nintendo 64DD`, `Nintendo GameCube`, `Nintendo Wii`, `Nintendo Wii U`, `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Virtual Boy`, `Nintendo Pokemon Mini`, `NEC TurboGrafx-16`, `NEC TurboGrafx-CD`, `Sony PlayStation`, `Sony PlayStation 2`, `Sony PlayStation 3`, `Sony PlayStation Portable`, `Sony PlayStation Vita`, `Atari Jaguar CD`, `Microsoft Xbox`, `Microsoft Xbox 360`, `SNK Neo Geo`, `SNK Neo Geo Pocket Color`, `Bandai WonderSwan Color`) so console families group together alphabetically on the main library page (refreshing existing platforms updates their stored titles and sort titles).
 - **Console Image Cleanup (`frontend/public/Content/Images/Consoles/ps3.png`)**:
   - Replaced the jagged/white-fringed `ps3.png` cutout with a clean, anti-aliased 512x512 transparent cutout of the PlayStation 3 Slim console and DualShock 3 controller.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **`gamelist.xml` Synchronization on Scan, Rename, and Delete (`GameMediaAssetService`)**:
@@ -742,11 +677,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated all ROM count displays across platform index progress bars, platform table rows, region pass chips, and platform/region detail headers from `Have / Monitored` (or `Have / Total`) to `Have / Monitored / Total`.
 - **Console Image Cleanup (`frontend/public/Content/Images/Consoles/`)**:
   - Replaced `wiiu.png`, `64dd.png`, `jaguarcd.png`, `gg.png`, `tgcd.png`, `wonderswan.png`, and `satellaview.png` with clean Evan-Amos / Wikimedia Commons hardware cutouts or smoothed alpha edges and removed remaining background/shadow artifacts.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Failed Download & Empty Folder Cleanup (`DownloadEventHub.cs`, `DownloadClientBase.cs`, `InternetArchive.cs`, `DownloadedGamesImportService.cs`)**:
@@ -804,11 +734,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Sorted exported ROMs into region subfolders within each platform directory (`<platform>/<region>/...`) using the library item's `SeasonNumber` (`GameCatalogProxy.GetRegionDisplayName`) or explicit filename region tags (`(USA)`, `(Europe)`, `(Japan)`, etc.).
 - **BIOS Settings Default Filter**: Defaulted the BIOS files view requirement filter in `BiosSettings.tsx` to `required` so required BIOS files are shown by default.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Xbox 360 Addon & Avatar Item Grouping (`GameCatalogProxy`)**:
   - Updated `PairDlcWithBaseGames` to extract 8-character hex Title IDs (`(XXXXXXXX)`) from No-Intro Xbox 360 Digital DAT entries so `(Addon)` items are paired with their matching base game even when their title lacks a `" - "` separator.
@@ -855,11 +780,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Platform BIOS Download Required Button**: Replaced the "Download Missing" button in `PlatformBiosSection.tsx` on platform detail pages with "Download Required" (`onlyRequired: true`), while preserving "Download Missing" under `Library > BIOS Files`.
 - **Disable Collection Search for Disc-Based Platforms**: Removed the "Search for Collection" toolbar action from `PlatformDetails.tsx` and guarded `PlatformSearchService` and `GameSearchService` via `PlatformCatalogService.IsDiscBasedPlatform` so CD/DVD/BD-based platforms never trigger full-collection searches.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Platform Monitoring Status on Add (`AddPlatformService`, `GameMonitoredService`)**:
   - Ensured that when adding a platform with any `AddOptions.Monitor` status other than `None` (and `Unknown`/`Skip`), `Series.Monitored` is automatically set to `true`; when `Monitor` is `None`, the platform is added with `Monitored = false` and all regions unmonitored.
@@ -892,11 +812,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **ROM Row Play Button & Rocket Icon**: Moved the Play Now button to sit immediately to the right of the Monitored toggle in `GameRow` and restored the rocketship (`icons.QUICK`) icon.
 - **Docker `:latest` Tag on Releases**: Updated `.github/workflows/deploy.yml` so multi-arch Docker images are also tagged as `:latest` for pre-releases, allowing universal TrueNAS/Docker Compose YAML configs.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Neo Geo BIOS Filtering**: Extended `RegionHelper.NeoGeoBiosNames` and `IsKnownNeoGeoBiosName` (stripping file extensions and adding `sp1-j3`, `sp1-u3`, `sp1-u4`, `srom`, `japan-j3`, `sp-1v1_3db8c`, etc.) so Neo Geo BIOS ROMs are excluded from the USA/platform game list and routed as BIOS files.
 - **Stale / Already-Removed Download Path False Positives**: Guarded `CompletedDownloadService.Check` so previously `ImportBlocked` downloads whose `OutputPath` no longer exists on disk are marked `Ignored` cleanly instead of triggering false-positive `Import failed, path does not exist or is not accessible` errors and duplicate re-grabs. Also prevented `DownloadedGamesImportService.ProcessMultiGameZipArchive` from deleting a download client's source archive prematurely before `CompletedDownloadService.VerifyImport` completes.
@@ -921,11 +836,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Pre-Move Compression & Cleanup (#98)**: Updated `RomFileMovingService` to stage compression/renaming before moving into the library and delete original source files (including `.cue`/`.gdi` track files) once compressed output is verified, preventing duplicate-disc `.m3u` false positives.
 - **ROM Patcher Layout (#103)**: Moved the optional `Patch Configuration` section below `Apply Patch File` on the ROM Patcher page.
 - **Add Platform Modal Cleanup (#96)**: Removed redundant `Track Unlicensed`, `Track ROM Hacks & Translations`, and `Track Homebrew & Aftermarket` checkboxes from the Add Platform and Add All Platforms modals.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Internet Archive Global Search Unblocking, `fav-*` Collection Filtering & Interactive Search Resilience**:
@@ -1012,11 +922,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Sidebar Navigation (`PageSidebar`)**:
   - Moved the **Utilities** section (**ROM Patcher**, **Virtual Libraries**) below the **Activity** section (**Queue**, **History**, **Blocklist**).
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Newznab Custom Indexer Categories Disappearing (`NewznabCategoryFieldOptionsConverter`, `Newznab`)**:
   - Updated `NewznabCategoryFieldOptionsConverter.GetFieldSelectOptions` to fall back to default Newznab Console (`1000–1999`) categories whenever capabilities return an empty list or no Console categories, and guarded `Newznab.RequestAction` so capabilities are only queried once `BaseUrl` is a valid HTTP/HTTPS URL.
@@ -1070,11 +975,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Queue View Source Column (`queueOptionsStore`, `QueueRow`, `ProtocolLabel`)**:
   - Removed the `Format` (`format`) and `Formats` (`customFormats`) columns from the Activity Queue table and replaced them with a visible, sortable `Source` (`protocol`) column.
   - Updated `ProtocolLabel` (via `showSourceName`) to render human-readable acquisition source labels in the Queue view (`Internet Archive`, `Usenet`, `Torrent`).
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Sega CD & Disc-Based In-Browser WebPlayer Launch (`GameLauncherService`, `GameLauncherController`, `WebPlayerPage`)**:
@@ -1154,11 +1054,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Added O(1) entry count check (`archive.Entries.Count <= 1`) in `DiskScanService.IsMultiGameCollectionArchive`, bypassing LINQ queries and list allocations on single-game archive scans across entire libraries.
   - Precompiled static regexes for title article normalization (`SubtitleArticleRegex`) and extension verification (`ValidExtensionRegex`) in `RomParser`.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Internet Archive Download Client Queue Availability & Resilience (`InternetArchive`, `DownloadService`, `ProcessDownloadDecisions`, `QueueActionController`, `DownloadClientBase`)**:
   - **SSL/TLS Revocation Resilience (`InternetArchive.StreamDownloadToDiskAsync`)**: Migrated stream downloading to `SocketsHttpHandler` with `SslClientAuthenticationOptions` and tolerant revocation verification, preventing `AuthenticationException: RevocationStatusUnknown` from aborting HTTPS downloads when certificate revocation (CRL/OCSP) servers are unreachable or timing out on macOS / Linux.
@@ -1202,11 +1097,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Replaced generic `"${manufacturer} hardware platform (${year})."` placeholders in `GameCatalogProxy` with detailed historical and technical overviews across all 40 built-in consoles and handhelds.
   - Added automatic upgrade fallback in `PlatformResourceMapper.ToResource` (V3 & V5) so existing platforms in the database immediately display rich historical blurbs.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **NES Catalog Population, Aftermarket Classification & Title Matching (`DatParserService`, `RegionHelper`, `RomParser`, `GameCatalogProxy`, `UnmanagedDiskScanner`)**:
   - **DAT Parenthesis Block Parsing**: Corrected `ClrRomBlockRegex` in `DatParserService` to handle quoted filenames containing parentheses inside ClrMamePro `rom ( ... )` blocks without early termination, and skipped duplicate `.unh` entries while preserving aftermarket/unlicensed/homebrew tags from ROM filenames.
@@ -1244,11 +1134,6 @@ All notable changes to **Controllarr** are documented in this file.
   - In `AddPlatformService`, when adding or importing platforms that already exist, automatically extract collection archives (or copy incoming folder content) into the platform's destination library directory, queue an automated rescan (`RefreshPlatformCommand`), and return the platform in the API response.
   - In `RootFolderService`, ensured collection archives in the root folder are never suppressed from unmapped platform detection when their target destination path matches an existing library platform.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Collection Archive Extraction & Direct ROM Matching (`DiskScanService`, `ManualImportService`, `UnmanagedDiskScanner`, `PlatformCompatibilityValidator`)**:
   - In `DiskScanService.ExtractCollectionArchives`, widened extraction criteria (`shouldExtract`) so archives containing ROM files or BIOS entries are extracted into the platform directory.
@@ -1271,11 +1156,6 @@ All notable changes to **Controllarr** are documented in this file.
     - In `MatchesGrabSpecification` and `MatchesFolderSpecification`, eliminated TV season/episode formatting (such as `{season}x{episode}` warnings like `Episode 1x1214 was not found in the grabbed release`) in favor of exact game titles and native gaming rejection reasons (`GameNotFoundInRelease`, `GameUnexpected`).
     - In `ImportApprovedGames` and `DeletedRomFileSpecification`, updated rejection and log messages from episode to game terminology.
     - In frontend UI (`PlatformDetailsRegion`, `Statistics`, `useStatistics`, `InteractiveImport`, `ParseResult`, `OverrideMatchModalContent`), transitioned headers, tooltips, and labels to `Platform`, `Region`, `Games`, and `Unreleased`, formatting region numbers into authentic region names rather than displaying raw season numbers or sequential episode numbers.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **RetroAchievements Column & Badge Scoping (`gameAchievementsHelper`, `GameRow`, `PlatformDetailsRegion`, `PlatformDetails`)**:
@@ -1336,11 +1216,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Companion SFV Fast-Path: When a release includes a `.sfv` checksum that matches an authentic DAT catalog entry in `_datCacheService`, all catalog hashes (`CRC32`, `MD5`, `SHA-1`, `SHA-256`) and dump tiers resolve in <1ms without disk I/O bottlenecks.
   - Slicing-by-8 Parallel CRC32: Replaced scalar byte-by-byte CRC32 table with an 8-table Slicing-by-8 parallel implementation processing 8 bytes per iteration (>2.5 GB/s throughput).
   - Optimized Stream Buffering: Expanded stream read buffer from 128KB to 2MB rented from `ArrayPool<byte>.Shared` with `FileOptions.SequentialScan` and non-locking file sharing (`FileShare.ReadWrite | FileShare.Delete`), eliminating disk contention and slashing verification time on large disc and cartridge ROM images.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Download Cleanup & Resource Busy Handling on File Deletions**: Resolved `System.IO.IOException: Resource busy` during post-import download cleanup and client data deletion (`DownloadClientBase.DeleteItemData` / `DiskProviderBase.DeleteFolder` / `DiskProviderBase.DeleteFile`):
@@ -1487,11 +1362,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Pruned broadcast holdovers (`AirTime`, `AiredAfterSeasonNumber`, `AiredBeforeSeasonNumber`, `AiredBeforeEpisodeNumber`) from domain models (`Platform`, `Game`), refresh pipelines (`RefreshPlatformService`, `RefreshGameService`), and API V3 & V5 DTOs (`PlatformResource`, `GameResource`, `ReleaseResource`).
   - Streamlined `filterAlternateTitles.ts` by removing legacy TVDB origin and scene season number filter branches.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Internet Archive Single-Game Search & Primary Archive Resolution**: Resolved issue where interactive search for a single game (e.g. Sonic CD on Sega CD) returned the entire 472GB archive collection repository rather than individual game files within the configured Primary Archive URL. Fixed URL fragment parsing in `InternetArchiveParser.cs` where `#_platform=...` was inadvertently captured into `searchTerm`, causing local file matching to reject all individual game files. Enhanced `MatchesSearchTerm` with normalized alphanumeric and multi-token matching, formatted single-file download URLs with directory-preserving path encoding, prevented platform titles (e.g. "Sega CD") from being queried as single-game search terms, filtered out repository collection identifiers and archive packs (>25GB) from release results, and removed generic manufacturer tags from `PlatformTagRegex` in `PlatformCompatibilityValidator.cs` to prevent false platform mismatches for Sega CD, Saturn, and Dreamcast games.
 - **Empty Region Filtering (0/0 Empty Sections)**: Prevented empty regions without games (e.g. Homebrew & Aftermarket 0/0 on Switch) from being listed in the UI and API responses. Updated `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`, `RegionDetails.tsx`, `SelectRegionModalContent.tsx`, and backend `PlatformController` (API V5 and V3) to filter out regions where `TotalGameCount == 0`. Updated `GameCatalogProxy.BuildPlatformSeriesAndEpisodes` to only populate region seasons that contain games for the platform.
@@ -1628,11 +1498,6 @@ All notable changes to **Controllarr** are documented in this file.
   - **Defunct TV Anime Indexer (`Fanzub`)**: Removed defunct anime TV fansub indexer implementation and test fixtures (`Fanzub.cs`, `FanzubRequestGenerator.cs`, `FanzubSettings.cs`, `FanzubFixture.cs`).
   - **Duplicate Localization String Keys**: Pruned redundant duplicate TV keys in `src/NzbDrone.Core/Localization/Core/en.json` (`AllowSeasonPackWithoutAllEpisodesAired*`, `AnEpisodeIsDownloading`, `CountSeasonsCountEpisodes`, `CountSeasonsOneEpisode`, `OneSeasonCountEpisodes`, `OneSeasonOneEpisode`) that shadowed game-native keys.
 
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
-
 ### Fixed
 - **Controllarr.Common Resource Groveler MissingManifestResourceException**:
   - Corrected resource base name in `src/Controllarr.Common/EnsureThat/Resources/ExceptionMessages.Designer.cs` to `"NzbDrone.Common.EnsureThat.Resources.ExceptionMessages"`, matching the embedded resource root generated by `Directory.Build.props` RootNamespace translation and preventing unhandled `MissingManifestResourceException` during input validation.
@@ -1680,11 +1545,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated all `Controllarr.Api.V5` resources, subresource enums, and controller query parameters/routes (`PlatformStatisticsResource`, `RegionStatisticsResource`, `RegionTypeResource`, `PlatformResource`, `AddPlatformOptionsResource`, `GameResource`, `GameSubresource`, `CalendarSubresource`, `CutoffSubresource`, `GamesMonitoredResource`, `GameController`, `RenameGameResource`, `RomFileListResource`, `RomFileController`, `PlatformPassController`, `ReleaseGrabResource`, `ReleaseResource`, `ParsedGameInfoResource`, `ReleaseController`, `ManualImportResource`, `ManualImportReprocessResource`, `ManualImportController`, `HistoryResource`, `HistorySubresource`, `HistoryController`, `QueueSubresource`, `QueueResource`, `QueueController`, `QueueDetailsController`, `BlocklistResource`, `ConnectionResource`, `ImportListResource`, `IndexerResource`, `IndexerBulkResource`, `ReleaseProfileResource`, `ParseResource`, `ParseController`, `StatisticsResource`, `QualityProfileStatisticsResource`, `QualityStatisticsResource`, and `TagStatisticsResource`) to expose `Platform`, `Game`, and `RomFile` property names directly without duplicate `Episode` properties.
   - Renamed core command classes and payloads (`GameSearchCommand` with `GameIds`, `MissingGameSearchCommand`, `CutoffUnmetGameSearchCommand`, `DeletePlatformFilesCommand`, `DownloadedGamesScanCommand`, `MovePlatformCommand`, and `ManualImportFile` with `GameIds` / `RomFileId`) and removed the `normalizedCommandName` translation switch from `CommandController`.
   - Renamed `AutoUnmonitorPreviouslyDownloadedGames` and `GameTitleRequired` in `IConfigService` / `ConfigService`, removed duplicate backing-field shims from `NamingSettingsResource`, `NamingExampleResource`, and `MediaManagementSettingsResource`, and aligned `FileNameValidationService` validation property names (`StandardGameFormat`, `DailyGameFormat`, `AnimeGameFormat`) and `SignalRListener.tsx` handlers.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Canonical BIOS Catalog Cryptographic Hash Verification & Sega CD JP BIOS Support**:
@@ -1770,11 +1630,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Reaffirmed permanent credits and attribution to the Sonarr project and its contributors in [`README.md`](README.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - **BIOS Archive Extraction Prior to Cryptographic Hash Verification**:
   - Implemented automatic extraction of downloaded compressed BIOS archives (`.zip`, `.gz`, `.7z`) into a staging folder before hashing, verifying the uncompressed raw binary against target MD5 and SHA-1 checksums and eliminating rejection errors caused by hashing outer archive containers.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Newznab Indexer Game Matching & TV/Anime Bleed Elimination**:
@@ -1932,11 +1787,6 @@ All notable changes to **Controllarr** are documented in this file.
   - **Unlinked TV Calendar Feature & Route**: Completely deleted the orphaned 21-file `frontend/src/Calendar/` feature and its route from `AppRoutes.tsx`.
   - **Orphaned Frontend Utilities & Dead UI Components**: Deleted legacy Flux directory `frontend/src/Utilities/State/`, dead consumer settings UI in `frontend/src/Settings/Metadata/Metadata/`, dead TheTVDB attribution (`TheTvdb.tsx`), unreferenced `PageSidebarStatus.css`, and dead QualityProfile editor components (`QualityProfiles.tsx`, `EditQualityProfileModal*.tsx`, etc.).
   - **TV Table Columns & Video MediaInfo Properties**: Removed `network`, `nextAiring`, and `previousAiring` default table columns and filter builder rules from `platformOptionsStore.ts` and `usePlatform.ts`; removed video codec/stream columns (`videoCodec`, `videoDynamicRangeType`, `audioInfo`, `audioLanguages`, `subtitleLanguages`, `runtime`) from `gameOptionsStore.ts` and `GameRow.tsx`; removed TV season folder and season pack controls from platform edit modals and media management settings.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **PC & GOG Installer Rejection for Console Platforms**: Added explicit filtering in `PlatformCompatibilityValidator.cs` to reject PC executable formats (`.exe`, `.msi`, `.bat`, `.cmd`, `.com`, `.appimage`, `.dmg`) and GOG installer packages (`gog-installer`, `official-gog`, `setup_*.exe`, `gog.com`, `gog_games`) for console platforms, ensuring console platforms never match PC game installers.
@@ -2145,11 +1995,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Removed Superseded & Redundant Prototype Classes**:
   - Removed unused stubs and duplicate prototype services: `GameMetadataProxyStub`, `ChdmanService` (consolidated into `DiscCompressionService`), `LibraryImportService`, `VirtualSymlinkLibraryService` (superseded by `VirtualLibraryService`), `RomReleaseParser` / `RomReleaseInfo` (superseded by `RomParser` / `ParsedRomInfo`), `CollectionStrategyService` (superseded by `EpisodeMonitoredService`), and `IAssetScraper` / `IgdbAssetScraper` (superseded by `GameMediaAssetService`).
   - Removed redundant early-prototype parallel database models, repositories, and controllers (`GamePlatform`, `GameTitle`, `GameRelease`, `RomEntry`, `SmartAddService`, `GamePlatformController`, `RomEntryController`, `GameSearchController`) that were superseded by the unified `Platforms` (`Series`), `Games` (`Episode`), and `RomFiles` (`EpisodeFile`) domain architecture.
-
-### Changed
-- **Docker 3rd-Party Tooling Updates (`Dockerfile`, `THIRD_PARTY_NOTICES.md`)**:
-  - Switched from legacy `p7zip-full` to Debian's official upstream `7zip` package for faster multi-threaded `.7z` extraction.
-  - Pinned `virtualjaguar-libretro` `jagcd-tools` (`chdman`) to `v3.13.1` and `XboxDev/extract-xiso` to `build-202609111233` for reproducible multi-arch Docker builds.
 
 ### Fixed
 - **Individual Game & Region "Wanted" (`Monitored`) Toggle**:
