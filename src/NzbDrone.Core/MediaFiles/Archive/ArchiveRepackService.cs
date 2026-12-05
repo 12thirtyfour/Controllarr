@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -23,6 +24,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
     {
         private const int MaxInspectionArchiveDepth = 4;
         private const long MaxNestedZipMemoryBytes = 50L * 1024 * 1024;
+        private static readonly Lazy<string> NativeSevenZipExecutable = new Lazy<string>(FindNativeSevenZipExecutable);
 
         private readonly Logger _logger;
 
@@ -275,6 +277,13 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 }
             }
 
+            if ((extension.Equals(".7z", StringComparison.OrdinalIgnoreCase) ||
+                 extension.Equals(".rar", StringComparison.OrdinalIgnoreCase)) &&
+                TryExtractWithNativeSevenZip(archivePath, onEntry))
+            {
+                return;
+            }
+
             using var archive = hasMultiVolume
                 ? ArchiveFactory.OpenArchive(volumeFiles)
                 : ArchiveFactory.OpenArchive(archivePath);
@@ -320,6 +329,143 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 }
 
                 onEntry(entry.Key, () => entry.OpenEntryStream());
+            }
+        }
+
+        private static string FindNativeSevenZipExecutable()
+        {
+            var candidates = OperatingSystem.IsWindows()
+                ? new[]
+                {
+                    @"C:\Program Files\7-Zip\7z.exe",
+                    @"C:\Program Files (x86)\7-Zip\7z.exe",
+                    "7zz.exe",
+                    "7z.exe",
+                    "7za.exe"
+                }
+                : new[]
+                {
+                    "/usr/bin/7zz",
+                    "/usr/bin/7z",
+                    "/usr/bin/7za",
+                    "/usr/local/bin/7zz",
+                    "/usr/local/bin/7z",
+                    "7zz",
+                    "7z",
+                    "7za"
+                };
+
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    if (Path.IsPathRooted(candidate) && !File.Exists(candidate))
+                    {
+                        continue;
+                    }
+
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = candidate,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    psi.ArgumentList.Add("-h");
+
+                    using var process = Process.Start(psi);
+                    if (process == null)
+                    {
+                        continue;
+                    }
+
+                    process.StandardOutput.ReadToEnd();
+                    process.StandardError.ReadToEnd();
+                    if (process.WaitForExit(3000) && process.ExitCode == 0)
+                    {
+                        return candidate;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return null;
+        }
+
+        private static bool TryExtractWithNativeSevenZip(string archivePath, Action<string, Func<Stream>> onEntry)
+        {
+            var exe = NativeSevenZipExecutable.Value;
+            if (string.IsNullOrWhiteSpace(exe) || !File.Exists(archivePath))
+            {
+                return false;
+            }
+
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_7z_{Guid.NewGuid():N}");
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = exe,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                psi.ArgumentList.Add("x");
+                psi.ArgumentList.Add("-y");
+                psi.ArgumentList.Add("-mmt=on");
+                psi.ArgumentList.Add("-bd");
+                psi.ArgumentList.Add($"-o{tempDir}");
+                psi.ArgumentList.Add(archivePath);
+
+                using (var process = Process.Start(psi))
+                {
+                    if (process == null)
+                    {
+                        return false;
+                    }
+
+                    var stdoutTask = process.StandardOutput.ReadToEndAsync();
+                    var stderrTask = process.StandardError.ReadToEndAsync();
+                    process.WaitForExit();
+                    stdoutTask.GetAwaiter().GetResult();
+                    stderrTask.GetAwaiter().GetResult();
+
+                    if (process.ExitCode != 0)
+                    {
+                        return false;
+                    }
+                }
+
+                foreach (var extractedFile in Directory.EnumerateFiles(tempDir, "*", SearchOption.AllDirectories))
+                {
+                    var relativeKey = Path.GetRelativePath(tempDir, extractedFile).Replace('\\', '/');
+                    onEntry(relativeKey, () => File.OpenRead(extractedFile));
+                }
+
+                return true;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException || ex is IOException)
+            {
+                return false;
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(tempDir))
+                    {
+                        Directory.Delete(tempDir, true);
+                    }
+                }
+                catch
+                {
+                }
             }
         }
 

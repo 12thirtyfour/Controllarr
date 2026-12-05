@@ -9,6 +9,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -421,7 +422,18 @@ namespace NzbDrone.Core.MetadataSource.Game
             ScraperCooldownReason.Clear();
             Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
-            SyncAllPlatforms();
+            Task.Run(() =>
+            {
+                try
+                {
+                    SyncAllPlatforms();
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Warn(ex, "Background platform metadata sync failed after saving settings");
+                }
+            });
+
             return GetUnifiedSettings();
         }
 
