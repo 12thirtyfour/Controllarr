@@ -18,7 +18,7 @@ This document provides explicit credit and license disclosures for the upstream 
 
 ## 2. External Command-Line Tools & Runtime Utilities
 
-Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools`, `dolphin-emu` (`dolphin-tool`), `p7zip-full`, `extract-xiso` (compiled from upstream `XboxDev/extract-xiso` source), and (on `amd64` / `linux-x64`) `virtualjaguar-libretro` `jagcd-tools` (`chdman`) are installed.
+Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools`, `dolphin-emu` (`dolphin-tool`), `7zip`, `extract-xiso` (compiled from upstream `XboxDev/extract-xiso` `build-202609111233`), and (on `amd64` / `linux-x64`) `virtualjaguar-libretro` `v3.13.1` `jagcd-tools` (`chdman`) are installed.
 
 ### `chdman` (MAME Compressed Hunks of Data Manager)
 - **Project**: [MAME (Multiple Arcade Machine Emulator)](https://github.com/mamedev/mame)
@@ -38,11 +38,11 @@ Controllarr invokes external command-line utilities via separate OS processes (`
 - **License**: **BSD-4-Clause (Modified Berkeley Software License)** — Copyright (c) 2003 `in <in@fishtank.com>` — see [LICENSE.TXT](https://github.com/XboxDev/extract-xiso/blob/master/LICENSE.TXT). *This product includes software developed by in <in@fishtank.com>.*
 - **Usage in Controllarr**: Invoked as an external CLI process (`extract-xiso -r -d <dir> <iso>`) by `DiscCompressionService` to rewrite Redump Original Xbox `.iso` dumps into emulator-ready `.xiso.iso` images.
 
-### 7-Zip / `p7zip`
-- **Project**: [7-Zip](https://www.7-zip.org/) / [p7zip](https://github.com/p7zip-project/p7zip)
-- **Authors**: Igor Pavlov and p7zip Contributors
+### 7-Zip (`7zip`)
+- **Project**: [7-Zip](https://www.7-zip.org/) ([ip7z/7zip](https://github.com/ip7z/7zip))
+- **Authors**: Igor Pavlov
 - **License**: **GNU LGPL-2.1-or-later** (with unRAR license restriction for RAR decompression code)
-- **Usage in Controllarr**: Installed in container environments (`p7zip-full`) and invoked by `ArchiveExtractionService` to support `.7z` and `.rar` archive extraction alongside managed `.zip` archive readers.
+- **Usage in Controllarr**: Installed in container environments (`7zip`) and invoked by `ArchiveExtractionService` to support `.7z` and `.rar` archive extraction alongside managed `.zip` archive readers.
 
 ### `gosu` (Docker Container Privilege Drop Utility)
 - **Project**: [gosu](https://github.com/tianon/gosu)
