@@ -811,7 +811,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         var elapsedSec = Math.Max(0.001, stopwatch.Elapsed.TotalSeconds);
                         state.SpeedBytesPerSec = cumulativeBytes / elapsedSec;
 
-                        if (elapsedSec - lastRefreshSec >= 3.0)
+                        if (elapsedSec - lastRefreshSec >= 15.0)
                         {
                             lastRefreshSec = elapsedSec;
                             _commandQueue?.Push(new RefreshMonitoredDownloadsCommand(), CommandPriority.High);

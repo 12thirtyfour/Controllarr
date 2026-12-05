@@ -1643,6 +1643,12 @@ namespace NzbDrone.Core.MediaFiles
             ParsedEpisodeInfo parentFolderInfo,
             int archiveDepth)
         {
+            if (ArchiveRepackService.IsNonRomArchiveJunkFile(archiveFile.FullName))
+            {
+                _logger.Debug("Skipping non-ROM bonus archive: {0}", archiveFile.FullName);
+                return new List<ImportResult>();
+            }
+
             var baseDir = archiveFile.DirectoryName;
             var folderPrefix = Path.GetFileNameWithoutExtension(archiveFile.Name) + "_extract_" + Guid.NewGuid().ToString("N")[..8];
             var extractDir = !string.IsNullOrWhiteSpace(baseDir)

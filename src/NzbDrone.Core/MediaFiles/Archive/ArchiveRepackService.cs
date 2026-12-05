@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Games;
@@ -96,6 +97,16 @@ namespace NzbDrone.Core.MediaFiles.Archive
             ".log.gz"
         };
 
+        private static readonly HashSet<string> NonRomBonusDirectorySegments = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "raw scans", "scans", "manuals", "manual", "artwork", "boxart", "covers",
+            "soundtrack", "ost", "wallpapers", "extras", "bonus"
+        };
+
+        private static readonly Regex NonRomBonusArchiveRegex = new(
+            @"(?:^|[\s._-])(?:instruction[\s._-]+manual|manual|menu[\s._-]+themes?|raw[\s._-]+scans?|box[\s._-]*art|cover[\s._-]*art|soundtrack|ost|strategy[\s._-]+guide|wallpapers?)(?:$|[\s._-])|^(?:dlc|scans|artwork|covers|extras)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         private static readonly string[] NonRomArchiveJunkMarkers =
         {
             "_scandata.",
@@ -141,6 +152,25 @@ namespace NzbDrone.Core.MediaFiles.Archive
             foreach (var marker in NonRomArchiveJunkMarkers)
             {
                 if (fileName.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            var ext = Path.GetExtension(fileName);
+            if (IsArchiveExtension(ext))
+            {
+                var segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                for (var i = 0; i < segments.Length - 1; i++)
+                {
+                    if (NonRomBonusDirectorySegments.Contains(segments[i].Trim()))
+                    {
+                        return true;
+                    }
+                }
+
+                var stem = Path.GetFileNameWithoutExtension(fileName);
+                if (!string.IsNullOrWhiteSpace(stem) && NonRomBonusArchiveRegex.IsMatch(stem))
                 {
                     return true;
                 }

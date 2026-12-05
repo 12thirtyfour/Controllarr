@@ -485,5 +485,16 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [TestCase("raw scans/manual.7z", true)]
+        [TestCase("sonic adventure 2 instruction manual.zip", true)]
+        [TestCase("DLC.rar", true)]
+        [TestCase("SA2_Menu_Themes.zip", true)]
+        [TestCase("Sonic Adventure 2 (USA).zip", false)]
+        [TestCase("MegaRace (USA).cue", false)]
+        public void should_detect_non_rom_bonus_archives(string pathOrName, bool expectedJunk)
+        {
+            ArchiveRepackService.IsNonRomArchiveJunkFile(pathOrName).Should().Be(expectedJunk);
+        }
     }
 }

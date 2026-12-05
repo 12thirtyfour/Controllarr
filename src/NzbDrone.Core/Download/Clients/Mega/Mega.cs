@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Download.Clients.Mega
                         state.SpeedBytesPerSec = speed;
 
                         var elapsedSec = stopwatch.Elapsed.TotalSeconds;
-                        if (elapsedSec - lastRefreshSec >= 4.0)
+                        if (elapsedSec - lastRefreshSec >= 15.0)
                         {
                             lastRefreshSec = elapsedSec;
                             _commandQueue?.Push(new RefreshMonitoredDownloadsCommand(), CommandPriority.High);

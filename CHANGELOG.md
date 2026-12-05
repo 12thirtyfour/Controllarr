@@ -45,6 +45,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
 ### Changed
+- **Download & Import Bottleneck Reduction (`ArchiveRepackService`, `DownloadedGamesImportService`, `InternetArchive`, `Mega`, `RomFileMovingService`)**:
+  - Filtered non-ROM bonus archives (`raw scans/`, `manual`, `instruction manual`, `DLC`, `menu themes`, `soundtrack`, `artwork`) in `ArchiveRepackService.IsNonRomArchiveJunkFile` and skipped extracting them in `DownloadedGamesImportService` (also preventing `InternetArchive` direct folder downloads from fetching them).
+  - Throttled `InternetArchive` and `Mega` progress `RefreshMonitoredDownloadsCommand` pushes from every 3–4s to every 15s (keeping immediate pushes on completion/failure).
+  - Skipped redundant `chdman`/`dolphin-tool`/`extract-xiso` disc compression in `RomFileMovingService.TryStageDiscCompression` when the predicted compressed destination already exists on disk with an identical ROM hash.
 - **Third-Party Declarations & Credits Audit (`THIRD_PARTY_NOTICES.md`, `README.md`)**:
   - Corrected `extract-xiso` license to BSD-4-Clause (Modified Berkeley Software License with required `in <in@fishtank.com>` acknowledgement), added `GameTDB`, added missing runtime .NET packages (`Lib.Harmony`, `Openur.FFMpegCore`, `Sentry`, `MiniProfiler.AspNetCore`, `IPAddressRange`), updated the frontend SPA stack list (`TanStack Query`, `Zustand`, `Lucide React`, `Chart.js`, `Fuse.js`, `@dnd-kit`, etc.), and synchronized `README.md`.
 - **Wiki & External Links Cleanup (`PageHeader`, `MoreInfo`, Frontend Settings/Modals, `HealthCheck`, `ProviderResource`, `DbFactory`, `CustomFormats`)**:

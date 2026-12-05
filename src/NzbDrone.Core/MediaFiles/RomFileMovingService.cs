@@ -653,15 +653,32 @@ namespace NzbDrone.Core.MediaFiles
                 targetExt = ".chd";
             }
 
+            var destFileName = Path.GetFileName(destinationFilePath);
+            var stagedFileName = destFileName.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                ? string.Concat(destFileName.AsSpan(0, destFileName.Length - ".xiso.iso".Length), targetExt)
+                : Path.ChangeExtension(destFileName, targetExt);
+
+            var destDir = Path.GetDirectoryName(destinationFilePath);
+            var predictedFinalDestination = !string.IsNullOrWhiteSpace(destDir)
+                ? Path.Combine(destDir, stagedFileName)
+                : stagedFileName;
+
+            if (!string.IsNullOrWhiteSpace(predictedFinalDestination) &&
+                File.Exists(predictedFinalDestination) &&
+                IsIdenticalRomFileOnDisk(sourcePath, predictedFinalDestination))
+            {
+                _logger.Info("Destination '{0}' already exists with an identical compressed ROM; skipping disc compression.", predictedFinalDestination);
+                stagedPath = predictedFinalDestination;
+                UpdateRomFileDestination(romFile, platform, ref destinationFilePath, predictedFinalDestination, targetExt);
+                RecordProducedChdHash(predictedFinalDestination, romFile, localGame);
+                return true;
+            }
+
             if (string.IsNullOrWhiteSpace(tempStagingDir))
             {
                 tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
             }
 
-            var destFileName = Path.GetFileName(destinationFilePath);
-            var stagedFileName = destFileName.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
-                ? string.Concat(destFileName.AsSpan(0, destFileName.Length - ".xiso.iso".Length), targetExt)
-                : Path.ChangeExtension(destFileName, targetExt);
             var stagedDiscPath = Path.Combine(tempStagingDir, stagedFileName);
             if (_discCompressionService.CompressDisc(sourcePath, platformSlug, out var actualOutput, stagedDiscPath) &&
                 !string.IsNullOrWhiteSpace(actualOutput) &&
