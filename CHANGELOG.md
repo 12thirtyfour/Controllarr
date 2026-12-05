@@ -26,6 +26,12 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-04
 
 ### Added
+- **Indexed Database File Hash Cache (`Migration 254`, `FileHashCacheStore`, `UnmanagedDiskScanner`)**:
+  - Added Migration `254_add_file_hash_cache_table` creating the `FileHashCache` table with a unique index on `FilePath` for O(1) SQLite/PostgreSQL lookups across 100k+ ROM libraries instead of rewriting a monolithic JSON cache file.
+  - Added `FileHashCacheStore` with in-memory hot cache, batched transactional database flushes (`DELETE` + `INSERT`), one-time automatic migration of legacy `file_hash_cache.json` entries, and JSON fallback for offline unit tests.
+- **Service Modularization (`RomStreamHasher`, `DatVerificationMatrixBuilder`, `GamelistXmlGenerator`)**:
+  - Extracted slicing-by-8 CRC32 + SHA-256/SHA-1/MD5 stream hashing from `UnmanagedDiskScanner` into `RomStreamHasher`.
+  - Extracted DAT verification matrix aggregation and `gamelist.xml` serialization from `GameMediaAssetService` into `DatVerificationMatrixBuilder` and `GamelistXmlGenerator`.
 - **Cached Verification Databases Matrix & ROM Checksum Inspector (`DatCacheService`, `GameMediaAssetService`, `GameMetadataSettingsController`, `MetadataSettings`)**:
   - Replaced the flat chip list under **Cached Verification Databases** in Metadata Settings with an interactive **Platform × Database × Checksum Matrix/Chart** backed by `GET /api/v5/gamemetadata/dats/matrix` and `GET /api/v5/gamemetadata/dats/entries`.
   - Shows KPI totals, per-platform library membership badges, database source coverage (`No-Intro`, `Redump`, `SMDB`, `TOSEC`, and supplemental catalogs), and per-algorithm verification hash counts & coverage bars (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `CHD-SHA1`).

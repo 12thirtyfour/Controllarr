@@ -1,14 +1,10 @@
 using System;
-using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using NLog;
@@ -17,6 +13,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
@@ -43,8 +40,6 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     public class UnmanagedDiskScanner : IUnmanagedDiskScanner
     {
         private const int UnverifiedChdCacheSchemaVersion = 2;
-        private const int MaxFileHashCacheEntries = 50000;
-        private const int FileHashCacheFlushInterval = 50;
 
         private static readonly HashSet<string> OpticalDiscExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -62,150 +57,23 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             ".exe", ".bat", ".cmd", ".sh", ".html", ".htm", ".pdf", ".doc", ".docx", ".torrent", ".rtf", ".log"
         };
 
-        private static readonly uint[][] Crc32Tables = InitializeCrc32SlicingBy8Tables();
         private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks)> UnverifiedChdCache = new(PathEqualityComparer.Instance);
         private static readonly object UnverifiedChdCachePersistLock = new();
         private static readonly ConcurrentDictionary<string, VerifiedChdCacheEntry> VerifiedChdCache = new(StringComparer.OrdinalIgnoreCase);
         private static readonly object VerifiedChdCachePersistLock = new();
-        private static readonly ConcurrentDictionary<string, FileHashCacheEntry> FileHashCache = new(PathEqualityComparer.Instance);
-        private static readonly object FileHashCachePersistLock = new();
 
         private static string _unverifiedChdCacheFilePath;
         private static bool _unverifiedChdCacheLoaded;
         private static string _verifiedChdCacheFilePath;
         private static bool _verifiedChdCacheLoaded;
-        private static string _fileHashCacheFilePath;
-        private static bool _fileHashCacheLoaded;
-        private static int _fileHashCacheDirtyCount;
 
-        internal static void ClearFileHashCache()
-        {
-            lock (FileHashCachePersistLock)
-            {
-                FileHashCache.Clear();
-                _fileHashCacheLoaded = false;
-                _fileHashCacheDirtyCount = 0;
+        internal static void ClearFileHashCache() => FileHashCacheStore.Clear();
 
-                if (!string.IsNullOrWhiteSpace(_fileHashCacheFilePath))
-                {
-                    try
-                    {
-                        if (File.Exists(_fileHashCacheFilePath))
-                        {
-                            File.Delete(_fileHashCacheFilePath);
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-        }
+        internal static void ConfigureFileHashCachePath(string cacheFilePath) => FileHashCacheStore.ConfigureLegacyJsonPath(cacheFilePath);
 
-        internal static void ConfigureFileHashCachePath(string cacheFilePath)
-        {
-            lock (FileHashCachePersistLock)
-            {
-                var normalized = string.IsNullOrWhiteSpace(cacheFilePath) ? null : Path.GetFullPath(cacheFilePath);
-                if (!string.Equals(_fileHashCacheFilePath, normalized, StringComparison.OrdinalIgnoreCase))
-                {
-                    _fileHashCacheFilePath = normalized;
-                    _fileHashCacheLoaded = false;
-                    _fileHashCacheDirtyCount = 0;
-                }
+        internal static void ReloadFileHashCacheForTests() => FileHashCacheStore.ReloadForTests();
 
-                EnsureFileHashCacheLoaded();
-            }
-        }
-
-        internal static void ReloadFileHashCacheForTests()
-        {
-            lock (FileHashCachePersistLock)
-            {
-                FileHashCache.Clear();
-                _fileHashCacheLoaded = false;
-                _fileHashCacheDirtyCount = 0;
-                EnsureFileHashCacheLoaded();
-            }
-        }
-
-        private static void EnsureFileHashCacheLoaded()
-        {
-            lock (FileHashCachePersistLock)
-            {
-                if (_fileHashCacheLoaded)
-                {
-                    return;
-                }
-
-                _fileHashCacheLoaded = true;
-                if (string.IsNullOrWhiteSpace(_fileHashCacheFilePath) || !File.Exists(_fileHashCacheFilePath))
-                {
-                    return;
-                }
-
-                try
-                {
-                    var json = File.ReadAllText(_fileHashCacheFilePath);
-                    var entries = JsonConvert.DeserializeObject<Dictionary<string, FileHashCacheEntry>>(json);
-                    if (entries == null)
-                    {
-                        return;
-                    }
-
-                    foreach (var kvp in entries)
-                    {
-                        if (!string.IsNullOrWhiteSpace(kvp.Key) && kvp.Value?.Hashes != null && kvp.Value.Hashes.Count > 0)
-                        {
-                            FileHashCache[kvp.Key] = new FileHashCacheEntry
-                            {
-                                Length = kvp.Value.Length,
-                                LastWriteTicks = kvp.Value.LastWriteTicks,
-                                IncludedSha256 = kvp.Value.IncludedSha256,
-                                Hashes = new Dictionary<string, string>(kvp.Value.Hashes, StringComparer.OrdinalIgnoreCase)
-                            };
-                        }
-                    }
-                }
-                catch
-                {
-                }
-            }
-        }
-
-        public static void FlushFileHashCache()
-        {
-            lock (FileHashCachePersistLock)
-            {
-                if (string.IsNullOrWhiteSpace(_fileHashCacheFilePath))
-                {
-                    return;
-                }
-
-                try
-                {
-                    var dir = Path.GetDirectoryName(_fileHashCacheFilePath);
-                    if (!string.IsNullOrWhiteSpace(dir))
-                    {
-                        Directory.CreateDirectory(dir);
-                    }
-
-                    var snapshot = new Dictionary<string, FileHashCacheEntry>(PathEqualityComparer.Instance);
-                    foreach (var kvp in FileHashCache)
-                    {
-                        snapshot[kvp.Key] = kvp.Value;
-                    }
-
-                    var tempPath = _fileHashCacheFilePath + ".tmp";
-                    File.WriteAllText(tempPath, JsonConvert.SerializeObject(snapshot));
-                    File.Move(tempPath, _fileHashCacheFilePath, overwrite: true);
-                    _fileHashCacheDirtyCount = 0;
-                }
-                catch
-                {
-                }
-            }
-        }
+        public static void FlushFileHashCache() => FileHashCacheStore.Flush();
 
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
@@ -225,7 +93,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IBiosService biosService = null,
             IGameCatalogService gameCatalogService = null,
             IDiscCompressionService discCompressionService = null,
-            IAppFolderInfo appFolderInfo = null)
+            IAppFolderInfo appFolderInfo = null,
+            IMainDatabase mainDatabase = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -235,6 +104,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             _biosService = biosService;
             _gameCatalogService = gameCatalogService;
             _discCompressionService = discCompressionService;
+
+            if (mainDatabase != null)
+            {
+                FileHashCacheStore.ConfigureDatabase(mainDatabase);
+            }
 
             if (!string.IsNullOrWhiteSpace(appFolderInfo?.AppDataFolder))
             {
@@ -1860,17 +1734,13 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             {
                 if (File.Exists(filePath))
                 {
-                    EnsureFileHashCacheLoaded();
                     var info = new FileInfo(filePath);
                     fileLength = info.Length;
                     lastWriteTicks = info.LastWriteTimeUtc.Ticks;
 
-                    if (FileHashCache.TryGetValue(filePath, out var cached) &&
-                        cached.Length == fileLength &&
-                        cached.LastWriteTicks == lastWriteTicks &&
-                        (!computeSha256 || cached.IncludedSha256))
+                    if (FileHashCacheStore.TryGet(filePath, fileLength, lastWriteTicks, computeSha256, out var cachedHashes))
                     {
-                        return new Dictionary<string, string>(cached.Hashes, StringComparer.OrdinalIgnoreCase);
+                        return cachedHashes;
                     }
                 }
             }
@@ -1941,23 +1811,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
             if (fileLength >= 0 && hashes.Count > 0)
             {
-                if (FileHashCache.Count >= MaxFileHashCacheEntries)
-                {
-                    FileHashCache.Clear();
-                }
-
-                FileHashCache[filePath] = new FileHashCacheEntry
-                {
-                    Length = fileLength,
-                    LastWriteTicks = lastWriteTicks,
-                    IncludedSha256 = computeSha256,
-                    Hashes = new Dictionary<string, string>(hashes, StringComparer.OrdinalIgnoreCase)
-                };
-
-                if (Interlocked.Increment(ref _fileHashCacheDirtyCount) >= FileHashCacheFlushInterval)
-                {
-                    FlushFileHashCache();
-                }
+                FileHashCacheStore.Set(filePath, fileLength, lastWriteTicks, computeSha256, hashes);
             }
 
             return hashes;
@@ -2882,97 +2736,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         private static void ComputeStreamHashes(Stream stream, Dictionary<string, string> hashes, bool computeCrc32, bool computeSha256 = true)
         {
-            ComputeStreamSliceHashes(stream, 0, -1, hashes, computeCrc32, computeSha256);
+            RomStreamHasher.ComputeStreamHashes(stream, hashes, computeCrc32, computeSha256);
         }
 
         private static void ComputeStreamSliceHashes(Stream stream, long offset, long length, Dictionary<string, string> hashes, bool computeCrc32, bool computeSha256 = true)
         {
-            if (offset > 0 && stream.CanSeek)
-            {
-                stream.Seek(offset, SeekOrigin.Begin);
-            }
-            else if (offset == 0 && stream.CanSeek && stream.Position != 0)
-            {
-                stream.Seek(0, SeekOrigin.Begin);
-            }
-
-            using var sha256 = computeSha256 ? SHA256.Create() : null;
-            using var sha1 = SHA1.Create();
-            using var md5 = MD5.Create();
-
-            var buffer = ArrayPool<byte>.Shared.Rent(2 * 1024 * 1024);
-            try
-            {
-                var crc = 0xFFFFFFFFu;
-                var remaining = length;
-
-                while (remaining != 0)
-                {
-                    var toRead = remaining > 0
-                        ? (int)Math.Min(buffer.Length, remaining)
-                        : buffer.Length;
-                    var bytesRead = stream.Read(buffer, 0, toRead);
-                    if (bytesRead <= 0)
-                    {
-                        break;
-                    }
-
-                    if (remaining > 0)
-                    {
-                        remaining -= bytesRead;
-                    }
-
-                    sha256?.TransformBlock(buffer, 0, bytesRead, buffer, 0);
-                    sha1.TransformBlock(buffer, 0, bytesRead, buffer, 0);
-                    md5.TransformBlock(buffer, 0, bytesRead, buffer, 0);
-
-                    if (computeCrc32)
-                    {
-                        var i = 0;
-                        while (i + 8 <= bytesRead)
-                        {
-                            var b0 = buffer[i++] ^ (byte)crc;
-                            var b1 = buffer[i++] ^ (byte)(crc >> 8);
-                            var b2 = buffer[i++] ^ (byte)(crc >> 16);
-                            var b3 = buffer[i++] ^ (byte)(crc >> 24);
-                            crc = Crc32Tables[7][b0]
-                                ^ Crc32Tables[6][b1]
-                                ^ Crc32Tables[5][b2]
-                                ^ Crc32Tables[4][b3]
-                                ^ Crc32Tables[3][buffer[i++]]
-                                ^ Crc32Tables[2][buffer[i++]]
-                                ^ Crc32Tables[1][buffer[i++]]
-                                ^ Crc32Tables[0][buffer[i++]];
-                        }
-
-                        while (i < bytesRead)
-                        {
-                            crc = (crc >> 8) ^ Crc32Tables[0][(crc ^ buffer[i++]) & 0xFF];
-                        }
-                    }
-                }
-
-                sha256?.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                md5.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-
-                if (sha256 != null)
-                {
-                    hashes["SHA-256"] = Convert.ToHexString(sha256.Hash).ToLowerInvariant();
-                }
-
-                hashes["SHA-1"] = Convert.ToHexString(sha1.Hash).ToLowerInvariant();
-                hashes["MD5"] = Convert.ToHexString(md5.Hash).ToLowerInvariant();
-
-                if (computeCrc32)
-                {
-                    hashes["CRC32"] = (~crc).ToString("x8").ToLowerInvariant();
-                }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(buffer);
-            }
+            RomStreamHasher.ComputeStreamSliceHashes(stream, offset, length, hashes, computeCrc32, computeSha256);
         }
 
         public static string TryGetCrcFromSfv(string filePath)
@@ -3021,56 +2790,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             return null;
         }
 
-        private static uint[][] InitializeCrc32SlicingBy8Tables()
-        {
-            var tables = new uint[8][];
-            for (var i = 0; i < 8; i++)
-            {
-                tables[i] = new uint[256];
-            }
-
-            for (var i = 0u; i < 256; i++)
-            {
-                var entry = i;
-                for (var j = 0; j < 8; j++)
-                {
-                    entry = (entry & 1) == 1 ? (entry >> 1) ^ 0xEDB88320u : entry >> 1;
-                }
-
-                tables[0][i] = entry;
-            }
-
-            for (var i = 0; i < 256; i++)
-            {
-                for (var j = 1; j < 8; j++)
-                {
-                    tables[j][i] = (tables[j - 1][i] >> 8) ^ tables[0][tables[j - 1][i] & 0xFF];
-                }
-            }
-
-            return tables;
-        }
-
         public static int ComputeStablePositiveInt32(string input)
         {
-            var bytes = Encoding.UTF8.GetBytes(input ?? string.Empty);
-            Span<byte> hash = stackalloc byte[32];
-            SHA256.HashData(bytes, hash);
-
-            var value = ((hash[0] & 0x7F) << 24) |
-                        (hash[1] << 16) |
-                        (hash[2] << 8) |
-                        hash[3];
-
-            return value == 0 ? 1 : value;
-        }
-
-        private sealed class FileHashCacheEntry
-        {
-            public long Length { get; set; }
-            public long LastWriteTicks { get; set; }
-            public bool IncludedSha256 { get; set; }
-            public Dictionary<string, string> Hashes { get; set; }
+            return RomStreamHasher.ComputeStablePositiveInt32(input);
         }
     }
 }
