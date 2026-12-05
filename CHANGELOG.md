@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-04
 
 ### Added
+- **Original Xbox `extract-xiso` Support & Non-CHD Platform Guards (`DiscCompressionService`, `RomFileMovingService`)**:
+  - Removed `xbox` from `chdman createdvd` and added `DiscCompressionFormat.Xiso` invoking `extract-xiso -r -d <dir> <iso>` to rewrite Redump Original Xbox ISOs into `.xiso.iso` images (skipping files already ending in `.xiso.iso`).
+  - Added `DiscCompressionFormat.Unsupported` and `IsPlatformSupportedForCompression` guards for `wiiu`, `ps3`, `xbox360`, and `switch` so `chdman` is never invoked on platforms that do not use `.chd`/`.rvz`/`.xiso.iso`.
 - **Atari Jaguar CD CHD (`CHSE`) Support (`ChdCdTrackReader`, `DiscCompressionService`, `Dockerfile`)**:
   - Added MAME PR `#15886` `CHSE` session-metadata parsing and byte-swapped 16-bit PCM audio-track verification to `ChdCdTrackReader` for multi-session Jaguar CD `.chd` images.
   - Guarded `DiscCompressionService.CompressDisc` for `jaguarcd` so any `.chd` produced by an older pre-15886 `chdman` without `CHSE` session metadata is deleted and rejected, preserving the original `.cue`/`.bin`.

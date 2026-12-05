@@ -634,8 +634,20 @@ namespace NzbDrone.Core.MediaFiles
 
             _importActivityService?.SetCurrentActivity("Compressing...");
             var platformSlug = platform?.TitleSlug ?? platform?.Title ?? string.Empty;
-            var (_, _, _, predictedOutput) = _discCompressionService.BuildCompressionCommand(sourcePath, platformSlug);
-            var targetExt = Path.GetExtension(predictedOutput);
+            if (sourcePath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var (_, _, predictedFormat, predictedOutput) = _discCompressionService.BuildCompressionCommand(sourcePath, platformSlug);
+            if (predictedFormat == DiscCompressionFormat.Unsupported)
+            {
+                return false;
+            }
+
+            var targetExt = predictedOutput != null && predictedOutput.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                ? ".xiso.iso"
+                : Path.GetExtension(predictedOutput);
             if (string.IsNullOrWhiteSpace(targetExt))
             {
                 targetExt = ".chd";
@@ -646,14 +658,21 @@ namespace NzbDrone.Core.MediaFiles
                 tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
             }
 
-            var stagedDiscPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), targetExt));
+            var destFileName = Path.GetFileName(destinationFilePath);
+            var stagedFileName = destFileName.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                ? string.Concat(destFileName.AsSpan(0, destFileName.Length - ".xiso.iso".Length), targetExt)
+                : Path.ChangeExtension(destFileName, targetExt);
+            var stagedDiscPath = Path.Combine(tempStagingDir, stagedFileName);
             if (_discCompressionService.CompressDisc(sourcePath, platformSlug, out var actualOutput, stagedDiscPath) &&
                 !string.IsNullOrWhiteSpace(actualOutput) &&
                 File.Exists(actualOutput) &&
                 new FileInfo(actualOutput).Length > 0)
             {
                 stagedPath = actualOutput;
-                UpdateRomFileDestination(romFile, platform, ref destinationFilePath, actualOutput, Path.GetExtension(actualOutput));
+                var actualExt = actualOutput.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                    ? ".xiso.iso"
+                    : Path.GetExtension(actualOutput);
+                UpdateRomFileDestination(romFile, platform, ref destinationFilePath, actualOutput, actualExt);
                 RecordProducedChdHash(actualOutput, romFile, localGame);
                 return true;
             }
@@ -949,20 +968,28 @@ namespace NzbDrone.Core.MediaFiles
                         ext = ".zip";
                     }
                 }
-                else if (shouldCompress && !discCompressionAttempted && _discCompressionService != null && (ext == ".cue" || ext == ".iso" || ext == ".gdi"))
+                else if (shouldCompress && !discCompressionAttempted && _discCompressionService != null && (ext == ".cue" || ext == ".iso" || ext == ".gdi") &&
+                         !destinationFilePath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase))
                 {
-                    _importActivityService?.SetCurrentActivity("Compressing...");
                     var platformSlug = platform?.TitleSlug ?? platform?.Title ?? string.Empty;
-                    var originalSourcePath = destinationFilePath;
-                    if (_discCompressionService.CompressDisc(originalSourcePath, platformSlug, out var compressedDiscPath) &&
-                        !string.IsNullOrWhiteSpace(compressedDiscPath) &&
-                        File.Exists(compressedDiscPath) &&
-                        new FileInfo(compressedDiscPath).Length > 0)
+                    var (_, _, predictedFormat, _) = _discCompressionService.BuildCompressionCommand(destinationFilePath, platformSlug);
+                    if (predictedFormat != DiscCompressionFormat.Unsupported)
                     {
-                        DeleteDiscSourceAndTracks(originalSourcePath);
-                        UpdateRomFileDestination(romFile, platform, ref destinationFilePath, compressedDiscPath);
-                        RecordProducedChdHash(compressedDiscPath, romFile, localGame);
-                        ext = Path.GetExtension(destinationFilePath)?.ToLowerInvariant() ?? ext;
+                        _importActivityService?.SetCurrentActivity("Compressing...");
+                        var originalSourcePath = destinationFilePath;
+                        if (_discCompressionService.CompressDisc(originalSourcePath, platformSlug, out var compressedDiscPath) &&
+                            !string.IsNullOrWhiteSpace(compressedDiscPath) &&
+                            File.Exists(compressedDiscPath) &&
+                            new FileInfo(compressedDiscPath).Length > 0)
+                        {
+                            DeleteDiscSourceAndTracks(originalSourcePath);
+                            var compressedExt = compressedDiscPath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                                ? ".xiso.iso"
+                                : Path.GetExtension(compressedDiscPath);
+                            UpdateRomFileDestination(romFile, platform, ref destinationFilePath, compressedDiscPath, compressedExt);
+                            RecordProducedChdHash(compressedDiscPath, romFile, localGame);
+                            ext = compressedExt?.ToLowerInvariant() ?? ext;
+                        }
                     }
                 }
 

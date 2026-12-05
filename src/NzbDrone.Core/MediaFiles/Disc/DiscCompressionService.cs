@@ -13,11 +13,14 @@ namespace NzbDrone.Core.MediaFiles.Disc
     {
         ChdCd = 0,
         ChdDvd = 1,
-        Rvz = 2
+        Rvz = 2,
+        Xiso = 3,
+        Unsupported = 4
     }
 
     public interface IDiscCompressionService
     {
+        bool IsPlatformSupportedForCompression(string platformSlug) => true;
         (string Executable, string Arguments, DiscCompressionFormat Format, string OutputPath) BuildCompressionCommand(string sourcePath, string platformSlug, string explicitOutputPath = null);
         bool CompressDisc(string sourcePath, string platformSlug, out string outputPath, string explicitOutputPath = null);
         (string Executable, string Arguments, string PrimaryOutputPath) BuildDecompressionCommand(string sourcePath, string targetDirectory, string targetFileNameWithoutExtension = null);
@@ -43,7 +46,30 @@ namespace NzbDrone.Core.MediaFiles.Disc
             "playstation 2",
             "sony playstation 2",
             "psp",
-            "xbox"
+            "playstation portable",
+            "sony playstation portable"
+        };
+
+        private static readonly HashSet<string> XisoPlatforms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "xbox",
+            "original xbox",
+            "microsoft xbox"
+        };
+
+        private static readonly HashSet<string> UnsupportedDiscCompressionPlatforms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "wiiu",
+            "wii u",
+            "nintendo wii u",
+            "ps3",
+            "playstation 3",
+            "sony playstation 3",
+            "xbox360",
+            "xbox 360",
+            "microsoft xbox 360",
+            "switch",
+            "nintendo switch"
         };
 
         private static readonly HashSet<string> JaguarCdPlatforms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -68,9 +94,35 @@ namespace NzbDrone.Core.MediaFiles.Disc
             _logger = logger;
         }
 
+        public bool IsPlatformSupportedForCompression(string platformSlug)
+        {
+            return !UnsupportedDiscCompressionPlatforms.Contains(platformSlug?.Trim() ?? string.Empty);
+        }
+
         public (string Executable, string Arguments, DiscCompressionFormat Format, string OutputPath) BuildCompressionCommand(string sourcePath, string platformSlug, string explicitOutputPath = null)
         {
             var normalizedPlatform = platformSlug?.Trim() ?? string.Empty;
+
+            if (UnsupportedDiscCompressionPlatforms.Contains(normalizedPlatform))
+            {
+                return (string.Empty, string.Empty, DiscCompressionFormat.Unsupported, sourcePath);
+            }
+
+            if (XisoPlatforms.Contains(normalizedPlatform))
+            {
+                var xisoBase = !string.IsNullOrWhiteSpace(explicitOutputPath) ? explicitOutputPath : sourcePath;
+                var xisoOutput = xisoBase.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
+                    ? xisoBase
+                    : Path.ChangeExtension(xisoBase, ".xiso.iso");
+                var targetDir = Path.GetDirectoryName(xisoOutput);
+                if (string.IsNullOrWhiteSpace(targetDir))
+                {
+                    targetDir = ".";
+                }
+
+                var xisoArgs = $"-r -d \"{targetDir}\" \"{sourcePath}\"";
+                return ("extract-xiso", xisoArgs, DiscCompressionFormat.Xiso, xisoOutput);
+            }
 
             if (RvzPlatforms.Contains(normalizedPlatform))
             {
@@ -98,6 +150,24 @@ namespace NzbDrone.Core.MediaFiles.Disc
         {
             var (executable, arguments, format, targetPath) = BuildCompressionCommand(sourcePath, platformSlug, explicitOutputPath);
             outputPath = targetPath;
+
+            if (format == DiscCompressionFormat.Unsupported)
+            {
+                _logger.Debug("Skipping disc compression for {0}: platform '{1}' does not use CHD/RVZ/XISO disc compression.", sourcePath, platformSlug);
+                return false;
+            }
+
+            if (format == DiscCompressionFormat.Xiso)
+            {
+                if (!string.IsNullOrWhiteSpace(sourcePath) &&
+                    sourcePath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.Debug("Skipping extract-xiso rewrite for {0}: file is already in .xiso.iso format.", sourcePath);
+                    return false;
+                }
+
+                return CompressXboxIsoToXiso(sourcePath, targetPath);
+            }
 
             CompressionGate.Wait();
             try
@@ -178,6 +248,82 @@ namespace NzbDrone.Core.MediaFiles.Disc
             var infoOutput = FormatProcessOutput(infoResult);
             return infoOutput.Contains("CHSE", StringComparison.OrdinalIgnoreCase) ||
                    infoOutput.Contains("SESSION:2", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool CompressXboxIsoToXiso(string sourcePath, string targetPath)
+        {
+            CompressionGate.Wait();
+            try
+            {
+                if (!File.Exists(sourcePath))
+                {
+                    var targetDir = Path.GetDirectoryName(targetPath);
+                    if (string.IsNullOrWhiteSpace(targetDir))
+                    {
+                        targetDir = ".";
+                    }
+
+                    var directResult = _processProvider.StartAndCapture("extract-xiso", $"-r -d \"{targetDir}\" \"{sourcePath}\"");
+                    if (directResult == null || directResult.ExitCode != 0)
+                    {
+                        _logger.Error("Disc compression (extract-xiso) failed for {0} with exit code {1}. Output: {2}", sourcePath, directResult?.ExitCode, FormatProcessOutput(directResult));
+                        return false;
+                    }
+
+                    return true;
+                }
+
+                var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-xiso-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(tempDir);
+                    var result = _processProvider.StartAndCapture("extract-xiso", $"-r -d \"{tempDir}\" \"{sourcePath}\"");
+                    if (result == null || result.ExitCode != 0)
+                    {
+                        _logger.Error("Disc compression (extract-xiso) failed for {0} with exit code {1}. Output: {2}", sourcePath, result?.ExitCode, FormatProcessOutput(result));
+                        return false;
+                    }
+
+                    var expectedFileName = Path.GetFileName(sourcePath);
+                    var candidate = Path.Combine(tempDir, expectedFileName);
+                    if (!File.Exists(candidate))
+                    {
+                        candidate = Directory.GetFiles(tempDir, "*.iso", SearchOption.TopDirectoryOnly).FirstOrDefault();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(candidate) || !File.Exists(candidate))
+                    {
+                        _logger.Error("extract-xiso succeeded for {0} but did not produce an output .iso in {1}.", sourcePath, tempDir);
+                        return false;
+                    }
+
+                    var destDir = Path.GetDirectoryName(targetPath);
+                    if (!string.IsNullOrWhiteSpace(destDir))
+                    {
+                        Directory.CreateDirectory(destDir);
+                    }
+
+                    File.Move(candidate, targetPath, overwrite: true);
+                    return true;
+                }
+                finally
+                {
+                    if (Directory.Exists(tempDir))
+                    {
+                        try
+                        {
+                            Directory.Delete(tempDir, true);
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                CompressionGate.Release();
+            }
         }
 
         private bool TryCompressRawIsoViaCue(string sourcePath, string targetPath)

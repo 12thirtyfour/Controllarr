@@ -32,6 +32,12 @@ Controllarr invokes external command-line utilities via separate OS processes (`
 - **License**: **GPL-2.0-or-later** — see [Dolphin license.txt](https://github.com/dolphin-emu/dolphin/blob/master/license.txt)
 - **Usage in Controllarr**: Invoked as an external CLI process (`dolphin-tool convert -f rvz`) by `DiscCompressionService` to convert Nintendo GameCube and Wii `.iso`/`.gcm` disc images into lossless `.rvz` format.
 
+### `extract-xiso` (Xbox ISO Creation / Extraction Utility)
+- **Project**: [XboxDev/extract-xiso](https://github.com/XboxDev/extract-xiso)
+- **Authors**: in / XboxDev Contributors
+- **License**: **GPL-2.0-or-later** (historical XboxDev license)
+- **Usage in Controllarr**: Invoked as an external CLI process (`extract-xiso -r -d <dir> <iso>`) by `DiscCompressionService` to rewrite Redump Original Xbox `.iso` dumps into emulator-ready `.xiso.iso` images.
+
 ### 7-Zip / `p7zip`
 - **Project**: [7-Zip](https://www.7-zip.org/) / [p7zip](https://github.com/p7zip-project/p7zip)
 - **Authors**: Igor Pavlov and p7zip Contributors

@@ -442,6 +442,77 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             }
         }
 
+        [Test]
+        public void Should_build_extract_xiso_command_for_original_xbox()
+        {
+            var source = Path.Combine("Library", "Xbox", "Halo - Combat Evolved (USA).iso");
+            var (exe, args, format, output) = Subject.BuildCompressionCommand(source, "xbox");
+
+            exe.Should().Be("extract-xiso");
+            format.Should().Be(DiscCompressionFormat.Xiso);
+            output.Should().EndWith(".xiso.iso");
+            args.Should().Contain("-r -d ");
+        }
+
+        [Test]
+        public void Should_rewrite_original_xbox_iso_via_extract_xiso()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_xiso_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var sourceIso = Path.Combine(tempDir, "Halo - Combat Evolved (USA).iso");
+            var expectedXiso = Path.Combine(tempDir, "Halo - Combat Evolved (USA).xiso.iso");
+
+            try
+            {
+                File.WriteAllBytes(sourceIso, new byte[] { 1, 2, 3, 4 });
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("extract-xiso", It.Is<string>(a => a.StartsWith("-r -d ")), null))
+                    .Returns((string exe, string args, System.Collections.Specialized.StringDictionary env) =>
+                    {
+                        var start = args.IndexOf("-d \"", StringComparison.Ordinal) + 4;
+                        var end = args.IndexOf("\"", start, StringComparison.Ordinal);
+                        var outDir = args.Substring(start, end - start);
+                        File.WriteAllBytes(Path.Combine(outDir, Path.GetFileName(sourceIso)), new byte[] { 9, 8, 7 });
+                        return new ProcessOutput { ExitCode = 0 };
+                    });
+
+                var success = Subject.CompressDisc(sourceIso, "xbox", out var outputPath);
+
+                success.Should().BeTrue();
+                outputPath.Should().Be(expectedXiso);
+                File.Exists(expectedXiso).Should().BeTrue();
+                File.ReadAllBytes(expectedXiso).Should().Equal(new byte[] { 9, 8, 7 });
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [TestCase("wiiu")]
+        [TestCase("ps3")]
+        [TestCase("xbox360")]
+        [TestCase("switch")]
+        public void Should_skip_disc_compression_for_non_chd_platforms(string platformSlug)
+        {
+            Subject.IsPlatformSupportedForCompression(platformSlug).Should().BeFalse();
+
+            var (exe, _, format, output) = Subject.BuildCompressionCommand("Game (USA).iso", platformSlug);
+            format.Should().Be(DiscCompressionFormat.Unsupported);
+            exe.Should().BeEmpty();
+            output.Should().Be("Game (USA).iso");
+
+            var success = Subject.CompressDisc("Game (USA).iso", platformSlug, out _);
+            success.Should().BeFalse();
+
+            Mocker.GetMock<IProcessProvider>()
+                .Verify(p => p.StartAndCapture(It.IsAny<string>(), It.IsAny<string>(), null), Times.Never);
+        }
+
         private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
         {
             var header = new byte[124];
