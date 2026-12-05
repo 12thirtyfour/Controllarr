@@ -208,6 +208,12 @@ namespace NzbDrone.Core.DecisionEngine
                         {
                             decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Unable to identify correct game(s) using release name"));
                         }
+                        else if (searchCriteria != null &&
+                                 (!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
+                                 IsMismatchedRetailForHackOrTranslationSearch(report.Title, remoteEpisode.Episodes))
+                        {
+                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations search"));
+                        }
                         else
                         {
                             _aggregationService.Augment(remoteEpisode);
@@ -414,6 +420,12 @@ namespace NzbDrone.Core.DecisionEngine
                             var isHack = !isTranslation &&
                                          (RegionHelper.IsRomHackOrTranslation(releaseTitle, releaseTitle, romInfo?.DumpTags) ||
                                           HackReleaseRegex.IsMatch(releaseTitle));
+
+                            if ((matchingEp.SeasonNumber == 6 && !isHack && !isTranslation) ||
+                                (matchingEp.SeasonNumber == 9 && !isTranslation))
+                            {
+                                return null;
+                            }
 
                             if ((isTranslation || isHack) &&
                                 matchingEp.SeasonNumber != 5 &&
@@ -1005,6 +1017,38 @@ namespace NzbDrone.Core.DecisionEngine
             {
                 return ReleaseSourceType.Search;
             }
+        }
+
+        private static bool IsMismatchedRetailForHackOrTranslationSearch(string releaseTitle, List<Episode> episodes)
+        {
+            if (string.IsNullOrWhiteSpace(releaseTitle) || episodes == null || episodes.Count == 0)
+            {
+                return false;
+            }
+
+            if (!episodes.All(e => e.SeasonNumber is 6 or 9))
+            {
+                return false;
+            }
+
+            var romInfo = RomParser.ParseRomName(releaseTitle);
+            var isTranslation = RegionHelper.IsTranslation(releaseTitle, releaseTitle, romInfo?.DumpTags) ||
+                                TranslationReleaseRegex.IsMatch(releaseTitle);
+            var isHack = !isTranslation &&
+                         (RegionHelper.IsRomHackOrTranslation(releaseTitle, releaseTitle, romInfo?.DumpTags) ||
+                          HackReleaseRegex.IsMatch(releaseTitle));
+
+            if (episodes.All(e => e.SeasonNumber == 6))
+            {
+                return !isHack && !isTranslation;
+            }
+
+            if (episodes.All(e => e.SeasonNumber == 9))
+            {
+                return !isTranslation;
+            }
+
+            return false;
         }
     }
 }

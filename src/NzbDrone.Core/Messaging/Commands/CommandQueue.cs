@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Tv.Commands;
 
 namespace NzbDrone.Core.Messaging.Commands
 {
@@ -192,6 +193,21 @@ namespace NzbDrone.Core.Messaging.Commands
                                               // instead, but that will allow other tasks to execute while waiting for disk access.
                                               if (startedCommands.Any(x => x.Body.RequiresDiskAccess))
                                               {
+                                                  if (c.Body is ImportPlatformFilesCommand candidateImport &&
+                                                      startedCommands.All(x => !x.Body.RequiresDiskAccess || x.Body is ImportPlatformFilesCommand))
+                                                  {
+                                                      var runningImports = startedCommands
+                                                          .Select(x => x.Body)
+                                                          .OfType<ImportPlatformFilesCommand>()
+                                                          .ToList();
+
+                                                      if (runningImports.Count < 2 &&
+                                                          runningImports.All(r => r.SeriesId != candidateImport.SeriesId))
+                                                      {
+                                                          return true;
+                                                      }
+                                                  }
+
                                                   return !c.Body.RequiresDiskAccess;
                                               }
 

@@ -62,6 +62,11 @@ All notable changes to **Controllarr** are documented in this file.
   - Added HTGDB / flash-cart aliases and detection patterns across SNES (`Super EverDrive`, `SD2SNES`, `FXPAK`, `FXPAK Pro`), TG16/PCE (`Turbo EverDrive`, `Super SD System 3`, `SSDS3`), NES (`EverDrive N8`, `PowerPak`), N64 (`EverDrive 64`, `64drive`, `ED64`, `SummerCart64`), Game Boy (`EverDrive GB`, `ElCheapoSD`), GBA (`EverDrive GBA`, `EZ-Flash`), Master System (`Master EverDrive`), Game Gear (`EverDrive GG`), Neo Geo (`Darksoft Neo Geo`, `NeoSD`), Neo Geo Pocket Color (`NGPC RetroHQ`, `NeoPocket GameDrive`), and Virtual Boy (`FlashBoy`, `HyperFlash32`) so manually imported SMDB DATs and flash-cart folder layouts resolve accurately without cross-platform bleed.
 
 ### Changed
+- **Concurrent Platform Imports, Download Polling Throttle, API Caching & ROM Hack Search Guard (`CommandQueue`, `DownloadMonitoringService`, `ImportFolderService`, `PlatformController`, `DownloadDecisionMaker`)**:
+  - Allowed up to 2 concurrent `ImportPlatformFilesCommand` workers for distinct `SeriesId`s in `CommandQueue` so fast cartridge imports are not blocked behind large 3DS/Switch archive extractions.
+  - Increased `DownloadMonitoringService` refresh debounce from 5s to 15s and stopped bulk disk-scan `GameImportedEvent`s (`NewDownload == false`) from triggering `RefreshMonitoredDownloadsCommand`.
+  - Added short-TTL response caching to `ImportFolderService.AllWithUnmappedFolders` (15s) and `PlatformController.AllSeries` (5s) with automatic invalidation on mutations/events.
+  - Prevented plain retail ROM dumps from matching Season 6 (`ROM Hacks`) or Season 9 (`Translations`) search slots in `DownloadDecisionMaker`.
 - **Native Multi-Threaded `7z` Extraction & Async Metadata Save Sync (`ArchiveRepackService`, `GameMediaAssetService`)**:
   - Added a native multi-threaded `7z`/`7zz`/`7za` (`-mmt=on`) extraction fast path in `ArchiveRepackService.ForEachArchiveEntry` for `.7z` and `.rar` archives (with automatic fallback to SharpCompress when native `7z` is unavailable), cutting large 3DS/Switch archive extraction times dramatically.
   - Moved `SyncAllPlatforms()` in `GameMediaAssetService.SaveUnifiedSettings` to a background `Task.Run` so `POST /api/v5/gamemetadata/settings` returns immediately without blocking on bulk `gamelist.xml` rewrites.

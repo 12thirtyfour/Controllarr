@@ -53,6 +53,9 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     private readonly InlineValidator<AddAllPlatformsResource> _addAllValidator = new();
 
     private readonly LockByIdPool _seriesLockPool = new();
+    private static readonly object AllSeriesCacheLock = new();
+    private static readonly TimeSpan AllSeriesCacheTtl = TimeSpan.FromSeconds(5);
+    private static readonly Dictionary<bool, (DateTime ExpiresUtc, List<SeriesResource> Resources)> AllSeriesCache = new();
 
     public PlatformController(IBroadcastSignalRMessage signalRBroadcaster,
                         ISeriesService seriesService,
@@ -137,9 +140,22 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     [Produces("application/json")]
     public Ok<List<SeriesResource>> AllSeries(int? tvdbId, [FromQuery] SeriesSubresource[]? includeSubresources = null)
     {
+        var includeSeasonImages = includeSubresources.Contains(SeriesSubresource.SeasonImages);
+
+        if (!tvdbId.HasValue)
+        {
+            lock (AllSeriesCacheLock)
+            {
+                if (AllSeriesCache.TryGetValue(includeSeasonImages, out var cached) &&
+                    DateTime.UtcNow < cached.ExpiresUtc)
+                {
+                    return TypedResults.Ok(cached.Resources);
+                }
+            }
+        }
+
         var seriesStats = _seriesStatisticsService.SeriesStatistics();
         var seriesResources = new List<SeriesResource>();
-        var includeSeasonImages = includeSubresources.Contains(SeriesSubresource.SeasonImages);
 
         if (tvdbId.HasValue)
         {
@@ -157,7 +173,23 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         PopulateVerificationInfo(seriesResources);
         seriesResources.ForEach(LinkRootFolderPath);
 
+        if (!tvdbId.HasValue)
+        {
+            lock (AllSeriesCacheLock)
+            {
+                AllSeriesCache[includeSeasonImages] = (DateTime.UtcNow.Add(AllSeriesCacheTtl), seriesResources);
+            }
+        }
+
         return TypedResults.Ok(seriesResources);
+    }
+
+    private static void InvalidateAllSeriesCache()
+    {
+        lock (AllSeriesCacheLock)
+        {
+            AllSeriesCache.Clear();
+        }
     }
 
     [NonAction]
@@ -375,6 +407,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var model = seriesResource.ToModel(series);
 
         _seriesService.UpdateSeries(model, sourcePath, destinationPath, moveFiles);
+        InvalidateAllSeriesCache();
 
         return TypedAccepted(seriesResource.Id);
     }
@@ -422,6 +455,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         }
 
         _seriesService.DeleteSeries(new List<int> { id }, deleteFiles, addImportListExclusion);
+        InvalidateAllSeriesCache();
 
         return TypedResults.NoContent();
     }
@@ -630,6 +664,8 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     [NonAction]
     public void Handle(PlatformDeletedEvent message)
     {
+        InvalidateAllSeriesCache();
+
         foreach (var series in message.Series)
         {
             var resource = GetSeriesResource(series, false);
@@ -646,12 +682,15 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     [NonAction]
     public void Handle(PlatformRenamedEvent message)
     {
+        InvalidateAllSeriesCache();
         BroadcastResourceChange(ModelAction.Updated, message.Series.Id);
     }
 
     [NonAction]
     public void Handle(PlatformBulkEditedEvent message)
     {
+        InvalidateAllSeriesCache();
+
         foreach (var series in message.Series)
         {
             var resource = GetSeriesResource(series, false);

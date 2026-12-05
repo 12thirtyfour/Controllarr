@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
             _trackedDownloadService = trackedDownloadService;
             _logger = logger;
 
-            _refreshDebounce = new Debouncer(QueueRefresh, TimeSpan.FromSeconds(5));
+            _refreshDebounce = new Debouncer(QueueRefresh, TimeSpan.FromSeconds(15));
         }
 
         private void QueueRefresh()
@@ -179,7 +179,10 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
         public void Handle(GameImportedEvent message)
         {
-            _refreshDebounce.Execute();
+            if (message?.NewDownload == true)
+            {
+                _refreshDebounce.Execute();
+            }
         }
 
         public void Handle(DownloadsProcessedEvent message)

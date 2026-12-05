@@ -25,6 +25,10 @@ namespace NzbDrone.Core.ImportFolders
         private readonly IDiskProvider _diskProvider;
         private readonly IRootFolderService _rootFolderService;
         private readonly Logger _logger;
+        private readonly object _cacheLock = new object();
+        private List<ImportFolder> _cachedFolders;
+        private DateTime _cacheExpiresUtc = DateTime.MinValue;
+        private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(15);
 
         public ImportFolderService(IImportFolderRepository importFolderRepository,
                                    IDiskProvider diskProvider,
@@ -44,6 +48,14 @@ namespace NzbDrone.Core.ImportFolders
 
         public List<ImportFolder> AllWithUnmappedFolders()
         {
+            lock (_cacheLock)
+            {
+                if (_cachedFolders != null && DateTime.UtcNow < _cacheExpiresUtc)
+                {
+                    return _cachedFolders;
+                }
+            }
+
             var importFolders = _importFolderRepository.All().ToList();
 
             importFolders.ForEach(folder =>
@@ -61,6 +73,12 @@ namespace NzbDrone.Core.ImportFolders
                     folder.UnmappedFolders = new List<UnmappedFolder>();
                 }
             });
+
+            lock (_cacheLock)
+            {
+                _cachedFolders = importFolders;
+                _cacheExpiresUtc = DateTime.UtcNow.Add(CacheTtl);
+            }
 
             return importFolders;
         }
@@ -97,6 +115,7 @@ namespace NzbDrone.Core.ImportFolders
 
             _importFolderRepository.Insert(importFolder);
             GetDetails(importFolder, true);
+            InvalidateCache();
 
             return importFolder;
         }
@@ -104,6 +123,16 @@ namespace NzbDrone.Core.ImportFolders
         public void Remove(int id)
         {
             _importFolderRepository.Delete(id);
+            InvalidateCache();
+        }
+
+        private void InvalidateCache()
+        {
+            lock (_cacheLock)
+            {
+                _cachedFolders = null;
+                _cacheExpiresUtc = DateTime.MinValue;
+            }
         }
 
         private void GetDetails(ImportFolder folder, bool timeout)

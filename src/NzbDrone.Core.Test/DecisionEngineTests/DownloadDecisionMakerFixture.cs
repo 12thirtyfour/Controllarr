@@ -831,5 +831,50 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decisions[2].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeFalse();
             decisions[3].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 704);
         }
+
+        [Test]
+        public void should_not_match_retail_dump_to_rom_hack_search()
+        {
+            var segaCdSeries = Builder<Series>.CreateNew()
+                .With(s => s.Id = 90)
+                .With(s => s.Title = "Sega CD")
+                .With(s => s.TitleSlug = "segacd")
+                .Build();
+
+            var hackGame = Builder<Episode>.CreateNew()
+                .With(e => e.Id = 901)
+                .With(e => e.SeriesId = 90)
+                .With(e => e.SeasonNumber = 6)
+                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.Title = "Sonic The Hedgehog CD")
+                .Build();
+
+            var searchCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = segaCdSeries,
+                Episodes = new List<Episode> { hackGame }
+            };
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo { Title = "Sonic The Hedgehog CD (Japan).7z", Indexer = "Internet Archive" }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
+                {
+                    Series = segaCdSeries,
+                    Episodes = new List<Episode> { hackGame },
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var decisions = Subject.GetSearchDecision(reports, searchCriteria).ToList();
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().BeFalse();
+        }
     }
 }
