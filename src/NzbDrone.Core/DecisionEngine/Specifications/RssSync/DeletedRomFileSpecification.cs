@@ -34,7 +34,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
 
             if (information.SearchCriteria != null)
             {
-                _logger.Debug("Skipping deleted episodefile check during search");
+                _logger.Debug("Skipping deleted ROM file check during search");
                 return DownloadSpecDecision.Accept();
             }
 

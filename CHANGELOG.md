@@ -37,6 +37,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Shows KPI totals, per-platform library membership badges, database source coverage (`No-Intro`, `Redump`, `SMDB`, `TOSEC`, and supplemental catalogs), and per-algorithm verification hash counts & coverage bars (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `CHD-SHA1`).
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
+### Changed
+- **Internal Core Logger TV-to-Gaming Terminology Cleanup (`ExtraFileService`, `MetadataService`, `CleanMetadataFileService`, `HistoryService`, `MediaFileTableCleanupService`, `TorrentClientBase`, `UsenetClientBase`, `IgnoredDownloadService`, `Import/Decision Specifications`)**:
+  - Replaced remaining internal `"series"`, `"episode"`, `"episode file"`, and `"season"` log message wording with `"platform"`, `"game"`, `"ROM file"`, and `"category"`.
+
 ### Removed
 - **Redundant Verification Databases & Dead GameTDB Parser Branches (`GameCatalogProxy`, `DatCacheService`)**:
   - Retired `GameTDB` feeds for platforms already authoritatively covered by `Redump` or `No-Intro` (`GameCube`, `Wii`, `WiiWare`, `NDS`, `DSiWare`, `3DS`, `3DS eShop`, and `PS3`) and removed their orphaned type-filtering branches in `ParseGameTdbXmlReader`, retaining `GameTDB` exclusively for `Nintendo Switch` (`switchtdb.zip`) and `Wii U` (`wiiutdb.zip`).

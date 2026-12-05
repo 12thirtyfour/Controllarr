@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Extras.Metadata.Files
 
         public void Clean(Series series)
         {
-            _logger.Debug("Cleaning missing metadata files for series: {0}", series.Title);
+            _logger.Debug("Cleaning missing metadata files for platform: {0}", series.Title);
 
             var metadataFiles = _metadataFileService.GetFilesBySeries(series.Id);
 

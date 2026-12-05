@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
             if (!_diskProvider.FolderExists(series.Path))
             {
-                _logger.Info("Series folder does not exist, skipping metadata image creation");
+                _logger.Info("Platform folder does not exist, skipping metadata image creation");
                 return Enumerable.Empty<MetadataFile>();
             }
 
@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
             if (!_diskProvider.FolderExists(series.Path))
             {
-                _logger.Info("Series folder does not exist, skipping metadata creation");
+                _logger.Info("Platform folder does not exist, skipping metadata creation");
                 return Enumerable.Empty<MetadataFile>();
             }
 
@@ -122,7 +122,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
             if (!_diskProvider.FolderExists(series.Path))
             {
-                _logger.Info("Series folder does not exist, skipping metadata creation");
+                _logger.Info("Platform folder does not exist, skipping metadata creation");
                 return Enumerable.Empty<MetadataFile>();
             }
 
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
             var fullPath = Path.Combine(series.Path, seriesMetadata.RelativePath);
 
-            _logger.Debug("Writing Series Metadata to: {0}", fullPath);
+            _logger.Debug("Writing Platform Metadata to: {0}", fullPath);
             SaveMetadataFile(fullPath, seriesMetadata.Contents);
 
             metadata.Hash = hash;
@@ -331,7 +331,7 @@ namespace NzbDrone.Core.Extras.Metadata
                 return null;
             }
 
-            _logger.Debug("Writing Episode Metadata to: {0}", fullPath);
+            _logger.Debug("Writing Game Metadata to: {0}", fullPath);
             SaveMetadataFile(fullPath, episodeMetadata.Contents);
 
             metadata.Hash = hash;
@@ -349,7 +349,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
                 if (_diskProvider.FileExists(fullPath))
                 {
-                    _logger.Debug("Series image already exists: {0}", fullPath);
+                    _logger.Debug("Platform image already exists: {0}", fullPath);
                     continue;
                 }
 
@@ -386,7 +386,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
                     if (_diskProvider.FileExists(fullPath))
                     {
-                        _logger.Debug("Season image already exists: {0}", fullPath);
+                        _logger.Debug("Category image already exists: {0}", fullPath);
                         continue;
                     }
 
@@ -424,7 +424,7 @@ namespace NzbDrone.Core.Extras.Metadata
 
                 if (_diskProvider.FileExists(fullPath))
                 {
-                    _logger.Debug("Episode image already exists: {0}", fullPath);
+                    _logger.Debug("Game image already exists: {0}", fullPath);
                     continue;
                 }
 

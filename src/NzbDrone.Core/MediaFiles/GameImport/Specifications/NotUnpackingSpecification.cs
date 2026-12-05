@@ -26,7 +26,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
         {
             if (localEpisode.ExistingFile)
             {
-                _logger.Debug("{0} is in series folder, skipping unpacking check", localEpisode.Path);
+                _logger.Debug("{0} is in platform folder, skipping unpacking check", localEpisode.Path);
                 return ImportSpecDecision.Accept();
             }
 

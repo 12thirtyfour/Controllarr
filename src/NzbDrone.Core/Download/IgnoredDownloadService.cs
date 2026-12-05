@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Download
 
             if (series == null)
             {
-                _logger.Warn("Unable to ignore download for unknown series");
+                _logger.Warn("Unable to ignore download for unknown platform");
                 return false;
             }
 

@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Extras.Files
 
         public void HandleAsync(PlatformDeletedEvent message)
         {
-            _logger.Debug("Deleting Extra from database for series: {0}", string.Join(',', message.Series));
+            _logger.Debug("Deleting Extra from database for platform: {0}", string.Join(',', message.Series));
             _repository.DeleteForSeriesIds(message.Series.Select(m => m.Id).ToList());
         }
 
@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Extras.Files
 
             if (message.Reason == DeleteMediaFileReason.NoLinkedEpisodes)
             {
-                _logger.Debug("Removing episode file from DB as part of cleanup routine, not deleting extra files from disk.");
+                _logger.Debug("Removing ROM file from DB as part of cleanup routine, not deleting extra files from disk.");
             }
             else
             {
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Extras.Files
                 }
             }
 
-            _logger.Debug("Deleting Extra from database for episode file: {0}", episodeFile);
+            _logger.Debug("Deleting Extra from database for ROM file: {0}", episodeFile);
             _repository.DeleteForEpisodeFile(episodeFile.Id);
         }
     }
