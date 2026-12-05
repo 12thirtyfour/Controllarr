@@ -51,4 +51,3 @@ Controllarr has entered **Release Candidate** (`v1.0.0-rc.4.5`). All 10 OS/archi
 * **Preservation Database Expansion (Phased Rollout)**:
   * **Phase B — MAME Software Lists (Consoles, Add-ons & Handhelds Only)**: Ingest `mamedev/mame/hash/*.xml` for unrepresented consoles, add-ons (Satellaview, Sufami Turbo, N64DD, GBA e-Reader, Sega Pico, SuperGrafx), and handhelds (Game.com, Supervision, Mega Duck, Gamate, Game & Watch). **Strict no-arcade policy**: exclude arcade/cabinet lists with **Neo Geo (AES/MVS)** as the sole exception.
   * **Phase C — Digital Storefront Catalogs**: Add **NoPayStation** `.tsv` catalogs (PS Vita, PS3 PSN, PSP PSN/Minis, PS1/PS2 Classics), **Switch TitleDB** (`blawar/titledb` for eShop/updates/DLC), and **3DS TitleDB / hShop** metadata.
-  * **Phase E — RetroAchievements Hash Catalog (`API_GetGameHashes`)**: Ingest achievement-verified MD5 hashes per console to auto-verify supported fan translations, ROM hacks, and regional revisions.

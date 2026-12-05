@@ -9,6 +9,7 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Dat;
 
 namespace NzbDrone.Core.Games.RetroAchievements
 {
@@ -30,6 +31,7 @@ namespace NzbDrone.Core.Games.RetroAchievements
         public string GameTitle { get; set; }
         public string ConsoleName { get; set; }
         public string RomMd5Hash { get; set; }
+        public List<string> RomMd5Hashes { get; set; } = new List<string>();
         public int TotalAchievements { get; set; }
         public int UnlockedAchievements { get; set; }
         public int HardcoreUnlockedAchievements { get; set; }
@@ -54,6 +56,7 @@ namespace NzbDrone.Core.Games.RetroAchievements
             IReadOnlyCollection<RetroAchievementBadge> badges,
             string consoleName = null);
         List<RetroAchievementsGameProgress> GetUserLibraryProgress(string username = null, string webApiKey = null, string console = null);
+        int SyncPlatformVerifiedHashesToDatCache(string platformSlug, string platformName = null, IDatCacheService datCacheService = null);
     }
 
     public class RetroAchievementsService : IRetroAchievementsService
@@ -70,15 +73,18 @@ namespace NzbDrone.Core.Games.RetroAchievements
 
         private readonly IHttpClient _httpClient;
         private readonly IAppFolderInfo _appFolderInfo;
+        private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
 
         public RetroAchievementsService(
             IHttpClient httpClient = null,
             IAppFolderInfo appFolderInfo = null,
-            Logger logger = null)
+            Logger logger = null,
+            IDatCacheService datCacheService = null)
         {
             _httpClient = httpClient;
             _appFolderInfo = appFolderInfo;
+            _datCacheService = datCacheService;
             _logger = logger;
         }
 
@@ -311,11 +317,13 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 "ngpc" => 14,
                 "gg" => 15,
                 "jaguar" => 17,
+                "gamecube" => 16,
                 "nds" => 18,
                 "ps2" => 21,
                 "odyssey2" => 23,
                 "pokemonmini" => 24,
                 "atari2600" => 25,
+                "atari5200" => 50,
                 "neogeo" => 27,
                 "vb" => 28,
                 "sg1000" => 33,
@@ -335,10 +343,14 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 "atari7800" => 49,
                 "jaguarcd" => 51,
                 "neogeocd" => 56,
+                "channelf" => 57,
                 "supervision" => 63,
                 "arduboy" => 71,
+                "wasm4" => 72,
                 "arcadia2001" => 73,
                 "vc4000" => 74,
+                "dsiware" => 78,
+                "uzebox" => 80,
                 _ => 0
             };
         }
@@ -433,7 +445,8 @@ namespace NzbDrone.Core.Games.RetroAchievements
                                 continue;
                             }
 
-                            var firstHash = string.Empty;
+                            var hashes = new List<string>();
+                            var seenHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                             if (item.TryGetProperty("Hashes", out var hEl) && hEl.ValueKind == JsonValueKind.Array)
                             {
                                 foreach (var hVal in hEl.EnumerateArray())
@@ -441,8 +454,11 @@ namespace NzbDrone.Core.Games.RetroAchievements
                                     var str = hVal.GetString();
                                     if (!string.IsNullOrWhiteSpace(str))
                                     {
-                                        firstHash = str.Trim().ToLowerInvariant();
-                                        break;
+                                        var normalized = str.Trim().ToLowerInvariant();
+                                        if (seenHashes.Add(normalized))
+                                        {
+                                            hashes.Add(normalized);
+                                        }
                                     }
                                 }
                             }
@@ -457,7 +473,8 @@ namespace NzbDrone.Core.Games.RetroAchievements
                                 HardcoreUnlockedAchievements = 0,
                                 MasteryPercentage = 0m,
                                 IsMastered = false,
-                                RomMd5Hash = firstHash
+                                RomMd5Hash = hashes.FirstOrDefault() ?? string.Empty,
+                                RomMd5Hashes = hashes
                             });
                         }
 
@@ -665,7 +682,110 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 return "atari7800";
             }
 
+            if (c.Contains("5200"))
+            {
+                return "atari5200";
+            }
+
+            if (c.Contains("channel f") || c.Contains("channelf"))
+            {
+                return "channelf";
+            }
+
+            if (c.Contains("wasm-4") || c.Contains("wasm4"))
+            {
+                return "wasm4";
+            }
+
+            if (c.Contains("uzebox"))
+            {
+                return "uzebox";
+            }
+
             return NonAlphanumericRegex.Replace(c, string.Empty);
+        }
+
+        public int SyncPlatformVerifiedHashesToDatCache(string platformSlug, string platformName = null, IDatCacheService datCacheService = null)
+        {
+            var cache = datCacheService ?? _datCacheService;
+            if (cache == null || string.IsNullOrWhiteSpace(platformSlug))
+            {
+                return 0;
+            }
+
+            var creds = ResolveCredentials(null, null);
+            if (creds == null)
+            {
+                return 0;
+            }
+
+            var consoleId = ResolveConsoleId(platformSlug);
+            if (consoleId <= 0)
+            {
+                return 0;
+            }
+
+            var games = FetchConsoleGameList(creds.WebApiKey, consoleId, platformName ?? platformSlug);
+            if (games == null || games.Count == 0)
+            {
+                return 0;
+            }
+
+            var datEntries = new List<DatEntry>();
+            var seenMd5 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var game in games)
+            {
+                if (game == null || string.IsNullOrWhiteSpace(game.GameTitle))
+                {
+                    continue;
+                }
+
+                var candidateHashes = (game.RomMd5Hashes != null && game.RomMd5Hashes.Count > 0)
+                    ? game.RomMd5Hashes
+                    : (!string.IsNullOrWhiteSpace(game.RomMd5Hash) ? new List<string> { game.RomMd5Hash } : null);
+
+                if (candidateHashes == null)
+                {
+                    continue;
+                }
+
+                foreach (var rawHash in candidateHashes)
+                {
+                    var md5 = DatEntryHashHelper.NormalizeHash(rawHash);
+                    if (string.IsNullOrWhiteSpace(md5) || md5.Length != 32 || !seenMd5.Add(md5))
+                    {
+                        continue;
+                    }
+
+                    datEntries.Add(new DatEntry
+                    {
+                        GameName = game.GameTitle,
+                        RomName = $"{game.GameTitle} (RA Verified)",
+                        Md5 = md5,
+                        Region = "RetroAchievements"
+                    });
+                }
+            }
+
+            if (datEntries.Count == 0)
+            {
+                return 0;
+            }
+
+            var systemLabel = !string.IsNullOrWhiteSpace(platformName) ? platformName : platformSlug;
+            cache.Insert(
+                new DatFile
+                {
+                    Name = $"{systemLabel} (RetroAchievements)",
+                    Description = platformSlug.ToLowerInvariant(),
+                    Category = "RetroAchievements",
+                    Version = "API_GetGameList",
+                    CreatedAt = DateTime.UtcNow
+                },
+                datEntries);
+
+            return datEntries.Count;
         }
 
         public static bool MatchesConsole(string raConsole, string targetConsole)

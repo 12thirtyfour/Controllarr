@@ -14,6 +14,7 @@ using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Games;
+using NzbDrone.Core.Games.RetroAchievements;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Parser;
@@ -263,18 +264,21 @@ namespace NzbDrone.Core.MetadataSource.Game
         private readonly IDatCacheService _datCacheService;
         private readonly IDatParserService _datParserService;
         private readonly IHttpClient _httpClient;
+        private readonly IRetroAchievementsService _retroAchievementsService;
         private readonly Logger _logger;
 
         public GameCatalogProxy(
             IDatCacheService datCacheService,
             IHttpClient httpClient,
             Logger logger,
-            IDatParserService datParserService = null)
+            IDatParserService datParserService = null,
+            IRetroAchievementsService retroAchievementsService = null)
         {
             _datCacheService = datCacheService;
             _httpClient = httpClient;
             _logger = logger;
             _datParserService = datParserService;
+            _retroAchievementsService = retroAchievementsService;
         }
 
         public bool IsGameTvdbId(int tvdbId)
@@ -1380,6 +1384,15 @@ namespace NzbDrone.Core.MetadataSource.Game
                             syncedList.AddRange(arduboyEntries);
                         }
                     }
+                }
+
+                try
+                {
+                    _retroAchievementsService?.SyncPlatformVerifiedHashesToDatCache(platform.Slug, platform.Name, _datCacheService);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Debug(ex, "Unable to sync RetroAchievements verified hashes for {0}", platform.Name);
                 }
 
                 if (forceRefresh && hasAuthoritativeRetailFeed)
@@ -6094,6 +6107,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "SMDB",
                 "GameTDB",
                 "Arduboy Community Repo",
+                "RetroAchievements",
                 "Custom DAT"
             };
 

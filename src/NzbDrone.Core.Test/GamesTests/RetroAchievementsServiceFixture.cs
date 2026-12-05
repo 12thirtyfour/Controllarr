@@ -91,5 +91,75 @@ namespace NzbDrone.Core.Test.GamesTests
         {
             RetroAchievementsService.NormalizeGameTitle(rawTitle).Should().Be(expectedNorm);
         }
+
+        [Test]
+        public void should_capture_all_verified_md5_hashes_and_sync_to_dat_cache()
+        {
+            var tempAppDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ra_test_" + System.Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempAppDir);
+
+            try
+            {
+                var appFolderMock = new Moq.Mock<NzbDrone.Common.EnvironmentInfo.IAppFolderInfo>();
+                appFolderMock.Setup(a => a.AppDataFolder).Returns(tempAppDir);
+
+                var httpMock = new Moq.Mock<NzbDrone.Common.Http.IHttpClient>();
+                const string apiPayload = @"[
+  {
+    ""ID"": 101,
+    ""Title"": ""Super Mario World ~Hack~"",
+    ""NumAchievements"": 24,
+    ""ConsoleName"": ""SNES / Super Famicom"",
+    ""Hashes"": [""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"", ""BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"", ""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa""]
+  },
+  {
+    ""ID"": 102,
+    ""Title"": ""No Achievements Entry"",
+    ""NumAchievements"": 0,
+    ""ConsoleName"": ""SNES / Super Famicom"",
+    ""Hashes"": [""cccccccccccccccccccccccccccccccc""]
+  }
+]";
+
+                httpMock.Setup(h => h.Get(Moq.It.IsAny<NzbDrone.Common.Http.HttpRequest>()))
+                        .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                            new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), apiPayload));
+
+                var datCacheMock = new Moq.Mock<NzbDrone.Core.Dat.IDatCacheService>();
+                NzbDrone.Core.Dat.DatFile insertedFile = null;
+                List<NzbDrone.Core.Dat.DatEntry> insertedEntries = null;
+                datCacheMock.Setup(c => c.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()))
+                            .Callback<NzbDrone.Core.Dat.DatFile, List<NzbDrone.Core.Dat.DatEntry>>((f, e) =>
+                            {
+                                insertedFile = f;
+                                insertedEntries = e;
+                            })
+                            .Returns((NzbDrone.Core.Dat.DatFile f, List<NzbDrone.Core.Dat.DatEntry> _) => f);
+
+                var service = new RetroAchievementsService(httpMock.Object, appFolderMock.Object, null, datCacheMock.Object);
+
+                // Without saved credentials, returns 0 cleanly
+                service.SyncPlatformVerifiedHashesToDatCache("snes", "Super Nintendo Entertainment System").Should().Be(0);
+
+                // Save credentials and sync
+                service.ValidateCredentials("RetroPlayer", "AbCdEfGh1234567890ZyXwVu").Should().BeTrue();
+                var count = service.SyncPlatformVerifiedHashesToDatCache("snes", "Super Nintendo Entertainment System");
+
+                count.Should().Be(2);
+                insertedFile.Should().NotBeNull();
+                insertedFile.Category.Should().Be("RetroAchievements");
+                insertedEntries.Should().HaveCount(2);
+                insertedEntries[0].Md5.Should().Be("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+                insertedEntries[1].Md5.Should().Be("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+                insertedEntries[0].Region.Should().Be("RetroAchievements");
+            }
+            finally
+            {
+                if (System.IO.Directory.Exists(tempAppDir))
+                {
+                    System.IO.Directory.Delete(tempAppDir, true);
+                }
+            }
+        }
     }
 }

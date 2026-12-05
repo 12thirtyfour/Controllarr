@@ -32,6 +32,8 @@ All notable changes to **Controllarr** are documented in this file.
 - **Preservation Database Expansion — Phase D (`GameCatalogProxy`, `PlatformCatalogService`, `MediaFileExtensions`, `SdCardExporterService`, `THIRD_PARTY_NOTICES.md`)**:
   - Added **Arduboy Community Repository** (`https://arduboy.ried.cl/repo.json`) catalog ingestion (`ParseArduboyRepoJsonContent`) to populate Arduboy indie game titles, release years, descriptions, and banner artwork.
   - Added built-in platform definitions, ROM extension registrations (`.pdx`, `.p8`, `.tic`, `.pop`, `.uze`, `.wasm`), and Libretro DAT verification routing for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
+- **Preservation Database Expansion — Phase E (`RetroAchievementsService`, `GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
+  - Updated `RetroAchievementsService.FetchConsoleGameList` to collect all verified MD5 hashes per game (`RomMd5Hashes`), added `SyncPlatformVerifiedHashesToDatCache` to ingest achievement-verified MD5 hashes into `IDatCacheService` (auto-verifying supported fan translations, ROM hacks, and regional revisions), added RA console ID mappings for `gamecube`, `atari5200`, `channelf`, `wasm4`, `dsiware`, and `uzebox`, and wired the sync into `GameCatalogProxy`.
 
 ### Fixed
 - **Notification `DownloadCompletedEvent` NullReferenceException (`NotificationService`, `CompletedDownloadService`, `ManualImportService`)**:
