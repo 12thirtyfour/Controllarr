@@ -31,6 +31,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
         private const uint TagCht2 = 0x43485432;
         private const uint TagChtr = 0x43485452;
         private const uint TagChgd = 0x43484744;
+        private const uint TagChse = 0x43485345;
 
         private const byte CompNone = 4;
         private const byte CompSelf = 5;
@@ -53,6 +54,30 @@ namespace NzbDrone.Core.MediaFiles.Disc
         [
             0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00
         ];
+
+        public static bool HasSessionMetadata(string chdPath)
+        {
+            if (string.IsNullOrWhiteSpace(chdPath) || !File.Exists(chdPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                using var stream = new FileStream(chdPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.RandomAccess);
+                if (!TryReadV5Header(stream, out var header))
+                {
+                    return false;
+                }
+
+                ReadCdTracksMetadata(stream, header.MetaOffset, out var hasSessionMetadata);
+                return hasSessionMetadata;
+            }
+            catch
+            {
+                return false;
+            }
+        }
 
         public static bool TryHashCdTracks(
             string chdPath,
@@ -98,7 +123,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
                         out allDataTracksHashed);
                 }
 
-                var tracks = ReadCdTracksMetadata(stream, header.MetaOffset);
+                var tracks = ReadCdTracksMetadata(stream, header.MetaOffset, out var hasSessionMetadata);
                 if (tracks.Count == 0)
                 {
                     onDiagnostic?.Invoke("no CD track metadata");
@@ -114,10 +139,32 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
                 }
 
+                var isJaguarCdAudioData = false;
                 if (dataTracks.Count == 0)
                 {
-                    onDiagnostic?.Invoke("no data tracks");
-                    return false;
+                    if (hasSessionMetadata)
+                    {
+                        foreach (var track in tracks)
+                        {
+                            if (track.SessionNumber > 1)
+                            {
+                                dataTracks.Add(track);
+                            }
+                        }
+
+                        if (dataTracks.Count == 0)
+                        {
+                            dataTracks.AddRange(tracks);
+                        }
+
+                        isJaguarCdAudioData = dataTracks.Count > 0;
+                    }
+
+                    if (dataTracks.Count == 0)
+                    {
+                        onDiagnostic?.Invoke("no data tracks");
+                        return false;
+                    }
                 }
 
                 var framesPerHunk = (int)(header.HunkBytes / CdFrameBytes);
@@ -150,7 +197,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
                                 track.UserDataOffset,
                                 isDatMatch,
                                 onDiagnostic,
-                                out var trackMatch))
+                                out var trackMatch,
+                                swapAudioBytePairs: isJaguarCdAudioData))
                         {
                             if (trackMatch == null)
                             {
@@ -181,7 +229,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
                                     track.UserDataOffset,
                                     isDatMatch,
                                     onDiagnostic,
-                                    out var trimmedMatch))
+                                    out var trimmedMatch,
+                                    swapAudioBytePairs: isJaguarCdAudioData))
                             {
                                 if (trimmedMatch == null)
                                 {
@@ -358,14 +407,15 @@ namespace NzbDrone.Core.MediaFiles.Disc
             int defaultUserDataOffset,
             Func<Dictionary<string, string>, bool> isDatMatch,
             Action<string> onDiagnostic,
-            out Dictionary<string, string> matchedHashes)
+            out Dictionary<string, string> matchedHashes,
+            bool swapAudioBytePairs = false)
         {
             // Returns: true + matchedHashes==null -> hashed cleanly, no DAT match;
             //          false + matchedHashes!=null -> DAT match found;
             //          false + matchedHashes==null -> decode error, caller should fall back to chdman.
             matchedHashes = null;
 
-            var hash2048UserData = sectorSize == CdSectorBytes;
+            var hash2048UserData = !swapAudioBytePairs && sectorSize == CdSectorBytes;
             using var rawSha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             using var rawSha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
             using var rawMd5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
@@ -378,56 +428,87 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
             var userDataOffset = defaultUserDataOffset;
             var detectedMode = false;
-
-            for (var i = 0; i < frameCount; i++)
+            var swappedSectorBuffer = swapAudioBytePairs ? ArrayPool<byte>.Shared.Rent(sectorSize) : null;
+            try
             {
-                var chdFrame = startFrame + i;
-                var hunkIdx = chdFrame / framesPerHunk;
-                var frameInHunk = chdFrame % framesPerHunk;
-
-                if (hunkIdx < 0 || hunkIdx >= mapEntries.Length)
+                for (var i = 0; i < frameCount; i++)
                 {
-                    onDiagnostic?.Invoke($"hunk {hunkIdx} out of range (count={mapEntries.Length})");
-                    return false;
-                }
+                    var chdFrame = startFrame + i;
+                    var hunkIdx = chdFrame / framesPerHunk;
+                    var frameInHunk = chdFrame % framesPerHunk;
 
-                if (hunkIdx != cachedHunkIndex)
-                {
-                    if (!TryDecompressHunk(stream, header, mapEntries, hunkIdx, framesPerHunk, hunkBuffer, 0))
+                    if (hunkIdx < 0 || hunkIdx >= mapEntries.Length)
                     {
-                        var failedEntry = mapEntries[hunkIdx];
-                        var codecLabel = failedEntry.Compression <= 3 && failedEntry.Compression < header.Compressors.Length
-                            ? FormatFourCc(header.Compressors[failedEntry.Compression])
-                            : $"comp#{failedEntry.Compression}";
-                        onDiagnostic?.Invoke($"failed to decompress hunk {hunkIdx} (comp={failedEntry.Compression}, codec={codecLabel})");
-                        cachedHunkIndex = -1;
+                        onDiagnostic?.Invoke($"hunk {hunkIdx} out of range (count={mapEntries.Length})");
                         return false;
                     }
 
-                    cachedHunkIndex = hunkIdx;
+                    if (hunkIdx != cachedHunkIndex)
+                    {
+                        if (!TryDecompressHunk(stream, header, mapEntries, hunkIdx, framesPerHunk, hunkBuffer, 0))
+                        {
+                            var failedEntry = mapEntries[hunkIdx];
+                            var codecLabel = failedEntry.Compression <= 3 && failedEntry.Compression < header.Compressors.Length
+                                ? FormatFourCc(header.Compressors[failedEntry.Compression])
+                                : $"comp#{failedEntry.Compression}";
+                            onDiagnostic?.Invoke($"failed to decompress hunk {hunkIdx} (comp={failedEntry.Compression}, codec={codecLabel})");
+                            cachedHunkIndex = -1;
+                            return false;
+                        }
+
+                        cachedHunkIndex = hunkIdx;
+                    }
+
+                    var frameOffset = frameInHunk * CdFrameBytes;
+                    var sectorSpan = hunkBuffer.AsSpan(frameOffset, sectorSize);
+
+                    if (swapAudioBytePairs)
+                    {
+                        var dest = swappedSectorBuffer.AsSpan(0, sectorSize);
+                        for (var b = 0; b + 1 < sectorSize; b += 2)
+                        {
+                            dest[b] = sectorSpan[b + 1];
+                            dest[b + 1] = sectorSpan[b];
+                        }
+
+                        if ((sectorSize & 1) == 1)
+                        {
+                            dest[sectorSize - 1] = sectorSpan[sectorSize - 1];
+                        }
+
+                        rawSha256.AppendData(dest);
+                        rawSha1.AppendData(dest);
+                        rawMd5.AppendData(dest);
+                        rawCrc = UpdateCrc32(rawCrc, dest);
+                        continue;
+                    }
+
+                    if (hash2048UserData && !detectedMode)
+                    {
+                        userDataOffset = sectorSpan[15] == 2 ? 24 : sectorSpan[15] == 1 ? 16 : defaultUserDataOffset;
+                        detectedMode = true;
+                    }
+
+                    rawSha256.AppendData(sectorSpan);
+                    rawSha1.AppendData(sectorSpan);
+                    rawMd5.AppendData(sectorSpan);
+                    rawCrc = UpdateCrc32(rawCrc, sectorSpan);
+
+                    if (hash2048UserData)
+                    {
+                        var userSpan = sectorSpan.Slice(userDataOffset, 2048);
+                        userSha256.AppendData(userSpan);
+                        userSha1.AppendData(userSpan);
+                        userMd5.AppendData(userSpan);
+                        userCrc = UpdateCrc32(userCrc, userSpan);
+                    }
                 }
-
-                var frameOffset = frameInHunk * CdFrameBytes;
-                var sectorSpan = hunkBuffer.AsSpan(frameOffset, sectorSize);
-
-                if (hash2048UserData && !detectedMode)
+            }
+            finally
+            {
+                if (swappedSectorBuffer != null)
                 {
-                    userDataOffset = sectorSpan[15] == 2 ? 24 : sectorSpan[15] == 1 ? 16 : defaultUserDataOffset;
-                    detectedMode = true;
-                }
-
-                rawSha256.AppendData(sectorSpan);
-                rawSha1.AppendData(sectorSpan);
-                rawMd5.AppendData(sectorSpan);
-                rawCrc = UpdateCrc32(rawCrc, sectorSpan);
-
-                if (hash2048UserData)
-                {
-                    var userSpan = sectorSpan.Slice(userDataOffset, 2048);
-                    userSha256.AppendData(userSpan);
-                    userSha1.AppendData(userSpan);
-                    userMd5.AppendData(userSpan);
-                    userCrc = UpdateCrc32(userCrc, userSpan);
+                    ArrayPool<byte>.Shared.Return(swappedSectorBuffer);
                 }
             }
 
@@ -527,10 +608,12 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return true;
         }
 
-        private static List<CdTrackEntry> ReadCdTracksMetadata(Stream stream, ulong metaOffset)
+        private static List<CdTrackEntry> ReadCdTracksMetadata(Stream stream, ulong metaOffset, out bool hasSessionMetadata)
         {
             var tracks = new List<CdTrackEntry>();
             var visited = new HashSet<ulong>();
+            var currentSession = 1;
+            hasSessionMetadata = false;
             Span<byte> metaHeader = stackalloc byte[16];
 
             var offset = metaOffset;
@@ -551,7 +634,25 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 var length = ((uint)metaHeader[5] << 16) | ((uint)metaHeader[6] << 8) | metaHeader[7];
                 var next = BinaryPrimitives.ReadUInt64BigEndian(metaHeader.Slice(8, 8));
 
-                if ((tag == TagCht2 || tag == TagChtr || tag == TagChgd) && length > 0 && length <= 4096)
+                if (tag == TagChse && length > 0 && length <= 4096)
+                {
+                    hasSessionMetadata = true;
+                    var payload = new byte[length];
+                    if (ReadExact(stream, payload, 0, payload.Length))
+                    {
+                        var text = Encoding.ASCII.GetString(payload).TrimEnd('\0', ' ', '\r', '\n');
+                        foreach (var part in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            if (part.StartsWith("SESSION:", StringComparison.OrdinalIgnoreCase) &&
+                                int.TryParse(part.AsSpan(8), out var parsedSession) &&
+                                parsedSession > 0)
+                            {
+                                currentSession = parsedSession;
+                            }
+                        }
+                    }
+                }
+                else if ((tag == TagCht2 || tag == TagChtr || tag == TagChgd) && length > 0 && length <= 4096)
                 {
                     var payload = new byte[length];
                     if (ReadExact(stream, payload, 0, payload.Length))
@@ -559,6 +660,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
                         var text = Encoding.ASCII.GetString(payload).TrimEnd('\0', ' ', '\r', '\n');
                         if (TryParseCdMetadataLine(text, out var entry))
                         {
+                            entry.SessionNumber = currentSession;
                             tracks.Add(entry);
                         }
                     }
@@ -1772,6 +1874,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
         private sealed class CdTrackEntry
         {
             public int TrackNumber { get; set; }
+            public int SessionNumber { get; set; } = 1;
             public string Type { get; set; }
             public int Frames { get; set; }
             public int Pregap { get; set; }

@@ -1,5 +1,7 @@
 using System;
+using System.Buffers.Binary;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -269,6 +271,17 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
                     .Setup(p => p.StartAndCapture("chdman", $"verify -i \"{expectedChdPath}\"", null))
                     .Returns(new ProcessOutput { ExitCode = 0 });
 
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", $"info -i \"{expectedChdPath}\"", null))
+                    .Returns(new ProcessOutput
+                    {
+                        ExitCode = 0,
+                        Lines = new System.Collections.Generic.List<ProcessOutputLine>
+                        {
+                            new ProcessOutputLine(ProcessOutputLevel.Standard, "Metadata: Tag='CHSE' Index=0 Length=10 bytes SESSION:2")
+                        }
+                    });
+
                 var result = Subject.CompressDisc(isoPath, "jaguarcd", out var outputPath, expectedChdPath);
 
                 result.Should().BeTrue();
@@ -324,6 +337,138 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             task2.Result.Should().BeTrue();
             totalInvocations.Should().Be(2);
             maxObservedConcurrent.Should().Be(1);
+        }
+
+        [Test]
+        public void Should_reject_jaguar_cd_chd_when_chdman_omits_chse_session_metadata()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_jagcd_reject_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var sourceCue = Path.Combine(tempDir, "Tempest 2000 (USA).cue");
+            var targetChd = Path.Combine(tempDir, "Tempest 2000 (USA).chd");
+
+            try
+            {
+                File.WriteAllText(sourceCue, "FILE \"track01.bin\" BINARY\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n");
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("createcd ")), null))
+                    .Returns(() =>
+                    {
+                        File.WriteAllBytes(targetChd, Array.Empty<byte>());
+                        return new ProcessOutput { ExitCode = 0 };
+                    });
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("verify ")), null))
+                    .Returns(new ProcessOutput { ExitCode = 0 });
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("info ")), null))
+                    .Returns(new ProcessOutput
+                    {
+                        ExitCode = 0,
+                        Lines = new System.Collections.Generic.List<ProcessOutputLine>
+                        {
+                            new ProcessOutputLine(ProcessOutputLevel.Standard, "Metadata: Tag='CHT2' Index=0 Length=64 bytes")
+                        }
+                    });
+
+                var success = Subject.CompressDisc(sourceCue, "jaguarcd", out var outputPath);
+
+                success.Should().BeFalse();
+                outputPath.Should().Be(targetChd);
+                File.Exists(targetChd).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void Should_accept_jaguar_cd_chd_when_chdman_emits_chse_session_metadata()
+        {
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("createcd ")), null))
+                .Returns(new ProcessOutput { ExitCode = 0 });
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("verify ")), null))
+                .Returns(new ProcessOutput { ExitCode = 0 });
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("info ")), null))
+                .Returns(new ProcessOutput
+                {
+                    ExitCode = 0,
+                    Lines = new System.Collections.Generic.List<ProcessOutputLine>
+                    {
+                        new ProcessOutputLine(ProcessOutputLevel.Standard, "Metadata: Tag='CHSE' Index=0 Length=10 bytes SESSION:2")
+                    }
+                });
+
+            var success = Subject.CompressDisc("Tempest 2000 (USA).cue", "jaguarcd", out var outputPath);
+
+            success.Should().BeTrue();
+            outputPath.Should().Be("Tempest 2000 (USA).chd");
+        }
+
+        [Test]
+        public void Should_detect_chse_session_metadata_in_chd_v5_header()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_chse_hdr_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var withChse = Path.Combine(tempDir, "with_chse.chd");
+            var withoutChse = Path.Combine(tempDir, "without_chse.chd");
+
+            try
+            {
+                WriteSyntheticChdV5(withChse, "CHSE", "SESSION:2");
+                WriteSyntheticChdV5(withoutChse, "CHT2", "TRACK:1 TYPE:AUDIO SUBTYPE:NONE FRAMES:100");
+
+                ChdCdTrackReader.HasSessionMetadata(withChse).Should().BeTrue();
+                ChdCdTrackReader.HasSessionMetadata(withoutChse).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
+        {
+            var header = new byte[124];
+            Encoding.ASCII.GetBytes("MComprHD").CopyTo(header, 0);
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8, 4), 124);
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(12, 4), 5);
+            BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(32, 8), 2448); // LogicalBytes
+            BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(40, 8), 124);  // MapOffset
+            BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(48, 8), 128);  // MetaOffset
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(56, 4), 2448 * 4); // HunkBytes
+            BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(60, 4), 2448);     // UnitBytes
+
+            var mapPlaceholder = new byte[4];
+            var payloadBytes = Encoding.ASCII.GetBytes(metaPayload);
+            var metaEntry = new byte[16 + payloadBytes.Length];
+            Encoding.ASCII.GetBytes(metaTag).CopyTo(metaEntry, 0);
+            metaEntry[4] = 0x01; // flags
+            metaEntry[5] = (byte)((payloadBytes.Length >> 16) & 0xFF);
+            metaEntry[6] = (byte)((payloadBytes.Length >> 8) & 0xFF);
+            metaEntry[7] = (byte)(payloadBytes.Length & 0xFF);
+            BinaryPrimitives.WriteUInt64BigEndian(metaEntry.AsSpan(8, 8), 0); // next = 0
+            payloadBytes.CopyTo(metaEntry, 16);
+
+            using var fs = File.Create(path);
+            fs.Write(header);
+            fs.Write(mapPlaceholder);
+            fs.Write(metaEntry);
         }
     }
 }

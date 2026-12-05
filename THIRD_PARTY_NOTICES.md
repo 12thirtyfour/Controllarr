@@ -24,7 +24,7 @@ Controllarr invokes external command-line utilities via separate OS processes (`
 - **Project**: [MAME (Multiple Arcade Machine Emulator)](https://github.com/mamedev/mame)
 - **Authors**: Aaron Giles, Nicola Salmoria, and the MAMEdev Team
 - **License**: **GPL-2.0-or-later** (application) / **BSD-3-Clause** (core MAME components) — see [MAME COPYING](https://github.com/mamedev/mame/blob/master/COPYING)
-- **Usage in Controllarr**: Invoked as an external CLI process (`chdman createcd`, `chdman createdvd`, `chdman verify`) by `DiscCompressionService` to convert `.cue`/`.bin`, `.iso`, and `.gdi` optical disc dumps into compressed `.chd` containers.
+- **Usage in Controllarr**: Invoked as an external CLI process (`chdman createcd`, `chdman createdvd`, `chdman verify`, `chdman info`) by `DiscCompressionService` to convert `.cue`/`.bin`, `.iso`, and `.gdi` optical disc dumps into compressed `.chd` containers. Official `linux-x64` Docker images additionally bundle the `virtualjaguar-libretro` [`jagcd-tools`](https://github.com/libretro/virtualjaguar-libretro/blob/master/docs/jagcd-chd.md) `chdman` build (including MAME PR `#15886` `CHSE` session metadata support for Atari Jaguar CD).
 
 ### `dolphin-tool` (Dolphin Emulator Project)
 - **Project**: [Dolphin Emulator](https://github.com/dolphin-emu/dolphin)

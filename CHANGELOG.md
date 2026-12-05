@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-04
 
 ### Added
+- **Atari Jaguar CD CHD (`CHSE`) Support (`ChdCdTrackReader`, `DiscCompressionService`, `Dockerfile`)**:
+  - Added MAME PR `#15886` `CHSE` session-metadata parsing and byte-swapped 16-bit PCM audio-track verification to `ChdCdTrackReader` for multi-session Jaguar CD `.chd` images.
+  - Guarded `DiscCompressionService.CompressDisc` for `jaguarcd` so any `.chd` produced by an older pre-15886 `chdman` without `CHSE` session metadata is deleted and rejected, preserving the original `.cue`/`.bin`.
+  - Updated `Dockerfile` (`linux-x64` / `amd64`) to pull the `virtualjaguar-libretro` `jagcd-tools` `chdman` binary (falling back to Debian `mame-tools` on `arm64` or network failure).
 - **Indexed Database File Hash Cache (`Migration 254`, `FileHashCacheStore`, `UnmanagedDiskScanner`)**:
   - Added Migration `254_add_file_hash_cache_table` creating the `FileHashCache` table with a unique index on `FilePath` for O(1) SQLite/PostgreSQL lookups across 100k+ ROM libraries instead of rewriting a monolithic JSON cache file.
   - Added `FileHashCacheStore` with in-memory hot cache, batched transactional database flushes (`DELETE` + `INSERT`), one-time automatic migration of legacy `file_hash_cache.json` entries, and JSON fallback for offline unit tests.

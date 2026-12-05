@@ -46,6 +46,15 @@ namespace NzbDrone.Core.MediaFiles.Disc
             "xbox"
         };
 
+        private static readonly HashSet<string> JaguarCdPlatforms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "jaguarcd",
+            "jaguar-cd",
+            "atarijaguarcd",
+            "atari-jaguar-cd",
+            "atari jaguar cd"
+        };
+
         private static readonly SemaphoreSlim CompressionGate = new SemaphoreSlim(1, 1);
 
         private static int _splitBinSupportState = -1;
@@ -124,6 +133,25 @@ namespace NzbDrone.Core.MediaFiles.Disc
                         _logger.Error("CHD verification failed for {0}. Output: {1}", outputPath, verifyOutput);
                         return false;
                     }
+
+                    if (format == DiscCompressionFormat.ChdCd &&
+                        JaguarCdPlatforms.Contains(platformSlug?.Trim() ?? string.Empty) &&
+                        !HasJaguarCdSessionMetadata(outputPath))
+                    {
+                        try
+                        {
+                            if (File.Exists(outputPath))
+                            {
+                                File.Delete(outputPath);
+                            }
+                        }
+                        catch
+                        {
+                        }
+
+                        _logger.Error("Jaguar CD CHD {0} is missing required CHSE session metadata (mamedev/mame#15886). Install a post-PR-15886 chdman (e.g. virtualjaguar-libretro jagcd-tools or MAME 0.289+) to compress Jaguar CD discs; keeping original source {1}.", outputPath, sourcePath);
+                        return false;
+                    }
                 }
 
                 return true;
@@ -132,6 +160,24 @@ namespace NzbDrone.Core.MediaFiles.Disc
             {
                 CompressionGate.Release();
             }
+        }
+
+        private bool HasJaguarCdSessionMetadata(string chdPath)
+        {
+            if (File.Exists(chdPath) && ChdCdTrackReader.HasSessionMetadata(chdPath))
+            {
+                return true;
+            }
+
+            var infoResult = _processProvider.StartAndCapture("chdman", $"info -i \"{chdPath}\"");
+            if (infoResult == null || infoResult.ExitCode != 0)
+            {
+                return false;
+            }
+
+            var infoOutput = FormatProcessOutput(infoResult);
+            return infoOutput.Contains("CHSE", StringComparison.OrdinalIgnoreCase) ||
+                   infoOutput.Contains("SESSION:2", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool TryCompressRawIsoViaCue(string sourcePath, string targetPath)

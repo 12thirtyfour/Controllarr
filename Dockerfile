@@ -59,8 +59,18 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers && \
     find /lib /usr/lib \( -type f -o -type l \) -name '*.so*' -exec basename {} \; | sort -u > /tmp/base_libs.txt && \
     apt-get update && \
-    apt-get install -y --no-install-recommends mame-tools && \
+    apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates && \
     (apt-get install -y --no-install-recommends dolphin-emu || true) && \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+      if curl -fsSL --retry 2 "https://github.com/libretro/virtualjaguar-libretro/releases/download/nightly/jagcd-tools-linux-x64.zip" -o /tmp/jagcd-tools.zip && \
+         unzip -q -o /tmp/jagcd-tools.zip -d /tmp/jagcd-tools; then \
+        jag_chdman="$(find /tmp/jagcd-tools -type f -name chdman | head -n 1)"; \
+        if [ -n "$jag_chdman" ] && [ -f "$jag_chdman" ]; then \
+          chmod 755 "$jag_chdman" && cp -f "$jag_chdman" /usr/bin/chdman; \
+        fi; \
+      fi; \
+      rm -rf /tmp/jagcd-tools.zip /tmp/jagcd-tools; \
+    fi && \
     for tool in chdman dolphin-tool; do \
       src=""; \
       for candidate in "/usr/bin/${tool}" "/usr/games/${tool}" "$(command -v "${tool}" 2>/dev/null || true)"; do \
