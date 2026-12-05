@@ -1031,7 +1031,7 @@ namespace NzbDrone.Core.MediaFiles
                 var duplicateLibraryFile = TryFindMatchingLibraryFile(fileInfo, hashes);
                 if (duplicateLibraryFile != null)
                 {
-                    var duplicateMessage = $"File '{fileInfo.Name}' failed verification and its hash matches already-imported library file '{duplicateLibraryFile.RelativePath ?? duplicateLibraryFile.Path}'. Failing download without blocklisting.";
+                    var duplicateMessage = $"File '{fileInfo.Name}' failed verification and its hash matches already-imported library file '{duplicateLibraryFile.RelativePath ?? duplicateLibraryFile.Path}'. Failing and blocklisting download.";
                     _logger.Info(duplicateMessage);
 
                     return new List<ImportResult>

@@ -254,5 +254,61 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             decisions.Should().HaveCount(2);
             decisions.Should().OnlyContain(d => d.Rejections.Any(r => r.Reason == NzbDrone.Core.MediaFiles.GameImport.ImportRejectionReason.InvalidRegionOrGame));
         }
+
+        [Test]
+        public void should_narrow_multi_region_matches_to_explicit_filename_region()
+        {
+            GivenSpecifications(_pass1);
+
+            var eurGame = new Episode { Id = 10, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Episode { Id = 11, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Episode> { otherGame, eurGame })
+                  .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+
+            _videoFiles = new List<string>
+                {
+                    @"C:\downloads\Arcade Pool (Europe).chd"
+                };
+
+            GivenVideoFiles(_videoFiles);
+
+            var decisions = Subject.GetImportDecisions(_videoFiles, _series);
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().BeTrue();
+            decisions[0].LocalEpisode.SeasonNumber.Should().Be(2);
+            decisions[0].LocalEpisode.Episodes.Should().ContainSingle().Which.Id.Should().Be(10);
+        }
+
+        [Test]
+        public void should_narrow_multi_region_matches_to_monitored_preferred_region_when_filename_has_no_region()
+        {
+            GivenSpecifications(_pass1);
+
+            var eurGame = new Episode { Id = 20, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Episode { Id = 21, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = false };
+
+            Mocker.GetMock<IAggregationService>()
+                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Episode> { otherGame, eurGame })
+                  .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+
+            _videoFiles = new List<string>
+                {
+                    @"C:\downloads\Arcade Pool (1994)(Team 17)[!][CDD4978].cue"
+                };
+
+            GivenVideoFiles(_videoFiles);
+
+            var decisions = Subject.GetImportDecisions(_videoFiles, _series);
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().BeTrue();
+            decisions[0].LocalEpisode.SeasonNumber.Should().Be(2);
+            decisions[0].LocalEpisode.Episodes.Should().ContainSingle().Which.Id.Should().Be(20);
+        }
     }
 }

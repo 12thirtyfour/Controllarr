@@ -337,7 +337,7 @@ namespace NzbDrone.Core.Download
 
                 _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload,
                     trackedDownload.RemoteEpisode.Series.Id,
-                    importResults.Where(c => c.Result == ImportResultType.Imported).Select(c => c.EpisodeFile).ToList(),
+                    importResults.Where(c => c.Result == ImportResultType.Imported && c.EpisodeFile != null).Select(c => c.EpisodeFile).ToList(),
                     releaseInfo));
 
                 return true;

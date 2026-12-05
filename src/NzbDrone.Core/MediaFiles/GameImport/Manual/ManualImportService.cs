@@ -1021,7 +1021,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 if (allGamesImported && importedPlatform != null)
                 {
-                    var romFiles = importedResults.Select(i => i.EpisodeFile).ToList();
+                    var romFiles = importedResults.Where(i => i.EpisodeFile != null).Select(i => i.EpisodeFile).ToList();
 
                     trackedDownload.State = TrackedDownloadState.Imported;
                     _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, importedPlatform.Id, romFiles, importedResults.First().ImportDecision.LocalEpisode.Release));

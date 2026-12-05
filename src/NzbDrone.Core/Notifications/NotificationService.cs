@@ -7,6 +7,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.HealthCheck;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Qualities;
@@ -204,22 +205,29 @@ namespace NzbDrone.Core.Notifications
             var series = message.TrackedDownload.RemoteEpisode.Series;
             var episodes = message.TrackedDownload.RemoteEpisode.Episodes;
             var parsedEpisodeInfo = message.TrackedDownload.RemoteEpisode.ParsedEpisodeInfo;
+            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<EpisodeFile>();
+            var destinationPaths = episodeFiles
+                .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
+                .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
+                    ? Path.Join(series.Path, e.RelativePath)
+                    : e.Path)
+                .ToList();
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo.FullSeason && episodes.Any()
+                Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
                     ? GetFullRegionMessage(series, episodes.First().SeasonNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, episodes, parsedEpisodeInfo.Quality),
+                    : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
                 Series = series,
                 Episodes = episodes,
-                EpisodeFiles = message.EpisodeFiles,
+                EpisodeFiles = episodeFiles,
                 DownloadClientInfo = message.TrackedDownload.DownloadItem.DownloadClientInfo,
                 DownloadId = message.TrackedDownload.DownloadItem.DownloadId,
                 Release = message.Release,
                 SourcePath = message.TrackedDownload.DownloadItem.OutputPath.FullPath,
-                DestinationPath = message.EpisodeFiles.Select(e => Path.Join(series.Path, e.RelativePath)).ToList().GetLongestCommonPath(),
-                ReleaseGroup = parsedEpisodeInfo.ReleaseGroup,
-                ReleaseQuality = parsedEpisodeInfo.Quality
+                DestinationPath = destinationPaths.Any() ? destinationPaths.GetLongestCommonPath() : series?.Path,
+                ReleaseGroup = parsedEpisodeInfo?.ReleaseGroup,
+                ReleaseQuality = parsedEpisodeInfo?.Quality
             };
 
             foreach (var notification in _notificationFactory.OnImportCompleteEnabled())
@@ -248,20 +256,27 @@ namespace NzbDrone.Core.Notifications
             var series = message.Series;
             var episodes = message.Episodes;
             var parsedEpisodeInfo = message.ParsedEpisodeInfo;
+            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<EpisodeFile>();
+            var destinationPaths = episodeFiles
+                .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
+                .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
+                    ? Path.Join(series.Path, e.RelativePath)
+                    : e.Path)
+                .ToList();
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo.FullSeason && episodes.Any()
+                Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
                     ? GetFullRegionMessage(series, episodes.First().SeasonNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, episodes, parsedEpisodeInfo.Quality),
+                    : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
                 Series = series,
                 Episodes = episodes,
-                EpisodeFiles = message.EpisodeFiles,
+                EpisodeFiles = episodeFiles,
                 SourcePath = message.SourcePath,
-                SourceTitle = parsedEpisodeInfo.ReleaseTitle,
-                DestinationPath = message.EpisodeFiles.Select(e => Path.Join(series.Path, e.RelativePath)).ToList().GetLongestCommonPath(),
-                ReleaseGroup = parsedEpisodeInfo.ReleaseGroup,
-                ReleaseQuality = parsedEpisodeInfo.Quality
+                SourceTitle = parsedEpisodeInfo?.ReleaseTitle,
+                DestinationPath = destinationPaths.Any() ? destinationPaths.GetLongestCommonPath() : series?.Path,
+                ReleaseGroup = parsedEpisodeInfo?.ReleaseGroup,
+                ReleaseQuality = parsedEpisodeInfo?.Quality
             };
 
             foreach (var notification in _notificationFactory.OnImportCompleteEnabled())

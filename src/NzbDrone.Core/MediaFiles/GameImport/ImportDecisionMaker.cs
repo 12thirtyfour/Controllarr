@@ -7,6 +7,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport.Aggregation;
 using NzbDrone.Core.MediaFiles.LibraryImport;
@@ -174,6 +175,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     localEpisode.Episodes = trackedDownload.RemoteEpisode.Episodes;
                 }
 
+                if (localEpisode.Episodes != null && localEpisode.Episodes.Count > 1)
+                {
+                    NarrowToSingleRegion(localEpisode);
+                }
+
                 if (localEpisode.Episodes.Empty())
                 {
                     if (IsPartialSeason(localEpisode))
@@ -332,6 +338,54 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             }
 
             return false;
+        }
+
+        private void NarrowToSingleRegion(LocalEpisode localEpisode)
+        {
+            var distinctRegions = localEpisode.Episodes.Select(e => e.SeasonNumber).Distinct().ToList();
+            if (distinctRegions.Count <= 1)
+            {
+                return;
+            }
+
+            int selectedRegion;
+            var parsedRom = localEpisode.Path.IsNotNullOrWhiteSpace()
+                ? RomParser.ParseRomName(Path.GetFileName(localEpisode.Path))
+                : null;
+
+            if (parsedRom?.Regions?.Any() == true)
+            {
+                var explicitRegions = parsedRom.Regions
+                    .Select(RegionHelper.GetRegionNumber)
+                    .Where(distinctRegions.Contains)
+                    .ToList();
+
+                if (explicitRegions.Any())
+                {
+                    selectedRegion = explicitRegions.First();
+                    localEpisode.Episodes = localEpisode.Episodes.Where(e => e.SeasonNumber == selectedRegion).ToList();
+                    _logger.Debug("Narrowed multi-region matches ({0}) for {1} to region {2}", string.Join(", ", distinctRegions), localEpisode.Path, selectedRegion);
+                    return;
+                }
+            }
+
+            if (localEpisode.FileEpisodeInfo?.SeasonNumber is int fileSeason && distinctRegions.Contains(fileSeason))
+            {
+                selectedRegion = fileSeason;
+            }
+            else
+            {
+                selectedRegion = localEpisode.Episodes
+                    .GroupBy(e => e.SeasonNumber)
+                    .OrderByDescending(g => g.Any(e => e.Monitored))
+                    .ThenByDescending(g => g.Key > 0)
+                    .ThenBy(g => g.Key)
+                    .First()
+                    .Key;
+            }
+
+            localEpisode.Episodes = localEpisode.Episodes.Where(e => e.SeasonNumber == selectedRegion).ToList();
+            _logger.Debug("Narrowed multi-region matches ({0}) for {1} to region {2}", string.Join(", ", distinctRegions), localEpisode.Path, selectedRegion);
         }
     }
 }

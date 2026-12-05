@@ -283,5 +283,78 @@ namespace NzbDrone.Core.Test.NotificationTests
             importEmbed.Fields.Select(f => f.Name).Should().NotContain("Codecs");
             importEmbed.Fields.Select(f => f.Name).Should().NotContain("Subtitles");
         }
+
+        [Test]
+        public void download_completed_should_ignore_null_episode_files()
+        {
+            var notification = Mocker.GetMock<INotification>();
+            ImportCompleteMessage capturedImportComplete = null;
+            notification.Setup(n => n.Definition).Returns(new NotificationDefinition { Id = 1, Name = "TestNotifier", OnImportComplete = true });
+            notification.Setup(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>())).Callback<ImportCompleteMessage>(m => capturedImportComplete = m);
+            Mocker.GetMock<INotificationFactory>().Setup(f => f.OnImportCompleteEnabled()).Returns(new List<INotification> { notification.Object });
+
+            var romFile = new EpisodeFile
+            {
+                Id = 10,
+                Series = _platform,
+                SeasonNumber = 1,
+                RelativePath = "USA/Super Mario World (USA).sfc",
+                Quality = new QualityModel(Quality.NoIntroVerified)
+            };
+
+            var trackedDownload = new TrackedDownload
+            {
+                RemoteEpisode = new RemoteEpisode
+                {
+                    Series = _platform,
+                    Episodes = new List<Episode> { _game },
+                    ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
+                },
+                DownloadItem = new DownloadClientItem
+                {
+                    DownloadId = "dl-null-file",
+                    Title = "SNES Import",
+                    OutputPath = new NzbDrone.Common.Disk.OsPath(@"C:\Downloads\SNES")
+                }
+            };
+
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<EpisodeFile> { null, romFile }, null));
+
+            capturedImportComplete.Should().NotBeNull();
+            capturedImportComplete.EpisodeFiles.Should().ContainSingle().Which.Should().BeSameAs(romFile);
+            capturedImportComplete.DestinationPath.Should().NotBeNullOrWhiteSpace();
+        }
+
+        [Test]
+        public void download_completed_should_fallback_to_platform_path_when_all_episode_files_are_null()
+        {
+            var notification = Mocker.GetMock<INotification>();
+            ImportCompleteMessage capturedImportComplete = null;
+            notification.Setup(n => n.Definition).Returns(new NotificationDefinition { Id = 1, Name = "TestNotifier", OnImportComplete = true });
+            notification.Setup(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>())).Callback<ImportCompleteMessage>(m => capturedImportComplete = m);
+            Mocker.GetMock<INotificationFactory>().Setup(f => f.OnImportCompleteEnabled()).Returns(new List<INotification> { notification.Object });
+
+            var trackedDownload = new TrackedDownload
+            {
+                RemoteEpisode = new RemoteEpisode
+                {
+                    Series = _platform,
+                    Episodes = new List<Episode> { _game },
+                    ParsedEpisodeInfo = null
+                },
+                DownloadItem = new DownloadClientItem
+                {
+                    DownloadId = "dl-bios-only",
+                    Title = "BIOS Import",
+                    OutputPath = new NzbDrone.Common.Disk.OsPath(@"C:\Downloads\BIOS")
+                }
+            };
+
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<EpisodeFile> { null }, null));
+
+            capturedImportComplete.Should().NotBeNull();
+            capturedImportComplete.EpisodeFiles.Should().BeEmpty();
+            capturedImportComplete.DestinationPath.Should().Be(_platform.Path);
+        }
     }
 }

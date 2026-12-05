@@ -23,6 +23,16 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## [Unreleased] - 2026-12-05
+
+### Fixed
+- **Notification `DownloadCompletedEvent` NullReferenceException (`NotificationService`, `CompletedDownloadService`, `ManualImportService`)**:
+  - Filtered out null `EpisodeFile` entries (e.g. BIOS or patch imports) before publishing `DownloadCompletedEvent` and guarded `NotificationService` (`DownloadCompletedEvent` and `UntrackedDownloadCompletedEvent`) against null `EpisodeFiles`, empty destination path lists, and null `ParsedEpisodeInfo` properties.
+- **Multi-Region Import Decision Crash (`ImportDecisionMaker`, `LocalGame`)**:
+  - Added `NarrowToSingleRegion` in `ImportDecisionMaker` to resolve multi-region candidate matches to a single region (preferring explicit filename region, then parsed file region, then monitored/preferred region) instead of throwing `InvalidRegionException`, and updated `LocalGame.SeasonNumber` exception messages to use gaming terminology ("region").
+- **Duplicate Hash Rejection Log Text (`DownloadedGamesImportService`)**:
+  - Updated the duplicate-library-hash rejection message to accurately state `"Failing and blocklisting download."` to match `RejectedImportService`.
+
 ## [Unreleased] - 2026-12-04
 
 ### Added
