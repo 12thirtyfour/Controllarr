@@ -319,7 +319,7 @@ namespace NzbDrone.Core.MediaFiles.Export
             ".nds", ".dsi", ".3ds", ".cia", ".cci",
             ".32x", ".neo", ".ngp", ".ngc", ".ws", ".wsc", ".vb",
             ".col", ".int", ".vec", ".min", ".o2", ".chf", ".st2", ".cpr",
-            ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".mgw", ".pc2",
+            ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm", ".mgw", ".pc2",
             ".rom", ".gam", ".wad"
         };
 

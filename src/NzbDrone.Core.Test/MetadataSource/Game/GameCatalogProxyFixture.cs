@@ -850,7 +850,7 @@ game (
         {
             var platforms = Subject.GetAllPlatforms(Language.English);
 
-            platforms.Should().HaveCount(91);
+            platforms.Should().HaveCount(97);
             platforms.Select(p => p.TvdbId).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.Title).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.TitleSlug).Should().OnlyHaveUniqueItems();
@@ -2056,7 +2056,7 @@ game (
         public void should_have_canonical_console_image_and_png_asset_for_every_built_in_platform()
         {
             var platforms = GameCatalogProxy.GetBuiltInPlatforms();
-            platforms.Should().HaveCount(91);
+            platforms.Should().HaveCount(97);
 
             var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             string consoleAssetDir = null;
@@ -2999,6 +2999,29 @@ game (
             game.Overview.Should().Be("Destroy this huge fleet and survive.");
             game.PosterUrl.Should().Be("https://raw.githubusercontent.com/eried/ArduboyCollection/master/Shooter/101.png");
             game.VerificationSource.Should().Be("Arduboy Community Repo");
+        }
+
+        [Test]
+        public void should_register_phase_d_indie_handheld_and_fantasy_console_platforms()
+        {
+            var expectedPlatforms = new[]
+            {
+                ("playdate", "Panic Playdate", "", ".pdx"),
+                ("pico8", "PICO-8", "PICO-8", ".p8"),
+                ("tic80", "TIC-80", "TIC-80", ".tic"),
+                ("pokitto", "Pokitto", "", ".pop"),
+                ("uzebox", "Uzebox", "Uzebox", ".uze"),
+                ("wasm4", "WASM-4", "WASM-4", ".wasm")
+            };
+
+            foreach (var (slug, expectedName, expectedLibretro, expectedExt) in expectedPlatforms)
+            {
+                Subject.TryGetPlatformEntryBySlug(slug, out var platform).Should().BeTrue(slug);
+                platform.Name.Should().Be(expectedName);
+                platform.LibretroSystemName.Should().Be(expectedLibretro);
+                platform.Extensions.Should().Contain(expectedExt);
+                NzbDrone.Core.MediaFiles.MediaFileExtensions.RomExtensions.Should().Contain(expectedExt);
+            }
         }
     }
 }

@@ -29,8 +29,9 @@ All notable changes to **Controllarr** are documented in this file.
 - **Preservation Database Expansion — Phase A (`GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
   - Retired the legacy `SmokeMonsterPacks/EverDrive-Packs-Lists-Database` URLs in favor of the actively maintained `frederic-mahe/Hardware-Target-Game-Database` SMDB repository (`GetHtgdbSmdbUrl`), and added SMDB mappings for **Atari 5200**, **ColecoVision**, **Fairchild Channel F**, **Vectrex**, **Dreamcast Supplement**, **PlayStation Redump Supplement**, and **Saturn Redump Supplement**.
   - Enabled the remaining additive **GameTDB** catalogs (`wiitdb.zip`, `dstdb.zip`, `3dstdb.zip`, `ps3tdb.zip`) alongside `switchtdb.zip` and `wiiutdb.zip` with strict `<type>` filtering to separate `GameCube` / `Wii` / `WiiWare`, `NDS` / `DSiWare`, and `3DS` / `3DS eShop`.
-- **Preservation Database Expansion — Phase D (`GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
+- **Preservation Database Expansion — Phase D (`GameCatalogProxy`, `PlatformCatalogService`, `MediaFileExtensions`, `SdCardExporterService`, `THIRD_PARTY_NOTICES.md`)**:
   - Added **Arduboy Community Repository** (`https://arduboy.ried.cl/repo.json`) catalog ingestion (`ParseArduboyRepoJsonContent`) to populate Arduboy indie game titles, release years, descriptions, and banner artwork.
+  - Added built-in platform definitions, ROM extension registrations (`.pdx`, `.p8`, `.tic`, `.pop`, `.uze`, `.wasm`), and Libretro DAT verification routing for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
 
 ### Fixed
 - **Notification `DownloadCompletedEvent` NullReferenceException (`NotificationService`, `CompletedDownloadService`, `ManualImportService`)**:

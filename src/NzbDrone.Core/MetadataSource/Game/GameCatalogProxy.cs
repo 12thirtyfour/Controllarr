@@ -241,7 +241,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             ".cue", ".bin", ".iso", ".chd", ".rvz", ".gcm", ".ciso", ".wbfs", ".wua", ".wux", ".wud", ".rpx", ".gdi", ".cdi",
             ".cso", ".pbp", ".pkg", ".edat", ".rap", ".vpk", ".xiso", ".xex", ".god", ".gpd", ".a26", ".a52", ".a78", ".lnx", ".j64",
             ".jag", ".neo", ".ngp", ".ngc", ".ws", ".wsc", ".vb", ".col", ".int", ".vec", ".min", ".o2", ".chf",
-            ".st2", ".cpr", ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".mgw", ".pc2", ".ccd", ".rom", ".gam", ".zip", ".7z"
+            ".st2", ".cpr", ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm", ".mgw", ".pc2", ".ccd", ".rom", ".gam", ".zip", ".7z"
         };
 
         private static readonly Regex OpaqueTokenTitleRegex = new Regex(
@@ -6043,9 +6043,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 databases.Add("No-Intro");
                 return;
             }
-            else if (slug == "gameandwatch")
+            else if (slug is "gameandwatch" or "pico8" or "tic80" or "uzebox" or "wasm4")
             {
                 databases.Add("Libretro");
+                return;
+            }
+            else if (slug is "playdate" or "pokitto")
+            {
+                databases.Add("Custom DAT");
                 return;
             }
             else if (OpticalRedumpPlatformSlugs.Contains(slug))
@@ -7239,7 +7244,79 @@ namespace NzbDrone.Core.MetadataSource.Game
                     "Mario Party-e (USA)",
                     new[] { "e-Reader", "Nintendo e-Reader", "Card e-Reader" },
                     new[] { ".raw", ".bin", ".gba", ".zip", ".7z" },
-                    "Nintendo's optical dot-code card scanner peripheral for Game Boy Advance unlocked NES classics, Super Mario Advance 4 bonus levels, Animal Crossing patterns, and standalone Pokemon mini-games.")
+                    "Nintendo's optical dot-code card scanner peripheral for Game Boy Advance unlocked NES classics, Super Mario Advance 4 bonus levels, Animal Crossing patterns, and standalone Pokemon mini-games."),
+                CreatePlatform(
+                    1092,
+                    "Panic Playdate",
+                    "Playdate",
+                    "playdate",
+                    "Panic",
+                    2022,
+                    string.Empty,
+                    string.Empty,
+                    new[] { "Playdate", "Panic Playdate" },
+                    new[] { ".pdx", ".zip", ".7z" },
+                    "Panic's pocket-sized yellow handheld with a high-contrast 1-bit monochrome screen and signature mechanical crank for indie and seasonal digital games."),
+                CreatePlatform(
+                    1093,
+                    "PICO-8",
+                    "PICO-8",
+                    "pico8",
+                    "Lexaloffle Games",
+                    2015,
+                    "PICO-8",
+                    "Celeste",
+                    new[] { "PICO-8", "pico8" },
+                    new[] { ".p8", ".p8.png", ".zip", ".7z" },
+                    "Lexaloffle's fantasy console for making, sharing, and playing tiny 128x128 16-color cartridges with built-in Lua code, sprite, map, and chiptune editors."),
+                CreatePlatform(
+                    1094,
+                    "TIC-80",
+                    "TIC-80",
+                    "tic80",
+                    "Nesbox",
+                    2017,
+                    "TIC-80",
+                    string.Empty,
+                    new[] { "TIC-80", "tic80" },
+                    new[] { ".tic", ".zip", ".7z" },
+                    "Open-source fantasy computer supporting 240x136 16-color cartridges written in Lua, MoonScript, JavaScript, Ruby, Wren, or Fennel."),
+                CreatePlatform(
+                    1095,
+                    "Pokitto",
+                    "Pokitto",
+                    "pokitto",
+                    "Pokitto Oy",
+                    2017,
+                    string.Empty,
+                    string.Empty,
+                    new[] { "Pokitto" },
+                    new[] { ".pop", ".bin", ".zip", ".7z" },
+                    "Open-source ARM Cortex-M0+ DIY pocket game console featuring color pixel graphics, Python/C++ homebrew cartridges, and hardware GPIO expansion."),
+                CreatePlatform(
+                    1096,
+                    "Uzebox",
+                    "Uzebox",
+                    "uzebox",
+                    "Belogic",
+                    2008,
+                    "Uzebox",
+                    string.Empty,
+                    new[] { "Uzebox", "Belogic Uzebox" },
+                    new[] { ".uze", ".zip", ".7z" },
+                    "Minimalist open-source 8-bit retro console built around an ATmega644 microcontroller with an interrupt-driven software video/sound kernel."),
+                CreatePlatform(
+                    1097,
+                    "WASM-4",
+                    "WASM-4",
+                    "wasm4",
+                    "WASM-4 Community",
+                    2021,
+                    "WASM-4",
+                    string.Empty,
+                    new[] { "WASM-4", "wasm4" },
+                    new[] { ".wasm", ".zip", ".7z" },
+                    "Minimalist 160x160 4-color WebAssembly fantasy console designed for compact cross-language homebrew cartridges.")
             };
         }
 
