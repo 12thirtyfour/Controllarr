@@ -36,7 +36,7 @@ namespace Sonarr.Api.V5.Provider
                 Tags = definition.Tags,
                 Fields = SchemaBuilder.ToSchema(definition.Settings),
 
-                InfoLink = $"https://wiki.servarr.com/controllarr/supported#{definition.Implementation.ToLower()}"
+                InfoLink = $"https://github.com/12thirtyfour/Controllarr/wiki/Supported-Providers#{definition.Implementation.ToLower()}"
             };
         }
 

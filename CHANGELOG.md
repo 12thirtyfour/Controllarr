@@ -38,10 +38,15 @@ All notable changes to **Controllarr** are documented in this file.
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
 ### Changed
+- **Wiki & External Links Cleanup (`PageHeader`, `MoreInfo`, Frontend Settings/Modals, `HealthCheck`, `ProviderResource`, `DbFactory`, `CustomFormats`)**:
+  - Updated all legacy `wiki.servarr.com/controllarr/...` and `wiki.servarr.com/sonarr/system` URLs across the React UI and .NET backend to point to live pages and anchors on the official GitHub Wiki (`https://github.com/12thirtyfour/Controllarr/wiki`), and added corresponding `Settings`, `System-Health-Checks`, `Supported-Providers`, and `Troubleshooting-and-FAQ` sections in `Controllarr.wiki`.
+  - Updated `System → Status → More Info` links (`HomePage`, `Wiki`) to point to the GitHub repository and Wiki.
 - **Internal Core Logger TV-to-Gaming Terminology Cleanup (`ExtraFileService`, `MetadataService`, `CleanMetadataFileService`, `HistoryService`, `MediaFileTableCleanupService`, `TorrentClientBase`, `UsenetClientBase`, `IgnoredDownloadService`, `Import/Decision Specifications`)**:
   - Replaced remaining internal `"series"`, `"episode"`, `"episode file"`, and `"season"` log message wording with `"platform"`, `"game"`, `"ROM file"`, and `"category"`.
 
 ### Removed
+- **Donation & Dead Community Links (`PageHeader`, `MoreInfo`)**:
+  - Removed the header heart/donate button (`controllarr.org/donate`) and dead `controllarr.org` / `forums.controllarr.org` / `discord.controllarr.org` / `twitter.com/controllarr` / IRC links from `System → Status → More Info`.
 - **Redundant Verification Databases & Dead GameTDB Parser Branches (`GameCatalogProxy`, `DatCacheService`)**:
   - Retired `GameTDB` feeds for platforms already authoritatively covered by `Redump` or `No-Intro` (`GameCube`, `Wii`, `WiiWare`, `NDS`, `DSiWare`, `3DS`, `3DS eShop`, and `PS3`) and removed their orphaned type-filtering branches in `ParseGameTdbXmlReader`, retaining `GameTDB` exclusively for `Nintendo Switch` (`switchtdb.zip`) and `Wii U` (`wiiutdb.zip`).
   - Made `Libretro DAT` (`dat/<System>.dat`) fallback-only (skipped whenever `No-Intro` or `Redump` succeeds) and stopped probing `metadat/redump/` on cartridge platforms or `metadat/no-intro/` on optical platforms.

@@ -41,7 +41,7 @@ namespace NzbDrone.Core.HealthCheck
 
         private static HttpUri MakeWikiUrl(string fragment)
         {
-            return new HttpUri("https://wiki.servarr.com/sonarr/system") + new HttpUri(fragment);
+            return new HttpUri("https://github.com/12thirtyfour/Controllarr/wiki/System-Health-Checks") + new HttpUri(fragment);
         }
     }
 

@@ -258,7 +258,7 @@ function SecuritySettings({
         <FormLabel>{translate('TrustedNetworks')}</FormLabel>
         <FormInputHelpText
           text={translate('TrustedNetworksHelpText')}
-          link="https://wiki.servarr.com/controllarr/settings#security"
+          link="https://github.com/12thirtyfour/Controllarr/wiki/Settings#security"
         />
         <FormInputHelpText
           text={translate('RestartRequiredHelpTextWarning')}

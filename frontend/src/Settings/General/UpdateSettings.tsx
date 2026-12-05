@@ -66,7 +66,7 @@ function UpdateSettings({
               ? translate('BranchUpdateMechanism')
               : translate('BranchUpdate')
           }
-          link="https://wiki.servarr.com/controllarr/settings#updates"
+          link="https://github.com/12thirtyfour/Controllarr/wiki/Settings#updates"
         />
         <FormInput
           type={inputTypes.AUTO_COMPLETE}
@@ -105,7 +105,7 @@ function UpdateSettings({
           <FormLabel>{translate('Mechanism')}</FormLabel>
           <FormInputHelpText
             text={translate('UpdateMechanismHelpText')}
-            link="https://wiki.servarr.com/controllarr/settings#updates"
+            link="https://github.com/12thirtyfour/Controllarr/wiki/Settings#updates"
           />
           <FormInput
             type={inputTypes.SELECT}

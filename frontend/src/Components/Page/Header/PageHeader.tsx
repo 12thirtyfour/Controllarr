@@ -69,16 +69,6 @@ function PageHeader() {
       <PlatformSearchInput />
 
       <div className={styles.right}>
-        <IconButton
-          className={styles.donate}
-          iconClassName={styles.donateIcon}
-          name={icons.HEART}
-          aria-label={translate('Donate')}
-          to="https://controllarr.org/donate"
-          size={14}
-          title={translate('Donate')}
-        />
-
         <PageHeaderToolsMenu />
 
         <PageHeaderActionsMenu

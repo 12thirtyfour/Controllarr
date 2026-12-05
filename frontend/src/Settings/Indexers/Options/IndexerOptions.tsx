@@ -115,7 +115,7 @@ function IndexerOptions({
             <FormLabel>{translate('RssSyncInterval')}</FormLabel>
             <FormInputHelpText
               text={translate('RssSyncIntervalHelpText')}
-              link="https://wiki.servarr.com/controllarr/faq#how-does-controllarr-find-roms"
+              link="https://github.com/12thirtyfour/Controllarr/wiki/Troubleshooting-and-FAQ#how-does-controllarr-find-games"
             />
             <FormInputHelpText
               text={translate('RssSyncIntervalHelpTextWarning')}

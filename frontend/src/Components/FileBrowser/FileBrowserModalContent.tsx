@@ -108,7 +108,7 @@ function FileBrowserModalContent({
           <p className={styles.mappedDrivesWarning}>
             <InlineMarkdown
               data={translate('MappedNetworkDrivesWindowsService', {
-                url: 'https://wiki.servarr.com/controllarr/faq#why-cant-controllarr-see-my-files-on-a-remote-server',
+                url: 'https://github.com/12thirtyfour/Controllarr/wiki/Troubleshooting-and-FAQ#why-cant-controllarr-see-my-files-on-a-remote-server',
               })}
             />
           </p>

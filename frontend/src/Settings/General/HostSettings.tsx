@@ -96,7 +96,7 @@ function HostSettings({
         <FormLabel>{translate('AllowedHosts')}</FormLabel>
         <FormInputHelpText
           text={translate('AllowedHostsHelpText')}
-          link="https://wiki.servarr.com/controllarr/settings#host"
+          link="https://github.com/12thirtyfour/Controllarr/wiki/Settings#host"
         />
         <FormInputHelpText
           text={translate('RestartRequiredHelpTextWarning')}
