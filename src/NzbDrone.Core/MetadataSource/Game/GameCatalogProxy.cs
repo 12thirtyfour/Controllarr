@@ -1312,7 +1312,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
                 }
 
-                var smdbUrl = GetSmokeMonsterSmdbUrl(platform.Slug);
+                var smdbUrl = GetHtgdbSmdbUrl(platform.Slug);
                 if (!string.IsNullOrWhiteSpace(smdbUrl))
                 {
                     try
@@ -1599,14 +1599,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             return feeds;
         }
 
-        private static string GetSmokeMonsterSmdbUrl(string platformSlug)
+        internal static string GetHtgdbSmdbUrl(string platformSlug)
         {
             if (string.IsNullOrWhiteSpace(platformSlug))
             {
                 return null;
             }
 
-            const string baseUrl = "https://raw.githubusercontent.com/SmokeMonsterPacks/EverDrive-Packs-Lists-Database/master/EverDrive%20Pack%20SMDBs/";
+            const string baseUrl = "https://raw.githubusercontent.com/frederic-mahe/Hardware-Target-Game-Database/master/EverDrive%20Pack%20SMDBs/";
 
             switch (platformSlug.ToLowerInvariant())
             {
@@ -1642,6 +1642,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return baseUrl + "Darksoft%20Neo%20Geo%20SMDB.txt";
                 case "atari2600":
                     return baseUrl + "Atari%202600%20SMDB.txt";
+                case "atari5200":
+                    return baseUrl + "Atari%205200%20SMDB.txt";
                 case "atari7800":
                     return baseUrl + "Atari%207800%20SMDB.txt";
                 case "lynx":
@@ -1658,6 +1660,19 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return baseUrl + "Sega%20SG-1000%20SMDB.txt";
                 case "supervision":
                     return baseUrl + "Watara%20Supervision%20SMDB.txt";
+                case "colecovision":
+                case "coleco":
+                    return baseUrl + "Colecovision%20SMDB.txt";
+                case "channelf":
+                    return baseUrl + "Fairchild%20Channel%20F%20SMDB.txt";
+                case "vectrex":
+                    return baseUrl + "Vectrex%20SMDB.txt";
+                case "dreamcast":
+                    return baseUrl + "Dreamcast%20Supplement.txt";
+                case "psx":
+                    return baseUrl + "PlayStation%20Redump%20Supplement.txt";
+                case "saturn":
+                    return baseUrl + "Saturn%20Redump%20Supplement.txt";
                 default:
                     return null;
             }
@@ -2068,6 +2083,10 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 "switch" or "switcheshop" => "https://www.gametdb.com/switchtdb.zip",
                 "wiiu" or "wiiueshop" => "https://www.gametdb.com/wiiutdb.zip",
+                "wii" or "gamecube" or "wiiware" => "https://www.gametdb.com/wiitdb.zip",
+                "nds" or "dsiware" => "https://www.gametdb.com/dstdb.zip",
+                "3ds" or "3dseshop" => "https://www.gametdb.com/3dstdb.zip",
+                "ps3" => "https://www.gametdb.com/ps3tdb.zip",
                 _ => null
             };
         }
@@ -2191,7 +2210,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                             var targetSlug = platform?.Slug?.ToLowerInvariant();
                             var isDigitalType = string.Equals(gameType, "eShop", StringComparison.OrdinalIgnoreCase);
-                            var isEshopPlatform = targetSlug is "wiiueshop" or "switcheshop";
+                            var isEshopPlatform = targetSlug is "wiiueshop" or "switcheshop" or "3dseshop";
 
                             if (isEshopPlatform && !isDigitalType)
                             {
@@ -2199,6 +2218,41 @@ namespace NzbDrone.Core.MetadataSource.Game
                             }
 
                             if (!isEshopPlatform && isDigitalType)
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "gamecube" &&
+                                !string.Equals(gameType, "GameCube", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "wii" &&
+                                !string.IsNullOrWhiteSpace(gameType) &&
+                                (string.Equals(gameType, "GameCube", StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase) ||
+                                 gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "wiiware" &&
+                                (string.IsNullOrWhiteSpace(gameType) ||
+                                 (!string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase) &&
+                                  !gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase))))
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "dsiware" &&
+                                !string.Equals(gameType, "DSiWare", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "nds" &&
+                                string.Equals(gameType, "DSiWare", StringComparison.OrdinalIgnoreCase))
                             {
                                 continue;
                             }
@@ -5904,7 +5958,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 databases.Add("No-Intro");
             }
 
-            if (!string.IsNullOrWhiteSpace(GetSmokeMonsterSmdbUrl(slug)))
+            if (!string.IsNullOrWhiteSpace(GetHtgdbSmdbUrl(slug)))
             {
                 databases.Add("SMDB");
             }

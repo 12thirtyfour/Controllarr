@@ -426,12 +426,14 @@ game (
             GameCatalogProxy.GetGameTdbUrl("switcheshop").Should().Be("https://www.gametdb.com/switchtdb.zip");
             GameCatalogProxy.GetGameTdbUrl("wiiu").Should().Be("https://www.gametdb.com/wiiutdb.zip");
             GameCatalogProxy.GetGameTdbUrl("wiiueshop").Should().Be("https://www.gametdb.com/wiiutdb.zip");
-            GameCatalogProxy.GetGameTdbUrl("wii").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("3ds").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("nds").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("ps3").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("wii").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("wiiware").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("3ds").Should().Be("https://www.gametdb.com/3dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("3dseshop").Should().Be("https://www.gametdb.com/3dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("nds").Should().Be("https://www.gametdb.com/dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().Be("https://www.gametdb.com/dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("ps3").Should().Be("https://www.gametdb.com/ps3tdb.zip");
             GameCatalogProxy.GetGameTdbUrl("nes").Should().BeNull();
         }
 
@@ -1861,12 +1863,12 @@ game (
         [Test]
         public void should_skip_redundant_libretro_dat_and_tosec_and_retire_gametdb_for_authoritative_platforms()
         {
-            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("wii").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("nds").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("3ds").Should().BeNull();
-            GameCatalogProxy.GetGameTdbUrl("ps3").Should().BeNull();
+            GameCatalogProxy.GetGameTdbUrl("gamecube").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("wii").Should().Be("https://www.gametdb.com/wiitdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("nds").Should().Be("https://www.gametdb.com/dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("dsiware").Should().Be("https://www.gametdb.com/dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("3ds").Should().Be("https://www.gametdb.com/3dstdb.zip");
+            GameCatalogProxy.GetGameTdbUrl("ps3").Should().Be("https://www.gametdb.com/ps3tdb.zip");
 
             Subject.InvalidatePlatformCache();
             Subject.TryGetPlatformEntry(1001, out var nesPlatform).Should().BeTrue();
@@ -2882,6 +2884,87 @@ game (
             entries[0].RegionName.Should().Be("Books, Magazines, and Samplers");
             entries[1].RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             entries[1].RevisionTag.Should().Be("Issue 2.4");
+        }
+
+        [Test]
+        public void should_resolve_smdb_urls_from_htgdb_instead_of_legacy_smokemonster()
+        {
+            const string expectedPrefix = "https://raw.githubusercontent.com/frederic-mahe/Hardware-Target-Game-Database/master/EverDrive%20Pack%20SMDBs/";
+
+            foreach (var slug in new[] { "nes", "snes", "n64", "gb", "gbc", "gba", "genesis", "atari5200", "colecovision", "channelf", "vectrex", "dreamcast", "psx", "saturn" })
+            {
+                var url = GameCatalogProxy.GetHtgdbSmdbUrl(slug);
+                url.Should().NotBeNullOrWhiteSpace(slug);
+                url.Should().StartWith(expectedPrefix);
+                url.Should().NotContain("SmokeMonsterPacks");
+            }
+        }
+
+        [Test]
+        public void should_filter_shared_gametdb_catalogs_by_platform_type()
+        {
+            var wiiTdbXml = @"<xml>
+  <game name=""Super Mario Sunshine"">
+    <id>GMSE01</id>
+    <type>GameCube</type>
+    <region>NTSC-U</region>
+    <languages>EN</languages>
+    <rom name=""Super Mario Sunshine (USA).iso"" size=""1459978240"" crc=""00000001"" md5=""00000000000000000000000000000001"" sha1=""0000000000000000000000000000000000000001"" />
+  </game>
+  <game name=""Super Mario Galaxy"">
+    <id>RMGE01</id>
+    <type></type>
+    <region>NTSC-U</region>
+    <languages>EN</languages>
+    <rom name=""Super Mario Galaxy (USA).iso"" size=""4699979776"" crc=""00000002"" md5=""00000000000000000000000000000002"" sha1=""0000000000000000000000000000000000000002"" />
+  </game>
+  <game name=""World of Goo"">
+    <id>WGEE01</id>
+    <type>WiiWare</type>
+    <region>NTSC-U</region>
+    <languages>EN</languages>
+    <rom name=""World of Goo (USA).wad"" size=""40000000"" crc=""00000003"" md5=""00000000000000000000000000000003"" sha1=""0000000000000000000000000000000000000003"" />
+  </game>
+</xml>";
+
+            var gcPlatform = new PlatformCatalogEntry { Name = "Nintendo GameCube", Slug = "gamecube", ReleaseYear = 2001 };
+            var wiiPlatform = new PlatformCatalogEntry { Name = "Nintendo Wii", Slug = "wii", ReleaseYear = 2006 };
+            var wiiWarePlatform = new PlatformCatalogEntry { Name = "Nintendo WiiWare", Slug = "wiiware", ReleaseYear = 2008 };
+
+            var gcResults = Subject.ParseGameTdbXmlContent(gcPlatform, wiiTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+            gcResults.Should().ContainSingle(g => g.Title == "Super Mario Sunshine");
+
+            var wiiResults = Subject.ParseGameTdbXmlContent(wiiPlatform, wiiTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+            wiiResults.Should().ContainSingle(g => g.Title == "Super Mario Galaxy");
+
+            var wiiWareResults = Subject.ParseGameTdbXmlContent(wiiWarePlatform, wiiTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+            wiiWareResults.Should().ContainSingle(g => g.Title == "World of Goo");
+
+            var dsTdbXml = @"<xml>
+  <game name=""Mario Kart DS"">
+    <id>AMCE</id>
+    <type></type>
+    <region>NTSC-U</region>
+    <languages>EN</languages>
+    <rom name=""Mario Kart DS (USA).nds"" size=""33554432"" crc=""00000004"" md5=""00000000000000000000000000000004"" sha1=""0000000000000000000000000000000000000004"" />
+  </game>
+  <game name=""Shantae: Risky's Revenge"">
+    <id>KSAE</id>
+    <type>DSiWare</type>
+    <region>NTSC-U</region>
+    <languages>EN</languages>
+    <rom name=""Shantae - Risky's Revenge (USA).nds"" size=""16777216"" crc=""00000005"" md5=""00000000000000000000000000000005"" sha1=""0000000000000000000000000000000000000005"" />
+  </game>
+</xml>";
+
+            var ndsPlatform = new PlatformCatalogEntry { Name = "Nintendo DS", Slug = "nds", ReleaseYear = 2004 };
+            var dsiWarePlatform = new PlatformCatalogEntry { Name = "Nintendo DSiWare", Slug = "dsiware", ReleaseYear = 2009 };
+
+            var ndsResults = Subject.ParseGameTdbXmlContent(ndsPlatform, dsTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+            ndsResults.Should().ContainSingle(g => g.Title == "Mario Kart DS");
+
+            var dsiWareResults = Subject.ParseGameTdbXmlContent(dsiWarePlatform, dsTdbXml, new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+            dsiWareResults.Should().ContainSingle(g => g.Title == "Shantae: Risky's Revenge");
         }
     }
 }

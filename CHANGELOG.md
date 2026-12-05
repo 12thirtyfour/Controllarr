@@ -25,6 +25,11 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-12-05
 
+### Added
+- **Preservation Database Expansion — Phase A (`GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
+  - Retired the legacy `SmokeMonsterPacks/EverDrive-Packs-Lists-Database` URLs in favor of the actively maintained `frederic-mahe/Hardware-Target-Game-Database` SMDB repository (`GetHtgdbSmdbUrl`), and added SMDB mappings for **Atari 5200**, **ColecoVision**, **Fairchild Channel F**, **Vectrex**, **Dreamcast Supplement**, **PlayStation Redump Supplement**, and **Saturn Redump Supplement**.
+  - Enabled the remaining additive **GameTDB** catalogs (`wiitdb.zip`, `dstdb.zip`, `3dstdb.zip`, `ps3tdb.zip`) alongside `switchtdb.zip` and `wiiutdb.zip` with strict `<type>` filtering to separate `GameCube` / `Wii` / `WiiWare`, `NDS` / `DSiWare`, and `3DS` / `3DS eShop`.
+
 ### Fixed
 - **Notification `DownloadCompletedEvent` NullReferenceException (`NotificationService`, `CompletedDownloadService`, `ManualImportService`)**:
   - Filtered out null `EpisodeFile` entries (e.g. BIOS or patch imports) before publishing `DownloadCompletedEvent` and guarded `NotificationService` (`DownloadCompletedEvent` and `UntrackedDownloadCompletedEvent`) against null `EpisodeFiles`, empty destination path lists, and null `ParsedEpisodeInfo` properties.
