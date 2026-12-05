@@ -66,6 +66,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **Infinite Re-Download Loop on Duplicate-Hash Rejections (`RejectedImportService`)**:
+  - Blocklisted releases rejected for `DuplicateLibraryHash` instead of calling `Fail(skipBlocklist: true)`, stopping the immediate follow-up search from re-grabbing the exact same release in an infinite loop.
 - **Strict Explicit Region Guard (`DownloadDecisionMaker`)**:
   - Added `IsMismatchedExplicitRegion` to reject releases tagged with a conflicting region (e.g., `(German)` for a `US` slot or `(Japanese)` for an `EUR` slot) during both Search and RSS Sync, while still allowing untagged releases and matching multi-region/`World` releases.
 - **RSS Sync Retail-to-Translations/ROM-Hacks Loop (`DownloadDecisionMaker`)**:

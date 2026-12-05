@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Test.Download
     public class RejectedImportServiceFixture : CoreTest<RejectedImportService>
     {
         [Test]
-        public void should_fail_without_blocklisting_when_rejection_is_duplicate_library_hash()
+        public void should_fail_and_blocklist_when_rejection_is_duplicate_library_hash()
         {
             var trackedDownload = new TrackedDownload
             {
@@ -42,7 +42,7 @@ namespace NzbDrone.Core.Test.Download
 
             handled.Should().BeTrue();
             trackedDownload.State.Should().Be(TrackedDownloadState.FailedPending);
-            trackedDownload.SkipBlocklist.Should().BeTrue();
+            trackedDownload.SkipBlocklist.Should().BeFalse();
             trackedDownload.DownloadItem.CanBeRemoved.Should().BeTrue();
         }
 

@@ -53,8 +53,8 @@ public class RejectedImportService : IRejectedImportService
 
         if (reasons.Contains(ImportRejectionReason.DuplicateLibraryHash))
         {
-            _logger.Info("Download '{0}' failed verification and its hash matches an already-imported library file; failing and deleting without blocklisting to continue searching.", trackedDownload.DownloadItem.Title);
-            trackedDownload.Fail(skipBlocklist: true);
+            _logger.Info("Download '{0}' failed verification and its hash matches an already-imported library file; failing and blocklisting release to continue searching.", trackedDownload.DownloadItem.Title);
+            trackedDownload.Fail();
             return true;
         }
 
