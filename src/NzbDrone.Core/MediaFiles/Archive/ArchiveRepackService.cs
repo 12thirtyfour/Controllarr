@@ -104,7 +104,11 @@ namespace NzbDrone.Core.MediaFiles.Archive
         };
 
         private static readonly Regex NonRomBonusArchiveRegex = new(
-            @"(?:^|[\s._-])(?:instruction[\s._-]+manual|manual|menu[\s._-]+themes?|raw[\s._-]+scans?|box[\s._-]*art|cover[\s._-]*art|soundtrack|ost|strategy[\s._-]+guide|wallpapers?)(?:$|[\s._-])|^(?:dlc|scans|artwork|covers|extras)$",
+            @"(?:^|[\s._-])(?:instruction[\s._-]+manual|manual|menu[\s._-]+themes?|raw[\s._-]+scans?|box[\s._-]*art|cover[\s._-]*art|soundtrack|ost|strategy[\s._-]+guide|wallpapers?)(?:$|[\s._-])|^(?:dlc|scans|artwork|covers|extras)$|^\[r?logs\]",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex SplitRomChipExtensionRegex = new(
+            @"^\.(?:[pmscv]\d{1,2}[a-z]?|ep\d{1,2}|sp\d{1,2}|rom\d*)$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly string[] NonRomArchiveJunkMarkers =
@@ -125,6 +129,52 @@ namespace NzbDrone.Core.MediaFiles.Archive
         public static bool IsArchiveExtension(string extension)
         {
             return !string.IsNullOrWhiteSpace(extension) && ArchiveExtensions.Contains(extension);
+        }
+
+        public static bool IsSplitRomChipExtension(string extension)
+        {
+            return !string.IsNullOrWhiteSpace(extension) && SplitRomChipExtensionRegex.IsMatch(extension);
+        }
+
+        public static bool IsSplitChipRomZip(string archivePath)
+        {
+            if (string.IsNullOrWhiteSpace(archivePath) ||
+                !archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(archivePath))
+            {
+                return false;
+            }
+
+            try
+            {
+                using var archive = ZipFile.OpenRead(archivePath);
+                var hasSplitChip = false;
+                foreach (var entry in archive.Entries)
+                {
+                    if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\") ||
+                        IsJunkEntry(entry.FullName, entry.Name) || IsNonRomArchiveJunkFile(entry.FullName))
+                    {
+                        continue;
+                    }
+
+                    var ext = Path.GetExtension(entry.Name);
+                    if (IsArchiveExtension(ext))
+                    {
+                        return false;
+                    }
+
+                    if (IsSplitRomChipExtension(ext))
+                    {
+                        hasSplitChip = true;
+                    }
+                }
+
+                return hasSplitChip;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static bool IsNonRomArchiveJunkFile(string pathOrName)
@@ -631,7 +681,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
                             return true;
                         }
 
-                        if (MediaFileExtensions.RomExtensions.Contains(ext))
+                        if (MediaFileExtensions.RomExtensions.Contains(ext) || IsSplitRomChipExtension(ext))
                         {
                             return true;
                         }
@@ -697,7 +747,7 @@ namespace NzbDrone.Core.MediaFiles.Archive
                     return true;
                 }
 
-                if (MediaFileExtensions.RomExtensions.Contains(ext))
+                if (MediaFileExtensions.RomExtensions.Contains(ext) || IsSplitRomChipExtension(ext))
                 {
                     return true;
                 }

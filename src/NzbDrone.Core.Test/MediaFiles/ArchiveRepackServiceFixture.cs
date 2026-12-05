@@ -490,11 +490,44 @@ namespace NzbDrone.Core.Test.MediaFiles
         [TestCase("sonic adventure 2 instruction manual.zip", true)]
         [TestCase("DLC.rar", true)]
         [TestCase("SA2_Menu_Themes.zip", true)]
+        [TestCase("[LOGS] Klax (USA) (Unl).zip", true)]
+        [TestCase("[RLOGS] Klax (USA) (Unl).zip", true)]
         [TestCase("Sonic Adventure 2 (USA).zip", false)]
         [TestCase("MegaRace (USA).cue", false)]
         public void should_detect_non_rom_bonus_archives(string pathOrName, bool expectedJunk)
         {
             ArchiveRepackService.IsNonRomArchiveJunkFile(pathOrName).Should().Be(expectedJunk);
+        }
+
+        [Test]
+        public void should_recognize_neo_geo_split_chip_zip_as_valid_rom_and_non_extractable()
+        {
+            var workDir = Path.Combine(Path.GetTempPath(), "ars_neogeo_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workDir);
+            var zipPath = Path.Combine(workDir, "breakers.zip");
+
+            try
+            {
+                using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+                {
+                    foreach (var chipName in new[] { "230-p1.p1", "230-m1.m1", "230-v1.v1", "230-c1.c1" })
+                    {
+                        var entry = zip.CreateEntry(chipName);
+                        using var s = entry.Open();
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                ArchiveRepackService.HasValidRomEntries(zipPath).Should().BeTrue();
+                ArchiveRepackService.IsSplitChipRomZip(zipPath).Should().BeTrue();
+            }
+            finally
+            {
+                if (Directory.Exists(workDir))
+                {
+                    Directory.Delete(workDir, true);
+                }
+            }
         }
     }
 }

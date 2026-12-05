@@ -274,6 +274,7 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var patchResults = new List<ImportResult>();
+            var handledPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             if (_biosService != null && series != null)
             {
@@ -288,6 +289,11 @@ namespace NzbDrone.Core.MediaFiles
                             candidateFile.Contains($"{Path.DirectorySeparatorChar}bios{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
                         {
                             var processed = _biosService.ProcessCandidateBiosFile(candidateFile, series, move: importMode == ImportMode.Move);
+                            if (_biosService.IsKnownBiosFileName(fileName))
+                            {
+                                handledPaths.Add(candidateFile);
+                            }
+
                             if (processed)
                             {
                                 _logger.Info("Imported and verified BIOS file {0} from download for {1}", fileName, series.Title);
@@ -307,10 +313,14 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var remainingVideoFiles = new List<string>();
-            var handledPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var candidateFile in videoFiles)
             {
+                if (handledPaths.Contains(candidateFile))
+                {
+                    continue;
+                }
+
                 if (ArchiveRepackService.IsNonRomArchiveJunkFile(candidateFile))
                 {
                     handledPaths.Add(candidateFile);
@@ -1504,6 +1514,7 @@ namespace NzbDrone.Core.MediaFiles
             if (string.IsNullOrWhiteSpace(decisionPath) ||
                 !IsExtractableArchiveFile(decisionPath) ||
                 ArchiveRepackService.IsNonRomArchiveJunkFile(decisionPath) ||
+                ArchiveRepackService.IsSplitChipRomZip(decisionPath) ||
                 !File.Exists(decisionPath))
             {
                 return false;
@@ -1563,7 +1574,9 @@ namespace NzbDrone.Core.MediaFiles
             {
                 if (string.IsNullOrWhiteSpace(file) ||
                     handledSet.Contains(file) ||
+                    (_biosService != null && _biosService.IsKnownBiosFileName(Path.GetFileName(file))) ||
                     ArchiveRepackService.IsNonRomArchiveJunkFile(file) ||
+                    ArchiveRepackService.IsSplitChipRomZip(file) ||
                     !IsExtractableArchiveFile(file) ||
                     !File.Exists(file))
                 {

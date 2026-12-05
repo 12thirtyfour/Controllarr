@@ -66,6 +66,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `DatCacheService.Insert` so secondary DATs whose entries 100% merge into existing canonical entries no longer create `0`-entry ghost `DatFiles` rows, and added automatic pruning (`PruneEmptyDatFiles`, `PruneRedundantDatFilesForPlatform`) on online catalog sync.
 
 ### Fixed
+- **SNK Neo Geo Split-Chip `.zip` & `neogeo.zip` BIOS Import Handling (`ArchiveRepackService`, `DownloadedGamesImportService`)**:
+  - Recognized split-chip MAME/Neo Geo `.zip` entries (`.p1`, `.m1`, `.v1`, `.c1`, `.s1`, `.ep*`, `.sp*`, `.rom*`) in `ArchiveRepackService.HasValidRomEntries` and added `IsSplitChipRomZip` so Neo Geo ROMsets stay intact as `.zip` archives instead of being extracted into loose chip binaries.
+  - Marked known/processed BIOS archives (such as `neogeo.zip`) in `handledPaths` in `DownloadedGamesImportService` so they are never extracted as game archives (`v2.bin` / `m1rom` rejections) after BIOS import.
+  - Added `[LOGS]` / `[RLOGS]` dumper log archives to `ArchiveRepackService.NonRomBonusArchiveRegex`.
 - **PC/GOG Installer & Frontend Asset Pack Rejection + PlayStation Serial Region Detection (`DownloadDecisionMaker`)**:
   - Rejected PC/GOG installer identifiers (`setup_*`, `gog installer`, `fitgirl`, `dodi repack`, `elamigos`) and frontend asset packs (`EmulationStation Assets`, `artwork pack`, `media pack`, `bezel pack`, `overlay pack`) across release titles and URLs.
   - Added PlayStation regional serial prefix detection (`BLUS`/`BCUS`/`SLUS` -> `US`, `BLES`/`BCES`/`SLES` -> `EUR`, `BLJM`/`BCJS`/`SLPM` -> `JPN`, `BLAS`/`BCAS` -> `Other Regions`) to `IsMismatchedExplicitRegion`.
