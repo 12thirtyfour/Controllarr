@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PUID="${PUID:-${USER_ID:-1000}}"
-PGID="${PGID:-${GROUP_ID:-1000}}"
+PUID="${PUID:-${USER_ID:-568}}"
+PGID="${PGID:-${GROUP_ID:-568}}"
 UMASK="${UMASK:-${UMASK_SET:-002}}"
 TZ="${TZ:-UTC}"
 
 export HOME="/config"
+export XDG_CONFIG_HOME="/config"
+export XDG_CACHE_HOME="/tmp/controllarr-cache"
+mkdir -p /tmp/controllarr-cache 2>/dev/null || true
 umask "${UMASK}" || true
 
 if [ "$(id -u)" = "0" ]; then

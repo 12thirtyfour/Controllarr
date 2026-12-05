@@ -9,8 +9,9 @@ services:
         VERSION: 5.0.0.0
     container_name: controllarr
     environment:
-      - PUID=1000
-      - PGID=1000
+      # TrueNAS SCALE default apps UID/GID is 568:568 (standard Linux host user is typically 1000:1000)
+      - PUID=568
+      - PGID=568
       - UMASK=002
       - TZ=UTC
     ports:

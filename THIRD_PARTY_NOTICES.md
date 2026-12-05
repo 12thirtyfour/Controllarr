@@ -18,7 +18,7 @@ This document provides explicit credit and license disclosures for the upstream 
 
 ## 2. External Command-Line Tools & Runtime Utilities
 
-Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools`, `dolphin-emu` (`dolphin-tool`), `p7zip-full`, and (on `amd64` / `linux-x64`) `virtualjaguar-libretro` `jagcd-tools` (`chdman`) are installed.
+Controllarr invokes external command-line utilities via separate OS processes (`IProcessProvider`) for lossless disc image compression and archive extraction. Controllarr does not statically link these tools into its .NET assemblies; when running via the official Docker image, `mame-tools`, `dolphin-emu` (`dolphin-tool`), `p7zip-full`, `extract-xiso` (compiled from upstream `XboxDev/extract-xiso` source), and (on `amd64` / `linux-x64`) `virtualjaguar-libretro` `jagcd-tools` (`chdman`) are installed.
 
 ### `chdman` (MAME Compressed Hunks of Data Manager)
 - **Project**: [MAME (Multiple Arcade Machine Emulator)](https://github.com/mamedev/mame)

@@ -59,7 +59,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers && \
     find /lib /usr/lib \( -type f -o -type l \) -name '*.so*' -exec basename {} \; | sort -u > /tmp/base_libs.txt && \
     apt-get update && \
-    apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates && \
+    apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates build-essential cmake && \
     (apt-get install -y --no-install-recommends dolphin-emu || true) && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
       if curl -fsSL --retry 2 "https://github.com/libretro/virtualjaguar-libretro/releases/download/nightly/jagcd-tools-linux-x64.zip" -o /tmp/jagcd-tools.zip && \
@@ -71,9 +71,20 @@ RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers &&
       fi; \
       rm -rf /tmp/jagcd-tools.zip /tmp/jagcd-tools; \
     fi && \
-    for tool in chdman dolphin-tool; do \
+    if curl -fsSL --retry 2 "https://github.com/XboxDev/extract-xiso/archive/refs/heads/master.tar.gz" -o /tmp/extract-xiso.tar.gz && \
+       mkdir -p /tmp/extract-xiso-src && \
+       tar -xzf /tmp/extract-xiso.tar.gz -C /tmp/extract-xiso-src --strip-components=1 && \
+       cmake -S /tmp/extract-xiso-src -B /tmp/extract-xiso-src/build -DCMAKE_BUILD_TYPE=Release && \
+       cmake --build /tmp/extract-xiso-src/build -j"$(nproc)"; then \
+      xiso_bin="$(find /tmp/extract-xiso-src/build -type f -name extract-xiso -executable | head -n 1)"; \
+      if [ -n "$xiso_bin" ] && [ -f "$xiso_bin" ]; then \
+        chmod 755 "$xiso_bin" && cp -f "$xiso_bin" /usr/local/bin/extract-xiso; \
+      fi; \
+    fi && \
+    rm -rf /tmp/extract-xiso.tar.gz /tmp/extract-xiso-src && \
+    for tool in chdman dolphin-tool extract-xiso; do \
       src=""; \
-      for candidate in "/usr/bin/${tool}" "/usr/games/${tool}" "$(command -v "${tool}" 2>/dev/null || true)"; do \
+      for candidate in "/usr/local/bin/${tool}" "/usr/bin/${tool}" "/usr/games/${tool}" "$(command -v "${tool}" 2>/dev/null || true)"; do \
         if [ -n "$candidate" ] && [ -x "$candidate" ]; then \
           src="$candidate"; \
           break; \
@@ -124,8 +135,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     DOTNET_EnableDiagnostics=0 \
     COMPlus_EnableDiagnostics=0 \
     HOME=/config \
-    PUID=1000 \
-    PGID=1000 \
+    XDG_CONFIG_HOME=/config \
+    XDG_CACHE_HOME=/tmp/controllarr-cache \
+    PUID=568 \
+    PGID=568 \
     UMASK=002 \
     TZ=UTC \
     PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -133,15 +146,19 @@ ENV DEBIAN_FRONTEND=noninteractive \
 WORKDIR /app
 
 # Install minimal runtime dependencies:
+# - ca-certificates: TLS verification for metadata scrapers, DAT sync & indexers
 # - curl: container healthcheck
 # - gosu: non-root PUID/PGID privilege drop in entrypoint
 # - libsqlite3-0: native SQLite library resolved by Controllarr
 # - p7zip-full: `7z` / `7za` for .7z and multi-format archive extraction
+# - tzdata: timezone support even when running read-only / non-root on TrueNAS SCALE
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
     curl \
     gosu \
     libsqlite3-0 \
     p7zip-full \
+    tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=tools-extract /opt/disc-tools/bin /opt/disc-tools/bin

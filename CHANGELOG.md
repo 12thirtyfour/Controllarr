@@ -45,6 +45,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Clicking any platform row opens an inline drawer listing its cached DAT/SMDB files and a searchable **ROM Verification Checksum Values** inspector showing the exact hex digests stored in `DatEntries`.
 
 ### Changed
+- **Docker Tooling & TrueNAS SCALE Best Practices (`Dockerfile`, `docker/entrypoint.sh`, `docker-compose.yml`)**:
+  - Built and bundled `extract-xiso` from `XboxDev/extract-xiso` source into `/usr/local/bin/extract-xiso` across both `amd64` and `arm64` Docker images alongside `chdman`, `dolphin-tool`, and `7z`.
+  - Added `tzdata` and `ca-certificates` to the runtime image, aligned default `PUID`/`PGID` to `568:568` (TrueNAS `apps`), and configured `XDG_CONFIG_HOME=/config` and `XDG_CACHE_HOME=/tmp/controllarr-cache` for read-only rootfs and non-root compatibility.
 - **Download & Import Bottleneck Reduction (`ArchiveRepackService`, `DownloadedGamesImportService`, `InternetArchive`, `Mega`, `RomFileMovingService`)**:
   - Filtered non-ROM bonus archives (`raw scans/`, `manual`, `instruction manual`, `DLC`, `menu themes`, `soundtrack`, `artwork`) in `ArchiveRepackService.IsNonRomArchiveJunkFile` and skipped extracting them in `DownloadedGamesImportService` (also preventing `InternetArchive` direct folder downloads from fetching them).
   - Throttled `InternetArchive` and `Mega` progress `RefreshMonitoredDownloadsCommand` pushes from every 3–4s to every 15s (keeping immediate pushes on completion/failure).
