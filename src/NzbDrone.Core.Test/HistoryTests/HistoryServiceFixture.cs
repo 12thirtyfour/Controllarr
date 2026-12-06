@@ -71,5 +71,47 @@ namespace NzbDrone.Core.Test.HistoryTests
             Mocker.GetMock<IHistoryRepository>()
                 .Verify(v => v.Insert(It.Is<GameHistory>(h => h.SourceTitle == Path.GetFileNameWithoutExtension(localEpisode.Path))));
         }
+
+        [Test]
+        public void should_fallback_to_imported_file_or_default_quality_when_local_episode_quality_is_null()
+        {
+            var series = Builder<Series>.CreateNew().Build();
+            var episodes = Builder<Episode>.CreateListOfSize(1).Build().ToList();
+            var episodeFile = Builder<EpisodeFile>.CreateNew()
+                                                  .With(f => f.Quality = new QualityModel(Quality.VerifiedGoodDump))
+                                                  .Build();
+
+            var localEpisode = new LocalEpisode
+            {
+                Series = series,
+                Episodes = episodes,
+                Quality = null,
+                Path = @"C:\Test\Unsorted\Game.zip"
+            };
+
+            var downloadClientItem = new DownloadClientItem
+            {
+                DownloadClientInfo = new DownloadClientItemClientInfo
+                {
+                    Protocol = DownloadProtocol.Http,
+                    Id = 1,
+                    Name = "InternetArchive"
+                },
+                DownloadId = "dl-quality-fallback"
+            };
+
+            Subject.Handle(new GameImportedEvent(localEpisode, episodeFile, new List<DeletedRomFile>(), true, downloadClientItem));
+
+            Mocker.GetMock<IHistoryRepository>()
+                .Verify(v => v.Insert(It.Is<GameHistory>(h => h.Quality != null && h.Quality.Quality == Quality.VerifiedGoodDump)), Times.Once());
+
+            episodeFile.Quality = null;
+            localEpisode.RomHashVerified = false;
+
+            Subject.Handle(new GameImportedEvent(localEpisode, episodeFile, new List<DeletedRomFile>(), true, downloadClientItem));
+
+            Mocker.GetMock<IHistoryRepository>()
+                .Verify(v => v.Insert(It.Is<GameHistory>(h => h.Quality != null && h.Quality.Quality == Quality.Unknown)), Times.Once());
+        }
     }
 }

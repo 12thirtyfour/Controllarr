@@ -10,6 +10,7 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.History
@@ -150,7 +151,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.Grabbed,
                     Date = DateTime.UtcNow,
-                    Quality = message.Episode.ParsedEpisodeInfo.Quality,
+                    Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
                     SeriesId = message.Episode.Series?.Id ?? 0,
                     EpisodeId = 0,
@@ -200,7 +201,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.Grabbed,
                     Date = DateTime.UtcNow,
-                    Quality = message.Episode.ParsedEpisodeInfo.Quality,
+                    Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
                     SeriesId = episode.SeriesId,
                     EpisodeId = episode.Id,
@@ -264,7 +265,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.DownloadFolderImported,
                     Date = DateTime.UtcNow,
-                    Quality = message.EpisodeInfo.Quality,
+                    Quality = message.EpisodeInfo.Quality ?? message.ImportedEpisode?.Quality ?? new QualityModel(message.EpisodeInfo.RomHashVerified ? Quality.VerifiedGoodDump : Quality.Unknown),
                     SourceTitle = message.ImportedEpisode.SceneName ?? Path.GetFileNameWithoutExtension(message.EpisodeInfo.Path),
                     SeriesId = message.ImportedEpisode.SeriesId,
                     EpisodeId = episode.Id,
@@ -295,7 +296,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.DownloadFailed,
                     Date = DateTime.UtcNow,
-                    Quality = message.Quality,
+                    Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
                     SeriesId = message.SeriesId,
                     EpisodeId = episodeId,
@@ -334,7 +335,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.EpisodeFileDeleted,
                     Date = DateTime.UtcNow,
-                    Quality = message.EpisodeFile.Quality,
+                    Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.EpisodeFile.Path,
                     SeriesId = message.EpisodeFile.SeriesId,
                     EpisodeId = episode.Id,
@@ -364,7 +365,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.EpisodeFileRenamed,
                     Date = DateTime.UtcNow,
-                    Quality = message.EpisodeFile.Quality,
+                    Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.OriginalPath,
                     SeriesId = message.EpisodeFile.SeriesId,
                     EpisodeId = episode.Id,
@@ -394,7 +395,7 @@ namespace NzbDrone.Core.History
                 {
                     EventType = GameHistoryEventType.DownloadIgnored,
                     Date = DateTime.UtcNow,
-                    Quality = message.Quality,
+                    Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
                     SeriesId = message.SeriesId,
                     EpisodeId = episodeId,

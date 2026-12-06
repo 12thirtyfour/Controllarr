@@ -49,8 +49,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated the duplicate-library-hash rejection message to accurately state `"Failing and blocklisting download."` to match `RejectedImportService`.
 - **Frontend OS & Multi-System SD-Card Image Rejection (`DownloadDecisionMaker`)**:
   - Extended `PcInstallerOrAssetPackRegex` to reject emulation frontend OS / multi-system SD-card image bundles (such as `Recalbox`, `Batocera`, `RetroPie`, `ArkOS`, `OnionOS`, `GarlicOS`, `JELOS`, `ROCKNIX`, `EmuELEC`, `CoinOPS`, `Hyperspin`, `LaunchBox`, `RetroBat`, `Raspberry Pi`, and `SD Card Image/Backup/Build`) so platform collection searches never grab them.
-- **ROM File `Quality` Null Guard (`LocalGame`, `ImportApprovedGames`)**:
-  - Defaulted `EpisodeFile.Quality` to `Quality.VerifiedGoodDump` (when `RomHashVerified`) or `Quality.Unknown` in `LocalGame.ToEpisodeFile()` and `ImportApprovedGames.Import()` so `RomFiles.Quality` `NOT NULL` constraint failures cannot occur when a release/file lacks a parsed quality.
+- **ROM File & History `Quality` Null Guard (`LocalGame`, `ImportApprovedGames`, `HistoryService`)**:
+  - Defaulted `EpisodeFile.Quality` to `Quality.VerifiedGoodDump` (when `RomHashVerified`) or `Quality.Unknown` in `LocalGame.ToEpisodeFile()` and `ImportApprovedGames.Import()` (and propagated back to `localGame.Quality`), and added `Quality` fallback guards across `HistoryService` (`GameImportedEvent` and other `GameHistory` inserts) so `RomFiles.Quality` and `History.Quality` `NOT NULL` constraint failures cannot occur.
 - **Internet Archive Duplicate Queue Deduplication (`InternetArchive`)**:
   - Synchronized active-queue duplicate checking and state insertion under `EnqueueDuplicateLock`, matched active (`Downloading`, `Queued`, `Completed`) items by normalized `Title` in addition to `SourceUrl`/`DownloadId`/`OutputPath`, and removed the random suffix fallback that could enqueue duplicate titles.
 

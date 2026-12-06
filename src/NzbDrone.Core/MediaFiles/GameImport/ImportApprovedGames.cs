@@ -92,6 +92,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
                     var romFile = localGame.ToEpisodeFile();
                     romFile.Quality ??= new QualityModel(localGame.RomHashVerified ? Quality.VerifiedGoodDump : Quality.Unknown);
+                    localGame.Quality ??= romFile.Quality;
                     romFile.Size = _diskProvider.GetFileSize(localGame.Path);
 
                     if (downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true)
