@@ -55,6 +55,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
         private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
         private readonly IBiosService _biosService;
         private readonly IConfigService _configService;
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
         private readonly Logger _logger;
 
         public ManualImportService(IDiskProvider diskProvider,
@@ -796,8 +797,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                             {
                                 Directory.Delete(tempExtractDir, true);
                             }
-                            catch
+                            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                             {
+                                _logger.Trace(ex, "Unable to clean up manual import temp directory {0}", tempExtractDir);
                             }
                         }
 
@@ -908,8 +910,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     {
                         Directory.Delete(tempExtractDir, true);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger.Trace(ex, "Unable to clean up manual import temp directory {0}", tempExtractDir);
                     }
                 }
             }
@@ -1246,8 +1249,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 {
                     File.Delete(archivePath);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Trace(ex, "Unable to delete nested archive {0} after extraction", archivePath);
                 }
             }
 

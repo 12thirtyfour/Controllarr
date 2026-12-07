@@ -52,8 +52,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                (logger ?? StaticLogger).Trace(ex, "Unable to stat file {0} for hash cache lookup", filePath);
             }
 
             var sfvCrc = TryGetCrcFromSfv(filePath);
@@ -506,8 +507,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Debug(ex, "Nested archive hash inspection failed in {0}", tempDir);
             }
             finally
             {
@@ -517,8 +519,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     {
                         Directory.Delete(tempDir, true);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        StaticLogger.Trace(ex, "Unable to clean up nested archive temp directory {0}", tempDir);
                     }
                 }
             }
@@ -736,8 +739,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         Directory.Delete(tempDir, true);
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    (logger ?? StaticLogger).Trace(ex, "Unable to clean up CHD extraction temp directory {0}", tempDir);
                 }
             }
         }
@@ -1091,8 +1095,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to read SFV checksum sidecar for {0}", filePath);
             }
 
             return null;

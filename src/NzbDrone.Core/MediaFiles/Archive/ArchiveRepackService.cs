@@ -25,6 +25,8 @@ namespace NzbDrone.Core.MediaFiles.Archive
     {
         private const int MaxInspectionArchiveDepth = 4;
         private const long MaxNestedZipMemoryBytes = 50L * 1024 * 1024;
+
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
         private static readonly Lazy<string> NativeSevenZipExecutable = new Lazy<string>(FindNativeSevenZipExecutable);
 
         private readonly Logger _logger;
@@ -183,8 +185,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
                 return hasSplitChip;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Failed to inspect split-chip ROM zip {0}", archivePath);
                 return false;
             }
         }
@@ -479,8 +482,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         return candidate;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    StaticLogger.Trace(ex, "Probe failed for native 7z binary");
                 }
             }
 
@@ -555,8 +559,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         Directory.Delete(tempDir, true);
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Trace(ex, "Unable to clean up 7z temp directory {0}", tempDir);
                 }
             }
         }
@@ -585,8 +590,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Failed to inspect nested archive entries in {0}", archivePath);
             }
 
             return false;
@@ -684,8 +690,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
                                     continue;
                                 }
-                                catch
+                                catch (Exception ex)
                                 {
+                                    StaticLogger.Trace(ex, "Failed to inspect nested zip entry in {0}", archivePath);
                                     return true;
                                 }
                             }
@@ -702,8 +709,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                     return false;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Failed to inspect archive entries in {0}", archivePath);
             }
 
             return false;
@@ -750,8 +758,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
                             continue;
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            StaticLogger.Trace(ex, "Failed to inspect zip stream for valid ROM entries");
                             return true;
                         }
                     }
@@ -925,8 +934,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 var isSingleMultiTrack = cueCount == 1 && allSameDir;
                 return !isSingleMultiTrack;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Failed to evaluate multi-game archive {0}", archivePath);
                 return false;
             }
         }
@@ -1070,8 +1080,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                     {
                         Directory.Delete(tempDir, true);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        StaticLogger.Trace(ex, "Unable to clean up zip sanitization temp directory {0}", tempDir);
                     }
                 }
             }
@@ -1227,8 +1238,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         File.Delete(targetZipPath);
                     }
                 }
-                catch
+                catch (Exception cleanupEx) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Trace(cleanupEx, "Unable to remove partial zip {0}", targetZipPath);
                 }
             }
 

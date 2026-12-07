@@ -81,6 +81,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
     public class RomHackAutomationService : IRomHackAutomationService
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly HashSet<string> PatchAndArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".bps",
@@ -731,8 +733,9 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 var comparison = OsInfo.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
                 return fullCandidate.StartsWith(normalizedBase, comparison);
             }
-            catch
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
             {
+                StaticLogger.Trace(ex, "Invalid path comparison between {0} and {1}", candidatePath, baseDirectory);
                 return false;
             }
         }

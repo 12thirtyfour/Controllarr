@@ -9,6 +9,8 @@ namespace NzbDrone.Core.MediaFiles
 {
     public static class RenameFolderCleanupHelper
     {
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
         private static readonly HashSet<string> OsJunkFileNames = new(StringComparer.OrdinalIgnoreCase)
         {
             "Thumbs.db",
@@ -55,8 +57,9 @@ namespace NzbDrone.Core.MediaFiles
 
                 return true;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to inspect directory {0} during cleanup check", directoryPath);
                 return false;
             }
         }

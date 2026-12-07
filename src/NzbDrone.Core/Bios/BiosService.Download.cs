@@ -136,8 +136,9 @@ namespace NzbDrone.Core.Bios
                                         {
                                             Directory.Delete(megaTempDir, true);
                                         }
-                                        catch
+                                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                                         {
+                                            _logger?.Trace(ex, "Unable to clean up temporary MEGA BIOS directory {0}", megaTempDir);
                                         }
                                     }
                                 }
@@ -216,8 +217,9 @@ namespace NzbDrone.Core.Bios
                                 {
                                     File.Delete(destinationPath);
                                 }
-                                catch
+                                catch (Exception cleanupEx) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                                 {
+                                    _logger?.Trace(cleanupEx, "Unable to remove invalid BIOS file {0}", destinationPath);
                                 }
                             }
                         }
@@ -229,8 +231,9 @@ namespace NzbDrone.Core.Bios
                                 {
                                     File.Delete(tempFile);
                                 }
-                                catch
+                                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                                 {
+                                    _logger?.Trace(ex, "Unable to remove temporary BIOS archive {0}", tempFile);
                                 }
                             }
                         }
@@ -312,8 +315,9 @@ namespace NzbDrone.Core.Bios
                     {
                         File.Delete(destinationPath);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger?.Trace(ex, "Unable to remove unverified BIOS file {0}", destinationPath);
                     }
                 }
 
@@ -329,8 +333,9 @@ namespace NzbDrone.Core.Bios
                     {
                         File.Delete(destinationPath);
                     }
-                    catch
+                    catch (Exception cleanupEx) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger?.Trace(cleanupEx, "Unable to remove failed BIOS download {0}", destinationPath);
                     }
                 }
 
@@ -421,8 +426,9 @@ namespace NzbDrone.Core.Bios
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                StaticLogger.Trace(ex, "Archive magic-byte probe failed for {0}", filePath);
             }
 
             return false;
@@ -503,8 +509,9 @@ namespace NzbDrone.Core.Bios
                     {
                         Directory.Delete(tempExtractDir, true);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger?.Trace(ex, "Unable to clean up temporary BIOS extraction directory {0}", tempExtractDir);
                     }
                 }
             }
@@ -517,8 +524,9 @@ namespace NzbDrone.Core.Bios
                 ZipFile.ExtractToDirectory(archivePath, destinationDirectory, true);
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Zip extraction failed for BIOS archive {0}", archivePath);
             }
 
             try
@@ -541,8 +549,9 @@ namespace NzbDrone.Core.Bios
                     return true;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "GZip extraction failed for BIOS archive {0}", archivePath);
             }
 
             try
@@ -569,8 +578,9 @@ namespace NzbDrone.Core.Bios
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Tar extraction failed for BIOS archive {0}", archivePath);
             }
 
             return false;
@@ -678,8 +688,9 @@ namespace NzbDrone.Core.Bios
                                 }
                             }
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            _logger?.Trace(ex, "BIOS verification failed for {0}", filePath);
                         }
                     }
 
@@ -919,8 +930,9 @@ namespace NzbDrone.Core.Bios
                     return (settings.Email.Trim(), settings.Password);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.Trace(ex, "Unable to read MEGA download client credentials");
             }
 
             return (null, null);
@@ -946,8 +958,9 @@ namespace NzbDrone.Core.Bios
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.Trace(ex, "Unable to read Internet Archive S3 credentials");
             }
 
             return null;

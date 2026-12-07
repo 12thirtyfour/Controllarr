@@ -824,8 +824,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return ClampTheGamesDbRefreshTimer(refreshSeconds);
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to parse TheGamesDB cooldown JSON response");
             }
 
             return null;

@@ -30,6 +30,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         IHandle<RomFileDeletedEvent>,
         IHandle<GameImportedEvent>
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly Regex UnsupportedArcadeOrComputerPlatformRegex = new Regex(
             @"\b(?:mame\w*|fbneo|finalburn(?:\s+neo)?|arcade|naomi|atomiswave|cps[- ]?[123]|ms[- ]?dos|dosbox|commodore(?!\s*[-–]?\s*(?:amiga\s+)?cd32)|c(?:bm\s*)?(?:64|128)|vic[- ]?20|amiga\d*(?!\s*cd32)|amstrad(?!\s*[-–]?\s*gx4000)|atari\s*(?:st|400|800|xl|xe)|msx(?:\s*[2+]|\d*)|pc[- ]?(?:88|98)\w*|x68000|zx\s*spectrum(?:\s*next)?|apple\s*(?:ii|2)[egs]?|fm\s*towns|fmtowns|scummvm|trs[- ]?80|bbc\s*micro|cdtv|ibm\s*pc|microsoft\s*-?\s*windows)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
@@ -1124,8 +1126,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                     ? Path.Combine(appData, "metadata_scrapers.json")
                     : null;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
+                _logger?.Trace(ex, "Unable to resolve metadata_scrapers.json path");
                 return null;
             }
         }

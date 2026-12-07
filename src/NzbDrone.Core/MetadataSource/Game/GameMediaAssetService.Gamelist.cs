@@ -38,8 +38,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 game = _episodeService.GetEpisode(gameId);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.Trace(ex, "Unable to load game {0} for media context", gameId);
                 return false;
             }
 
@@ -52,8 +53,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 platform = _seriesService.GetSeries(game.PlatformId);
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.Trace(ex, "Unable to load platform {0} for media context", game.PlatformId);
                 return false;
             }
 
@@ -68,8 +70,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     romFile = _mediaFileService.Get(game.RomFileId);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger?.Trace(ex, "Unable to load ROM file {0} for media context", game.RomFileId);
                     romFile = null;
                 }
             }
@@ -240,8 +243,9 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 return File.Exists(fullCandidate) && new FileInfo(fullCandidate).Length > 0;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException || ex is System.Security.SecurityException)
             {
+                StaticLogger.Trace(ex, "Invalid or inaccessible asset path {0}", candidatePath);
                 return false;
             }
         }

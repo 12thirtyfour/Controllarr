@@ -13,6 +13,8 @@ namespace NzbDrone.Core.Games.Launcher
 {
     public partial class GameLauncherService : IGameLauncherService
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private sealed class PlatformCoreDef
         {
             public string PlatformKey { get; set; }
@@ -689,8 +691,9 @@ namespace NzbDrone.Core.Games.Launcher
                     {
                         episode = _episodeService.GetEpisode(gameId);
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        _logger?.Trace(ex, "Unable to load game {0} for launch descriptor", gameId);
                         episode = null;
                     }
 
@@ -717,8 +720,10 @@ namespace NzbDrone.Core.Games.Launcher
                                 }
                             }
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            _logger?.Trace(ex, "Unable to resolve game by ROM file id {0}", romFileId);
+
                             // Ignore lookup fallback errors
                         }
                     }
@@ -738,8 +743,9 @@ namespace NzbDrone.Core.Games.Launcher
                             {
                                 series = _seriesService.GetSeries(episode.PlatformId);
                             }
-                            catch
+                            catch (Exception ex)
                             {
+                                _logger?.Trace(ex, "Unable to load platform {0} for launch descriptor", episode.PlatformId);
                                 series = null;
                             }
                         }
@@ -1045,8 +1051,9 @@ namespace NzbDrone.Core.Games.Launcher
             {
                 fullPath = Path.GetFullPath(filePath);
             }
-            catch
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
             {
+                _logger?.Trace(ex, "Invalid file path {0} during library confinement check", filePath);
                 return false;
             }
 
@@ -1079,8 +1086,9 @@ namespace NzbDrone.Core.Games.Launcher
                 var normalizedDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dirPath)) + Path.DirectorySeparatorChar;
                 return candidateFullPath.StartsWith(normalizedDir, StringComparison.OrdinalIgnoreCase);
             }
-            catch
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
             {
+                StaticLogger.Trace(ex, "Invalid directory path {0} during library confinement check", dirPath);
                 return false;
             }
         }
@@ -1096,8 +1104,9 @@ namespace NzbDrone.Core.Games.Launcher
                 {
                     series = _seriesService.GetSeries(descriptor.SeriesId);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger?.Trace(ex, "Unable to load platform {0} for BIOS stream", descriptor.SeriesId);
                     series = null;
                 }
             }

@@ -55,6 +55,8 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         private const int MaxConcurrentDownloads = 2;
 
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly ConcurrentDictionary<string, InternetArchiveDownloadState> TrackedItems =
             new ConcurrentDictionary<string, InternetArchiveDownloadState>(StringComparer.OrdinalIgnoreCase);
 
@@ -113,8 +115,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
                 return indexer?.Settings as InternetArchiveIndexerSettings;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Trace(ex, "Unable to resolve Internet Archive indexer settings");
                 return null;
             }
         }
@@ -332,9 +335,10 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             {
                 await job.ExecuteAsync().ConfigureAwait(false);
             }
-            catch
+            catch (Exception ex)
             {
                 // ExecuteAsync handles persistence and error state on normal downloads
+                StaticLogger.Debug(ex, "Background Internet Archive download job failed");
             }
             finally
             {

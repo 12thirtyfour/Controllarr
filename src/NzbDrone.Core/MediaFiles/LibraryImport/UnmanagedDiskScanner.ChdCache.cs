@@ -29,8 +29,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             File.Delete(_unverifiedChdCacheFilePath);
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        StaticLogger.Trace(ex, "Unable to delete unverified CHD cache {0}", _unverifiedChdCacheFilePath);
                     }
                 }
             }
@@ -102,8 +103,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         }
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException || ex is ArgumentException)
                 {
+                    StaticLogger.Debug(ex, "Unable to load unverified CHD cache {0}", _unverifiedChdCacheFilePath);
                 }
             }
         }
@@ -145,8 +147,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     File.WriteAllText(tempPath, JsonConvert.SerializeObject(document));
                     File.Move(tempPath, _unverifiedChdCacheFilePath, overwrite: true);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Debug(ex, "Unable to persist unverified CHD cache {0}", _unverifiedChdCacheFilePath);
                 }
             }
         }
@@ -179,8 +182,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             File.Delete(_verifiedChdCacheFilePath);
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        StaticLogger.Trace(ex, "Unable to delete verified CHD cache {0}", _verifiedChdCacheFilePath);
                     }
                 }
             }
@@ -243,8 +247,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         }
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException || ex is ArgumentException)
                 {
+                    StaticLogger.Debug(ex, "Unable to load verified CHD cache {0}", _verifiedChdCacheFilePath);
                 }
             }
         }
@@ -276,8 +281,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     File.WriteAllText(tempPath, JsonConvert.SerializeObject(snapshot));
                     File.Move(tempPath, _verifiedChdCacheFilePath, overwrite: true);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Debug(ex, "Unable to persist verified CHD cache {0}", _verifiedChdCacheFilePath);
                 }
             }
         }
@@ -357,8 +363,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         datCacheService.SaveChdSha1(datMatch.Id, primaryChdSha1);
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    StaticLogger.Debug(ex, "Unable to persist CHD-SHA1 {0}", primaryChdSha1);
                 }
             }
         }

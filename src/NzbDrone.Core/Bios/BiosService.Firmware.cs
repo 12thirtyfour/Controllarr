@@ -169,8 +169,10 @@ namespace NzbDrone.Core.Bios
                     }
                 }
             }
-            catch
+            catch (ArgumentException ex)
             {
+                _logger?.Trace(ex, "Unable to format relative BIOS display path for {0}", fullPath);
+
                 // Fallback to fullPath
             }
 

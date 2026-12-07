@@ -275,8 +275,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                         return true;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Trace(ex, "Unable to check if existing ROM file {0} needs organization", localGame?.Path);
                 }
             }
 

@@ -32,6 +32,8 @@ namespace NzbDrone.Core.Bios
 
     public partial class BiosService : IBiosService
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)> BiosHashCache =
             new ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)>(StringComparer.OrdinalIgnoreCase);
 

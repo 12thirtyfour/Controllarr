@@ -39,6 +39,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     {
         private const int UnverifiedChdCacheSchemaVersion = 2;
 
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly HashSet<string> OpticalDiscExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".iso", ".xiso", ".bin", ".img", ".cue", ".gdi", ".cdi", ".chd", ".rvz", ".cso", ".wbfs", ".gcm", ".nrg", ".mdf", ".pbp", ".wud", ".wux"
@@ -523,8 +525,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         return (innerRom.Name, innerRom.Crc32.ToString("x8").ToLowerInvariant());
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    StaticLogger.Trace(ex, "Unable to inspect inner ROM zip entry {0}", entry.FullName);
                 }
             }
 
@@ -704,8 +707,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             using var entryStream = selectedEntry.Open();
                             ComputeStreamHashes(entryStream, hashes, computeCrc32: false);
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            _logger?.Trace(ex, "Unable to compute MD5/SHA-1 for zip entry {0} in {1}", selectedEntry.FullName, filePath);
                         }
                     }
 
@@ -954,8 +958,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             }
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        _logger?.Trace(ex, "Unable to infer platform from inner zip entry in {0}", filePath);
                     }
                 }
 

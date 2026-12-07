@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using MonoTorrent;
@@ -27,8 +28,9 @@ namespace NzbDrone.Core.MediaFiles.TorrentInfo
             {
                 return Torrent.Load(fileContents).InfoHashes.V1OrV2.ToHex();
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Trace(ex, "Unable to parse torrent info hash from payload");
                 _logger.Trace("Invalid torrent file contents: {0}", Encoding.ASCII.GetString(fileContents));
                 throw;
             }
@@ -40,8 +42,9 @@ namespace NzbDrone.Core.MediaFiles.TorrentInfo
             {
                 return Torrent.Load(fileContents).Files.Select(f => f.Path).ToList();
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.Trace(ex, "Unable to parse torrent file list from payload");
                 _logger.Trace("Invalid torrent file contents: {0}", Encoding.ASCII.GetString(fileContents));
                 throw;
             }

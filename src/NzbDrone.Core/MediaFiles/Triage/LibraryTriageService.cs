@@ -17,6 +17,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
 {
     public class LibraryTriageService : ILibraryTriageService
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly HashSet<string> ExcludedSubdirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "media",
@@ -515,8 +517,10 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                _logger.Trace(ex, "Unable to read FileHashCache for {0}", fullPath);
+
                 // Ignore cache errors and hash directly
             }
 
@@ -711,8 +715,10 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                StaticLogger.Trace(ex, "Unable to index tracked ROM hashes for {0}", fullPath);
+
                 // Best-effort index
             }
         }
@@ -796,8 +802,9 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     var list = JsonConvert.DeserializeObject<List<string>>(json) ?? new List<string>();
                     return new HashSet<string>(list.Where(p => !string.IsNullOrWhiteSpace(p)), StringComparer.OrdinalIgnoreCase);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is Newtonsoft.Json.JsonException || ex is ArgumentException)
                 {
+                    _logger.Debug(ex, "Unable to load ignored triage paths from {0}", GetIgnoredStorePath());
                     return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 }
             }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MetadataSource.Game;
@@ -14,6 +15,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 {
     public partial class RomPatchingService
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static bool IsArchiveExtension(string ext)
         {
             return string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase) ||
@@ -78,8 +81,9 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 var targetCrc = BitConverter.ToUInt32(patchBytes, patchBytes.Length - 8);
                 return (sourceSize, targetSize, sourceCrc, targetCrc);
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to parse BPS patch header metadata");
                 return (null, null, TryReadBpsSourceCrc32Internal(patchBytes), TryReadBpsTargetCrc32Internal(patchBytes));
             }
         }

@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using NLog;
 using NzbDrone.Common;
 
 namespace NzbDrone.Core.MediaFiles.Disc
 {
     public static class DiscSheetHelper
     {
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
         private static readonly HashSet<string> DiscSheetExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".cue", ".gdi", ".ccd", ".mds"
@@ -58,8 +61,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                 return true;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to probe disc sheet text header for {0}", sheetPath);
                 return false;
             }
         }
@@ -115,8 +119,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to parse track references from {0}", sheetPath);
             }
 
             return references;
@@ -196,8 +201,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to parse prioritized disc tracks from {0}", sheetPath);
             }
 
             if (cueBlocks.Count == 0)
@@ -312,8 +318,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to resolve CUE track slices from {0}", cuePath);
             }
 
             if (parsedFiles.Count == 0)
@@ -498,8 +505,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                 return total;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to calculate effective disc size for {0}", filePath);
                 return 0;
             }
         }

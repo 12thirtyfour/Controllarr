@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using NLog;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using SharpCompress.Archives;
@@ -14,6 +15,8 @@ namespace NzbDrone.Core.Parser
     public static class PlatformCompatibilityValidator
     {
         private const int MaxDetectedCacheSize = 4096;
+
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
         private static readonly Dictionary<string, HashSet<string>> ExclusiveExtensionsByPlatform = PlatformCatalogService.ExclusiveExtensionsByPlatform;
 
@@ -774,9 +777,10 @@ namespace NzbDrone.Core.Parser
                             }
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
                         // Ignore unreadable/non-archive files and fall back to outer extension check
+                        Logger.Trace(ex, "Unable to inspect archive compatibility for {0}", filePathOrName);
                     }
                 }
                 else if (!IsExtensionCompatibleWithPlatform(ext, targetSlug, isCartridge))

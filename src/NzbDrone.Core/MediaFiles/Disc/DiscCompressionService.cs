@@ -215,8 +215,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                                 File.Delete(outputPath);
                             }
                         }
-                        catch
+                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                         {
+                            _logger.Trace(ex, "Unable to clean up partial compressed output {0}", outputPath);
                         }
 
                         _logger.Error("Jaguar CD CHD {0} is missing required CHSE session metadata (mamedev/mame#15886). Install a post-PR-15886 chdman (e.g. virtualjaguar-libretro jagcd-tools or MAME 0.289+) to compress Jaguar CD discs; keeping original source {1}.", outputPath, sourcePath);
@@ -314,8 +315,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                         {
                             Directory.Delete(tempDir, true);
                         }
-                        catch
+                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                         {
+                            _logger.Trace(ex, "Unable to clean up Xbox XISO temp directory {0}", tempDir);
                         }
                     }
                 }
@@ -353,8 +355,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     {
                         File.Delete(targetPath);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger.Trace(ex, "Unable to clean up temporary CUE/ISO file {0}", targetPath);
                     }
                 }
 
@@ -381,8 +384,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     {
                         Directory.Delete(tempDir, true);
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        _logger.Trace(ex, "Unable to clean up raw ISO CUE temp directory {0}", tempDir);
                     }
                 }
             }

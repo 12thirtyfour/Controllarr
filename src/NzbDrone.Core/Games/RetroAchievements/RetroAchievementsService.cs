@@ -408,8 +408,10 @@ namespace NzbDrone.Core.Games.RetroAchievements
                             return loaded;
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        _logger.Debug(ex, "Unable to read cached RetroAchievements game progress from {0}", cacheFile);
+
                         // Stale cache fallback failed
                     }
                 }
@@ -515,8 +517,10 @@ namespace NzbDrone.Core.Games.RetroAchievements
                         return loaded;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    _logger.Debug(ex, "Unable to read fallback RetroAchievements console list from {0}", cacheFile);
+
                     // Stale fallback
                 }
             }

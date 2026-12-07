@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
@@ -13,6 +14,8 @@ namespace NzbDrone.Core.MetadataSource.Game
 {
     internal static class GamelistXmlGenerator
     {
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
         private static readonly ConcurrentDictionary<string, object> GamelistWriteLocks =
             new(StringComparer.OrdinalIgnoreCase);
 
@@ -113,8 +116,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     lockKey = Path.GetFullPath(gamelistPath);
                 }
-                catch
+                catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException || ex is System.Security.SecurityException)
                 {
+                    Logger.Trace(ex, "Invalid gamelist path {0}; using raw lock key", gamelistPath);
+
                     // Fall back to raw path if platform.Path is non-standard in tests
                 }
 

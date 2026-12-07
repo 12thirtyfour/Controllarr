@@ -35,6 +35,8 @@ namespace NzbDrone.Core.MediaFiles
 
     public class RomFileMovingService : IMoveRomFiles
     {
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly Regex DiscSuffixRegex = new Regex(
             @"\s*\(\s*(?:Disc|Disk|CD|Side|GD-ROM)\s*(?:\d+(?:\s*of\s*\d+)?|[A-Z])\s*\)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -614,8 +616,9 @@ namespace NzbDrone.Core.MediaFiles
                     Directory.CreateDirectory(sameVolumeDir);
                     return sameVolumeDir;
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    StaticLogger.Trace(ex, "Unable to create same-volume staging directory in {0}", destDir);
                 }
             }
 
@@ -788,8 +791,9 @@ namespace NzbDrone.Core.MediaFiles
             {
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to inspect archive {0} before move", sourceFilePath);
                 return false;
             }
         }
@@ -1162,8 +1166,9 @@ namespace NzbDrone.Core.MediaFiles
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to compare ROM files {0} and {1}", sourcePath, destinationPath);
                 return false;
             }
         }

@@ -67,8 +67,9 @@ namespace NzbDrone.Core.Games.Launcher
                 bundleStream.Position = 0;
                 return bundleStream;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to build BIOS zip bundle stream");
                 bundleStream.Dispose();
                 throw;
             }
@@ -376,8 +377,9 @@ namespace NzbDrone.Core.Games.Launcher
                     {
                         series = _seriesService.GetSeries(romFile.PlatformId);
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        _logger?.Trace(ex, "Unable to resolve platform {0} for ROM file path", romFile.PlatformId);
                         series = null;
                     }
                 }
@@ -417,8 +419,9 @@ namespace NzbDrone.Core.Games.Launcher
 
                 return romFile.RelativePath ?? string.Empty;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.Trace(ex, "Unable to resolve ROM file {0}", romFileId);
                 return string.Empty;
             }
         }
@@ -469,8 +472,9 @@ namespace NzbDrone.Core.Games.Launcher
                         return false;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    StaticLogger.Trace(ex, "Unable to inspect zip {0} for WebPlayer extraction", romPath);
                     return false;
                 }
             }
@@ -519,8 +523,9 @@ namespace NzbDrone.Core.Games.Launcher
                 var best = SelectBestRomZipEntry(archive);
                 return best?.Name ?? string.Empty;
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to peek ROM zip entry in {0}", zipPath);
                 return string.Empty;
             }
         }
@@ -543,8 +548,9 @@ namespace NzbDrone.Core.Games.Launcher
                 innerFileName = best.Name;
                 return new ZipEntryStream(archive, entryStream, best.Length);
             }
-            catch
+            catch (Exception ex)
             {
+                StaticLogger.Trace(ex, "Unable to open ROM zip entry stream in {0}", zipPath);
                 archive?.Dispose();
                 return null;
             }

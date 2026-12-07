@@ -37,6 +37,8 @@ namespace NzbDrone.Core.MediaFiles
     {
         private const int MaxArchiveExtractionDepth = 5;
 
+        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
         private static readonly Regex SecondaryPartRarRegex = new Regex(
             @"\.part(?!0*1\.rar$)\d+\.rar$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -731,8 +733,9 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     Directory.CreateDirectory(extractDir);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    _logger.Trace(ex, "Unable to prepare single-game extract directory {0}", extractDir);
                     extractDir = Path.Combine(Path.GetTempPath(), folderPrefix);
                     Directory.CreateDirectory(extractDir);
                 }
@@ -986,8 +989,9 @@ namespace NzbDrone.Core.MediaFiles
                             File.Delete(extractedPath);
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        StaticLogger.Trace(ex, "Unable to remove partial extracted file {0}", extractedPath);
                     }
                 }
                 else
@@ -1682,8 +1686,9 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     Directory.CreateDirectory(extractDir);
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                 {
+                    _logger.Trace(ex, "Unable to prepare archive extract directory {0}", extractDir);
                     extractDir = Path.Combine(Path.GetTempPath(), folderPrefix);
                     Directory.CreateDirectory(extractDir);
                 }

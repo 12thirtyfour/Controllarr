@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Dapper;
 using Newtonsoft.Json;
+using NLog;
 using NzbDrone.Common;
 using NzbDrone.Core.Datastore;
 
@@ -21,6 +22,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     {
         private const int MaxInMemoryEntries = 50000;
         private const int FlushBatchSize = 50;
+
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
         private static readonly ConcurrentDictionary<string, FileHashCacheEntry> MemoryCache = new(PathEqualityComparer.Instance);
         private static readonly ConcurrentDictionary<string, FileHashCacheEntry> DirtyEntries = new(PathEqualityComparer.Instance);
@@ -137,8 +140,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         return false;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    Logger.Debug(ex, "FileHashCache database lookup failed for {0}", filePath);
                 }
             }
 
@@ -252,8 +256,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             }
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        Logger.Debug(ex, "FileHashCache database removal failed");
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(_legacyJsonPath) && _legacyJsonLoaded)
@@ -280,8 +285,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             File.Delete(_legacyJsonPath);
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
                     {
+                        Logger.Trace(ex, "Unable to delete legacy FileHashCache JSON {0}", _legacyJsonPath);
                     }
                 }
 
@@ -293,8 +299,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         using var connection = db.OpenConnection();
                         connection.Execute(@"DELETE FROM ""FileHashCache""");
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        Logger.Debug(ex, "FileHashCache database clear failed");
                     }
                 }
             }
@@ -382,8 +389,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Debug(ex, "FileHashCache database flush failed");
                 return false;
             }
         }
@@ -414,8 +422,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 File.Move(tempPath, _legacyJsonPath, overwrite: true);
                 DirtyEntries.Clear();
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Debug(ex, "Unable to persist legacy FileHashCache JSON {0}", _legacyJsonPath);
             }
         }
 
@@ -457,8 +466,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         }
                     }
                 }
-                catch
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException || ex is ArgumentException)
                 {
+                    Logger.Debug(ex, "Unable to load legacy FileHashCache JSON {0}", _legacyJsonPath);
                 }
             }
         }
@@ -513,8 +523,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 var migratedPath = _legacyJsonPath + ".migrated";
                 File.Move(_legacyJsonPath, migratedPath, overwrite: true);
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Debug(ex, "Unable to migrate legacy FileHashCache JSON to database");
             }
         }
 

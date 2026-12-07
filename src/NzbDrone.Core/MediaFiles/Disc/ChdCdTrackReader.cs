@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using NLog;
 
 namespace NzbDrone.Core.MediaFiles.Disc
 {
@@ -42,6 +43,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
         private const byte CompParent1 = 12;
         private const byte CompParentSelf = 13;
 
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
         private static readonly uint[][] Crc32Tables = InitializeCrc32Tables();
         private static readonly byte[] EccFLut = InitializeEccFLut();
         private static readonly byte[] EccBLut = InitializeEccBLut(EccFLut);
@@ -71,8 +74,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 ReadCdTracksMetadata(stream, header.MetaOffset, out var hasSessionMetadata);
                 return hasSessionMetadata;
             }
-            catch
+            catch (Exception ex)
             {
+                Logger.Trace(ex, "Unable to read CHD session metadata for {0}", chdPath);
                 return false;
             }
         }

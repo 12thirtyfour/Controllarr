@@ -1,11 +1,14 @@
 using System;
 using System.Buffers.Binary;
 using System.IO;
+using NLog;
 
 namespace NzbDrone.Core.MediaFiles.Disc
 {
     public static class ChdHeaderReader
     {
+        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
         private static ReadOnlySpan<byte> ChdMagic => "MComprHD"u8;
 
         public static bool TryReadV5Sha1Hashes(string chdPath, out string rawSha1, out string dataSha1)
@@ -80,8 +83,9 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
                 return false;
             }
-            catch
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
+                Logger.Trace(ex, "Unable to read CHD v5 header SHA-1 hashes from {0}", chdPath);
                 rawSha1 = null;
                 dataSha1 = null;
                 return false;
