@@ -201,10 +201,10 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
         [TestCase("onionos")]
         [TestCase("batocera")]
         [TestCase("everdrive")]
-        public void should_have_zero_path_or_ancestor_collisions_across_all_91_platforms(string preset)
+        public void should_have_zero_path_or_ancestor_collisions_across_all_platforms(string preset)
         {
             var allPlatforms = GameCatalogProxy.GetBuiltInPlatforms();
-            allPlatforms.Count.Should().Be(91);
+            allPlatforms.Count.Should().Be(97);
 
             var resolvedPaths = new List<(string Slug, string RelativePath)>();
             foreach (var platform in allPlatforms)

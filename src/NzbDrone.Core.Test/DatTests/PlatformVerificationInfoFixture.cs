@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             var info = GameCatalogProxy.GetPlatformVerificationInfo(1042, "atari5200", "Atari 5200");
 
-            info.Databases.Should().Equal("No-Intro");
+            info.Databases.Should().Equal("No-Intro", "SMDB");
             info.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 
@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.DatTests
         public void should_return_dynamic_verification_info_for_optical_platforms()
         {
             var ps1 = GameCatalogProxy.GetPlatformVerificationInfo(1022, "ps1", "Sony PlayStation");
-            ps1.Databases.Should().Equal("Redump");
+            ps1.Databases.Should().Equal("Redump", "NoPayStation");
             ps1.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Disc Track Hashing", "CHD Verify");
 
             var segacd = GameCatalogProxy.GetPlatformVerificationInfo(1016, "segacd", "Sega CD");
@@ -40,11 +40,11 @@ namespace NzbDrone.Core.Test.DatTests
             segacd.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Disc Track Hashing", "CHD Verify");
 
             var ps2 = GameCatalogProxy.GetPlatformVerificationInfo(1023, "ps2", "Sony PlayStation 2");
-            ps2.Databases.Should().Equal("Redump");
+            ps2.Databases.Should().Equal("Redump", "NoPayStation");
             ps2.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "CHD Verify");
 
             var gamecube = GameCatalogProxy.GetPlatformVerificationInfo(1007, "gamecube", "Nintendo GameCube");
-            gamecube.Databases.Should().Equal("Redump");
+            gamecube.Databases.Should().Equal("Redump", "GameTDB");
             gamecube.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "RVZ / Disc Hashing");
 
             var xbox360 = GameCatalogProxy.GetPlatformVerificationInfo(1033, "xbox360", "Microsoft Xbox 360");
@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.DatTests
             nsw.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256");
 
             var neogeo = GameCatalogProxy.GetPlatformVerificationInfo(1038, "neogeo", "SNK Neo Geo");
-            neogeo.Databases.Should().Equal("FBNeo", "No-Intro", "SMDB");
+            neogeo.Databases.Should().Equal("FBNeo", "No-Intro", "SMDB", "MAME Software List");
             neogeo.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             var info = GameCatalogProxy.GetPlatformVerificationInfo(1012, "nds", "Nintendo DS", preference);
 
-            info.Databases.Should().Equal(expectedNoIntro);
+            info.Databases.Should().Equal(expectedNoIntro, "GameTDB");
             info.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 

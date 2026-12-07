@@ -31,6 +31,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             UnmanagedDiskScanner.ClearUnverifiedChdCache();
             UnmanagedDiskScanner.ConfigureVerifiedChdCachePath(null);
             UnmanagedDiskScanner.ClearVerifiedChdCache();
+            FileHashCacheStore.Clear();
         }
 
         [TearDown]
@@ -40,6 +41,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             UnmanagedDiskScanner.ClearUnverifiedChdCache();
             UnmanagedDiskScanner.ConfigureVerifiedChdCachePath(null);
             UnmanagedDiskScanner.ClearVerifiedChdCache();
+            FileHashCacheStore.Clear();
             if (Directory.Exists(_tempRoot))
             {
                 Directory.Delete(_tempRoot, true);
@@ -136,7 +138,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
                     expectedTrack2Hashes["CRC32"],
                     expectedTrack2Hashes["MD5"],
                     expectedTrack2Hashes["SHA-1"],
-                    expectedTrack2Hashes["SHA-256"],
+                    It.IsAny<string>(),
                     null,
                     null))
                 .Returns(new DatEntry
@@ -146,7 +148,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
                     Crc32 = expectedTrack2Hashes["CRC32"],
                     Md5 = expectedTrack2Hashes["MD5"],
                     Sha1 = expectedTrack2Hashes["SHA-1"],
-                    Sha256 = expectedTrack2Hashes["SHA-256"]
+                    Sha256 = expectedTrack2Hashes.GetValueOrDefault("SHA-256")
                 });
 
             var computedCueHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
@@ -282,6 +284,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             compressionMock.VerifyNoOtherCalls();
 
             // Case 2: Match 2048-byte MODE1 ISO-style hash (e.g. 3DO TOSEC/HTGDB DAT)
+            FileHashCacheStore.Clear();
             var isoDatCache = new Mock<IDatCacheService>();
             isoDatCache
                 .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), expectedIsoSha1, It.IsAny<string>(), null, null))

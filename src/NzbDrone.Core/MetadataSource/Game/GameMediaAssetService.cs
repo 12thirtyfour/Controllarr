@@ -993,7 +993,18 @@ namespace NzbDrone.Core.MetadataSource.Game
                 result.Players = gamelistEntry.Players;
                 result.Rating = gamelistEntry.Rating;
 
-                var platformManufacturer = platform.Title?.Trim();
+                var catalogPlatforms = GameCatalogProxy.GetBuiltInPlatforms();
+                var catalogEntry = (platform.CatalogId > 0
+                        ? catalogPlatforms.FirstOrDefault(p => p.TvdbId == platform.CatalogId)
+                        : null)
+                    ?? (!string.IsNullOrWhiteSpace(platform.TitleSlug)
+                        ? catalogPlatforms.FirstOrDefault(p => string.Equals(p.Slug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase))
+                        : null)
+                    ?? (!string.IsNullOrWhiteSpace(platform.Title)
+                        ? catalogPlatforms.FirstOrDefault(p => string.Equals(p.Name, platform.Title, StringComparison.OrdinalIgnoreCase))
+                        : null);
+
+                var platformManufacturer = catalogEntry?.Manufacturer?.Trim();
                 var isSyntheticDeveloper =
                     !string.IsNullOrWhiteSpace(gamelistEntry.Developer) &&
                     !string.IsNullOrWhiteSpace(gamelistEntry.Publisher) &&

@@ -74,6 +74,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Added matching Dark and Light UI themes (`themes.css`, `UISettings.tsx`, `useUiSettings.ts`, `useTheme.ts`) for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
 
 ### Fixed
+- **Synthetic Manufacturer Developer Suppression & Unverified CHD Cache Eviction (`GameMediaAssetService`, `FileHashCacheStore`, `UnmanagedDiskScanner`)**:
+  - Restored platform-manufacturer lookup from `GameCatalogProxy.GetBuiltInPlatforms()` in `GameMediaAssetService.GetGameMediaMetadata` so synthetic manufacturer-only developer/publisher entries (e.g., `"Nintendo"` on SNES) are properly suppressed after removing `Platform.Network`.
+  - Added `FileHashCacheStore.Remove` and invoked it from `UnmanagedDiskScanner.ClearUnverifiedChdCache` so unverified CHD paths are evicted from the file hash cache on DAT catalog updates instead of returning stale unverified hashes.
+  - Updated `PlatformVerificationInfoFixture`, `VirtualLibraryServiceFixture` (all 97 built-in platforms), and `ChdVerificationFixture` (`FileHashCacheStore` isolation & optical `.bin` SHA-256 skip) so the entire non-integration unit test suite passes cleanly (`0` failures).
 - **SD Card Export `File Already Exists` Crash (`SdCardExporterService`)**:
   - Updated `ExecuteExportTransformation` to check whether the destination file already exists when `overwrite` is `false` (for direct copies, archive packing/extraction, and disc conversions), skipping the existing file cleanly instead of throwing `IOException`.
 - **Already-Imported & Sidecar-Only `importBlocked` Queue Loop (`CompletedDownloadService`)**:

@@ -207,6 +207,62 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
         }
 
+        internal static void Remove(IEnumerable<string> filePaths)
+        {
+            if (filePaths == null)
+            {
+                return;
+            }
+
+            var pathsToRemove = new List<string>();
+            foreach (var path in filePaths)
+            {
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    pathsToRemove.Add(path);
+                }
+            }
+
+            if (pathsToRemove.Count == 0)
+            {
+                return;
+            }
+
+            lock (PersistLock)
+            {
+                foreach (var path in pathsToRemove)
+                {
+                    MemoryCache.TryRemove(path, out _);
+                    DirtyEntries.TryRemove(path, out _);
+                }
+
+                var db = _database;
+                if (db != null)
+                {
+                    try
+                    {
+                        using var connection = db.OpenConnection();
+                        if (connection != null)
+                        {
+                            foreach (var path in pathsToRemove)
+                            {
+                                connection.Execute(
+                                    @"DELETE FROM ""FileHashCache"" WHERE ""FilePath"" = @FilePath",
+                                    new { FilePath = path });
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(_legacyJsonPath) && _legacyJsonLoaded)
+                {
+                    FlushToLegacyJson();
+                }
+            }
+        }
+
         internal static void Clear()
         {
             lock (PersistLock)

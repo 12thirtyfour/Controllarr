@@ -120,8 +120,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         internal static void ClearUnverifiedChdCache()
         {
+            List<string> unverifiedPaths;
             lock (UnverifiedChdCachePersistLock)
             {
+                unverifiedPaths = UnverifiedChdCache.Keys.ToList();
                 UnverifiedChdCache.Clear();
                 _unverifiedChdCacheLoaded = false;
 
@@ -138,6 +140,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     {
                     }
                 }
+            }
+
+            if (unverifiedPaths.Count > 0)
+            {
+                FileHashCacheStore.Remove(unverifiedPaths);
             }
         }
 
