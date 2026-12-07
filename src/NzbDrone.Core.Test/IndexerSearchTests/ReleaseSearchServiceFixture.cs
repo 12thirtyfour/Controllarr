@@ -682,5 +682,34 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             criteria.SceneTitles.Should().Contain(new[] { "Nintendo 64 complete", "Nintendo 64 romset", "@N64" });
             criteria.SceneTitles.Should().NotContain(new[] { "Nintendo 64", "N64" });
         }
+
+        [Test]
+        public void BuildPlatformCollectionSearchTerms_should_prune_and_tailor_terms_by_media_and_strategy()
+        {
+            var cartridgeTerms = Subject.BuildPlatformCollectionSearchTerms(new Series
+            {
+                Id = 1,
+                Title = "Super Nintendo Entertainment System",
+                TitleSlug = "snes",
+                CollectionStrategy = NzbDrone.Core.Games.CollectionStrategy.OneGameOneRom
+            });
+
+            cartridgeTerms.Count.Should().BeLessThanOrEqualTo(10);
+            cartridgeTerms.Should().Contain(t => t.Contains("1g1r", StringComparison.OrdinalIgnoreCase));
+            cartridgeTerms.Should().Contain(t => t.Contains("no-intro", StringComparison.OrdinalIgnoreCase));
+            cartridgeTerms.Should().NotContain(t => t.Contains("redump", StringComparison.OrdinalIgnoreCase));
+
+            var discTerms = Subject.BuildPlatformCollectionSearchTerms(new Series
+            {
+                Id = 2,
+                Title = "Sony PlayStation 2",
+                TitleSlug = "ps2",
+                CollectionStrategy = NzbDrone.Core.Games.CollectionStrategy.Preservationist
+            });
+
+            discTerms.Count.Should().BeLessThanOrEqualTo(10);
+            discTerms.Should().Contain(t => t.Contains("redump", StringComparison.OrdinalIgnoreCase));
+            discTerms.Should().NotContain(t => t.Contains("no-intro", StringComparison.OrdinalIgnoreCase));
+        }
     }
 }

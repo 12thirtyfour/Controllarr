@@ -123,10 +123,29 @@ namespace NzbDrone.Core.Indexers.Newznab
                 terms.Add(searchCriteria.Series.Title);
             }
 
-            foreach (var term in terms)
+            if (searchCriteria.IsPlatformCollectionSearch && terms.Count > 4)
             {
-                var query = NewsnabifyTitle(term);
-                pageableRequests.Add(GetPagedRequests(MaxPages, categories, "search", $"&q={query}"));
+                foreach (var term in terms.Take(4))
+                {
+                    var query = NewsnabifyTitle(term);
+                    pageableRequests.Add(GetPagedRequests(MaxPages, categories, "search", $"&q={query}"));
+                }
+
+                pageableRequests.AddTier();
+
+                foreach (var term in terms.Skip(4))
+                {
+                    var query = NewsnabifyTitle(term);
+                    pageableRequests.Add(GetPagedRequests(MaxPages, categories, "search", $"&q={query}"));
+                }
+            }
+            else
+            {
+                foreach (var term in terms)
+                {
+                    var query = NewsnabifyTitle(term);
+                    pageableRequests.Add(GetPagedRequests(MaxPages, categories, "search", $"&q={query}"));
+                }
             }
 
             return pageableRequests;

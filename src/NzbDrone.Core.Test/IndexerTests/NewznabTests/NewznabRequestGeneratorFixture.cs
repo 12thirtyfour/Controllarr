@@ -311,5 +311,32 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             pages[0].Url.Query.Should().Contain("q=Pokemon%20Diamond%20Version");
             pages[0].Url.Query.Should().NotContain("%3A");
         }
+
+        [Test]
+        public void should_split_platform_collection_terms_into_two_tiers_when_more_than_four_terms()
+        {
+            Subject.MaxPages = 1;
+            var collectionCriteria = new SeasonSearchCriteria
+            {
+                Series = new Tv.Series { Title = "Nintendo 64", TitleSlug = "n64", TvdbId = 1005 },
+                IsPlatformCollectionSearch = true,
+                SceneTitles = new List<string>
+                {
+                    "@N64",
+                    "Nintendo 64 1g1r",
+                    "Nintendo 64 no-intro",
+                    "N64 romset",
+                    "Nintendo 64 complete",
+                    "Nintendo 64 collection"
+                },
+                SeasonNumber = 1
+            };
+
+            var results = Subject.GetSearchRequests(collectionCriteria);
+
+            results.Tiers.Should().Be(2);
+            results.GetTier(0).Should().HaveCount(4);
+            results.GetTier(1).Should().HaveCount(2);
+        }
     }
 }

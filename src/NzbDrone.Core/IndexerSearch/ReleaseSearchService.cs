@@ -177,6 +177,9 @@ namespace NzbDrone.Core.IndexerSearch
                 shortName = series.TitleSlug.ToUpperInvariant();
             }
 
+            var isDisc = Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title);
+            var is1G1R = series.CollectionStrategy != Games.CollectionStrategy.Preservationist;
+
             if (!string.IsNullOrWhiteSpace(libretroName))
             {
                 terms.Add($"[{libretroName}");
@@ -193,40 +196,58 @@ namespace NzbDrone.Core.IndexerSearch
                 terms.Add($"@{shortName}");
             }
 
-            terms.Add($"{platformName} complete");
-            terms.Add($"{platformName} romset");
-            terms.Add($"{platformName} full set");
-            terms.Add($"{platformName} no-intro");
-            terms.Add($"{platformName} redump");
-            terms.Add($"{platformName} 1g1r");
-            terms.Add($"{platformName} collection");
-            terms.Add($"{platformName} rom set");
-
-            if (!string.IsNullOrWhiteSpace(shortName))
+            if (isDisc)
             {
-                terms.Add($"{shortName} romset");
-                terms.Add($"{shortName} complete");
-                terms.Add($"{shortName} full set");
-                terms.Add($"{shortName} no-intro");
-                terms.Add($"{shortName} collection");
-                terms.Add($"{shortName} redump");
-                terms.Add($"{shortName} 1g1r");
-                terms.Add($"{shortName} rom set");
-            }
-
-            foreach (var alias in aliases.Take(3))
-            {
-                if (!string.IsNullOrWhiteSpace(alias) && alias.Length > 2)
+                terms.Add($"{platformName} redump");
+                if (!string.IsNullOrWhiteSpace(shortName))
                 {
-                    terms.Add($"{alias} romset");
-                    terms.Add($"{alias} collection");
-                    terms.Add($"{alias} full set");
-                    terms.Add($"{alias} complete");
-                    terms.Add($"{alias} no-intro");
+                    terms.Add($"{shortName} redump");
+                    terms.Add($"{shortName} romset");
+                }
+
+                terms.Add($"{platformName} complete");
+                terms.Add($"{platformName} collection");
+            }
+            else
+            {
+                if (is1G1R)
+                {
+                    terms.Add($"{platformName} 1g1r");
+                }
+
+                terms.Add($"{platformName} no-intro");
+
+                if (!string.IsNullOrWhiteSpace(shortName))
+                {
+                    terms.Add($"{shortName} romset");
+                    if (is1G1R)
+                    {
+                        terms.Add($"{shortName} 1g1r");
+                    }
+
+                    terms.Add($"{shortName} no-intro");
+                }
+
+                terms.Add($"{platformName} romset");
+                terms.Add($"{platformName} complete");
+                terms.Add($"{platformName} collection");
+
+                if (!string.IsNullOrWhiteSpace(shortName))
+                {
+                    terms.Add($"{shortName} complete");
                 }
             }
 
-            return terms.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            foreach (var alias in aliases.Take(2))
+            {
+                if (!string.IsNullOrWhiteSpace(alias) && alias.Length > 2)
+                {
+                    terms.Add(isDisc ? $"{alias} redump" : $"{alias} no-intro");
+                    terms.Add($"{alias} romset");
+                }
+            }
+
+            return terms.Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
         }
 
         public async Task<List<DownloadDecision>> PlatformCollectionSearch(int seriesId, bool userInvokedSearch, bool interactiveSearch)

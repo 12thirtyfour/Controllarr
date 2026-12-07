@@ -214,5 +214,48 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _comparer.Compare(usenetDecision, torrentDecision).Should().BeGreaterThan(0);
             _comparer.Compare(httpDecision, torrentDecision).Should().BeGreaterThan(0);
         }
+
+        [Test]
+        public void should_prefer_recent_no_intro_1g1r_collection_over_goodset_or_all_in_one()
+        {
+            var noIntro1G1R = new DownloadDecision(new RemoteEpisode
+            {
+                Series = _decisionLatestRev.RemoteEpisode.Series,
+                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
+                Release = new ReleaseInfo
+                {
+                    Title = "Nintendo - Super Nintendo Entertainment System (No-Intro 2025) (1G1R)",
+                    DownloadProtocol = DownloadProtocol.Usenet
+                }
+            });
+
+            var goodSnes = new DownloadDecision(new RemoteEpisode
+            {
+                Series = _decisionLatestRev.RemoteEpisode.Series,
+                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
+                Release = new ReleaseInfo
+                {
+                    Title = "GoodSNES 2016 Complete Romset",
+                    DownloadProtocol = DownloadProtocol.Usenet
+                }
+            });
+
+            var allInOne = new DownloadDecision(new RemoteEpisode
+            {
+                Series = _decisionLatestRev.RemoteEpisode.Series,
+                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
+                Release = new ReleaseInfo
+                {
+                    Title = "Retro Gaming All-in-One Mega Pack",
+                    DownloadProtocol = DownloadProtocol.Usenet
+                }
+            });
+
+            _comparer.Compare(noIntro1G1R, goodSnes).Should().BeGreaterThan(0);
+            _comparer.Compare(noIntro1G1R, allInOne).Should().BeGreaterThan(0);
+        }
     }
 }

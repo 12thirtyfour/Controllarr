@@ -305,5 +305,28 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
         }
+
+        [Test]
+        public void should_skip_collection_first_when_missing_count_is_below_threshold()
+        {
+            _series.Seasons = new List<Season> { new Season { SeasonNumber = 1, Monitored = true } };
+            for (var i = 1; i <= 18; i++)
+            {
+                _episodes.Add(new Episode { Id = i, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = i, Monitored = true, EpisodeFileId = i });
+            }
+
+            var missing1 = new Episode { Id = 19, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 19, Monitored = true, EpisodeFileId = 0, Title = "Missing 1" };
+            var missing2 = new Episode { Id = 20, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 20, Monitored = true, EpisodeFileId = 0, Title = "Missing 2" };
+            _episodes.AddRange(new[] { missing1, missing2 });
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = true });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.EpisodeSearch(missing1, false, false), Times.Once());
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.EpisodeSearch(missing2, false, false), Times.Once());
+        }
     }
 }

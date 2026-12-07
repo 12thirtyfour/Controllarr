@@ -1,7 +1,11 @@
+using System.Collections.Generic;
+using System.Linq;
 using NLog;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.IndexerSearch
@@ -11,17 +15,23 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly ISeriesService _seriesService;
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
+        private readonly IEpisodeService _episodeService;
+        private readonly IQueueService _queueService;
         private readonly Logger _logger;
 
         public PlatformCollectionSearchService(
             ISeriesService seriesService,
             ISearchForReleases releaseSearchService,
             IProcessDownloadDecisions processDownloadDecisions,
-            Logger logger)
+            Logger logger,
+            IEpisodeService episodeService = null,
+            IQueueService queueService = null)
         {
             _seriesService = seriesService;
             _releaseSearchService = releaseSearchService;
             _processDownloadDecisions = processDownloadDecisions;
+            _episodeService = episodeService;
+            _queueService = queueService;
             _logger = logger;
         }
 
@@ -32,6 +42,33 @@ namespace NzbDrone.Core.IndexerSearch
             {
                 _logger.Info("Skipping collection search for disc-based platform {0}.", series?.Title ?? message.SeriesId.ToString());
                 return;
+            }
+
+            var queueItems = _queueService?.GetQueue() ?? new List<Queue.Queue>();
+            var activeCollection = queueItems.FirstOrDefault(q =>
+                q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
+                (q.RemoteEpisode?.Series?.Id ?? q.Series?.Id) == series.Id &&
+                ((q.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
+                 (q.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.Episodes?.Count ?? 0) > 50));
+
+            if (activeCollection != null)
+            {
+                _logger.ProgressInfo("Skipping collection search for {0} because multi-game collection '{1}' is already queued or downloading.", series.Title, activeCollection.Title);
+                return;
+            }
+
+            if (_episodeService != null)
+            {
+                var hasMissingMonitored = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>())
+                    .Any(e => e.Monitored && !e.HasFile);
+
+                if (!hasMissingMonitored)
+                {
+                    _logger.ProgressInfo("Skipping collection search for {0}: no missing monitored games.", series.Title);
+                    return;
+                }
             }
 
             _logger.ProgressInfo("Starting collection search for {0}...", series.Title);

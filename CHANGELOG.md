@@ -26,7 +26,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-07
 
 ### Changed
-- **Pipeline Performance, Memory & Disk I/O Optimizations (`RefreshGameService.cs`, `GameMonitoredService.cs`, `VerifiedRomHashSpecification.cs`, `ArchiveRepackService.cs`, `RomFileMovingService.cs`)**:
+- **Collection Search Tiering, Thresholds & Preservation Ranking (`ReleaseSearchService.cs`, `NewznabRequestGenerator.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `DownloadDecisionComparer.cs`)**:
+  - Pruned `BuildPlatformCollectionSearchTerms` to at most 10 media- and strategy-aware terms (excluding `redump` from cartridge systems and `no-intro` from disc systems) and split `NewznabRequestGenerator` collection queries into 2 tiers (4 high-signal Tier 1 terms + fallback Tier 2).
+  - Added a missing-game threshold to automatic `SearchCollectionFirst` (`>= 15` missing games or `>= 25%` of monitored games missing) so nearly complete libraries skip full-set grabs and search individual ROMs directly, and added active-collection queue & missing-game guards to `PlatformCollectionSearchService`.
+  - Added preservation-aware collection ranking in `DownloadDecisionComparer` to boost `No-Intro`, `Redump`, `HTGDB`, `Hearto`, `Myrient`, `1G1R`, and recent set years while penalizing `GoodTools` (`GoodSNES`, `GoodNES`, etc.) and `All-in-One` mega-packs.
+- **Pipeline Performance, Memory & Disk I/O Optimizations**:
   - Dirty-checked `RefreshGameService.RefreshGameInfo` and `GameMonitoredService.SetGameMonitoredStatus` so unchanged game rows are skipped instead of bulk-written on every refresh or monitoring pass.
   - Removed dead TV-only logic (`SeriesTypes.Anime` absolute numbering, `AbsoluteEpisodeNumberAdded`, legacy v2 `LegacySetEpisodeMonitoredStatus`, and obsolete TV `MonitorTypes` values) and converted `RefreshGameService`, `GameMonitoredService`, `GameRepository`, and `MonitoringOptions` to gaming terminology (`RefreshGameInfo`, `SetGameMonitoredStatus`, `PlatformId`, `RegionNumber`, `GameNumber`, `ReleaseDate`, `ReleaseDateUtc`, `RomFileId`).
   - Removed 4 redundant `FindBy*` fallback database queries in `VerifiedRomHashSpecification` after `FindBestMatch` misses, and cached per-platform hashed extensions (invalidated on `DatDatabaseUpdatedEvent`) to avoid reloading all platform `DatEntries` on every file.

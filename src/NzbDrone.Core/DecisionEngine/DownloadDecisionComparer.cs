@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers;
@@ -13,6 +14,8 @@ namespace NzbDrone.Core.DecisionEngine
 {
     public class DownloadDecisionComparer : IComparer<DownloadDecision>
     {
+        private static readonly Regex CollectionYearRegex = new Regex(@"\b(20(?:1[5-9]|2[0-9]|30))\b", RegexOptions.Compiled);
+
         private readonly IConfigService _configService;
         private readonly IDelayProfileService _delayProfileService;
 
@@ -34,6 +37,7 @@ namespace NzbDrone.Core.DecisionEngine
                 CompareProtocol,
                 CompareEpisodeCount,
                 CompareEpisodeNumber,
+                CompareCollectionPreservationQuality,
                 CompareCollectionStrategy,
                 CompareIndexerPriority,
                 ComparePeersIfTorrent,
@@ -42,6 +46,88 @@ namespace NzbDrone.Core.DecisionEngine
             };
 
             return comparers.Select(comparer => comparer(x, y)).FirstOrDefault(result => result != 0);
+        }
+
+        private int CompareCollectionPreservationQuality(DownloadDecision x, DownloadDecision y)
+        {
+            if (!IsCollectionPackage(x) || !IsCollectionPackage(y))
+            {
+                return 0;
+            }
+
+            var series = x.RemoteEpisode?.Series ?? y.RemoteEpisode?.Series;
+            var strategy = series?.CollectionStrategy ?? Games.CollectionStrategy.OneGameOneRom;
+
+            var xScore = GetCollectionPreservationScore(x.RemoteEpisode?.Release?.Title, strategy);
+            var yScore = GetCollectionPreservationScore(y.RemoteEpisode?.Release?.Title, strategy);
+
+            return xScore.CompareTo(yScore);
+        }
+
+        private static bool IsCollectionPackage(DownloadDecision decision)
+        {
+            return decision?.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason == true ||
+                   decision?.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive == true;
+        }
+
+        private static int GetCollectionPreservationScore(string title, Games.CollectionStrategy strategy)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return 0;
+            }
+
+            var score = 0;
+
+            if (title.Contains("No-Intro", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Redump", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("HTGDB", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Hearto", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Myrient", StringComparison.OrdinalIgnoreCase))
+            {
+                score += 30;
+            }
+            else if (title.Contains("TOSEC", StringComparison.OrdinalIgnoreCase))
+            {
+                score += 15;
+            }
+
+            if (title.Contains("1G1R", StringComparison.OrdinalIgnoreCase))
+            {
+                score += strategy == Games.CollectionStrategy.Preservationist ? 5 : 25;
+            }
+
+            var yearMatch = CollectionYearRegex.Match(title);
+            if (yearMatch.Success && int.TryParse(yearMatch.Groups[1].Value, out var year))
+            {
+                score += Math.Clamp(year - 2015, 0, 15);
+            }
+
+            if (title.Contains("GoodNES", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodSNES", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodGen", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodGBA", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodGBx", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodN64", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodTools", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("GoodSet", StringComparison.OrdinalIgnoreCase))
+            {
+                score -= 40;
+            }
+
+            if (title.Contains("All-in-One", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("All in One", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Multi-System", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Multi System", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Mega Pack", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("Hyperspin", StringComparison.OrdinalIgnoreCase) ||
+                title.Contains("LaunchBox", StringComparison.OrdinalIgnoreCase))
+            {
+                score -= 35;
+            }
+
+            return score;
         }
 
         private int CompareCollectionStrategy(DownloadDecision x, DownloadDecision y)

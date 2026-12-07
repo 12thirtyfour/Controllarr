@@ -72,13 +72,6 @@ namespace NzbDrone.Core.IndexerSearch
                 return;
             }
 
-            if (message.SearchCollectionFirst &&
-                !Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) &&
-                CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
-            {
-                return;
-            }
-
             var queuedEpisodeIds = queueItems
                 .Where(q => q.TrackedDownloadState != TrackedDownloadState.FailedPending && q.Episodes != null)
                 .SelectMany(q => q.Episodes.Select(e => e.Id))
@@ -112,6 +105,35 @@ namespace NzbDrone.Core.IndexerSearch
             .OrderBy(e => e.SeasonNumber)
             .ThenBy(e => e.EpisodeNumber)
             .ToList();
+
+            if (episodes.Count == 0)
+            {
+                _logger.ProgressInfo("No missing monitored games to search for {0}.", series.Title);
+                return;
+            }
+
+            if (message.SearchCollectionFirst &&
+                !Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title))
+            {
+                var monitoredCount = allEpisodes.Count(e =>
+                    e.Monitored &&
+                    (monitoredSeasons.Count == 0 || monitoredSeasons.Contains(e.SeasonNumber)));
+
+                var meetsCollectionThreshold = episodes.Count >= 15 ||
+                                               (monitoredCount > 0 && (double)episodes.Count / monitoredCount >= 0.25);
+
+                if (meetsCollectionThreshold)
+                {
+                    if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    _logger.Info("Skipping collection search for {0}: only {1}/{2} monitored games missing; searching individual ROMs instead.", series.Title, episodes.Count, monitoredCount);
+                }
+            }
 
             _logger.ProgressInfo("Searching for {0} monitored games on {1}...", episodes.Count, series.Title);
 
