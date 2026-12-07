@@ -35,6 +35,8 @@
     <EmbeddedResource Include="..\..\Logo\64.png">
       <Link>Resources\Logo\64.png</Link>
     </EmbeddedResource>
+    <EmbeddedResource Include="Bios\Data\*.json" />
+    <EmbeddedResource Include="MetadataSource\Game\Data\*.json" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Localization\Core\**">

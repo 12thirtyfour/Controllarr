@@ -35,6 +35,9 @@ All notable changes to **Controllarr** are documented in this file.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
 
 ### Changed
+- **Data-Driven Embedded JSON Registries — Batch 5 (`BiosService.Catalog`, `GameCatalogProxy.Platforms`)**:
+  - Externalized the static BIOS catalog (403 entries) and alternate BIOS hash tables (94 keys) from `BiosService.Catalog.cs` into embedded JSON resources (`src/NzbDrone.Core/Bios/Data/bios_catalog.json`, `bios_alternate_hashes.json`).
+  - Externalized the 97 built-in platform definitions from `GameCatalogProxy.Platforms.cs` into an embedded JSON resource (`src/NzbDrone.Core/MetadataSource/Game/Data/platforms_catalog.json`), replacing 5,800+ lines of hardcoded C# object initializers with lightweight JSON resource loaders.
 - **Monolithic Component Decomposition — Batch 4 (Frontend Settings, Platform Details & Interactive Import)**:
   - Extracted `MetadataSettingsTypes.ts` and `ScraperSettingsCard.tsx` from `MetadataSettings.tsx` (`frontend/src/Settings/Metadata/`).
   - Extracted `platformRegionGrouping.ts` (version/disc/magazine grouping and statistics helpers) from `PlatformDetailsRegion.tsx` (`frontend/src/Platform/Details/`).

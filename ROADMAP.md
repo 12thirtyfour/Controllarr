@@ -33,19 +33,13 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
 
 ## Post-1.0 Engineering & Architecture Backlog
 
-1. **Decompose Monolithic Services & Large UI Components**:
-   * ✅ **Batch 1 Completed**: Split `GameCatalogProxy.cs` (8,205 lines -> 6 partial files) and `BiosService.cs` (6,961 lines -> 4 partial files).
-   * ✅ **Batch 2 Completed**: Split `UnmanagedDiskScanner.cs` (2,805 lines -> 3 partial files), `GameMediaAssetService.cs` (2,555 lines -> 4 files), and `ChdCdTrackReader.cs` (2,513 lines -> 4 partial files).
-   * ✅ **Batch 3 Completed**: Split `GameLauncherService.cs` (1,986 lines -> 3 files), `RomPatchingService.cs` (1,969 lines -> 3 partial files), `VirtualLibraryService.cs` (1,935 lines -> 3 files), and `SdCardExporterService.cs` (1,600 lines -> 3 files).
-   * ✅ **Batch 4 Completed**: Extracted modular utilities/types/cards from `MetadataSettings.tsx`, `PlatformDetailsRegion.tsx`, `PlatformDetails.tsx`, and `InteractiveImportModalContent.tsx`.
-   * Remaining target: Batch 5 — externalize static platform/BIOS catalogs into embedded JSON registries.
-2. **Replace Static Mutable State with DI-Managed Cache Services**:
+1. **Replace Static Mutable State with DI-Managed Cache Services**:
    * Migrate static mutable caches and cooldown state (`FileHashCacheStore`, `UnmanagedDiskScanner` CHD caches, `GameMediaAssetService`, `SdCardExporterService`, `BiosService`) into DI-managed singletons (`IFileHashCacheService`, `IChdCacheService`, etc.) to eliminate cross-test leakage and make cache invalidation explicit.
-3. **Harden Error Handling (Eliminate Silent Bare `catch` Blocks)**:
+2. **Harden Error Handling (Eliminate Silent Bare `catch` Blocks)**:
    * Replace 80+ bare `catch { }` blocks across core gaming services (`UnmanagedDiskScanner`, `BiosService`, `GameLauncherService`, `ArchiveRepackService`, `FileHashCacheStore`, `GameMediaAssetService`) with narrow exception types (`IOException`, `UnauthorizedAccessException`, `JsonException`) and `Debug`/`Trace` logging.
-4. **Add Automated Frontend Testing**:
+3. **Add Automated Frontend Testing**:
    * Introduce a lightweight Vitest + React Testing Library setup in `package.json` to cover hooks, formatters, and critical interactive UI flows (`PlatformDetailsRegion`, `InteractiveImportModalContent`, `LibraryTriageDrawer`, First-Run Setup Wizard).
-5. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
+4. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
    * Finish post-1.0 internal C# domain renames (`ISeriesService` -> `IPlatformService`, `IEpisodeService` -> `IGameService`, `SeasonNumber` -> `RegionNumber`, `TvdbId` -> `CatalogId`, and remaining `Sonarr.*` namespaces).
-6. **Unified Data-Driven Platform Registry & Repo Dependency Polish**:
+5. **Unified Data-Driven Platform Registry & Repo Dependency Polish**:
    * Consolidate per-platform metadata, DAT sources, and hardware preset folder mappings into a single platform descriptor to prevent drift across `GameCatalogProxy`, `VirtualLibraryService`, `SdCardExporterService`, and `PlatformCompatibilityValidator`; update `package.json` description (add Internet Archive) and prune legacy fork dependencies (`moment`, `moment-timezone`, `prop-types`, `react-addons-shallow-compare`).
