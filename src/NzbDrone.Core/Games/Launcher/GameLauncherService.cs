@@ -752,13 +752,13 @@ namespace NzbDrone.Core.Games.Launcher
             var seriesId = 0;
             var resolvedGameId = gameId;
             var resolvedRomFileId = romFileId;
-            Series series = null;
+            Platform series = null;
 
             if (_episodeService != null && gameId > 0)
             {
                 try
                 {
-                    Episode episode = null;
+                    Game episode = null;
                     try
                     {
                         episode = _episodeService.GetEpisode(gameId);
@@ -783,7 +783,7 @@ namespace NzbDrone.Core.Games.Launcher
                                     safePlatform = asSeries.Title ?? asSeries.TitleSlug ?? string.Empty;
                                 }
 
-                                var seriesEpisodes = _episodeService.GetEpisodeBySeries(asSeries.Id) ?? new List<Episode>();
+                                var seriesEpisodes = _episodeService.GetEpisodeBySeries(asSeries.Id) ?? new List<Game>();
                                 episode = seriesEpisodes.FirstOrDefault(e => e.EpisodeFileId > 0) ?? seriesEpisodes.FirstOrDefault();
                                 if (episode != null)
                                 {
@@ -1163,7 +1163,7 @@ namespace NzbDrone.Core.Games.Launcher
         {
             fileName = string.Empty;
             var descriptor = BuildLaunchDescriptor(gameId, platformFolder, romPath, romFileId);
-            Series series = null;
+            Platform series = null;
             if (_seriesService != null && descriptor.SeriesId > 0)
             {
                 try
@@ -1268,7 +1268,7 @@ namespace NzbDrone.Core.Games.Launcher
             }
         }
 
-        private string ResolveBiosFilePath(string emulatorJsCore, string romFileName, string romPath, Series series, string platformHint = null)
+        private string ResolveBiosFilePath(string emulatorJsCore, string romFileName, string romPath, Platform series, string platformHint = null)
         {
             var effectivePlatformHint = !string.IsNullOrWhiteSpace(platformHint)
                 ? platformHint
@@ -1551,7 +1551,7 @@ namespace NzbDrone.Core.Games.Launcher
 
         private string ResolveRomFilePath(
             int romFileId,
-            ref Series series,
+            ref Platform series,
             ref int seriesId,
             ref string safePlatform,
             ref string platformTitle)

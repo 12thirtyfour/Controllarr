@@ -10,14 +10,14 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class SetGameMonitoredByPlatformFixture : DbTest<EpisodeRepository, Episode>
+    public class SetGameMonitoredByPlatformFixture : DbTest<EpisodeRepository, Game>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Id = 0)
                                      .With(s => s.Runtime = 30)
                                      .With(s => s.Monitored = true)
@@ -26,9 +26,9 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             _series.Id = Db.Insert(_series).Id;
         }
 
-        private Episode GivenEpisode(int seasonNumber, int episodeNumber, bool hasFile, DateTime? airDateUtc, bool monitored = false)
+        private Game GivenEpisode(int seasonNumber, int episodeNumber, bool hasFile, DateTime? airDateUtc, bool monitored = false)
         {
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                                           .With(e => e.Id = 0)
                                           .With(e => e.SeriesId = _series.Id)
                                           .With(e => e.SeasonNumber = seasonNumber)

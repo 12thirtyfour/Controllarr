@@ -41,7 +41,7 @@ public static class ReleaseResourceMapper
                      releaseInfo?.Container ??
                      (!string.IsNullOrWhiteSpace(releaseInfo?.Title) ? Path.GetExtension(releaseInfo.Title)?.TrimStart('.').ToUpperInvariant() : null);
 
-        var episodes = remoteEpisode?.Episodes ?? new List<Episode>();
+        var episodes = remoteEpisode?.Episodes ?? new List<Game>();
 
         return new ReleaseResource
         {
@@ -99,7 +99,7 @@ public class ReleaseEpisodeResource
     {
     }
 
-    public ReleaseEpisodeResource(Episode episode)
+    public ReleaseEpisodeResource(Game episode)
     {
         Id = episode.Id;
         RomFileId = episode.EpisodeFileId;

@@ -77,7 +77,7 @@ namespace NzbDrone.Core.Dat
 
             using (BeginDatUpdateScope())
             {
-                var allSeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+                var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
 
                 var targetSeries = platformTvdbIds != null && platformTvdbIds.Count > 0
                     ? allSeries.Where(s => platformTvdbIds.Contains(s.TvdbId)).ToList()

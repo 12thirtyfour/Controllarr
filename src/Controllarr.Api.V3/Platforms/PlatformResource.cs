@@ -102,7 +102,7 @@ namespace Sonarr.Api.V3.Platforms
 
     public static class PlatformResourceMapper
     {
-        public static SeriesResource ToResource(this NzbDrone.Core.Platforms.Series model, bool includeSeasonImages = false)
+        public static SeriesResource ToResource(this NzbDrone.Core.Platforms.Platform model, bool includeSeasonImages = false)
         {
             if (model == null)
             {
@@ -191,14 +191,14 @@ namespace Sonarr.Api.V3.Platforms
                    };
         }
 
-        public static NzbDrone.Core.Platforms.Series ToModel(this SeriesResource resource)
+        public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource)
         {
             if (resource == null)
             {
                 return null;
             }
 
-            return new NzbDrone.Core.Platforms.Series
+            return new NzbDrone.Core.Platforms.Platform
                    {
                        Id = resource.Id,
 
@@ -220,7 +220,7 @@ namespace Sonarr.Api.V3.Platforms
                        Images = resource.Images,
 
                        SeasonType = resource.SeasonType ?? SeasonType.Official,
-                       Seasons = resource.Seasons?.ToModel() ?? new List<Season>(),
+                       Seasons = resource.Seasons?.ToModel() ?? new List<Region>(),
                        SeasonTypes = resource.SeasonTypes?.ToModel() ?? new List<SeasonType>(),
                        Translations = resource.Translations?.ToModel() ?? new List<PlatformTranslation>(),
                        Year = resource.Year,
@@ -267,7 +267,7 @@ namespace Sonarr.Api.V3.Platforms
                    };
         }
 
-        public static NzbDrone.Core.Platforms.Series ToModel(this SeriesResource resource, NzbDrone.Core.Platforms.Series series)
+        public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource, NzbDrone.Core.Platforms.Platform series)
         {
             var updatedSeries = resource.ToModel();
 
@@ -276,12 +276,12 @@ namespace Sonarr.Api.V3.Platforms
             return series;
         }
 
-        public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Platforms.Series> series, bool includeSeasonImages = false)
+        public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Platforms.Platform> series, bool includeSeasonImages = false)
         {
             return series.Select(s => ToResource(s, includeSeasonImages)).ToList();
         }
 
-        public static List<NzbDrone.Core.Platforms.Series> ToModel(this IEnumerable<SeriesResource> resources)
+        public static List<NzbDrone.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
         {
             return resources.Select(ToModel).ToList();
         }

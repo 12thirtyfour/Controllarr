@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_unorphaned_pending_items()
         {
-            var series = Builder<Series>.CreateNew().BuildNew();
+            var series = Builder<Platform>.CreateNew().BuildNew();
 
             Db.Insert(series);
 

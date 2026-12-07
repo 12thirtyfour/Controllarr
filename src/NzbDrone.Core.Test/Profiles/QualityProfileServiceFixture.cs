@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.Profiles
                                           .With(p => p.Id = 2)
                                           .Build();
 
-            var seriesList = Builder<Series>.CreateListOfSize(3)
+            var seriesList = Builder<Platform>.CreateListOfSize(3)
                                             .Random(1)
                                             .With(c => c.QualityProfileId = profile.Id)
                                             .Build().ToList();
@@ -77,7 +77,7 @@ namespace NzbDrone.Core.Test.Profiles
         [Test]
         public void should_delete_profile_if_not_assigned_to_series()
         {
-            var seriesList = Builder<Series>.CreateListOfSize(3)
+            var seriesList = Builder<Platform>.CreateListOfSize(3)
                                             .All()
                                             .With(c => c.QualityProfileId = 2)
                                             .Build().ToList();
@@ -96,7 +96,7 @@ namespace NzbDrone.Core.Test.Profiles
                                                  .With(p => p.Id = 1)
                                                  .Build();
 
-            var seriesList = Builder<Series>.CreateListOfSize(3)
+            var seriesList = Builder<Platform>.CreateListOfSize(3)
                                             .All()
                                             .With(c => c.QualityProfileId = 2)
                                             .Build().ToList();

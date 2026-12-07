@@ -85,7 +85,7 @@ namespace NzbDrone.Core.Queue
             }
         }
 
-        private Queue MapQueueItem(TrackedDownload trackedDownload, List<Episode> episodes)
+        private Queue MapQueueItem(TrackedDownload trackedDownload, List<Game> episodes)
         {
             var queue = new Queue
             {

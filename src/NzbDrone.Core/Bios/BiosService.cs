@@ -35,9 +35,9 @@ namespace NzbDrone.Core.Bios
         List<BiosFile> DownloadMissingBios(string platformSlug = null, string fileName = null, bool onlyRequired = false);
         bool IsKnownBiosFileName(string fileName);
         bool TryGetBiosFile(string fileName, out BiosFile biosFile, string platformSlug = null);
-        bool ProcessCandidateBiosFile(string sourceFilePath, Series series, bool move = false);
-        void ScanAndVerifyPlatformBios(Series series);
-        void DeletePlatformBiosFiles(Series series);
+        bool ProcessCandidateBiosFile(string sourceFilePath, Platform series, bool move = false);
+        void ScanAndVerifyPlatformBios(Platform series);
+        void DeletePlatformBiosFiles(Platform series);
         int SyncFirmwareUpdates(IEnumerable<string> platformSlugs = null);
     }
 
@@ -4928,7 +4928,7 @@ namespace NzbDrone.Core.Bios
                              string.Equals(b.FileName, fileName.Trim(), StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            var preloadedSeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+            var preloadedSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
             var preloadedRootFolders = _rootFolderService?.All();
 
             foreach (var entry in targets)
@@ -4996,7 +4996,7 @@ namespace NzbDrone.Core.Bios
             return false;
         }
 
-        public bool ProcessCandidateBiosFile(string sourceFilePath, Series series, bool move = false)
+        public bool ProcessCandidateBiosFile(string sourceFilePath, Platform series, bool move = false)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path) || string.IsNullOrWhiteSpace(sourceFilePath))
             {
@@ -5083,7 +5083,7 @@ namespace NzbDrone.Core.Bios
             }
         }
 
-        public void ScanAndVerifyPlatformBios(Series series)
+        public void ScanAndVerifyPlatformBios(Platform series)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path) || !Directory.Exists(series.Path))
             {
@@ -5120,7 +5120,7 @@ namespace NzbDrone.Core.Bios
             ScanAndVerifyBiosDirectory(biosDir, series.TitleSlug);
         }
 
-        public void DeletePlatformBiosFiles(Series series)
+        public void DeletePlatformBiosFiles(Platform series)
         {
             if (series == null)
             {
@@ -5143,7 +5143,7 @@ namespace NzbDrone.Core.Bios
             {
                 try
                 {
-                    var allSeries = _seriesService.GetAllSeries() ?? new List<Series>();
+                    var allSeries = _seriesService.GetAllSeries() ?? new List<Platform>();
                     otherSeriesSharesGroup = allSeries.Any(s =>
                         s.Id != series.Id &&
                         !string.IsNullOrWhiteSpace(s.TitleSlug) &&
@@ -6299,14 +6299,14 @@ namespace NzbDrone.Core.Bios
                 }
 
                 var biosEpisodeTitle = $"[BIOS] {entry.FileName}";
-                var existingEpisodes = _episodeRepository.GetEpisodes(matchedSeries.Id) ?? new List<Episode>();
+                var existingEpisodes = _episodeRepository.GetEpisodes(matchedSeries.Id) ?? new List<Game>();
                 var biosEpisode = existingEpisodes.FirstOrDefault(e =>
                     string.Equals(e.Title, biosEpisodeTitle, StringComparison.OrdinalIgnoreCase));
 
                 if (biosEpisode == null)
                 {
                     var nextEpNum = existingEpisodes.Where(e => e.SeasonNumber == 99).Select(e => e.EpisodeNumber).DefaultIfEmpty(0).Max() + 1;
-                    biosEpisode = new Episode
+                    biosEpisode = new Game
                     {
                         SeriesId = matchedSeries.Id,
                         TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
@@ -6397,14 +6397,14 @@ namespace NzbDrone.Core.Bios
                 }
 
                 var biosEpisodeTitle = $"[BIOS] {entry.FileName}";
-                var existingEpisodes = _episodeRepository.GetEpisodes(matchedSeries.Id) ?? new List<Episode>();
+                var existingEpisodes = _episodeRepository.GetEpisodes(matchedSeries.Id) ?? new List<Game>();
                 var biosEpisode = existingEpisodes.FirstOrDefault(e =>
                     string.Equals(e.Title, biosEpisodeTitle, StringComparison.OrdinalIgnoreCase));
 
                 if (biosEpisode == null)
                 {
                     var nextEpNum = existingEpisodes.Where(e => e.SeasonNumber == 99).Select(e => e.EpisodeNumber).DefaultIfEmpty(0).Max() + 1;
-                    biosEpisode = new Episode
+                    biosEpisode = new Game
                     {
                         SeriesId = matchedSeries.Id,
                         TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
@@ -6447,7 +6447,7 @@ namespace NzbDrone.Core.Bios
 
         private void PopulatePlatformBiosStatus(List<BiosFile> catalog, string requestedPlatformSlug = null)
         {
-            var preloadedSeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+            var preloadedSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
             var preloadedRootFolders = _rootFolderService?.All();
             var resolvedDirByPlatform = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -6513,7 +6513,7 @@ namespace NzbDrone.Core.Bios
             }
         }
 
-        private Series FindMatchingSeries(string gamePlatform, string requestedPlatformSlug = null, IReadOnlyList<Series> preloadedSeries = null)
+        private Platform FindMatchingSeries(string gamePlatform, string requestedPlatformSlug = null, IReadOnlyList<Platform> preloadedSeries = null)
         {
             var allSeries = preloadedSeries ?? _seriesService?.GetAllSeries();
             if (allSeries == null || allSeries.Count == 0)
@@ -6539,7 +6539,7 @@ namespace NzbDrone.Core.Bios
         private string ResolveTargetBiosDirectory(
             string gamePlatform,
             string requestedPlatformSlug = null,
-            IReadOnlyList<Series> preloadedSeries = null,
+            IReadOnlyList<Platform> preloadedSeries = null,
             IReadOnlyList<RootFolder> preloadedRootFolders = null)
         {
             try

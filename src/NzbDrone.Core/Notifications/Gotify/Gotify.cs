@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Notifications.Gotify
             return new ValidationResult(failures);
         }
 
-        private void SendNotification(string title, string message, Series series)
+        private void SendNotification(string title, string message, Platform series)
         {
             var isMarkdown = false;
             var sb = new StringBuilder();

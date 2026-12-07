@@ -44,7 +44,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
             if (unexpected.Any() && _episodeService != null && releaseInfo.EpisodeIds.Any())
             {
-                var grabbedEpisodes = _episodeService.GetEpisodes(releaseInfo.EpisodeIds) ?? new List<Episode>();
+                var grabbedEpisodes = _episodeService.GetEpisodes(releaseInfo.EpisodeIds) ?? new List<Game>();
                 var grabbedTitles = grabbedEpisodes
                     .Select(g => g.Title?.CleanSeriesTitle())
                     .Where(t => t.IsNotNullOrWhiteSpace())
@@ -96,7 +96,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             return ImportSpecDecision.Accept();
         }
 
-        private string FormatGame(List<Episode> episodes)
+        private string FormatGame(List<Game> episodes)
         {
             return string.Join(", ", episodes.Select(e => string.IsNullOrWhiteSpace(e.Title) ? $"#{e.Id}" : e.Title));
         }

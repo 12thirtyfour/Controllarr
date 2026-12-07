@@ -15,18 +15,18 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
     [TestFixture]
     public class UpdateSinglePlatformFixture : CoreTest<SeriesService>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                 .With(s => s.Path = @"C:\Test\source".AsOsAgnostic())
                 .With(s => s.PendingPath = null)
                 .Build();
 
             Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Series>()))
+                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
                 .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<ISeriesRepository>()
@@ -34,8 +34,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 .Returns(_series);
 
             Mocker.GetMock<ISeriesRepository>()
-                .Setup(s => s.Update(It.IsAny<Series>()))
-                .Returns<Series>(r => r);
+                .Setup(s => s.Update(It.IsAny<Platform>()))
+                .Returns<Platform>(r => r);
 
             Mocker.GetMock<IManageCommandQueue>()
                 .Setup(s => s.All())

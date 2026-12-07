@@ -28,13 +28,13 @@ namespace NzbDrone.Core.Test.NotificationTests
     [TestFixture]
     public class NotificationServiceFixture : CoreTest<NotificationService>
     {
-        private Series _platform;
-        private Episode _game;
+        private Platform _platform;
+        private Game _game;
 
         [SetUp]
         public void Setup()
         {
-            _platform = new Series
+            _platform = new Platform
             {
                 Id = 1,
                 Title = "Super Nintendo Entertainment System",
@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 Tags = new HashSet<int>()
             };
 
-            _game = new Episode
+            _game = new Game
             {
                 Id = 10,
                 SeriesId = 1,
@@ -95,18 +95,18 @@ namespace NzbDrone.Core.Test.NotificationTests
             var remoteGame = new RemoteEpisode
             {
                 Series = _platform,
-                Episodes = new List<Episode> { _game },
+                Episodes = new List<Game> { _game },
                 ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = quality, ReleaseGroup = "No-Intro" },
                 Release = new ReleaseInfo { Title = "Super Mario World (USA)" }
             };
 
             Subject.Handle(new GameGrabbedEvent(remoteGame));
 
-            var romFile = new EpisodeFile
+            var romFile = new RomFile
             {
                 Id = 100,
                 Series = _platform,
-                Episodes = new List<Episode> { _game },
+                Episodes = new List<Game> { _game },
                 SeasonNumber = 1,
                 RelativePath = "USA/Super Mario World (USA).sfc",
                 Quality = quality
@@ -114,7 +114,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             var localGame = new LocalEpisode
             {
                 Series = _platform,
-                Episodes = new List<Episode> { _game },
+                Episodes = new List<Game> { _game },
                 Quality = quality,
                 Path = @"C:\Downloads\Super Mario World (USA).sfc"
             };
@@ -124,7 +124,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             var fullRegionRemote = new RemoteEpisode
             {
                 Series = _platform,
-                Episodes = new List<Episode> { _game },
+                Episodes = new List<Game> { _game },
                 ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = quality, FullSeason = true }
             };
             var trackedDownload = new TrackedDownload
@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 }
             };
 
-            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<EpisodeFile> { romFile }, null));
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { romFile }, null));
             Subject.Handle(new RomFileDeletedEvent(romFile, DeleteMediaFileReason.Manual));
             Subject.Handle(new ManualInteractionRequiredEvent(trackedDownload, null));
 
@@ -244,16 +244,16 @@ namespace NzbDrone.Core.Test.NotificationTests
                 Episode = new RemoteEpisode
                 {
                     Series = _platform,
-                    Episodes = new List<Episode> { _game },
+                    Episodes = new List<Game> { _game },
                     ParsedEpisodeInfo = new ParsedEpisodeInfo { ReleaseGroup = "No-Intro" },
                     Release = new ReleaseInfo { Title = "Super Mario World (USA)", Size = 524288, Indexer = "Archive" }
                 }
             });
 
-            var romFile = new EpisodeFile
+            var romFile = new RomFile
             {
                 Series = _platform,
-                Episodes = new List<Episode> { _game },
+                Episodes = new List<Game> { _game },
                 Quality = new QualityModel(Quality.NoIntroVerified),
                 Size = 524288,
                 Languages = new List<Language> { Language.English },
@@ -293,7 +293,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             notification.Setup(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>())).Callback<ImportCompleteMessage>(m => capturedImportComplete = m);
             Mocker.GetMock<INotificationFactory>().Setup(f => f.OnImportCompleteEnabled()).Returns(new List<INotification> { notification.Object });
 
-            var romFile = new EpisodeFile
+            var romFile = new RomFile
             {
                 Id = 10,
                 Series = _platform,
@@ -307,7 +307,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 RemoteEpisode = new RemoteEpisode
                 {
                     Series = _platform,
-                    Episodes = new List<Episode> { _game },
+                    Episodes = new List<Game> { _game },
                     ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
                 },
                 DownloadItem = new DownloadClientItem
@@ -318,7 +318,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 }
             };
 
-            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<EpisodeFile> { null, romFile }, null));
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { null, romFile }, null));
 
             capturedImportComplete.Should().NotBeNull();
             capturedImportComplete.EpisodeFiles.Should().ContainSingle().Which.Should().BeSameAs(romFile);
@@ -339,7 +339,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 RemoteEpisode = new RemoteEpisode
                 {
                     Series = _platform,
-                    Episodes = new List<Episode> { _game },
+                    Episodes = new List<Game> { _game },
                     ParsedEpisodeInfo = null
                 },
                 DownloadItem = new DownloadClientItem
@@ -350,7 +350,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 }
             };
 
-            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<EpisodeFile> { null }, null));
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { null }, null));
 
             capturedImportComplete.Should().NotBeNull();
             capturedImportComplete.EpisodeFiles.Should().BeEmpty();

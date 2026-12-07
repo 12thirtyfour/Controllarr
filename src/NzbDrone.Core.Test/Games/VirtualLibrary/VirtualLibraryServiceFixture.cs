@@ -66,14 +66,14 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
             var ds3Dir = CreatePlatformDir("Nintendo 3DS");
             var ps2Dir = CreatePlatformDir("Sony PlayStation 2");
 
-            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = nesDir },
-                new Series { Title = "Famicom Disk System", TitleSlug = "fds", Path = fdsDir },
-                new Series { Title = "Atari 2600", TitleSlug = "atari2600", Path = a2600Dir },
-                new Series { Title = "Atari 7800", TitleSlug = "atari7800", Path = a7800Dir },
-                new Series { Title = "Nintendo 3DS", TitleSlug = "3ds", Path = ds3Dir },
-                new Series { Title = "PlayStation 2", TitleSlug = "ps2", Path = ps2Dir }
+                new Platform { Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = nesDir },
+                new Platform { Title = "Famicom Disk System", TitleSlug = "fds", Path = fdsDir },
+                new Platform { Title = "Atari 2600", TitleSlug = "atari2600", Path = a2600Dir },
+                new Platform { Title = "Atari 7800", TitleSlug = "atari7800", Path = a7800Dir },
+                new Platform { Title = "Nintendo 3DS", TitleSlug = "3ds", Path = ds3Dir },
+                new Platform { Title = "PlayStation 2", TitleSlug = "ps2", Path = ps2Dir }
             });
 
             var profile = _subject.Save(new VirtualLibraryProfile
@@ -111,11 +111,11 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
             CreateJunctionOrSymlinkForTest(legacyNesLink, nesDir);
             CreateJunctionOrSymlinkForTest(legacy3dsLink, ds3Dir);
 
-            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = nesDir },
-                new Series { Title = "Famicom Disk System", TitleSlug = "fds", Path = fdsDir },
-                new Series { Title = "Nintendo 3DS", TitleSlug = "3ds", Path = ds3Dir }
+                new Platform { Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = nesDir },
+                new Platform { Title = "Famicom Disk System", TitleSlug = "fds", Path = fdsDir },
+                new Platform { Title = "Nintendo 3DS", TitleSlug = "3ds", Path = ds3Dir }
             });
 
             var profile = _subject.Save(new VirtualLibraryProfile
@@ -167,9 +167,9 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
         public void should_map_short_canonical_slugs_for_hardware_presets(string preset, string slug, string expectedRelativeSegment)
         {
             var platformDir = CreatePlatformDir("Platform_" + slug);
-            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Title = slug, TitleSlug = slug, Path = platformDir }
+                new Platform { Title = slug, TitleSlug = slug, Path = platformDir }
             });
 
             var targetDir = Path.Combine(_virtualDir, preset + "_" + slug);

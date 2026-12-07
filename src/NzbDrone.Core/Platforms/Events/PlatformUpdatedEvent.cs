@@ -4,9 +4,9 @@ namespace NzbDrone.Core.Platforms.Events
 {
     public class PlatformUpdatedEvent : IEvent
     {
-        public Series Series { get; private set; }
+        public Platform Series { get; private set; }
 
-        public PlatformUpdatedEvent(Series series)
+        public PlatformUpdatedEvent(Platform series)
         {
             Series = series;
         }

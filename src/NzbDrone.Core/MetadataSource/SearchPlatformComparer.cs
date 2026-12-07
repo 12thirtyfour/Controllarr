@@ -6,7 +6,7 @@ using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MetadataSource
 {
-    public class SearchPlatformComparer : IComparer<Series>
+    public class SearchPlatformComparer : IComparer<Platform>
     {
         private static readonly Regex RegexCleanPunctuation = new Regex("[-._:]", RegexOptions.Compiled);
         private static readonly Regex RegexCleanCountryYearPostfix = new Regex(@"(?<=.+)( \([A-Z]{2}\)| \(\d{4}\)| \([A-Z]{2}\) \(\d{4}\))$", RegexOptions.Compiled);
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.MetadataSource
             }
         }
 
-        public int Compare(Series x, Series y)
+        public int Compare(Platform x, Platform y)
         {
             var result = 0;
 
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.MetadataSource
             return Compare(x, y, s => SearchQuery.LevenshteinDistanceClean(s.Title) - GetYearFactor(s));
         }
 
-        public int Compare<T>(Series x, Series y, Func<Series, T> keySelector)
+        public int Compare<T>(Platform x, Platform y, Func<Platform, T> keySelector)
             where T : IComparable<T>
         {
             var keyX = keySelector(x);
@@ -84,7 +84,7 @@ namespace NzbDrone.Core.MetadataSource
             return keyX.CompareTo(keyY);
         }
 
-        public int CompareWithYear(Series x, Series y, Predicate<Series> canMatch)
+        public int CompareWithYear(Platform x, Platform y, Predicate<Platform> canMatch)
         {
             var matchX = canMatch(x);
             var matchY = canMatch(y);
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.MetadataSource
             return title.Trim().ToLowerInvariant();
         }
 
-        private int GetYearFactor(Series series)
+        private int GetYearFactor(Platform series)
         {
             if (_year.HasValue)
             {

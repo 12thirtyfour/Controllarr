@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Organizer
             return null;
         }
 
-        private bool ValidateSeasonAndEpisodeNumbers(List<Episode> episodes, ParsedEpisodeInfo parsedEpisodeInfo)
+        private bool ValidateSeasonAndEpisodeNumbers(List<Game> episodes, ParsedEpisodeInfo parsedEpisodeInfo)
         {
             if (!parsedEpisodeInfo.SeasonNumbers.Contains(episodes.First().SeasonNumber) ||
                 !parsedEpisodeInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.EpisodeNumber).OrderBy(e => e)))

@@ -21,15 +21,15 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
     [TestFixture]
     public class FileNameBuilderFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
-        private Episode _episode1;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private Game _episode1;
+        private RomFile _episodeFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .With(s => s.Title = "South Park")
                     .Build();
@@ -40,14 +40,14 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             Mocker.GetMock<INamingConfigService>()
                   .Setup(c => c.GetConfig()).Returns(_namingConfig);
 
-            _episode1 = Builder<Episode>.CreateNew()
+            _episode1 = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
                             .With(e => e.SeasonNumber = 15)
                             .With(e => e.EpisodeNumber = 6)
                             .With(e => e.AbsoluteEpisodeNumber = 100)
                             .Build();
 
-            _episodeFile = new EpisodeFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
@@ -73,7 +73,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park");
         }
 
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series_Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South_Park");
         }
 
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park");
         }
 
@@ -100,7 +100,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series-Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South-Park");
         }
 
@@ -109,7 +109,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{SERIES TITLE}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("SOUTH PARK");
         }
 
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{sErIES-tItLE}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(_series.Title.Replace(' ', '-'));
         }
 
@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{series title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("south park");
         }
 
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series.CleanTitle}";
             _series.Title = "South Park (1997)";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.1997");
         }
 
@@ -146,7 +146,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Episode Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("City Sushi");
         }
 
@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{ePisOde-TitLe}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("City-Sushi");
         }
 
@@ -165,7 +165,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.SeasonNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("1x6");
         }
 
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.SeasonNumber = 1;
             _namingConfig.StandardGameFormat = "{season:00}x{episode}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("01x6");
         }
 
@@ -185,7 +185,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.SeasonNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("1x6");
         }
 
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.SeasonNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode:00}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("1x06");
         }
 
@@ -204,7 +204,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Quality Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -214,7 +214,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Quality Proper}";
             GivenProper();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("Proper");
         }
 
@@ -224,7 +224,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Quality Real}";
             GivenReal();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("REAL");
         }
 
@@ -233,7 +233,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} [{Quality Title}]";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 - City Sushi [UnverifiedRaw]");
         }
 
@@ -245,7 +245,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(expected);
         }
 
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "Some Unescaped {Series Title} String";
             _series.Title = "My {Quality Full} Title";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("Some Unescaped My {Quality Full} Title String");
         }
 
@@ -265,7 +265,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.RenameEpisodes = false;
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.RelativePath));
         }
 
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = null;
             _episodeFile.Path = @"C:\Test\Unsorted\Series - S01E01 - Test".AsOsAgnostic();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.Path));
         }
 
@@ -287,7 +287,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -301,7 +301,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "30.Rock.S01E01.xvid:LOL";
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -320,7 +320,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episodeFile.SeasonNumber = 1;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - 2012-12-13 - Kristen Stewart");
         }
 
@@ -339,7 +339,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episodeFile.SeasonNumber = 0;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - S00E05 - Kristen Stewart");
         }
 
@@ -358,7 +358,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episodeFile.SeasonNumber = 1;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - Unknown - Kristen Stewart");
         }
 
@@ -370,7 +370,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _namingConfig.StandardGameFormat = "{Episode Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(title);
         }
 
@@ -379,7 +379,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(_episodeFile.ReleaseGroup);
         }
 
@@ -392,7 +392,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("30 Rock - 30.Rock.S01E01.xvid-LOL");
         }
 
@@ -402,13 +402,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title}";
             _namingConfig.MultiEpisodeStyle = MultiEpisodeStyle.Scene;
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1.")
                             .With(e => e.SeasonNumber = 6)
                             .With(e => e.EpisodeNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Episode> { episode }, new Series { Title = "30 Rock" }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
                    .Should().Be("30 Rock - S06E06 - Part 1");
         }
 
@@ -418,13 +418,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title}";
             _namingConfig.MultiEpisodeStyle = MultiEpisodeStyle.Scene;
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1?")
                             .With(e => e.SeasonNumber = 6)
                             .With(e => e.EpisodeNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Episode> { episode }, new Series { Title = "30 Rock" }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
                    .Should().Be("30 Rock - S06E06 - Part 1");
         }
 
@@ -433,13 +433,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{Episode.Title}";
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1")
                             .With(e => e.SeasonNumber = 6)
                             .With(e => e.EpisodeNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Episode> { episode }, new Series { Title = "Chicago P.D." }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D." }, _episodeFile)
                    .Should().Be("Chicago.P.D.S06E06.Part.1");
         }
 
@@ -448,13 +448,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{Episode.Title}";
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1")
                             .With(e => e.SeasonNumber = 6)
                             .With(e => e.EpisodeNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Episode> { episode }, new Series { Title = "Chicago P.D.." }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D.." }, _episodeFile)
                    .Should().Be("Chicago.P.D.S06E06.Part.1");
         }
 
@@ -463,7 +463,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06.City.Sushi");
         }
 
@@ -473,7 +473,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06.100.City.Sushi");
         }
 
@@ -483,7 +483,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06.City.Sushi");
         }
 
@@ -493,7 +493,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.100.City.Sushi");
         }
 
@@ -503,7 +503,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.{season}x{episode:00}.{absolute:000}\\{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.15x06.100\\South.Park.S15E06.100.City.Sushi".AsOsAgnostic());
         }
 
@@ -513,7 +513,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series Title} Season {season:0000} Episode {episode:0000}\\{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park Season 0015 Episode 0006\\South.Park.S15E06.100.City.Sushi".AsOsAgnostic());
         }
 
@@ -526,7 +526,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - {season:0}x{episode:00} - {Episode Title}";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:000} - {Episode Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1, }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1, }, _series, _episodeFile)
                    .Should().Be("South Park - 15x06 - City Sushi");
         }
 
@@ -535,7 +535,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}{_Episode.Title_}{Quality.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06_City.Sushi_UnverifiedRaw");
         }
 
@@ -546,7 +546,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.Title = "";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06");
         }
 
@@ -579,7 +579,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 ],
             };
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06.City.Sushi.H264.DTS[EN+ES].[EN+ES+IT]");
         }
 
@@ -622,7 +622,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 SchemaRevision = 3
             };
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be($"South.Park.S15E06.City.Sushi.H264.DTS.[{code}]");
         }
 
@@ -650,7 +650,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 ],
             };
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15E06.City.Sushi.H264.DTS.[EN+ES+IT]");
         }
 
@@ -663,7 +663,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = null;
             _episodeFile.RelativePath = "existing.file.mkv";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.RelativePath));
         }
 
@@ -676,7 +676,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -685,7 +685,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}.E{episode:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South.Park.S15.E06.City.Sushi");
         }
 
@@ -694,7 +694,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00} E{episode:00} - {Episode Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15 E06 - City Sushi");
         }
 
@@ -706,7 +706,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("v2");
         }
 
@@ -715,7 +715,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Quality Title} {Quality Proper}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -726,7 +726,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw] [Proper]");
         }
 
@@ -735,7 +735,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Title}] {[Quality Proper]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw]");
         }
 
@@ -744,7 +744,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Full}]";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw]");
         }
 
@@ -755,7 +755,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw Proper]");
         }
 
@@ -765,7 +765,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Full}]";
             GivenReal();
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw REAL]");
         }
 
@@ -777,7 +777,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = string.Format("{{Quality{0}Title}}{0}{{Quality{0}Proper}}", separator);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -789,7 +789,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = string.Format("{{Quality{0}Title}}{0}{{Quality{0}Proper}}{0}{{Episode{0}Title}}", separator);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(string.Format("UnverifiedRaw{0}City{0}Sushi", separator));
         }
 
@@ -799,7 +799,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "[{Release Group}]{Series.CleanTitle}.{absolute:000}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("[SonarrTest]South.Park.100");
         }
 
@@ -812,7 +812,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
             _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("30 Rock - S01E01 - Test");
         }
 
@@ -822,7 +822,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(string.Empty);
         }
 
@@ -834,7 +834,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = pattern;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(expectedFileName);
         }
 
@@ -846,7 +846,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.ReleaseGroup = releaseGroup;
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(releaseGroup);
         }
 
@@ -867,7 +867,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
                 _namingConfig.StandardGameFormat = "{MediaInfo AudioLanguages}";
 
-                Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+                Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                        .Should().Be("[EN+DE]");
             }
             finally
@@ -886,7 +886,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _namingConfig.StandardGameFormat = "{MediaInfo AudioLanguages}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(expected);
         }
 
@@ -900,7 +900,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _namingConfig.StandardGameFormat = "{MediaInfo AudioLanguagesAll}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(expected);
         }
 
@@ -921,7 +921,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _namingConfig.StandardGameFormat = "{MediaInfo SubtitleLanguages" + format + "}End";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(expected + "End");
         }
 
@@ -935,7 +935,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenMediaInfoModel(hdrFormat: hdrFormat);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be(expectedName);
         }
 
@@ -947,7 +947,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenMediaInfoModel(schemaRevision: 3);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             Mocker.GetMock<IUpdateMediaInfo>().Verify(v => v.Update(_episodeFile, _series), Times.Once());
         }
@@ -961,7 +961,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             GivenMediaInfoModel(schemaRevision: 3);
             _series.Path = null;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             Mocker.GetMock<IUpdateMediaInfo>().Verify(v => v.Update(_episodeFile, _series), Times.Never());
         }
@@ -974,7 +974,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenMediaInfoModel(schemaRevision: 3);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             Mocker.GetMock<IUpdateMediaInfo>().Verify(v => v.Update(_episodeFile, _series), Times.Never());
         }
@@ -987,7 +987,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenMediaInfoModel(schemaRevision: 5);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             Mocker.GetMock<IUpdateMediaInfo>().Verify(v => v.Update(_episodeFile, _series), Times.Never());
         }
@@ -1000,7 +1000,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenMediaInfoModel(schemaRevision: 8);
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             Mocker.GetMock<IUpdateMediaInfo>().Verify(v => v.Update(_episodeFile, _series), Times.Never());
         }
@@ -1015,7 +1015,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             Mocker.GetMock<IUpdateMediaInfo>()
                 .Setup(u => u.Update(_episodeFile, _series))
-                .Callback((EpisodeFile e, Series s) => e.MediaInfo = new MediaInfoModel
+                .Callback((RomFile e, Platform s) => e.MediaInfo = new MediaInfoModel
                 {
                     VideoFormat = "AVC",
                     AudioStreams =
@@ -1040,7 +1040,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                     SchemaRevision = 5
                 });
 
-            var result = Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile);
+            var result = Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile);
 
             result.Should().EndWith("HDR");
         }
@@ -1052,7 +1052,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episodeFile.ReleaseHash = "ABCDEFGH";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("ABCDEFGH");
         }
 
@@ -1063,7 +1063,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episodeFile.ReleaseHash = null;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be(string.Empty);
         }
 
@@ -1072,7 +1072,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}.E{episode:00}...{Episode.CleanTitle}";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("South.Park.S15.E06...City.Sushi");
         }
 
@@ -1083,20 +1083,20 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.Title = "Sonic the Hedgehog (USA)";
             _episode1.FinaleType = "Proto";
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Proto)");
 
             _episode1.FinaleType = "Beta 1";
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Beta 1)");
 
             _episode1.FinaleType = "Retail (v1.0)";
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("Sonic the Hedgehog (USA)");
 
             _episode1.Title = "Sonic the Hedgehog (USA) (Proto)";
             _episode1.FinaleType = "Proto";
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Proto)");
         }
 
@@ -1107,7 +1107,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.Title = "Road Rash (USA)";
             _episode1.FinaleType = "Disc 1 • Beta";
 
-            var result = Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, ".chd");
+            var result = Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, ".chd");
             result.Should().Be(Path.Combine("Road Rash (USA)", "Road Rash (USA) (Disc 1) (Beta).chd"));
         }
 
@@ -1118,7 +1118,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.Title = "Road Rash (USA)";
             _episode1.FinaleType = "Proto";
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                 .Should().Be("Road Rash (USA) (Proto)");
         }
 

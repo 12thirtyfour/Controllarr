@@ -23,12 +23,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class QueueSpecificationFixture : CoreTest<QueueSpecification>
     {
-        private Series _series;
-        private Episode _episode;
+        private Platform _series;
+        private Game _episode;
         private RemoteEpisode _remoteEpisode;
 
-        private Series _otherSeries;
-        private Episode _otherEpisode;
+        private Platform _otherSeries;
+        private Game _otherEpisode;
 
         private ReleaseInfo _releaseInfo;
 
@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             CustomFormatsTestHelpers.GivenCustomFormats();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(e => e.QualityProfile = new QualityProfile
                                                                 {
                                                                     UpgradeAllowed = true,
@@ -49,15 +49,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                 })
                                      .Build();
 
-            _episode = Builder<Episode>.CreateNew()
+            _episode = Builder<Game>.CreateNew()
                                        .With(e => e.SeriesId = _series.Id)
                                        .Build();
 
-            _otherSeries = Builder<Series>.CreateNew()
+            _otherSeries = Builder<Platform>.CreateNew()
                                           .With(s => s.Id = 2)
                                           .Build();
 
-            _otherEpisode = Builder<Episode>.CreateNew()
+            _otherEpisode = Builder<Game>.CreateNew()
                                             .With(e => e.SeriesId = _otherSeries.Id)
                                             .With(e => e.Id = 2)
                                             .With(e => e.SeasonNumber = 2)
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                    .With(r => r.Series = _series)
-                                                   .With(r => r.Episodes = new List<Episode> { _episode })
+                                                   .With(r => r.Episodes = new List<Game> { _episode })
                                                    .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
                                                    .With(r => r.CustomFormats = new List<CustomFormat>())
                                                    .Build();
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _otherSeries)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.Release = _releaseInfo)
                                                       .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
@@ -134,7 +134,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.BetaProto),
@@ -177,7 +177,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                       {
                                                           Quality = new QualityModel(Quality.BetaProto),
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _otherEpisode })
+                                                      .With(r => r.Episodes = new List<Game> { _otherEpisode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.TranslationPatch)
@@ -224,7 +224,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.TranslationPatch),
@@ -264,7 +264,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -283,7 +283,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode, _otherEpisode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode, _otherEpisode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -302,7 +302,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -323,7 +323,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode, _otherEpisode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode, _otherEpisode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -355,9 +355,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                                         })
                                                        .With(r => r.Release = _releaseInfo)
                                                        .TheFirst(1)
-                                                       .With(r => r.Episodes = new List<Episode> { _episode })
+                                                       .With(r => r.Episodes = new List<Game> { _episode })
                                                        .TheNext(1)
-                                                       .With(r => r.Episodes = new List<Episode> { _otherEpisode })
+                                                       .With(r => r.Episodes = new List<Game> { _otherEpisode })
                                                        .Build();
 
             _remoteEpisode.Episodes.Add(_otherEpisode);
@@ -372,7 +372,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Series = _series)
-                                                      .With(r => r.Episodes = new List<Episode> { _episode })
+                                                      .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -392,7 +392,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
@@ -414,7 +414,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.NoIntroVerified),
@@ -435,7 +435,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
@@ -462,7 +462,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.UnverifiedRaw),
@@ -480,10 +480,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_if_full_collection_for_same_platform_is_in_queue()
         {
-            var otherGame = new Episode { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
+            var otherGame = new Game { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
             var queuedCollection = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { otherGame })
+                .With(r => r.Episodes = new List<Game> { otherGame })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     FullSeason = true,
@@ -502,10 +502,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_accept_if_full_collection_for_same_platform_in_queue_is_failed_pending()
         {
-            var otherGame = new Episode { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
+            var otherGame = new Game { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
             var queuedCollection = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { otherGame })
+                .With(r => r.Episodes = new List<Game> { otherGame })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     FullSeason = true,
@@ -526,7 +526,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             var queuedRemoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _episode })
+                .With(r => r.Episodes = new List<Game> { _episode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),
@@ -564,7 +564,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var queuedRemoteEpisode = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Episode> { _otherEpisode })
+                .With(r => r.Episodes = new List<Game> { _otherEpisode })
                 .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),

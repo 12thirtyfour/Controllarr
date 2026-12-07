@@ -293,7 +293,7 @@ namespace NzbDrone.Core.Test.BiosTests
             var seriesDir = Path.Combine(_tempDir, "Sega CD");
             Directory.CreateDirectory(seriesDir);
 
-            var series = new NzbDrone.Core.Platforms.Series
+            var series = new NzbDrone.Core.Platforms.Platform
             {
                 Id = 1,
                 Title = "Sega CD",
@@ -342,7 +342,7 @@ namespace NzbDrone.Core.Test.BiosTests
             var seriesDir = Path.Combine(_tempDir, "Sega CD");
             Directory.CreateDirectory(seriesDir);
 
-            var series = new NzbDrone.Core.Platforms.Series
+            var series = new NzbDrone.Core.Platforms.Platform
             {
                 Id = 1,
                 Title = "Sega CD",
@@ -666,9 +666,9 @@ namespace NzbDrone.Core.Test.BiosTests
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetAllSeries())
-                  .Returns(new List<Series>());
+                  .Returns(new List<Platform>());
 
-            var series = new Series
+            var series = new Platform
             {
                 Id = 42,
                 Title = "PlayStation",
@@ -698,7 +698,7 @@ namespace NzbDrone.Core.Test.BiosTests
         {
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetAllSeries())
-                  .Returns(new List<Series>());
+                  .Returns(new List<Platform>());
 
             var catalog = Subject.GetCatalog();
             var excludedGroups = new[] { "naomi", "msx", "amiga", "x68000", "pc98" };
@@ -775,7 +775,7 @@ namespace NzbDrone.Core.Test.BiosTests
 
             // Create dummy file and verify ProcessCandidateBiosFile returns false cleanly for unverified bytes (smoke check)
             // and returns true immediately when sourcePath == destinationPath without throwing file lock errors
-            var series = new NzbDrone.Core.Platforms.Series { Title = "FDS", TitleSlug = "fds", Path = platformDir };
+            var series = new NzbDrone.Core.Platforms.Platform { Title = "FDS", TitleSlug = "fds", Path = platformDir };
             var missingSource = Path.Combine(sourceDir, "disksys.rom");
 
             Subject.ProcessCandidateBiosFile(missingSource, series, move: true).Should().BeFalse();

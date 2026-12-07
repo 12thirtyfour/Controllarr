@@ -12,12 +12,12 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
     [TestFixture]
     public class FindGameByTitleFixture : CoreTest<EpisodeService>
     {
-        private List<Episode> _episodes;
+        private List<Game> _episodes;
 
         [SetUp]
         public void Setup()
         {
-            _episodes = Builder<Episode>.CreateListOfSize(5)
+            _episodes = Builder<Game>.CreateListOfSize(5)
                                         .Build()
                                         .ToList();
         }

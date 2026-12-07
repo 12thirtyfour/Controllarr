@@ -30,17 +30,17 @@ namespace NzbDrone.Core.Test.QueueTests
                                         .With(v => v.DownloadClientInfo = downloadClientInfo)
                                         .Build();
 
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .Build();
 
-            var episodes = Builder<Episode>.CreateListOfSize(3)
+            var episodes = Builder<Game>.CreateListOfSize(3)
                                           .All()
                                           .With(e => e.SeriesId = series.Id)
                                           .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                    .With(r => r.Series = series)
-                                                   .With(r => r.Episodes = new List<Episode>(episodes))
+                                                   .With(r => r.Episodes = new List<Game>(episodes))
                                                    .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo())
                                                    .Build();
 

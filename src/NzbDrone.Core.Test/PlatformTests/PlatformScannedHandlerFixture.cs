@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_queue_search_before_publishing_series_add_completed()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.AddOptions = new AddPlatformOptions { SearchForMissingEpisodes = true })
                                         .Build();
 
@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_not_queue_search_when_monitor_is_none()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.AddOptions = new AddPlatformOptions
                                         {
                                             Monitor = MonitorTypes.None,

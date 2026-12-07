@@ -76,7 +76,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
     {
         List<RomHackSearchResult> SearchCommunitySources(string query, string platformSlug = null, bool includeHomebrew = true);
         RomHackAcquireResult AcquireAndCreate(RomHackAcquireRequest request);
-        RomHackAcquireResult TryAcquirePatchForGame(Series series, Episode episode, bool searchMissingBaseRom = true);
+        RomHackAcquireResult TryAcquirePatchForGame(Platform series, Game episode, bool searchMissingBaseRom = true);
     }
 
     public class RomHackAutomationService : IRomHackAutomationService
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 .ToList();
         }
 
-        public RomHackAcquireResult TryAcquirePatchForGame(Series series, Episode episode, bool searchMissingBaseRom = true)
+        public RomHackAcquireResult TryAcquirePatchForGame(Platform series, Game episode, bool searchMissingBaseRom = true)
         {
             if (series == null || episode == null)
             {
@@ -1151,7 +1151,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         }
 
         private bool TryQueueMissingBaseRomSearch(
-            Series series,
+            Platform series,
             string expectedBaseCrc32,
             string baseGameTitleHint,
             string fallbackTitle)
@@ -1175,7 +1175,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             }
 
             var tokens = Tokenize(searchTarget);
-            var retailEpisodes = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>())
+            var retailEpisodes = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
                 .Where(e => !e.HasFile && e.SeasonNumber >= 1 && e.SeasonNumber <= 4 && !string.IsNullOrWhiteSpace(e.Title))
                 .ToList();
 

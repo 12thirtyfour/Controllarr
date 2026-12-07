@@ -18,8 +18,8 @@ namespace NzbDrone.Core.Test.Extras.Others
     [TestFixture]
     public class OtherExtraServiceFixture : CoreTest<OtherExtraService>
     {
-        private Series _series;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private RomFile _episodeFile;
         private LocalEpisode _localEpisode;
 
         private string _seriesFolder;
@@ -31,17 +31,17 @@ namespace NzbDrone.Core.Test.Extras.Others
             _seriesFolder = @"C:\Test\TV\Series Title".AsOsAgnostic();
             _episodeFolder = @"C:\Test\Unsorted TV\Series.Title.S01".AsOsAgnostic();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Path = _seriesFolder)
                                      .Build();
 
-            var episodes = Builder<Episode>.CreateListOfSize(1)
+            var episodes = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.SeasonNumber = 1)
                                            .Build()
                                            .ToList();
 
-            _episodeFile = Builder<EpisodeFile>.CreateNew()
+            _episodeFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.Path = Path.Combine(_series.Path, "Season 1", "Series Title - S01E01.mkv").AsOsAgnostic())
                                                .With(f => f.RelativePath = @"Season 1\Series Title - S01E01.mkv")
                                                .Build();
@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Test.Extras.Others
         public void should_import_and_rename_single_game_rom_extras_and_ignore_os_junk()
         {
             var romPath = Path.Combine(_episodeFolder, "Crash 'n Burn (USA).cue").AsOsAgnostic();
-            var romFile = Builder<EpisodeFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(f => f.Path = Path.Combine(_series.Path, "USA", "Crash 'n Burn (USA)", "Crash 'n Burn (USA).chd").AsOsAgnostic())
                 .With(f => f.RelativePath = @"USA\Crash 'n Burn (USA)\Crash 'n Burn (USA).chd")
                 .Build();
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.Extras.Others
         {
             var sourceExtra = Path.Combine(_episodeFolder, "manual.pdf").AsOsAgnostic();
             var romPath = Path.Combine(_episodeFolder, "Chrono Trigger (USA).sfc").AsOsAgnostic();
-            var romFile = Builder<EpisodeFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(f => f.Path = Path.Combine(_series.Path, "USA", "Chrono Trigger (USA).sfc").AsOsAgnostic())
                 .With(f => f.RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc"))
                 .Build();
@@ -236,7 +236,7 @@ namespace NzbDrone.Core.Test.Extras.Others
         [Test]
         public void should_preserve_distinct_suffixes_for_multiple_extras_when_moving_after_rename()
         {
-            var romFile = Builder<EpisodeFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(f => f.Id = 42)
                 .With(f => f.RelativePath = Path.Combine("USA", "Chrono Trigger (USA) [Rev 1].sfc"))
                 .Build();
@@ -265,7 +265,7 @@ namespace NzbDrone.Core.Test.Extras.Others
                 .Setup(s => s.GetFilesBySeries(_series.Id))
                 .Returns(existingExtras);
 
-            var moved = Subject.MoveFilesAfterRename(_series, new List<EpisodeFile> { romFile }).ToList();
+            var moved = Subject.MoveFilesAfterRename(_series, new List<RomFile> { romFile }).ToList();
 
             moved.Should().HaveCount(2);
             moved[0].RelativePath.AsOsAgnostic().PathEquals(Path.Combine("USA", "Chrono Trigger (USA) [Rev 1].1.txt").AsOsAgnostic()).Should().BeTrue();

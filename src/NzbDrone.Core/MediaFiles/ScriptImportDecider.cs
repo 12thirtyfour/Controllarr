@@ -18,7 +18,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IImportScript
     {
-        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalEpisode localEpisode, EpisodeFile episodeFile, TransferMode mode);
+        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalEpisode localEpisode, RomFile episodeFile, TransferMode mode);
     }
 
     public class ImportScriptService : IImportScript
@@ -111,7 +111,7 @@ namespace NzbDrone.Core.MediaFiles
             return new ScriptImportInfo(possibleExtraFiles, mediaFile, decision, importExtraFiles);
         }
 
-        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalEpisode localEpisode, EpisodeFile episodeFile, TransferMode mode)
+        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalEpisode localEpisode, RomFile episodeFile, TransferMode mode)
         {
             var series = localEpisode.Series;
             var oldFiles = localEpisode.OldFiles;

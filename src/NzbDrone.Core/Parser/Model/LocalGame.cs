@@ -20,8 +20,8 @@ namespace NzbDrone.Core.Parser.Model
         public ParsedEpisodeInfo DownloadClientEpisodeInfo { get; set; }
         public DownloadClientItem DownloadItem { get; set; }
         public ParsedEpisodeInfo FolderEpisodeInfo { get; set; }
-        public Series Series { get; set; }
-        public List<Episode> Episodes { get; set; } = [];
+        public Platform Series { get; set; }
+        public List<Game> Episodes { get; set; } = [];
         public List<DeletedRomFile> OldFiles { get; set; }
         public QualityModel Quality { get; set; }
         public List<Language> Languages { get; set; } = [];
@@ -91,9 +91,9 @@ namespace NzbDrone.Core.Parser.Model
             return string.Empty;
         }
 
-        public EpisodeFile ToEpisodeFile()
+        public RomFile ToEpisodeFile()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 DateAdded = DateTime.UtcNow,
                 SeriesId = Series.Id,

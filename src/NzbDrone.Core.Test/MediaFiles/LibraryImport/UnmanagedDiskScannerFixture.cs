@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(s => s.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
             Mocker.GetMock<IDatCacheService>()
                 .Setup(s => s.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             File.WriteAllBytes(jaguarFile, new byte[2048]);
             File.WriteAllBytes(jaguarCdFile, new byte[2048]);
 
-            var jaguarSeries = new Series
+            var jaguarSeries = new Platform
             {
                 Id = 1,
                 Title = "Atari Jaguar",
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = jaguarPath
             };
 
-            var jaguarCdSeries = new Series
+            var jaguarCdSeries = new Platform
             {
                 Id = 2,
                 Title = "Atari Jaguar CD",
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { jaguarSeries, jaguarCdSeries });
+                .Returns(new List<Platform> { jaguarSeries, jaguarCdSeries });
 
             var scanned = Subject.Scan(jaguarCdPath);
 
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             Directory.CreateDirectory(Path.GetDirectoryName(ddFile));
             File.WriteAllBytes(ddFile, new byte[2048]);
 
-            var n64Series = new Series
+            var n64Series = new Platform
             {
                 Id = 10,
                 Title = "Nintendo 64",
@@ -122,7 +122,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = n64Path
             };
 
-            var ddSeries = new Series
+            var ddSeries = new Platform
             {
                 Id = 11,
                 Title = "Nintendo 64DD",
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { n64Series, ddSeries });
+                .Returns(new List<Platform> { n64Series, ddSeries });
 
             var scanned = Subject.Scan(ddPath);
 
@@ -168,7 +168,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(b => b.TryGetBiosFile("jaguar_boot.rom", out biosEntry))
                 .Returns(true);
 
-            var jaguarCdSeries = new Series
+            var jaguarCdSeries = new Platform
             {
                 Id = 20,
                 Title = "Atari Jaguar CD",
@@ -179,7 +179,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { jaguarCdSeries });
+                .Returns(new List<Platform> { jaguarCdSeries });
 
             var scanned = Subject.Scan(biosDir);
 
@@ -249,7 +249,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                     return true;
                 }));
 
-            var tgcdSeries = new Series
+            var tgcdSeries = new Platform
             {
                 Id = 30,
                 TvdbId = 1021,
@@ -259,7 +259,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = tgcdDir
             };
 
-            var gameEpisode = new Episode
+            var gameEpisode = new Game
             {
                 Id = 301,
                 SeriesId = 30,
@@ -271,11 +271,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { tgcdSeries });
+                .Returns(new List<Platform> { tgcdSeries });
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(30))
-                .Returns(new List<Episode> { gameEpisode });
+                .Returns(new List<Game> { gameEpisode });
 
             var scanned = Subject.Scan(tgcdDir);
 
@@ -298,7 +298,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             Directory.CreateDirectory(importDir);
             File.WriteAllBytes(chdPath, new byte[1024]);
 
-            var tg16Series = new Series
+            var tg16Series = new Platform
             {
                 Id = 40,
                 Title = "NEC TurboGrafx-16",
@@ -309,7 +309,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { tg16Series });
+                .Returns(new List<Platform> { tg16Series });
 
             var scanned = Subject.Scan(importDir);
 
@@ -326,7 +326,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             Directory.CreateDirectory(downloadDir);
             File.WriteAllBytes(isoPath, new byte[4096]);
 
-            var jaguarCdSeries = new Series
+            var jaguarCdSeries = new Platform
             {
                 Id = 50,
                 TvdbId = 1050,
@@ -336,7 +336,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = Path.Combine(_tempRoot, "Library", "Atari Jaguar CD")
             };
 
-            var realEpisode = new Episode
+            var realEpisode = new Game
             {
                 Id = 501,
                 SeriesId = 50,
@@ -347,17 +347,17 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { jaguarCdSeries });
+                .Returns(new List<Platform> { jaguarCdSeries });
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(50))
-                .Returns(new List<Episode> { realEpisode });
+                .Returns(new List<Game> { realEpisode });
 
             var localEpisode = new LocalEpisode
             {
                 Path = isoPath,
                 Series = jaguarCdSeries,
-                Episodes = new List<Episode>()
+                Episodes = new List<Game>()
             };
 
             Subject.VerifyAndEnrichLocalEpisode(localEpisode);
@@ -365,7 +365,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             localEpisode.Episodes.Should().BeEmpty();
             localEpisode.RomHashVerified.Should().BeFalse();
             Mocker.GetMock<IEpisodeService>()
-                .Verify(e => e.InsertMany(It.IsAny<List<Episode>>()), Times.Never());
+                .Verify(e => e.InsertMany(It.IsAny<List<Game>>()), Times.Never());
         }
 
         [Test]
@@ -382,7 +382,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var expectedMd5 = expectedHashes["MD5"];
             var expectedSha1 = expectedHashes["SHA-1"];
 
-            var jaguarCdSeries = new Series
+            var jaguarCdSeries = new Platform
             {
                 Id = 50,
                 TvdbId = 1050,
@@ -392,7 +392,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = Path.Combine(_tempRoot, "Library", "Atari Jaguar CD")
             };
 
-            var realEpisode = new Episode
+            var realEpisode = new Game
             {
                 Id = 501,
                 SeriesId = 50,
@@ -413,11 +413,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { jaguarCdSeries });
+                .Returns(new List<Platform> { jaguarCdSeries });
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(50))
-                .Returns(new List<Episode> { realEpisode });
+                .Returns(new List<Game> { realEpisode });
 
             Mocker.GetMock<IDatCacheService>()
                 .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, It.IsAny<string>(), "jaguarcd", "Atari Jaguar CD"))
@@ -427,7 +427,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             {
                 Path = romPath,
                 Series = jaguarCdSeries,
-                Episodes = new List<Episode>()
+                Episodes = new List<Game>()
             };
 
             Subject.VerifyAndEnrichLocalEpisode(localEpisode);
@@ -435,7 +435,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             localEpisode.RomHashVerified.Should().BeTrue();
             localEpisode.Episodes.Should().ContainSingle(e => e.Id == 501);
             Mocker.GetMock<IEpisodeService>()
-                .Verify(e => e.InsertMany(It.IsAny<List<Episode>>()), Times.Never());
+                .Verify(e => e.InsertMany(It.IsAny<List<Game>>()), Times.Never());
         }
         [Test]
         public void should_not_auto_match_episode_by_filename_when_dat_hash_is_missing()
@@ -445,7 +445,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             Directory.CreateDirectory(Path.GetDirectoryName(romPath));
             File.WriteAllBytes(romPath, new byte[] { 0xDE, 0xAD, 0xBE, 0xEF });
 
-            var nesSeries = new Series
+            var nesSeries = new Platform
             {
                 Id = 55,
                 Title = "Nintendo Entertainment System",
@@ -456,13 +456,13 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { nesSeries });
+                .Returns(new List<Platform> { nesSeries });
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(55))
-                .Returns(new List<Episode>
+                .Returns(new List<Game>
                 {
-                    new Episode { Id = 5501, SeriesId = 55, SeasonNumber = 1, Title = "Super Mario Bros.", FinaleType = "Retail (v1.0)" }
+                    new Game { Id = 5501, SeriesId = 55, SeasonNumber = 1, Title = "Super Mario Bros.", FinaleType = "Retail (v1.0)" }
                 });
 
             var scanned = Subject.Scan(nesPath);
@@ -490,7 +490,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var expectedMd5 = Convert.ToHexString(md5Algo.ComputeHash(payload)).ToLowerInvariant();
             var expectedCrc32 = "7c8e5821";
 
-            var switchSeries = new Series
+            var switchSeries = new Platform
             {
                 Id = 88,
                 Title = "Nintendo Switch",
@@ -500,7 +500,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             };
 
             // Only a US (1) episode exists initially; the DB verification DAT says this hash is Korea (Other Regions = 4).
-            var usEpisode = new Episode
+            var usEpisode = new Game
             {
                 Id = 8801,
                 SeriesId = 88,
@@ -524,11 +524,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { switchSeries });
+                .Returns(new List<Platform> { switchSeries });
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(88))
-                .Returns(new List<Episode> { usEpisode });
+                .Returns(new List<Game> { usEpisode });
 
             Mocker.GetMock<IDatCacheService>()
                 .Setup(d => d.FindBestMatch(It.IsAny<string>(), expectedMd5, expectedSha1, expectedSha256, "switch", "Nintendo Switch"))
@@ -551,7 +551,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             {
                 Path = romPath,
                 Series = switchSeries,
-                Episodes = new List<Episode>()
+                Episodes = new List<Game>()
             };
 
             Subject.VerifyAndEnrichLocalEpisode(localEpisode);
@@ -564,7 +564,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             scanned[0].IsDatHashVerified.Should().BeTrue();
             scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
             Mocker.GetMock<IEpisodeService>()
-                .Verify(e => e.InsertMany(It.Is<List<Episode>>(l => l.Count == 1 && l[0].SeasonNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
+                .Verify(e => e.InsertMany(It.Is<List<Game>>(l => l.Count == 1 && l[0].SeasonNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
         }
 
         [Test]
@@ -608,7 +608,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             computedHashes["SHA-1"].Should().Be(expectedSha1);
             computedHashes["ROM_NAME"].Should().Be("250-p1.p1");
 
-            var neogeoSeries = new Series
+            var neogeoSeries = new Platform
             {
                 Id = 90,
                 TvdbId = 1090,
@@ -618,7 +618,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = neogeoDir
             };
 
-            var game = new Episode
+            var game = new Game
             {
                 Id = 901,
                 SeriesId = 90,
@@ -641,10 +641,10 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { neogeoSeries });
+                .Returns(new List<Platform> { neogeoSeries });
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(90))
-                .Returns(new List<Episode> { game });
+                .Returns(new List<Game> { game });
             Mocker.GetMock<IDatCacheService>()
                 .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, expectedSha256, "neogeo", "SNK Neo Geo"))
                 .Returns(datEntry);
@@ -656,7 +656,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             {
                 Path = zipPath,
                 Series = neogeoSeries,
-                Episodes = new List<Episode>()
+                Episodes = new List<Game>()
             };
 
             Subject.VerifyAndEnrichLocalEpisode(localEpisode);
@@ -677,7 +677,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             File.WriteAllBytes(romPath, romBytes);
             File.WriteAllText(readmePath, "# Mega EverDrive Pack");
 
-            var genesisSeries = new Series
+            var genesisSeries = new Platform
             {
                 Id = 92,
                 TvdbId = 1092,
@@ -701,7 +701,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { genesisSeries });
+                .Returns(new List<Platform> { genesisSeries });
 
             var results = Subject.Scan(megaDir);
 
@@ -756,7 +756,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             computedHashes["SHA-1"].Should().Be(expectedSha1);
             computedHashes["ROM_NAME"].Should().Be("Streets of Rage 2 (USA).md");
 
-            var genesisSeries = new Series
+            var genesisSeries = new Platform
             {
                 Id = 93,
                 TvdbId = 1093,
@@ -766,7 +766,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = megaDir
             };
 
-            var game = new Episode
+            var game = new Game
             {
                 Id = 931,
                 SeriesId = 93,
@@ -789,10 +789,10 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { genesisSeries });
+                .Returns(new List<Platform> { genesisSeries });
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(93))
-                .Returns(new List<Episode> { game });
+                .Returns(new List<Game> { game });
             Mocker.GetMock<IDatCacheService>()
                 .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, expectedSha256, "genesis", "Sega Genesis"))
                 .Returns(datEntry);
@@ -804,7 +804,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             {
                 Path = zipPath,
                 Series = genesisSeries,
-                Episodes = new List<Episode>()
+                Episodes = new List<Game>()
             };
 
             Subject.VerifyAndEnrichLocalEpisode(localEpisode);
@@ -893,7 +893,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 File.WriteAllBytes(rom1, new byte[] { 1, 2, 3, 4 });
                 File.WriteAllBytes(rom2, new byte[] { 5, 6, 7, 8 });
 
-                var snesSeries = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
+                var snesSeries = new Platform { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
                 Subject.PrecomputeHashes(new List<string> { rom1, rom2 }, snesSeries);
 
                 var h1 = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rom1);

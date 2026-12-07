@@ -46,9 +46,9 @@ namespace NzbDrone.Core.Platforms
 
         public string SeriesTitle { get; private set; }
 
-        public LazyLoaded<EpisodeFile> EpisodeFile { get; set; }
+        public LazyLoaded<RomFile> EpisodeFile { get; set; }
 
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
 
         public bool HasFile => EpisodeFileId > 0;
 
@@ -83,9 +83,5 @@ namespace NzbDrone.Core.Platforms
 
             return 0;
         }
-    }
-
-    public class Episode : Game
-    {
     }
 }

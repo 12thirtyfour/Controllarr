@@ -13,13 +13,13 @@ namespace NzbDrone.Core.Test.AutoTagging
     [TestFixture]
     public class AutoTaggingServiceFixture : CoreTest<AutoTaggingService>
     {
-        private Series _series;
+        private Platform _series;
         private AutoTag _tag;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Genres = new List<string> { "Comedy" })
                                      .Build();
 

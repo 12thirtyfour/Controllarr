@@ -303,9 +303,9 @@ namespace NzbDrone.Core.Test.GamesTests
                 File.WriteAllText(secretFilePath, "<Config><ApiKey>secret</ApiKey></Config>");
 
                 var seriesServiceMock = new Mock<ISeriesService>();
-                seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+                seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
-                    new Series { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = platformDir }
+                    new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = platformDir }
                 });
 
                 var confinedSubject = new GameLauncherService(seriesService: seriesServiceMock.Object);
@@ -689,9 +689,9 @@ namespace NzbDrone.Core.Test.GamesTests
                 File.WriteAllBytes(outsideRom, new byte[] { 0x01, 0x02 });
 
                 var seriesService = new Mock<ISeriesService>();
-                seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+                seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
-                    new Series { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }
+                    new Platform { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }
                 });
 
                 var launcher = new GameLauncherService(seriesService: seriesService.Object);

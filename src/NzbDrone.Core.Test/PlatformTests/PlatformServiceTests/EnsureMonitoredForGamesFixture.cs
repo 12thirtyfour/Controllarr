@@ -15,13 +15,13 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_trickle_up_to_unmonitored_region_and_platform_without_trickling_down()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 10)
                 .With(s => s.Monitored = false)
-                .With(s => s.Seasons = new List<Season>
+                .With(s => s.Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Monitored = false },
-                    new Season { SeasonNumber = 2, Monitored = false }
+                    new Region { SeasonNumber = 1, Monitored = false },
+                    new Region { SeasonNumber = 2, Monitored = false }
                 })
                 .Build();
 
@@ -30,14 +30,14 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                   .Returns(series);
 
             Mocker.GetMock<ISeriesRepository>()
-                  .Setup(r => r.Update(It.IsAny<Series>()))
-                  .Returns<Series>(s => s);
+                  .Setup(r => r.Update(It.IsAny<Platform>()))
+                  .Returns<Platform>(s => s);
 
             Mocker.GetMock<IAutoTaggingService>()
-                  .Setup(s => s.GetTagChanges(It.IsAny<Series>()))
+                  .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
                   .Returns(new AutoTaggingChanges());
 
-            var game = new Episode { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
+            var game = new Game { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
 
             Subject.EnsureMonitoredForGames(new[] { game });
 
@@ -53,12 +53,12 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_not_update_when_region_and_platform_are_already_monitored()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 10)
                 .With(s => s.Monitored = true)
-                .With(s => s.Seasons = new List<Season>
+                .With(s => s.Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Monitored = true }
+                    new Region { SeasonNumber = 1, Monitored = true }
                 })
                 .Build();
 
@@ -66,11 +66,11 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                   .Setup(r => r.Get(10))
                   .Returns(series);
 
-            var game = new Episode { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
+            var game = new Game { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
 
             Subject.EnsureMonitoredForGames(new[] { game });
 
-            Mocker.GetMock<ISeriesRepository>().Verify(r => r.Update(It.IsAny<Series>()), Times.Never());
+            Mocker.GetMock<ISeriesRepository>().Verify(r => r.Update(It.IsAny<Platform>()), Times.Never());
         }
     }
 }

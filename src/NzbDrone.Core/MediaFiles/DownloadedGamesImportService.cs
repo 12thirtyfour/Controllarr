@@ -29,8 +29,8 @@ namespace NzbDrone.Core.MediaFiles
     public interface IDownloadedGamesImportService
     {
         List<ImportResult> ProcessRootFolder(DirectoryInfo directoryInfo);
-        List<ImportResult> ProcessPath(string path, ImportMode importMode = ImportMode.Auto, Series series = null, DownloadClientItem downloadClientItem = null);
-        bool ShouldDeleteFolder(DirectoryInfo directoryInfo, Series series);
+        List<ImportResult> ProcessPath(string path, ImportMode importMode = ImportMode.Auto, Platform series = null, DownloadClientItem downloadClientItem = null);
+        bool ShouldDeleteFolder(DirectoryInfo directoryInfo, Platform series);
     }
 
     public class DownloadedGamesImportService : IDownloadedGamesImportService
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.MediaFiles
             return results;
         }
 
-        public List<ImportResult> ProcessPath(string path, ImportMode importMode = ImportMode.Auto, Series series = null, DownloadClientItem downloadClientItem = null)
+        public List<ImportResult> ProcessPath(string path, ImportMode importMode = ImportMode.Auto, Platform series = null, DownloadClientItem downloadClientItem = null)
         {
             _logger.Debug("Processing path: {0}", path);
 
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.MediaFiles
             return new List<ImportResult>();
         }
 
-        public bool ShouldDeleteFolder(DirectoryInfo directoryInfo, Series series)
+        public bool ShouldDeleteFolder(DirectoryInfo directoryInfo, Platform series)
         {
             try
             {
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.MediaFiles
             return ProcessFolder(directoryInfo, importMode, series, downloadClientItem);
         }
 
-        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Series series, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedEpisodeInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
+        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedEpisodeInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
         {
             if (_seriesService.SeriesPathExists(directoryInfo.FullName))
             {
@@ -482,7 +482,7 @@ namespace NzbDrone.Core.MediaFiles
             return ProcessFile(fileInfo, importMode, series, downloadClientItem);
         }
 
-        private List<ImportResult> ProcessFile(FileInfo fileInfo, ImportMode importMode, Series series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
+        private List<ImportResult> ProcessFile(FileInfo fileInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
         {
             if (Path.GetFileNameWithoutExtension(fileInfo.Name).StartsWith("._"))
             {
@@ -637,7 +637,7 @@ namespace NzbDrone.Core.MediaFiles
         private List<ImportResult> ImportDecisionsWithArchiveExtraction(
             List<ImportDecision> decisions,
             ImportMode importMode,
-            Series series,
+            Platform series,
             DownloadClientItem downloadClientItem)
         {
             if (decisions == null || decisions.Count == 0)
@@ -691,7 +691,7 @@ namespace NzbDrone.Core.MediaFiles
             return allResults;
         }
 
-        private static bool ShouldExtractSingleGameArchiveForImport(string archivePath, Series series)
+        private static bool ShouldExtractSingleGameArchiveForImport(string archivePath, Platform series)
         {
             if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
             {
@@ -712,7 +712,7 @@ namespace NzbDrone.Core.MediaFiles
         private List<ImportResult> ImportExtractedSingleGameArchive(
             ImportDecision archiveDecision,
             ImportMode effectiveImportMode,
-            Series targetSeries,
+            Platform targetSeries,
             DownloadClientItem downloadClientItem)
         {
             var archivePath = archiveDecision.LocalEpisode.Path;
@@ -1009,7 +1009,7 @@ namespace NzbDrone.Core.MediaFiles
                    (rejectedExtensions != null && rejectedExtensions.Contains(ext));
         }
 
-        private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Series targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalEpisode existingLocalEpisode)
+        private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Platform targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalEpisode existingLocalEpisode)
         {
             if ((_datCacheService == null && _mediaFileService == null) || fileInfo == null || !fileInfo.Exists || downloadClientItem == null)
             {
@@ -1063,7 +1063,7 @@ namespace NzbDrone.Core.MediaFiles
                 var matchedPlatform = allPlatforms.FirstOrDefault(s =>
                     string.Equals(PlatformCompatibilityValidator.NormalizePlatformSlug(s.TitleSlug, s.Title), matchedPlatformSlug, StringComparison.OrdinalIgnoreCase));
 
-                Episode matchedEpisode = null;
+                Game matchedEpisode = null;
                 if (matchedPlatform != null && _episodeService != null)
                 {
                     var games = _episodeService.GetEpisodeBySeries(matchedPlatform.Id);
@@ -1085,7 +1085,7 @@ namespace NzbDrone.Core.MediaFiles
                         Path = fileInfo.FullName,
                         Size = fileInfo.Length,
                         Series = matchedPlatform,
-                        Episodes = new List<Episode> { matchedEpisode },
+                        Episodes = new List<Game> { matchedEpisode },
                         RomHashes = hashes,
                         RomHashVerified = true
                     };
@@ -1148,7 +1148,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private EpisodeFile TryFindMatchingLibraryFile(FileInfo fileInfo, Dictionary<string, string> hashes)
+        private RomFile TryFindMatchingLibraryFile(FileInfo fileInfo, Dictionary<string, string> hashes)
         {
             if (_mediaFileService == null || hashes == null || hashes.Count == 0)
             {
@@ -1317,7 +1317,7 @@ namespace NzbDrone.Core.MediaFiles
             return ArchiveRepackService.IsMultiGameArchive(archivePath, _biosService);
         }
 
-        private List<ImportResult> ProcessMultiGameZipArchive(FileInfo fileInfo, ImportMode importMode, Series series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
+        private List<ImportResult> ProcessMultiGameZipArchive(FileInfo fileInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
         {
             var folderPrefix = Path.GetFileNameWithoutExtension(fileInfo.Name) + "_extract_" + Guid.NewGuid().ToString("N")[..8];
             var extractDir = Path.Combine(fileInfo.DirectoryName ?? Path.GetTempPath(), folderPrefix);
@@ -1652,7 +1652,7 @@ namespace NzbDrone.Core.MediaFiles
         private List<ImportResult> ProcessExtractedArchiveFile(
             FileInfo archiveFile,
             ImportMode importMode,
-            Series series,
+            Platform series,
             DownloadClientItem downloadClientItem,
             ParsedEpisodeInfo parentFolderInfo,
             int archiveDepth)

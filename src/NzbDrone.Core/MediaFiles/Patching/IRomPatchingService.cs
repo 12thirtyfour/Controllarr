@@ -77,6 +77,6 @@ namespace NzbDrone.Core.MediaFiles.Patching
         uint? TryReadBpsTargetCrc32(byte[] patchBytes);
         RomPatchInspectResultModel InspectPatch(RomPatchRequestModel request);
         RomPatchResultModel ApplyPatchToLibrary(RomPatchRequestModel request);
-        RomPatchResultModel TryApplyPatchFileForSeries(string patchOrArchivePath, Series series);
+        RomPatchResultModel TryApplyPatchFileForSeries(string patchOrArchivePath, Platform series);
     }
 }

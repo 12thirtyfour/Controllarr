@@ -17,23 +17,23 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     [TestFixture]
     public class GetGamesFixture : TestBase<ParsingService>
     {
-        private Series _series;
-        private List<Episode> _episodes;
+        private Platform _series;
+        private List<Game> _episodes;
         private ParsedEpisodeInfo _parsedEpisodeInfo;
         private SingleEpisodeSearchCriteria _singleEpisodeSearchCriteria;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "30 Stone")
                 .With(s => s.CleanTitle = "stone")
                 .With(s => s.SeasonType = SeasonType.Official)
                 .Build();
 
-            _episodes = Builder<Episode>.CreateListOfSize(1)
+            _episodes = Builder<Game>.CreateListOfSize(1)
                                         .All()
-                                        .With(e => e.AirDate = DateTime.Today.ToString(Episode.AIR_DATE_FORMAT))
+                                        .With(e => e.AirDate = DateTime.Today.ToString(Game.AIR_DATE_FORMAT))
                                         .Build()
                                         .ToList();
 
@@ -70,7 +70,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void should_match_early_daily_release_to_known_air_date(int days)
         {
             GivenDailySeries();
-            var airDate = DateTime.Today.AddDays(days).ToString(Episode.AIR_DATE_FORMAT);
+            var airDate = DateTime.Today.AddDays(days).ToString(Game.AIR_DATE_FORMAT);
             _episodes[0].AirDate = airDate;
             var parsed = Parser.Parser.ParseTitle($"30.Stone.{airDate}.1080p.WEB-DL.H264-Sonarr");
             parsed.Should().NotBeNull();
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void should_not_match_early_daily_release_without_matching_episode_metadata()
         {
             GivenDailySeries();
-            var airDate = DateTime.Today.AddDays(7).ToString(Episode.AIR_DATE_FORMAT);
+            var airDate = DateTime.Today.AddDays(7).ToString(Game.AIR_DATE_FORMAT);
             var parsed = Parser.Parser.ParseTitle($"30.Stone.{airDate}.1080p.WEB-DL.H264-Sonarr");
             parsed.Should().NotBeNull();
 
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenDailyParseResult()
         {
-            _parsedEpisodeInfo.AirDate = DateTime.Today.ToString(Episode.AIR_DATE_FORMAT);
+            _parsedEpisodeInfo.AirDate = DateTime.Today.ToString(Game.AIR_DATE_FORMAT);
         }
 
         private void GivenSceneNumberingSeries()
@@ -142,7 +142,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void should_fallback_to_daily_episode_lookup_when_search_criteria_episode_doesnt_match()
         {
             GivenDailySeries();
-            _parsedEpisodeInfo.AirDate = DateTime.Today.AddDays(-5).ToString(Episode.AIR_DATE_FORMAT);
+            _parsedEpisodeInfo.AirDate = DateTime.Today.AddDays(-5).ToString(Game.AIR_DATE_FORMAT);
 
             Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, _singleEpisodeSearchCriteria);
 
@@ -390,9 +390,9 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             GivenFullSeason();
             _parsedEpisodeInfo.SeasonNumbers = [1, 2, 3];
 
-            var seasonOneEpisodes = Builder<Episode>.CreateListOfSize(2).Build().ToList();
-            var seasonTwoEpisodes = Builder<Episode>.CreateListOfSize(3).Build().ToList();
-            var seasonThreeEpisodes = Builder<Episode>.CreateListOfSize(1).Build().ToList();
+            var seasonOneEpisodes = Builder<Game>.CreateListOfSize(2).Build().ToList();
+            var seasonTwoEpisodes = Builder<Game>.CreateListOfSize(3).Build().ToList();
+            var seasonThreeEpisodes = Builder<Game>.CreateListOfSize(1).Build().ToList();
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(s => s.GetEpisodesBySeason(_series.Id, 1))
@@ -425,7 +425,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.FindEpisodeByTitle(_series.TvdbId, 0, _parsedEpisodeInfo.ReleaseTitle))
                   .Returns(
-                      Builder<Episode>.CreateNew()
+                      Builder<Game>.CreateNew()
                                       .With(e => e.SeasonNumber = 0)
                                       .With(e => e.EpisodeNumber = 1)
                                       .Build());
@@ -446,7 +446,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.FindEpisodeByTitle(_series.TvdbId, 0, _parsedEpisodeInfo.ReleaseTitle))
-                  .Returns((Episode)null);
+                  .Returns((Game)null);
 
             Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);
 

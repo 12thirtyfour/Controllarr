@@ -201,8 +201,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Crash Bandicoot" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash Bandicoot" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -233,8 +233,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA) (Bad Dump).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Crash Bandicoot" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash Bandicoot" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -266,8 +266,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Crash Bandicoot" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash Bandicoot" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -299,8 +299,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Crash Bandicoot" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash Bandicoot" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -332,8 +332,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Downloads\Shadow of the Colossus (USA).iso",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 2, TitleSlug = "ps2", Title = "Sony PlayStation 2" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 2, Title = "Shadow of the Colossus" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 2, TitleSlug = "ps2", Title = "Sony PlayStation 2" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 2, Title = "Shadow of the Colossus" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -366,8 +366,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Roms\Nintendo\Game & Watch\USA\Oil Panic.zip",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 179, TitleSlug = "gameandwatch", Title = "Nintendo Game & Watch" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Oil Panic" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 179, TitleSlug = "gameandwatch", Title = "Nintendo Game & Watch" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Oil Panic" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -397,7 +397,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var localEpisode = new LocalEpisode
             {
                 Path = @"C:\Roms\Sony\PlayStation\US\Ridge Racer (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 10, TitleSlug = "ps1", Title = "Sony PlayStation" },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 10, TitleSlug = "ps1", Title = "Sony PlayStation" },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string>
                 {
@@ -449,8 +449,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var first = new LocalEpisode
             {
                 Path = @"C:\Downloads\Crash (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 1, Title = "Crash" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string> { { "CRC32", "11223344" } }
             };
@@ -458,8 +458,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var second = new LocalEpisode
             {
                 Path = @"C:\Downloads\Spyro (USA).chd",
-                Series = new NzbDrone.Core.Platforms.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Id = 2, Title = "Spyro" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 2, Title = "Spyro" } },
                 RomHashVerified = false,
                 RomHashes = new Dictionary<string, string> { { "CRC32", "55667788" } }
             };

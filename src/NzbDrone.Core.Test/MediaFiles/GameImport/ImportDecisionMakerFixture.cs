@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
     {
         private List<string> _videoFiles;
         private LocalEpisode _localEpisode;
-        private Series _series;
+        private Platform _series;
         private QualityModel _quality;
 
         private Mock<IImportDecisionEngineSpecification> _pass1;
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             _fail2.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail2"));
             _fail3.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail3"));
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(e => e.Path = @"C:\Test\Series".AsOsAgnostic())
                                      .With(e => e.QualityProfile = new QualityProfile { Items = Qualities.QualityFixture.GetDefaultQualities() })
                                      .Build();
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                 Series = _series,
                 Quality = _quality,
                 Languages = new List<Language> { Language.Spanish },
-                Episodes = new List<Episode> { new Episode() },
+                Episodes = new List<Game> { new Game() },
                 Path = @"C:\Test\Unsorted\The.Office.S03E115.DVDRip.Spanish.XviD-OSiTV.avi"
             };
 
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             _videoFiles = videoFiles.ToList();
 
             Mocker.GetMock<IMediaFileService>()
-                  .Setup(c => c.FilterExistingFiles(_videoFiles, It.IsAny<Series>()))
+                  .Setup(c => c.FilterExistingFiles(_videoFiles, It.IsAny<Platform>()))
                   .Returns(_videoFiles);
         }
 
@@ -226,7 +226,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         {
             GivenSpecifications(_pass1);
 
-            var grabbedEpisode = new Episode { Id = 42, Title = "Grabbed Game", Monitored = true };
+            var grabbedEpisode = new Game { Id = 42, Title = "Grabbed Game", Monitored = true };
             var downloadClientItem = new NzbDrone.Core.Download.DownloadClientItem { DownloadId = "dl-1" };
 
             Mocker.GetMock<NzbDrone.Core.Download.TrackedDownloads.ITrackedDownloadService>()
@@ -236,7 +236,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                       RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
                       {
                           Series = _series,
-                          Episodes = new List<Episode> { grabbedEpisode },
+                          Episodes = new List<Game> { grabbedEpisode },
                           ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedEpisodeInfo { SeriesTitle = _series.Title }
                       }
                   });
@@ -260,12 +260,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         {
             GivenSpecifications(_pass1);
 
-            var eurGame = new Episode { Id = 10, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
-            var otherGame = new Episode { Id = 11, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var eurGame = new Game { Id = 10, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Game { Id = 11, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
 
             Mocker.GetMock<IAggregationService>()
                   .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Episode> { otherGame, eurGame })
+                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
                   .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
 
             _videoFiles = new List<string>
@@ -288,12 +288,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         {
             GivenSpecifications(_pass1);
 
-            var eurGame = new Episode { Id = 20, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
-            var otherGame = new Episode { Id = 21, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = false };
+            var eurGame = new Game { Id = 20, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Game { Id = 21, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = false };
 
             Mocker.GetMock<IAggregationService>()
                   .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Episode> { otherGame, eurGame })
+                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
                   .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
 
             _videoFiles = new List<string>

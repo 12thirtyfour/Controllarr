@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        private Series RefreshSeriesInfo(int seriesId)
+        private Platform RefreshSeriesInfo(int seriesId)
         {
             // Get the series before updating, that way any changes made to the series after the refresh started,
             // but before this series was refreshed won't be lost.
@@ -66,8 +66,8 @@ namespace NzbDrone.Core.Platforms
 
             _logger.ProgressInfo("Updating {0}", series.Title);
 
-            Series seriesInfo;
-            List<Episode> episodes;
+            Platform seriesInfo;
+            List<Game> episodes;
 
             try
             {
@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Platforms
             return series;
         }
 
-        private List<Season> UpdateSeasons(Series series, Series seriesInfo)
+        private List<Region> UpdateSeasons(Platform series, Platform seriesInfo)
         {
             var seasons = seriesInfo.Seasons.DistinctBy(s => s.SeasonNumber).ToList();
 
@@ -213,7 +213,7 @@ namespace NzbDrone.Core.Platforms
             return seasons;
         }
 
-        private void RescanSeries(Series series, bool isNew, CommandTrigger trigger)
+        private void RescanSeries(Platform series, bool isNew, CommandTrigger trigger)
         {
             var rescanAfterRefresh = _configService.RescanAfterRefresh;
 
@@ -246,7 +246,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void UpdateTags(Series series)
+        private void UpdateTags(Platform series)
         {
             var tagsUpdated = _seriesService.UpdateAutoTaggingTags(series);
 
@@ -272,7 +272,7 @@ namespace NzbDrone.Core.Platforms
             {
                 foreach (var seriesId in message.SeriesIds)
                 {
-                    Series series = null;
+                    Platform series = null;
 
                     try
                     {

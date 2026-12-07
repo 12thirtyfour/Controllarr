@@ -5,44 +5,44 @@ using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.MediaFiles
 {
-    public interface IMediaFileRepository : IBasicRepository<EpisodeFile>
+    public interface IMediaFileRepository : IBasicRepository<RomFile>
     {
-        List<EpisodeFile> GetFilesBySeries(int seriesId);
-        List<EpisodeFile> GetFilesBySeriesIds(List<int> seriesIds);
-        List<EpisodeFile> GetFilesBySeason(int seriesId, int seasonNumber);
-        List<EpisodeFile> GetFilesWithoutMediaInfo();
-        List<EpisodeFile> GetFilesWithRelativePath(int seriesId, string relativePath);
+        List<RomFile> GetFilesBySeries(int seriesId);
+        List<RomFile> GetFilesBySeriesIds(List<int> seriesIds);
+        List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber);
+        List<RomFile> GetFilesWithoutMediaInfo();
+        List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath);
         void DeleteForSeries(List<int> seriesIds);
     }
 
-    public class MediaFileRepository : BasicRepository<EpisodeFile>, IMediaFileRepository
+    public class MediaFileRepository : BasicRepository<RomFile>, IMediaFileRepository
     {
         public MediaFileRepository(IMainDatabase database, IEventAggregator eventAggregator)
             : base(database, eventAggregator)
         {
         }
 
-        public List<EpisodeFile> GetFilesBySeries(int seriesId)
+        public List<RomFile> GetFilesBySeries(int seriesId)
         {
             return Query(c => c.SeriesId == seriesId).ToList();
         }
 
-        public List<EpisodeFile> GetFilesBySeriesIds(List<int> seriesIds)
+        public List<RomFile> GetFilesBySeriesIds(List<int> seriesIds)
         {
             return Query(c => seriesIds.Contains(c.SeriesId)).ToList();
         }
 
-        public List<EpisodeFile> GetFilesBySeason(int seriesId, int seasonNumber)
+        public List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber)
         {
             return Query(c => c.SeriesId == seriesId && c.SeasonNumber == seasonNumber).ToList();
         }
 
-        public List<EpisodeFile> GetFilesWithoutMediaInfo()
+        public List<RomFile> GetFilesWithoutMediaInfo()
         {
             return Query(c => c.MediaInfo == null).ToList();
         }
 
-        public List<EpisodeFile> GetFilesWithRelativePath(int seriesId, string relativePath)
+        public List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath)
         {
             return Query(c => c.SeriesId == seriesId && c.RelativePath == relativePath)
                         .ToList();

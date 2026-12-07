@@ -5,7 +5,7 @@ namespace NzbDrone.Core.IndexerSearch.Definitions
 {
     public class SceneGameMapping
     {
-        public Episode Episode { get; set; }
+        public Game Episode { get; set; }
         public SearchMode SearchMode { get; set; }
         public List<string> SceneTitles { get; set; }
         public List<string> SeasonSceneTitles { get; set; }

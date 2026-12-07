@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_parse_concatenated_title()
         {
-            var series = new Series { TvdbId = 100 };
+            var series = new Platform { TvdbId = 100 };
             Mocker.GetMock<ISeriesService>().Setup(v => v.FindByTitle("Welcome")).Returns(series);
             Mocker.GetMock<ISeriesService>().Setup(v => v.FindByTitle("Mairimashita")).Returns(series);
 

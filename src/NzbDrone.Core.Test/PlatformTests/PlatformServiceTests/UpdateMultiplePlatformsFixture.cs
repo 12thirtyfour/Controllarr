@@ -18,12 +18,12 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
     [TestFixture]
     public class UpdateMultiplePlatformsFixture : CoreTest<SeriesService>
     {
-        private List<Series> _series;
+        private List<Platform> _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateListOfSize(5)
+            _series = Builder<Platform>.CreateListOfSize(5)
                 .All()
                 .With(s => s.QualityProfileId = 1)
                 .With(s => s.Monitored)
@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 .Build().ToList();
 
             Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Series>()))
+                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
                 .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<IManageCommandQueue>()
@@ -74,8 +74,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildSeriesPaths>()
-                  .Setup(s => s.BuildPath(It.IsAny<Series>(), true))
-                  .Returns<Series, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
+                  .Setup(s => s.BuildPath(It.IsAny<Platform>(), true))
+                  .Returns<Platform, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
 
             Subject.UpdateSeries(_series, false).ForEach(s => s.Path.Should().StartWith(newRoot));
         }
@@ -87,8 +87,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildSeriesPaths>()
-                  .Setup(s => s.BuildPath(It.IsAny<Series>(), false))
-                  .Returns<Series, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
+                  .Setup(s => s.BuildPath(It.IsAny<Platform>(), false))
+                  .Returns<Platform, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
 
             var originalPaths = _series.ToDictionary(s => s.Id, s => s.Path);
 
@@ -108,13 +108,13 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 s.Path.Should().Be(expectedPath);
             });
 
-            Mocker.GetMock<IBuildSeriesPaths>().Verify(v => v.BuildPath(It.IsAny<Series>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IBuildSeriesPaths>().Verify(v => v.BuildPath(It.IsAny<Platform>(), It.IsAny<bool>()), Times.Never());
         }
 
         [Test]
         public void should_be_able_to_update_many_series()
         {
-            var series = Builder<Series>.CreateListOfSize(50)
+            var series = Builder<Platform>.CreateListOfSize(50)
                                         .All()
                                         .With(s => s.Path = (@"C:\Test\TV\" + s.Path).AsOsAgnostic())
                                         .Build()
@@ -124,8 +124,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), (NamingConfig)null))
-                  .Returns<Series, NamingConfig>((s, n) => s.Title);
+                  .Setup(s => s.GetSeriesFolder(It.IsAny<Platform>(), (NamingConfig)null))
+                  .Returns<Platform, NamingConfig>((s, n) => s.Title);
 
             Subject.UpdateSeries(series, false);
         }
@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             ExceptionVerification.ExpectedWarns(_series.Count);
 
             result.Should().OnlyContain(s => s.PendingPath == existingPendingPath);
-            Mocker.GetMock<IBuildSeriesPaths>().Verify(v => v.BuildPath(It.IsAny<Series>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IBuildSeriesPaths>().Verify(v => v.BuildPath(It.IsAny<Platform>(), It.IsAny<bool>()), Times.Never());
         }
 
         [Test]
@@ -177,8 +177,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildSeriesPaths>()
-                  .Setup(s => s.BuildPath(It.IsAny<Series>(), false))
-                  .Returns<Series, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
+                  .Setup(s => s.BuildPath(It.IsAny<Platform>(), false))
+                  .Returns<Platform, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
 
             var result = Subject.UpdateSeries(_series, true);
 
@@ -192,8 +192,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildSeriesPaths>()
-                  .Setup(s => s.BuildPath(It.IsAny<Series>(), false))
-                  .Returns<Series, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
+                  .Setup(s => s.BuildPath(It.IsAny<Platform>(), false))
+                  .Returns<Platform, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
 
             Subject.UpdateSeries(_series, true);
 
@@ -228,8 +228,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _series.ForEach(s => s.RootFolderPath = newRoot);
 
             Mocker.GetMock<IBuildSeriesPaths>()
-                  .Setup(s => s.BuildPath(It.IsAny<Series>(), true))
-                  .Returns<Series, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
+                  .Setup(s => s.BuildPath(It.IsAny<Platform>(), true))
+                  .Returns<Platform, bool>((s, u) => Path.Combine(s.RootFolderPath, s.Title));
 
             Subject.UpdateSeries(_series, false);
 

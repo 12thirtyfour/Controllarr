@@ -41,8 +41,8 @@ namespace NzbDrone.Core.PlatformStats
         {
             var time = DateTime.UtcNow;
 
-            return MapResults(Query(GamesBuilder(time).Where<Episode>(x => x.SeriesId == seriesId), _selectEpisodesTemplate),
-                Query(RomFilesBuilder().Where<EpisodeFile>(x => x.SeriesId == seriesId), _selectEpisodeFilesTemplate));
+            return MapResults(Query(GamesBuilder(time).Where<Game>(x => x.SeriesId == seriesId), _selectEpisodesTemplate),
+                Query(RomFilesBuilder().Where<RomFile>(x => x.SeriesId == seriesId), _selectEpisodeFilesTemplate));
         }
 
         private List<SeasonStatistics> MapResults(List<SeasonStatistics> episodesResult, List<SeasonStatistics> filesResult)
@@ -90,8 +90,8 @@ namespace NzbDrone.Core.PlatformStats
                              MAX(CASE WHEN ""AirDateUtc"" >= @currentDate OR ""AirDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""AirDateUtc"" END) AS PreviousAiringString,
                              MAX(""AirDate"") AS LastAiredString",
                 parameters)
-            .GroupBy<Episode>(x => x.SeriesId)
-            .GroupBy<Episode>(x => x.SeasonNumber);
+            .GroupBy<Game>(x => x.SeriesId)
+            .GroupBy<Game>(x => x.SeasonNumber);
         }
 
         private SqlBuilder RomFilesBuilder()
@@ -105,8 +105,8 @@ namespace NzbDrone.Core.PlatformStats
                             GROUP_CONCAT(""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             GROUP_CONCAT(""ReleaseType"", '|') AS ReleaseTypesString,
                             GROUP_CONCAT(JSON_EXTRACT(""Quality"", '$.quality'), '|') AS EpisodeFileQualitiesString")
-                .GroupBy<EpisodeFile>(x => x.SeriesId)
-                .GroupBy<EpisodeFile>(x => x.SeasonNumber);
+                .GroupBy<RomFile>(x => x.SeriesId)
+                .GroupBy<RomFile>(x => x.SeasonNumber);
             }
 
             return new SqlBuilder(_database.DatabaseType)
@@ -116,8 +116,8 @@ namespace NzbDrone.Core.PlatformStats
                             string_agg(DISTINCT ""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             string_agg(DISTINCT ""ReleaseType""::text, '|') AS ReleaseTypesString,
                             string_agg(DISTINCT ""Quality""::json->>'quality', '|') AS EpisodeFileQualitiesString")
-                .GroupBy<EpisodeFile>(x => x.SeriesId)
-                .GroupBy<EpisodeFile>(x => x.SeasonNumber);
+                .GroupBy<RomFile>(x => x.SeriesId)
+                .GroupBy<RomFile>(x => x.SeasonNumber);
         }
     }
 

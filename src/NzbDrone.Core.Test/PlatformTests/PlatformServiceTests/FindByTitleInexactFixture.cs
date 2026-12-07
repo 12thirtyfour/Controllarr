@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_not_return_parent_platform_for_addon_release_title()
         {
-            var jaguar = new Series
+            var jaguar = new Platform
             {
                 Id = 1,
                 Title = "Atari Jaguar",
@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(r => r.FindByTitleInexact(It.IsAny<string>()))
-                .Returns(new List<Series> { jaguar });
+                .Returns(new List<Platform> { jaguar });
 
             var result = Subject.FindByTitleInexact("Atari Jaguar CD - Battlemorph (USA)");
 
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_return_matching_addon_platform_when_both_parent_and_addon_exist()
         {
-            var jaguar = new Series
+            var jaguar = new Platform
             {
                 Id = 1,
                 Title = "Atari Jaguar",
@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 TitleSlug = "jaguar"
             };
 
-            var jaguarCd = new Series
+            var jaguarCd = new Platform
             {
                 Id = 2,
                 Title = "Atari Jaguar CD",
@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(r => r.FindByTitleInexact(It.IsAny<string>()))
-                .Returns(new List<Series> { jaguar, jaguarCd });
+                .Returns(new List<Platform> { jaguar, jaguarCd });
 
             var result = Subject.FindByTitleInexact("Atari Jaguar CD - Battlemorph (USA)");
 

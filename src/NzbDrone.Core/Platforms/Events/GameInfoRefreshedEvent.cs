@@ -6,17 +6,17 @@ namespace NzbDrone.Core.Platforms.Events
 {
     public class GameInfoRefreshedEvent : IEvent
     {
-        public Series Series { get; set; }
-        public ReadOnlyCollection<Episode> Added { get; private set; }
-        public ReadOnlyCollection<Episode> Updated { get; private set; }
-        public ReadOnlyCollection<Episode> Removed { get; private set; }
+        public Platform Series { get; set; }
+        public ReadOnlyCollection<Game> Added { get; private set; }
+        public ReadOnlyCollection<Game> Updated { get; private set; }
+        public ReadOnlyCollection<Game> Removed { get; private set; }
 
-        public GameInfoRefreshedEvent(Series series, IList<Episode> added, IList<Episode> updated, IList<Episode> removed)
+        public GameInfoRefreshedEvent(Platform series, IList<Game> added, IList<Game> updated, IList<Game> removed)
         {
             Series = series;
-            Added = new ReadOnlyCollection<Episode>(added);
-            Updated = new ReadOnlyCollection<Episode>(updated);
-            Removed = new ReadOnlyCollection<Episode>(removed);
+            Added = new ReadOnlyCollection<Game>(added);
+            Updated = new ReadOnlyCollection<Game>(updated);
+            Removed = new ReadOnlyCollection<Game>(removed);
         }
     }
 }

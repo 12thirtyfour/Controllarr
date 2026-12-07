@@ -13,12 +13,12 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
 {
     [TestFixture]
-    public class CleanupOrphanedRomFilesFixture : DbTest<CleanupOrphanedRomFiles, EpisodeFile>
+    public class CleanupOrphanedRomFilesFixture : DbTest<CleanupOrphanedRomFiles, RomFile>
     {
         [Test]
         public void should_delete_orphaned_episode_files()
         {
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .With(h => h.Quality = new QualityModel())
                 .BuildNew();
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_unorphaned_episode_files()
         {
-            var episodeFiles = Builder<EpisodeFile>.CreateListOfSize(2)
+            var episodeFiles = Builder<RomFile>.CreateListOfSize(2)
                 .All()
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .With(h => h.Quality = new QualityModel())
@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
 
             Db.InsertMany(episodeFiles);
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                 .With(e => e.EpisodeFileId = episodeFiles.First().Id)
                 .BuildNew();
 
@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
 
             Subject.Clean();
             AllStoredModels.Should().HaveCount(1);
-            Db.All<Episode>().Should().Contain(e => e.EpisodeFileId == AllStoredModels.First().Id);
+            Db.All<Game>().Should().Contain(e => e.EpisodeFileId == AllStoredModels.First().Id);
         }
     }
 }

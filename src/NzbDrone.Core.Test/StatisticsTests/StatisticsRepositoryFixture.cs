@@ -17,14 +17,14 @@ using NzbDrone.Test.Common;
 namespace NzbDrone.Core.Test.StatisticsTests;
 
 [TestFixture]
-public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
+public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform>
 {
     private int _nextTvdbId = 1;
     private int _nextEpisodeNumber = 1;
     private int _nextEpisodeFileNumber = 1;
     private int _nextQualityProfileNumber = 1;
 
-    private Series GivenSeries(bool monitored = true,
+    private Platform GivenSeries(bool monitored = true,
                                SeriesStatusType status = SeriesStatusType.Continuing,
                                SeriesTypes seriesType = SeriesTypes.Standard,
                                int qualityProfileId = 1,
@@ -33,7 +33,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
     {
         var tvdbId = _nextTvdbId++;
 
-        var series = Builder<Series>.CreateNew()
+        var series = Builder<Platform>.CreateNew()
                                     .With(s => s.TvdbId = tvdbId)
                                     .With(s => s.TitleSlug = $"title-slug-{tvdbId}")
                                     .With(s => s.Monitored = monitored)
@@ -51,7 +51,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
 
     private void GivenEpisode(int seriesId, bool monitored = true, DateTime? airDateUtc = null, int episodeFileId = 0, int seasonNumber = 1)
     {
-        var episode = Builder<Episode>.CreateNew()
+        var episode = Builder<Game>.CreateNew()
                                       .With(e => e.SeriesId = seriesId)
                                       .With(e => e.SeasonNumber = seasonNumber)
                                       .With(e => e.EpisodeNumber = _nextEpisodeNumber++)
@@ -65,7 +65,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Series>
 
     private void GivenEpisodeFile(int seriesId, long size, Quality quality = null)
     {
-        var episodeFile = Builder<EpisodeFile>.CreateNew()
+        var episodeFile = Builder<RomFile>.CreateNew()
                                               .With(f => f.SeriesId = seriesId)
                                               .With(f => f.RelativePath = $"Season 1\\Episode {_nextEpisodeFileNumber++}.mkv")
                                               .With(f => f.Size = size)

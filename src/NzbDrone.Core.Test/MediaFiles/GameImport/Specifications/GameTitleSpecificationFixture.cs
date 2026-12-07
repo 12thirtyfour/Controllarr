@@ -18,18 +18,18 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class GameTitleSpecificationFixture : CoreTest<GameTitleSpecification>
     {
-        private Series _series;
+        private Platform _series;
         private LocalEpisode _localEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.SeriesType = SeriesTypes.Standard)
                                      .With(s => s.Path = @"C:\Test\TV\30 Rock".AsOsAgnostic())
                                      .Build();
 
-            var episodes = Builder<Episode>.CreateListOfSize(1)
+            var episodes = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.SeasonNumber = 1)
                                            .With(e => e.AirDateUtc = DateTime.UtcNow)
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(Builder<Episode>.CreateListOfSize(5).BuildList());
+                  .Returns(Builder<Game>.CreateListOfSize(5).BuildList());
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
         }
@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(Builder<Episode>.CreateListOfSize(5)
+                  .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()
                                            .With(e => e.AirDateUtc == _localEpisode.Episodes.First().AirDateUtc)
                                            .BuildList());
@@ -146,7 +146,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(Builder<Episode>.CreateListOfSize(5)
+                  .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()
                                            .With(e => e.AirDateUtc = _localEpisode.Episodes.First().AirDateUtc)
                                            .BuildList());
@@ -165,7 +165,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(Builder<Episode>.CreateListOfSize(5)
+                  .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()
                                            .With(e => e.Title  = "TBA")
                                            .With(e => e.AirDateUtc = null)

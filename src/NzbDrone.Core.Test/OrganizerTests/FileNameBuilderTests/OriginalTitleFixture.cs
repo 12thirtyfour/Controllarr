@@ -15,27 +15,27 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
     [TestFixture]
     public class OriginalTitleFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
-        private Episode _episode;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private Game _episode;
+        private RomFile _episodeFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .With(s => s.Title = "My Series")
                     .Build();
 
-            _episode = Builder<Episode>.CreateNew()
+            _episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
                             .With(e => e.SeasonNumber = 15)
                             .With(e => e.EpisodeNumber = 6)
                             .With(e => e.AbsoluteEpisodeNumber = 100)
                             .Build();
 
-            _episodeFile = new EpisodeFile { Id = 5, Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _episodeFile = new RomFile { Id = 5, Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             _namingConfig = NamingConfig.Default;
             _namingConfig.RenameEpisodes = true;
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - S15E06 - City Sushi [my.series.s15e06]");
         }
 
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.SceneName = "my.series.s15e06";
             _namingConfig.RenameEpisodes = false;
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("my.series.s15e06");
         }
 
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - S15E06 - City Sushi UnverifiedRaw");
         }
 
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 2022-04-28 - City Sushi UnverifiedRaw");
         }
 
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 123 - City Sushi UnverifiedRaw");
         }
 
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - S15E06");
         }
 
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Series Title} - {Air-Date} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 2022-04-28");
         }
 
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 123");
         }
 
@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - S15E06 [My Series - S15E06 - City Sushi]");
         }
 
@@ -161,7 +161,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Series Title} - {Air-Date} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 2022-04-28 [My Series - 2022-04-28 - City Sushi]");
         }
 
@@ -174,7 +174,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Episode> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 123 [My Series - 123 - City Sushi]");
         }
     }

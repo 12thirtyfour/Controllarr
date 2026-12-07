@@ -2,7 +2,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public class RenamedRomFile
     {
-        public EpisodeFile EpisodeFile { get; set; }
+        public RomFile EpisodeFile { get; set; }
         public string PreviousPath { get; set; }
         public string PreviousRelativePath { get; set; }
     }

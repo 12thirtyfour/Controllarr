@@ -16,15 +16,15 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
     public class TruncatedReleaseGroupFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
-        private List<Episode> _episodes;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private List<Game> _episodes;
+        private RomFile _episodeFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .With(s => s.Title = "Series Title")
                     .Build();
@@ -36,16 +36,16 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             Mocker.GetMock<INamingConfigService>()
                   .Setup(c => c.GetConfig()).Returns(_namingConfig);
 
-            _episodes = new List<Episode>
+            _episodes = new List<Game>
                         {
-                            Builder<Episode>.CreateNew()
+                            Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Episode Title 1")
                                             .With(e => e.SeasonNumber = 1)
                                             .With(e => e.EpisodeNumber = 1)
                                             .Build()
                         };
 
-            _episodeFile = new EpisodeFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))

@@ -23,13 +23,13 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class UpgradeSpecificationFixture : CoreTest<UpgradeSpecification>
     {
-        private Series _series;
+        private Platform _series;
         private LocalEpisode _localEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.SeriesType = SeriesTypes.Standard)
                                      .With(e => e.QualityProfile = new QualityProfile
                                         {
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_no_existing_episodeFile()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 0)
                                                      .With(e => e.EpisodeFile = null)
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_no_existing_episodeFile_for_multi_episodes()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 0)
                                                      .With(e => e.EpisodeFile = null)
@@ -75,11 +75,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_upgrade_for_existing_episodeFile()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.BetaProto, new Revision(version: 1)),
                                                                                     Languages = new List<Language> { Language.Spanish }
@@ -93,11 +93,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_language_upgrade_for_existing_episodeFile_and_quality_is_same()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
                                                                                     Languages = new List<Language> { Language.English }
@@ -111,11 +111,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_language_upgrade_for_existing_episodeFile_and_quality_is_worse()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
                                                                                     Languages = new List<Language> { Language.English }
@@ -129,11 +129,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_upgrade_for_existing_episodeFile_for_multi_episodes()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.BetaProto, new Revision(version: 1))
                                                                                 }))
@@ -146,11 +146,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_language_upgrade_for_existing_episodeFile_for_multi_episodes_and_quality_is_same()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
                                                                                     Languages = new List<Language> { Language.English }
@@ -164,11 +164,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_language_upgrade_for_existing_episodeFile_for_multi_episodes_and_quality_is_worse()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
                                                                                     Languages = new List<Language> { Language.English }
@@ -182,11 +182,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_not_an_upgrade_for_existing_episodeFile()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
                                                                                 }))
@@ -199,11 +199,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_not_an_upgrade_for_existing_episodeFile_for_multi_episodes()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
                                                                                 }))
@@ -216,18 +216,18 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_not_an_upgrade_for_one_existing_episodeFile_for_multi_episode()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .TheFirst(1)
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.BetaProto, new Revision(version: 1))
                                                                                 }))
                                                      .TheNext(1)
                                                      .With(e => e.EpisodeFileId = 2)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                                                new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                                                new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
                                                                                 }))
@@ -244,11 +244,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.DownloadPropersAndRepacks)
                   .Returns(ProperDownloadTypes.PreferAndUpgrade);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 2)),
                                                              Languages = new List<Language> { Language.Spanish }
@@ -267,7 +267,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<EpisodeFile>()))
+                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
 
             Mocker.GetMock<ICustomFormatCalculationService>()
@@ -276,11 +276,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Quality = new QualityModel(Quality.VerifiedRedump);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.NoIntroVerified),
                                                              Languages = new List<Language> { Language.French }
@@ -301,7 +301,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<EpisodeFile>()))
+                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
 
             Mocker.GetMock<ICustomFormatCalculationService>()
@@ -310,11 +310,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.NoIntroVerified),
                                                              Languages = new List<Language> { Language.English }
@@ -334,11 +334,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.DownloadPropersAndRepacks)
                   .Returns(ProperDownloadTypes.DoNotPrefer);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 2))
                                                          }))
@@ -357,11 +357,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2))
                                                          }))
@@ -379,7 +379,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<EpisodeFile>()))
+                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
 
             Mocker.GetMock<ICustomFormatCalculationService>()
@@ -388,11 +388,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.NoIntroVerified)
                                                          }))
@@ -412,7 +412,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<EpisodeFile>()))
+                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
 
             Mocker.GetMock<ICustomFormatCalculationService>()
@@ -421,11 +421,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(
-                                                         new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
+                                                         new RomFile
                                                          {
                                                              Quality = new QualityModel(Quality.NoIntroVerified)
                                                          }))
@@ -440,10 +440,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_episode_file_is_null()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(null))
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(null))
                                                      .Build()
                                                      .ToList();
 
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
 
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.NoIntroVerified)
             };
@@ -479,10 +479,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
             _localEpisode.CustomFormatScore = 20;
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -494,7 +494,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
 
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump)
             };
@@ -518,10 +518,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
             _localEpisode.CustomFormatScore = 20;
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -533,7 +533,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
 
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.NoIntroVerified)
             };
@@ -557,10 +557,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
             _localEpisode.CustomFormatScore = 20;
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -572,7 +572,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
 
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.NoIntroVerified)
             };
@@ -598,10 +598,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.OriginalFileNameCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
             _localEpisode.OriginalFileNameCustomFormatScore = 60;
 
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -613,7 +613,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_when_rom_hash_matches_existing_file_with_equal_quality_and_format_score()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
@@ -625,10 +625,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 ["SHA-1"] = "aabbccdd11223344"
             };
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -640,7 +640,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_when_chd_hash_matches_existing_file_with_equal_quality_and_format_score()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 RelativePath = "USA/Sonic Adventure.chd",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
@@ -652,10 +652,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 ["CHD-SHA1"] = "11223344556677889900aabbccddeeff00112233"
             };
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -667,7 +667,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_allow_quality_upgrade_even_when_rom_hash_matches_existing_file()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 RelativePath = "USA/Chrono Trigger.sfc",
                 Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
@@ -679,10 +679,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 ["CRC32"] = "2d206bf7"
             };
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -693,7 +693,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_equal_quality_and_format_score_for_existing_library_file_during_disk_scan()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
@@ -701,10 +701,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.ExistingFile = true;
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 
@@ -716,7 +716,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_allow_custom_format_upgrade_for_existing_library_file_during_disk_scan()
         {
-            var episodeFile = new EpisodeFile
+            var episodeFile = new RomFile
             {
                 RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
@@ -725,10 +725,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.ExistingFile = true;
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
             _localEpisode.CustomFormatScore = 50;
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.EpisodeFileId = 1)
-                .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(episodeFile))
+                .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
 

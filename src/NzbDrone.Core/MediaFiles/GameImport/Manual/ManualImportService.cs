@@ -120,7 +120,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         Name = Path.GetFileNameWithoutExtension(file),
                         Series = platform,
                         SeasonNumber = null,
-                        Episodes = new List<Episode>(),
+                        Episodes = new List<Game>(),
                         ReleaseGroup = string.Empty,
                         Quality = new QualityModel(Quality.Unknown),
                         Languages = new List<Language> { Language.Unknown },
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
             if (Directory.Exists(path))
             {
-                var allSeries = _seriesService.GetAllSeries() ?? new List<Series>();
+                var allSeries = _seriesService.GetAllSeries() ?? new List<Platform>();
                 var isManagedLibraryPath = allSeries.Any(s =>
                     !string.IsNullOrWhiteSpace(s.Path) &&
                     (s.Path.PathEquals(path) || s.Path.IsParentPath(path)));
@@ -303,7 +303,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 var localGame = new LocalEpisode
                 {
                     Series = platform,
-                    Episodes = new List<Episode>(),
+                    Episodes = new List<Game>(),
                     FileEpisodeInfo = Parser.Parser.ParsePath(path),
                     DownloadClientEpisodeInfo = downloadClientItem == null
                         ? null
@@ -329,7 +329,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
         private List<ManualImportItem> ProcessFolder(string rootFolder, string baseFolder, string downloadId, int? seriesId, bool filterExistingFiles)
         {
             DownloadClientItem downloadClientItem = null;
-            Series platform = null;
+            Platform platform = null;
 
             var directoryInfo = new DirectoryInfo(baseFolder);
 
@@ -386,7 +386,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             return decisions.Select(decision => MapItem(decision, rootFolder, downloadId, directoryInfo.Name)).ToList();
         }
 
-        private ManualImportItem ProcessFile(string rootFolder, string baseFolder, string file, string downloadId, Series platform = null)
+        private ManualImportItem ProcessFile(string rootFolder, string baseFolder, string file, string downloadId, Platform platform = null)
         {
             try
             {
@@ -495,7 +495,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             return items;
         }
 
-        private bool SceneSource(Series platform, string folder)
+        private bool SceneSource(Platform platform, string folder)
         {
             return !(platform.Path.PathEquals(folder) || platform.Path.IsParentPath(folder));
         }
@@ -537,7 +537,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
             if (filterExistingFiles)
             {
-                var existingBySeries = new Dictionary<int, List<EpisodeFile>>();
+                var existingBySeries = new Dictionary<int, List<RomFile>>();
                 scannedItems = scannedItems.Where(item =>
                 {
                     if (item.Series == null || string.IsNullOrWhiteSpace(item.Series.Path) || string.IsNullOrWhiteSpace(item.Path))
@@ -599,7 +599,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             return item;
         }
 
-        private ManualImportItem MapItem(EpisodeFile romFile, Series platform, string folderName, List<Episode> games)
+        private ManualImportItem MapItem(RomFile romFile, Platform platform, string folderName, List<Game> games)
         {
             var item = new ManualImportItem();
 

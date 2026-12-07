@@ -4,10 +4,10 @@ namespace NzbDrone.Core.Parser.Model
 {
     public class FindPlatformResult
     {
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
         public PlatformMatchType MatchType { get; set; }
 
-        public FindPlatformResult(Series series, PlatformMatchType matchType)
+        public FindPlatformResult(Platform series, PlatformMatchType matchType)
         {
             Series = series;
             MatchType = matchType;

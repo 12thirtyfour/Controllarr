@@ -23,21 +23,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
     {
         private RemoteEpisode _parseResultMulti;
         private RemoteEpisode _parseResultSingle;
-        private EpisodeFile _firstFile;
-        private EpisodeFile _secondFile;
+        private RomFile _firstFile;
+        private RomFile _secondFile;
 
         [SetUp]
         public void Setup()
         {
             Mocker.Resolve<UpgradableSpecification>();
 
-            _firstFile = new EpisodeFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
-            _secondFile = new EpisodeFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
+            _firstFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
+            _secondFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
 
-            var singleEpisodeList = new List<Episode> { new Episode { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Episode { EpisodeFile = null } };
-            var doubleEpisodeList = new List<Episode> { new Episode { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Episode { EpisodeFile = _secondFile, EpisodeFileId = 1 }, new Episode { EpisodeFile = null } };
+            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
+            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = _secondFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
 
-            var fakeSeries = Builder<Series>.CreateNew()
+            var fakeSeries = Builder<Platform>.CreateNew()
                          .With(c => c.QualityProfile = new QualityProfile { Cutoff = Quality.NoIntroVerified.Id })
                          .Build();
 

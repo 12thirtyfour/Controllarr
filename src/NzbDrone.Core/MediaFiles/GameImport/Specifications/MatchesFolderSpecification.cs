@@ -78,7 +78,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             return ImportSpecDecision.Accept();
         }
 
-        private string FormatGame(List<Episode> episodes)
+        private string FormatGame(List<Game> episodes)
         {
             return string.Join(", ", episodes.Select(e => string.IsNullOrWhiteSpace(e.Title) ? $"#{e.Id}" : e.Title));
         }

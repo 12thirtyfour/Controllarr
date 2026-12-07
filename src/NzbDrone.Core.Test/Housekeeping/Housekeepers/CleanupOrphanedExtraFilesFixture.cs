@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_delete_extra_files_that_dont_have_a_coresponding_series()
         {
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
@@ -37,10 +37,10 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_extra_files_that_have_a_coresponding_series()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_delete_extra_files_that_dont_have_a_coresponding_episode_file()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
             Db.Insert(series);
@@ -79,10 +79,10 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_extra_files_that_have_a_coresponding_episode_file()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_delete_extra_files_that_have_episodefileid_of_zero()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
             Db.Insert(series);

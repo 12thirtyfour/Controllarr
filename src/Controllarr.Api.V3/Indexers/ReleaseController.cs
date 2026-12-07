@@ -117,7 +117,7 @@ namespace Sonarr.Api.V3.Indexers
                         var episode = _episodeService.GetEpisode(release.EpisodeId.Value);
 
                         remoteEpisode.Series = _seriesService.GetSeries(episode.SeriesId);
-                        remoteEpisode.Episodes = new List<Episode> { episode };
+                        remoteEpisode.Episodes = new List<Game> { episode };
                     }
                     else if (release.SeriesId.HasValue)
                     {
@@ -158,7 +158,7 @@ namespace Sonarr.Api.V3.Indexers
                     {
                         var episode = _episodeService.GetEpisode(release.EpisodeId.Value);
 
-                        episodes = new List<Episode> { episode };
+                        episodes = new List<Game> { episode };
                     }
 
                     remoteEpisode.Episodes = episodes;

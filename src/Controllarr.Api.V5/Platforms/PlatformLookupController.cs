@@ -59,7 +59,7 @@ public class PlatformLookupController : Controller
         return TypedResults.Ok(MapToResource(catalogResults));
     }
 
-    private IEnumerable<SeriesResource> MapToResource(IEnumerable<NzbDrone.Core.Platforms.Series> series)
+    private IEnumerable<SeriesResource> MapToResource(IEnumerable<NzbDrone.Core.Platforms.Platform> series)
     {
         foreach (var currentSeries in series)
         {
@@ -77,7 +77,7 @@ public class PlatformLookupController : Controller
             if (_gameCatalogService != null &&
                 _gameCatalogService.TryGetGameEntry(currentSeries.TvdbId, out var gameEntry))
             {
-                var platformSeries = new NzbDrone.Core.Platforms.Series
+                var platformSeries = new NzbDrone.Core.Platforms.Platform
                 {
                     TvdbId = gameEntry.PlatformTvdbId,
                     Title = gameEntry.PlatformName,

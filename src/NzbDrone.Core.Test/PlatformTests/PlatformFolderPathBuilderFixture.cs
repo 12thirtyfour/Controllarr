@@ -14,12 +14,12 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class PlatformFolderPathBuilderFixture : CoreTest<SeriesPathBuilder>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Title = "Series Title")
                                      .With(s => s.Path = @"C:\Test\TV\Series.Title".AsOsAgnostic())
                                      .With(s => s.RootFolderPath = null)

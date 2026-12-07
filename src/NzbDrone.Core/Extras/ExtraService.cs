@@ -21,8 +21,8 @@ namespace NzbDrone.Core.Extras
 {
     public interface IExtraService
     {
-        void MoveFilesAfterRename(Series series, EpisodeFile episodeFile);
-        void ImportEpisode(LocalEpisode localEpisode, EpisodeFile episodeFile, bool isReadOnly);
+        void MoveFilesAfterRename(Platform series, RomFile episodeFile);
+        void ImportEpisode(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly);
     }
 
     public class ExtraService : IExtraService,
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Extras
         private readonly IDiskProvider _diskProvider;
         private readonly IConfigService _configService;
         private readonly List<IManageExtraFiles> _extraFileManagers;
-        private readonly Dictionary<int, Series> _seriesWithImportedFiles;
+        private readonly Dictionary<int, Platform> _seriesWithImportedFiles;
 
         public ExtraService(IMediaFileService mediaFileService,
                             IEpisodeService episodeService,
@@ -51,17 +51,17 @@ namespace NzbDrone.Core.Extras
             _diskProvider = diskProvider;
             _configService = configService;
             _extraFileManagers = extraFileManagers.OrderBy(e => e.Order).ToList();
-            _seriesWithImportedFiles = new Dictionary<int, Series>();
+            _seriesWithImportedFiles = new Dictionary<int, Platform>();
         }
 
-        public void ImportEpisode(LocalEpisode localEpisode, EpisodeFile episodeFile, bool isReadOnly)
+        public void ImportEpisode(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly)
         {
             ImportExtraFiles(localEpisode, episodeFile, isReadOnly);
 
             CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
         }
 
-        private void ImportExtraFiles(LocalEpisode localEpisode, EpisodeFile episodeFile, bool isReadOnly)
+        private void ImportExtraFiles(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly)
         {
             if (!_configService.ImportExtraFiles)
             {
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Extras
             }
         }
 
-        private void CreateAfterEpisodeImport(Series series, EpisodeFile episodeFile)
+        private void CreateAfterEpisodeImport(Platform series, RomFile episodeFile)
         {
             lock (_seriesWithImportedFiles)
             {
@@ -165,9 +165,9 @@ namespace NzbDrone.Core.Extras
             }
         }
 
-        public void MoveFilesAfterRename(Series series, EpisodeFile episodeFile)
+        public void MoveFilesAfterRename(Platform series, RomFile episodeFile)
         {
-            var episodeFiles = new List<EpisodeFile> { episodeFile };
+            var episodeFiles = new List<RomFile> { episodeFile };
 
             foreach (var extraFileManager in _extraFileManagers)
             {
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Extras
 
         public void Handle(DownloadsProcessedEvent message)
         {
-            var allSeries = new List<Series>();
+            var allSeries = new List<Platform>();
 
             lock (_seriesWithImportedFiles)
             {
@@ -206,7 +206,7 @@ namespace NzbDrone.Core.Extras
             }
         }
 
-        private List<EpisodeFile> GetEpisodeFiles(int seriesId)
+        private List<RomFile> GetEpisodeFiles(int seriesId)
         {
             var episodeFiles = _mediaFileService.GetFilesBySeries(seriesId);
             var episodesByFileId = _episodeService.GetEpisodeBySeries(seriesId).ToLookup(e => e.EpisodeFileId);

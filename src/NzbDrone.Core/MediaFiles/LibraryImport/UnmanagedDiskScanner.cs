@@ -32,7 +32,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         List<ManualImportItem> Scan(string rootFolder);
         void EnrichItem(ManualImportItem item);
         void VerifyAndEnrichLocalEpisode(LocalEpisode localEpisode);
-        void PrecomputeHashes(IReadOnlyList<string> filePaths, Series series)
+        void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series)
         {
         }
     }
@@ -601,14 +601,14 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                                 if (highConfidence)
                                 {
                                     item.SeasonNumber = episode.SeasonNumber;
-                                    item.Episodes = new List<Episode> { episode };
+                                    item.Episodes = new List<Game> { episode };
                                 }
                                 else
                                 {
                                     item.SeasonNumber ??= episode.SeasonNumber;
                                     if (item.Episodes == null || item.Episodes.Count == 0)
                                     {
-                                        item.Episodes = new List<Episode> { episode };
+                                        item.Episodes = new List<Game> { episode };
                                     }
                                 }
                             }
@@ -665,7 +665,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
         }
 
-        public void PrecomputeHashes(IReadOnlyList<string> filePaths, Series series)
+        public void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series)
         {
             if (filePaths == null || filePaths.Count < 2)
             {
@@ -748,7 +748,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             localEpisode.Series ??= series;
                             if (isDatVerified && episode != null)
                             {
-                                localEpisode.Episodes = new List<Episode> { episode };
+                                localEpisode.Episodes = new List<Game> { episode };
                             }
 
                             if (localEpisode.FileEpisodeInfo != null && isDatVerified && episode != null)
@@ -945,7 +945,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     return segments.Any(s => string.Equals(s, "BIOS", StringComparison.OrdinalIgnoreCase));
                 }).ToList();
 
-                var allSeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+                var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
 
                 foreach (var bEntry in biosEntries)
                 {
@@ -975,7 +975,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         Size = bEntry.Length,
                         Series = matchedSeries,
                         SeasonNumber = 99,
-                        Episodes = new List<Episode>(),
+                        Episodes = new List<Game>(),
                         Hashes = new Dictionary<string, string>
                         {
                             { "CRC32", bEntry.Crc32.ToString("x8").ToLowerInvariant() },
@@ -1078,7 +1078,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         Size = new FileInfo(filePath).Length,
                         Series = series,
                         SeasonNumber = episode?.SeasonNumber,
-                        Episodes = episode != null ? new List<Episode> { episode } : new List<Episode>(),
+                        Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                         Hashes = hashes,
                         IsHighConfidenceMatch = highConfidence
                     });
@@ -1105,7 +1105,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             Size = entry.Length,
                             Series = series,
                             SeasonNumber = episode?.SeasonNumber,
-                            Episodes = episode != null ? new List<Episode> { episode } : new List<Episode>(),
+                            Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                             Hashes = hashes,
                             IsHighConfidenceMatch = highConfidence
                         });
@@ -1132,7 +1132,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 _biosService.TryGetBiosFile(fileName, out biosFile);
             }
 
-            var allSeries = _seriesService?.GetAllSeries() ?? new List<Series>();
+            var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
             var matchedSeries = biosFile != null
                 ? allSeries.FirstOrDefault(s =>
                     string.Equals(s.TitleSlug, biosFile.GamePlatform, StringComparison.OrdinalIgnoreCase) ||
@@ -1165,7 +1165,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 Size = new FileInfo(filePath).Length,
                 Series = matchedSeries,
                 SeasonNumber = 99,
-                Episodes = new List<Episode>(),
+                Episodes = new List<Game>(),
                 Hashes = new Dictionary<string, string>
                 {
                     { "MD5", biosFile?.ExpectedMd5 ?? string.Empty },
@@ -1175,7 +1175,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             };
         }
 
-        private ManualImportItem ProcessSingleFile(string filePath, string rootFolder, List<string> validExtensions, Series preferredSeries = null, bool allowCreateEpisode = true)
+        private ManualImportItem ProcessSingleFile(string filePath, string rootFolder, List<string> validExtensions, Platform preferredSeries = null, bool allowCreateEpisode = true)
         {
             var fileName = Path.GetFileName(filePath);
             if (RegionHelper.IsBios(fileName, null, null, filePath))
@@ -1207,19 +1207,19 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 Size = effectiveSize,
                 Series = matchedSeries,
                 SeasonNumber = matchedEpisode?.SeasonNumber,
-                Episodes = matchedEpisode != null ? new List<Episode> { matchedEpisode } : new List<Episode>(),
+                Episodes = matchedEpisode != null ? new List<Game> { matchedEpisode } : new List<Game>(),
                 Hashes = hashes,
                 IsHighConfidenceMatch = isHighConfidence,
                 IsDatHashVerified = matchedDatEntry != null
             };
         }
 
-        private (Series Series, Episode Episode, bool IsHighConfidence, DatEntry MatchedDatEntry) ResolvePlatformAndGame(
+        private (Platform Series, Game Episode, bool IsHighConfidence, DatEntry MatchedDatEntry) ResolvePlatformAndGame(
             string crc32,
             string romName,
             string filePath,
             Dictionary<string, string> hashes = null,
-            Series preferredSeries = null,
+            Platform preferredSeries = null,
             bool allowCreateEpisode = true)
         {
             DatEntry matchedDatEntry = null;
@@ -1372,9 +1372,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             return null;
         }
 
-        private Series FindPlatformBySlugOrTitle(string platformSlug, string contextualPath = null)
+        private Platform FindPlatformBySlugOrTitle(string platformSlug, string contextualPath = null)
         {
-            var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Series>();
+            var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Platform>();
             if (allPlatforms.Count == 0)
             {
                 return null;
@@ -1429,8 +1429,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             return null;
         }
 
-        private Episode FindMatchingEpisode(
-            Series series,
+        private Game FindMatchingEpisode(
+            Platform series,
             string romName,
             DatEntry matchedDatEntry,
             string crc32 = null,
@@ -1526,7 +1526,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
             if (series != null)
             {
-                var games = _episodeService?.GetEpisodeBySeries(series.Id) ?? new List<Episode>();
+                var games = _episodeService?.GetEpisodeBySeries(series.Id) ?? new List<Game>();
 
                 if (_gameCatalogService != null)
                 {
@@ -1669,7 +1669,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     var deterministicTvdbId = ComputeStablePositiveInt32(series.TvdbId + ":" + seasonNum + ":" + bestTitle + ":" + targetVersion);
 
-                    var newEpisode = new Episode
+                    var newEpisode = new Game
                     {
                         SeriesId = series.Id,
                         TvdbId = deterministicTvdbId,
@@ -1682,17 +1682,17 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         AirDateUtc = DateTime.UtcNow
                     };
 
-                    _episodeService.InsertMany(new List<Episode> { newEpisode });
+                    _episodeService.InsertMany(new List<Game> { newEpisode });
                     games.Add(newEpisode);
                     return newEpisode;
                 }
             }
             else
             {
-                var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Series>();
+                var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Platform>();
                 foreach (var platform in allPlatforms)
                 {
-                    var games = _episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Episode>();
+                    var games = _episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Game>();
                     var matched = games.FirstOrDefault(g => g.Title != null && (
                         candidateTitles.Contains(g.Title) ||
                         cleanCandidates.Contains(g.Title.CleanSeriesTitle())));

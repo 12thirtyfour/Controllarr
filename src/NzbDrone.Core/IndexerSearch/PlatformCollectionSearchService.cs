@@ -65,7 +65,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (_episodeService != null)
             {
-                var hasMissingMonitored = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>())
+                var hasMissingMonitored = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
                     .Any(e => e.Monitored && !e.HasFile);
 
                 if (!hasMissingMonitored)

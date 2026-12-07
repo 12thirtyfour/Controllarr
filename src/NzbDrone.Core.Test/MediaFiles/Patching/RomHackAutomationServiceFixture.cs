@@ -88,7 +88,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_reject_html_webpage_when_acquiring_patch()
         {
-            var series = new Series { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetSeries(1))
                 .Returns(series);
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_flag_missing_base_rom_when_patch_cannot_find_retail_base()
         {
-            var series = new Series { Id = 1, Title = "Super Nintendo", TitleSlug = "snes" };
+            var series = new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes" };
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetSeries(1))
@@ -126,9 +126,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(1))
-                .Returns(new List<Episode>
+                .Returns(new List<Game>
                 {
-                    new Episode { Id = 10, SeasonNumber = 1, Title = "Super Mario World (USA)", EpisodeFileId = 0 }
+                    new Game { Id = 10, SeasonNumber = 1, Title = "Super Mario World (USA)", EpisodeFileId = 0 }
                 });
 
             Mocker.GetMock<IRomPatchingService>()
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_lookup_missing_base_rom_by_dat_crc32_and_queue_retail_search()
         {
-            var series = new Series { Id = 2, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var series = new Platform { Id = 2, Title = "Game Boy Advance", TitleSlug = "gba" };
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetSeries(2))
@@ -170,9 +170,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(2))
-                .Returns(new List<Episode>
+                .Returns(new List<Game>
                 {
-                    new Episode { Id = 42, SeasonNumber = 1, Title = "Pokemon - FireRed Version (USA, Europe)", EpisodeFileId = 0 }
+                    new Game { Id = 42, SeasonNumber = 1, Title = "Pokemon - FireRed Version (USA, Europe)", EpisodeFileId = 0 }
                 });
 
             Mocker.GetMock<IRomPatchingService>()
@@ -204,8 +204,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_acquire_patch_and_import_for_region_rom_hack_episode()
         {
-            var series = new Series { Id = 3, Title = "Game Boy Advance", TitleSlug = "gba", Path = Path.GetTempPath() };
-            var episode = new Episode
+            var series = new Platform { Id = 3, Title = "Game Boy Advance", TitleSlug = "gba", Path = Path.GetTempPath() };
+            var episode = new Game
             {
                 Id = 301,
                 SeriesId = 3,
@@ -269,8 +269,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_acquire_patch_and_import_for_region_translations_episode()
         {
-            var series = new Series { Id = 4, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.GetTempPath() };
-            var episode = new Episode
+            var series = new Platform { Id = 4, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.GetTempPath() };
+            var episode = new Game
             {
                 Id = 401,
                 SeriesId = 4,
@@ -377,7 +377,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_not_download_html_when_detail_page_has_no_direct_patch_link()
         {
-            var series = new Series { Id = 5, Title = "Atari 2600", TitleSlug = "atari2600" };
+            var series = new Platform { Id = 5, Title = "Atari 2600", TitleSlug = "atari2600" };
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetSeries(5))
                 .Returns(series);
@@ -423,7 +423,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         [Test]
         public void should_block_rom_hack_acquire_with_loopback_url_and_base_rom_outside_library()
         {
-            var series = new Series { Id = 8, Title = "SNES", TitleSlug = "snes", Path = "/roms/SNES" };
+            var series = new Platform { Id = 8, Title = "SNES", TitleSlug = "snes", Path = "/roms/SNES" };
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetSeries(8))
                 .Returns(series);

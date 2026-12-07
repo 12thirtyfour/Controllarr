@@ -18,16 +18,16 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
     public class AggregateLanguageFixture : CoreTest<AggregateLanguage>
     {
         private LocalEpisode _localEpisode;
-        private Series _series;
+        private Platform _series;
         private string _simpleReleaseTitle = "Series.Title.S01E01.xyz-RlsGroup";
 
         [SetUp]
         public void Setup()
         {
-            var episodes = Builder<Episode>.CreateListOfSize(1)
+            var episodes = Builder<Game>.CreateListOfSize(1)
                                            .BuildList();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                        .With(m => m.OriginalLanguage = Language.English)
                        .Build();
 

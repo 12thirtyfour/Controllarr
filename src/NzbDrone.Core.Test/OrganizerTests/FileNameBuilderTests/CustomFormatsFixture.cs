@@ -16,9 +16,9 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
     public class CustomFormatsFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
-        private Episode _episode1;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private Game _episode1;
+        private RomFile _episodeFile;
         private NamingConfig _namingConfig;
 
         private List<CustomFormat> _customFormats;
@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .With(s => s.Title = "South Park")
                     .Build();
@@ -37,14 +37,14 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             Mocker.GetMock<INamingConfigService>()
                   .Setup(c => c.GetConfig()).Returns(_namingConfig);
 
-            _episode1 = Builder<Episode>.CreateNew()
+            _episode1 = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
                             .With(e => e.SeasonNumber = 15)
                             .With(e => e.EpisodeNumber = 6)
                             .With(e => e.AbsoluteEpisodeNumber = 100)
                             .Build();
 
-            _episodeFile = new EpisodeFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             _customFormats = new List<CustomFormat>()
             {
@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
                    .Should().Be(expected);
         }
 
@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: new List<CustomFormat>())
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: new List<CustomFormat>())
                    .Should().Be(expected);
         }
 
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
                    .Should().Be(expected);
         }
 
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
                    .Should().Be(expected);
         }
 
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: _customFormats)
                    .Should().Be(expected);
         }
 
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Episode> { _episode1 }, _series, _episodeFile, customFormats: new List<CustomFormat>())
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, customFormats: new List<CustomFormat>())
                    .Should().Be(expected);
         }
     }

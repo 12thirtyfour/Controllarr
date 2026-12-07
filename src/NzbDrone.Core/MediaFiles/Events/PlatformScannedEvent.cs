@@ -6,10 +6,10 @@ namespace NzbDrone.Core.MediaFiles.Events
 {
     public class PlatformScannedEvent : IEvent
     {
-        public Series Series { get; private set; }
+        public Platform Series { get; private set; }
         public List<string> PossibleExtraFiles { get; set; }
 
-        public PlatformScannedEvent(Series series, List<string> possibleExtraFiles)
+        public PlatformScannedEvent(Platform series, List<string> possibleExtraFiles)
         {
             Series = series;
             PossibleExtraFiles = possibleExtraFiles;

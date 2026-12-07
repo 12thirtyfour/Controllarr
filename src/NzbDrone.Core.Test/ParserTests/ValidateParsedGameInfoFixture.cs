@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Test.ParserTests
     public class ValidateParsedGameInfoFixture : CoreTest
     {
         private ParsedEpisodeInfo _parsedGameInfo;
-        private Series _platform;
+        private Platform _platform;
 
         [SetUp]
         public void Setup()
@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.ParserTests
                                                         .With(p => p.AirDate = null)
                                                         .Build();
 
-            _platform = Builder<Series>.CreateNew()
+            _platform = Builder<Platform>.CreateNew()
                                        .With(s => s.SeriesType = SeriesTypes.Standard)
                                        .Build();
         }

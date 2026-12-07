@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.Qualities
                 new(profile.Id, new[] { Quality.BetaProto.Id, Quality.UnverifiedRaw.Id, Quality.VerifiedGoodDump.Id })
             };
 
-            var spec = new PagingSpec<Episode>
+            var spec = new PagingSpec<Game>
             {
                 Page = 1,
                 PageSize = 10,
@@ -146,9 +146,9 @@ namespace NzbDrone.Core.Test.Qualities
             return profile;
         }
 
-        private Series AddSeries(string slug, int profileId)
+        private Platform AddSeries(string slug, int profileId)
         {
-            var series = new Series
+            var series = new Platform
             {
                 Title = slug,
                 CleanTitle = slug,
@@ -164,9 +164,9 @@ namespace NzbDrone.Core.Test.Qualities
             return series;
         }
 
-        private Episode AddEpisode(int seriesId, int seasonNumber, int episodeNumber, int episodeFileId = 0)
+        private Game AddEpisode(int seriesId, int seasonNumber, int episodeNumber, int episodeFileId = 0)
         {
-            var episode = new Episode
+            var episode = new Game
             {
                 SeriesId = seriesId,
                 SeasonNumber = seasonNumber,
@@ -182,9 +182,9 @@ namespace NzbDrone.Core.Test.Qualities
             return episode;
         }
 
-        private EpisodeFile InsertEpisodeFile(Quality quality)
+        private RomFile InsertEpisodeFile(Quality quality)
         {
-            return Mocker.Resolve<MediaFileRepository>().Insert(new EpisodeFile
+            return Mocker.Resolve<MediaFileRepository>().Insert(new RomFile
             {
                 RelativePath = $"file-{quality.Id}",
                 Quality = new QualityModel(quality),

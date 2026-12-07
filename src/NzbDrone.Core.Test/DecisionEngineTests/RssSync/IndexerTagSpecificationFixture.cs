@@ -21,9 +21,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
         private RemoteEpisode _parseResultMulti;
         private IndexerDefinition _fakeIndexerDefinition;
-        private Series _fakeSeries;
-        private Episode _firstEpisode;
-        private Episode _secondEpisode;
+        private Platform _fakeSeries;
+        private Game _firstEpisode;
+        private Game _secondEpisode;
         private ReleaseInfo _fakeRelease;
 
         [SetUp]
@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
             _specification = Mocker.Resolve<IndexerTagSpecification>();
 
-            _fakeSeries = Builder<Series>.CreateNew()
+            _fakeSeries = Builder<Platform>.CreateNew()
                 .With(c => c.Monitored = true)
                 .With(c => c.Tags = new HashSet<int>())
                 .Build();
@@ -56,10 +56,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 IndexerId = 1
             };
 
-            _firstEpisode = new Episode { Monitored = true };
-            _secondEpisode = new Episode { Monitored = true };
+            _firstEpisode = new Game { Monitored = true };
+            _secondEpisode = new Game { Monitored = true };
 
-            var doubleEpisodeList = new List<Episode> { _firstEpisode, _secondEpisode };
+            var doubleEpisodeList = new List<Game> { _firstEpisode, _secondEpisode };
 
             _parseResultMulti = new RemoteEpisode
             {

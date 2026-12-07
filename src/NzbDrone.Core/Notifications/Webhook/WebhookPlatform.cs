@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Notifications.Webhook
         {
         }
 
-        public WebhookPlatform(Series platform, List<string> tags)
+        public WebhookPlatform(Platform platform, List<string> tags)
         {
             Id = platform.Id;
             Title = platform.Title;

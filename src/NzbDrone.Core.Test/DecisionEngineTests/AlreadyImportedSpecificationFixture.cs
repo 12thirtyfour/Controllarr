@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         private const int FIRST_EPISODE_ID = 1;
         private const string TITLE = "Series.Title.S01E01.720p.HDTV.x264-Sonarr";
 
-        private Series _series;
+        private Platform _series;
         private QualityModel _hdtv720p;
         private QualityModel _hdtv1080p;
         private RemoteEpisode _remoteEpisode;
@@ -31,9 +31,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            var singleEpisodeList = new List<Episode>
+            var singleEpisodeList = new List<Game>
                                     {
-                                        new Episode
+                                        new Game
                                         {
                                             Id = FIRST_EPISODE_ID,
                                             SeasonNumber = 12,
@@ -42,7 +42,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                         }
                                     };
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .Build();
 
             _hdtv720p = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1));

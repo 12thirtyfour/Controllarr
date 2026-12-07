@@ -8,7 +8,7 @@ namespace NzbDrone.Core.CustomFormats
     public class CustomFormatInput
     {
         public ParsedEpisodeInfo EpisodeInfo { get; set; }
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
         public long Size { get; set; }
         public IndexerFlags IndexerFlags { get; set; }
         public List<Language> Languages { get; set; }

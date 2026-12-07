@@ -34,19 +34,19 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [TestCase("30 Rock - S00E05 - Episode Title", 0, true, "Season {season}", @"C:\Test\30 Rock\MySpecials\30 Rock - S00E05 - Episode Title.mkv")]
         public void CalculateFilePath_SeasonFolder_SingleNumber(string filename, int seasonNumber, bool useSeasonFolder, string seasonFolderFormat, string expectedPath)
         {
-            var fakeEpisodes = Builder<Episode>.CreateListOfSize(1)
+            var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
                 .With(s => s.SeasonNumber = seasonNumber)
                 .With(s => s.EpisodeNumber = 5)
                 .Build().ToList();
-            var fakeSeries = Builder<Series>.CreateNew()
+            var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "30 Rock")
                 .With(s => s.Path = @"C:\Test\30 Rock".AsOsAgnostic())
                 .With(s => s.SeasonFolder = useSeasonFolder)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
-            var fakeEpisodeFile = Builder<EpisodeFile>.CreateNew()
+            var fakeEpisodeFile = Builder<RomFile>.CreateNew()
                 .With(s => s.SceneName = filename)
                 .Build();
 
@@ -63,19 +63,19 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var seasonNumber = 1;
             var expectedPath = @"C:\Test\NCIS - Los Angeles\NCIS - Los Angeles Season 1\S01E05 - Episode Title.mkv";
 
-            var fakeEpisodes = Builder<Episode>.CreateListOfSize(1)
+            var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
                 .With(s => s.SeasonNumber = seasonNumber)
                 .With(s => s.EpisodeNumber = 5)
                 .Build().ToList();
-            var fakeSeries = Builder<Series>.CreateNew()
+            var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "NCIS: Los Angeles")
                 .With(s => s.Path = @"C:\Test\NCIS - Los Angeles".AsOsAgnostic())
                 .With(s => s.SeasonFolder = true)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
-            var fakeEpisodeFile = Builder<EpisodeFile>.CreateNew()
+            var fakeEpisodeFile = Builder<RomFile>.CreateNew()
                 .With(s => s.SceneName = filename)
                 .Build();
 
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [Test]
         public void should_organize_single_disc_and_multi_disc_games_into_subfolders_titled_after_game()
         {
-            var fakeSeries = Builder<Series>.CreateNew()
+            var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "Sony PlayStation")
                 .With(s => s.TitleSlug = "ps1")
                 .With(s => s.Path = @"C:\Games\PlayStation".AsOsAgnostic())
@@ -100,25 +100,25 @@ namespace NzbDrone.Core.Test.OrganizerTests
             _namingConfig.StandardGameFormat = "{Game Title}";
             _namingConfig.DailyGameFormat = "{Game Title}/{Game Title}";
 
-            var singleDiscEpisode = Builder<Episode>.CreateListOfSize(1)
+            var singleDiscEpisode = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Castlevania - Symphony of the Night (USA)")
                 .With(s => s.SeasonNumber = 1)
                 .With(s => s.EpisodeNumber = 1)
                 .Build().ToList();
 
-            var singleDiscFile = Builder<EpisodeFile>.CreateNew().Build();
+            var singleDiscFile = Builder<RomFile>.CreateNew().Build();
             var singleDiscExpected = @"C:\Games\PlayStation\USA\Castlevania - Symphony of the Night (USA)\Castlevania - Symphony of the Night (USA).chd";
             Subject.BuildFilePath(singleDiscEpisode, fakeSeries, singleDiscFile, ".chd").Should().Be(singleDiscExpected.AsOsAgnostic());
 
-            var multiDiscEpisode = Builder<Episode>.CreateListOfSize(1)
+            var multiDiscEpisode = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Final Fantasy VII (USA) (Disc 1)")
                 .With(s => s.SeasonNumber = 1)
                 .With(s => s.EpisodeNumber = 1)
                 .Build().ToList();
 
-            var multiDiscFile = Builder<EpisodeFile>.CreateNew().Build();
+            var multiDiscFile = Builder<RomFile>.CreateNew().Build();
             var multiDiscExpected = @"C:\Games\PlayStation\USA\Final Fantasy VII (USA)\Final Fantasy VII (USA) (Disc 1).chd";
             Subject.BuildFilePath(multiDiscEpisode, fakeSeries, multiDiscFile, ".chd").Should().Be(multiDiscExpected.AsOsAgnostic());
         }

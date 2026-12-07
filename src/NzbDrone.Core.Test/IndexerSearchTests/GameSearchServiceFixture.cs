@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void Setup()
         {
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), false))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
                   .ReturnsAsync(new List<DownloadDecision>());
 
             Mocker.GetMock<ISearchForReleases>()
@@ -41,12 +41,12 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_bulk_missing_games_item_by_item()
         {
-            var game1 = new Episode { Id = 101, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var game2 = new Episode { Id = 102, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0 };
+            var game1 = new Game { Id = 101, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
+            var game2 = new Game { Id = 102, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0 };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(SeriesId))
-                  .Returns(new List<Episode> { game1, game2 });
+                  .Returns(new List<Game> { game1, game2 });
 
             Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
 
@@ -57,10 +57,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(v => v.EpisodeSearch(game2, true, false), Times.Once);
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(v => v.SeasonSearch(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<List<Episode>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+                  .Verify(v => v.SeasonSearch(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<List<Game>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
 
             Mocker.GetMock<IRomHackAutomationService>()
-                  .Verify(v => v.TryAcquirePatchForGame(It.IsAny<Series>(), It.IsAny<Episode>(), It.IsAny<bool>()), Times.Never);
+                  .Verify(v => v.TryAcquirePatchForGame(It.IsAny<Platform>(), It.IsAny<Game>(), It.IsAny<bool>()), Times.Never);
         }
 
         [Test]
@@ -80,8 +80,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_use_patch_first_acquisition_for_rom_hack_and_skip_indexer_on_success()
         {
-            var series = new Series { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
-            var hackGame = new Episode
+            var series = new Platform { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var hackGame = new Game
             {
                 Id = 601,
                 SeriesId = SeriesId,
@@ -118,8 +118,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_fallback_to_indexer_search_when_rom_hack_patch_acquisition_fails()
         {
-            var series = new Series { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
-            var hackGame = new Episode
+            var series = new Platform { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var hackGame = new Game
             {
                 Id = 602,
                 SeriesId = SeriesId,
@@ -155,12 +155,12 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_skip_missing_search_for_games_when_platform_collection_is_in_queue()
         {
-            var series = new Series { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
-            var missingGame = new Episode { Id = 701, SeriesId = SeriesId, SeasonNumber = 1, Title = "Super Metroid", Monitored = true };
+            var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
+            var missingGame = new Game { Id = 701, SeriesId = SeriesId, SeasonNumber = 1, Title = "Super Metroid", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodeBySeries(SeriesId))
-                  .Returns(new List<Episode> { missingGame });
+                  .Returns(new List<Game> { missingGame });
 
             Mocker.GetMock<IQueueService>()
                   .Setup(q => q.GetQueue())
@@ -182,7 +182,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new MissingGameSearchCommand(SeriesId));
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(v => v.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+                  .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         }
     }
 }

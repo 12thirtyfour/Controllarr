@@ -14,14 +14,14 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
     [TestFixture]
     public class TrackedDownloadAlreadyImportedFixture : CoreTest<TrackedDownloadAlreadyImported>
     {
-        private List<Episode> _episodes;
+        private List<Game> _episodes;
         private TrackedDownload _trackedDownload;
         private List<GameHistory> _historyItems;
 
         [SetUp]
         public void Setup()
         {
-            _episodes = new List<Episode>();
+            _episodes = new List<Game>();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                       .With(r => r.Episodes = _episodes)
@@ -40,11 +40,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
 
         public void GivenEpisodes(int count)
         {
-            _episodes.AddRange(Builder<Episode>.CreateListOfSize(count)
+            _episodes.AddRange(Builder<Game>.CreateListOfSize(count)
                                                .BuildList());
         }
 
-        public void GivenHistoryForEpisode(Episode episode, params GameHistoryEventType[] eventTypes)
+        public void GivenHistoryForEpisode(Game episode, params GameHistoryEventType[] eventTypes)
         {
             foreach (var eventType in eventTypes)
             {

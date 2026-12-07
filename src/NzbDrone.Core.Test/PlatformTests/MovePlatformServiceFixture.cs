@@ -19,14 +19,14 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class MovePlatformServiceFixture : CoreTest<MovePlatformService>
     {
-        private Series _series;
+        private Platform _series;
         private MovePlatformCommand _command;
         private BulkMovePlatformCommand _bulkCommand;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                 .CreateNew()
                 .Build();
 
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             ExceptionVerification.ExpectedErrors(1);
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.IsAny<Platform>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Once());
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Once());
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Verify(v => v.GetSeriesFolder(It.IsAny<Series>(), null), Times.Never());
+                  .Verify(v => v.GetSeriesFolder(It.IsAny<Platform>(), null), Times.Never());
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             var expectedPath = Path.Combine(_bulkCommand.DestinationRootFolder, seriesFolder);
 
             Mocker.GetMock<IBuildFileNames>()
-                    .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), null))
+                    .Setup(s => s.GetSeriesFolder(It.IsAny<Platform>(), null))
                     .Returns(seriesFolder);
 
             Subject.Execute(_bulkCommand);
@@ -146,10 +146,10 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Never());
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Verify(v => v.GetSeriesFolder(It.IsAny<Series>(), null), Times.Never());
+                  .Verify(v => v.GetSeriesFolder(It.IsAny<Platform>(), null), Times.Never());
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Verify(v => v.TransferFolder(_command.SourcePath, _command.DestinationPath, TransferMode.Move), Times.Never());
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Path == _command.DestinationPath && s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Path == _command.DestinationPath && s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             ExceptionVerification.ExpectedWarns(1);
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Path == _command.DestinationPath), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -191,7 +191,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(_command);
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -205,7 +205,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             ExceptionVerification.ExpectedErrors(1);
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -225,7 +225,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             });
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.PendingPath == null), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]

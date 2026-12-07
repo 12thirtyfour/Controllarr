@@ -13,8 +13,8 @@ namespace NzbDrone.Core.Parser.Model
         public ReleaseInfo Release { get; set; }
         public ParsedEpisodeInfo ParsedEpisodeInfo { get; set; }
         public int? MappedSeasonNumber { get; set; }
-        public Series Series { get; set; }
-        public List<Episode> Episodes { get; set; }
+        public Platform Series { get; set; }
+        public List<Game> Episodes { get; set; }
         public bool EpisodeRequested { get; set; }
         public bool DownloadAllowed { get; set; }
         public TorrentSeedConfiguration SeedConfiguration { get; set; }
@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Parser.Model
 
         public RemoteGame()
         {
-            Episodes = new List<Episode>();
+            Episodes = new List<Game>();
             CustomFormats = new List<CustomFormat>();
             Languages = new List<Language>();
         }

@@ -16,8 +16,8 @@ namespace NzbDrone.Core.Test.Blocklisting
     public class BlocklistRepositoryFixture : DbTest<BlocklistRepository, Blocklist>
     {
         private Blocklist _blocklist;
-        private Series _series1;
-        private Series _series2;
+        private Platform _series1;
+        private Platform _series2;
 
         [SetUp]
         public void Setup()
@@ -32,11 +32,11 @@ namespace NzbDrone.Core.Test.Blocklisting
                          Date = DateTime.UtcNow
                      };
 
-            _series1 = Builder<Series>.CreateNew()
+            _series1 = Builder<Platform>.CreateNew()
                                       .With(s => s.Id = 7)
                                       .Build();
 
-            _series2 = Builder<Series>.CreateNew()
+            _series2 = Builder<Platform>.CreateNew()
                                       .With(s => s.Id = 8)
                                       .Build();
         }

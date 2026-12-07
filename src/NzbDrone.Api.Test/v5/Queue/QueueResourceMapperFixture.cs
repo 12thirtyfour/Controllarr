@@ -18,11 +18,11 @@ namespace NzbDrone.Api.Test.v5.Queue
             {
                 Id = 1,
                 Title = "Nintendo Game Boy Advance HTGDB Collection",
-                Episodes = new List<Episode>
+                Episodes = new List<Game>
                 {
-                    new Episode { Id = 101, Title = "Game 1" },
-                    new Episode { Id = 102, Title = "Game 2" },
-                    new Episode { Id = 103, Title = "Game 3" }
+                    new Game { Id = 101, Title = "Game 1" },
+                    new Game { Id = 102, Title = "Game 2" },
+                    new Game { Id = 103, Title = "Game 3" }
                 },
                 RemoteEpisode = new RemoteEpisode
                 {
@@ -46,9 +46,9 @@ namespace NzbDrone.Api.Test.v5.Queue
             {
                 Id = 2,
                 Title = "Pokemon Emerald",
-                Episodes = new List<Episode>
+                Episodes = new List<Game>
                 {
-                    new Episode { Id = 201, Title = "Pokemon Emerald" }
+                    new Game { Id = 201, Title = "Pokemon Emerald" }
                 },
                 RemoteEpisode = new RemoteEpisode
                 {

@@ -64,14 +64,14 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return specialEpisodeInfo;
         }
 
-        private List<Episode> GetEpisodes(LocalEpisode localEpisode)
+        private List<Game> GetEpisodes(LocalEpisode localEpisode)
         {
             var bestEpisodeInfoForEpisodes = GetBestEpisodeInfo(localEpisode);
             var isMediaFile = MediaFileExtensions.Extensions.Contains(Path.GetExtension(localEpisode.Path));
 
             if (bestEpisodeInfoForEpisodes == null)
             {
-                return new List<Episode>();
+                return new List<Game>();
             }
 
             if (ValidateParsedGameInfo.ValidateForPlatformType(bestEpisodeInfoForEpisodes, localEpisode.Series, isMediaFile))
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
                 return episodes;
             }
 
-            return new List<Episode>();
+            return new List<Game>();
         }
 
         private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)

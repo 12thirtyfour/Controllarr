@@ -13,6 +13,6 @@ namespace NzbDrone.Core.AutoTagging.Specifications
         NzbDroneValidationResult Validate();
 
         IAutoTaggingSpecification Clone();
-        bool IsSatisfiedBy(Series series);
+        bool IsSatisfiedBy(Platform series);
     }
 }

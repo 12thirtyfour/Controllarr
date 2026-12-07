@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MetadataSource.Game
 {
@@ -72,6 +71,6 @@ namespace NzbDrone.Core.MetadataSource.Game
         void InvalidatePlatformCache(int? platformTvdbId = null);
         int SyncPlatformDatCatalogs(int platformTvdbId, bool forceRefresh = false, string seasonType = null);
         PlatformCatalogEntry InferPlatformForText(string text);
-        Episode CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored);
+        Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored);
     }
 }

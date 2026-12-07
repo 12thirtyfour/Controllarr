@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _remoteEpisode = new RemoteEpisode
             {
                 Release = new ReleaseInfo(),
-                Series = new Series()
+                Series = new Platform()
             };
         }
 

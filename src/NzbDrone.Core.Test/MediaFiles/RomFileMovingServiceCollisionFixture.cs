@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var collidingDest = Path.Combine(regionDir, "Blitz! - Action Football.zip");
             var expectedDisambiguatedDest = Path.Combine(regionDir, "Blitz! - Action Football (881B27C5).zip");
 
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 137,
                 Title = "GCE Vectrex",
@@ -42,7 +42,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 PreferredArchiveFormat = "zip"
             };
 
-            var gameVariant = new Episode
+            var gameVariant = new Game
             {
                 Id = 422521,
                 SeriesId = 137,
@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 FinaleType = "Retail (v1.0)"
             };
 
-            var romFile = new EpisodeFile
+            var romFile = new RomFile
             {
                 Id = 0,
                 SeriesId = 137,
@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Path = sourcePath,
                 Series = platform,
-                Episodes = new List<Episode> { gameVariant },
+                Episodes = new List<Game> { gameVariant },
                 RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     ["CRC32"] = "881b27c5"
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             };
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                 .Returns(collidingDest);
 
             Mocker.GetMock<IBuildFileNames>()
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Returns(false);
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var sourcePath = Path.Combine(regionDir, "Clean Sweep (World).zip");
             var expectedDest = Path.Combine(regionDir, "Clean Sweep.zip");
 
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 137,
                 Title = "GCE Vectrex",
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 PreferredArchiveFormat = "zip"
             };
 
-            var game = new Episode
+            var game = new Game
             {
                 Id = 422522,
                 SeriesId = 137,
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 FinaleType = "Retail (v1.0)"
             };
 
-            var romFile = new EpisodeFile
+            var romFile = new RomFile
             {
                 Id = 0,
                 SeriesId = 137,
@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             {
                 Path = sourcePath,
                 Series = platform,
-                Episodes = new List<Episode> { game },
+                Episodes = new List<Game> { game },
                 RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
                     ["CRC32"] = "12345678"
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             };
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                 .Returns(expectedDest);
 
             Mocker.GetMock<IBuildFileNames>()
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Returns(false);
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 WriteMinimalChdV5File(sourcePath, identicalDataSha1);
                 WriteMinimalChdV5File(destPath, identicalDataSha1);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 1,
                     Title = "Sega CD",
@@ -226,7 +226,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     PreferredArchiveFormat = "chd"
                 };
 
-                var game = new Episode
+                var game = new Game
                 {
                     Id = 10,
                     SeriesId = 1,
@@ -235,7 +235,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     FinaleType = "Retail (v1.0)"
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 0,
                     SeriesId = 1,
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = sourcePath,
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["CRC32"] = "BECD1484"
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                     .Returns(destPath);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -275,7 +275,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -322,7 +322,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 WriteMinimalChdV5File(sourcePath, srcSha1);
                 WriteMinimalChdV5File(collidingDest, dstSha1);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 1,
                     Title = "Sega CD",
@@ -332,7 +332,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     PreferredArchiveFormat = "chd"
                 };
 
-                var game = new Episode
+                var game = new Game
                 {
                     Id = 10,
                     SeriesId = 1,
@@ -341,7 +341,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     FinaleType = "Retail (v1.0)"
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 0,
                     SeriesId = 1,
@@ -353,7 +353,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = sourcePath,
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["CRC32"] = "BECD1484"
@@ -361,7 +361,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -381,7 +381,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -416,7 +416,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.WriteAllBytes(sourcePath, new byte[] { 1, 2, 3, 4 });
                 File.WriteAllBytes(collidingDest, new byte[] { 5, 6, 7, 8, 9 });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 1,
                     Title = "Nintendo Famicom Disk System",
@@ -426,7 +426,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     PreferredArchiveFormat = "none"
                 };
 
-                var game = new Episode
+                var game = new Game
                 {
                     Id = 10,
                     SeriesId = 1,
@@ -435,7 +435,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     FinaleType = "Retail (v1.0)"
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 0,
                     SeriesId = 1,
@@ -447,7 +447,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = sourcePath,
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     RomHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
                         ["CRC32"] = "90E99457"
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -475,7 +475,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -513,7 +513,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.WriteAllBytes(sourcePath, new byte[] { 1, 2, 3, 4 });
                 File.WriteAllBytes(collidingDest, new byte[] { 5, 6, 7, 8, 9 });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 1,
                     Title = "Nintendo Entertainment System",
@@ -523,7 +523,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     PreferredArchiveFormat = "none"
                 };
 
-                var game = new Episode
+                var game = new Game
                 {
                     Id = 10,
                     SeriesId = 1,
@@ -532,7 +532,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     FinaleType = "Unlicensed \u2022 JY-055"
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 0,
                     SeriesId = 1,
@@ -544,11 +544,11 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = sourcePath,
                     Series = platform,
-                    Episodes = new List<Episode> { game }
+                    Episodes = new List<Game> { game }
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Episode>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -568,7 +568,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -605,7 +605,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     }
                 }
 
-                var neoGeo = new Series { Id = 1, Title = "SNK Neo Geo", TitleSlug = "neogeo" };
+                var neoGeo = new Platform { Id = 1, Title = "SNK Neo Geo", TitleSlug = "neogeo" };
                 RomFileMovingService.ShouldUnwrapArchiveBeforeMove(zipPath, ".zip", shouldCompress: false, neoGeo).Should().BeFalse();
                 RomFileMovingService.ShouldUnwrapArchiveBeforeMove(zipPath, ".zip", shouldCompress: true, neoGeo).Should().BeFalse();
             }

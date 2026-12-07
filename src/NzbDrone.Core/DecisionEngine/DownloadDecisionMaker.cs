@@ -182,7 +182,7 @@ namespace NzbDrone.Core.DecisionEngine
                             rssEpisodeLookups ??= new Dictionary<int, SearchEpisodeTitleLookup>();
                             if (!rssEpisodeLookups.TryGetValue(remoteEpisode.Series.Id, out var rssLookup))
                             {
-                                var platformEpisodes = _episodeService.GetEpisodeBySeries(remoteEpisode.Series.Id) ?? new List<Episode>();
+                                var platformEpisodes = _episodeService.GetEpisodeBySeries(remoteEpisode.Series.Id) ?? new List<Game>();
                                 rssLookup = new SearchEpisodeTitleLookup(platformEpisodes);
                                 rssEpisodeLookups[remoteEpisode.Series.Id] = rssLookup;
                             }
@@ -200,7 +200,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                             if (matchedEp != null)
                             {
-                                remoteEpisode.Episodes = new List<Episode> { matchedEp };
+                                remoteEpisode.Episodes = new List<Game> { matchedEp };
                                 parsedEpisodeInfo.SeasonNumber = matchedEp.SeasonNumber;
                                 parsedEpisodeInfo.SeasonNumbers = new List<int> { matchedEp.SeasonNumber };
                                 parsedEpisodeInfo.EpisodeNumbers = new[] { matchedEp.EpisodeNumber };
@@ -319,10 +319,10 @@ namespace NzbDrone.Core.DecisionEngine
 
         private sealed class SearchEpisodeTitleLookup
         {
-            private readonly Dictionary<string, Episode> _exactMatches = new(StringComparer.Ordinal);
-            private readonly Dictionary<(string Title, int SeasonNumber), Episode> _regionMatches = new();
+            private readonly Dictionary<string, Game> _exactMatches = new(StringComparer.Ordinal);
+            private readonly Dictionary<(string Title, int SeasonNumber), Game> _regionMatches = new();
 
-            public SearchEpisodeTitleLookup(IList<Episode> episodes)
+            public SearchEpisodeTitleLookup(IList<Game> episodes)
             {
                 foreach (var ep in episodes)
                 {
@@ -342,7 +342,7 @@ namespace NzbDrone.Core.DecisionEngine
                 }
             }
 
-            public Episode FindMatch(string cleanCandidate, int? preferredSeasonNumber = null)
+            public Game FindMatch(string cleanCandidate, int? preferredSeasonNumber = null)
             {
                 if (string.IsNullOrEmpty(cleanCandidate))
                 {
@@ -665,7 +665,7 @@ namespace NzbDrone.Core.DecisionEngine
                 t => new Regex($@"(?<![A-Za-z0-9]){Regex.Escape(t)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.Compiled));
         }
 
-        private static bool IsPlatformPackMatch(string releaseTitle, string fullContext, string cleanRomGameTitle, NzbDrone.Core.Platforms.Series series, bool compatibilityAlreadyVerified = false)
+        private static bool IsPlatformPackMatch(string releaseTitle, string fullContext, string cleanRomGameTitle, NzbDrone.Core.Platforms.Platform series, bool compatibilityAlreadyVerified = false)
         {
             if (series == null || string.IsNullOrWhiteSpace(releaseTitle))
             {
@@ -1036,7 +1036,7 @@ namespace NzbDrone.Core.DecisionEngine
             }
         }
 
-        private static bool IsMismatchedRetailForHackOrTranslationSearch(string releaseTitle, List<Episode> episodes)
+        private static bool IsMismatchedRetailForHackOrTranslationSearch(string releaseTitle, List<Game> episodes)
         {
             if (string.IsNullOrWhiteSpace(releaseTitle) || episodes == null || episodes.Count == 0)
             {
@@ -1068,7 +1068,7 @@ namespace NzbDrone.Core.DecisionEngine
             return false;
         }
 
-        private static bool IsMismatchedExplicitRegion(string releaseTitle, List<Episode> episodes)
+        private static bool IsMismatchedExplicitRegion(string releaseTitle, List<Game> episodes)
         {
             if (string.IsNullOrWhiteSpace(releaseTitle) || episodes == null || episodes.Count == 0)
             {

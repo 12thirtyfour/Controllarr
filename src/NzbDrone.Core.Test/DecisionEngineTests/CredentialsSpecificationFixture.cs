@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _remoteEpisode = new RemoteEpisode
             {
                 Release = _release,
-                Series = new Series()
+                Series = new Platform()
             };
 
             Mocker.GetMock<IProvideDownloadClient>()

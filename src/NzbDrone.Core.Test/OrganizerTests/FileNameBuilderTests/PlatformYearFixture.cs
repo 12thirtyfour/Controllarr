@@ -12,13 +12,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
     [TestFixture]
     public class PlatformYearFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
+        private Platform _series;
         private NamingConfig _namingConfig;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .Build();
 

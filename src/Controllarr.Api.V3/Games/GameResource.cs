@@ -54,7 +54,7 @@ namespace Sonarr.Api.V3.Games
 
     public static class GameResourceMapper
     {
-        public static EpisodeResource ToResource(this Episode model)
+        public static EpisodeResource ToResource(this Game model)
         {
             if (model == null)
             {
@@ -91,7 +91,7 @@ namespace Sonarr.Api.V3.Games
             };
         }
 
-        public static List<EpisodeResource> ToResource(this IEnumerable<Episode> models)
+        public static List<EpisodeResource> ToResource(this IEnumerable<Game> models)
         {
             if (models == null)
             {

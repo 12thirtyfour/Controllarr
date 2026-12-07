@@ -15,13 +15,13 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
     public class TruncatedPlatformTitleFixture : CoreTest<FileNameBuilder>
     {
-        private Series _series;
+        private Platform _series;
         private NamingConfig _namingConfig;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                     .CreateNew()
                     .With(s => s.Title = "Series Title")
                     .Build();

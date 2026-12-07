@@ -7,8 +7,8 @@ namespace NzbDrone.Core.Organizer
     public class SampleResult
     {
         public string FileName { get; set; }
-        public Series Series { get; set; }
-        public List<Episode> Episodes { get; set; }
-        public EpisodeFile EpisodeFile { get; set; }
+        public Platform Series { get; set; }
+        public List<Game> Episodes { get; set; }
+        public RomFile EpisodeFile { get; set; }
     }
 }

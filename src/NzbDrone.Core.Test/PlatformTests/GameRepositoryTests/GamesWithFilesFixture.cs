@@ -12,16 +12,16 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class GamesWithFilesFixture : DbTest<EpisodeRepository, Episode>
+    public class GamesWithFilesFixture : DbTest<EpisodeRepository, Game>
     {
         private const int SERIES_ID = 1;
-        private List<Episode> _episodes;
-        private List<EpisodeFile> _episodeFiles;
+        private List<Game> _episodes;
+        private List<RomFile> _episodeFiles;
 
         [SetUp]
         public void Setup()
         {
-            _episodeFiles = Builder<EpisodeFile>.CreateListOfSize(5)
+            _episodeFiles = Builder<RomFile>.CreateListOfSize(5)
                                                 .All()
                                                 .With(c => c.Quality = new QualityModel())
                                                 .With(c => c.Languages = new List<Language> { Language.English })
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             Db.InsertMany(_episodeFiles);
 
-            _episodes = Builder<Episode>.CreateListOfSize(10)
+            _episodes = Builder<Game>.CreateListOfSize(10)
                                         .All()
                                         .With(e => e.EpisodeFileId = 0)
                                         .With(e => e.SeriesId = SERIES_ID)
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_only_contain_episodes_for_the_given_series()
         {
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.RelativePath = "another path")
                                                   .With(c => c.Quality = new QualityModel())
                                                   .With(c => c.Languages = new List<Language> { Language.English })
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             Db.Insert(episodeFile);
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                                           .With(e => e.SeriesId = SERIES_ID + 10)
                                           .With(e => e.EpisodeFileId = episodeFile.Id)
                                           .BuildNew();

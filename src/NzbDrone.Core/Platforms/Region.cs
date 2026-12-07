@@ -16,8 +16,4 @@ namespace NzbDrone.Core.Platforms
         public string Title { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
     }
-
-    public class Season : Region
-    {
-    }
 }

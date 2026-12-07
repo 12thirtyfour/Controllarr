@@ -323,7 +323,7 @@ namespace NzbDrone.Core.Download
             if (!allEpisodesImported &&
                 importResults.Any() &&
                 importResults.All(c => c.Result == ImportResultType.Imported) &&
-                importResults.SelectMany(c => c.ImportDecision?.LocalEpisode?.Episodes ?? Enumerable.Empty<Episode>()).Any())
+                importResults.SelectMany(c => c.ImportDecision?.LocalEpisode?.Episodes ?? Enumerable.Empty<Game>()).Any())
             {
                 allEpisodesImported = true;
             }
@@ -368,7 +368,7 @@ namespace NzbDrone.Core.Download
                 if (isCollectionDownload && _commandQueueManager != null && trackedDownload.RemoteEpisode?.Series != null)
                 {
                     var platformId = trackedDownload.RemoteEpisode.Series.Id;
-                    var hasRemainingMissing = (_episodeService.GetEpisodeBySeries(platformId) ?? new List<Episode>())
+                    var hasRemainingMissing = (_episodeService.GetEpisodeBySeries(platformId) ?? new List<Game>())
                         .Any(e => e.Monitored && !e.HasFile);
 
                     if (hasRemainingMissing)

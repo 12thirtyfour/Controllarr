@@ -325,8 +325,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             var generator = new InternetArchiveRequestGenerator { Settings = settings };
             var criteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Series { Title = "Nintendo Entertainment System", TitleSlug = "nes" },
-                Episodes = new List<Episode> { new Episode { Title = "106 Games" } }
+                Series = new Platform { Title = "Nintendo Entertainment System", TitleSlug = "nes" },
+                Episodes = new List<Game> { new Game { Title = "106 Games" } }
             };
 
             var requests = generator.GetSearchRequests(criteria).GetAllTiers().SelectMany(x => x).ToList();
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             var generator = new InternetArchiveRequestGenerator { Settings = settings };
             var criteria = new SeasonSearchCriteria
             {
-                Series = new Series { Title = "Nintendo Entertainment System", TitleSlug = "nes" },
+                Series = new Platform { Title = "Nintendo Entertainment System", TitleSlug = "nes" },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "NES", "Nintendo Entertainment System", "NES romset" }
             };
@@ -546,7 +546,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var collectionCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SeasonSearchCriteria
             {
-                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo 64DD", TitleSlug = "64dd" },
+                Series = new NzbDrone.Core.Platforms.Platform { Title = "Nintendo 64DD", TitleSlug = "64dd" },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "@64DD", "[Nintendo - Nintendo 64DD" }
             };
@@ -558,8 +558,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var singleCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SingleEpisodeSearchCriteria
             {
-                Series = new NzbDrone.Core.Platforms.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Title = "Pokemon - Ruby Version (USA)" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Title = "Game Boy Advance", TitleSlug = "gba" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Title = "Pokemon - Ruby Version (USA)" } },
                 InteractiveSearch = true
             };
 
@@ -584,7 +584,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var collectionCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SeasonSearchCriteria
             {
-                Series = new NzbDrone.Core.Platforms.Series { Title = "Virtual Boy", TitleSlug = "vb" },
+                Series = new NzbDrone.Core.Platforms.Platform { Title = "Virtual Boy", TitleSlug = "vb" },
                 IsPlatformCollectionSearch = true
             };
 
@@ -654,8 +654,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var singleCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SingleEpisodeSearchCriteria
             {
-                Series = new NzbDrone.Core.Platforms.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
-                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Title = "Pokemon - Ruby" } },
+                Series = new NzbDrone.Core.Platforms.Platform { Title = "Game Boy Advance", TitleSlug = "gba" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Title = "Pokemon - Ruby" } },
                 InteractiveSearch = true
             };
 
@@ -746,8 +746,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var criteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Series { Title = "Nintendo DS", TitleSlug = "nds" },
-                Episodes = new List<Episode> { new Episode { Title = "Pokemon: Diamond Version" } },
+                Series = new Platform { Title = "Nintendo DS", TitleSlug = "nds" },
+                Episodes = new List<Game> { new Game { Title = "Pokemon: Diamond Version" } },
                 InteractiveSearch = false
             };
 
@@ -917,8 +917,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var gxCriteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Series { Title = "Amstrad GX4000", TitleSlug = "amstrad-gx4000" },
-                Episodes = new List<Episode> { new Episode { Title = "Stinger" } },
+                Series = new Platform { Title = "Amstrad GX4000", TitleSlug = "amstrad-gx4000" },
+                Episodes = new List<Game> { new Game { Title = "Stinger" } },
                 InteractiveSearch = false
             };
 
@@ -929,8 +929,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var arduboyCriteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Series { Title = "Arduboy", TitleSlug = "arduboy" },
-                Episodes = new List<Episode> { new Episode { Title = "Yatzy" } },
+                Series = new Platform { Title = "Arduboy", TitleSlug = "arduboy" },
+                Episodes = new List<Game> { new Game { Title = "Yatzy" } },
                 InteractiveSearch = false
             };
 
@@ -993,18 +993,18 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                 .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/snes_no_intro_cache_test/files"))))
                 .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), metadataJson));
 
-            var snes = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
+            var snes = new Platform { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
 
             var first = await Subject.Fetch(new SingleEpisodeSearchCriteria
             {
                 Series = snes,
-                Episodes = new List<Episode> { new Episode { Id = 1, Title = "Super Mario World" } }
+                Episodes = new List<Game> { new Game { Id = 1, Title = "Super Mario World" } }
             });
 
             var second = await Subject.Fetch(new SingleEpisodeSearchCriteria
             {
                 Series = snes,
-                Episodes = new List<Episode> { new Episode { Id = 2, Title = "Chrono Trigger" } }
+                Episodes = new List<Game> { new Game { Id = 2, Title = "Chrono Trigger" } }
             });
 
             first.Should().ContainSingle(r => r.Title == "Super Mario World (USA).sfc");
@@ -1078,7 +1078,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var releases = await Subject.Fetch(new SeasonSearchCriteria
             {
-                Series = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
+                Series = new Platform { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "Super Nintendo no-intro" }
             });

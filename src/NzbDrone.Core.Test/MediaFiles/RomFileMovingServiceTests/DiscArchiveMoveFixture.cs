@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
         private string _tempRoot;
         private string _downloadsDir;
         private string _libraryRoot;
-        private Series _threeDoPlatform;
+        private Platform _threeDoPlatform;
 
         [SetUp]
         public void Setup()
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             Directory.CreateDirectory(_downloadsDir);
             Directory.CreateDirectory(threeDoDir);
 
-            _threeDoPlatform = new Series
+            _threeDoPlatform = new Platform
             {
                 Id = 1,
                 Title = "3DO Interactive Multiplayer",
@@ -85,11 +85,11 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 });
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildSeasonPath(It.IsAny<Series>(), It.IsAny<int>()))
-                .Returns((Series s, int season) => Path.Combine(s.Path, season == 1 ? "USA" : "World"));
+                .Setup(s => s.BuildSeasonPath(It.IsAny<Platform>(), It.IsAny<int>()))
+                .Returns((Platform s, int season) => Path.Combine(s.Path, season == 1 ? "USA" : "World"));
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<EpisodeFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
         }
 
@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
         {
             RomFileMovingService.IsZipCompressibleRom(".bin", _threeDoPlatform).Should().BeFalse();
 
-            var genesis = new Series { Title = "Sega Genesis", TitleSlug = "genesis" };
+            var genesis = new Platform { Title = "Sega Genesis", TitleSlug = "genesis" };
             RomFileMovingService.IsZipCompressibleRom(".bin", genesis).Should().BeTrue();
         }
 
@@ -121,8 +121,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 
             var expectedDestBase = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)", "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -138,9 +138,9 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                     return true;
                 });
 
-            var game = new Episode { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = cuePath, RelativePath = "crash_burn_ia.cue" };
+            var game = new Game { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = cuePath, RelativePath = "crash_burn_ia.cue" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -170,12 +170,12 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedCue = Path.Combine(destDir, "Crash 'n Burn (USA).cue");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Crash 'n Burn (USA)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Crash 'n Burn (USA)" + ext));
 
-            var game = new Episode { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = cuePath, RelativePath = "ia_raw_dump.cue" };
+            var game = new Game { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = cuePath, RelativePath = "ia_raw_dump.cue" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -205,8 +205,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedDestBase = Path.Combine(destDir, "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -222,9 +222,9 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                     return true;
                 });
 
-            var game = new Episode { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
+            var game = new Game { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -245,8 +245,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedDestBase = Path.Combine(destDir, "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -260,9 +260,9 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                     return false;
                 });
 
-            var game = new Episode { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
+            var game = new Game { Id = 1, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -285,7 +285,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
         {
             var snesDir = Path.Combine(_libraryRoot, "SNES");
             Directory.CreateDirectory(snesDir);
-            var snesPlatform = new Series
+            var snesPlatform = new Platform
             {
                 Id = 2,
                 Title = "Super Nintendo",
@@ -316,12 +316,12 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 
             var destDir = Path.Combine(snesDir, "USA");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), snesPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Chrono Trigger (USA)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), snesPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Chrono Trigger (USA)" + ext));
 
-            var game = new Episode { Id = 2, SeasonNumber = 1, EpisodeNumber = 1, Title = "Chrono Trigger" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = snesPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = zipPath, RelativePath = "raw_ia_upload.zip" };
+            var game = new Game { Id = 2, SeasonNumber = 1, EpisodeNumber = 1, Title = "Chrono Trigger" };
+            var localGame = new LocalEpisode { Path = zipPath, Series = snesPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = zipPath, RelativePath = "raw_ia_upload.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -363,17 +363,17 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             File.WriteAllBytes(srcDisc2Chd, new byte[64]);
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(usaRegionDir, "D (USA) (Disc 2)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(usaRegionDir, "D (USA) (Disc 2)" + ext));
 
             var generatedPlaylists = new List<(string[] Paths, string M3uPath)>();
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.GenerateM3uPlaylist(It.IsAny<IEnumerable<string>>(), It.IsAny<string>()))
                 .Callback<IEnumerable<string>, string>((paths, m3uPath) => generatedPlaylists.Add((paths.ToArray(), m3uPath)));
 
-            var game = new Episode { Id = 9, SeasonNumber = 1, EpisodeNumber = 2, Title = "D" };
-            var localGame = new LocalEpisode { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = srcDisc2Chd, RelativePath = "D_USA_Disc2.chd" };
+            var game = new Game { Id = 9, SeasonNumber = 1, EpisodeNumber = 2, Title = "D" };
+            var localGame = new LocalEpisode { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = srcDisc2Chd, RelativePath = "D_USA_Disc2.chd" };
 
             Subject.MoveEpisodeFile(romFile, localGame);
 
@@ -399,8 +399,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var expectedDestBase = Path.Combine(expectedDestDir, "Snatcher (USA)");
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Episode>>(), _threeDoPlatform, It.IsAny<EpisodeFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Episode> eps, Series ser, EpisodeFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -418,9 +418,9 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                     return true;
                 });
 
-            var game = new Episode { Id = 15, SeasonNumber = 1, EpisodeNumber = 1, Title = "Snatcher" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Episode> { game } };
-            var romFile = new EpisodeFile { Path = cuePath, RelativePath = "snatcher_ia.cue" };
+            var game = new Game { Id = 15, SeasonNumber = 1, EpisodeNumber = 1, Title = "Snatcher" };
+            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = cuePath, RelativePath = "snatcher_ia.cue" };
 
             Subject.MoveEpisodeFile(romFile, localGame);
 

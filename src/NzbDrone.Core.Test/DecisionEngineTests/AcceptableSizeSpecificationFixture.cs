@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _remoteEpisode = new RemoteEpisode
             {
-                Series = new Series(),
+                Series = new Platform(),
                 ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.VerifiedGoodDump) },
                 Release = new ReleaseInfo { Size = 100 * 1024 * 1024 }
             };

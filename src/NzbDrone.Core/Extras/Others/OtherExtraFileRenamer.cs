@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Extras.Others
 {
     public interface IOtherExtraFileRenamer
     {
-        void RenameOtherExtraFile(Series series, string path);
+        void RenameOtherExtraFile(Platform series, string path);
     }
 
     public class OtherExtraFileRenamer : IOtherExtraFileRenamer
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Extras.Others
             _otherExtraFileService = otherExtraFileService;
         }
 
-        public void RenameOtherExtraFile(Series series, string path)
+        public void RenameOtherExtraFile(Platform series, string path)
         {
             if (!_diskProvider.FileExists(path))
             {
@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Extras.Others
             }
         }
 
-        private void RemoveOtherExtraFile(Series series, string path)
+        private void RemoveOtherExtraFile(Platform series, string path)
         {
             if (!_diskProvider.FileExists(path))
             {

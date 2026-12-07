@@ -30,7 +30,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IDiskScanService
     {
-        void Scan(Series series);
+        void Scan(Platform series);
         string[] GetVideoFiles(string path, bool allDirectories = true);
         string[] GetNonVideoFiles(string path, bool allDirectories = true);
         List<string> FilterPaths(string basePath, IEnumerable<string> files, bool filterExtras = true);
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.MediaFiles
         private static readonly Regex ExcludedExtraFilesRegex = new Regex(@"(-(trailer|other|behindthescenes|deleted|featurette|interview|scene|short)\.[^.]+$)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex ExcludedFilesRegex = new Regex(@"^\.(_|unmanic|DS_Store$)|^Thumbs\.db$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public void Scan(Series series)
+        public void Scan(Platform series)
         {
             if (DatCatalogUpdateService.IsUpdating)
             {
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void ScanInternal(Series series)
+        private void ScanInternal(Platform series)
         {
             if (series != null && series.Id > 0 && _seriesService.IsSeriesDeletedWithFiles(series.Id))
             {
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.MediaFiles
             // Update existing files that have a different file size
 
             var fileInfoStopwatch = Stopwatch.StartNew();
-            var filesToUpdate = new List<EpisodeFile>();
+            var filesToUpdate = new List<RomFile>();
 
             foreach (var file in seriesFiles)
             {
@@ -337,13 +337,13 @@ namespace NzbDrone.Core.MediaFiles
             CompletedScanning(series, possibleExtraFiles);
         }
 
-        private void CleanMediaFiles(Series series, List<string> mediaFileList)
+        private void CleanMediaFiles(Platform series, List<string> mediaFileList)
         {
             _logger.Debug("{0} Cleaning up media files in DB", series);
             _mediaFileTableCleanupService.Clean(series, mediaFileList);
         }
 
-        private void CompletedScanning(Series series, List<string> possibleExtraFiles)
+        private void CompletedScanning(Platform series, List<string> possibleExtraFiles)
         {
             _logger.Info("Completed scanning disk for {0}", series.Title);
             _eventAggregator.PublishEvent(new PlatformScannedEvent(series, possibleExtraFiles));
@@ -451,7 +451,7 @@ namespace NzbDrone.Core.MediaFiles
             return segments.Any(s => s.Equals("bios", StringComparison.OrdinalIgnoreCase));
         }
 
-        private void ExtractCollectionArchives(Series series, HashSet<string> existingMappedFiles = null)
+        private void ExtractCollectionArchives(Platform series, HashSet<string> existingMappedFiles = null)
         {
             var archiveFiles = new List<string>();
 
@@ -937,7 +937,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void RemoveEmptySeriesFolder(Series series)
+        private void RemoveEmptySeriesFolder(Platform series)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path))
             {
@@ -961,7 +961,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void MigrateLegacySeasonFolders(Series series)
+        private void MigrateLegacySeasonFolders(Platform series)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path) || !_diskProvider.FolderExists(series.Path))
             {
@@ -1031,7 +1031,7 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     var migratedPairSet = migratedPrefixes.ToHashSet();
                     var mappedFiles = _mediaFileService.GetFilesBySeries(series.Id);
-                    var updatedFiles = new List<EpisodeFile>();
+                    var updatedFiles = new List<RomFile>();
                     foreach (var file in mappedFiles)
                     {
                         if (string.IsNullOrWhiteSpace(file.RelativePath))

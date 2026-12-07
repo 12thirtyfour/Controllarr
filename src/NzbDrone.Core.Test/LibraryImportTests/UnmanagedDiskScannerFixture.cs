@@ -71,13 +71,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     RomName = "Super Mario World (USA).sfc"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, Title = "SNES" }
+                new Platform { Id = 1, Title = "SNES" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Game>
             {
-                new Episode { Id = 1, Title = "Super Mario World", SeriesId = 1 }
+                new Game { Id = 1, Title = "Super Mario World", SeriesId = 1 }
             });
 
             // Act
@@ -111,13 +111,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     RomName = "Chrono Trigger (USA).sfc"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, Title = "SNES" }
+                new Platform { Id = 1, Title = "SNES" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Game>
             {
-                new Episode { Id = 2, Title = "Chrono Trigger", SeriesId = 1 }
+                new Game { Id = 2, Title = "Chrono Trigger", SeriesId = 1 }
             });
 
             // Act
@@ -142,13 +142,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                 }
             }
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 2, Title = "NES" }
+                new Platform { Id = 2, Title = "NES" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(2)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(2)).Returns(new List<Game>
             {
-                new Episode { Id = 3, Title = "Game", SeriesId = 2 }
+                new Game { Id = 3, Title = "Game", SeriesId = 2 }
             });
 
             // Act
@@ -175,13 +175,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     RomName = "EarthBound (USA).sfc"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, Title = "Super Nintendo Entertainment System" }
+                new Platform { Id = 1, Title = "Super Nintendo Entertainment System" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(1)).Returns(new List<Game>
             {
-                new Episode { Id = 42, Title = "EarthBound", SeriesId = 1, SeasonNumber = 1 }
+                new Game { Id = 42, Title = "EarthBound", SeriesId = 1, SeasonNumber = 1 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -218,14 +218,14 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                 }
             }
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
+                new Platform { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Game>
             {
-                new Episode { Id = 101, Title = "Super Mario Bros", SeriesId = 10 },
-                new Episode { Id = 102, Title = "The Legend of Zelda", SeriesId = 10 }
+                new Game { Id = 101, Title = "Super Mario Bros", SeriesId = 10 },
+                new Game { Id = 102, Title = "The Legend of Zelda", SeriesId = 10 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -257,13 +257,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             var junkText = Path.Combine(_tempPath, "info.nfo");
             File.WriteAllBytes(junkText, new byte[] { 7, 8, 9 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
+                new Platform { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Game>
             {
-                new Episode { Id = 103, Title = "Mega Man 2", SeriesId = 10 }
+                new Game { Id = 103, Title = "Mega Man 2", SeriesId = 10 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -289,13 +289,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     RomName = "Castlevania (USA).nes"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
+                new Platform { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Game>
             {
-                new Episode { Id = 104, Title = "Castlevania", SeriesId = 10 }
+                new Game { Id = 104, Title = "Castlevania", SeriesId = 10 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -338,13 +338,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     RomName = "Metroid (USA).nes"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
+                new Platform { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Game>
             {
-                new Episode { Id = 105, Title = "Metroid", SeriesId = 10 }
+                new Game { Id = 105, Title = "Metroid", SeriesId = 10 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -388,14 +388,14 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                 }
             }
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 20, Title = "Sega CD", CleanTitle = "segacd", TitleSlug = "sega-cd" }
+                new Platform { Id = 20, Title = "Sega CD", CleanTitle = "segacd", TitleSlug = "sega-cd" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(20)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(20)).Returns(new List<Game>
             {
-                new Episode { Id = 201, Title = "Sonic CD", SeriesId = 20 },
-                new Episode { Id = 202, Title = "Lunar", SeriesId = 20 }
+                new Game { Id = 201, Title = "Sonic CD", SeriesId = 20 },
+                new Game { Id = 202, Title = "Lunar", SeriesId = 20 }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -433,16 +433,16 @@ namespace NzbDrone.Core.Test.LibraryImportTests
                     PlatformSlug = "nes"
                 });
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
+                new Platform { Id = 10, Title = "Nintendo Entertainment System", CleanTitle = "nes" }
             });
 
-            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(10)).Returns(new List<Game>
             {
-                new Episode { Id = 1001, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 2, FinaleType = "Retail (v1.0)" },
-                new Episode { Id = 1002, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 2, FinaleType = "Rev 1" },
-                new Episode { Id = 1003, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 3, FinaleType = "Retail (v1.0)" }
+                new Game { Id = 1001, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 2, FinaleType = "Retail (v1.0)" },
+                new Game { Id = 1002, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 2, FinaleType = "Rev 1" },
+                new Game { Id = 1003, Title = "Super Mario Bros.", SeriesId = 10, SeasonNumber = 3, FinaleType = "Retail (v1.0)" }
             });
 
             var results = Subject.Scan(_tempPath);
@@ -653,13 +653,13 @@ namespace NzbDrone.Core.Test.LibraryImportTests
 
             var expectedSize = new FileInfo(cuePath).Length + new FileInfo(binPath).Length;
 
-            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 30, Title = "Sega Saturn", CleanTitle = "saturn", TitleSlug = "saturn" }
+                new Platform { Id = 30, Title = "Sega Saturn", CleanTitle = "saturn", TitleSlug = "saturn" }
             });
-            _episodeService.Setup(s => s.GetEpisodeBySeries(30)).Returns(new List<Episode>
+            _episodeService.Setup(s => s.GetEpisodeBySeries(30)).Returns(new List<Game>
             {
-                new Episode { Id = 301, Title = "Panzer Dragoon", SeriesId = 30 }
+                new Game { Id = 301, Title = "Panzer Dragoon", SeriesId = 30 }
             });
 
             var results = Subject.Scan(_tempPath);

@@ -14,16 +14,16 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
     [TestFixture]
     public class CleanupOrphanedHistoryItemsFixture : DbTest<CleanupOrphanedHistoryItems, GameHistory>
     {
-        private Series _series;
-        private Episode _episode;
+        private Platform _series;
+        private Game _episode;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .BuildNew();
 
-            _episode = Builder<Episode>.CreateNew()
+            _episode = Builder<Game>.CreateNew()
                                        .BuildNew();
         }
 

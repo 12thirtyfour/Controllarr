@@ -12,12 +12,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
     [TestFixture]
     public class AggregateReleaseHashFixture : CoreTest<AggregateReleaseHash>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew().Build();
+            _series = Builder<Platform>.CreateNew().Build();
         }
 
         [Test]

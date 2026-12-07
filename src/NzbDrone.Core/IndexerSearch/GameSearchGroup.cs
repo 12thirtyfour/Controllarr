@@ -7,6 +7,6 @@ namespace NzbDrone.Core.IndexerSearch
     {
         public int SeriesId { get; set; }
         public int SeasonNumber { get; set; }
-        public List<Episode> Episodes { get; set; }
+        public List<Game> Episodes { get; set; }
     }
 }

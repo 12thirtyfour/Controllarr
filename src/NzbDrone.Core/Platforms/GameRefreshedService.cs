@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IGameRefreshedService
     {
-        void Search(Series series);
+        void Search(Platform series);
     }
 
     public class GameRefreshedService : IGameRefreshedService, IHandle<GameInfoRefreshedEvent>
@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Platforms
             _searchCache = cacheManager.GetCache<List<int>>(GetType());
         }
 
-        public void Search(Series series)
+        public void Search(Platform series)
         {
             var previouslyAired = _searchCache.Find(series.Id.ToString());
 

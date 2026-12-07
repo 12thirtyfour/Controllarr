@@ -11,17 +11,17 @@ namespace NzbDrone.Core.Test.MetadataSource
     [TestFixture]
     public class SearchPlatformComparerFixture : CoreTest
     {
-        private List<Series> _series;
+        private List<Platform> _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = new List<Series>();
+            _series = new List<Platform>();
         }
 
         private void WithSeries(string title)
         {
-            _series.Add(new Series { Title = title });
+            _series.Add(new Platform { Title = title });
         }
 
         [Test]

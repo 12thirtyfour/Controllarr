@@ -11,14 +11,14 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class GamesRepositoryReadFixture : DbTest<EpisodeRepository, Episode>
+    public class GamesRepositoryReadFixture : DbTest<EpisodeRepository, Game>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                         .With(s => s.Runtime = 30)
                                         .BuildNew();
 
@@ -28,14 +28,14 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_get_episodes_by_file()
         {
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
 
             Db.Insert(episodeFile);
 
-            var episode = Builder<Episode>.CreateListOfSize(2)
+            var episode = Builder<Game>.CreateListOfSize(2)
                                         .All()
                                         .With(e => e.SeriesId = _series.Id)
                                         .With(e => e.EpisodeFileId = episodeFile.Id)

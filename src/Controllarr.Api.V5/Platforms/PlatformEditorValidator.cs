@@ -6,7 +6,7 @@ using NzbDrone.Core.Validation.Paths;
 
 namespace Sonarr.Api.V5.Platforms;
 
-public class PlatformEditorValidator : AbstractValidator<NzbDrone.Core.Platforms.Series>
+public class PlatformEditorValidator : AbstractValidator<NzbDrone.Core.Platforms.Platform>
 {
     public PlatformEditorValidator(RootFolderExistsValidator rootFolderExistsValidator, QualityProfileExistsValidator qualityProfileExistsValidator)
     {

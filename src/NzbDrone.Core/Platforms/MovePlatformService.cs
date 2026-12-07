@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        private void MoveSingleSeries(Series series, string sourcePath, string destinationPath, int? index = null, int? total = null)
+        private void MoveSingleSeries(Platform series, string sourcePath, string destinationPath, int? index = null, int? total = null)
         {
             if (!sourcePath.IsPathValid(PathValidationType.CurrentOs))
             {

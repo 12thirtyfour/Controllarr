@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformRepositoryTests
 {
     [TestFixture]
 
-    public class PlatformRepositoryFixture : DbTest<SeriesRepository, Series>
+    public class PlatformRepositoryFixture : DbTest<SeriesRepository, Platform>
     {
         [Test]
         public void should_lazyload_quality_profile()
@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformRepositoryTests
 
             Mocker.Resolve<QualityProfileRepository>().Insert(profile);
 
-            var series = Builder<Series>.CreateNew().BuildNew();
+            var series = Builder<Platform>.CreateNew().BuildNew();
             series.QualityProfileId = profile.Id;
 
             Subject.Insert(series);
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformRepositoryTests
 
         private void GivenSeries()
         {
-            var series = Builder<Series>.CreateListOfSize(2)
+            var series = Builder<Platform>.CreateListOfSize(2)
                 .All()
                 .With(a => a.Id = 0)
                 .TheFirst(1)

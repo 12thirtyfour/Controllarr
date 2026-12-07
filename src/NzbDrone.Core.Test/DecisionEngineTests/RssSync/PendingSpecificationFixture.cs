@@ -21,12 +21,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
     [TestFixture]
     public class PendingSpecificationFixture : CoreTest<PendingSpecification>
     {
-        private Series _series;
-        private Episode _episode;
+        private Platform _series;
+        private Game _episode;
         private RemoteEpisode _remoteEpisode;
 
-        private Series _otherSeries;
-        private Episode _otherEpisode;
+        private Platform _otherSeries;
+        private Game _otherEpisode;
 
         private ReleaseInfo _releaseInfo;
         private ReleaseDecisionInformation _information = new(false, null);
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
         {
             CustomFormatsTestHelpers.GivenCustomFormats();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(e => e.QualityProfile = new QualityProfile
                                                                 {
                                                                     UpgradeAllowed = true,
@@ -46,15 +46,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                                                                 })
                                      .Build();
 
-            _episode = Builder<Episode>.CreateNew()
+            _episode = Builder<Game>.CreateNew()
                                        .With(e => e.SeriesId = _series.Id)
                                        .Build();
 
-            _otherSeries = Builder<Series>.CreateNew()
+            _otherSeries = Builder<Platform>.CreateNew()
                                           .With(s => s.Id = 2)
                                           .Build();
 
-            _otherEpisode = Builder<Episode>.CreateNew()
+            _otherEpisode = Builder<Game>.CreateNew()
                                             .With(e => e.SeriesId = _otherSeries.Id)
                                             .With(e => e.Id = 2)
                                             .With(e => e.SeasonNumber = 2)
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
             _remoteEpisode = Builder<RemoteEpisode>.CreateNew()
                                                    .With(r => r.Series = _series)
-                                                   .With(r => r.Episodes = new List<Episode> { _episode })
+                                                   .With(r => r.Episodes = new List<Game> { _episode })
                                                    .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
                                                    .With(r => r.CustomFormats = new List<CustomFormat>())
                                                    .Build();
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                         RemoteEpisode = new RemoteEpisode
                         {
                             Series = _otherSeries,
-                            Episodes = new List<Episode> { _otherEpisode }
+                            Episodes = new List<Game> { _otherEpisode }
                         }
                     }
                 });
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                         RemoteEpisode = new RemoteEpisode
                         {
                             Series = _series,
-                            Episodes = new List<Episode> { _otherEpisode }
+                            Episodes = new List<Game> { _otherEpisode }
                         }
                     }
                 });
@@ -185,7 +185,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                         RemoteEpisode = new RemoteEpisode
                         {
                             Series = _series,
-                            Episodes = new List<Episode> { _episode }
+                            Episodes = new List<Game> { _episode }
                         }
                     }
                 });

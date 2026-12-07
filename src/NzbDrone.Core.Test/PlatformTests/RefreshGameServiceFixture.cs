@@ -17,33 +17,33 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class RefreshGameServiceFixture : CoreTest<RefreshGameService>
     {
-        private List<Episode> _insertedEpisodes;
-        private List<Episode> _updatedEpisodes;
-        private List<Episode> _deletedEpisodes;
-        private Tuple<Series, List<Episode>> _gameOfThrones;
+        private List<Game> _insertedEpisodes;
+        private List<Game> _updatedEpisodes;
+        private List<Game> _deletedEpisodes;
+        private Tuple<Platform, List<Game>> _gameOfThrones;
 
         [OneTimeSetUp]
         public void TestFixture()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 121361)
                 .With(s => s.Title = "Super Mario World")
                 .With(s => s.CleanTitle = "supermarioworld")
                 .With(s => s.Runtime = 30)
                 .With(s => s.Status = SeriesStatusType.Continuing)
-                .With(s => s.Seasons = new List<Season>
+                .With(s => s.Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Monitored = true },
-                    new Season { SeasonNumber = 2, Monitored = true }
+                    new Region { SeasonNumber = 1, Monitored = true },
+                    new Region { SeasonNumber = 2, Monitored = true }
                 })
                 .Build();
 
-            var episodes = new List<Episode>();
+            var episodes = new List<Game>();
             for (var season = 1; season <= 2; season++)
             {
                 for (var ep = 1; ep <= 10; ep++)
                 {
-                    episodes.Add(new Episode
+                    episodes.Add(new Game
                     {
                         Id = ((season - 1) * 10) + ep,
                         SeriesId = series.Id,
@@ -56,15 +56,15 @@ namespace NzbDrone.Core.Test.PlatformTests
                 }
             }
 
-            _gameOfThrones = new Tuple<Series, List<Episode>>(series, episodes);
+            _gameOfThrones = new Tuple<Platform, List<Game>>(series, episodes);
         }
 
-        private List<Episode> GetEpisodes()
+        private List<Game> GetEpisodes()
         {
             return _gameOfThrones.Item2.JsonClone();
         }
 
-        private Series GetSeries()
+        private Platform GetSeries()
         {
             var series = _gameOfThrones.Item1.JsonClone();
 
@@ -74,25 +74,25 @@ namespace NzbDrone.Core.Test.PlatformTests
         [SetUp]
         public void Setup()
         {
-            _insertedEpisodes = new List<Episode>();
-            _updatedEpisodes = new List<Episode>();
-            _deletedEpisodes = new List<Episode>();
+            _insertedEpisodes = new List<Game>();
+            _updatedEpisodes = new List<Game>();
+            _deletedEpisodes = new List<Game>();
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.InsertMany(It.IsAny<List<Episode>>()))
-                .Callback<List<Episode>>(e => _insertedEpisodes = e);
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.InsertMany(It.IsAny<List<Game>>()))
+                .Callback<List<Game>>(e => _insertedEpisodes = e);
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.UpdateMany(It.IsAny<List<Episode>>()))
-                .Callback<List<Episode>>(e => _updatedEpisodes = e);
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.UpdateMany(It.IsAny<List<Game>>()))
+                .Callback<List<Game>>(e => _updatedEpisodes = e);
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.DeleteMany(It.IsAny<List<Episode>>()))
-                .Callback<List<Episode>>(e => _deletedEpisodes = e);
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.DeleteMany(It.IsAny<List<Game>>()))
+                .Callback<List<Game>>(e => _deletedEpisodes = e);
         }
 
         [Test]
         public void should_create_all_when_no_existing_episodes()
         {
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
 
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
 
-            Subject.RefreshGameInfo(GetSeries(), new List<Episode>());
+            Subject.RefreshGameInfo(GetSeries(), new List<Game>());
 
             _insertedEpisodes.Should().BeEmpty();
             _updatedEpisodes.Should().BeEmpty();
@@ -165,8 +165,8 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_not_change_monitored_status_for_existing_episodes()
         {
             var series = GetSeries();
-            series.Seasons = new List<Season>();
-            series.Seasons.Add(new Season { SeasonNumber = 1, Monitored = false });
+            series.Seasons = new List<Region>();
+            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = false });
 
             var episodes = GetEpisodes();
 
@@ -185,8 +185,8 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_not_set_monitored_status_for_old_episodes_to_false_if_episodes_existed()
         {
             var series = GetSeries();
-            series.Seasons = new List<Season>();
-            series.Seasons.Add(new Season { SeasonNumber = 1, Monitored = true });
+            series.Seasons = new List<Region>();
+            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = true });
 
             var episodes = GetEpisodes().OrderBy(v => v.SeasonNumber).ThenBy(v => v.EpisodeNumber).Take(5).ToList();
 
@@ -216,9 +216,9 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_remove_duplicate_remote_episodes_before_processing()
         {
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
-            var episodes = Builder<Episode>.CreateListOfSize(5)
+            var episodes = Builder<Game>.CreateListOfSize(5)
                                            .TheFirst(2)
                                            .With(e => e.SeasonNumber = 1)
                                            .With(e => e.EpisodeNumber = 1)
@@ -236,9 +236,9 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_use_tba_for_episode_title_when_null()
         {
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
-            var episodes = Builder<Episode>.CreateListOfSize(1)
+            var episodes = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.Title = null)
                                            .Build()
@@ -253,16 +253,16 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_monitor_new_episode_if_season_is_monitored()
         {
             var series = GetSeries();
-            series.Seasons = new List<Season>();
-            series.Seasons.Add(new Season { SeasonNumber = 1, Monitored = true });
+            series.Seasons = new List<Region>();
+            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = true });
 
-            var episodes = Builder<Episode>.CreateListOfSize(2)
+            var episodes = Builder<Game>.CreateListOfSize(2)
                 .All()
                 .With(e => e.SeasonNumber = 1)
                 .Build()
                 .ToList();
 
-            var existingEpisode = new Episode
+            var existingEpisode = new Game
             {
                 SeasonNumber = episodes[0].SeasonNumber,
                 EpisodeNumber = episodes[0].EpisodeNumber,
@@ -270,7 +270,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode> { existingEpisode });
+                .Returns(new List<Game> { existingEpisode });
 
             Subject.RefreshGameInfo(series, episodes);
 
@@ -283,16 +283,16 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_not_monitor_new_episode_if_season_is_not_monitored()
         {
             var series = GetSeries();
-            series.Seasons = new List<Season>();
-            series.Seasons.Add(new Season { SeasonNumber = 1, Monitored = false });
+            series.Seasons = new List<Region>();
+            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = false });
 
-            var episodes = Builder<Episode>.CreateListOfSize(2)
+            var episodes = Builder<Game>.CreateListOfSize(2)
                 .All()
                 .With(e => e.SeasonNumber = 1)
                 .Build()
                 .ToList();
 
-            var existingEpisode = new Episode
+            var existingEpisode = new Game
             {
                 SeasonNumber = episodes[0].SeasonNumber,
                 EpisodeNumber = episodes[0].EpisodeNumber,
@@ -300,7 +300,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode> { existingEpisode });
+                .Returns(new List<Game> { existingEpisode });
 
             Subject.RefreshGameInfo(series, episodes);
 
@@ -314,19 +314,19 @@ namespace NzbDrone.Core.Test.PlatformTests
             var series = GetSeries();
             series.CollectionStrategy = CollectionStrategy.OneGameOneRom;
 
-            var episodes = new List<Episode>
+            var episodes = new List<Game>
             {
-                new Episode { SeasonNumber = 1, EpisodeNumber = 1, Title = "Final Fantasy VII (USA) (Disc 1)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 2, Title = "Final Fantasy VII (USA) (Disc 2)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 3, Title = "Final Fantasy VII (USA) (Disc 3)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 4, Title = "Final Fantasy VII (USA) (v1.1) (Disc 1)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 5, Title = "Final Fantasy VII (USA) (v1.1) (Disc 2)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 6, Title = "Final Fantasy VII (USA) (v1.1) (Disc 3)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
+                new Game { SeasonNumber = 1, EpisodeNumber = 1, Title = "Final Fantasy VII (USA) (Disc 1)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 2, Title = "Final Fantasy VII (USA) (Disc 2)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 3, Title = "Final Fantasy VII (USA) (Disc 3)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 4, Title = "Final Fantasy VII (USA) (v1.1) (Disc 1)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 5, Title = "Final Fantasy VII (USA) (v1.1) (Disc 2)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 6, Title = "Final Fantasy VII (USA) (v1.1) (Disc 3)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(series, episodes);
 
@@ -346,19 +346,19 @@ namespace NzbDrone.Core.Test.PlatformTests
             var series = GetSeries();
             series.CollectionStrategy = CollectionStrategy.Preservationist;
 
-            var episodes = new List<Episode>
+            var episodes = new List<Game>
             {
-                new Episode { SeasonNumber = 1, EpisodeNumber = 1, Title = "Final Fantasy VII (USA) (Disc 1)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 2, Title = "Final Fantasy VII (USA) (Disc 2)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 3, Title = "Final Fantasy VII (USA) (Disc 3)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 4, Title = "Final Fantasy VII (USA) (v1.1) (Disc 1)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 5, Title = "Final Fantasy VII (USA) (v1.1) (Disc 2)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 6, Title = "Final Fantasy VII (USA) (v1.1) (Disc 3)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
+                new Game { SeasonNumber = 1, EpisodeNumber = 1, Title = "Final Fantasy VII (USA) (Disc 1)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 2, Title = "Final Fantasy VII (USA) (Disc 2)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 3, Title = "Final Fantasy VII (USA) (Disc 3)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 4, Title = "Final Fantasy VII (USA) (v1.1) (Disc 1)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 5, Title = "Final Fantasy VII (USA) (v1.1) (Disc 2)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 6, Title = "Final Fantasy VII (USA) (v1.1) (Disc 3)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(series, episodes);
 
@@ -371,7 +371,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             var series = GetSeries();
             series.CollectionStrategy = CollectionStrategy.OneGameOneRom;
 
-            var oldVersionWithoutFile = new Episode
+            var oldVersionWithoutFile = new Game
             {
                 Id = 1,
                 SeriesId = series.Id,
@@ -381,7 +381,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 EpisodeFileId = 0
             };
 
-            var oldVersionWithFile = new Episode
+            var oldVersionWithFile = new Game
             {
                 Id = 2,
                 SeriesId = series.Id,
@@ -391,7 +391,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 EpisodeFileId = 99
             };
 
-            var newestVersion = new Episode
+            var newestVersion = new Game
             {
                 Id = 3,
                 SeriesId = series.Id,
@@ -401,12 +401,12 @@ namespace NzbDrone.Core.Test.PlatformTests
                 EpisodeFileId = 0
             };
 
-            var existingEpisodes = new List<Episode> { oldVersionWithoutFile, oldVersionWithFile, newestVersion };
-            var remoteEpisodes = new List<Episode>
+            var existingEpisodes = new List<Game> { oldVersionWithoutFile, oldVersionWithFile, newestVersion };
+            var remoteEpisodes = new List<Game>
             {
-                new Episode { SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash Bandicoot (USA) (v1.0)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 2, Title = "Crash Bandicoot (USA) (v1.1)" },
-                new Episode { SeasonNumber = 1, EpisodeNumber = 3, Title = "Crash Bandicoot (USA) (v1.2)" }
+                new Game { SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash Bandicoot (USA) (v1.0)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 2, Title = "Crash Bandicoot (USA) (v1.1)" },
+                new Game { SeasonNumber = 1, EpisodeNumber = 3, Title = "Crash Bandicoot (USA) (v1.2)" }
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
@@ -423,7 +423,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_prune_invalid_game_titles_like_en_world_during_refresh()
         {
             var series = GetSeries();
-            var invalidGame = new Episode
+            var invalidGame = new Game
             {
                 Id = 999,
                 SeriesId = series.Id,
@@ -433,7 +433,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 EpisodeFileId = 0
             };
 
-            var validGame = new Episode
+            var validGame = new Game
             {
                 Id = 1000,
                 SeriesId = series.Id,
@@ -444,11 +444,11 @@ namespace NzbDrone.Core.Test.PlatformTests
             };
 
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode> { invalidGame, validGame });
+                .Returns(new List<Game> { invalidGame, validGame });
 
-            var remoteEpisodes = new List<Episode>
+            var remoteEpisodes = new List<Game>
             {
-                new Episode { SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" }
+                new Game { SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" }
             };
 
             Subject.RefreshGameInfo(series, remoteEpisodes);

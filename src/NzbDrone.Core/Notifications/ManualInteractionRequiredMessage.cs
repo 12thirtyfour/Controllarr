@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Notifications
     public class ManualInteractionRequiredMessage
     {
         public string Message { get; set; }
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
         public RemoteEpisode Episode { get; set; }
         public TrackedDownload TrackedDownload { get; set; }
         public QualityModel Quality { get; set; }

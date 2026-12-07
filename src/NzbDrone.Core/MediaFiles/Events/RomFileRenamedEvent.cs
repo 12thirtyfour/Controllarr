@@ -5,11 +5,11 @@ namespace NzbDrone.Core.MediaFiles.Events
 {
     public class RomFileRenamedEvent : IEvent
     {
-        public Series Series { get; private set; }
-        public EpisodeFile EpisodeFile { get; private set; }
+        public Platform Series { get; private set; }
+        public RomFile EpisodeFile { get; private set; }
         public string OriginalPath { get; private set; }
 
-        public RomFileRenamedEvent(Series series, EpisodeFile episodeFile, string originalPath)
+        public RomFileRenamedEvent(Platform series, RomFile episodeFile, string originalPath)
         {
             Series = series;
             EpisodeFile = episodeFile;

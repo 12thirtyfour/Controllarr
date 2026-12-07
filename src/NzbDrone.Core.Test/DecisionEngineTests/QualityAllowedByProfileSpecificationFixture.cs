@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _remoteEpisode = new RemoteEpisode
             {
-                Series = new Series(),
+                Series = new Platform(),
                 ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.VerifiedGoodDump) },
             };
         }

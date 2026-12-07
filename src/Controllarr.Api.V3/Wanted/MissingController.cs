@@ -29,7 +29,7 @@ namespace Sonarr.Api.V3.Wanted
         public PagingResource<EpisodeResource> GetMissingEpisodes([FromQuery] PagingRequestResource paging, bool includeSeries = false, bool includeImages = false, bool monitored = true)
         {
             var pagingResource = new PagingResource<EpisodeResource>(paging);
-            var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Episode>(
+            var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     "episodes.airDateUtc",

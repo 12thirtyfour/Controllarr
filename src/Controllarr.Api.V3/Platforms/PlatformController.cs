@@ -29,7 +29,7 @@ namespace Sonarr.Api.V3.Platforms
     [V3ApiController]
     [Route("api/v3/platform")]
     [Route("api/v3/series")]
-    public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Series>,
+    public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Platform>,
                                 IHandle<GameImportedEvent>,
                                 IHandle<RomFileDeletedEvent>,
                                 IHandle<PlatformUpdatedEvent>,
@@ -237,7 +237,7 @@ namespace Sonarr.Api.V3.Platforms
             _seriesService.DeleteSeries(new List<int> { id }, deleteFiles, addImportListExclusion);
         }
 
-        private SeriesResource GetSeriesResource(NzbDrone.Core.Platforms.Series series, bool includeSeasonImages)
+        private SeriesResource GetSeriesResource(NzbDrone.Core.Platforms.Platform series, bool includeSeasonImages)
         {
             if (series == null)
             {

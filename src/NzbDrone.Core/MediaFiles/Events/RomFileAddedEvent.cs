@@ -4,9 +4,9 @@ namespace NzbDrone.Core.MediaFiles.Events
 {
     public class RomFileAddedEvent : IEvent
     {
-        public EpisodeFile EpisodeFile { get; private set; }
+        public RomFile EpisodeFile { get; private set; }
 
-        public RomFileAddedEvent(EpisodeFile episodeFile)
+        public RomFileAddedEvent(RomFile episodeFile)
         {
             EpisodeFile = episodeFile;
         }

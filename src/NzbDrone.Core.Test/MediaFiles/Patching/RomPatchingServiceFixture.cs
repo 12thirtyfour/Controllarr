@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var targetBytes = Encoding.ASCII.GetBytes("TRANSLATED_MOTHER3_ENG_V1_3!");
                 var bpsPatch = BuildBpsTargetReadPatch(retailBytes, targetBytes);
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 1,
                     TvdbId = 1011,
@@ -148,9 +148,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 };
 
                 _seriesServiceMock.Setup(s => s.GetSeries(1)).Returns(series);
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(1)).Returns(new List<EpisodeFile>
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(1)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile
+                    new RomFile
                     {
                         Id = 10,
                         SeriesId = 1,
@@ -158,9 +158,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                         RelativePath = Path.Combine("USA", "Mother 3 (USA).gba")
                     }
                 });
-                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(1)).Returns(new List<Episode>());
-                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(1, It.IsAny<string>())).Returns(new List<EpisodeFile>());
-                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<EpisodeFile>())).Returns((EpisodeFile f) =>
+                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(1)).Returns(new List<Game>());
+                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(1, It.IsAny<string>())).Returns(new List<RomFile>());
+                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<RomFile>())).Returns((RomFile f) =>
                 {
                     f.Id = 99;
                     return f;
@@ -207,17 +207,17 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var fireRedPath = Path.Combine(gbaUsa, "Pokemon - FireRed Version (USA, Europe).gba");
                 File.WriteAllBytes(fireRedPath, Encoding.ASCII.GetBytes("FIRE_RED_RETAIL_GBA_ROM"));
 
-                var threeDoSeries = new Series { Id = 10, TvdbId = 1041, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", Path = Path.Combine(tempRoot, "3do") };
-                var gbaSeries = new Series { Id = 11, TvdbId = 1011, Title = "Nintendo Game Boy Advance", TitleSlug = "gba", Path = Path.Combine(tempRoot, "gba") };
+                var threeDoSeries = new Platform { Id = 10, TvdbId = 1041, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", Path = Path.Combine(tempRoot, "3do") };
+                var gbaSeries = new Platform { Id = 11, TvdbId = 1011, Title = "Nintendo Game Boy Advance", TitleSlug = "gba", Path = Path.Combine(tempRoot, "gba") };
 
-                _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series> { threeDoSeries, gbaSeries });
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(10)).Returns(new List<EpisodeFile>
+                _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform> { threeDoSeries, gbaSeries });
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(10)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile { Id = 100, SeriesId = 10, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Road Rash (USA).chd") }
+                    new RomFile { Id = 100, SeriesId = 10, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Road Rash (USA).chd") }
                 });
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(11)).Returns(new List<EpisodeFile>
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(11)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile { Id = 101, SeriesId = 11, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA, Europe).gba") }
+                    new RomFile { Id = 101, SeriesId = 11, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA, Europe).gba") }
                 });
 
                 var ipsPatch = BuildSimpleIpsPatch();
@@ -303,7 +303,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
 
                 var originalZipBytes = File.ReadAllBytes(zipPath);
 
-                var gbaSeries = new Series
+                var gbaSeries = new Platform
                 {
                     Id = 11,
                     TvdbId = 1011,
@@ -313,9 +313,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 };
 
                 _seriesServiceMock.Setup(s => s.GetSeries(11)).Returns(gbaSeries);
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(11)).Returns(new List<EpisodeFile>
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(11)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile
+                    new RomFile
                     {
                         Id = 202,
                         SeriesId = 11,
@@ -323,9 +323,9 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                         RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA, Europe).zip")
                     }
                 });
-                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(11)).Returns(new List<Episode>());
-                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(11, It.IsAny<string>())).Returns(new List<EpisodeFile>());
-                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<EpisodeFile>())).Returns((EpisodeFile f) =>
+                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(11)).Returns(new List<Game>());
+                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(11, It.IsAny<string>())).Returns(new List<RomFile>());
+                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<RomFile>())).Returns((RomFile f) =>
                 {
                     f.Id = 303;
                     return f;
@@ -377,7 +377,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var targetBytes = Encoding.ASCII.GetBytes("TRANSLATED_MOTHER3_ENG_V1_3!");
                 var bpsPatch = BuildBpsTargetReadPatch(retailBytes, targetBytes);
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 5,
                     TvdbId = 1011,
@@ -386,10 +386,10 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                     Path = tempDir
                 };
 
-                _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series> { series });
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(5)).Returns(new List<EpisodeFile>
+                _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform> { series });
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(5)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile
+                    new RomFile
                     {
                         Id = 55,
                         SeriesId = 5,
@@ -451,13 +451,13 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 File.WriteAllBytes(unrelatedRom, unrelatedBytes);
                 File.WriteAllBytes(fireRedRom, fireRedBytes);
 
-                var gbaSeries = new Series { Id = 22, Title = "Game Boy Advance", Path = tempDir };
+                var gbaSeries = new Platform { Id = 22, Title = "Game Boy Advance", Path = tempDir };
                 _seriesServiceMock.Setup(s => s.GetSeries(22)).Returns(gbaSeries);
 
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(22)).Returns(new List<EpisodeFile>
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(22)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile { Id = 201, SeriesId = 22, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Advance Wars (USA).gba") },
-                    new EpisodeFile { Id = 202, SeriesId = 22, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA, Europe).gba") }
+                    new RomFile { Id = 201, SeriesId = 22, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Advance Wars (USA).gba") },
+                    new RomFile { Id = 202, SeriesId = 22, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA, Europe).gba") }
                 });
 
                 var ipsBytes = BuildSimpleIpsPatch();
@@ -509,8 +509,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var targetBytes = Encoding.ASCII.GetBytes("SUPER_MARIO_BROS_3MIX_HACK");
                 File.WriteAllBytes(sourceRom, sourceBytes);
 
-                var series = new Series { Id = 33, Title = "Super Nintendo", Path = tempDir };
-                var targetEpisode = new Episode
+                var series = new Platform { Id = 33, Title = "Super Nintendo", Path = tempDir };
+                var targetEpisode = new Game
                 {
                     Id = 905,
                     SeriesId = 33,
@@ -520,13 +520,13 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 };
 
                 _seriesServiceMock.Setup(s => s.GetSeries(33)).Returns(series);
-                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(33)).Returns(new List<Episode> { targetEpisode });
-                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(33)).Returns(new List<EpisodeFile>
+                _episodeServiceMock.Setup(e => e.GetEpisodeBySeries(33)).Returns(new List<Game> { targetEpisode });
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(33)).Returns(new List<RomFile>
                 {
-                    new EpisodeFile { Id = 301, SeriesId = 33, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Super Mario World (USA).sfc") }
+                    new RomFile { Id = 301, SeriesId = 33, SeasonNumber = 1, RelativePath = Path.Combine("USA", "Super Mario World (USA).sfc") }
                 });
-                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(33, It.IsAny<string>())).Returns(new List<EpisodeFile>());
-                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<EpisodeFile>())).Returns<EpisodeFile>(f =>
+                _mediaFileServiceMock.Setup(m => m.GetFilesWithRelativePath(33, It.IsAny<string>())).Returns(new List<RomFile>());
+                _mediaFileServiceMock.Setup(m => m.Add(It.IsAny<RomFile>())).Returns<RomFile>(f =>
                 {
                     f.Id = 999;
                     return f;
@@ -564,7 +564,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 result.EpisodeId.Should().Be(905);
                 result.EpisodeFileId.Should().Be(999);
                 _mediaFileServiceMock.Verify(
-                    m => m.Add(It.Is<EpisodeFile>(f => f.SeasonNumber == 6 && f.Episodes.Value.Contains(targetEpisode))),
+                    m => m.Add(It.Is<RomFile>(f => f.SeasonNumber == 6 && f.Episodes.Value.Contains(targetEpisode))),
                     Times.Once);
             }
             finally

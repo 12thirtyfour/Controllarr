@@ -105,7 +105,7 @@ namespace Sonarr.Api.V3.Indexers
             var remoteEpisode = model.RemoteEpisode ?? new RemoteEpisode();
             var torrentInfo = (releaseInfo as TorrentInfo) ?? new TorrentInfo();
             var indexerFlags = torrentInfo.IndexerFlags;
-            var episodes = remoteEpisode.Episodes ?? new List<Episode>();
+            var episodes = remoteEpisode.Episodes ?? new List<Game>();
 
             var format = releaseInfo.ParsedRomInfo?.Format ??
                          releaseInfo.Container ??
@@ -222,7 +222,7 @@ namespace Sonarr.Api.V3.Indexers
         {
         }
 
-        public ReleaseEpisodeResource(Episode episode)
+        public ReleaseEpisodeResource(Game episode)
         {
             Id = episode.Id;
             SeasonNumber = episode.SeasonNumber;

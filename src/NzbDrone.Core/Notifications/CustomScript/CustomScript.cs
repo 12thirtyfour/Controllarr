@@ -181,7 +181,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             ExecuteScript(environmentVariables);
         }
 
-        public override void OnRename(Series series, List<RenamedRomFile> renamedFiles)
+        public override void OnRename(Platform series, List<RenamedRomFile> renamedFiles)
         {
             var environmentVariables = new StringDictionary();
 
@@ -357,7 +357,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             return possibleParent.IsParentPath(path);
         }
 
-        private List<string> GetTagLabels(Series series)
+        private List<string> GetTagLabels(Platform series)
         {
             if (series == null)
             {
@@ -378,7 +378,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_ApplicationUrl", _configService.ApplicationUrl);
         }
 
-        private void AddPlatformVariables(StringDictionary environmentVariables, Series platform)
+        private void AddPlatformVariables(StringDictionary environmentVariables, Platform platform)
         {
             if (platform == null)
             {

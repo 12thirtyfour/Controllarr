@@ -185,7 +185,7 @@ namespace NzbDrone.Core.Games.VirtualLibrary
             try
             {
                 Directory.CreateDirectory(profile.TargetPath);
-                var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Series>();
+                var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Platform>();
                 var linkedCount = 0;
                 var expectedLinkPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

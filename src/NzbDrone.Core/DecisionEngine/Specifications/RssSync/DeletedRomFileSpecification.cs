@@ -59,7 +59,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
             return DownloadSpecDecision.Accept();
         }
 
-        private bool IsEpisodeFileMissing(Series series, EpisodeFile episodeFile)
+        private bool IsEpisodeFileMissing(Platform series, RomFile episodeFile)
         {
             var fullPath = Path.Combine(series.Path, episodeFile.RelativePath);
 

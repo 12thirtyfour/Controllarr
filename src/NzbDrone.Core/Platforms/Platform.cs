@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Platforms
             Genres = new List<string>();
             SeasonTypes = new List<SeasonType>();
             Translations = new List<PlatformTranslation>();
-            Seasons = new List<Season>();
+            Seasons = new List<Region>();
             Tags = new HashSet<int>();
             OriginalLanguage = Language.English;
             MalIds = new HashSet<int>();
@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Platforms
         public string SeasonType { get; set; }
         public List<SeasonType> SeasonTypes { get; set; }
         public List<PlatformTranslation> Translations { get; set; }
-        public List<Season> Seasons { get; set; }
+        public List<Region> Seasons { get; set; }
         public HashSet<int> Tags { get; set; }
         public AddPlatformOptions AddOptions { get; set; }
 
@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Platforms
             return string.Format("[{0}][{1}]", TvdbId, Title.NullSafe());
         }
 
-        public void ApplyChanges(Series otherSeries)
+        public void ApplyChanges(Platform otherSeries)
         {
             TvdbId = otherSeries.TvdbId;
 
@@ -176,9 +176,5 @@ namespace NzbDrone.Core.Platforms
             Language = otherSeries.Language;
             SeasonType = otherSeries.SeasonType;
         }
-    }
-
-    public class Series : Platform
-    {
     }
 }

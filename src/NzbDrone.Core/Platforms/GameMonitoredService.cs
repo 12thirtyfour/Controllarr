@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IGameMonitoredService
     {
-        void SetGameMonitoredStatus(Series platform, MonitoringOptions monitoringOptions);
+        void SetGameMonitoredStatus(Platform platform, MonitoringOptions monitoringOptions);
     }
 
     public class GameMonitoredService : IGameMonitoredService
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public void SetGameMonitoredStatus(Series platform, MonitoringOptions monitoringOptions)
+        public void SetGameMonitoredStatus(Platform platform, MonitoringOptions monitoringOptions)
         {
             // Update the platform without changing the games
             if (monitoringOptions == null)
@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Platforms
             if (_gameCatalogService != null && _gameCatalogService.HasPendingGameSelections(platform.TvdbId))
             {
                 var selectedGameIds = _gameCatalogService.GetSelectedGameIdsForPlatform(platform.TvdbId);
-                var games = _gameService.GetEpisodeBySeries(platform.Id) ?? new List<Episode>();
+                var games = _gameService.GetEpisodeBySeries(platform.Id) ?? new List<Game>();
                 var activeRegions = new HashSet<int>();
 
                 foreach (var game in games)
@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Platforms
                 region.Monitored = monitoredRegions.Contains(regionNumber);
             }
 
-            var allGames = _gameService.GetEpisodeBySeries(platform.Id) ?? new List<Episode>();
+            var allGames = _gameService.GetEpisodeBySeries(platform.Id) ?? new List<Game>();
             if (allGames.Any())
             {
                 var originalMonitored = new bool[allGames.Count];
@@ -227,9 +227,9 @@ namespace NzbDrone.Core.Platforms
 
                         var candidateList = retailList.Count > 0 ? retailList : groupList;
 
-                        var preferredGames = new HashSet<Episode>();
+                        var preferredGames = new HashSet<Game>();
 
-                        void AddPreferredVersionGames(List<Episode> candidates)
+                        void AddPreferredVersionGames(List<Game> candidates)
                         {
                             if (candidates.Count == 0)
                             {
@@ -263,7 +263,7 @@ namespace NzbDrone.Core.Platforms
                             }
                         }
 
-                        void ProcessCandidatePool(List<Episode> pool)
+                        void ProcessCandidatePool(List<Game> pool)
                         {
                             if (pool.Count == 0)
                             {
@@ -334,7 +334,7 @@ namespace NzbDrone.Core.Platforms
                     }
                 }
 
-                var changedGames = new List<Episode>();
+                var changedGames = new List<Game>();
                 for (var i = 0; i < allGames.Count; i++)
                 {
                     if (allGames[i].Monitored != originalMonitored[i])

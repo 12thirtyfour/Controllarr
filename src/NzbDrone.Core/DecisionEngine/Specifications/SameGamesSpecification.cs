@@ -14,7 +14,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
             _episodeService = episodeService;
         }
 
-        public bool IsSatisfiedBy(List<Episode> episodes)
+        public bool IsSatisfiedBy(List<Game> episodes)
         {
             var episodeIds = episodes.SelectList(e => e.Id);
             var episodeFileIds = episodes.Where(c => c.EpisodeFileId != 0).Select(c => c.EpisodeFileId).Distinct();

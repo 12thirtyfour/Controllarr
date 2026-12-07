@@ -5,7 +5,7 @@ namespace NzbDrone.Core.Notifications
     public class PlatformDeleteMessage
     {
         public string Message { get; set; }
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
         public bool DeletedFiles { get; set; }
         public string DeletedFilesMessage { get; set; }
 
@@ -14,7 +14,7 @@ namespace NzbDrone.Core.Notifications
             return Message;
         }
 
-        public PlatformDeleteMessage(Series series, bool deleteFiles)
+        public PlatformDeleteMessage(Platform series, bool deleteFiles)
         {
             Series = series;
             DeletedFiles = deleteFiles;

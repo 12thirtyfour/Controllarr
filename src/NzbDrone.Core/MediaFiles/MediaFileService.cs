@@ -12,19 +12,19 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IMediaFileService
     {
-        EpisodeFile Add(EpisodeFile episodeFile);
-        void Update(EpisodeFile episodeFile);
-        void Update(List<EpisodeFile> episodeFiles);
-        void Delete(EpisodeFile episodeFile, DeleteMediaFileReason reason);
-        List<EpisodeFile> GetFilesBySeries(int seriesId);
-        List<EpisodeFile> GetFilesBySeriesIds(List<int> seriesIds);
-        List<EpisodeFile> GetFilesBySeason(int seriesId, int seasonNumber);
-        List<EpisodeFile> GetFiles(IEnumerable<int> ids);
-        List<EpisodeFile> GetFilesWithoutMediaInfo();
-        List<string> FilterExistingFiles(List<string> files, Series series);
-        EpisodeFile Get(int id);
-        List<EpisodeFile> Get(IEnumerable<int> ids);
-        List<EpisodeFile> GetFilesWithRelativePath(int seriesId, string relativePath);
+        RomFile Add(RomFile episodeFile);
+        void Update(RomFile episodeFile);
+        void Update(List<RomFile> episodeFiles);
+        void Delete(RomFile episodeFile, DeleteMediaFileReason reason);
+        List<RomFile> GetFilesBySeries(int seriesId);
+        List<RomFile> GetFilesBySeriesIds(List<int> seriesIds);
+        List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber);
+        List<RomFile> GetFiles(IEnumerable<int> ids);
+        List<RomFile> GetFilesWithoutMediaInfo();
+        List<string> FilterExistingFiles(List<string> files, Platform series);
+        RomFile Get(int id);
+        List<RomFile> Get(IEnumerable<int> ids);
+        List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath);
     }
 
     public class MediaFileService : IMediaFileService, IHandleAsync<PlatformDeletedEvent>
@@ -40,24 +40,24 @@ namespace NzbDrone.Core.MediaFiles
             _logger = logger;
         }
 
-        public EpisodeFile Add(EpisodeFile episodeFile)
+        public RomFile Add(RomFile episodeFile)
         {
             var addedFile = _mediaFileRepository.Insert(episodeFile);
             _eventAggregator.PublishEvent(new RomFileAddedEvent(addedFile));
             return addedFile;
         }
 
-        public void Update(EpisodeFile episodeFile)
+        public void Update(RomFile episodeFile)
         {
             _mediaFileRepository.Update(episodeFile);
         }
 
-        public void Update(List<EpisodeFile> episodeFiles)
+        public void Update(List<RomFile> episodeFiles)
         {
             _mediaFileRepository.UpdateMany(episodeFiles);
         }
 
-        public void Delete(EpisodeFile episodeFile, DeleteMediaFileReason reason)
+        public void Delete(RomFile episodeFile, DeleteMediaFileReason reason)
         {
             // Little hack so we have the episodes and series attached for the event consumers
             episodeFile.Episodes.LazyLoad();
@@ -67,49 +67,49 @@ namespace NzbDrone.Core.MediaFiles
             _eventAggregator.PublishEvent(new RomFileDeletedEvent(episodeFile, reason));
         }
 
-        public List<EpisodeFile> GetFilesBySeries(int seriesId)
+        public List<RomFile> GetFilesBySeries(int seriesId)
         {
             return _mediaFileRepository.GetFilesBySeries(seriesId);
         }
 
-        public List<EpisodeFile> GetFilesBySeriesIds(List<int> seriesIds)
+        public List<RomFile> GetFilesBySeriesIds(List<int> seriesIds)
         {
             return _mediaFileRepository.GetFilesBySeriesIds(seriesIds);
         }
 
-        public List<EpisodeFile> GetFilesBySeason(int seriesId, int seasonNumber)
+        public List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber)
         {
             return _mediaFileRepository.GetFilesBySeason(seriesId, seasonNumber);
         }
 
-        public List<EpisodeFile> GetFiles(IEnumerable<int> ids)
+        public List<RomFile> GetFiles(IEnumerable<int> ids)
         {
             return _mediaFileRepository.Get(ids).ToList();
         }
 
-        public List<EpisodeFile> GetFilesWithoutMediaInfo()
+        public List<RomFile> GetFilesWithoutMediaInfo()
         {
             return _mediaFileRepository.GetFilesWithoutMediaInfo();
         }
 
-        public List<string> FilterExistingFiles(List<string> files, Series series)
+        public List<string> FilterExistingFiles(List<string> files, Platform series)
         {
             var seriesFiles = GetFilesBySeries(series.Id);
 
             return FilterExistingFiles(files, seriesFiles, series);
         }
 
-        public EpisodeFile Get(int id)
+        public RomFile Get(int id)
         {
             return _mediaFileRepository.Get(id);
         }
 
-        public List<EpisodeFile> Get(IEnumerable<int> ids)
+        public List<RomFile> Get(IEnumerable<int> ids)
         {
             return _mediaFileRepository.Get(ids).ToList();
         }
 
-        public List<EpisodeFile> GetFilesWithRelativePath(int seriesId, string relativePath)
+        public List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath)
         {
             return _mediaFileRepository.GetFilesWithRelativePath(seriesId, relativePath);
         }
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.MediaFiles
             _mediaFileRepository.DeleteForSeries(message.Series.Select(s => s.Id).ToList());
         }
 
-        public static List<string> FilterExistingFiles(List<string> files, List<EpisodeFile> seriesFiles, Series series)
+        public static List<string> FilterExistingFiles(List<string> files, List<RomFile> seriesFiles, Platform series)
         {
             var seriesFilePaths = seriesFiles.Select(f => Path.Combine(series.Path, f.RelativePath)).ToList();
 

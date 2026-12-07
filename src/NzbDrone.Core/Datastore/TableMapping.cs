@@ -121,7 +121,7 @@ namespace NzbDrone.Core.Datastore
 
             Mapper.Entity<GameHistory>("History").RegisterModel();
 
-            Mapper.Entity<Series>("Platforms").RegisterModel()
+            Mapper.Entity<Platform>("Platforms").RegisterModel()
                   .Ignore(s => s.RootFolderPath)
                   .Ignore(s => s.Translations)
                   .Ignore(s => s.PreferredArchiveFormat)
@@ -134,16 +134,16 @@ namespace NzbDrone.Core.Datastore
 
             Mapper.Entity<PlatformTranslation>("PlatformTranslations").RegisterModel();
 
-            Mapper.Entity<EpisodeFile>("RomFiles").RegisterModel()
+            Mapper.Entity<RomFile>("RomFiles").RegisterModel()
                   .HasOne(f => f.Series, f => f.SeriesId)
                   .LazyLoad(x => x.Episodes,
-                            (db, parent) => db.Query<Episode>(new SqlBuilder(db.DatabaseType).Where<Episode>(c => c.EpisodeFileId == parent.Id)).ToList(),
+                            (db, parent) => db.Query<Game>(new SqlBuilder(db.DatabaseType).Where<Game>(c => c.EpisodeFileId == parent.Id)).ToList(),
                             t => t.Id > 0)
                   .Ignore(f => f.Path)
                   .Ignore(f => f.PlatformId)
                   .Ignore(f => f.RegionNumber);
 
-            Mapper.Entity<Episode>("Games").RegisterModel()
+            Mapper.Entity<Game>("Games").RegisterModel()
                   .Ignore(e => e.SeriesTitle)
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)

@@ -37,7 +37,7 @@ public class MissingController : GameControllerWithSignalR
         [FromQuery] MissingSubresource[]? includeSubresources = null)
     {
         var pagingResource = new PagingResource<EpisodeResource>(paging);
-        var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Episode>(
+        var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "episodes.airDateUtc",

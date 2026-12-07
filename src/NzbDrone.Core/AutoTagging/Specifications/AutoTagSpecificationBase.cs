@@ -19,7 +19,7 @@ namespace NzbDrone.Core.AutoTagging.Specifications
 
         public abstract NzbDroneValidationResult Validate();
 
-        public bool IsSatisfiedBy(Series series)
+        public bool IsSatisfiedBy(Platform series)
         {
             var match = IsSatisfiedByWithoutNegate(series);
 
@@ -31,6 +31,6 @@ namespace NzbDrone.Core.AutoTagging.Specifications
             return match;
         }
 
-        protected abstract bool IsSatisfiedByWithoutNegate(Series series);
+        protected abstract bool IsSatisfiedByWithoutNegate(Platform series);
     }
 }

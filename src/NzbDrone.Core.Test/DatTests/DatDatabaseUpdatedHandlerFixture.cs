@@ -36,10 +36,10 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_refresh_matching_platform_when_dat_database_is_updated()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
-                new Series { Id = 43, TvdbId = 1014, Title = "Nintendo Switch", TitleSlug = "switch" }
+                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
+                new Platform { Id = 43, TvdbId = 1014, Title = "Nintendo Switch", TitleSlug = "switch" }
             });
 
             var datFile = new DatFile
@@ -63,9 +63,9 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_not_refresh_when_no_matching_platform_in_library()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
+                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
             });
 
             var datFile = new DatFile
@@ -89,9 +89,9 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_defer_refresh_when_dat_catalog_update_is_in_progress()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
+                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
             });
 
             var datFile = new DatFile

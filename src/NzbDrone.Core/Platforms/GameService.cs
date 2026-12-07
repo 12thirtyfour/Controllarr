@@ -18,30 +18,30 @@ namespace NzbDrone.Core.Platforms
 
     public interface IEpisodeService : IGameService
     {
-        Episode GetEpisode(int id);
-        List<Episode> GetEpisodes(IEnumerable<int> ids);
-        Episode FindEpisode(int seriesId, int seasonNumber, int episodeNumber);
-        Episode FindEpisode(int seriesId, int absoluteEpisodeNumber);
-        Episode FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
-        List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
-        Episode FindEpisode(int seriesId, string date, int? part);
-        List<Episode> GetEpisodeBySeries(int seriesId);
-        List<Episode> GetEpisodesBySeries(List<int> seriesIds);
-        List<Episode> GetEpisodesBySeason(int seriesId, int seasonNumber);
-        List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
-        List<Episode> EpisodesWithFiles(int seriesId);
-        PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
-        List<Episode> GetEpisodesByFileId(int episodeFileId);
-        void UpdateEpisode(Episode episode);
+        Game GetEpisode(int id);
+        List<Game> GetEpisodes(IEnumerable<int> ids);
+        Game FindEpisode(int seriesId, int seasonNumber, int episodeNumber);
+        Game FindEpisode(int seriesId, int absoluteEpisodeNumber);
+        Game FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle);
+        List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
+        List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
+        Game FindEpisode(int seriesId, string date, int? part);
+        List<Game> GetEpisodeBySeries(int seriesId);
+        List<Game> GetEpisodesBySeries(List<int> seriesIds);
+        List<Game> GetEpisodesBySeason(int seriesId, int seasonNumber);
+        List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
+        List<Game> EpisodesWithFiles(int seriesId);
+        PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
+        List<Game> GetEpisodesByFileId(int episodeFileId);
+        void UpdateEpisode(Game episode);
         void SetEpisodeMonitored(int episodeId, bool monitored);
         void SetMonitored(IEnumerable<int> ids, bool monitored);
-        void UpdateEpisodes(List<Episode> episodes);
-        void UpdateLastSearchTime(List<Episode> episodes);
-        List<Episode> EpisodesBetweenDates(DateTime start, DateTime end, bool includeUnmonitored, bool includeSpecials);
-        void InsertMany(List<Episode> episodes);
-        void UpdateMany(List<Episode> episodes);
-        void DeleteMany(List<Episode> episodes);
+        void UpdateEpisodes(List<Game> episodes);
+        void UpdateLastSearchTime(List<Game> episodes);
+        List<Game> EpisodesBetweenDates(DateTime start, DateTime end, bool includeUnmonitored, bool includeSpecials);
+        void InsertMany(List<Game> episodes);
+        void UpdateMany(List<Game> episodes);
+        void DeleteMany(List<Game> episodes);
         void SetEpisodeMonitoredBySeason(int seriesId, int seasonNumber, bool monitored);
         List<int> SetEpisodeMonitoredBySeries(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason);
     }
@@ -65,22 +65,22 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public Episode GetEpisode(int id)
+        public Game GetEpisode(int id)
         {
             return _episodeRepository.Get(id);
         }
 
-        public List<Episode> GetEpisodes(IEnumerable<int> ids)
+        public List<Game> GetEpisodes(IEnumerable<int> ids)
         {
             if (ids == null)
             {
-                return new List<Episode>();
+                return new List<Game>();
             }
 
             var distinctIds = ids.Where(id => id > 0).Distinct().ToList();
             if (distinctIds.Count == 0)
             {
-                return new List<Episode>();
+                return new List<Game>();
             }
 
             try
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Platforms
             {
                 _logger.Debug(ex, "Some requested game IDs no longer exist; returning available games");
 
-                var results = new List<Episode>(distinctIds.Count);
+                var results = new List<Game>(distinctIds.Count);
                 foreach (var id in distinctIds)
                 {
                     try
@@ -112,52 +112,52 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        public Episode FindEpisode(int seriesId, int seasonNumber, int episodeNumber)
+        public Game FindEpisode(int seriesId, int seasonNumber, int episodeNumber)
         {
             return _episodeRepository.Find(seriesId, seasonNumber, episodeNumber);
         }
 
-        public Episode FindEpisode(int seriesId, int absoluteEpisodeNumber)
+        public Game FindEpisode(int seriesId, int absoluteEpisodeNumber)
         {
             return _episodeRepository.Find(seriesId, absoluteEpisodeNumber);
         }
 
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
         {
             return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, seasonNumber, episodeNumber);
         }
 
-        public List<Episode> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
         {
             return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, sceneAbsoluteEpisodeNumber);
         }
 
-        public Episode FindEpisode(int seriesId, string date, int? part)
+        public Game FindEpisode(int seriesId, string date, int? part)
         {
             return FindOneByAirDate(seriesId, date, part);
         }
 
-        public List<Episode> GetEpisodeBySeries(int seriesId)
+        public List<Game> GetEpisodeBySeries(int seriesId)
         {
             return _episodeRepository.GetEpisodes(seriesId).ToList();
         }
 
-        public List<Episode> GetEpisodesBySeries(List<int> seriesIds)
+        public List<Game> GetEpisodesBySeries(List<int> seriesIds)
         {
             return _episodeRepository.GetEpisodesBySeriesIds(seriesIds).ToList();
         }
 
-        public List<Episode> GetEpisodesBySeason(int seriesId, int seasonNumber)
+        public List<Game> GetEpisodesBySeason(int seriesId, int seasonNumber)
         {
             return _episodeRepository.GetEpisodes(seriesId, seasonNumber);
         }
 
-        public List<Episode> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber)
+        public List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber)
         {
             return _episodeRepository.GetEpisodesBySceneSeason(seriesId, sceneSeasonNumber);
         }
 
-        public Episode FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle)
+        public Game FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle)
         {
             // TODO: can replace this search mechanism with something smarter/faster/better
             var normalizedReleaseTitle = Parser.Parser.NormalizeEpisodeTitle(releaseTitle);
@@ -195,22 +195,22 @@ namespace NzbDrone.Core.Platforms
             return null;
         }
 
-        public List<Episode> EpisodesWithFiles(int seriesId)
+        public List<Game> EpisodesWithFiles(int seriesId)
         {
             return _episodeRepository.EpisodesWithFiles(seriesId);
         }
 
-        public PagingSpec<Episode> EpisodesWithoutFiles(PagingSpec<Episode> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null)
+        public PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null)
         {
             return _episodeRepository.EpisodesWithoutFiles(pagingSpec, includeSpecials, seriesTags);
         }
 
-        public List<Episode> GetEpisodesByFileId(int episodeFileId)
+        public List<Game> GetEpisodesByFileId(int episodeFileId)
         {
             return _episodeRepository.GetEpisodeByFileId(episodeFileId);
         }
 
-        public void UpdateEpisode(Episode episode)
+        public void UpdateEpisode(Game episode)
         {
             _episodeRepository.Update(episode);
         }
@@ -238,39 +238,39 @@ namespace NzbDrone.Core.Platforms
             return _episodeRepository.SetMonitored(seriesId, monitor, firstSeason, lastSeason);
         }
 
-        public void UpdateEpisodes(List<Episode> episodes)
+        public void UpdateEpisodes(List<Game> episodes)
         {
             _episodeRepository.UpdateMany(episodes);
         }
 
-        public void UpdateLastSearchTime(List<Episode> episodes)
+        public void UpdateLastSearchTime(List<Game> episodes)
         {
             _episodeRepository.SetFields(episodes, e => e.LastSearchTime);
         }
 
-        public List<Episode> EpisodesBetweenDates(DateTime start, DateTime end, bool includeUnmonitored, bool includeSpecials)
+        public List<Game> EpisodesBetweenDates(DateTime start, DateTime end, bool includeUnmonitored, bool includeSpecials)
         {
             var episodes = _episodeRepository.EpisodesBetweenDates(start.ToUniversalTime(), end.ToUniversalTime(), includeUnmonitored, includeSpecials);
 
             return episodes;
         }
 
-        public void InsertMany(List<Episode> episodes)
+        public void InsertMany(List<Game> episodes)
         {
             _episodeRepository.InsertMany(episodes);
         }
 
-        public void UpdateMany(List<Episode> episodes)
+        public void UpdateMany(List<Game> episodes)
         {
             _episodeRepository.UpdateMany(episodes);
         }
 
-        public void DeleteMany(List<Episode> episodes)
+        public void DeleteMany(List<Game> episodes)
         {
             _episodeRepository.DeleteMany(episodes);
         }
 
-        private Episode FindOneByAirDate(int seriesId, string date, int? part)
+        private Game FindOneByAirDate(int seriesId, string date, int? part)
         {
             var episodes = _episodeRepository.Find(seriesId, date);
 

@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
         {
             _namingConfig.SeriesFolderFormat = format;
 
-            var series = new Series { Title = seriesTitle };
+            var series = new Platform { Title = seriesTitle };
 
             Subject.GetSeriesFolder(series).Should().Be(expected);
         }
@@ -52,13 +52,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var namingConfig = NamingConfig.Default;
             namingConfig.SeriesFolderFormat = "{Manufacturer}/{Platform}";
 
-            var snes = new Series
+            var snes = new Platform
             {
                 Title = "Super Nintendo Entertainment System",
                 TitleSlug = "snes"
             };
 
-            var genesis = new Series
+            var genesis = new Platform
             {
                 Title = "Sega Genesis",
                 TitleSlug = "genesis"
@@ -131,18 +131,18 @@ namespace NzbDrone.Core.Test.OrganizerTests
             _namingConfig.StandardGameFormat = "{Game CleanTitle} ({Release Year}) ({Version}) ({Disc})";
             _namingConfig.DailyGameFormat = "{Game CleanTitle} ({Release Year}) ({Version}) ({Disc})";
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "PlayStation",
                 TitleSlug = "psx",
                 Year = 1995,
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Title = "USA" }
+                    new Region { SeasonNumber = 1, Title = "USA" }
                 }
             };
 
-            var episode = new Episode
+            var episode = new Game
             {
                 SeasonNumber = 1,
                 EpisodeNumber = 1,
@@ -150,7 +150,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 AirDate = "1997-09-07"
             };
 
-            var episodeFile = new NzbDrone.Core.MediaFiles.EpisodeFile
+            var episodeFile = new NzbDrone.Core.MediaFiles.RomFile
             {
                 Quality = new NzbDrone.Core.Qualities.QualityModel(NzbDrone.Core.Qualities.Quality.Unknown),
                 SceneName = "Final Fantasy VII (USA) (Rev 1) (Disc 1)"
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("PS1");
             Subject.GetSeasonFolder(series, 1, _namingConfig).Should().Be("US");
-            Subject.BuildFileName(new List<Episode> { episode }, series, episodeFile, ".chd", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
+            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".chd", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
                    .Should().Be("Final Fantasy VII USA Rev 1 Disc 1 (1997) (Rev 1) (Disc 1).chd");
         }
 
@@ -179,32 +179,32 @@ namespace NzbDrone.Core.Test.OrganizerTests
             _namingConfig.StandardGameFormat = "{Game FirstLetter} - {Game Title} ({Release Year}) ({Language}) {Dump Tags}";
             _namingConfig.DailyGameFormat = "{Game FirstLetter} - {Game Title} ({Release Year}) ({Language}) {Dump Tags}";
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "Super Nintendo Entertainment System",
                 TitleSlug = "snes",
                 Network = "Nintendo",
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Title = "USA" }
+                    new Region { SeasonNumber = 1, Title = "USA" }
                 }
             };
 
-            var episode = new Episode
+            var episode = new Game
             {
                 Title = "Chrono Trigger",
                 AirDate = "1995-03-11",
                 SeasonNumber = 1
             };
 
-            var episodeFile = new NzbDrone.Core.MediaFiles.EpisodeFile
+            var episodeFile = new NzbDrone.Core.MediaFiles.RomFile
             {
                 Quality = new NzbDrone.Core.Qualities.QualityModel(NzbDrone.Core.Qualities.Quality.Unknown),
                 SceneName = "Chrono Trigger (USA) [!]"
             };
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("Nintendo Super Nintendo");
-            Subject.BuildFileName(new List<Episode> { episode }, series, episodeFile, ".sfc", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
+            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".sfc", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
                    .Should().Be("C - Chrono Trigger (1995) (en) [!].sfc");
         }
     }

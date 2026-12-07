@@ -20,8 +20,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
     public class ReleaseSearchServiceFixture : CoreTest<ReleaseSearchService>
     {
         private Mock<IIndexer> _mockIndexer;
-        private Series _xemSeries;
-        private List<Episode> _xemEpisodes;
+        private Platform _xemSeries;
+        private List<Game> _xemEpisodes;
 
         [SetUp]
         public void SetUp()
@@ -38,12 +38,12 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .Setup(s => s.GetSearchDecision(It.IsAny<List<Parser.Model.ReleaseInfo>>(), It.IsAny<SearchCriteriaBase>()))
                 .Returns(new List<DownloadDecision>());
 
-            _xemSeries = Builder<Series>.CreateNew()
+            _xemSeries = Builder<Platform>.CreateNew()
                 .With(v => v.UseSceneNumbering = true)
                 .With(v => v.Monitored = true)
                 .Build();
 
-            _xemEpisodes = new List<Episode>();
+            _xemEpisodes = new List<Game>();
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(v => v.GetSeries(_xemSeries.Id))
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
         private void WithEpisode(int seasonNumber, int episodeNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string airDate = null)
         {
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                 .With(v => v.SeriesId == _xemSeries.Id)
                 .With(v => v.Series == _xemSeries)
                 .With(v => v.SeasonNumber, seasonNumber)
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 Id = 1
             });
 
-            _xemSeries = Builder<Series>.CreateNew()
+            _xemSeries = Builder<Platform>.CreateNew()
                 .With(v => v.UseSceneNumbering = true)
                 .With(v => v.Monitored = true)
                 .With(v => v.Tags = new HashSet<int> { 3 })
@@ -190,7 +190,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 Tags = new HashSet<int> { 1, 2, 3 }
             });
 
-            _xemSeries = Builder<Series>.CreateNew()
+            _xemSeries = Builder<Platform>.CreateNew()
                 .With(v => v.UseSceneNumbering = true)
                 .With(v => v.Monitored = true)
                 .With(v => v.Tags = new HashSet<int> { 3, 4, 5 })
@@ -220,7 +220,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 Tags = new HashSet<int> { 1, 2, 3 }
             });
 
-            _xemSeries = Builder<Series>.CreateNew()
+            _xemSeries = Builder<Platform>.CreateNew()
                 .With(v => v.UseSceneNumbering = true)
                 .With(v => v.Monitored = true)
                 .With(v => v.Tags = new HashSet<int> { 4, 5, 6 })
@@ -656,7 +656,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task Should_dispatch_platform_wide_collection_search_criteria()
         {
-            var series = new NzbDrone.Core.Platforms.Series
+            var series = new NzbDrone.Core.Platforms.Platform
             {
                 Id = 10,
                 TvdbId = 1005,
@@ -670,7 +670,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(v => v.GetEpisodeBySeries(10))
-                .Returns(new List<Episode>());
+                .Returns(new List<Game>());
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -686,7 +686,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void BuildPlatformCollectionSearchTerms_should_prune_and_tailor_terms_by_media_and_strategy()
         {
-            var cartridgeTerms = Subject.BuildPlatformCollectionSearchTerms(new Series
+            var cartridgeTerms = Subject.BuildPlatformCollectionSearchTerms(new Platform
             {
                 Id = 1,
                 Title = "Super Nintendo Entertainment System",
@@ -699,7 +699,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             cartridgeTerms.Should().Contain(t => t.Contains("no-intro", StringComparison.OrdinalIgnoreCase));
             cartridgeTerms.Should().NotContain(t => t.Contains("redump", StringComparison.OrdinalIgnoreCase));
 
-            var discTerms = Subject.BuildPlatformCollectionSearchTerms(new Series
+            var discTerms = Subject.BuildPlatformCollectionSearchTerms(new Platform
             {
                 Id = 2,
                 Title = "Sony PlayStation 2",

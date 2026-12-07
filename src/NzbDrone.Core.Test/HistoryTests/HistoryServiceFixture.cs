@@ -42,9 +42,9 @@ namespace NzbDrone.Core.Test.HistoryTests
         [Test]
         public void should_use_file_name_for_source_title_if_scene_name_is_null()
         {
-            var series = Builder<Series>.CreateNew().Build();
-            var episodes = Builder<Episode>.CreateListOfSize(1).Build().ToList();
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var series = Builder<Platform>.CreateNew().Build();
+            var episodes = Builder<Game>.CreateListOfSize(1).Build().ToList();
+            var episodeFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.SceneName = null)
                                                   .Build();
 
@@ -75,9 +75,9 @@ namespace NzbDrone.Core.Test.HistoryTests
         [Test]
         public void should_fallback_to_imported_file_or_default_quality_when_local_episode_quality_is_null()
         {
-            var series = Builder<Series>.CreateNew().Build();
-            var episodes = Builder<Episode>.CreateListOfSize(1).Build().ToList();
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var series = Builder<Platform>.CreateNew().Build();
+            var episodes = Builder<Game>.CreateListOfSize(1).Build().ToList();
+            var episodeFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.Quality = new QualityModel(Quality.VerifiedGoodDump))
                                                   .Build();
 

@@ -18,19 +18,19 @@ namespace NzbDrone.Core.Test.MediaFiles
 {
     public class UpgradeMediaFileServiceFixture : CoreTest<UpgradeMediaFileService>
     {
-        private EpisodeFile _episodeFile;
+        private RomFile _episodeFile;
         private LocalEpisode _localEpisode;
 
         [SetUp]
         public void Setup()
         {
             _localEpisode = new LocalEpisode();
-            _localEpisode.Series = new Series
+            _localEpisode.Series = new Platform
                                    {
                                        Path = @"C:\Test\TV\Series".AsOsAgnostic()
                                    };
 
-            _episodeFile = Builder<EpisodeFile>
+            _episodeFile = Builder<RomFile>
                 .CreateNew()
                 .Build();
 
@@ -49,10 +49,10 @@ namespace NzbDrone.Core.Test.MediaFiles
 
         private void GivenSingleEpisodeWithSingleEpisodeFile()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
@@ -63,10 +63,10 @@ namespace NzbDrone.Core.Test.MediaFiles
 
         private void GivenMultipleEpisodesWithSingleEpisodeFile()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
@@ -77,15 +77,15 @@ namespace NzbDrone.Core.Test.MediaFiles
 
         private void GivenMultipleEpisodesWithMultipleEpisodeFiles()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(2)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .TheFirst(1)
-                                                     .With(e => e.EpisodeFile = new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
                                                                                 })
                                                      .TheNext(1)
-                                                     .With(e => e.EpisodeFile = new EpisodeFile
+                                                     .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 2,
                                                                                     RelativePath = @"Season 01\30.rock.s01e02.avi",
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(It.IsAny<EpisodeFile>(), DeleteMediaFileReason.Upgrade), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(It.IsAny<RomFile>(), DeleteMediaFileReason.Upgrade), Times.Once());
         }
 
         [Test]
@@ -199,10 +199,10 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void should_import_if_existing_file_doesnt_exist_in_db()
         {
-            _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.EpisodeFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<EpisodeFile>(null))
+                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(null))
                                                      .Build()
                                                      .ToList();
 
@@ -226,11 +226,11 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.WriteAllText(cuePath, "FILE \"Panzer (Track 01).bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n");
                 File.WriteAllBytes(binPath, new byte[64]);
 
-                _localEpisode.Series = new Series { Path = platformDir };
-                _localEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+                _localEpisode.Series = new Platform { Path = platformDir };
+                _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                     .All()
                     .With(e => e.EpisodeFileId = 1)
-                    .With(e => e.EpisodeFile = new EpisodeFile
+                    .With(e => e.EpisodeFile = new RomFile
                     {
                         Id = 1,
                         RelativePath = Path.Combine("Panzer", "Panzer.cue")

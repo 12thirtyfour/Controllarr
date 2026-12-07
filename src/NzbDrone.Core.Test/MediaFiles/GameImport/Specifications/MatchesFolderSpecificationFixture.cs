@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var seasonNumber = parsedEpisodeInfo.SeasonNumber.Value;
 
             var episodes = episodeNumbers.Select(n =>
-                Builder<Episode>.CreateNew()
+                Builder<Game>.CreateNew()
                                 .With(e => e.Id = (seasonNumber * 10) + n)
                                 .With(e => e.SeasonNumber = seasonNumber)
                                 .With(e => e.EpisodeNumber = n)
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             .ToList();
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(parsedEpisodeInfo, It.IsAny<Series>(), true, null))
+                  .Setup(s => s.GetEpisodes(parsedEpisodeInfo, It.IsAny<Platform>(), true, null))
                   .Returns(episodes);
         }
 
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 FileEpisodeInfo = fileInfo,
                 FolderEpisodeInfo = folderInfo,
-                Series = new NzbDrone.Core.Platforms.Series
+                Series = new NzbDrone.Core.Platforms.Platform
                 {
                     Id = 1,
                     Title = "Some Special"
@@ -267,7 +267,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.FolderEpisodeInfo.EpisodeNumbers = Array.Empty<int>();
             _localEpisode.FolderEpisodeInfo.FullSeason = true;
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                 .With(e => e.Id = (1 * 10) + 5)
                 .With(e => e.SeasonNumber = 5)
                 .With(e => e.SceneSeasonNumber = 1)
@@ -275,8 +275,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .Build();
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.GetEpisodes(_localEpisode.FileEpisodeInfo, It.IsAny<Series>(), true, null))
-                .Returns(new List<Episode> { episode });
+                .Setup(s => s.GetEpisodes(_localEpisode.FileEpisodeInfo, It.IsAny<Platform>(), true, null))
+                .Returns(new List<Game> { episode });
 
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, [1, 2, 3, 4, 5]);
 

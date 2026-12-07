@@ -99,7 +99,7 @@ namespace NzbDrone.Core.Test.InstrumentationTests
         [Test]
         public void null_string_as_arg_should_not_fail()
         {
-            var epFile = new EpisodeFile();
+            var epFile = new RomFile();
             _logger.Debug("File {0} no longer exists on disk. removing from database.", epFile.RelativePath);
 
             Thread.Sleep(1000);

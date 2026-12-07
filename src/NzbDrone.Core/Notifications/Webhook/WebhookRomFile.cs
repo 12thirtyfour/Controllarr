@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Notifications.Webhook
         {
         }
 
-        public WebhookRomFile(EpisodeFile romFile)
+        public WebhookRomFile(RomFile romFile)
         {
             Id = romFile.Id;
             RelativePath = romFile.RelativePath;

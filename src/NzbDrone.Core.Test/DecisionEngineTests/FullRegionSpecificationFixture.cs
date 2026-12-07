@@ -25,14 +25,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                   .Setup(s => s.EnabledForTags(It.IsAny<HashSet<int>>(), It.IsAny<int>()))
                   .Returns(new List<ReleaseProfile>());
 
-            var show = Builder<Series>.CreateNew().With(s => s.Id = 1234).Build();
+            var show = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
             _remoteEpisode = new RemoteEpisode
             {
                 ParsedEpisodeInfo = new ParsedEpisodeInfo
                 {
                     FullSeason = true
                 },
-                Episodes = Builder<Episode>.CreateListOfSize(3)
+                Episodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(-8))
                                            .With(s => s.SeriesId = show.Id)

@@ -17,7 +17,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             new(StringComparer.OrdinalIgnoreCase);
 
         internal static string GeneratePlatformGamelistXml(
-            Series platform,
+            Platform platform,
             IConfigService configService,
             IDiskProvider diskProvider,
             IMediaFileService mediaFileService,
@@ -33,8 +33,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return null;
             }
 
-            var romFiles = mediaFileService?.GetFilesBySeries(platform.Id) ?? new List<EpisodeFile>();
-            var games = episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Episode>();
+            var romFiles = mediaFileService?.GetFilesBySeries(platform.Id) ?? new List<RomFile>();
+            var games = episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Platforms.Game>();
             var gamesByFileId = games
                 .Where(g => g.EpisodeFileId > 0)
                 .GroupBy(g => g.EpisodeFileId)

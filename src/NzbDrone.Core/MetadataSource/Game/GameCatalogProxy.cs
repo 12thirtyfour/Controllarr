@@ -564,14 +564,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             return InferPlatformFromText(text);
         }
 
-        public Episode CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored)
+        public Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored)
         {
             var hasValidYear = game.ReleaseYear >= 1970 && game.ReleaseYear <= 2035 && game.FirstAired.Year >= 1970;
             var airDateString = !string.IsNullOrWhiteSpace(game.ReleaseDateString)
                 ? game.ReleaseDateString
                 : (hasValidYear ? game.ReleaseYear.ToString() : null);
 
-            return new Episode
+            return new Platforms.Game
             {
                 SeriesId = seriesId,
                 TvdbId = game.TvdbId,
@@ -589,7 +589,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             };
         }
 
-        public Tuple<Series, List<Episode>> GetSeriesInfo(int tvdbSeriesId, Language language, string seasonType)
+        public Tuple<Platform, List<Platforms.Game>> GetSeriesInfo(int tvdbSeriesId, Language language, string seasonType)
         {
             var encryptionPreference = ParseEncryptionPreference(seasonType);
 
@@ -628,7 +628,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return Games.EncryptionPreference.NotEncrypted;
         }
 
-        public List<Series> SearchForNewSeries(string title, Language language)
+        public List<Platform> SearchForNewSeries(string title, Language language)
         {
             if (string.IsNullOrWhiteSpace(title))
             {
@@ -644,27 +644,27 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     if (TryGetPlatformEntry(lookupId, out var pEntry))
                     {
-                        return new List<Series> { MapPlatformToSeries(pEntry) };
+                        return new List<Platform> { MapPlatformToSeries(pEntry) };
                     }
 
                     if (TryGetGameEntry(lookupId, out var gEntry))
                     {
-                        return new List<Series> { MapGameToLookupSeries(gEntry) };
+                        return new List<Platform> { MapGameToLookupSeries(gEntry) };
                     }
 
                     if (TryCreateLegacyTestFallbackPlatformEntry(lookupId, out var fallbackEntry))
                     {
-                        return new List<Series> { MapPlatformToSeries(fallbackEntry) };
+                        return new List<Platform> { MapPlatformToSeries(fallbackEntry) };
                     }
 
-                    return new List<Series>();
+                    return new List<Platform>();
                 }
             }
 
             var normalizedQuery = NormalizeSearchText(rawQuery);
             var queryTokens = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            var results = new List<Series>();
+            var results = new List<Platform>();
             var seenTvdbIds = new HashSet<int>();
 
             var matchingPlatforms = BuiltInPlatforms
@@ -779,27 +779,27 @@ namespace NzbDrone.Core.MetadataSource.Game
             return true;
         }
 
-        public List<Series> SearchForNewSeriesByImdbId(string imdbId, Language language)
+        public List<Platform> SearchForNewSeriesByImdbId(string imdbId, Language language)
         {
             return SearchForNewSeries(imdbId, language);
         }
 
-        public List<Series> SearchForNewSeriesByTmdbId(int tmdbId, Language language)
+        public List<Platform> SearchForNewSeriesByTmdbId(int tmdbId, Language language)
         {
             return SearchForNewSeries($"tvdb:{tmdbId}", language);
         }
 
-        public List<Series> GetAllPlatforms(Language language)
+        public List<Platform> GetAllPlatforms(Language language)
         {
             return BuiltInPlatforms.Select(MapPlatformToSeries).ToList();
         }
 
-        private Tuple<Series, List<Episode>> BuildPlatformAndGames(
+        private Tuple<Platform, List<Platforms.Game>> BuildPlatformAndGames(
             PlatformCatalogEntry platform,
             Games.EncryptionPreference encryptionPreference = Games.EncryptionPreference.NotEncrypted)
         {
             var series = MapPlatformToSeries(platform);
-            var episodes = new List<Episode>();
+            var episodes = new List<Platforms.Game>();
 
             var platformGames = new List<GameCatalogEntry>();
             var seenNames = new Dictionary<string, GameCatalogEntry>(StringComparer.OrdinalIgnoreCase);
@@ -1245,7 +1245,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             var presentSeasonNumbers = episodes.Select(e => e.SeasonNumber).Distinct().ToHashSet();
             series.Seasons = series.Seasons.Where(s => presentSeasonNumbers.Contains(s.SeasonNumber)).ToList();
 
-            return new Tuple<Series, List<Episode>>(series, episodes);
+            return new Tuple<Platform, List<Platforms.Game>>(series, episodes);
         }
 
         private List<GameCatalogEntry> SyncOnlineCatalogForPlatform(
@@ -6016,7 +6016,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return 0;
         }
 
-        private Series MapPlatformToSeries(PlatformCatalogEntry platform)
+        private Platform MapPlatformToSeries(PlatformCatalogEntry platform)
         {
             var seasons = BuildDefaultRegions();
             var firstAired = new DateTime(platform.ReleaseYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -6035,7 +6035,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
             };
 
-            return new Series
+            return new Platform
             {
                 TvdbId = platform.TvdbId,
                 Title = platform.Name,
@@ -6060,7 +6060,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             };
         }
 
-        private Series MapGameToLookupSeries(GameCatalogEntry game)
+        private Platform MapGameToLookupSeries(GameCatalogEntry game)
         {
             var seasons = BuildDefaultRegions();
             foreach (var season in seasons)
@@ -6079,7 +6079,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 });
             }
 
-            return new Series
+            return new Platform
             {
                 TvdbId = game.TvdbId,
                 Title = displayTitle,
@@ -6104,20 +6104,20 @@ namespace NzbDrone.Core.MetadataSource.Game
             };
         }
 
-        private static List<Season> BuildDefaultRegions()
+        private static List<Region> BuildDefaultRegions()
         {
-            return new List<Season>
+            return new List<Region>
             {
-                new Season { SeasonNumber = RegionUsa, Title = "US", Monitored = true },
-                new Season { SeasonNumber = RegionEurope, Title = "EUR", Monitored = true },
-                new Season { SeasonNumber = RegionJapan, Title = "JPN", Monitored = true },
-                new Season { SeasonNumber = RegionOtherRegions, Title = "Other Regions", Monitored = true },
-                new Season { SeasonNumber = RegionUnlicensed, Title = "Unlicensed", Monitored = false },
-                new Season { SeasonNumber = RegionAftermarketAndHomebrew, Title = "Aftermarket & Homebrew", Monitored = false },
-                new Season { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
-                new Season { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
-                new Season { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
-                new Season { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Books, Magazines, and Samplers", Monitored = false }
+                new Region { SeasonNumber = RegionUsa, Title = "US", Monitored = true },
+                new Region { SeasonNumber = RegionEurope, Title = "EUR", Monitored = true },
+                new Region { SeasonNumber = RegionJapan, Title = "JPN", Monitored = true },
+                new Region { SeasonNumber = RegionOtherRegions, Title = "Other Regions", Monitored = true },
+                new Region { SeasonNumber = RegionUnlicensed, Title = "Unlicensed", Monitored = false },
+                new Region { SeasonNumber = RegionAftermarketAndHomebrew, Title = "Aftermarket & Homebrew", Monitored = false },
+                new Region { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
+                new Region { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
+                new Region { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
+                new Region { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Books, Magazines, and Samplers", Monitored = false }
             };
         }
 

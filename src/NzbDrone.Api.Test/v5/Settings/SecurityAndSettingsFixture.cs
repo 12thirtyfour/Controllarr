@@ -85,9 +85,9 @@ namespace NzbDrone.Api.Test.v5.Settings
             {
                 var exporter = new Mock<ISdCardExporterService>();
                 var seriesService = new Mock<ISeriesService>();
-                seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+                seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
-                    new Series { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }
+                    new Platform { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }
                 });
 
                 var controller = new SdCardExportController(exporter.Object, seriesService.Object);

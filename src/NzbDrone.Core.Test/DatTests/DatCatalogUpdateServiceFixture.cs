@@ -41,10 +41,10 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_sync_dat_catalogs_for_library_platforms_and_queue_series_refresh()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" },
-                new Series { Id = 2, TvdbId = 1012, Title = "Nintendo DS", SeasonType = "both" }
+                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" },
+                new Platform { Id = 2, TvdbId = 1012, Title = "Nintendo DS", SeasonType = "both" }
             });
 
             _gameCatalogServiceMock.Setup(g => g.SyncPlatformDatCatalogs(1001, true, "official")).Returns(120);
@@ -70,9 +70,9 @@ namespace NzbDrone.Core.Test.DatTests
             var updatingDuringBiosSync = false;
             bool? updatingWhenRefreshQueued = null;
 
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
+                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
             });
 
             _gameCatalogServiceMock
@@ -100,9 +100,9 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_clear_is_updating_if_dat_sync_throws()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
+                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
             });
 
             _gameCatalogServiceMock
@@ -120,9 +120,9 @@ namespace NzbDrone.Core.Test.DatTests
         [Test]
         public void should_pass_effective_encryption_preference_for_nds_and_3ds_during_dat_sync()
         {
-            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Series>
+            _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Series
+                new Platform
                 {
                     Id = 2,
                     TvdbId = 1012,

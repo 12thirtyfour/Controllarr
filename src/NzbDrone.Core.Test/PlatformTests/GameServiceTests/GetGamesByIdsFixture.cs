@@ -16,12 +16,12 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
         [Test]
         public void should_deduplicate_ids_when_fetching_games()
         {
-            var game1 = Builder<Episode>.CreateNew().With(e => e.Id = 10).Build();
-            var game2 = Builder<Episode>.CreateNew().With(e => e.Id = 20).Build();
+            var game1 = Builder<Game>.CreateNew().With(e => e.Id = 10).Build();
+            var game2 = Builder<Game>.CreateNew().With(e => e.Id = 20).Build();
 
             Mocker.GetMock<IEpisodeRepository>()
                   .Setup(r => r.Get(It.Is<IEnumerable<int>>(ids => ids != null)))
-                  .Returns(new List<Episode> { game1, game2 });
+                  .Returns(new List<Game> { game1, game2 });
 
             var result = Subject.GetEpisodes(new[] { 10, 20, 10, 0, -1 });
 
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
         [Test]
         public void should_return_existing_games_when_some_ids_no_longer_exist()
         {
-            var game1 = Builder<Episode>.CreateNew().With(e => e.Id = 10).Build();
+            var game1 = Builder<Game>.CreateNew().With(e => e.Id = 10).Build();
 
             Mocker.GetMock<IEpisodeRepository>()
                   .Setup(r => r.Get(It.IsAny<IEnumerable<int>>()))
@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
             Mocker.GetMock<IEpisodeRepository>()
                   .Setup(r => r.Get(999))
-                  .Throws(new ModelNotFoundException(typeof(Episode), 999));
+                  .Throws(new ModelNotFoundException(typeof(Game), 999));
 
             var result = Subject.GetEpisodes(new[] { 10, 999 });
 

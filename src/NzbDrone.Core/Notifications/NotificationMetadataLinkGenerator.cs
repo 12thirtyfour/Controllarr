@@ -6,7 +6,7 @@ namespace NzbDrone.Core.Notifications;
 
 public static class NotificationMetadataLinkGenerator
 {
-    public static List<NotificationMetadataLink> GenerateLinks(Series series, IEnumerable<int> metadataLinks)
+    public static List<NotificationMetadataLink> GenerateLinks(Platform series, IEnumerable<int> metadataLinks)
     {
         var links = new List<NotificationMetadataLink>();
 

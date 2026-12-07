@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Blocklisting
         private SqlBuilder PagedBuilder(bool joinQualityRanks)
         {
             var builder = Builder()
-                .Join<Blocklist, Series>((b, m) => b.SeriesId == m.Id);
+                .Join<Blocklist, Platform>((b, m) => b.SeriesId == m.Id);
 
             if (joinQualityRanks)
             {
@@ -77,7 +77,7 @@ namespace NzbDrone.Core.Blocklisting
         }
 
         protected override IEnumerable<Blocklist> PagedQuery(SqlBuilder builder) =>
-            _database.QueryJoined<Blocklist, Series>(builder, (blocklist, series) =>
+            _database.QueryJoined<Blocklist, Platform>(builder, (blocklist, series) =>
             {
                 blocklist.Series = series;
                 return blocklist;

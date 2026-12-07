@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Notifications.Apprise
             return new ValidationResult(failures);
         }
 
-        private static string GetPosterUrl(Series series)
+        private static string GetPosterUrl(Platform series)
         {
             return series?.Images?.FirstOrDefault(x => x.CoverType == MediaCoverTypes.Poster)?.RemoteUrl;
         }

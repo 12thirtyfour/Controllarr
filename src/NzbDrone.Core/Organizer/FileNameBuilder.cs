@@ -22,16 +22,16 @@ namespace NzbDrone.Core.Organizer
 {
     public interface IBuildFileNames
     {
-        string BuildFileName(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
-        string BuildFilePath(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
-        string BuildSeasonPath(Series series, int seasonNumber);
-        string GetSeriesFolder(Series series, NamingConfig namingConfig = null);
-        string GetSeriesFolder(Series series, string title, NamingConfig namingConfig = null);
+        string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
+        string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
+        string BuildSeasonPath(Platform series, int seasonNumber);
+        string GetSeriesFolder(Platform series, NamingConfig namingConfig = null);
+        string GetSeriesFolder(Platform series, string title, NamingConfig namingConfig = null);
         string BuildPlatformRegionPath(string rootFolder, string platformNameOrSlug, string region = "US");
         string BuildRomFileName(ParsedRomInfo romInfo, string platformNameOrSlug = null, RomNamingPreset preset = RomNamingPreset.NoIntroStandard, string customFormat = null);
         string GetAlphabeticalBucket(string title);
-        string GetSeasonFolder(Series series, int seasonNumber, NamingConfig namingConfig = null);
-        bool RequiresEpisodeTitle(Series series, List<Episode> episodes);
+        string GetSeasonFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null);
+        bool RequiresEpisodeTitle(Platform series, List<Game> episodes);
         bool RequiresAbsoluteEpisodeNumber();
     }
 
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Organizer
             _logger = logger;
         }
 
-        private string BuildFileName(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension, int maxPath, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        private string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension, int maxPath, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
         {
             if (namingConfig == null)
             {
@@ -287,12 +287,12 @@ namespace NzbDrone.Core.Organizer
             return string.Join(Path.DirectorySeparatorChar.ToString(), components) + extension;
         }
 
-        public string BuildFileName(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        public string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
         {
             return BuildFileName(episodes, series, episodeFile, extension, LongPathSupport.MaxFilePathLength, namingConfig, customFormats);
         }
 
-        public string BuildFilePath(List<Episode> episodes, Series series, EpisodeFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        public string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
         {
             Ensure.That(extension, () => extension).IsNotNullOrWhiteSpace();
 
@@ -315,7 +315,7 @@ namespace NzbDrone.Core.Organizer
             return Path.Combine(seasonPath, fileName);
         }
 
-        public string BuildSeasonPath(Series series, int seasonNumber)
+        public string BuildSeasonPath(Platform series, int seasonNumber)
         {
             var path = series.Path;
 
@@ -331,12 +331,12 @@ namespace NzbDrone.Core.Organizer
             return path;
         }
 
-        public string GetSeriesFolder(Series series, NamingConfig namingConfig = null)
+        public string GetSeriesFolder(Platform series, NamingConfig namingConfig = null)
         {
             return GetSeriesFolder(series, series.Title, namingConfig);
         }
 
-        public string GetSeriesFolder(Series series, string title, NamingConfig namingConfig = null)
+        public string GetSeriesFolder(Platform series, string title, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
@@ -521,7 +521,7 @@ namespace NzbDrone.Core.Organizer
             return platform?.Name ?? string.Empty;
         }
 
-        public string GetSeasonFolder(Series series, int seasonNumber, NamingConfig namingConfig = null)
+        public string GetSeasonFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
@@ -643,7 +643,7 @@ namespace NzbDrone.Core.Organizer
             return name.Trim(' ', '.');
         }
 
-        public bool RequiresEpisodeTitle(Series series, List<Episode> episodes)
+        public bool RequiresEpisodeTitle(Platform series, List<Game> episodes)
         {
             var namingConfig = _namingConfigService.GetConfig();
             var pattern = namingConfig.StandardGameFormat;
@@ -697,7 +697,7 @@ namespace NzbDrone.Core.Organizer
             });
         }
 
-        private void AddSeriesTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series, string title)
+        private void AddSeriesTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, string title)
         {
             PlatformDefinition matchedPlatform = null;
             if (_platformCatalogService != null && !string.IsNullOrWhiteSpace(title))
@@ -749,7 +749,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Platform Year}"] = m => seriesYear.ToString();
         }
 
-        private string AddSeasonEpisodeNumberingTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Episode> episodes, NamingConfig namingConfig)
+        private string AddSeasonEpisodeNumberingTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Game> episodes, NamingConfig namingConfig)
         {
             var episodeFormats = GetGameFormat(pattern).DistinctBy(v => v.SeasonEpisodePattern).ToList();
 
@@ -812,7 +812,7 @@ namespace NzbDrone.Core.Organizer
             return pattern;
         }
 
-        private string AddAbsoluteNumberingTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series, List<Episode> episodes, NamingConfig namingConfig)
+        private string AddAbsoluteNumberingTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, List<Game> episodes, NamingConfig namingConfig)
         {
             var absoluteGameFormats = GetAbsoluteFormat(pattern).DistinctBy(v => v.AbsoluteEpisodePattern).ToList();
 
@@ -850,7 +850,7 @@ namespace NzbDrone.Core.Organizer
                     case MultiEpisodeStyle.Range:
                     case MultiEpisodeStyle.PrefixedRange:
                         formatPattern = "-" + absoluteGameFormat.AbsoluteEpisodePattern;
-                        var eps = new List<Episode> { episodes.First() };
+                        var eps = new List<Game> { episodes.First() };
 
                         if (episodes.Count > 1)
                         {
@@ -893,7 +893,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Region Code}"] = m => Truncate(regionCode, m.CustomFormat);
         }
 
-        private void AddEpisodeTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Episode> episodes, Series series = null)
+        private void AddEpisodeTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Game> episodes, Platform series = null)
         {
             var firstEpisode = episodes.First();
             if (!firstEpisode.AirDate.IsNullOrWhiteSpace())
@@ -984,7 +984,7 @@ namespace NzbDrone.Core.Organizer
             return "#";
         }
 
-        private static string ResolveGameLanguageCode(Episode episode)
+        private static string ResolveGameLanguageCode(Game episode)
         {
             var title = episode?.Title ?? string.Empty;
             var langMatch = Regex.Match(title, @"\((En|Ja|Fr|De|Es|It|Pt|Nl|Sv|No|Da|Fi|Ko|Zh)\)", RegexOptions.IgnoreCase);
@@ -1021,7 +1021,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Game Folder}"] = m => null;
         }
 
-        private void AddEpisodeTitleTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Episode> episodes, int maxLength, bool isFolderComponent = false)
+        private void AddEpisodeTitleTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Game> episodes, int maxLength, bool isFolderComponent = false)
         {
             tokenHandlers["{Episode Title}"] = m => GetEpisodeTitle(GetEpisodeTitles(episodes), "+", maxLength, m.CustomFormat);
             tokenHandlers["{Episode CleanTitle}"] = m => GetEpisodeTitle(GetEpisodeTitles(episodes).Select(CleanTitle).ToList(), "and", maxLength, m.CustomFormat);
@@ -1034,7 +1034,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Game Folder}"] = m => ResolveDiscGameFolder(GetEpisodeTitle(GetEpisodeTitles(episodes), "+", maxLength, m.CustomFormat));
         }
 
-        private void AddEpisodeFileTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, EpisodeFile episodeFile, bool useCurrentFilenameAsFallback)
+        private void AddEpisodeFileTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, RomFile episodeFile, bool useCurrentFilenameAsFallback)
         {
             tokenHandlers["{Original Title}"] = m => GetOriginalTitle(episodeFile, useCurrentFilenameAsFallback);
             tokenHandlers["{Original Filename}"] = m => GetOriginalFileName(episodeFile, useCurrentFilenameAsFallback);
@@ -1042,7 +1042,7 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Release Hash}"] = m => episodeFile.ReleaseHash ?? string.Empty;
         }
 
-        private void AddQualityTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series, EpisodeFile episodeFile)
+        private void AddQualityTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, RomFile episodeFile)
         {
             if (episodeFile?.Quality == null || _qualityDefinitionService == null)
             {
@@ -1070,7 +1070,7 @@ namespace NzbDrone.Core.Organizer
             { MediaInfoVideoDynamicRangeTypeToken, 11 }
         };
 
-        private void AddMediaInfoTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, EpisodeFile episodeFile)
+        private void AddMediaInfoTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, RomFile episodeFile)
         {
             if (episodeFile.MediaInfo == null)
             {
@@ -1115,7 +1115,7 @@ namespace NzbDrone.Core.Organizer
                 m => MediaInfoFormatter.FormatVideoDynamicRangeType(episodeFile.MediaInfo);
         }
 
-        private void AddCustomFormats(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series, EpisodeFile episodeFile, List<CustomFormat> customFormats = null)
+        private void AddCustomFormats(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, RomFile episodeFile, List<CustomFormat> customFormats = null)
         {
             if (customFormats == null)
             {
@@ -1135,7 +1135,7 @@ namespace NzbDrone.Core.Organizer
             };
         }
 
-        private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Series series)
+        private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series)
         {
             tokenHandlers["{ImdbId}"] = m => series.ImdbId ?? string.Empty;
             tokenHandlers["{TvdbId}"] = m => series.TvdbId.ToString();
@@ -1235,7 +1235,7 @@ namespace NzbDrone.Core.Organizer
             }
         }
 
-        private void UpdateMediaInfoIfNeeded(string pattern, EpisodeFile episodeFile, Series series)
+        private void UpdateMediaInfoIfNeeded(string pattern, RomFile episodeFile, Platform series)
         {
             if (series.Path.IsNullOrWhiteSpace())
             {
@@ -1334,7 +1334,7 @@ namespace NzbDrone.Core.Organizer
             return replacementText;
         }
 
-        private string FormatNumberTokens(string basePattern, string formatPattern, List<Episode> episodes)
+        private string FormatNumberTokens(string basePattern, string formatPattern, List<Game> episodes)
         {
             var pattern = string.Empty;
 
@@ -1348,7 +1348,7 @@ namespace NzbDrone.Core.Organizer
             return ReplaceSeasonTokens(pattern, episodes.First().SeasonNumber);
         }
 
-        private string FormatAbsoluteNumberTokens(string basePattern, string formatPattern, List<Episode> episodes)
+        private string FormatAbsoluteNumberTokens(string basePattern, string formatPattern, List<Game> episodes)
         {
             var pattern = string.Empty;
 
@@ -1362,9 +1362,9 @@ namespace NzbDrone.Core.Organizer
             return ReplaceSeasonTokens(pattern, episodes.First().SeasonNumber);
         }
 
-        private string FormatRangeNumberTokens(string seasonEpisodePattern, string formatPattern, List<Episode> episodes)
+        private string FormatRangeNumberTokens(string seasonEpisodePattern, string formatPattern, List<Game> episodes)
         {
-            var eps = new List<Episode> { episodes.First() };
+            var eps = new List<Game> { episodes.First() };
 
             if (episodes.Count > 1)
             {
@@ -1435,7 +1435,7 @@ namespace NzbDrone.Core.Organizer
             });
         }
 
-        private List<string> GetEpisodeTitles(List<Episode> episodes)
+        private List<string> GetEpisodeTitles(List<Game> episodes)
         {
             if (episodes.Count == 1)
             {
@@ -1510,7 +1510,7 @@ namespace NzbDrone.Core.Organizer
             return MultiPartCleanupRegex.Replace(title, string.Empty).Trim();
         }
 
-        private string GetQualityProper(Series series, QualityModel quality)
+        private string GetQualityProper(Platform series, QualityModel quality)
         {
             if (quality.Revision.Version > 1)
             {
@@ -1525,7 +1525,7 @@ namespace NzbDrone.Core.Organizer
             return string.Empty;
         }
 
-        private string GetQualityReal(Series series, QualityModel quality)
+        private string GetQualityReal(Platform series, QualityModel quality)
         {
             if (quality.Revision.Real > 0)
             {
@@ -1535,7 +1535,7 @@ namespace NzbDrone.Core.Organizer
             return string.Empty;
         }
 
-        private string GetOriginalTitle(EpisodeFile episodeFile, bool useCurrentFilenameAsFallback)
+        private string GetOriginalTitle(RomFile episodeFile, bool useCurrentFilenameAsFallback)
         {
             if (episodeFile.SceneName.IsNullOrWhiteSpace())
             {
@@ -1545,7 +1545,7 @@ namespace NzbDrone.Core.Organizer
             return CleanFileName(episodeFile.SceneName);
         }
 
-        private string GetOriginalFileName(EpisodeFile episodeFile, bool useCurrentFilenameAsFallback)
+        private string GetOriginalFileName(RomFile episodeFile, bool useCurrentFilenameAsFallback)
         {
             if (!useCurrentFilenameAsFallback)
             {
@@ -1657,7 +1657,7 @@ namespace NzbDrone.Core.Organizer
             return maxCustomLength;
         }
 
-        public static bool IsDiscBasedGame(Series series, string extension, string episodeTitle = null)
+        public static bool IsDiscBasedGame(Platform series, string extension, string episodeTitle = null)
         {
             if (!string.IsNullOrWhiteSpace(extension))
             {

@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Notifications.Webhook
             };
         }
 
-        protected WebhookRenamePayload BuildOnRenamePayload(Series series, List<RenamedRomFile> renamedFiles)
+        protected WebhookRenamePayload BuildOnRenamePayload(Platform series, List<RenamedRomFile> renamedFiles)
         {
             return new WebhookRenamePayload
             {
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.Notifications.Webhook
             };
         }
 
-        private WebhookPlatform GetPlatform(Series series)
+        private WebhookPlatform GetPlatform(Platform series)
         {
             if (series == null)
             {
@@ -259,7 +259,7 @@ namespace NzbDrone.Core.Notifications.Webhook
             return new WebhookPlatform(series, GetTagLabels(series));
         }
 
-        private List<string> GetTagLabels(Series series)
+        private List<string> GetTagLabels(Platform series)
         {
             if (series == null)
             {

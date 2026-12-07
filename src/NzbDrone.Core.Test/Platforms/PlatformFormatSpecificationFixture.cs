@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Test.Platforms
             _testFilePath = pathWithExt;
 
             _localEpisode.Path = pathWithExt;
-            _localEpisode.Series = new Series
+            _localEpisode.Series = new Platform
             {
                 Title = "Nintendo 3DS",
                 TitleSlug = "3ds"
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Test.Platforms
             _testFilePath = pathWithExt;
 
             _localEpisode.Path = pathWithExt;
-            _localEpisode.Series = new Series
+            _localEpisode.Series = new Platform
             {
                 Title = "Nintendo 3DS",
                 TitleSlug = "3ds"
@@ -109,7 +109,7 @@ namespace NzbDrone.Core.Test.Platforms
                 File.WriteAllBytes(binPath, new byte[4096]);
 
                 _localEpisode.Path = cuePath;
-                _localEpisode.Series = new Series { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
+                _localEpisode.Series = new Platform { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
 
                 Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
             }
@@ -134,7 +134,7 @@ namespace NzbDrone.Core.Test.Platforms
                 File.WriteAllText(cuePath, "FILE \"Missing.bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n");
 
                 _localEpisode.Path = cuePath;
-                _localEpisode.Series = new Series { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
+                _localEpisode.Series = new Platform { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
 
                 var decision = Subject.IsSatisfiedBy(_localEpisode, null);
                 decision.Accepted.Should().BeFalse();
@@ -172,7 +172,7 @@ namespace NzbDrone.Core.Test.Platforms
                 }
 
                 _localEpisode.Path = zipPath;
-                _localEpisode.Series = new Series { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
+                _localEpisode.Series = new Platform { Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
 
                 var decision = Subject.IsSatisfiedBy(_localEpisode, null);
                 decision.Accepted.Should().BeFalse();

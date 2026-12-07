@@ -6,27 +6,27 @@ using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.Platforms
 {
-    public interface IPlatformRepository : IBasicRepository<Series>
+    public interface IPlatformRepository : IBasicRepository<Platform>
     {
     }
 
     public interface ISeriesRepository : IPlatformRepository
     {
         bool SeriesPathExists(string path);
-        Series FindByTitle(string cleanTitle);
-        Series FindByTitle(string cleanTitle, int year);
-        List<Series> FindByTitleInexact(string cleanTitle);
-        Series FindByTvdbId(int tvdbId);
-        Series FindByTvRageId(int tvRageId);
-        Series FindByImdbId(string imdbId);
-        Series FindByPath(string path);
+        Platform FindByTitle(string cleanTitle);
+        Platform FindByTitle(string cleanTitle, int year);
+        List<Platform> FindByTitleInexact(string cleanTitle);
+        Platform FindByTvdbId(int tvdbId);
+        Platform FindByTvRageId(int tvRageId);
+        Platform FindByImdbId(string imdbId);
+        Platform FindByPath(string path);
         Dictionary<int, int> AllSeriesTvdbIds();
         Dictionary<int, string> AllSeriesPaths();
         Dictionary<int, List<int>> AllSeriesTags();
         Dictionary<int, int> AllSeriesQualityProfiles();
     }
 
-    public class PlatformRepository : BasicRepository<Series>, IPlatformRepository, ISeriesRepository
+    public class PlatformRepository : BasicRepository<Platform>, IPlatformRepository, ISeriesRepository
     {
         public PlatformRepository(IMainDatabase database, IEventAggregator eventAggregator)
             : base(database, eventAggregator)
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Platforms
             return Query(c => c.Path == path).Any();
         }
 
-        public Series FindByTitle(string cleanTitle)
+        public Platform FindByTitle(string cleanTitle)
         {
             cleanTitle = cleanTitle.ToLowerInvariant();
 
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Platforms
             return ReturnSingleSeriesOrThrow(PreferCleanTitleMatches(series, cleanTitle));
         }
 
-        public Series FindByTitle(string cleanTitle, int year)
+        public Platform FindByTitle(string cleanTitle, int year)
         {
             cleanTitle = cleanTitle.ToLowerInvariant();
 
@@ -57,7 +57,7 @@ namespace NzbDrone.Core.Platforms
             return ReturnSingleSeriesOrThrow(PreferCleanTitleMatches(series, cleanTitle));
         }
 
-        public List<Series> FindByTitleInexact(string cleanTitle)
+        public List<Platform> FindByTitleInexact(string cleanTitle)
         {
             var builder = Builder().Where($"(instr(@cleanTitle, \"Platforms\".\"CleanOriginalTitle\") OR instr(@cleanTitle, \"Platforms\".\"CleanTitle\"))", new { cleanTitle = cleanTitle });
 
@@ -69,22 +69,22 @@ namespace NzbDrone.Core.Platforms
             return Query(builder).ToList();
         }
 
-        public Series FindByTvdbId(int tvdbId)
+        public Platform FindByTvdbId(int tvdbId)
         {
             return Query(s => s.TvdbId == tvdbId).SingleOrDefault();
         }
 
-        public Series FindByTvRageId(int tvRageId)
+        public Platform FindByTvRageId(int tvRageId)
         {
             return Query(s => s.TvRageId == tvRageId).SingleOrDefault();
         }
 
-        public Series FindByImdbId(string imdbId)
+        public Platform FindByImdbId(string imdbId)
         {
             return Query(s => s.ImdbId == imdbId).SingleOrDefault();
         }
 
-        public Series FindByPath(string path)
+        public Platform FindByPath(string path)
         {
             return Query(s => s.Path == path)
                         .FirstOrDefault();
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private List<Series> PreferCleanTitleMatches(List<Series> series, string cleanTitle)
+        private List<Platform> PreferCleanTitleMatches(List<Platform> series, string cleanTitle)
         {
             if (series.Count <= 1)
             {
@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Platforms
             return exactMatches.Count > 0 ? exactMatches : series;
         }
 
-        private Series ReturnSingleSeriesOrThrow(List<Series> series)
+        private Platform ReturnSingleSeriesOrThrow(List<Platform> series)
         {
             if (series.Count == 0)
             {

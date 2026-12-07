@@ -17,37 +17,37 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class MatchesGrabSpecificationFixture : CoreTest<MatchesGrabSpecification>
     {
-        private Episode _episode1;
-        private Episode _episode2;
-        private Episode _episode3;
+        private Game _episode1;
+        private Game _episode2;
+        private Game _episode3;
         private LocalEpisode _localEpisode;
         private DownloadClientItem _downloadClientItem;
 
         [SetUp]
         public void Setup()
         {
-            _episode1 = Builder<Episode>.CreateNew()
+            _episode1 = Builder<Game>.CreateNew()
                 .With(e => e.Id = 1)
                 .Build();
 
-            _episode2 = Builder<Episode>.CreateNew()
+            _episode2 = Builder<Game>.CreateNew()
                 .With(e => e.Id = 2)
                 .Build();
 
-            _episode3 = Builder<Episode>.CreateNew()
+            _episode3 = Builder<Game>.CreateNew()
                 .With(e => e.Id = 3)
                 .Build();
 
             _localEpisode = Builder<LocalEpisode>.CreateNew()
                                                  .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic())
-                                                 .With(l => l.Episodes = new List<Episode> { _episode1 })
+                                                 .With(l => l.Episodes = new List<Game> { _episode1 })
                                                  .With(l => l.Release = null)
                                                  .Build();
 
             _downloadClientItem = Builder<DownloadClientItem>.CreateNew().Build();
         }
 
-        private void GivenHistoryForEpisodes(params Episode[] episodes)
+        private void GivenHistoryForEpisodes(params Game[] episodes)
         {
             if (episodes.Empty())
             {
@@ -142,7 +142,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenHistoryForEpisodes(_episode2);
             Mocker.GetMock<IEpisodeService>()
                 .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
-                .Returns(new List<Episode> { _episode2 });
+                .Returns(new List<Game> { _episode2 });
 
             Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeTrue();
         }

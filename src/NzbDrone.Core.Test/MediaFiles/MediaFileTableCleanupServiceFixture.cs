@@ -15,17 +15,17 @@ namespace NzbDrone.Core.Test.MediaFiles
     public class MediaFileTableCleanupServiceFixture : CoreTest<MediaFileTableCleanupService>
     {
         private const string DELETED_PATH = "ANY FILE WITH THIS PATH IS CONSIDERED DELETED!";
-        private List<Episode> _episodes;
-        private Series _series;
+        private List<Game> _episodes;
+        private Platform _series;
 
         [SetUp]
         public void SetUp()
         {
-            _episodes = Builder<Episode>.CreateListOfSize(10)
+            _episodes = Builder<Game>.CreateListOfSize(10)
                   .Build()
                   .ToList();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Path = @"C:\Test\TV\Series".AsOsAgnostic())
                                      .Build();
 
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(_episodes);
         }
 
-        private void GivenEpisodeFiles(IEnumerable<EpisodeFile> episodeFiles)
+        private void GivenEpisodeFiles(IEnumerable<RomFile> episodeFiles)
         {
             Mocker.GetMock<IMediaFileService>()
                   .Setup(c => c.GetFilesBySeries(It.IsAny<int>()))
@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(_episodes);
         }
 
-        private List<string> FilesOnDisk(IEnumerable<EpisodeFile> episodeFiles)
+        private List<string> FilesOnDisk(IEnumerable<RomFile> episodeFiles)
         {
             return episodeFiles.Select(e => Path.Combine(_series.Path, e.RelativePath)).ToList();
         }
@@ -62,20 +62,20 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void should_skip_files_that_exist_in_disk()
         {
-            var episodeFiles = Builder<EpisodeFile>.CreateListOfSize(10)
+            var episodeFiles = Builder<RomFile>.CreateListOfSize(10)
                 .Build();
 
             GivenEpisodeFiles(episodeFiles);
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles));
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Episode>()), Times.Never());
+            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
         }
 
         [Test]
         public void should_delete_non_existent_files()
         {
-            var episodeFiles = Builder<EpisodeFile>.CreateListOfSize(10)
+            var episodeFiles = Builder<RomFile>.CreateListOfSize(10)
                 .Random(2)
                 .With(c => c.RelativePath = DELETED_PATH)
                 .Build();
@@ -84,13 +84,13 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles.Where(e => e.RelativePath != DELETED_PATH)));
 
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.Is<EpisodeFile>(e => e.RelativePath == DELETED_PATH), DeleteMediaFileReason.MissingFromDisk), Times.Exactly(2));
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.Is<RomFile>(e => e.RelativePath == DELETED_PATH), DeleteMediaFileReason.MissingFromDisk), Times.Exactly(2));
         }
 
         [Test]
         public void should_delete_files_that_dont_belong_to_any_episodes()
         {
-            var episodeFiles = Builder<EpisodeFile>.CreateListOfSize(10)
+            var episodeFiles = Builder<RomFile>.CreateListOfSize(10)
                                 .Random(10)
                                 .With(c => c.RelativePath = "ExistingPath")
                                 .Build();
@@ -100,23 +100,23 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles));
 
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.IsAny<EpisodeFile>(), DeleteMediaFileReason.NoLinkedEpisodes), Times.Exactly(10));
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.IsAny<RomFile>(), DeleteMediaFileReason.NoLinkedEpisodes), Times.Exactly(10));
         }
 
         [Test]
         public void should_unlink_episode_when_episodeFile_does_not_exist()
         {
-            GivenEpisodeFiles(new List<EpisodeFile>());
+            GivenEpisodeFiles(new List<RomFile>());
 
             Subject.Clean(_series, new List<string>());
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.Is<Episode>(e => e.EpisodeFileId == 0)), Times.Exactly(10));
+            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.Is<Game>(e => e.EpisodeFileId == 0)), Times.Exactly(10));
         }
 
         [Test]
         public void should_not_update_episode_when_episodeFile_exists()
         {
-            var episodeFiles = Builder<EpisodeFile>.CreateListOfSize(10)
+            var episodeFiles = Builder<RomFile>.CreateListOfSize(10)
                                 .Random(10)
                                 .With(c => c.RelativePath = "ExistingPath")
                                 .Build();
@@ -125,16 +125,16 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles));
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Episode>()), Times.Never());
+            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
         }
 
         [Test]
         public void should_update_relative_path_instead_of_deleting_when_legacy_region_folder_was_migrated()
         {
-            var usFile = new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario World.zip") };
-            var eurFile = new EpisodeFile { Id = 2, RelativePath = Path.Combine("Europe", "Sonic.zip") };
-            var jpnFile = new EpisodeFile { Id = 3, RelativePath = Path.Combine("Japan", "Mother 2.zip") };
-            var episodeFiles = new List<EpisodeFile> { usFile, eurFile, jpnFile };
+            var usFile = new RomFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario World.zip") };
+            var eurFile = new RomFile { Id = 2, RelativePath = Path.Combine("Europe", "Sonic.zip") };
+            var jpnFile = new RomFile { Id = 3, RelativePath = Path.Combine("Japan", "Mother 2.zip") };
+            var episodeFiles = new List<RomFile> { usFile, eurFile, jpnFile };
 
             _episodes[0].EpisodeFileId = 1;
             _episodes[1].EpisodeFileId = 2;
@@ -151,10 +151,10 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, filesOnDisk);
 
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.IsAny<EpisodeFile>(), It.IsAny<DeleteMediaFileReason>()), Times.Never());
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 1 && f.RelativePath == Path.Combine("US", "Super Mario World.zip"))), Times.Once());
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 2 && f.RelativePath == Path.Combine("EUR", "Sonic.zip"))), Times.Once());
-            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<EpisodeFile>(f => f.Id == 3 && f.RelativePath == Path.Combine("JPN", "Mother 2.zip"))), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Delete(It.IsAny<RomFile>(), It.IsAny<DeleteMediaFileReason>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<RomFile>(f => f.Id == 1 && f.RelativePath == Path.Combine("US", "Super Mario World.zip"))), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<RomFile>(f => f.Id == 2 && f.RelativePath == Path.Combine("EUR", "Sonic.zip"))), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(c => c.Update(It.Is<RomFile>(f => f.Id == 3 && f.RelativePath == Path.Combine("JPN", "Mother 2.zip"))), Times.Once());
         }
     }
 }

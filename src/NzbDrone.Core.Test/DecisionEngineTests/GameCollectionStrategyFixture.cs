@@ -45,11 +45,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var lazyProfile = new LazyLoaded<QualityProfile>(profile);
 
-            var seriesPinned = new Series { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.LatestRevision, PinnedVersion = "PinnedRev", QualityProfile = lazyProfile };
+            var seriesPinned = new Platform { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.LatestRevision, PinnedVersion = "PinnedRev", QualityProfile = lazyProfile };
 
-            var seriesLatest = new Series { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.LatestRevision, QualityProfile = lazyProfile };
+            var seriesLatest = new Platform { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.LatestRevision, QualityProfile = lazyProfile };
 
-            var seriesInitial = new Series { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.InitialRelease, QualityProfile = lazyProfile };
+            var seriesInitial = new Platform { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.InitialRelease, QualityProfile = lazyProfile };
 
             _decisionPinned = new DownloadDecision(new RemoteEpisode
             {
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             configServiceMock.Setup(c => c.DownloadPropersAndRepacks).Returns(ProperDownloadTypes.PreferAndUpgrade);
             var prioritizationService = new DownloadDecisionPriorizationService(configServiceMock.Object, _delayProfileServiceMock.Object);
 
-            var series = new Series
+            var series = new Platform
             {
                 Id = 1,
                 CollectionStrategy = CollectionStrategy.OneGameOneRom,

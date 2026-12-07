@@ -8,12 +8,12 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
 {
     [TestFixture]
-    public class CleanupOrphanedGamesFixture : DbTest<CleanupOrphanedGames, Episode>
+    public class CleanupOrphanedGamesFixture : DbTest<CleanupOrphanedGames, Game>
     {
         [Test]
         public void should_delete_orphaned_episodes()
         {
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                                           .BuildNew();
 
             Db.Insert(episode);
@@ -24,12 +24,12 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_unorphaned_episodes()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
             Db.Insert(series);
 
-            var episodes = Builder<Episode>.CreateListOfSize(2)
+            var episodes = Builder<Game>.CreateListOfSize(2)
                                           .TheFirst(1)
                                           .With(e => e.SeriesId = series.Id)
                                           .BuildListOfNew();

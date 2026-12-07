@@ -131,7 +131,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             return ImportSpecDecision.Accept();
         }
 
-        private static bool HasMatchingRomHash(LocalEpisode localEpisode, EpisodeFile episodeFile)
+        private static bool HasMatchingRomHash(LocalEpisode localEpisode, RomFile episodeFile)
         {
             if (localEpisode == null || episodeFile == null)
             {

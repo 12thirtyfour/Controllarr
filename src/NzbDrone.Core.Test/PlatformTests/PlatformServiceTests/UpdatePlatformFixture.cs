@@ -14,34 +14,34 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
     [TestFixture]
     public class UpdatePlatformFixture : CoreTest<SeriesService>
     {
-        private Series _fakeSeries;
-        private Series _existingSeries;
+        private Platform _fakeSeries;
+        private Platform _existingSeries;
 
         [SetUp]
         public void Setup()
         {
-            _fakeSeries = Builder<Series>.CreateNew().Build();
-            _existingSeries = Builder<Series>.CreateNew().Build();
+            _fakeSeries = Builder<Platform>.CreateNew().Build();
+            _existingSeries = Builder<Platform>.CreateNew().Build();
 
-            _fakeSeries.Seasons = new List<Season>
+            _fakeSeries.Seasons = new List<Region>
             {
-                new Season { SeasonNumber = 1, Monitored = true },
-                new Season { SeasonNumber = 2, Monitored = true }
+                new Region { SeasonNumber = 1, Monitored = true },
+                new Region { SeasonNumber = 2, Monitored = true }
             };
 
-            _existingSeries.Seasons = new List<Season>
+            _existingSeries.Seasons = new List<Region>
             {
-                new Season { SeasonNumber = 1, Monitored = true },
-                new Season { SeasonNumber = 2, Monitored = true }
+                new Region { SeasonNumber = 1, Monitored = true },
+                new Region { SeasonNumber = 2, Monitored = true }
             };
 
             Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Series>()))
+                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
                 .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<ISeriesRepository>()
-                .Setup(s => s.Update(It.IsAny<Series>()))
-                .Returns<Series>(r => r);
+                .Setup(s => s.Update(It.IsAny<Platform>()))
+                .Returns<Platform>(r => r);
         }
 
         private void GivenExistingSeries()
@@ -106,9 +106,9 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_monitor_all_retail_seasons_and_episodes_when_series_monitored_becomes_true()
         {
-            _fakeSeries.Seasons.Add(new Season { SeasonNumber = 0, Monitored = false });
-            _fakeSeries.Seasons.Add(new Season { SeasonNumber = 5, Monitored = false });
-            _fakeSeries.Seasons.Add(new Season { SeasonNumber = 6, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 0, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 5, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 6, Monitored = false });
 
             _existingSeries.Monitored = false;
             _fakeSeries.Monitored = true;
@@ -137,10 +137,10 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _existingSeries.Monitored = true;
             _fakeSeries.Monitored = false;
 
-            var fakeEpisodes = new List<Episode>
+            var fakeEpisodes = new List<Game>
             {
-                new Episode { Id = 10, SeriesId = _fakeSeries.Id, Monitored = true },
-                new Episode { Id = 20, SeriesId = _fakeSeries.Id, Monitored = true }
+                new Game { Id = 10, SeriesId = _fakeSeries.Id, Monitored = true },
+                new Game { Id = 20, SeriesId = _fakeSeries.Id, Monitored = true }
             };
 
             Mocker.GetMock<IEpisodeService>()
@@ -163,11 +163,11 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _existingSeries.CollectionStrategy = CollectionStrategy.Preservationist;
             _fakeSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
 
-            var usaEpV1 = new Episode { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
-            var usaEpV2 = new Episode { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
-            var eurEp = new Episode { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaEpV1 = new Game { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaEpV2 = new Game { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
 
-            var fakeEpisodes = new List<Episode> { usaEpV1, usaEpV2, eurEp };
+            var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
@@ -190,11 +190,11 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _existingSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
             _fakeSeries.CollectionStrategy = CollectionStrategy.Preservationist;
 
-            var usaEpV1 = new Episode { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = false };
-            var usaEpV2 = new Episode { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
-            var eurEp = new Episode { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = false };
+            var usaEpV1 = new Game { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = false };
+            var usaEpV2 = new Game { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = false };
 
-            var fakeEpisodes = new List<Episode> { usaEpV1, usaEpV2, eurEp };
+            var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))

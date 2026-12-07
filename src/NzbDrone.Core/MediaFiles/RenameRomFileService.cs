@@ -95,7 +95,7 @@ namespace NzbDrone.Core.MediaFiles
                 .ToList();
         }
 
-        private IEnumerable<RenameRomFilePreview> GetPreviews(Series series, List<Episode> episodes, List<EpisodeFile> files)
+        private IEnumerable<RenameRomFilePreview> GetPreviews(Platform series, List<Game> episodes, List<RomFile> files)
         {
             var episodesByFileId = episodes.ToLookup(e => e.EpisodeFileId);
 
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private List<RenamedRomFile> RenameFiles(List<EpisodeFile> episodeFiles, Series series)
+        private List<RenamedRomFile> RenameFiles(List<RomFile> episodeFiles, Platform series)
         {
             var renamed = new List<RenamedRomFile>();
 

@@ -11,18 +11,18 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class ShouldRefreshPlatformFixture : TestBase<ShouldRefreshSeries>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(v => v.Status = SeriesStatusType.Continuing)
                                      .Build();
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                  .Returns(Builder<Episode>.CreateListOfSize(2)
+                  .Returns(Builder<Game>.CreateListOfSize(2)
                                            .All()
                                            .With(e => e.AirDateUtc = DateTime.Today.AddDays(-100))
                                            .Build()
@@ -68,7 +68,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             Mocker.GetMock<IEpisodeService>()
                               .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                              .Returns(Builder<Episode>.CreateListOfSize(2)
+                              .Returns(Builder<Game>.CreateListOfSize(2)
                                                        .TheFirst(1)
                                                        .With(e => e.AirDateUtc = DateTime.Today.AddDays(-7))
                                                        .TheLast(1)

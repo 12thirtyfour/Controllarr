@@ -28,13 +28,13 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_clear_stale_pending_path_with_no_backing_command()
         {
-            var staleSeries = Builder<Series>.CreateNew()
+            var staleSeries = Builder<Platform>.CreateNew()
                 .With(s => s.PendingPath = @"C:\Test\destination".AsOsAgnostic())
                 .Build();
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(s => s.All())
-                .Returns(new List<Series> { staleSeries });
+                .Returns(new List<Platform> { staleSeries });
 
             Subject.Handle(new ApplicationStartedEvent());
 
@@ -43,19 +43,19 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             ExceptionVerification.ExpectedWarns(1);
 
             Mocker.GetMock<ISeriesRepository>()
-                .Verify(v => v.SetFields(It.Is<IList<Series>>(l => l.Contains(staleSeries)), It.IsAny<Expression<Func<Series, object>>>()), Times.Once());
+                .Verify(v => v.SetFields(It.Is<IList<Platform>>(l => l.Contains(staleSeries)), It.IsAny<Expression<Func<Platform, object>>>()), Times.Once());
         }
 
         [Test]
         public void should_not_clear_pending_path_with_a_genuine_pending_move()
         {
-            var genuineSeries = Builder<Series>.CreateNew()
+            var genuineSeries = Builder<Platform>.CreateNew()
                 .With(s => s.PendingPath = @"C:\Test\destination".AsOsAgnostic())
                 .Build();
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(s => s.All())
-                .Returns(new List<Series> { genuineSeries });
+                .Returns(new List<Platform> { genuineSeries });
 
             Mocker.GetMock<IManageCommandQueue>()
                 .Setup(s => s.All())
@@ -73,7 +73,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             genuineSeries.PendingPath.Should().Be(@"C:\Test\destination".AsOsAgnostic());
 
             Mocker.GetMock<ISeriesRepository>()
-                .Verify(v => v.SetFields(It.IsAny<IList<Series>>(), It.IsAny<Expression<Func<Series, object>>>()), Times.Never());
+                .Verify(v => v.SetFields(It.IsAny<IList<Platform>>(), It.IsAny<Expression<Func<Platform, object>>>()), Times.Never());
         }
     }
 }

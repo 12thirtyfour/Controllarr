@@ -14,7 +14,7 @@ using Sonarr.Http.REST;
 
 namespace Sonarr.Api.V3.Games
 {
-    public abstract class GameControllerWithSignalR : RestControllerWithSignalR<EpisodeResource, Episode>,
+    public abstract class GameControllerWithSignalR : RestControllerWithSignalR<EpisodeResource, Game>,
                                                          IHandle<GameGrabbedEvent>,
                                                          IHandle<GameImportedEvent>,
                                                          IHandle<RomFileDeletedEvent>
@@ -58,7 +58,7 @@ namespace Sonarr.Api.V3.Games
             return resource;
         }
 
-        protected EpisodeResource MapToResource(Episode episode, bool includeSeries, bool includeEpisodeFile, bool includeImages)
+        protected EpisodeResource MapToResource(Game episode, bool includeSeries, bool includeEpisodeFile, bool includeImages)
         {
             var resource = episode.ToResource();
 
@@ -85,13 +85,13 @@ namespace Sonarr.Api.V3.Games
             return resource;
         }
 
-        protected List<EpisodeResource> MapToResource(List<Episode> episodes, bool includeSeries, bool includeEpisodeFile, bool includeImages)
+        protected List<EpisodeResource> MapToResource(List<Game> episodes, bool includeSeries, bool includeEpisodeFile, bool includeImages)
         {
             var result = episodes.ToResource();
 
             if (includeSeries || includeEpisodeFile || includeImages)
             {
-                var seriesDict = new Dictionary<int, NzbDrone.Core.Platforms.Series>();
+                var seriesDict = new Dictionary<int, NzbDrone.Core.Platforms.Platform>();
                 for (var i = 0; i < episodes.Count; i++)
                 {
                     var episode = episodes[i];

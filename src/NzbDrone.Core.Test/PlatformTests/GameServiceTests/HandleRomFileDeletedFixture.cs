@@ -16,18 +16,18 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
     [TestFixture]
     public class HandleRomFileDeletedFixture : CoreTest<EpisodeService>
     {
-        private Series _series;
-        private EpisodeFile _episodeFile;
-        private List<Episode> _episodes;
+        private Platform _series;
+        private RomFile _episodeFile;
+        private List<Game> _episodes;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>
+            _series = Builder<Platform>
                 .CreateNew()
                 .Build();
 
-            _episodeFile = Builder<EpisodeFile>
+            _episodeFile = Builder<RomFile>
                 .CreateNew()
                 .With(e => e.SeriesId = _series.Id)
                 .Build();
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
         private void GivenSingleEpisodeFile()
         {
-            _episodes = Builder<Episode>
+            _episodes = Builder<Game>
                 .CreateListOfSize(1)
                 .All()
                 .With(e => e.SeriesId = _series.Id)
@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
         private void GivenMultiEpisodeFile()
         {
-            _episodes = Builder<Episode>
+            _episodes = Builder<Game>
                 .CreateListOfSize(2)
                 .All()
                 .With(e => e.SeriesId = _series.Id)
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
 
             Mocker.GetMock<IEpisodeRepository>()
-                .Verify(v => v.ClearFileId(It.IsAny<Episode>(), It.IsAny<bool>()), Times.Once());
+                .Verify(v => v.ClearFileId(It.IsAny<Game>(), It.IsAny<bool>()), Times.Once());
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
 
             Mocker.GetMock<IEpisodeRepository>()
-                .Verify(v => v.ClearFileId(It.IsAny<Episode>(), It.IsAny<bool>()), Times.Exactly(2));
+                .Verify(v => v.ClearFileId(It.IsAny<Game>(), It.IsAny<bool>()), Times.Exactly(2));
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
             var newEpisodeFile = _episodeFile.JsonClone();
             newEpisodeFile.Id = 123;
-            newEpisodeFile.Episodes = new LazyLoaded<List<Episode>>(_episodes);
+            newEpisodeFile.Episodes = new LazyLoaded<List<Game>>(_episodes);
 
             Mocker.GetMock<IConfigService>()
                 .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
@@ -134,7 +134,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.Upgrade));
 
             Mocker.GetMock<IEpisodeRepository>()
-                .Verify(v => v.ClearFileId(It.IsAny<Episode>(), false), Times.Once());
+                .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());
         }
 
         [Test]
@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.Upgrade));
 
             Mocker.GetMock<IEpisodeRepository>()
-                .Verify(v => v.ClearFileId(It.IsAny<Episode>(), false), Times.Once());
+                .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());
         }
 
         [Test]
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.ManualOverride));
 
             Mocker.GetMock<IEpisodeRepository>()
-                  .Verify(v => v.ClearFileId(It.IsAny<Episode>(), false), Times.Once());
+                  .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());
         }
     }
 }

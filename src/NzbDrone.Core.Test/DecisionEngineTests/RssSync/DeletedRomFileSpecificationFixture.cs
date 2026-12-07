@@ -24,20 +24,20 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
     {
         private RemoteEpisode _parseResultMulti;
         private RemoteEpisode _parseResultSingle;
-        private EpisodeFile _firstFile;
-        private EpisodeFile _secondFile;
+        private RomFile _firstFile;
+        private RomFile _secondFile;
 
         [SetUp]
         public void Setup()
         {
-            _firstFile = new EpisodeFile
+            _firstFile = new RomFile
             {
                 Id = 1,
                 RelativePath = "My.Series.S01E01.mkv",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
                 DateAdded = DateTime.Now
             };
-            _secondFile = new EpisodeFile
+            _secondFile = new RomFile
             {
                 Id = 2,
                 RelativePath = "My.Series.S01E02.mkv",
@@ -45,14 +45,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 DateAdded = DateTime.Now
             };
 
-            var singleEpisodeList = new List<Episode> { new Episode { EpisodeFile = _firstFile, EpisodeFileId = 1 } };
-            var doubleEpisodeList = new List<Episode>
+            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 } };
+            var doubleEpisodeList = new List<Game>
             {
-                new Episode { EpisodeFile = _firstFile, EpisodeFileId = 1 },
-                new Episode { EpisodeFile = _secondFile, EpisodeFileId = 2 }
+                new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 },
+                new Game { EpisodeFile = _secondFile, EpisodeFileId = 2 }
             };
 
-            var fakeSeries = Builder<Series>.CreateNew()
+            var fakeSeries = Builder<Platform>.CreateNew()
                          .With(c => c.QualityProfile = new QualityProfile { Cutoff = Quality.NoIntroVerified.Id })
                          .With(c => c.Path = @"C:\Series\My.Series".AsOsAgnostic())
                          .Build();
@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                   .Returns(enabled);
         }
 
-        private void WithExistingFile(EpisodeFile episodeFile)
+        private void WithExistingFile(RomFile episodeFile)
         {
             var path = Path.Combine(@"C:\Series\My.Series".AsOsAgnostic(), episodeFile.RelativePath);
 

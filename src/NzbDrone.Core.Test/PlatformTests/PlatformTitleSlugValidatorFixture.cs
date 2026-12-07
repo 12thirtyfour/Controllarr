@@ -13,17 +13,17 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class PlatformTitleSlugValidatorFixture : CoreTest<SeriesTitleSlugValidator>
     {
-        private List<Series> _series;
-        private TestValidator<Series> _validator;
+        private List<Platform> _series;
+        private TestValidator<Platform> _validator;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateListOfSize(1)
+            _series = Builder<Platform>.CreateListOfSize(1)
                                      .Build()
                                      .ToList();
 
-            _validator = new TestValidator<Series>
+            _validator = new TestValidator<Platform>
                             {
                                 v => v.RuleFor(s => s.TitleSlug).SetValidator(Subject)
                             };
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_not_be_valid_if_there_is_an_existing_series_with_the_same_title_slug()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 100)
                                         .With(s => s.TitleSlug = _series.First().TitleSlug)
                                         .Build();
@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_be_valid_if_there_is_not_an_existing_series_with_the_same_title_slug()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.TitleSlug = "MyTitleSlug")
                                         .Build();
 
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             _series.First().TitleSlug = null;
 
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.TitleSlug = "MyTitleSlug")
                                         .Build();
 

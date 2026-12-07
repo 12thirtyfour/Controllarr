@@ -15,13 +15,13 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class GamesWhereCutoffUnmetFixture : DbTest<EpisodeRepository, Episode>
+    public class GamesWhereCutoffUnmetFixture : DbTest<EpisodeRepository, Game>
     {
-        private Series _monitoredSeries;
-        private Series _unmonitoredSeries;
-        private PagingSpec<Episode> _pagingSpec;
+        private Platform _monitoredSeries;
+        private Platform _unmonitoredSeries;
+        private PagingSpec<Game> _pagingSpec;
         private List<QualitiesBelowCutoff> _qualitiesBelowCutoff;
-        private List<Episode> _unairedEpisodes;
+        private List<Game> _unairedEpisodes;
 
         [SetUp]
         public void Setup()
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                 }
             };
 
-            _monitoredSeries = Builder<Series>.CreateNew()
+            _monitoredSeries = Builder<Platform>.CreateNew()
                                               .With(s => s.TvRageId = RandomNumber)
                                               .With(s => s.Runtime = 30)
                                               .With(s => s.Monitored = true)
@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                               .With(s => s.Tags = new HashSet<int> { 10, 20 })
                                               .BuildNew();
 
-            _unmonitoredSeries = Builder<Series>.CreateNew()
+            _unmonitoredSeries = Builder<Platform>.CreateNew()
                                                 .With(s => s.TvdbId = RandomNumber)
                                                 .With(s => s.Runtime = 30)
                                                 .With(s => s.Monitored = false)
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             _monitoredSeries.Id = Db.Insert(_monitoredSeries).Id;
             _unmonitoredSeries.Id = Db.Insert(_unmonitoredSeries).Id;
 
-            _pagingSpec = new PagingSpec<Episode>
+            _pagingSpec = new PagingSpec<Game>
                               {
                                   Page = 1,
                                   PageSize = 10,
@@ -72,15 +72,15 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                         new QualitiesBelowCutoff(profile.Id, new[] { Quality.BetaProto.Id })
                                     };
 
-            var qualityMetLanguageUnmet = new EpisodeFile { RelativePath = "a", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.English } };
-            var qualityMetLanguageMet = new EpisodeFile { RelativePath = "b", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.Spanish } };
-            var qualityMetLanguageExceed = new EpisodeFile { RelativePath = "c", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.French } };
-            var qualityUnmetLanguageUnmet = new EpisodeFile { RelativePath = "d", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.English } };
-            var qualityUnmetLanguageMet = new EpisodeFile { RelativePath = "e", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.Spanish } };
-            var qualityUnmetLanguageExceed = new EpisodeFile { RelativePath = "f", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.French } };
-            var qualityRawHDLanguageUnmet = new EpisodeFile { RelativePath = "g", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.English } };
-            var qualityRawHDLanguageMet = new EpisodeFile { RelativePath = "h", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.Spanish } };
-            var qualityRawHDLanguageExceed = new EpisodeFile { RelativePath = "i", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.French } };
+            var qualityMetLanguageUnmet = new RomFile { RelativePath = "a", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.English } };
+            var qualityMetLanguageMet = new RomFile { RelativePath = "b", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.Spanish } };
+            var qualityMetLanguageExceed = new RomFile { RelativePath = "c", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.French } };
+            var qualityUnmetLanguageUnmet = new RomFile { RelativePath = "d", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.English } };
+            var qualityUnmetLanguageMet = new RomFile { RelativePath = "e", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.Spanish } };
+            var qualityUnmetLanguageExceed = new RomFile { RelativePath = "f", Quality = new QualityModel { Quality = Quality.BetaProto }, Languages = new List<Language> { Language.French } };
+            var qualityRawHDLanguageUnmet = new RomFile { RelativePath = "g", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.English } };
+            var qualityRawHDLanguageMet = new RomFile { RelativePath = "h", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.Spanish } };
+            var qualityRawHDLanguageExceed = new RomFile { RelativePath = "i", Quality = new QualityModel { Quality = Quality.UnverifiedRaw }, Languages = new List<Language> { Language.French } };
 
             var fileRepository = Mocker.Resolve<MediaFileRepository>();
 
@@ -94,7 +94,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             qualityRawHDLanguageMet = fileRepository.Insert(qualityRawHDLanguageMet);
             qualityRawHDLanguageExceed = fileRepository.Insert(qualityRawHDLanguageExceed);
 
-            var monitoredSeriesEpisodes = Builder<Episode>.CreateListOfSize(4)
+            var monitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(4)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _monitoredSeries.Id)
@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .With(e => e.SeasonNumber = 0)
                                            .Build();
 
-            var unmonitoredSeriesEpisodes = Builder<Episode>.CreateListOfSize(3)
+            var unmonitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _unmonitoredSeries.Id)
@@ -124,7 +124,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .With(e => e.SeasonNumber = 0)
                                            .Build();
 
-            _unairedEpisodes             = Builder<Episode>.CreateListOfSize(1)
+            _unairedEpisodes             = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _monitoredSeries.Id)
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             var withEmpty = Subject.EpisodesWhereCutoffUnmet(_pagingSpec, _qualitiesBelowCutoff, false, new HashSet<int>(), new List<int>());
 
-            var freshSpec = new PagingSpec<Episode>
+            var freshSpec = new PagingSpec<Game>
             {
                 Page = 1,
                 PageSize = 10,

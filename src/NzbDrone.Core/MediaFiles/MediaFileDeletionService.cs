@@ -23,7 +23,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IDeleteMediaFiles
     {
-        void DeleteEpisodeFile(Series series, EpisodeFile episodeFile);
+        void DeleteEpisodeFile(Platform series, RomFile episodeFile);
     }
 
     public class MediaFileDeletionService : IDeleteMediaFiles,
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.MediaFiles
             _logger = logger;
         }
 
-        public void DeleteEpisodeFile(Series series, EpisodeFile episodeFile)
+        public void DeleteEpisodeFile(Platform series, RomFile episodeFile)
         {
             var fullPath = Path.Combine(series.Path, episodeFile.RelativePath);
             var rootFolder = _rootFolderService.GetBestRootFolderPath(series.Path);
@@ -271,7 +271,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void DeleteRomAndCompanionTracks(Series series, string fullPath, string subfolder)
+        private void DeleteRomAndCompanionTracks(Platform series, string fullPath, string subfolder)
         {
             List<string> companionTracks = null;
             if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(fullPath)) && File.Exists(fullPath))

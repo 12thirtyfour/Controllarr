@@ -361,9 +361,9 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.SabnzbdTests
                     .Returns(new SabnzbdAddResponse { Ids = new List<string> { "sonarrtest" } });
 
             var remoteEpisode = CreateRemoteEpisode();
-            remoteEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            remoteEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                       .All()
-                                                      .With(e => e.AirDate = DateTime.Today.ToString(Episode.AIR_DATE_FORMAT))
+                                                      .With(e => e.AirDate = DateTime.Today.ToString(Game.AIR_DATE_FORMAT))
                                                       .Build()
                                                       .ToList();
 

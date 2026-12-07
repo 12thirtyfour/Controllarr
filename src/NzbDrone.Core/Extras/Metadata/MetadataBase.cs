@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Extras.Metadata
             return new ValidationResult();
         }
 
-        public virtual string GetFilenameAfterMove(Series series, EpisodeFile episodeFile, MetadataFile metadataFile)
+        public virtual string GetFilenameAfterMove(Platform series, RomFile episodeFile, MetadataFile metadataFile)
         {
             var existingFilename = Path.Combine(series.Path, metadataFile.RelativePath);
             var extension = Path.GetExtension(existingFilename).TrimStart('.');
@@ -36,13 +36,13 @@ namespace NzbDrone.Core.Extras.Metadata
             return newFileName;
         }
 
-        public abstract MetadataFile FindMetadataFile(Series series, string path);
+        public abstract MetadataFile FindMetadataFile(Platform series, string path);
 
-        public abstract MetadataFileResult SeriesMetadata(Series series, SeriesMetadataReason reason);
-        public abstract MetadataFileResult EpisodeMetadata(Series series, EpisodeFile episodeFile);
-        public abstract List<ImageFileResult> SeriesImages(Series series);
-        public abstract List<ImageFileResult> SeasonImages(Series series, Season season);
-        public abstract List<ImageFileResult> EpisodeImages(Series series, EpisodeFile episodeFile);
+        public abstract MetadataFileResult SeriesMetadata(Platform series, SeriesMetadataReason reason);
+        public abstract MetadataFileResult EpisodeMetadata(Platform series, RomFile episodeFile);
+        public abstract List<ImageFileResult> SeriesImages(Platform series);
+        public abstract List<ImageFileResult> SeasonImages(Platform series, Region season);
+        public abstract List<ImageFileResult> EpisodeImages(Platform series, RomFile episodeFile);
 
         public virtual object RequestAction(string action, IDictionary<string, string> query)
         {

@@ -181,7 +181,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             return BitConverter.ToUInt32(patchBytes, patchBytes.Length - 8);
         }
 
-        public RomPatchResultModel TryApplyPatchFileForSeries(string patchOrArchivePath, Series series)
+        public RomPatchResultModel TryApplyPatchFileForSeries(string patchOrArchivePath, Platform series)
         {
             if (string.IsNullOrWhiteSpace(patchOrArchivePath) || series == null)
             {
@@ -233,7 +233,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     };
                 }
 
-                Series series = null;
+                Platform series = null;
                 if (request.SeriesId.HasValue && request.SeriesId.Value > 0 && _seriesService != null)
                 {
                     series = _seriesService.GetSeries(request.SeriesId.Value);
@@ -341,7 +341,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     };
                 }
 
-                Series series = null;
+                Platform series = null;
                 if (request.SeriesId.HasValue && request.SeriesId.Value > 0 && _seriesService != null)
                 {
                     series = _seriesService.GetSeries(request.SeriesId.Value);
@@ -406,10 +406,10 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     cleanPatchTitle = $"{cleanPatchTitle} (Hack)";
                 }
 
-                Episode resolvedTargetEpisode = null;
+                Game resolvedTargetEpisode = null;
                 if (series != null && request.TargetEpisodeId.HasValue && _episodeService != null)
                 {
-                    resolvedTargetEpisode = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>())
+                    resolvedTargetEpisode = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
                         .FirstOrDefault(e => e.Id == request.TargetEpisodeId.Value);
                 }
 
@@ -1032,9 +1032,9 @@ namespace NzbDrone.Core.MediaFiles.Patching
             };
         }
 
-        private (byte[] BaseBytes, string BaseRomPath, string BaseExtension, Series ResolvedSeries, int? BaseEpisodeFileId, string ErrorMessage, bool BaseRomMissing) ResolveRetailBaseRom(
+        private (byte[] BaseBytes, string BaseRomPath, string BaseExtension, Platform ResolvedSeries, int? BaseEpisodeFileId, string ErrorMessage, bool BaseRomMissing) ResolveRetailBaseRom(
             RomPatchRequestModel request,
-            Series series,
+            Platform series,
             string patchFileName,
             RomPatchFormat format,
             uint? expectedSourceCrc32,
@@ -1083,7 +1083,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             if (request.BaseEpisodeFileId.HasValue && request.BaseEpisodeFileId.Value > 0)
             {
-                var explicitCandidates = new List<Series>();
+                var explicitCandidates = new List<Platform>();
                 if (series != null)
                 {
                     explicitCandidates.Add(series);
@@ -1100,7 +1100,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         continue;
                     }
 
-                    var candidateFiles = _mediaFileService?.GetFilesBySeries(candidateSeries.Id) ?? new List<EpisodeFile>();
+                    var candidateFiles = _mediaFileService?.GetFilesBySeries(candidateSeries.Id) ?? new List<RomFile>();
                     var explicitFile = candidateFiles.FirstOrDefault(f => f.Id == request.BaseEpisodeFileId.Value);
                     if (explicitFile == null)
                     {
@@ -1151,7 +1151,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             if (expectedSourceCrc32.HasValue)
             {
-                var candidateSeriesList = new List<Series>();
+                var candidateSeriesList = new List<Platform>();
                 if (series != null)
                 {
                     candidateSeriesList.Add(series);
@@ -1168,7 +1168,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         continue;
                     }
 
-                    var files = _mediaFileService?.GetFilesBySeries(candidateSeries.Id) ?? new List<EpisodeFile>();
+                    var files = _mediaFileService?.GetFilesBySeries(candidateSeries.Id) ?? new List<RomFile>();
                     var retailFiles = files
                         .Where(f => f.SeasonNumber >= 1 && f.SeasonNumber <= 4)
                         .ToList();
@@ -1232,7 +1232,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 return (null, null, null, series, null, $"Platform '{series.Title}' does not have a valid library folder path.", true);
             }
 
-            var platformFiles = _mediaFileService?.GetFilesBySeries(series.Id) ?? new List<EpisodeFile>();
+            var platformFiles = _mediaFileService?.GetFilesBySeries(series.Id) ?? new List<RomFile>();
             var patchableRetailFiles = platformFiles
                 .Where(f => f.SeasonNumber >= 1 && f.SeasonNumber <= 4)
                 .Select(f => (File: f, FullPath: Path.Combine(series.Path, f.RelativePath)))
@@ -1344,7 +1344,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             var normalizedPatchStem = NormalizeMatchKey(Path.GetFileNameWithoutExtension(patchFileName ?? string.Empty));
             var titleMatches = normalizedPatchStem.Length >= 4
                 ? CollectTitleStemMatches(patchableRetailFiles, normalizedPatchStem, format)
-                : new List<(EpisodeFile File, string FullPath, byte[] Bytes, string Ext)>();
+                : new List<(RomFile File, string FullPath, byte[] Bytes, string Ext)>();
 
             if (titleMatches.Count == 1)
             {
@@ -1364,12 +1364,12 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 true);
         }
 
-        private static List<(EpisodeFile File, string FullPath, byte[] Bytes, string Ext)> CollectTitleStemMatches(
-            List<(EpisodeFile File, string FullPath)> patchableRetailFiles,
+        private static List<(RomFile File, string FullPath, byte[] Bytes, string Ext)> CollectTitleStemMatches(
+            List<(RomFile File, string FullPath)> patchableRetailFiles,
             string normalizedTargetStem,
             RomPatchFormat format)
         {
-            var matches = new List<(EpisodeFile File, string FullPath, byte[] Bytes, string Ext)>();
+            var matches = new List<(RomFile File, string FullPath, byte[] Bytes, string Ext)>();
             foreach (var candidate in patchableRetailFiles)
             {
                 var fileStem = NormalizeMatchKey(Path.GetFileNameWithoutExtension(candidate.File.RelativePath));
@@ -1393,7 +1393,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             return matches;
         }
 
-        private Series ResolveSeriesByPathPrefix(string filePath)
+        private Platform ResolveSeriesByPathPrefix(string filePath)
         {
             if (string.IsNullOrWhiteSpace(filePath) || _seriesService == null)
             {
@@ -1616,7 +1616,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         }
 
         private (int? EpisodeId, int? EpisodeFileId) RegisterPatchedRomInLibrary(
-            Series series,
+            Platform series,
             string hackTitle,
             string outputRomPath,
             long byteSize,
@@ -1630,7 +1630,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             try
             {
-                var existingEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>();
+                var existingEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>();
                 var hackEpisode = (targetEpisodeId.HasValue
                         ? existingEpisodes.FirstOrDefault(e => e.Id == targetEpisodeId.Value)
                         : null)
@@ -1646,7 +1646,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
-                    hackEpisode = new Episode
+                    hackEpisode = new Game
                     {
                         SeriesId = series.Id,
                         TvdbId = Math.Abs(HashCode.Combine(series.TvdbId, hackTitle.ToLowerInvariant())) + 500000,
@@ -1662,7 +1662,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         Ratings = new Ratings { Votes = 100, Value = 9.0m }
                     };
 
-                    _episodeService.InsertMany(new List<Episode> { hackEpisode });
+                    _episodeService.InsertMany(new List<Game> { hackEpisode });
                 }
 
                 var relativePath = series.Path.GetRelativePath(outputRomPath);
@@ -1672,7 +1672,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     _mediaFileService.Delete(old, DeleteMediaFileReason.Upgrade);
                 }
 
-                var episodeFile = new EpisodeFile
+                var episodeFile = new RomFile
                 {
                     SeriesId = series.Id,
                     SeasonNumber = hackEpisode.SeasonNumber,
@@ -1680,7 +1680,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     Size = byteSize,
                     DateAdded = DateTime.UtcNow,
                     Quality = new QualityModel(Quality.Unknown),
-                    Episodes = new List<Episode> { hackEpisode }
+                    Episodes = new List<Game> { hackEpisode }
                 };
 
                 var savedFile = _mediaFileService.Add(episodeFile);

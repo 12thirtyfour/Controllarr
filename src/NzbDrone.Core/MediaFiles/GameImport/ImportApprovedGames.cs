@@ -219,7 +219,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             return importResults;
         }
 
-        private bool ShouldOrganizeExistingRomFile(LocalEpisode localGame, EpisodeFile romFile)
+        private bool ShouldOrganizeExistingRomFile(LocalEpisode localGame, RomFile romFile)
         {
             if (localGame?.Series == null ||
                 string.IsNullOrWhiteSpace(localGame.Path) ||

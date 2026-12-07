@@ -1235,7 +1235,7 @@ namespace NzbDrone.Core.Parser
                 {
                     ReleaseTitle = releaseTitle,
                     SeasonNumber = 0,
-                    AirDate = airDate.ToString(Episode.AIR_DATE_FORMAT),
+                    AirDate = airDate.ToString(Game.AIR_DATE_FORMAT),
                 };
 
                 var partMatch = matchCollection[0].Groups["part"];

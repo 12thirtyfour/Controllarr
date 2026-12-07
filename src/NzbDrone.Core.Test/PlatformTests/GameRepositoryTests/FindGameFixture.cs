@@ -8,15 +8,15 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class FindGameFixture : DbTest<EpisodeRepository, Episode>
+    public class FindGameFixture : DbTest<EpisodeRepository, Game>
     {
-        private Episode _episode1;
-        private Episode _episode2;
+        private Game _episode1;
+        private Game _episode2;
 
         [SetUp]
         public void Setup()
         {
-            _episode1 = Builder<Episode>.CreateNew()
+            _episode1 = Builder<Game>.CreateNew()
                                        .With(e => e.SeriesId = 1)
                                        .With(e => e.SeasonNumber = 1)
                                        .With(e => e.SceneSeasonNumber = 2)
@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                        .With(e => e.SceneEpisodeNumber = 4)
                                        .BuildNew();
 
-            _episode2 = Builder<Episode>.CreateNew()
+            _episode2 = Builder<Game>.CreateNew()
                                         .With(e => e.SeriesId = 1)
                                         .With(e => e.SeasonNumber = 1)
                                         .With(e => e.SceneSeasonNumber = 2)

@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        private void HandleScanEvents(Series series)
+        private void HandleScanEvents(Platform series)
         {
             var addOptions = series.AddOptions;
 

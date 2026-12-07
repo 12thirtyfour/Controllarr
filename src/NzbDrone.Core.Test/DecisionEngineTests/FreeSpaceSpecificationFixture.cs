@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteEpisode() { Release = new ReleaseInfo(), Series = new Series { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
+            _remoteEpisode = new RemoteEpisode() { Release = new ReleaseInfo(), Series = new Platform { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
         }
 
         private void WithMinimumFreeSpace(int size)

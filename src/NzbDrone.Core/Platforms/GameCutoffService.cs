@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IGameCutoffService
     {
-        PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null);
+        PagingSpec<Game> EpisodesWhereCutoffUnmet(PagingSpec<Game> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null);
     }
 
     public class GameCutoffService : IGameCutoffService
@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Platforms
             _qualityProfileService = qualityProfileService;
         }
 
-        public PagingSpec<Episode> EpisodesWhereCutoffUnmet(PagingSpec<Episode> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null)
+        public PagingSpec<Game> EpisodesWhereCutoffUnmet(PagingSpec<Game> pagingSpec, HashSet<int> seriesTags = null, List<int> quality = null)
         {
             var qualitiesBelowCutoff = new List<QualitiesBelowCutoff>();
             var profiles = _qualityProfileService.All();
@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Platforms
 
             if (qualitiesBelowCutoff.Empty())
             {
-                pagingSpec.Records = new List<Episode>();
+                pagingSpec.Records = new List<Game>();
 
                 return pagingSpec;
             }

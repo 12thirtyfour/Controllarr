@@ -19,7 +19,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             var datFiles = datCacheService?.GetAllDatFiles() ?? new List<DatFile>();
             var entryStats = (datCacheService?.GetDatFileEntryStats() ?? new List<DatFileEntryStats>())
                 .ToDictionary(s => s.DatFileId);
-            var librarySeries = seriesService?.GetAllSeries() ?? new List<Series>();
+            var librarySeries = seriesService?.GetAllSeries() ?? new List<Platform>();
 
             var librarySlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var rowsByKey = new Dictionary<string, DatVerificationMatrixRowModel>(StringComparer.OrdinalIgnoreCase);

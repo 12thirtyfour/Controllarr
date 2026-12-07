@@ -31,28 +31,28 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
                 .Returns<List<DownloadDecision>>(v => v);
         }
 
-        private Episode GetEpisode(int id)
+        private Game GetEpisode(int id)
         {
-            return Builder<Episode>.CreateNew()
+            return Builder<Game>.CreateNew()
                             .With(e => e.Id = id)
                             .With(e => e.EpisodeNumber = id)
                             .Build();
         }
 
-        private RemoteEpisode GetRemoteEpisode(List<Episode> episodes, QualityModel quality, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet)
+        private RemoteEpisode GetRemoteEpisode(List<Game> episodes, QualityModel quality, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet)
         {
             var remoteEpisode = new RemoteEpisode();
             remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo();
             remoteEpisode.ParsedEpisodeInfo.Quality = quality;
 
-            remoteEpisode.Episodes = new List<Episode>();
+            remoteEpisode.Episodes = new List<Game>();
             remoteEpisode.Episodes.AddRange(episodes);
 
             remoteEpisode.Release = new ReleaseInfo();
             remoteEpisode.Release.DownloadProtocol = downloadProtocol;
             remoteEpisode.Release.PublishDate = DateTime.UtcNow;
 
-            remoteEpisode.Series = Builder<Series>.CreateNew()
+            remoteEpisode.Series = Builder<Platform>.CreateNew()
                 .With(e => e.QualityProfile = new QualityProfile { Items = Qualities.QualityFixture.GetDefaultQualities() })
                 .Build();
 
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_download_report_if_episode_was_not_already_downloaded()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_only_download_episode_once()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -90,11 +90,11 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_not_download_if_any_episode_was_already_downloaded()
         {
             var remoteEpisode1 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(1) },
+                                                    new List<Game> { GetEpisode(1) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var remoteEpisode2 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(1), GetEpisode(2) },
+                                                    new List<Game> { GetEpisode(1), GetEpisode(2) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_return_downloaded_reports()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -123,11 +123,11 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_return_all_downloaded_reports()
         {
             var remoteEpisode1 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(1) },
+                                                    new List<Game> { GetEpisode(1) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var remoteEpisode2 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(2) },
+                                                    new List<Game> { GetEpisode(2) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -143,15 +143,15 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_only_return_downloaded_reports()
         {
             var remoteEpisode1 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(1) },
+                                                    new List<Game> { GetEpisode(1) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var remoteEpisode2 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(2) },
+                                                    new List<Game> { GetEpisode(2) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var remoteEpisode3 = GetRemoteEpisode(
-                                                    new List<Episode> { GetEpisode(2) },
+                                                    new List<Game> { GetEpisode(2) },
                                                     new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_not_add_to_downloaded_list_when_download_fails()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_not_grab_if_pending()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -208,7 +208,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_not_add_to_pending_if_episode_was_grabbed()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -222,7 +222,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_add_to_pending_even_if_already_added_to_pending()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -236,7 +236,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_add_to_failed_if_already_failed_for_that_protocol()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -253,7 +253,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_not_add_to_failed_if_failed_for_a_different_protocol()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Usenet);
             var remoteEpisode2 = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Torrent);
 
@@ -272,7 +272,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_add_to_rejected_if_release_unavailable_on_indexer()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
@@ -293,7 +293,7 @@ namespace NzbDrone.Core.Test.Download.DownloadApprovedReportsTests
         [Test]
         public async Task should_skip_release_when_download_client_rejects_duplicate()
         {
-            var episodes = new List<Episode> { GetEpisode(1) };
+            var episodes = new List<Game> { GetEpisode(1) };
             var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Http);
             var decision = new DownloadDecision(remoteEpisode);
 

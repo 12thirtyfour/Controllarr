@@ -25,13 +25,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             CustomFormatsTestHelpers.GivenCustomFormats();
 
-            var existingFile = new EpisodeFile
+            var existingFile = new RomFile
             {
                 Quality = new QualityModel(Quality.NoIntroVerified),
                 Languages = new List<Language> { Language.English }
             };
 
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.QualityProfile = new QualityProfile
                 {
                     Cutoff = Quality.NoIntroVerified.Id,
@@ -51,16 +51,16 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Quality = new QualityModel(Quality.NoIntroVerified)
                 },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
-                Episodes = new List<Episode>
+                Episodes = new List<Game>
                 {
-                    new Episode { EpisodeFileId = 1, EpisodeFile = existingFile },
-                    new Episode { EpisodeFileId = 0, EpisodeFile = null }
+                    new Game { EpisodeFileId = 1, EpisodeFile = existingFile },
+                    new Game { EpisodeFileId = 0, EpisodeFile = null }
                 },
                 CustomFormats = new List<CustomFormat>()
             };
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<EpisodeFile>(), It.IsAny<Series>()))
+                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>(), It.IsAny<Platform>()))
                   .Returns(new List<CustomFormat>());
 
             Subject.IsSatisfiedBy(remoteEpisode, new ReleaseDecisionInformation()).Accepted.Should().BeTrue();

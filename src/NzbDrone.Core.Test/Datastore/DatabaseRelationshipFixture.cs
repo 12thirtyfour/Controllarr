@@ -30,20 +30,20 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void one_to_one()
         {
-            var episodeFile = Builder<EpisodeFile>.CreateNew()
+            var episodeFile = Builder<RomFile>.CreateNew()
                 .With(c => c.Languages = new List<Language> { Language.English })
                 .With(c => c.Quality = new QualityModel())
                 .BuildNew();
 
             Db.Insert(episodeFile);
 
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                                           .With(c => c.EpisodeFileId = episodeFile.Id)
                                           .BuildNew();
 
             Db.Insert(episode);
 
-            var loadedEpisodeFile = Db.Single<Episode>().EpisodeFile.Value;
+            var loadedEpisodeFile = Db.Single<Game>().EpisodeFile.Value;
 
             loadedEpisodeFile.Should().NotBeNull();
             loadedEpisodeFile.Should().BeEquivalentTo(episodeFile,
@@ -58,13 +58,13 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void one_to_one_should_not_query_db_if_foreign_key_is_zero()
         {
-            var episode = Builder<Episode>.CreateNew()
+            var episode = Builder<Game>.CreateNew()
                                           .With(c => c.EpisodeFileId = 0)
                                           .BuildNew();
 
             Db.Insert(episode);
 
-            Db.Single<Episode>().EpisodeFile.Value.Should().BeNull();
+            Db.Single<Game>().EpisodeFile.Value.Should().BeNull();
         }
 
         [Test]

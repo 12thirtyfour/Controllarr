@@ -38,7 +38,7 @@ namespace Sonarr.Api.V3.Calendar
             var episodes = _episodeService.EpisodesBetweenDates(startUse, endUse, unmonitored, true);
             var allSeries = _seriesService.GetAllSeries();
             var parsedTags = new List<int>();
-            var result = new List<Episode>();
+            var result = new List<Game>();
 
             if (tags.IsNotNullOrWhiteSpace())
             {

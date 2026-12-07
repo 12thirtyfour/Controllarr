@@ -19,16 +19,16 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
 
-            var episode = Builder<Episode>.CreateNew().Build();
+            var episode = Builder<Game>.CreateNew().Build();
 
             _remoteEpisode = new RemoteEpisode
             {
                 Series = series,
-                Episodes = new List<Episode> { episode },
+                Episodes = new List<Game> { episode },
                 ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = false },
                 Release = new ReleaseInfo { Title = "Super Mario 64 (USA).zip" }
             };

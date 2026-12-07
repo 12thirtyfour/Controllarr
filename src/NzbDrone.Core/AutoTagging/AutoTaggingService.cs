@@ -16,7 +16,7 @@ namespace NzbDrone.Core.AutoTagging
         AutoTag GetById(int id);
         void Delete(int id);
         List<AutoTag> AllForTag(int tagId);
-        AutoTaggingChanges GetTagChanges(Series series);
+        AutoTaggingChanges GetTagChanges(Platform series);
     }
 
     public class AutoTaggingService : IAutoTaggingService
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.AutoTagging
                 .ToList();
         }
 
-        public AutoTaggingChanges GetTagChanges(Series series)
+        public AutoTaggingChanges GetTagChanges(Platform series)
         {
             var autoTags = All();
             var changes = new AutoTaggingChanges();

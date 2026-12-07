@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Notifications.Webhook
         {
         }
 
-        public WebhookGame(Episode game)
+        public WebhookGame(Game game)
         {
             Id = game.Id;
             PlatformId = game.SeriesId;

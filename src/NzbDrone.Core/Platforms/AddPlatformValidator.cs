@@ -6,10 +6,10 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IAddPlatformValidator
     {
-        ValidationResult Validate(Series instance);
+        ValidationResult Validate(Platform instance);
     }
 
-    public class AddPlatformValidator : AbstractValidator<Series>, IAddPlatformValidator
+    public class AddPlatformValidator : AbstractValidator<Platform>, IAddPlatformValidator
     {
         public AddPlatformValidator(RootFolderValidator rootFolderValidator,
                                   SeriesPathValidator seriesPathValidator,

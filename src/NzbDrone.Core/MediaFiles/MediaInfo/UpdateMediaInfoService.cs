@@ -12,8 +12,8 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
 {
     public interface IUpdateMediaInfo
     {
-        bool Update(EpisodeFile episodeFile, Series series);
-        bool UpdateMediaInfo(EpisodeFile episodeFile, Series series);
+        bool Update(RomFile episodeFile, Platform series);
+        bool UpdateMediaInfo(RomFile episodeFile, Platform series);
     }
 
     public class UpdateMediaInfoService : IUpdateMediaInfo, IHandle<PlatformScannedEvent>
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
             }
         }
 
-        public bool Update(EpisodeFile episodeFile, Series series)
+        public bool Update(RomFile episodeFile, Platform series)
         {
             if (!_configService.EnableMediaInfo)
             {
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
             return UpdateMediaInfo(episodeFile, series);
         }
 
-        public bool UpdateMediaInfo(EpisodeFile episodeFile, Series series)
+        public bool UpdateMediaInfo(RomFile episodeFile, Platform series)
         {
             var path = episodeFile.Path.IsNotNullOrWhiteSpace() ? episodeFile.Path : Path.Combine(series.Path, episodeFile.RelativePath);
 

@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Notifications.Slack
             _proxy.SendPayload(payload, Settings);
         }
 
-        public override void OnRename(Series series, List<RenamedRomFile> renamedFiles)
+        public override void OnRename(Platform series, List<RenamedRomFile> renamedFiles)
         {
             var attachments = new List<Attachment>
             {
@@ -271,7 +271,7 @@ namespace NzbDrone.Core.Notifications.Slack
             return payload;
         }
 
-        private string GetTitle(Series series, List<Episode> episodes)
+        private string GetTitle(Platform series, List<Game> episodes)
         {
             if (series == null)
             {

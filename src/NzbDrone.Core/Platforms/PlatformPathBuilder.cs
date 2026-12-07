@@ -9,7 +9,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IBuildPlatformPaths
     {
-        string BuildPath(Series series, bool useExistingRelativeFolder);
+        string BuildPath(Platform series, bool useExistingRelativeFolder);
     }
 
     public interface IBuildSeriesPaths : IBuildPlatformPaths
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public string BuildPath(Series series, bool useExistingRelativeFolder)
+        public string BuildPath(Platform series, bool useExistingRelativeFolder)
         {
             if (series.RootFolderPath.IsNullOrWhiteSpace())
             {
@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Platforms
             return Path.Combine(series.RootFolderPath, _fileNameBuilder.GetSeriesFolder(series));
         }
 
-        private string GetExistingRelativePath(Series series)
+        private string GetExistingRelativePath(Platform series)
         {
             var rootFolderPath = _rootFolderService.GetBestRootFolderPath(series.Path);
 

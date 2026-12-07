@@ -11,19 +11,19 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.MediaFiles
 {
     [TestFixture]
-    public class MediaFileRepositoryFixture : DbTest<MediaFileRepository, EpisodeFile>
+    public class MediaFileRepositoryFixture : DbTest<MediaFileRepository, RomFile>
     {
-        private Series _series1;
-        private Series _series2;
+        private Platform _series1;
+        private Platform _series2;
 
         [SetUp]
         public void Setup()
         {
-            _series1 = Builder<Series>.CreateNew()
+            _series1 = Builder<Platform>.CreateNew()
                                       .With(s => s.Id = 7)
                                       .Build();
 
-            _series2 = Builder<Series>.CreateNew()
+            _series2 = Builder<Platform>.CreateNew()
                                       .With(s => s.Id = 8)
                                       .Build();
         }
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void get_files_by_series()
         {
-            var files = Builder<EpisodeFile>.CreateListOfSize(10)
+            var files = Builder<RomFile>.CreateListOfSize(10)
                 .All()
                 .With(c => c.Id = 0)
                 .With(c => c.Languages = new List<Language> { Language.English })
@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void should_delete_files_by_seriesId()
         {
-            var items = Builder<EpisodeFile>.CreateListOfSize(5)
+            var items = Builder<RomFile>.CreateListOfSize(5)
                 .TheFirst(1)
                 .With(c => c.SeriesId = _series2.Id)
                 .TheRest()

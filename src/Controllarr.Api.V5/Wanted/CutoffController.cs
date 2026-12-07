@@ -41,7 +41,7 @@ public class CutoffController : GameControllerWithSignalR
         [FromQuery] CutoffSubresource[]? includeSubresources = null)
     {
         var pagingResource = new PagingResource<EpisodeResource>(paging);
-        var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Episode>(
+        var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "episodes.airDateUtc",

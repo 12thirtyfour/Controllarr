@@ -166,7 +166,7 @@ namespace NzbDrone.Core.MediaCover
             return added > DateTime.UtcNow - CoverExistsCheckWindow;
         }
 
-        private void RemoveCoverExistsCache(Series series)
+        private void RemoveCoverExistsCache(Platform series)
         {
             foreach (var cover in series.Images)
             {
@@ -179,7 +179,7 @@ namespace NzbDrone.Core.MediaCover
             return Path.Combine(_coverRootFolder, seriesId.ToString());
         }
 
-        private bool EnsureCovers(Series series)
+        private bool EnsureCovers(Platform series)
         {
             var updated = false;
             var toResize = new List<Tuple<MediaCover, bool>>();
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.MediaCover
             return updated;
         }
 
-        private void DownloadCover(Series series, MediaCover cover)
+        private void DownloadCover(Platform series, MediaCover cover)
         {
             var fileName = GetCoverPath(series.Id, cover.CoverType);
 
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.MediaCover
             _httpClient.DownloadFile(cover.RemoteUrl, fileName);
         }
 
-        private void EnsureResizedCovers(Series series, MediaCover cover, bool forceResize)
+        private void EnsureResizedCovers(Platform series, MediaCover cover, bool forceResize)
         {
             int[] heights;
 

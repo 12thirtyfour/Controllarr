@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.Download
                 .Setup(v => v.GetDownloadClient(It.IsAny<DownloadProtocol>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<HashSet<int>>()))
                 .Returns<DownloadProtocol, int, bool, HashSet<int>>((v, i, f, t) => _downloadClients.FirstOrDefault(d => d.Protocol == v));
 
-            var episodes = Builder<Episode>.CreateListOfSize(2)
+            var episodes = Builder<Game>.CreateListOfSize(2)
                 .TheFirst(1).With(s => s.Id = 12)
                 .TheNext(1).With(s => s.Id = 99)
                 .All().With(s => s.SeriesId = 5)
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Test.Download
                 .Build();
 
             _parseResult = Builder<RemoteEpisode>.CreateNew()
-                   .With(c => c.Series = Builder<Series>.CreateNew().Build())
+                   .With(c => c.Series = Builder<Platform>.CreateNew().Build())
                    .With(c => c.Release = releaseInfo)
                    .With(c => c.Episodes = episodes)
                    .Build();

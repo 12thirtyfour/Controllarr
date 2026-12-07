@@ -90,7 +90,7 @@ namespace Sonarr.Api.V5.Games
             var populatedPlatforms = _seriesService.GetAllSeries()
                 .Select(platform =>
                 {
-                    var files = (_mediaFileService.GetFilesBySeries(platform.Id) ?? new List<EpisodeFile>())
+                    var files = (_mediaFileService.GetFilesBySeries(platform.Id) ?? new List<RomFile>())
                         .Where(f => f.SeasonNumber != NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.RegionBios &&
                                     !NzbDrone.Core.Games.RegionHelper.IsBios(f.RelativePath))
                         .ToList();
@@ -330,7 +330,7 @@ namespace Sonarr.Api.V5.Games
 
             if (_seriesService != null)
             {
-                foreach (var series in _seriesService.GetAllSeries() ?? new List<Series>())
+                foreach (var series in _seriesService.GetAllSeries() ?? new List<Platform>())
                 {
                     if (!string.IsNullOrWhiteSpace(series?.Path))
                     {

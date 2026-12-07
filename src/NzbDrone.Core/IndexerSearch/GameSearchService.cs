@@ -52,7 +52,7 @@ namespace NzbDrone.Core.IndexerSearch
             _logger = logger;
         }
 
-        private async Task SearchForBulkEpisodes(List<Episode> episodes, bool monitoredOnly, bool userInvokedSearch)
+        private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch)
         {
             _logger.ProgressInfo("Performing search for {0} games", episodes.Count);
             var downloadedCount = 0;
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.IndexerSearch
             }
         }
 
-        private bool TryAcquireRomHackPatch(Episode episode)
+        private bool TryAcquireRomHackPatch(Game episode)
         {
             if (_romHackAutomationService == null ||
                 _seriesService == null ||
@@ -173,7 +173,7 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             var monitored = message.Monitored;
-            List<Episode> episodes;
+            List<Game> episodes;
 
             if (message.SeriesId.HasValue)
             {
@@ -185,7 +185,7 @@ namespace NzbDrone.Core.IndexerSearch
             }
             else
             {
-                var pagingSpec = new PagingSpec<Episode>
+                var pagingSpec = new PagingSpec<Game>
                                  {
                                      Page = 1,
                                      PageSize = 1000000,
@@ -231,7 +231,7 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var monitored = message.Monitored;
 
-            var pagingSpec = new PagingSpec<Episode>
+            var pagingSpec = new PagingSpec<Game>
                              {
                                  Page = 1,
                                  PageSize = 100000,

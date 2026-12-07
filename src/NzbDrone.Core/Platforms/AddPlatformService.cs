@@ -30,8 +30,8 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IAddPlatformService
     {
-        Series AddSeries(Series newSeries);
-        List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false);
+        Platform AddSeries(Platform newSeries);
+        List<Platform> AddSeries(List<Platform> newSeries, bool ignoreErrors = false);
     }
 
     public class AddPlatformService : IAddPlatformService, IExecute<ImportPlatformFilesCommand>
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Platforms
             _commandQueueManager?.Push(new RefreshPlatformCommand(refreshIds, true));
         }
 
-        public Series AddSeries(Series newSeries)
+        public Platform AddSeries(Platform newSeries)
         {
             Ensure.That(newSeries, () => newSeries).IsNotNull();
 
@@ -176,12 +176,12 @@ namespace NzbDrone.Core.Platforms
             return addedSeries;
         }
 
-        public List<Series> AddSeries(List<Series> newSeries, bool ignoreErrors = false)
+        public List<Platform> AddSeries(List<Platform> newSeries, bool ignoreErrors = false)
         {
             var added = DateTime.UtcNow;
-            var seriesToAdd = new List<Series>();
-            var incomingSourcePaths = new List<(Series Series, string IncomingPath)>();
-            var existingSeriesToReturn = new List<Series>();
+            var seriesToAdd = new List<Platform>();
+            var incomingSourcePaths = new List<(Platform Platform, string IncomingPath)>();
+            var existingSeriesToReturn = new List<Platform>();
 
             foreach (var s in newSeries)
             {
@@ -270,11 +270,11 @@ namespace NzbDrone.Core.Platforms
             return addedSeries;
         }
 
-        private List<Series> SaveAddedSeries(List<Series> seriesToAdd, List<(Series Series, string IncomingPath)> incomingSourcePaths)
+        private List<Platform> SaveAddedSeries(List<Platform> seriesToAdd, List<(Platform Platform, string IncomingPath)> incomingSourcePaths)
         {
             if (seriesToAdd.Empty())
             {
-                return new List<Series>();
+                return new List<Platform>();
             }
 
             foreach (var series in seriesToAdd)
@@ -282,13 +282,13 @@ namespace NzbDrone.Core.Platforms
                 EnsurePlatformFoldersCreated(series);
             }
 
-            var addedSeries = _seriesService.AddSeries(seriesToAdd) ?? new List<Series>();
+            var addedSeries = _seriesService.AddSeries(seriesToAdd) ?? new List<Platform>();
 
             foreach (var added in addedSeries)
             {
                 var matchingIncoming = incomingSourcePaths
-                    .Where(p => p.Series.TvdbId == added.TvdbId ||
-                                string.Equals(p.Series.Path, added.Path, StringComparison.OrdinalIgnoreCase))
+                    .Where(p => p.Platform.TvdbId == added.TvdbId ||
+                                string.Equals(p.Platform.Path, added.Path, StringComparison.OrdinalIgnoreCase))
                     .Select(p => p.IncomingPath)
                     .Where(p => !string.IsNullOrWhiteSpace(p))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -320,7 +320,7 @@ namespace NzbDrone.Core.Platforms
             return addedSeries;
         }
 
-        private void PopulatePlatformLibraryInfo(Series series)
+        private void PopulatePlatformLibraryInfo(Platform series)
         {
             if (series == null || series.Id <= 0 || _seriesInfo == null || _refreshGameService == null)
             {
@@ -356,7 +356,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private Series FindExistingPlatform(Series candidate)
+        private Platform FindExistingPlatform(Platform candidate)
         {
             var existing = _seriesService.FindByTvdbId(candidate.TvdbId);
             if (existing == null && !string.IsNullOrWhiteSpace(candidate.Title))
@@ -378,7 +378,7 @@ namespace NzbDrone.Core.Platforms
             return existing;
         }
 
-        private void ImportIncomingFilesToPlatform(Series series, string incomingSourcePath, HashSet<int> routedPlatformIds = null)
+        private void ImportIncomingFilesToPlatform(Platform series, string incomingSourcePath, HashSet<int> routedPlatformIds = null)
         {
             if (_diskProvider == null || string.IsNullOrWhiteSpace(series?.Path))
             {
@@ -415,7 +415,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private Series AddGameOrParentPlatform(Series newSeries, GameCatalogEntry gameEntry)
+        private Platform AddGameOrParentPlatform(Platform newSeries, GameCatalogEntry gameEntry)
         {
             _gameCatalogService.RegisterGameSelection(gameEntry.TvdbId);
 
@@ -426,7 +426,7 @@ namespace NzbDrone.Core.Platforms
             {
                 _logger.Info("Platform {0} already exists; monitoring game {1} under {2}", existingPlatform.Title, gameEntry.Title, gameEntry.RegionName);
 
-                var existingEpisodes = _episodeService?.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Episode>();
+                var existingEpisodes = _episodeService?.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Game>();
                 var matchingEpisode = existingEpisodes.FirstOrDefault(e =>
                     e.TvdbId == gameEntry.TvdbId ||
                     string.Equals(e.Title, gameEntry.Title, StringComparison.OrdinalIgnoreCase));
@@ -448,7 +448,7 @@ namespace NzbDrone.Core.Platforms
 
                     gameEntry.GameNumber = nextEpisodeNum;
                     var newEpisode = _gameCatalogService.CreateEpisodeForGame(gameEntry, existingPlatform.Id, true);
-                    _episodeService.InsertMany(new List<Episode> { newEpisode });
+                    _episodeService.InsertMany(new List<Game> { newEpisode });
                 }
 
                 var regionSeason = existingPlatform.Seasons?.FirstOrDefault(s => s.SeasonNumber == gameEntry.RegionNumber);
@@ -511,7 +511,7 @@ namespace NzbDrone.Core.Platforms
             return newSeries;
         }
 
-        private void EnsurePlatformFoldersCreated(Series series, string incomingSourcePath = null)
+        private void EnsurePlatformFoldersCreated(Platform series, string incomingSourcePath = null)
         {
             if (_diskProvider == null || string.IsNullOrWhiteSpace(series?.Path))
             {
@@ -600,7 +600,7 @@ namespace NzbDrone.Core.Platforms
             return string.Empty;
         }
 
-        private void ImportIncomingContentToExistingPlatform(Series incoming, Series existing)
+        private void ImportIncomingContentToExistingPlatform(Platform incoming, Platform existing)
         {
             try
             {
@@ -639,7 +639,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void ExtractArchiveToDirectory(string archivePath, string destinationDirectory, Series platform)
+        private void ExtractArchiveToDirectory(string archivePath, string destinationDirectory, Platform platform)
         {
             if (!_diskProvider.FolderExists(destinationDirectory))
             {
@@ -875,7 +875,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void CopyFolderContent(string sourceDirectory, string destinationDirectory, Series platform, HashSet<int> routedPlatformIds = null)
+        private void CopyFolderContent(string sourceDirectory, string destinationDirectory, Platform platform, HashSet<int> routedPlatformIds = null)
         {
             try
             {
@@ -901,7 +901,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void OrganizeLooseFilesInPlatformDirectory(string platformDirectory, Series platform, HashSet<int> routedPlatformIds = null)
+        private void OrganizeLooseFilesInPlatformDirectory(string platformDirectory, Platform platform, HashSet<int> routedPlatformIds = null)
         {
             try
             {
@@ -914,11 +914,11 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void OrganizeRomFilesIntoRegions(IEnumerable<string> files, string destinationDirectory, Series platform, HashSet<int> routedPlatformIds = null)
+        private void OrganizeRomFilesIntoRegions(IEnumerable<string> files, string destinationDirectory, Platform platform, HashSet<int> routedPlatformIds = null)
         {
             var validExtensions = MediaFileExtensions.RomExtensions;
             var platformHashesCache = new Dictionary<int, HashSet<string>>();
-            Dictionary<string, Series> libraryPlatformsBySlug = null;
+            Dictionary<string, Platform> libraryPlatformsBySlug = null;
 
             foreach (var file in files)
             {
@@ -1065,10 +1065,10 @@ namespace NzbDrone.Core.Platforms
             return false;
         }
 
-        private Series TryResolveCrossPlatformLibraryTarget(
+        private Platform TryResolveCrossPlatformLibraryTarget(
             Dictionary<string, string> hashes,
-            Series currentPlatform,
-            ref Dictionary<string, Series> libraryPlatformsBySlug)
+            Platform currentPlatform,
+            ref Dictionary<string, Platform> libraryPlatformsBySlug)
         {
             if (_datCacheService == null || hashes == null || hashes.Count == 0)
             {
@@ -1112,7 +1112,7 @@ namespace NzbDrone.Core.Platforms
 
             if (libraryPlatformsBySlug == null)
             {
-                libraryPlatformsBySlug = new Dictionary<string, Series>(StringComparer.OrdinalIgnoreCase);
+                libraryPlatformsBySlug = new Dictionary<string, Platform>(StringComparer.OrdinalIgnoreCase);
                 var allPlatforms = _seriesService?.GetAllSeries();
                 if (allPlatforms != null)
                 {
@@ -1229,9 +1229,9 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private Series AddSkyhookData(Series newSeries)
+        private Platform AddSkyhookData(Platform newSeries)
         {
-            Tuple<Series, List<Episode>> tuple;
+            Tuple<Platform, List<Game>> tuple;
 
             try
             {
@@ -1257,7 +1257,7 @@ namespace NzbDrone.Core.Platforms
             return series;
         }
 
-        private void AssignLibraryDestination(Series platform, string rootSourcePath, string fallbackFolderName)
+        private void AssignLibraryDestination(Platform platform, string rootSourcePath, string fallbackFolderName)
         {
             var targetRoot = ResolveTargetLibraryRootFolder(platform, rootSourcePath);
             if (string.IsNullOrWhiteSpace(targetRoot))
@@ -1278,7 +1278,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private Series SetPropertiesAndValidate(Series newSeries, string incomingSourcePath = null)
+        private Platform SetPropertiesAndValidate(Platform newSeries, string incomingSourcePath = null)
         {
             if (string.IsNullOrWhiteSpace(newSeries.Path))
             {
@@ -1371,7 +1371,7 @@ namespace NzbDrone.Core.Platforms
             return newSeries;
         }
 
-        private string ResolveTargetLibraryRootFolder(Series newSeries, string incomingSourcePath)
+        private string ResolveTargetLibraryRootFolder(Platform newSeries, string incomingSourcePath)
         {
             if (!string.IsNullOrWhiteSpace(newSeries?.RootFolderPath))
             {

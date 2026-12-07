@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.NotificationTests.CustomScript
         public void Setup()
         {
             _manualInteractionRequiredMessage = Builder<ManualInteractionRequiredMessage>.CreateNew()
-                .With(m => m.Series = Builder<Series>.CreateNew().Build())
+                .With(m => m.Series = Builder<Platform>.CreateNew().Build())
                 .With(m => m.TrackedDownload = Builder<TrackedDownload>.CreateNew().Build())
                 .Build();
 

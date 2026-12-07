@@ -13,18 +13,18 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class SameGamesSpecificationFixture : CoreTest<SameGamesSpecification>
     {
-        private List<Episode> _episodes;
+        private List<Game> _episodes;
 
         [SetUp]
         public void Setup()
         {
-            _episodes = Builder<Episode>.CreateListOfSize(2)
+            _episodes = Builder<Game>.CreateListOfSize(2)
                                         .All()
                                         .With(e => e.EpisodeFileId = 1)
                                         .BuildList();
         }
 
-        private void GivenEpisodesInFile(List<Episode> episodes)
+        private void GivenEpisodesInFile(List<Game> episodes)
         {
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesByFileId(It.IsAny<int>()))
@@ -36,13 +36,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             GivenEpisodesInFile(_episodes);
 
-            Subject.IsSatisfiedBy(new List<Episode> { _episodes.First() }).Should().BeFalse();
+            Subject.IsSatisfiedBy(new List<Game> { _episodes.First() }).Should().BeFalse();
         }
 
         [Test]
         public void should_upgrade_when_new_release_contains_more_episodes()
         {
-            GivenEpisodesInFile(new List<Episode> { _episodes.First() });
+            GivenEpisodesInFile(new List<Game> { _episodes.First() });
 
             Subject.IsSatisfiedBy(_episodes).Should().BeTrue();
         }
@@ -58,16 +58,16 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_upgrade_when_release_contains_the_same_episodes_as_multiple_files()
         {
-            var episodes = Builder<Episode>.CreateListOfSize(2)
+            var episodes = Builder<Game>.CreateListOfSize(2)
                                            .BuildList();
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesByFileId(episodes.First().EpisodeFileId))
-                  .Returns(new List<Episode> { episodes.First() });
+                  .Returns(new List<Game> { episodes.First() });
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesByFileId(episodes.Last().EpisodeFileId))
-                  .Returns(new List<Episode> { episodes.Last() });
+                  .Returns(new List<Game> { episodes.Last() });
 
             Subject.IsSatisfiedBy(episodes).Should().BeTrue();
         }

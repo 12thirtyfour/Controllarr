@@ -12,7 +12,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IUpgradeMediaFiles
     {
-        RomFileMoveResult UpgradeEpisodeFile(EpisodeFile episodeFile, LocalEpisode localEpisode, bool copyOnly = false);
+        RomFileMoveResult UpgradeEpisodeFile(RomFile episodeFile, LocalEpisode localEpisode, bool copyOnly = false);
     }
 
     public class UpgradeMediaFileService : IUpgradeMediaFiles
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.MediaFiles
             _logger = logger;
         }
 
-        public RomFileMoveResult UpgradeEpisodeFile(EpisodeFile episodeFile, LocalEpisode localEpisode, bool copyOnly = false)
+        public RomFileMoveResult UpgradeEpisodeFile(RomFile episodeFile, LocalEpisode localEpisode, bool copyOnly = false)
         {
             var moveFileResult = new RomFileMoveResult();
             var existingFiles = localEpisode.Episodes

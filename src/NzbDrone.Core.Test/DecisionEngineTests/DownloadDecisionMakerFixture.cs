@@ -60,8 +60,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _reports = new List<ReleaseInfo> { new ReleaseInfo { Title = "Super.Mario.64.USA.N64-DUMP" } };
             _remoteEpisode = new RemoteEpisode
             {
-                Series = new Series(),
-                Episodes = new List<Episode> { new Episode() }
+                Series = new Platform(),
+                Episodes = new List<Game> { new Game() }
             };
 
             Mocker.GetMock<IParsingService>()
@@ -261,15 +261,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_only_include_reports_for_requested_episodes()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Title = "Nintendo Entertainment System")
                                         .With(s => s.TitleSlug = "nes")
                                         .Build();
 
-            var episodes = new List<Episode>
+            var episodes = new List<Game>
             {
-                new Episode { Id = 1, SeriesId = series.Id, Series = series, Title = "Super Mario Bros", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 1, SceneEpisodeNumber = 1 },
-                new Episode { Id = 2, SeriesId = series.Id, Series = series, Title = "The Legend of Zelda", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 2, SceneEpisodeNumber = 2 }
+                new Game { Id = 1, SeriesId = series.Id, Series = series, Title = "Super Mario Bros", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 1, SceneEpisodeNumber = 1 },
+                new Game { Id = 2, SeriesId = series.Id, Series = series, Title = "The Legend of Zelda", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 2, SceneEpisodeNumber = 2 }
             };
 
             var criteria = new SeasonSearchCriteria { Series = series, Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
@@ -288,7 +288,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedEpisodeInfo = p,
                         Series = series,
-                        Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.SceneEpisodeNumber == p.EpisodeNumbers.First()).ToList() : new List<Episode>()
+                        Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.SceneEpisodeNumber == p.EpisodeNumbers.First()).ToList() : new List<Game>()
                     });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>
@@ -322,7 +322,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Episodes = new List<Episode>();
+            _remoteEpisode.Episodes = new List<Game>();
 
             var result = Subject.GetRssDecision(_reports);
 
@@ -384,17 +384,17 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_match_rom_releases_quickly_against_large_episode_catalog()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 10)
                                         .With(s => s.Title = "Nintendo 64")
                                         .With(s => s.CleanTitle = "nintendo64")
                                         .With(s => s.TitleSlug = "nintendo-64")
                                         .Build();
 
-            var episodes = new List<Episode>(5000);
+            var episodes = new List<Game>(5000);
             for (var i = 1; i <= 5000; i++)
             {
-                episodes.Add(new Episode
+                episodes.Add(new Game
                 {
                     Id = i,
                     SeriesId = series.Id,
@@ -432,7 +432,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedEpisodeInfo = p,
                         Series = series,
-                        Episodes = p.EpisodeNumbers?.Select(n => episodeByNumber[n]).ToList() ?? new List<Episode>()
+                        Episodes = p.EpisodeNumbers?.Select(n => episodeByNumber[n]).ToList() ?? new List<Game>()
                     });
 
             GivenSpecifications(_pass1);
@@ -452,14 +452,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_sequels_wrong_regions_tv_rips_saves_betas_and_hacks_on_retail_single_game_search()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 44)
                                         .With(s => s.Title = "Nintendo DS")
                                         .With(s => s.CleanTitle = "nintendods")
                                         .With(s => s.TitleSlug = "nds")
                                         .Build();
 
-            var pokemonWhite = new Episode
+            var pokemonWhite = new Game
             {
                 Id = 101,
                 SeriesId = series.Id,
@@ -472,7 +472,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var criteria = new SingleEpisodeSearchCriteria
             {
                 Series = series,
-                Episodes = new List<Episode> { pokemonWhite },
+                Episodes = new List<Game> { pokemonWhite },
                 SeasonNumber = 1,
                 EpisodeNumber = 101
             };
@@ -500,7 +500,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedEpisodeInfo = p,
                         Series = series,
-                        Episodes = p.SeasonNumber == 1 ? new List<Episode> { pokemonWhite } : new List<Episode>()
+                        Episodes = p.SeasonNumber == 1 ? new List<Game> { pokemonWhite } : new List<Game>()
                     });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>
@@ -521,18 +521,18 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_short_circuit_database_upgrade_specs_when_parsing_tier_rejects_collection_pack()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 55)
                                         .With(s => s.Title = "Nintendo DS")
                                         .With(s => s.CleanTitle = "nintendods")
                                         .With(s => s.TitleSlug = "nds")
                                         .Build();
 
-            var targetEp = new Episode { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "Pokemon Diamond Version" };
+            var targetEp = new Game { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "Pokemon Diamond Version" };
             var criteria = new SingleEpisodeSearchCriteria
             {
                 Series = series,
-                Episodes = new List<Episode> { targetEp },
+                Episodes = new List<Game> { targetEp },
                 SeasonNumber = 1,
                 EpisodeNumber = 1
             };
@@ -562,17 +562,17 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_not_flag_single_game_from_internet_archive_redump_collection_as_multi_region()
         {
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 77)
                                         .With(s => s.Title = "Sega CD")
                                         .With(s => s.CleanTitle = "segacd")
                                         .With(s => s.TitleSlug = "segacd")
                                         .Build();
 
-            var episodes = new List<Episode>
+            var episodes = new List<Game>
             {
-                new Episode { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "After Burner III" },
-                new Episode { Id = 2, SeriesId = series.Id, Series = series, SeasonNumber = 2, EpisodeNumber = 1, Title = "After Armageddon Gaiden" }
+                new Game { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "After Burner III" },
+                new Game { Id = 2, SeriesId = series.Id, Series = series, SeasonNumber = 2, EpisodeNumber = 1, Title = "After Armageddon Gaiden" }
             };
 
             var reports = new List<ReleaseInfo>
@@ -624,24 +624,24 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_match_philips_cdi_dash_formatted_releases_and_reject_atari_st_and_tv_bleed()
         {
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 55,
                 Title = "Philips CD-i",
                 CleanTitle = "cdi",
                 TitleSlug = "cdi",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 }, new Season { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var game1 = new Episode { Id = 501, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 1, Title = "Escape From Cyber City" };
-            var game2 = new Episode { Id = 502, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 2, Title = "How The Rhinoceros Got His Skin" };
-            var game3 = new Episode { Id = 503, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 3, Title = "The Addams Family" };
+            var game1 = new Game { Id = 501, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 1, Title = "Escape From Cyber City" };
+            var game2 = new Game { Id = 502, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 2, Title = "How The Rhinoceros Got His Skin" };
+            var game3 = new Game { Id = 503, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 3, Title = "The Addams Family" };
 
             var searchCriteria = new SeasonSearchCriteria
             {
                 Series = platform,
                 SeasonNumber = 1,
-                Episodes = new List<Episode> { game1, game2, game3 }
+                Episodes = new List<Game> { game1, game2, game3 }
             };
 
             var reports = new List<ReleaseInfo>
@@ -660,8 +660,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Series = sc.Series,
                     ParsedEpisodeInfo = p,
                     Episodes = p.EpisodeNumbers?.Contains(1) == true
-                        ? new List<Episode> { game1 }
-                        : new List<Episode> { game2 }
+                        ? new List<Game> { game1 }
+                        : new List<Game> { game2 }
                 });
 
             GivenSpecifications(_pass1);
@@ -677,33 +677,33 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_resolve_single_game_scene_and_collection_title_releases_in_rss_sync()
         {
-            var ps2Platform = new Series
+            var ps2Platform = new Platform
             {
                 Id = 60,
                 Title = "Sony PlayStation 2",
                 CleanTitle = "playstation2",
                 TitleSlug = "ps2",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 }, new Season { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var wiiPlatform = new Series
+            var wiiPlatform = new Platform
             {
                 Id = 61,
                 Title = "Nintendo Wii",
                 CleanTitle = "wii",
                 TitleSlug = "wii",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 }, new Season { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var nightfire = new Episode { Id = 601, SeriesId = 60, SeasonNumber = 1, EpisodeNumber = 1, Title = "007 - Nightfire" };
-            var monopolyCollection = new Episode { Id = 602, SeriesId = 61, SeasonNumber = 2, EpisodeNumber = 1, Title = "Monopoly Collection" };
+            var nightfire = new Game { Id = 601, SeriesId = 60, SeasonNumber = 1, EpisodeNumber = 1, Title = "007 - Nightfire" };
+            var monopolyCollection = new Game { Id = 602, SeriesId = 61, SeasonNumber = 2, EpisodeNumber = 1, Title = "Monopoly Collection" };
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(60))
-                .Returns(new List<Episode> { nightfire });
+                .Returns(new List<Game> { nightfire });
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(61))
-                .Returns(new List<Episode> { monopolyCollection });
+                .Returns(new List<Game> { monopolyCollection });
 
             Mocker.GetMock<IParsingService>()
                 .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
@@ -711,7 +711,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 {
                     Series = p.SeriesTitle?.Contains("Wii", StringComparison.OrdinalIgnoreCase) == true ? wiiPlatform : ps2Platform,
                     ParsedEpisodeInfo = p,
-                    Episodes = new List<Episode>()
+                    Episodes = new List<Game>()
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>
@@ -737,51 +737,51 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_not_flag_redump_source_hack_as_multi_region_full_set_and_should_match_xboxdvd_and_scene_language_tags()
         {
-            var xboxPlatform = new Series
+            var xboxPlatform = new Platform
             {
                 Id = 70,
                 Title = "Microsoft Xbox",
                 CleanTitle = "xbox",
                 TitleSlug = "xbox",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
             };
 
-            var ps2Platform = new Series
+            var ps2Platform = new Platform
             {
                 Id = 71,
                 Title = "Sony PlayStation 2",
                 CleanTitle = "playstation2",
                 TitleSlug = "ps2",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
             };
 
-            var saturnPlatform = new Series
+            var saturnPlatform = new Platform
             {
                 Id = 72,
                 Title = "Sega Saturn",
                 CleanTitle = "saturn",
                 TitleSlug = "saturn",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
             };
 
-            var wiiPlatform = new Series
+            var wiiPlatform = new Platform
             {
                 Id = 73,
                 Title = "Nintendo Wii",
                 CleanTitle = "wii",
                 TitleSlug = "wii",
-                Seasons = new List<Season> { new Season { SeasonNumber = 1 }, new Season { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var area51 = new Episode { Id = 701, SeriesId = 70, SeasonNumber = 1, EpisodeNumber = 1, Title = "Area 51" };
-            var game24 = new Episode { Id = 702, SeriesId = 71, SeasonNumber = 1, EpisodeNumber = 1, Title = "24 - The Game" };
-            var legendOfOasis = new Episode { Id = 703, SeriesId = 72, SeasonNumber = 1, EpisodeNumber = 1, Title = "Legend of Oasis 4-in-1 Hack" };
-            var captainAmerica = new Episode { Id = 704, SeriesId = 73, SeasonNumber = 2, EpisodeNumber = 1, Title = "Captain America: Super Soldier" };
+            var area51 = new Game { Id = 701, SeriesId = 70, SeasonNumber = 1, EpisodeNumber = 1, Title = "Area 51" };
+            var game24 = new Game { Id = 702, SeriesId = 71, SeasonNumber = 1, EpisodeNumber = 1, Title = "24 - The Game" };
+            var legendOfOasis = new Game { Id = 703, SeriesId = 72, SeasonNumber = 1, EpisodeNumber = 1, Title = "Legend of Oasis 4-in-1 Hack" };
+            var captainAmerica = new Game { Id = 704, SeriesId = 73, SeasonNumber = 2, EpisodeNumber = 1, Title = "Captain America: Super Soldier" };
 
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(70)).Returns(new List<Episode> { area51 });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(71)).Returns(new List<Episode> { game24 });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(72)).Returns(new List<Episode> { legendOfOasis });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(73)).Returns(new List<Episode> { captainAmerica });
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(70)).Returns(new List<Game> { area51 });
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(71)).Returns(new List<Game> { game24 });
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(72)).Returns(new List<Game> { legendOfOasis });
+            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(73)).Returns(new List<Game> { captainAmerica });
 
             Mocker.GetMock<IParsingService>()
                 .Setup(c => c.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
@@ -799,7 +799,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     {
                         Series = matchedSeries,
                         ParsedEpisodeInfo = p,
-                        Episodes = new List<Episode>()
+                        Episodes = new List<Game>()
                     };
                 });
 
@@ -835,13 +835,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_not_match_retail_dump_to_rom_hack_search()
         {
-            var segaCdSeries = Builder<Series>.CreateNew()
+            var segaCdSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 90)
                 .With(s => s.Title = "Sega CD")
                 .With(s => s.TitleSlug = "segacd")
                 .Build();
 
-            var hackGame = Builder<Episode>.CreateNew()
+            var hackGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 901)
                 .With(e => e.SeriesId = 90)
                 .With(e => e.SeasonNumber = 6)
@@ -852,7 +852,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var searchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = segaCdSeries,
-                Episodes = new List<Episode> { hackGame }
+                Episodes = new List<Game> { hackGame }
             };
 
             var reports = new List<ReleaseInfo>
@@ -865,7 +865,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
                     Series = segaCdSeries,
-                    Episodes = new List<Episode> { hackGame },
+                    Episodes = new List<Game> { hackGame },
                     ParsedEpisodeInfo = p
                 });
 
@@ -880,13 +880,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_not_match_retail_dump_to_translation_slot_during_rss_sync()
         {
-            var segaCdSeries = Builder<Series>.CreateNew()
+            var segaCdSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 91)
                 .With(s => s.Title = "Sega CD")
                 .With(s => s.TitleSlug = "segacd")
                 .Build();
 
-            var translationGame = Builder<Episode>.CreateNew()
+            var translationGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 902)
                 .With(e => e.SeriesId = 91)
                 .With(e => e.SeasonNumber = 9)
@@ -904,7 +904,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
                     Series = segaCdSeries,
-                    Episodes = new List<Episode> { translationGame },
+                    Episodes = new List<Game> { translationGame },
                     ParsedEpisodeInfo = p
                 });
 
@@ -929,13 +929,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_reject_explicit_region_mismatch_on_game_search(string releaseTitle, int targetSeasonNumber, bool expectedApproved)
         {
             var isPs3 = releaseTitle.Contains("Fallout", StringComparison.OrdinalIgnoreCase);
-            var series = Builder<Series>.CreateNew()
+            var series = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 92)
                 .With(s => s.Title = isPs3 ? "Sony PlayStation 3" : "3DO Interactive Multiplayer")
                 .With(s => s.TitleSlug = isPs3 ? "ps3" : "3do")
                 .Build();
 
-            var targetGame = Builder<Episode>.CreateNew()
+            var targetGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 903)
                 .With(e => e.SeriesId = 92)
                 .With(e => e.SeasonNumber = targetSeasonNumber)
@@ -946,7 +946,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var searchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = series,
-                Episodes = new List<Episode> { targetGame }
+                Episodes = new List<Game> { targetGame }
             };
 
             var reports = new List<ReleaseInfo>
@@ -959,7 +959,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
                     Series = series,
-                    Episodes = new List<Episode> { targetGame },
+                    Episodes = new List<Game> { targetGame },
                     ParsedEpisodeInfo = p
                 });
 
@@ -974,13 +974,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_pc_gog_installer_and_frontend_asset_pack_releases()
         {
-            var ps3Series = Builder<Series>.CreateNew()
+            var ps3Series = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 93)
                 .With(s => s.Title = "Sony PlayStation 3")
                 .With(s => s.TitleSlug = "ps3")
                 .Build();
 
-            var falloutNv = Builder<Episode>.CreateNew()
+            var falloutNv = Builder<Game>.CreateNew()
                 .With(e => e.Id = 904)
                 .With(e => e.SeriesId = 93)
                 .With(e => e.SeasonNumber = 1)
@@ -991,7 +991,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var searchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = ps3Series,
-                Episodes = new List<Episode> { falloutNv }
+                Episodes = new List<Game> { falloutNv }
             };
 
             var reports = new List<ReleaseInfo>
@@ -1015,7 +1015,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
                     Series = ps3Series,
-                    Episodes = new List<Episode> { falloutNv },
+                    Episodes = new List<Game> { falloutNv },
                     ParsedEpisodeInfo = p
                 });
 
@@ -1030,13 +1030,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_frontend_os_and_sd_card_images_on_collection_and_game_searches()
         {
-            var n64ddSeries = Builder<Series>.CreateNew()
+            var n64ddSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Id = 94)
                 .With(s => s.Title = "Nintendo 64DD")
                 .With(s => s.TitleSlug = "nintendo-64dd")
                 .Build();
 
-            var game = Builder<Episode>.CreateNew()
+            var game = Builder<Game>.CreateNew()
                 .With(e => e.Id = 9401)
                 .With(e => e.SeriesId = 94)
                 .With(e => e.SeasonNumber = 3)
@@ -1071,7 +1071,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 .Returns<ParsedEpisodeInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteEpisode
                 {
                     Series = n64ddSeries,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     ParsedEpisodeInfo = p
                 });
 
@@ -1080,7 +1080,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var collectionCriteria = new SeasonSearchCriteria
             {
                 Series = n64ddSeries,
-                Episodes = new List<Episode> { game },
+                Episodes = new List<Game> { game },
                 SeasonNumber = 3
             };
 
@@ -1093,7 +1093,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var singleCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = n64ddSeries,
-                Episodes = new List<Episode> { game }
+                Episodes = new List<Game> { game }
             };
 
             var singleDecisions = Subject.GetSearchDecision(reports, singleCriteria).ToList();

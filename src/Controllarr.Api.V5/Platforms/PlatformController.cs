@@ -32,7 +32,7 @@ namespace Sonarr.Api.V5.Platforms;
 [V5ApiController]
 [Route("api/v5/platform")]
 [Route("api/v5/series")]
-public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Series>,
+public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Platform>,
                             IHandle<GameImportedEvent>,
                             IHandle<RomFileDeletedEvent>,
                             IHandle<PlatformUpdatedEvent>,
@@ -273,7 +273,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var isMonitorNone = resource.Monitor == MonitorTypes.None;
         var isCompletionist = resource.CollectionStrategy == CollectionStrategy.Preservationist;
 
-        var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Platforms.Series>();
+        var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Platforms.Platform>();
         var existingTvdbIds = existingSeries.Select(s => s.TvdbId).ToHashSet();
         var existingSlugs = existingSeries
             .Where(s => !string.IsNullOrWhiteSpace(s.TitleSlug))
@@ -284,7 +284,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             .Select(s => s.Title)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var addedPlatforms = new List<NzbDrone.Core.Platforms.Series>();
+        var addedPlatforms = new List<NzbDrone.Core.Platforms.Platform>();
 
         foreach (var platform in allCatalogPlatforms)
         {
@@ -460,7 +460,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         return TypedResults.NoContent();
     }
 
-    private SeriesResource? GetSeriesResource(NzbDrone.Core.Platforms.Series? series, bool includeSeasonImages)
+    private SeriesResource? GetSeriesResource(NzbDrone.Core.Platforms.Platform? series, bool includeSeasonImages)
     {
         if (series == null)
         {

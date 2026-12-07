@@ -9,9 +9,9 @@ namespace NzbDrone.Core.Notifications
     public class DownloadMessage
     {
         public string Message { get; set; }
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
         public LocalEpisode EpisodeInfo { get; set; }
-        public EpisodeFile EpisodeFile { get; set; }
+        public RomFile EpisodeFile { get; set; }
         public List<DeletedRomFile> OldFiles { get; set; }
         public string SourcePath { get; set; }
         public DownloadClientItemClientInfo DownloadClientInfo { get; set; }

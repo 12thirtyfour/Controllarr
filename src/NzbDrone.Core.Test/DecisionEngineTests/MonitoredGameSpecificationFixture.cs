@@ -19,24 +19,24 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
         private RemoteEpisode _parseResultMulti;
         private RemoteEpisode _parseResultSingle;
-        private Series _fakeSeries;
-        private Episode _firstEpisode;
-        private Episode _secondEpisode;
+        private Platform _fakeSeries;
+        private Game _firstEpisode;
+        private Game _secondEpisode;
 
         [SetUp]
         public void Setup()
         {
             _monitoredEpisodeSpecification = Mocker.Resolve<MonitoredGameSpecification>();
 
-            _fakeSeries = Builder<Series>.CreateNew()
+            _fakeSeries = Builder<Platform>.CreateNew()
                 .With(c => c.Monitored = true)
                 .Build();
 
-            _firstEpisode = new Episode { Monitored = true };
-            _secondEpisode = new Episode { Monitored = true };
+            _firstEpisode = new Game { Monitored = true };
+            _secondEpisode = new Game { Monitored = true };
 
-            var singleEpisodeList = new List<Episode> { _firstEpisode };
-            var doubleEpisodeList = new List<Episode> { _firstEpisode, _secondEpisode };
+            var singleEpisodeList = new List<Game> { _firstEpisode };
+            var doubleEpisodeList = new List<Game> { _firstEpisode, _secondEpisode };
 
             _parseResultMulti = new RemoteEpisode
             {

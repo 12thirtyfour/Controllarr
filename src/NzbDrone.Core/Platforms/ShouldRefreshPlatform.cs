@@ -7,7 +7,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface ICheckIfPlatformShouldBeRefreshed
     {
-        bool ShouldRefresh(Series series);
+        bool ShouldRefresh(Platform series);
     }
 
     public interface ICheckIfSeriesShouldBeRefreshed : ICheckIfPlatformShouldBeRefreshed
@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public bool ShouldRefresh(Series series)
+        public bool ShouldRefresh(Platform series)
         {
             try
             {

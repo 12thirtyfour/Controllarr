@@ -7,7 +7,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
     public class ImportResult
     {
         public ImportDecision ImportDecision { get; private set; }
-        public EpisodeFile EpisodeFile { get; private set; }
+        public RomFile EpisodeFile { get; private set; }
         public List<string> Errors { get; private set; }
 
         public ImportResultType Result
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             Errors = errors.ToList();
         }
 
-        public ImportResult(ImportDecision importDecision, EpisodeFile episodeFile)
+        public ImportResult(ImportDecision importDecision, RomFile episodeFile)
         {
             Ensure.That(importDecision, () => importDecision).IsNotNull();
 

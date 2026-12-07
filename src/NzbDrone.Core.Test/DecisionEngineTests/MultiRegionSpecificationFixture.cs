@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            var series = Builder<Series>.CreateNew().With(s => s.Id = 1234).Build();
+            var series = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
             _remoteEpisode = new RemoteEpisode
             {
                 ParsedEpisodeInfo = new ParsedEpisodeInfo
@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     FullSeason = true,
                     SeasonNumbers = [1, 2, 3, 4, 5]
                 },
-                Episodes = Builder<Episode>.CreateListOfSize(3)
+                Episodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(s => s.SeriesId = series.Id)
                                            .BuildList(),

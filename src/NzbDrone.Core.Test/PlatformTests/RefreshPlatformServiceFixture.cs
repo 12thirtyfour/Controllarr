@@ -22,20 +22,20 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class RefreshPlatformServiceFixture : CoreTest<RefreshPlatformService>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            var season1 = Builder<Season>.CreateNew()
+            var season1 = Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 1)
                                          .Build();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Status = SeriesStatusType.Continuing)
                                      .With(s => s.Language = Language.English)
                                      .With(s => s.SeasonType = SeasonType.Official)
-                                     .With(s => s.Seasons = new List<Season>
+                                     .With(s => s.Seasons = new List<Region>
                                                             {
                                                                 season1
                                                             })
@@ -54,11 +54,11 @@ namespace NzbDrone.Core.Test.PlatformTests
                 .Returns(new AutoTaggingChanges());
         }
 
-        private void GivenNewSeriesInfo(Series series)
+        private void GivenNewSeriesInfo(Platform series)
         {
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English, SeasonType.Official))
-                  .Returns(new Tuple<Series, List<Episode>>(series, new List<Episode>()));
+                  .Returns(new Tuple<Platform, List<Game>>(series, new List<Game>()));
         }
 
         [Test]
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             _series.MonitorNewItems = NewItemMonitorTypes.All;
 
             var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.Seasons.Add(Builder<Season>.CreateNew()
+            newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
@@ -76,7 +76,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == true), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == true), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             _series.MonitorNewItems = NewItemMonitorTypes.None;
 
             var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.Seasons.Add(Builder<Season>.CreateNew()
+            newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
                 .With(s => s.SeasonNumber = 2)
                 .Build());
 
@@ -94,14 +94,14 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
         public void should_not_monitor_new_special_season_automatically()
         {
             var series = _series.JsonClone();
-            series.Seasons.Add(Builder<Season>.CreateNew()
+            series.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 0)
                                          .Build());
 
@@ -110,14 +110,14 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 0).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 0).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
         public void should_not_monitor_new_test_and_utilities_region_automatically()
         {
             var series = _series.JsonClone();
-            series.Seasons.Add(Builder<Season>.CreateNew()
+            series.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 7)
                                          .With(s => s.Monitored = true)
                                          .Build());
@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 7).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 7).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvRageId == newSeriesInfo.TvRageId), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvRageId == newSeriesInfo.TvRageId), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvMazeId == newSeriesInfo.TvMazeId), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvMazeId == newSeriesInfo.TvMazeId), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TmdbId == newSeriesInfo.TmdbId), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TmdbId == newSeriesInfo.TmdbId), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Status == SeriesStatusType.Deleted), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Status == SeriesStatusType.Deleted), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
 
             ExceptionVerification.ExpectedErrors(1);
         }
@@ -189,7 +189,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Status == SeriesStatusType.Deleted), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Status == SeriesStatusType.Deleted), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
 
             ExceptionVerification.ExpectedErrors(1);
         }
@@ -202,7 +202,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+                .Verify(v => v.UpdateSeries(It.IsAny<Platform>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
             ExceptionVerification.ExpectedErrors(1);
         }
@@ -218,7 +218,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.TvdbId == newSeriesInfo.TvdbId), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvdbId == newSeriesInfo.TvdbId), It.IsAny<bool>(), It.IsAny<bool>()));
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -227,15 +227,15 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_not_throw_if_duplicate_season_is_in_existing_info()
         {
             var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.Seasons.Add(Builder<Season>.CreateNew()
+            newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
-            _series.Seasons.Add(Builder<Season>.CreateNew()
+            _series.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
-            _series.Seasons.Add(Builder<Season>.CreateNew()
+            _series.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
@@ -244,18 +244,18 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2), It.IsAny<bool>(), It.IsAny<bool>()));
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
         public void should_filter_duplicate_seasons()
         {
             var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.Seasons.Add(Builder<Season>.CreateNew()
+            newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
-            newSeriesInfo.Seasons.Add(Builder<Season>.CreateNew()
+            newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
                                          .With(s => s.SeasonNumber = 2)
                                          .Build());
 
@@ -264,7 +264,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Series>(s => s.Seasons.Count == 2), It.IsAny<bool>(), It.IsAny<bool>()));
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -308,7 +308,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Verify(v => v.GetSeriesInfo(It.IsAny<int>(), It.IsAny<Language>(), It.IsAny<string>()), Times.Never());
             Mocker.GetMock<IDiskScanService>()
-                  .Verify(v => v.Scan(It.IsAny<Series>()), Times.Never());
+                  .Verify(v => v.Scan(It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -321,29 +321,29 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var refreshedPlatform = _series.JsonClone();
             refreshedPlatform.Title = "Super Nintendo Entertainment System (Updated)";
-            refreshedPlatform.Seasons = new List<Season>
+            refreshedPlatform.Seasons = new List<Region>
             {
-                Builder<Season>.CreateNew().With(s => s.SeasonNumber = 1).Build()
+                Builder<Region>.CreateNew().With(s => s.SeasonNumber = 1).Build()
             };
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetAllSeries())
-                  .Returns(new List<Series> { staleSeries });
+                  .Returns(new List<Platform> { staleSeries });
 
             Mocker.GetMock<ICheckIfSeriesShouldBeRefreshed>()
-                  .Setup(s => s.ShouldRefresh(It.IsAny<Series>()))
+                  .Setup(s => s.ShouldRefresh(It.IsAny<Platform>()))
                   .Returns(true);
 
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English, SeasonType.Official))
-                  .Returns(new Tuple<Series, List<Episode>>(refreshedPlatform, new List<Episode>()));
+                  .Returns(new Tuple<Platform, List<Game>>(refreshedPlatform, new List<Game>()));
 
             Subject.Execute(new RefreshPlatformCommand());
 
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Series>(s => ReferenceEquals(s, _series) && s.Title == "Super Nintendo Entertainment System (Updated)")), Times.Once());
+                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Platform>(s => ReferenceEquals(s, _series) && s.Title == "Super Nintendo Entertainment System (Updated)")), Times.Once());
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Series>(s => ReferenceEquals(s, staleSeries))), Times.Never());
+                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Platform>(s => ReferenceEquals(s, staleSeries))), Times.Never());
         }
     }
 }

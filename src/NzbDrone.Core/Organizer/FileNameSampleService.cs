@@ -21,26 +21,26 @@ namespace NzbDrone.Core.Organizer
     public class FileNameSampleService : IFilenameSampleService
     {
         private readonly IBuildFileNames _buildFileNames;
-        private static Series _standardSeries;
-        private static Series _dailySeries;
-        private static Series _animeSeries;
-        private static Episode _episode1;
-        private static Episode _episode2;
-        private static Episode _episode3;
-        private static List<Episode> _singleEpisode;
-        private static List<Episode> _multiEpisodes;
-        private static EpisodeFile _singleEpisodeFile;
-        private static EpisodeFile _multiEpisodeFile;
-        private static EpisodeFile _dailyEpisodeFile;
-        private static EpisodeFile _animeEpisodeFile;
-        private static EpisodeFile _animeMultiEpisodeFile;
+        private static Platform _standardSeries;
+        private static Platform _dailySeries;
+        private static Platform _animeSeries;
+        private static Game _episode1;
+        private static Game _episode2;
+        private static Game _episode3;
+        private static List<Game> _singleEpisode;
+        private static List<Game> _multiEpisodes;
+        private static RomFile _singleEpisodeFile;
+        private static RomFile _multiEpisodeFile;
+        private static RomFile _dailyEpisodeFile;
+        private static RomFile _animeEpisodeFile;
+        private static RomFile _animeMultiEpisodeFile;
         private static List<CustomFormat> _customFormats;
 
         public FileNameSampleService(IBuildFileNames buildFileNames)
         {
             _buildFileNames = buildFileNames;
 
-            _standardSeries = new Series
+            _standardSeries = new Platform
             {
                 SeriesType = SeriesTypes.Standard,
                 Title = "The Series Title's!",
@@ -49,9 +49,9 @@ namespace NzbDrone.Core.Organizer
                 TvdbId = 12345,
                 TvMazeId = 54321,
                 TmdbId = 11223,
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = 1,
                         Title = "Part 1"
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _dailySeries = new Series
+            _dailySeries = new Platform
             {
                 SeriesType = SeriesTypes.Daily,
                 Title = "The Series Title's!",
@@ -68,9 +68,9 @@ namespace NzbDrone.Core.Organizer
                 TvdbId = 12345,
                 TvMazeId = 54321,
                 TmdbId = 11223,
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = 1,
                         Title = "Part 1"
@@ -78,7 +78,7 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _animeSeries = new Series
+            _animeSeries = new Platform
             {
                 SeriesType = SeriesTypes.Anime,
                 Title = "The Series Title's!",
@@ -87,9 +87,9 @@ namespace NzbDrone.Core.Organizer
                 TvdbId = 12345,
                 TvMazeId = 54321,
                 TmdbId = 11223,
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = 1,
                         Title = "Part 1"
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _episode1 = new Episode
+            _episode1 = new Game
             {
                 SeasonNumber = 1,
                 EpisodeNumber = 1,
@@ -106,7 +106,7 @@ namespace NzbDrone.Core.Organizer
                 AbsoluteEpisodeNumber = 1,
             };
 
-            _episode2 = new Episode
+            _episode2 = new Game
             {
                 SeasonNumber = 1,
                 EpisodeNumber = 2,
@@ -114,7 +114,7 @@ namespace NzbDrone.Core.Organizer
                 AbsoluteEpisodeNumber = 2
             };
 
-            _episode3 = new Episode
+            _episode3 = new Game
             {
                 SeasonNumber = 1,
                 EpisodeNumber = 3,
@@ -122,8 +122,8 @@ namespace NzbDrone.Core.Organizer
                 AbsoluteEpisodeNumber = 3
             };
 
-            _singleEpisode = new List<Episode> { _episode1 };
-            _multiEpisodes = new List<Episode> { _episode1, _episode2, _episode3 };
+            _singleEpisode = new List<Game> { _episode1 };
+            _multiEpisodes = new List<Game> { _episode1, _episode2, _episode3 };
 
             _customFormats = new List<CustomFormat>
             {
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Organizer
                 }
             };
 
-            _singleEpisodeFile = new EpisodeFile
+            _singleEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Super.Mario.World.USA.sfc",
@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Organizer
                 MediaInfo = null
             };
 
-            _multiEpisodeFile = new EpisodeFile
+            _multiEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Final.Fantasy.VII.USA.Disc1.chd",
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Organizer
                 MediaInfo = null
             };
 
-            _dailyEpisodeFile = new EpisodeFile
+            _dailyEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "The.Legend.of.Zelda.Ocarina.of.Time.USA.Rev.A.z64",
@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Organizer
                 MediaInfo = null
             };
 
-            _animeEpisodeFile = new EpisodeFile
+            _animeEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Chrono.Trigger.USA.sfc",
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Organizer
                 MediaInfo = null
             };
 
-            _animeMultiEpisodeFile = new EpisodeFile
+            _animeMultiEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Metal.Gear.Solid.USA.Disc1.chd",
@@ -265,7 +265,7 @@ namespace NzbDrone.Core.Organizer
             return _buildFileNames.GetSeasonFolder(_standardSeries, 0, nameSpec);
         }
 
-        private string BuildSample(List<Episode> episodes, Series series, EpisodeFile episodeFile, NamingConfig nameSpec, List<CustomFormat> customFormats)
+        private string BuildSample(List<Game> episodes, Platform series, RomFile episodeFile, NamingConfig nameSpec, List<CustomFormat> customFormats)
         {
             try
             {

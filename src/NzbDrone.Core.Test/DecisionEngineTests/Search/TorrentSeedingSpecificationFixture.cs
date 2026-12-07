@@ -15,14 +15,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
     [TestFixture]
     public class TorrentSeedingSpecificationFixture : TestBase<TorrentSeedingSpecification>
     {
-        private Series _series;
+        private Platform _series;
         private RemoteEpisode _remoteEpisode;
         private IndexerDefinition _indexerDefinition;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew().With(s => s.Id = 1).Build();
+            _series = Builder<Platform>.CreateNew().With(s => s.Id = 1).Build();
 
             _remoteEpisode = new RemoteEpisode
             {

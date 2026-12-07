@@ -16,12 +16,12 @@ namespace NzbDrone.Core.Test.IndexerTests
     [TestFixture]
     public class RegionSearchFixture : TestBase<TestIndexer>
     {
-        private Series _series;
+        private Platform _series;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew().Build();
+            _series = Builder<Platform>.CreateNew().Build();
 
             Mocker.GetMock<IHttpClient>()
                 .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))

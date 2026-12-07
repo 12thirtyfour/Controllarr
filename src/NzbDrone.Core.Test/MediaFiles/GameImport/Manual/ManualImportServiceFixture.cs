@@ -54,11 +54,11 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             var libraryPath = Path.Combine(_tempDir, "Library");
             Directory.CreateDirectory(libraryPath);
 
-            var platform = new Series { Id = 1, Title = "Philips CD-i", TitleSlug = "cdi", Path = libraryPath };
-            var game = new Episode { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "The Apprentice", SeriesId = 1 };
+            var platform = new Platform { Id = 1, Title = "Philips CD-i", TitleSlug = "cdi", Path = libraryPath };
+            var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "The Apprentice", SeriesId = 1 };
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Episode> { game });
+            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
                 .Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
                 .Returns<LocalEpisode, DownloadClientItem>((le, dl) => le);
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                     importedPaths.Add(decisions[0].LocalEpisode.Path);
                     return new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new EpisodeFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).cue" })
+                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).cue" })
                     };
                 });
 
@@ -142,16 +142,16 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             Directory.CreateDirectory(Path.GetDirectoryName(existingCuePath));
             File.WriteAllText(existingCuePath, "FILE \"Game (USA).bin\" BINARY\r\n");
 
-            var ps1Compressed = new Series { Id = 1, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "auto" };
-            var ps1Uncompressed = new Series { Id = 2, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "none" };
-            var game = new Episode { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
+            var ps1Compressed = new Platform { Id = 1, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "auto" };
+            var ps1Uncompressed = new Platform { Id = 2, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "none" };
+            var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
 
             RomFileMovingService.ShouldPostProcessInPlace(existingCuePath, ps1Compressed).Should().BeTrue();
             RomFileMovingService.ShouldPostProcessInPlace(Path.Combine(_tempDir, "Game (USA).7z"), ps1Compressed).Should().BeTrue();
             RomFileMovingService.ShouldPostProcessInPlace(existingCuePath, ps1Uncompressed).Should().BeFalse();
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(ps1Compressed);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Episode> { game });
+            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
                 .Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
                 .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                     importedDecisions.AddRange(decisions);
                     return new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new EpisodeFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).chd" })
+                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).chd" })
                     };
                 });
 
@@ -193,20 +193,20 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             var libraryPath = Path.Combine(_tempDir, "Library");
             Directory.CreateDirectory(libraryPath);
 
-            var platform = new Series { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = libraryPath };
-            var game1 = new Episode { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
-            var game2 = new Episode { Id = 11, SeasonNumber = 1, EpisodeNumber = 2, Title = "Game Bonus", SeriesId = 1 };
+            var platform = new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = libraryPath };
+            var game1 = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
+            var game2 = new Game { Id = 11, SeasonNumber = 1, EpisodeNumber = 2, Title = "Game Bonus", SeriesId = 1 };
 
             var trackedDownload = new TrackedDownload
             {
                 DownloadItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
                 ImportItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
-                RemoteEpisode = new RemoteEpisode { Series = platform, Episodes = new List<Episode> { game1, game2 } },
+                RemoteEpisode = new RemoteEpisode { Series = platform, Episodes = new List<Game> { game1, game2 } },
                 State = TrackedDownloadState.ImportPending
             };
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Episode> { game1 });
+            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game1 });
             Mocker.GetMock<ITrackedDownloadService>().Setup(s => s.Find("ia-dl-1")).Returns(trackedDownload);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
             Mocker.GetMock<IDiskProvider>()
@@ -227,7 +227,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                 .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((decisions, _, _, _) =>
                     new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new EpisodeFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).sfc" })
+                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).sfc" })
                     });
 
             var command = new ManualImportCommand

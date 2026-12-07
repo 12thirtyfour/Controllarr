@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 Path = @"C:\Test\Unsorted TV\30.rock\30.rock.s01e01.avi".AsOsAgnostic(),
                 Size = 100,
-                Series = Builder<Series>.CreateNew().Build()
+                Series = Builder<Platform>.CreateNew().Build()
             };
         }
 

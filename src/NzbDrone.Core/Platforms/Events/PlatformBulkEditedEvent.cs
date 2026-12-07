@@ -5,9 +5,9 @@ namespace NzbDrone.Core.Platforms.Events
 {
     public class PlatformBulkEditedEvent : IEvent
     {
-        public List<Series> Series { get; private set; }
+        public List<Platform> Series { get; private set; }
 
-        public PlatformBulkEditedEvent(List<Series> series)
+        public PlatformBulkEditedEvent(List<Platform> series)
         {
             Series = series;
         }

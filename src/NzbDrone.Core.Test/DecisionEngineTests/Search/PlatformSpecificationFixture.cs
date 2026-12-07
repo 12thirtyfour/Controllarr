@@ -13,8 +13,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
     [TestFixture]
     public class PlatformSpecificationFixture : TestBase<PlatformSpecification>
     {
-        private Series _series1;
-        private Series _series2;
+        private Platform _series1;
+        private Platform _series2;
         private RemoteEpisode _remoteEpisode;
         private SearchCriteriaBase _searchCriteria = new SingleEpisodeSearchCriteria();
         private ReleaseDecisionInformation _information;
@@ -22,8 +22,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
         [SetUp]
         public void Setup()
         {
-            _series1 = Builder<Series>.CreateNew().With(s => s.Id = 1).Build();
-            _series2 = Builder<Series>.CreateNew().With(s => s.Id = 2).Build();
+            _series1 = Builder<Platform>.CreateNew().With(s => s.Id = 1).Build();
+            _series2 = Builder<Platform>.CreateNew().With(s => s.Id = 2).Build();
 
             _remoteEpisode = new RemoteEpisode { Series = _series1 };
             _information = new ReleaseDecisionInformation(false, _searchCriteria);

@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
     [TestFixture]
     public class ScanFixture : CoreTest<DiskScanService>
     {
-        private Series _series;
+        private Platform _series;
         private string _rootFolder;
         private string _otherSeriesFolder;
 
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             _otherSeriesFolder = @"C:\Test\TV\OtherSeries".AsOsAgnostic();
             var seriesFolder = @"C:\Test\TV\Series".AsOsAgnostic();
 
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Path = seriesFolder)
                                      .Build();
 
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(It.IsAny<int>()))
-                  .Returns(new List<EpisodeFile>());
+                  .Returns(new List<RomFile>());
         }
 
         private void GivenRootFolder(params string[] subfolders)
@@ -104,7 +104,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                   .Verify(v => v.CreateFolder(_series.Path), Times.Never());
 
             Mocker.GetMock<IMediaFileTableCleanupService>()
-                  .Verify(v => v.Clean(It.IsAny<Series>(), It.IsAny<List<string>>()), Times.Never());
+                  .Verify(v => v.Clean(It.IsAny<Platform>(), It.IsAny<List<string>>()), Times.Never());
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                   .Verify(v => v.CreateFolder(_series.Path), Times.Never());
 
             Mocker.GetMock<IMediaFileTableCleanupService>()
-                  .Verify(v => v.Clean(It.IsAny<Series>(), It.IsAny<List<string>>()), Times.Never());
+                  .Verify(v => v.Clean(It.IsAny<Platform>(), It.IsAny<List<string>>()), Times.Never());
 
             Mocker.GetMock<IMakeImportDecision>()
                   .Verify(v => v.GetImportDecisions(It.IsAny<List<string>>(), _series, false), Times.Never());
@@ -170,7 +170,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                   .Verify(v => v.FolderExists(_series.Path), Times.Once());
 
             Mocker.GetMock<IMediaFileTableCleanupService>()
-                  .Verify(v => v.Clean(It.IsAny<Series>(), It.IsAny<List<string>>()), Times.Once());
+                  .Verify(v => v.Clean(It.IsAny<Platform>(), It.IsAny<List<string>>()), Times.Once());
 
             Mocker.GetMock<IMakeImportDecision>()
                   .Verify(v => v.GetImportDecisions(It.IsAny<List<string>>(), _series, false), Times.Never());
@@ -233,7 +233,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
             Subject.Scan(_series);
 
             Mocker.GetMock<IMediaFileTableCleanupService>()
-                  .Verify(v => v.Clean(It.IsAny<Series>(), It.IsAny<List<string>>()), Times.Once());
+                  .Verify(v => v.Clean(It.IsAny<Platform>(), It.IsAny<List<string>>()), Times.Once());
 
             Mocker.GetMock<IMakeImportDecision>()
                   .Verify(v => v.GetImportDecisions(It.IsAny<List<string>>(), _series, false), Times.Never());
@@ -703,7 +703,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
                 File.Delete(inner7zTemp);
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 200,
                     Title = "Nintendo Entertainment System",
@@ -805,13 +805,13 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             try
             {
-                var mappedFiles = new List<EpisodeFile>
+                var mappedFiles = new List<RomFile>
                 {
-                    new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario Bros. (USA).nes") },
-                    new EpisodeFile { Id = 2, RelativePath = Path.Combine("Aftermarket", "Micro Mages (World) (Aftermarket).nes") }
+                    new RomFile { Id = 1, RelativePath = Path.Combine("USA", "Super Mario Bros. (USA).nes") },
+                    new RomFile { Id = 2, RelativePath = Path.Combine("Aftermarket", "Micro Mages (World) (Aftermarket).nes") }
                 };
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 205,
                     Title = "Nintendo Entertainment System",
@@ -878,7 +878,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
                 mappedFiles[0].RelativePath.Should().Be(Path.Combine("US", "Super Mario Bros. (USA).nes"));
                 mappedFiles[1].RelativePath.Should().Be(Path.Combine("Aftermarket & Homebrew", "Micro Mages (World) (Aftermarket).nes"));
-                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<EpisodeFile>>(l => l.Count == 2)), Times.Once());
+                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<RomFile>>(l => l.Count == 2)), Times.Once());
             }
             finally
             {
@@ -900,12 +900,12 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             try
             {
-                var mappedFiles = new List<EpisodeFile>
+                var mappedFiles = new List<RomFile>
                 {
-                    new EpisodeFile { Id = 10, RelativePath = Path.Combine("USA", "Kirby's Dream Land.zip") }
+                    new RomFile { Id = 10, RelativePath = Path.Combine("USA", "Kirby's Dream Land.zip") }
                 };
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 206,
                     Title = "Game Boy",
@@ -943,7 +943,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 Subject.Scan(series);
 
                 mappedFiles[0].RelativePath.Should().Be(Path.Combine("US", "Kirby's Dream Land.zip"));
-                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<EpisodeFile>>(l => l.Count == 1)), Times.Once());
+                Mocker.GetMock<IMediaFileService>().Verify(s => s.Update(It.Is<List<RomFile>>(l => l.Count == 1)), Times.Once());
             }
             finally
             {
@@ -967,7 +967,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                 var appleDoubleZip = Path.Combine(usDir, "._Super Bowling (USA).zip");
                 File.WriteAllBytes(appleDoubleZip, new byte[] { 0x00, 0x05, 0x16, 0x07, 0x00, 0x02, 0x00, 0x00 });
 
-                var series = new Series
+                var series = new Platform
                 {
                     Id = 207,
                     Title = "Nintendo Game Boy Color",
@@ -981,7 +981,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                       .Returns(tempRoot);
                 Mocker.GetMock<IMediaFileService>()
                       .Setup(s => s.GetFilesBySeries(207))
-                      .Returns(new List<EpisodeFile>());
+                      .Returns(new List<RomFile>());
                 Mocker.GetMock<IDiskProvider>()
                       .Setup(s => s.FolderExists(It.IsAny<string>()))
                       .Returns<string>(Directory.Exists);

@@ -18,16 +18,16 @@ namespace NzbDrone.Core.Test.MediaFiles
 {
     public class RenameRomFileServiceFixture : CoreTest<RenameRomFileService>
     {
-        private Series _series;
-        private List<EpisodeFile> _episodeFiles;
+        private Platform _series;
+        private List<RomFile> _episodeFiles;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .Build();
 
-            _episodeFiles = Builder<EpisodeFile>.CreateListOfSize(2)
+            _episodeFiles = Builder<RomFile>.CreateListOfSize(2)
                                                 .All()
                                                 .With(e => e.SeriesId = _series.Id)
                                                 .With(e => e.SeasonNumber = 1)
@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.Get(It.IsAny<IEnumerable<int>>()))
-                  .Returns(new List<EpisodeFile>());
+                  .Returns(new List<RomFile>());
         }
 
         private void GivenEpisodeFiles()
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         private void GivenMovedFiles()
         {
             Mocker.GetMock<IMoveRomFiles>()
-                  .Setup(s => s.MoveEpisodeFile(It.IsAny<EpisodeFile>(), _series));
+                  .Setup(s => s.MoveEpisodeFile(It.IsAny<RomFile>(), _series));
         }
 
         [Test]
@@ -76,7 +76,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             GivenEpisodeFiles();
 
             Mocker.GetMock<IMoveRomFiles>()
-                  .Setup(s => s.MoveEpisodeFile(It.IsAny<EpisodeFile>(), It.IsAny<Series>()))
+                  .Setup(s => s.MoveEpisodeFile(It.IsAny<RomFile>(), It.IsAny<Platform>()))
                   .Throws(new SameFilenameException("Same file name", "Filename"));
 
             Subject.Execute(new RenameFilesCommand(_series.Id, new List<int> { 1 }));
@@ -106,7 +106,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             Subject.Execute(new RenameFilesCommand(_series.Id, new List<int> { 1 }));
 
             Mocker.GetMock<IMediaFileService>()
-                  .Verify(v => v.Update(It.IsAny<EpisodeFile>()), Times.Exactly(2));
+                  .Verify(v => v.Update(It.IsAny<RomFile>()), Times.Exactly(2));
         }
 
         [Test]
@@ -165,7 +165,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 _series.Path = seriesDir;
 
-                var episodeFile = new EpisodeFile
+                var episodeFile = new RomFile
                 {
                     Id = 1,
                     SeriesId = _series.Id,
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMediaFileService>()
                       .Setup(s => s.Get(It.IsAny<IEnumerable<int>>()))
-                      .Returns(new List<EpisodeFile> { episodeFile });
+                      .Returns(new List<RomFile> { episodeFile });
 
                 Mocker.GetMock<IMoveRomFiles>()
                       .Setup(s => s.MoveEpisodeFile(episodeFile, _series))

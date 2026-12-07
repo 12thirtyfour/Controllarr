@@ -242,7 +242,7 @@ namespace NzbDrone.Core.Download.Pending
             {
                 if (pendingRelease.RemoteEpisode.Episodes.Empty())
                 {
-                    var noEpisodeItem = GetQueueItem(pendingRelease, nextRssSync, (Episode)null);
+                    var noEpisodeItem = GetQueueItem(pendingRelease, nextRssSync, (Game)null);
 
                     noEpisodeItem.ErrorMessage = "Unable to find matching episode(s)";
 
@@ -368,7 +368,7 @@ namespace NzbDrone.Core.Download.Pending
         {
             var result = new List<PendingRelease>();
 
-            var seriesMap = new Dictionary<int, Series>();
+            var seriesMap = new Dictionary<int, Platform>();
 
             if (knownRemoteEpisodes != null)
             {
@@ -427,13 +427,13 @@ namespace NzbDrone.Core.Download.Pending
                         _logger.Debug(ex, ex.Message);
 
                         release.RemoteEpisode.MappedSeasonNumber = release.ParsedEpisodeInfo.SeasonNumber;
-                        release.RemoteEpisode.Episodes = new List<Episode>();
+                        release.RemoteEpisode.Episodes = new List<Game>();
                     }
                 }
                 else
                 {
                     release.RemoteEpisode.MappedSeasonNumber = release.ParsedEpisodeInfo.SeasonNumber;
-                    release.RemoteEpisode.Episodes = new List<Episode>();
+                    release.RemoteEpisode.Episodes = new List<Game>();
                 }
 
                 _aggregationService.Augment(release.RemoteEpisode);
@@ -445,7 +445,7 @@ namespace NzbDrone.Core.Download.Pending
             return result;
         }
 
-        private Queue.Queue GetQueueItem(PendingRelease pendingRelease, Lazy<DateTime> nextRssSync, List<Episode> episodes)
+        private Queue.Queue GetQueueItem(PendingRelease pendingRelease, Lazy<DateTime> nextRssSync, List<Game> episodes)
         {
             var ect = pendingRelease.Release.PublishDate.AddMinutes(GetDelay(pendingRelease.RemoteEpisode));
 
@@ -505,7 +505,7 @@ namespace NzbDrone.Core.Download.Pending
             return queue;
         }
 
-        private Queue.Queue GetQueueItem(PendingRelease pendingRelease, Lazy<DateTime> nextRssSync, Episode episode)
+        private Queue.Queue GetQueueItem(PendingRelease pendingRelease, Lazy<DateTime> nextRssSync, Game episode)
         {
             var ect = pendingRelease.Release.PublishDate.AddMinutes(GetDelay(pendingRelease.RemoteEpisode));
 
@@ -671,12 +671,12 @@ namespace NzbDrone.Core.Download.Pending
             return HashConverter.GetHashInt31(string.Format("pending-{0}", pendingRelease.Id));
         }
 
-        private int GetQueueId(PendingRelease pendingRelease, Episode episode)
+        private int GetQueueId(PendingRelease pendingRelease, Game episode)
         {
             return HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", pendingRelease.Id, episode?.Id ?? 0));
         }
 
-        private int PrioritizeDownloadProtocol(Series series, DownloadProtocol downloadProtocol)
+        private int PrioritizeDownloadProtocol(Platform series, DownloadProtocol downloadProtocol)
         {
             if (series == null)
             {

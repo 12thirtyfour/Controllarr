@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     {
         private RomRevisionUpgradeSpecification _subject;
         private RemoteEpisode _remoteEpisode;
-        private EpisodeFile _episodeFile;
+        private RomFile _episodeFile;
 
         [SetUp]
         public void Setup()
@@ -29,21 +29,21 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Mocker.Resolve<UpgradableSpecification>();
             _subject = Mocker.Resolve<RomRevisionUpgradeSpecification>();
 
-            _episodeFile = new EpisodeFile
+            _episodeFile = new RomFile
                            {
                                Quality = new QualityModel(Quality.UnverifiedRaw, new Revision()),
                                ReleaseGroup = "DRONE2"
                            };
 
             _remoteEpisode = new RemoteEpisode();
-            _remoteEpisode.Series = new Series { SeriesType = SeriesTypes.Anime };
+            _remoteEpisode.Series = new Platform { SeriesType = SeriesTypes.Anime };
             _remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo
                                                {
                                                    Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(2)),
                                                    ReleaseGroup = "DRONE"
                                                };
 
-            _remoteEpisode.Episodes = Builder<Episode>.CreateListOfSize(1)
+            _remoteEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                       .All()
                                                       .With(e => e.EpisodeFile = _episodeFile)
                                                       .Build()

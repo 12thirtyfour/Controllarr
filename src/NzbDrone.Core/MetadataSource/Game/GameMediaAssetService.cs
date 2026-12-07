@@ -197,8 +197,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         MetadataSourceConfigModel SaveMetadataSources(MetadataSourceConfigModel config);
         GameMediaAssetSettingsModel GetMediaAssetSettings();
         GameMediaAssetSettingsModel SaveMediaAssetSettings(GameMediaAssetSettingsModel settings);
-        string GeneratePlatformGamelistXml(Series platform);
-        void ScrapeMediaAssetsForImportedRom(Series platform, EpisodeFile romFile, Episode game);
+        string GeneratePlatformGamelistXml(Platform platform);
+        void ScrapeMediaAssetsForImportedRom(Platform platform, RomFile romFile, Platforms.Game game);
         void SyncAllPlatforms();
         List<DatFile> GetDatFiles();
         DatVerificationMatrixModel GetDatVerificationMatrix();
@@ -236,8 +236,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         private static readonly ConcurrentDictionary<string, int> DynamicRequestsPerMinute =
             new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        private readonly ConcurrentDictionary<int, ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>> _pendingScanImports =
-            new ConcurrentDictionary<int, ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>>();
+        private readonly ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>> _pendingScanImports =
+            new ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>>();
 
         private static readonly Dictionary<string, string[]> AllowedAssetExtensionsByType =
             new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -873,7 +873,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return !string.IsNullOrWhiteSpace(text) && UnsupportedArcadeOrComputerPlatformRegex.IsMatch(text);
         }
 
-        public void ScrapeMediaAssetsForImportedRom(Series platform, EpisodeFile romFile, Episode game)
+        public void ScrapeMediaAssetsForImportedRom(Platform platform, RomFile romFile, Platforms.Game game)
         {
             if (platform == null || string.IsNullOrWhiteSpace(platform.Path) || romFile == null || string.IsNullOrWhiteSpace(romFile.RelativePath))
             {
@@ -1074,7 +1074,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return;
             }
 
-            var allPlatforms = _seriesService.GetAllSeries() ?? new List<Series>();
+            var allPlatforms = _seriesService.GetAllSeries() ?? new List<Platform>();
             foreach (var platform in allPlatforms)
             {
                 try
@@ -1088,7 +1088,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public string GeneratePlatformGamelistXml(Series platform)
+        public string GeneratePlatformGamelistXml(Platform platform)
         {
             return GamelistXmlGenerator.GeneratePlatformGamelistXml(
                 platform,
@@ -1189,7 +1189,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     var queue = _pendingScanImports.GetOrAdd(
                         message.EpisodeInfo.Series.Id,
-                        _ => new ConcurrentQueue<(EpisodeFile ImportedFile, Episode FirstEpisode)>());
+                        _ => new ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>());
                     queue.Enqueue((message.ImportedEpisode, firstEpisode));
                     return;
                 }
@@ -2174,7 +2174,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return $"/api/v5/gamemetadata/game/{gameId}/asset/{assetType}?v={ticks}";
         }
 
-        private bool TryLoadGameMediaContext(int gameId, out Episode game, out Series platform, out EpisodeFile romFile)
+        private bool TryLoadGameMediaContext(int gameId, out Platforms.Game game, out Platform platform, out RomFile romFile)
         {
             game = null;
             platform = null;
@@ -2229,9 +2229,9 @@ namespace NzbDrone.Core.MetadataSource.Game
         }
 
         private string ResolveGameMediaAssetPathInternal(
-            Series platform,
-            Episode game,
-            EpisodeFile romFile,
+            Platform platform,
+            Platforms.Game game,
+            RomFile romFile,
             GamelistGameEntry gamelistEntry,
             string assetType)
         {
@@ -2293,7 +2293,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return null;
         }
 
-        private static List<string> BuildCandidateAssetStems(Episode game, EpisodeFile romFile)
+        private static List<string> BuildCandidateAssetStems(Platforms.Game game, RomFile romFile)
         {
             var stems = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -2397,7 +2397,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        private GamelistGameEntry FindMatchingGamelistEntry(Series platform, Episode game, EpisodeFile romFile)
+        private GamelistGameEntry FindMatchingGamelistEntry(Platform platform, Platforms.Game game, RomFile romFile)
         {
             if (platform == null || string.IsNullOrWhiteSpace(platform.Path))
             {

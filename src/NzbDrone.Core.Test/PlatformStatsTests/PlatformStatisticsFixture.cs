@@ -15,29 +15,29 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.SeriesStatsTests
 {
     [TestFixture]
-    public class PlatformStatisticsFixture : DbTest<SeriesStatisticsRepository, Series>
+    public class PlatformStatisticsFixture : DbTest<SeriesStatisticsRepository, Platform>
     {
-        private Series _series;
-        private Episode _episode;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private Game _episode;
+        private RomFile _episodeFile;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                         .With(s => s.Runtime = 30)
                                         .BuildNew();
 
             _series.Id = Db.Insert(_series).Id;
 
-            _episode = Builder<Episode>.CreateNew()
+            _episode = Builder<Game>.CreateNew()
                                           .With(e => e.EpisodeFileId = 0)
                                           .With(e => e.Monitored = false)
                                           .With(e => e.SeriesId = _series.Id)
                                           .With(e => e.AirDateUtc = DateTime.Today.AddDays(5))
                                           .BuildNew();
 
-            _episodeFile = Builder<EpisodeFile>.CreateNew()
+            _episodeFile = Builder<RomFile>.CreateNew()
                                            .With(e => e.SeriesId = _series.Id)
                                            .With(e => e.Quality = new QualityModel(Quality.UnverifiedRaw))
                                            .With(e => e.Languages = new List<Language> { Language.English })

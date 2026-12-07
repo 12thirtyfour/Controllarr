@@ -20,7 +20,7 @@ namespace Sonarr.Api.V3.Platforms
 
     public static class RegionResourceMapper
     {
-        public static SeasonResource ToResource(this Season model, bool includeImages = false)
+        public static SeasonResource ToResource(this Region model, bool includeImages = false)
         {
             if (model == null)
             {
@@ -36,14 +36,14 @@ namespace Sonarr.Api.V3.Platforms
             };
         }
 
-        public static Season ToModel(this SeasonResource resource)
+        public static Region ToModel(this SeasonResource resource)
         {
             if (resource == null)
             {
                 return null;
             }
 
-            return new Season
+            return new Region
             {
                 SeasonNumber = resource.SeasonNumber,
                 Monitored = resource.Monitored,
@@ -51,12 +51,12 @@ namespace Sonarr.Api.V3.Platforms
             };
         }
 
-        public static List<SeasonResource> ToResource(this IEnumerable<Season> models, bool includeImages = false)
+        public static List<SeasonResource> ToResource(this IEnumerable<Region> models, bool includeImages = false)
         {
             return models.Select(s => ToResource(s, includeImages)).ToList();
         }
 
-        public static List<Season> ToModel(this IEnumerable<SeasonResource> resources)
+        public static List<Region> ToModel(this IEnumerable<SeasonResource> resources)
         {
             return resources.Select(ToModel).ToList();
         }

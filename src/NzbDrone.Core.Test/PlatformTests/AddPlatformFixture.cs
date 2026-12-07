@@ -25,12 +25,12 @@ namespace NzbDrone.Core.Test.PlatformTests
     [TestFixture]
     public class AddPlatformFixture : CoreTest<AddPlatformService>
     {
-        private Series _fakeSeries;
+        private Platform _fakeSeries;
 
         [SetUp]
         public void Setup()
         {
-            _fakeSeries = Builder<Series>
+            _fakeSeries = Builder<Platform>
                 .CreateNew()
                 .With(s => s.Path = null)
                 .Build();
@@ -40,24 +40,24 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Setup(s => s.GetSeriesInfo(tvdbId, Language.English, It.IsAny<string>()))
-                  .Returns(new Tuple<Series, List<Episode>>(_fakeSeries, new List<Episode>()));
+                  .Returns(new Tuple<Platform, List<Game>>(_fakeSeries, new List<Game>()));
         }
 
         private void GivenValidPath()
         {
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), null))
-                  .Returns<Series, NamingConfig>((c, n) => c.Title);
+                  .Setup(s => s.GetSeriesFolder(It.IsAny<Platform>(), null))
+                  .Returns<Platform, NamingConfig>((c, n) => c.Title);
 
             Mocker.GetMock<IAddPlatformValidator>()
-                  .Setup(s => s.Validate(It.IsAny<Series>()))
+                  .Setup(s => s.Validate(It.IsAny<Platform>()))
                   .Returns(new ValidationResult());
         }
 
         [Test]
         public void should_be_able_to_add_a_series_without_passing_in_title()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1,
                 RootFolderPath = @"C:\Test\TV",
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_have_proper_path()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
                             {
                                 TvdbId = 1,
                                 RootFolderPath = @"C:\Test\TV",
@@ -93,7 +93,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_throw_if_series_validation_fails()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1,
                 Path = @"C:\Test\TV\Title1",
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             GivenValidSeries(newSeries.TvdbId);
 
             Mocker.GetMock<IAddPlatformValidator>()
-                  .Setup(s => s.Validate(It.IsAny<Series>()))
+                  .Setup(s => s.Validate(It.IsAny<Platform>()))
                   .Returns(new ValidationResult(new List<ValidationFailure>
                                                 {
                                                     new ValidationFailure("Path", "Test validation failure")
@@ -115,7 +115,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_throw_if_series_cannot_be_found()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1,
                 Path = @"C:\Test\TV\Title1",
@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Throws(new SeriesNotFoundException(newSeries.TvdbId));
 
             Mocker.GetMock<IAddPlatformValidator>()
-                  .Setup(s => s.Validate(It.IsAny<Series>()))
+                  .Setup(s => s.Validate(It.IsAny<Platform>()))
                   .Returns(new ValidationResult(new List<ValidationFailure>
                                                 {
                                                     new ValidationFailure("Path", "Test validation failure")
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_fetch_series_info_using_the_language_on_the_series()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1,
                 RootFolderPath = @"C:\Test\TV",
@@ -150,7 +150,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Setup(s => s.GetSeriesInfo(newSeries.TvdbId, Language.Spanish, It.IsAny<string>()))
-                  .Returns(new Tuple<Series, List<Episode>>(_fakeSeries, new List<Episode>()));
+                  .Returns(new Tuple<Platform, List<Game>>(_fakeSeries, new List<Game>()));
 
             GivenValidPath();
 
@@ -165,12 +165,12 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_return_existing_platform_if_already_added_by_tvdbid()
         {
-            var existing = new Series { Id = 42, Title = "Nintendo 3DS", TvdbId = 1045, TitleSlug = "3ds" };
+            var existing = new Platform { Id = 42, Title = "Nintendo 3DS", TvdbId = 1045, TitleSlug = "3ds" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByTvdbId(1045))
                   .Returns(existing);
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1045,
                 Title = "Nintendo 3DS",
@@ -181,13 +181,13 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             result.Should().BeSameAs(existing);
             Mocker.GetMock<ISeriesService>()
-                  .Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Never());
+                  .Verify(s => s.AddSeries(It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
         public void should_refresh_existing_platform_and_queue_command_when_importing_list_containing_existing_platform()
         {
-            var existing = new Series { Id = 42, Title = "Nintendo Game Boy", TvdbId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
+            var existing = new Platform { Id = 42, Title = "Nintendo Game Boy", TvdbId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 42, 1007 } });
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(s => s.FindByTvdbId(1007))
                   .Returns(existing);
 
-            var incoming = new Series
+            var incoming = new Platform
             {
                 TvdbId = 1007,
                 Title = "Nintendo Game Boy",
@@ -204,7 +204,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Path = @"C:\Games\Game Boy.zip"
             };
 
-            var results = Subject.AddSeries(new List<Series> { incoming });
+            var results = Subject.AddSeries(new List<Platform> { incoming });
 
             results.Should().ContainSingle();
             results[0].Should().BeSameAs(existing);
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_execute_import_platform_files_command_and_queue_refresh()
         {
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 42,
                 Title = "Nintendo Game Boy",
@@ -242,12 +242,12 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_return_existing_platform_if_already_added_by_title()
         {
-            var existing = new Series { Id = 99, Title = "Nintendo Entertainment System", TvdbId = 1001, TitleSlug = "nes" };
+            var existing = new Platform { Id = 99, Title = "Nintendo Entertainment System", TvdbId = 1001, TitleSlug = "nes" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByTitle("Nintendo Entertainment System"))
                   .Returns(existing);
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 9999,
                 Title = "Nintendo Entertainment System",
@@ -258,7 +258,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             result.Should().BeSameAs(existing);
             Mocker.GetMock<ISeriesService>()
-                  .Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Never());
+                  .Verify(s => s.AddSeries(It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -280,13 +280,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = targetRoot } });
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
-                  .Returns<List<Series>>(list => list);
+                  .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
+                  .Returns<List<Platform>>(list => list);
 
             GivenValidSeries(1005);
             GivenValidPath();
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
@@ -294,7 +294,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Language = Language.English
             };
 
-            var added = Subject.AddSeries(new List<Series> { newSeries });
+            var added = Subject.AddSeries(new List<Platform> { newSeries });
 
             added.Should().ContainSingle();
             added[0].Path.Should().Be(Path.Combine(targetRoot, _fakeSeries.Title));
@@ -316,13 +316,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = targetRoot } });
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
-                  .Returns<List<Series>>(list => list);
+                  .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
+                  .Returns<List<Platform>>(list => list);
 
             GivenValidSeries(1005);
             GivenValidPath();
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
@@ -334,7 +334,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 }
             };
 
-            var added = Subject.AddSeries(new List<Series> { newSeries });
+            var added = Subject.AddSeries(new List<Platform> { newSeries });
 
             added.Should().ContainSingle();
             added[0].Path.Should().Be(sourcePath);
@@ -355,13 +355,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns(true);
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
-                  .Returns<List<Series>>(list => list);
+                  .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
+                  .Returns<List<Platform>>(list => list);
 
             GivenValidSeries(1005);
             GivenValidPath();
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
@@ -370,7 +370,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Language = Language.English
             };
 
-            var added = Subject.AddSeries(new List<Series> { newSeries });
+            var added = Subject.AddSeries(new List<Platform> { newSeries });
 
             added.Should().ContainSingle();
             added[0].Path.Should().Be(Path.Combine(targetRoot, _fakeSeries.Title));
@@ -383,27 +383,27 @@ namespace NzbDrone.Core.Test.PlatformTests
             var rootFolder = @"C:\Test\ROMs".AsOsAgnostic();
             var expectedPlatformPath = Path.Combine(rootFolder, "Nintendo", "Nintendo Entertainment System");
 
-            _fakeSeries.Seasons = new List<Season>
+            _fakeSeries.Seasons = new List<Region>
             {
-                new Season { SeasonNumber = 1, Title = "USA", Monitored = true },
-                new Season { SeasonNumber = 2, Title = "Europe", Monitored = false }
+                new Region { SeasonNumber = 1, Title = "USA", Monitored = true },
+                new Region { SeasonNumber = 2, Title = "Europe", Monitored = false }
             };
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeriesFolder(It.IsAny<Series>(), null))
+                  .Setup(s => s.GetSeriesFolder(It.IsAny<Platform>(), null))
                   .Returns("Nintendo/Nintendo Entertainment System");
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeasonFolder(It.IsAny<Series>(), 1, null))
+                  .Setup(s => s.GetSeasonFolder(It.IsAny<Platform>(), 1, null))
                   .Returns("USA");
 
             Mocker.GetMock<IAddPlatformValidator>()
-                  .Setup(s => s.Validate(It.IsAny<Series>()))
+                  .Setup(s => s.Validate(It.IsAny<Platform>()))
                   .Returns(new ValidationResult());
 
             GivenValidSeries(1006);
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1006,
                 RootFolderPath = rootFolder,
@@ -448,7 +448,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(r => r.All())
                   .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = targetRoot } });
 
-            Series addedPlatform = null;
+            Platform addedPlatform = null;
             ImportPlatformFilesCommand queuedImportCommand = null;
 
             Mocker.GetMock<IManageCommandQueue>()
@@ -460,8 +460,8 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns(() => addedPlatform);
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<List<Series>>()))
-                  .Callback<List<Series>>(list =>
+                  .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
+                  .Callback<List<Platform>>(list =>
                   {
                       callOrder.Add("AddSeries");
                       foreach (var item in list)
@@ -471,16 +471,16 @@ namespace NzbDrone.Core.Test.PlatformTests
 
                       addedPlatform = list.Count > 0 ? list[0] : null;
                   })
-                  .Returns<List<Series>>(list => list);
+                  .Returns<List<Platform>>(list => list);
 
             Mocker.GetMock<IRefreshGameService>()
-                  .Setup(r => r.RefreshGameInfo(It.IsAny<Series>(), It.IsAny<List<Episode>>()))
+                  .Setup(r => r.RefreshGameInfo(It.IsAny<Platform>(), It.IsAny<List<Game>>()))
                   .Callback(() => callOrder.Add("RefreshGameInfo"));
 
             GivenValidSeries(1005);
             GivenValidPath();
 
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
@@ -488,7 +488,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Language = Language.English
             };
 
-            var added = Subject.AddSeries(new List<Series> { newSeries });
+            var added = Subject.AddSeries(new List<Platform> { newSeries });
 
             added.Should().ContainSingle();
             queuedImportCommand.Should().NotBeNull();
@@ -498,13 +498,13 @@ namespace NzbDrone.Core.Test.PlatformTests
             callOrder.Should().ContainInOrder("AddSeries", "RefreshGameInfo", "ImportIncomingFiles");
 
             Mocker.GetMock<IRefreshGameService>()
-                  .Verify(r => r.RefreshGameInfo(It.Is<Series>(s => s.Id == 42), It.IsAny<List<Episode>>()), Times.Once());
+                  .Verify(r => r.RefreshGameInfo(It.Is<Platform>(s => s.Id == 42), It.IsAny<List<Game>>()), Times.Once());
         }
 
         [Test]
         public void should_monitor_platform_when_add_options_monitor_is_set_to_non_none_status()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
@@ -521,8 +521,8 @@ namespace NzbDrone.Core.Test.PlatformTests
             GivenValidPath();
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<Series>()))
-                  .Returns<Series>(s => s);
+                  .Setup(s => s.AddSeries(It.IsAny<Platform>()))
+                  .Returns<Platform>(s => s);
 
             var added = Subject.AddSeries(newSeries);
 
@@ -532,17 +532,17 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_not_monitor_platform_when_add_options_monitor_is_none()
         {
-            var newSeries = new Series
+            var newSeries = new Platform
             {
                 TvdbId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = @"C:\Test\SNES",
                 Language = Language.English,
                 Monitored = true,
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season { SeasonNumber = 1, Monitored = true },
-                    new Season { SeasonNumber = 2, Monitored = true }
+                    new Region { SeasonNumber = 1, Monitored = true },
+                    new Region { SeasonNumber = 2, Monitored = true }
                 },
                 AddOptions = new AddPlatformOptions
                 {
@@ -554,8 +554,8 @@ namespace NzbDrone.Core.Test.PlatformTests
             GivenValidPath();
 
             Mocker.GetMock<ISeriesService>()
-                  .Setup(s => s.AddSeries(It.IsAny<Series>()))
-                  .Returns<Series>(s => s);
+                  .Setup(s => s.AddSeries(It.IsAny<Platform>()))
+                  .Returns<Platform>(s => s);
 
             var added = Subject.AddSeries(newSeries);
 
@@ -578,7 +578,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Directory.CreateDirectory(destDir);
                 File.WriteAllBytes(archivePath, Convert.FromBase64String(tiny7zBase64));
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 101,
                     Title = "Nintendo Entertainment System",
@@ -666,7 +666,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 var destDir = Path.Combine(tempRoot, "Library", "Nintendo", "NES");
                 Directory.CreateDirectory(destDir);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 102,
                     Title = "Nintendo Entertainment System",
@@ -762,7 +762,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 var dupHashes = NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.ComputeFileOrArchiveHashes(dupRomPath);
                 var gbcHashes = NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.ComputeFileOrArchiveHashes(gbcRomPath);
 
-                var gbSeries = new Series
+                var gbSeries = new Platform
                 {
                     Id = 201,
                     Title = "Nintendo Game Boy",
@@ -772,7 +772,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     PreferredArchiveFormat = "none"
                 };
 
-                var gbcSeries = new Series
+                var gbcSeries = new Platform
                 {
                     Id = 202,
                     Title = "Nintendo Game Boy Color",
@@ -787,13 +787,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                     .Returns(gbSeries);
                 Mocker.GetMock<ISeriesService>()
                     .Setup(s => s.GetAllSeries())
-                    .Returns(new List<Series> { gbSeries, gbcSeries });
+                    .Returns(new List<Platform> { gbSeries, gbcSeries });
 
                 Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(201))
-                    .Returns(new List<NzbDrone.Core.MediaFiles.EpisodeFile>
+                    .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>
                     {
-                        new NzbDrone.Core.MediaFiles.EpisodeFile
+                        new NzbDrone.Core.MediaFiles.RomFile
                         {
                             SeriesId = 201,
                             RelativePath = "US/Tetris.gb",
@@ -802,7 +802,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     });
                 Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(202))
-                    .Returns(new List<NzbDrone.Core.MediaFiles.EpisodeFile>());
+                    .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
 
                 Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
                     .Setup(d => d.FindPlatformByHash(gbcHashes["CRC32"], gbcHashes["SHA-1"], gbcHashes["MD5"], gbcHashes["SHA-256"]))

@@ -22,17 +22,17 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
     public class DeleteRomFileFixture : CoreTest<Core.MediaFiles.MediaFileDeletionService>
     {
         private const string ROOT_FOLDER = @"C:\Test\TV";
-        private Series _series;
-        private EpisodeFile _episodeFile;
+        private Platform _series;
+        private RomFile _episodeFile;
 
         [SetUp]
         public void Setup()
         {
-            _series = Builder<Series>.CreateNew()
+            _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Path = Path.Combine(ROOT_FOLDER, "Series Title"))
                                      .Build();
 
-            _episodeFile = Builder<EpisodeFile>.CreateNew()
+            _episodeFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.RelativePath = "Series Title - S01E01")
                                                .With(f => f.Path = Path.Combine(_series.Path, "Series Title - S01E01"))
                                                .Build();
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Series> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(_series.Path), Times.Once());
         }
@@ -170,7 +170,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Series> { _series }, false, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false, false));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(It.IsAny<string>()), Times.Never());
         }
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string> { { _series.Id + 1, Path.Combine(_series.Path, "SubPlatform") } });
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Series> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(It.IsAny<string>()), Times.Never());
             ExceptionVerification.ExpectedErrors(1);
@@ -199,7 +199,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Series> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
 
             Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(_series), Times.Once());
         }
@@ -209,9 +209,9 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Series> { _series }, false, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false, false));
 
-            Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(It.IsAny<Series>()), Times.Never());
+            Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(s => s.GetFilesBySeries(_series.Id))
-                  .Returns(new List<EpisodeFile>());
+                  .Returns(new List<RomFile>());
 
             Subject.Execute(new DeletePlatformFilesCommand { SeriesIds = new List<int> { _series.Id } });
 
@@ -245,10 +245,10 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                 File.WriteAllText(cuePath, "FILE \"Crash (Track 01).bin\" BINARY\r\n  TRACK 01 MODE1/2352\r\n    INDEX 01 00:00:00\r\n");
                 File.WriteAllBytes(binPath, new byte[64]);
 
-                var series = Builder<Series>.CreateNew()
+                var series = Builder<Platform>.CreateNew()
                     .With(s => s.Path = platformDir)
                     .Build();
-                var episodeFile = Builder<EpisodeFile>.CreateNew()
+                var episodeFile = Builder<RomFile>.CreateNew()
                     .With(f => f.RelativePath = Path.Combine("Crash", "Crash.cue"))
                     .Build();
 

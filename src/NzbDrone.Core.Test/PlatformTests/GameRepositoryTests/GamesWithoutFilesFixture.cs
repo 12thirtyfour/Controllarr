@@ -11,16 +11,16 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 {
     [TestFixture]
-    public class GamesWithoutFilesFixture : DbTest<EpisodeRepository, Episode>
+    public class GamesWithoutFilesFixture : DbTest<EpisodeRepository, Game>
     {
-        private Series _monitoredSeries;
-        private Series _unmonitoredSeries;
-        private PagingSpec<Episode> _pagingSpec;
+        private Platform _monitoredSeries;
+        private Platform _unmonitoredSeries;
+        private PagingSpec<Game> _pagingSpec;
 
         [SetUp]
         public void Setup()
         {
-            _monitoredSeries = Builder<Series>.CreateNew()
+            _monitoredSeries = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 0)
                                         .With(s => s.TvRageId = RandomNumber)
                                         .With(s => s.Runtime = 30)
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                         .With(s => s.TitleSlug = "Title3")
                                         .Build();
 
-            _unmonitoredSeries = Builder<Series>.CreateNew()
+            _unmonitoredSeries = Builder<Platform>.CreateNew()
                                         .With(s => s.Id = 0)
                                         .With(s => s.TvdbId = RandomNumber)
                                         .With(s => s.Runtime = 30)
@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             _monitoredSeries.Id = Db.Insert(_monitoredSeries).Id;
             _unmonitoredSeries.Id = Db.Insert(_unmonitoredSeries).Id;
 
-            _pagingSpec = new PagingSpec<Episode>
+            _pagingSpec = new PagingSpec<Game>
                               {
                                   Page = 1,
                                   PageSize = 10,
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                   SortDirection = SortDirection.Ascending
                               };
 
-            var monitoredSeriesEpisodes = Builder<Episode>.CreateListOfSize(3)
+            var monitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _monitoredSeries.Id)
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .With(e => e.SeasonNumber = 0)
                                            .Build();
 
-            var unmonitoredSeriesEpisodes = Builder<Episode>.CreateListOfSize(3)
+            var unmonitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _unmonitoredSeries.Id)
@@ -75,7 +75,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .With(e => e.SeasonNumber = 0)
                                            .Build();
 
-            var unairedEpisodes           = Builder<Episode>.CreateListOfSize(1)
+            var unairedEpisodes           = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.SeriesId = _monitoredSeries.Id)
@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_not_return_episodes_on_air()
         {
-            var onAirEpisode = Builder<Episode>.CreateNew()
+            var onAirEpisode = Builder<Game>.CreateNew()
                                                .With(e => e.Id = 0)
                                                .With(e => e.SeriesId = _monitoredSeries.Id)
                                                .With(e => e.EpisodeFileId = 0)

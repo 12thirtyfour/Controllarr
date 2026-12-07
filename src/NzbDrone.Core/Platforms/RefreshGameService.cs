@@ -12,7 +12,7 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IRefreshGameService
     {
-        void RefreshGameInfo(Series platform, IEnumerable<Episode> remoteGames);
+        void RefreshGameInfo(Platform platform, IEnumerable<Game> remoteGames);
     }
 
     public class RefreshGameService : IRefreshGameService
@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public void RefreshGameInfo(Series platform, IEnumerable<Episode> remoteGames)
+        public void RefreshGameInfo(Platform platform, IEnumerable<Game> remoteGames)
         {
             _logger.Info("Starting game info refresh for: {0}", platform);
             var successCount = 0;
@@ -38,8 +38,8 @@ namespace NzbDrone.Core.Platforms
             var regions = platform.Seasons;
             var hasExisting = existingGames.Any();
 
-            var updateList = new List<Episode>();
-            var newList = new List<Episode>();
+            var updateList = new List<Game>();
+            var newList = new List<Game>();
             var dupeFreeRemoteGames = remoteGames.DistinctBy(m => new { m.RegionNumber, m.GameNumber }).ToList();
 
             var filteredGames = FilterGamesForCollectionStrategy(platform, dupeFreeRemoteGames, existingGames);
@@ -52,25 +52,25 @@ namespace NzbDrone.Core.Platforms
                             !GameCatalogProxy.IsExcludedReleaseEditionLabel(e.FinaleType))
                 .ToList();
 
-            var claimedGames = new HashSet<Episode>(ReferenceEqualityComparer.Instance);
-            var byCatalogId = new Dictionary<int, Queue<Episode>>();
-            var byRegionTitleFinale = new Dictionary<(int RegionNumber, string Title, string FinaleType), Queue<Episode>>();
-            var byRegionTitle = new Dictionary<(int RegionNumber, string Title), Queue<Episode>>();
-            var byTitle = new Dictionary<string, Queue<Episode>>(StringComparer.OrdinalIgnoreCase);
-            var byRegionGameNumber = new Dictionary<(int RegionNumber, int GameNumber), Queue<Episode>>();
+            var claimedGames = new HashSet<Game>(ReferenceEqualityComparer.Instance);
+            var byCatalogId = new Dictionary<int, Queue<Game>>();
+            var byRegionTitleFinale = new Dictionary<(int RegionNumber, string Title, string FinaleType), Queue<Game>>();
+            var byRegionTitle = new Dictionary<(int RegionNumber, string Title), Queue<Game>>();
+            var byTitle = new Dictionary<string, Queue<Game>>(StringComparer.OrdinalIgnoreCase);
+            var byRegionGameNumber = new Dictionary<(int RegionNumber, int GameNumber), Queue<Game>>();
 
-            static void AddToBucket<TKey>(Dictionary<TKey, Queue<Episode>> dict, TKey key, Episode game)
+            static void AddToBucket<TKey>(Dictionary<TKey, Queue<Game>> dict, TKey key, Game game)
             {
                 if (!dict.TryGetValue(key, out var queue))
                 {
-                    queue = new Queue<Episode>();
+                    queue = new Queue<Game>();
                     dict[key] = queue;
                 }
 
                 queue.Enqueue(game);
             }
 
-            Episode PopUnclaimed<TKey>(Dictionary<TKey, Queue<Episode>> dict, TKey key)
+            Game PopUnclaimed<TKey>(Dictionary<TKey, Queue<Game>> dict, TKey key)
             {
                 if (!dict.TryGetValue(key, out var queue))
                 {
@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Platforms
             {
                 try
                 {
-                    Episode gameToUpdate = null;
+                    Game gameToUpdate = null;
 
                     if (game.TvdbId > 0)
                     {
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Platforms
                     else
                     {
                         isNewGame = true;
-                        gameToUpdate = new Episode();
+                        gameToUpdate = new Game();
                         gameToUpdate.Monitored = GetMonitoredStatus(game, regions);
                         newList.Add(gameToUpdate);
                     }
@@ -266,7 +266,7 @@ namespace NzbDrone.Core.Platforms
             return true;
         }
 
-        private bool GetMonitoredStatus(Episode game, IEnumerable<Season> regions)
+        private bool GetMonitoredStatus(Game game, IEnumerable<Region> regions)
         {
             if (game.GameNumber == 0 && game.RegionNumber != 1)
             {
@@ -277,7 +277,7 @@ namespace NzbDrone.Core.Platforms
             return region == null || region.Monitored;
         }
 
-        private void UnmonitorReaddedGames(Series platform, List<Episode> games, bool hasExisting)
+        private void UnmonitorReaddedGames(Platform platform, List<Game> games, bool hasExisting)
         {
             if (platform.AddOptions != null)
             {
@@ -311,7 +311,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private IEnumerable<Episode> FilterGamesForCollectionStrategy(Series platform, IEnumerable<Episode> games, List<Episode> existingGames)
+        private IEnumerable<Game> FilterGamesForCollectionStrategy(Platform platform, IEnumerable<Game> games, List<Game> existingGames)
         {
             if (platform.CollectionStrategy == CollectionStrategy.Preservationist)
             {
@@ -322,7 +322,7 @@ namespace NzbDrone.Core.Platforms
             var encryptionPref = platform.EncryptionPreference;
 
             var groups = games.GroupBy(e => $"{e.RegionNumber}:{GameCatalogProxy.ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant()}");
-            var filtered = new List<Episode>();
+            var filtered = new List<Game>();
 
             foreach (var group in groups)
             {
@@ -338,7 +338,7 @@ namespace NzbDrone.Core.Platforms
                 var patchUpdatePool = candidateList.Where(e => GameCatalogProxy.IsPatchUpdateVersion(e.FinaleType, e.Title)).ToList();
                 var dlcPool = candidateList.Where(e => GameCatalogProxy.IsUpdateVersion(e.FinaleType, e.Title) && !GameCatalogProxy.IsPatchUpdateVersion(e.FinaleType, e.Title)).ToList();
 
-                void AddPreferredVersionGames(List<Episode> candidates)
+                void AddPreferredVersionGames(List<Game> candidates)
                 {
                     if (candidates.Count == 0)
                     {
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.Platforms
                     filtered.AddRange(chosenVersionGroup);
                 }
 
-                void ProcessPool(List<Episode> pool)
+                void ProcessPool(List<Game> pool)
                 {
                     if (pool.Count == 0)
                     {
@@ -439,7 +439,7 @@ namespace NzbDrone.Core.Platforms
             return filtered;
         }
 
-        private IEnumerable<Episode> OrderGames(List<Episode> games)
+        private IEnumerable<Game> OrderGames(List<Game> games)
         {
             return games.OrderBy(e => e.RegionNumber).ThenBy(e => e.GameNumber);
         }

@@ -30,11 +30,11 @@ namespace NzbDrone.Core.Test.OrganizerTests
         {
             _namingConfig.SeasonFolderFormat = format;
 
-            var series = new Series
+            var series = new Platform
             {
-                Title = seriesTitle, Seasons = new List<Season>
+                Title = seriesTitle, Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = seasonNumber,
                         Title = $"Part {seasonNumber}?"
@@ -52,12 +52,12 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             var seasonNumber = 1;
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "Series Title",
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = seasonNumber,
                         Title = null
@@ -76,12 +76,12 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             var seasonNumber = 1;
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "Series Title",
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = seasonNumber,
                         Title = null
@@ -99,12 +99,12 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             var seasonNumber = 1;
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "Series Title",
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = seasonNumber,
                         Title = "Partial Title"
@@ -122,12 +122,12 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             var seasonNumber = 1;
 
-            var series = new Series
+            var series = new Platform
             {
                 Title = "Series Title",
-                Seasons = new List<Season>
+                Seasons = new List<Region>
                 {
-                    new Season
+                    new Region
                     {
                         SeasonNumber = seasonNumber,
                         Title = "Partial Title"

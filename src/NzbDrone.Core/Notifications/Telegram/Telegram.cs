@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Notifications.Telegram
             return new ValidationResult(failures);
         }
 
-        private List<NotificationMetadataLink> GetLinks(Series series)
+        private List<NotificationMetadataLink> GetLinks(Platform series)
         {
             return NotificationMetadataLinkGenerator.GenerateLinks(series, Settings.MetadataLinks);
         }

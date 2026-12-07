@@ -43,7 +43,7 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
-            Series series = null;
+            Platform series = null;
 
             if ((message.SeasonNumber == GameCatalogProxy.RegionRomHacks ||
                  message.SeasonNumber == GameCatalogProxy.RegionTranslations) &&

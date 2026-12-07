@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), fallbackScreenshotBytes);
                     });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 1,
                     TvdbId = 1002,
@@ -78,13 +78,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 10,
                     RelativePath = Path.Combine("USA", "Super Mario World (USA).sfc")
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 100,
                     Title = "Super Mario World"
@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
         [Test]
         public void should_update_gamelist_xml_on_platform_scan_rename_and_rom_delete()
         {
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 7,
                 Title = "Super Nintendo",
@@ -129,16 +129,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             Mocker.GetMock<IMediaFileService>()
                   .Setup(m => m.GetFilesBySeries(platform.Id))
-                  .Returns(new List<EpisodeFile>
+                  .Returns(new List<RomFile>
                   {
-                      new EpisodeFile { Id = 1, SeriesId = platform.Id, RelativePath = "USA/Chrono Trigger (USA).zip" }
+                      new RomFile { Id = 1, SeriesId = platform.Id, RelativePath = "USA/Chrono Trigger (USA).zip" }
                   });
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodeBySeries(platform.Id))
-                  .Returns(new List<Episode>
+                  .Returns(new List<NzbDrone.Core.Platforms.Game>
                   {
-                      new Episode { Id = 10, EpisodeFileId = 1, Title = "Chrono Trigger" }
+                      new NzbDrone.Core.Platforms.Game { Id = 10, EpisodeFileId = 1, Title = "Chrono Trigger" }
                   });
 
             Mocker.GetMock<ISeriesService>()
@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             Subject.Handle(new PlatformScannedEvent(platform, new List<string>()));
             Subject.Handle(new PlatformRenamedEvent(platform, new List<RenamedRomFile>()));
-            Subject.Handle(new RomFileDeletedEvent(new EpisodeFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.Manual));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.Manual));
 
             Mocker.GetMock<IDiskProvider>().Verify(
                 d => d.WriteAllText(
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
         [Test]
         public void should_skip_gamelist_xml_rewrite_on_missing_from_disk_or_unlinked_rom_deletions()
         {
-            var platform = new Series
+            var platform = new Platform
             {
                 Id = 8,
                 Title = "Nintendo Entertainment System",
@@ -178,8 +178,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                   .Setup(s => s.GetSeries(platform.Id))
                   .Returns(platform);
 
-            Subject.Handle(new RomFileDeletedEvent(new EpisodeFile { Id = 1, SeriesId = platform.Id }, DeleteMediaFileReason.MissingFromDisk));
-            Subject.Handle(new RomFileDeletedEvent(new EpisodeFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.NoLinkedEpisodes));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 1, SeriesId = platform.Id }, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.NoLinkedEpisodes));
 
             Mocker.GetMock<IDiskProvider>().Verify(
                 d => d.WriteAllText(It.IsAny<string>(), It.IsAny<string>()),
@@ -294,7 +294,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), fakePng);
                     });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 2,
                     TvdbId = 1002,
@@ -305,13 +305,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
                 Subject.ScrapeMediaAssetsForImportedRom(
                     platform,
-                    new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Game One (USA).sfc") },
-                    new Episode { Id = 1, Title = "Game One" });
+                    new RomFile { Id = 1, RelativePath = Path.Combine("USA", "Game One (USA).sfc") },
+                    new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Game One" });
 
                 Subject.ScrapeMediaAssetsForImportedRom(
                     platform,
-                    new EpisodeFile { Id = 2, RelativePath = Path.Combine("USA", "Game Two (USA).sfc") },
-                    new Episode { Id = 2, Title = "Game Two" });
+                    new RomFile { Id = 2, RelativePath = Path.Combine("USA", "Game Two (USA).sfc") },
+                    new NzbDrone.Core.Platforms.Game { Id = 2, Title = "Game Two" });
 
                 tokenCalls.Should().Be(1);
                 igdbCalls.Should().Be(2);
@@ -424,7 +424,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), fallbackPngBytes);
                     });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 137,
                     TvdbId = 1045,
@@ -433,13 +433,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 1,
                     RelativePath = Path.Combine("USA", "3D Crazy Coaster (USA).zip")
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 422490,
                     Title = "3D Crazy Coaster"
@@ -511,7 +511,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), fallbackPngBytes);
                     });
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 137,
                     TvdbId = 1045,
@@ -520,20 +520,20 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var firstRom = new EpisodeFile
+                var firstRom = new RomFile
                 {
                     Id = 1,
                     RelativePath = Path.Combine("USA", "3D Crazy Coaster (USA).zip")
                 };
 
-                var secondRom = new EpisodeFile
+                var secondRom = new RomFile
                 {
                     Id = 2,
                     RelativePath = Path.Combine("USA", "Armor Attack (USA).zip")
                 };
 
-                var firstGame = new Episode { Id = 422490, Title = "3D Crazy Coaster" };
-                var secondGame = new Episode { Id = 422491, Title = "Armor Attack" };
+                var firstGame = new NzbDrone.Core.Platforms.Game { Id = 422490, Title = "3D Crazy Coaster" };
+                var secondGame = new NzbDrone.Core.Platforms.Game { Id = 422491, Title = "Armor Attack" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, firstRom, firstGame);
                 Subject.ScrapeMediaAssetsForImportedRom(platform, secondRom, secondGame);
@@ -595,7 +595,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 </gameList>";
                 File.WriteAllText(Path.Combine(tempPlatformDir, "gamelist.xml"), gamelistXml);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 19,
                     Title = "Super Nintendo Entertainment System",
@@ -603,14 +603,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 55,
                     SeriesId = 19,
                     RelativePath = Path.Combine("USA", "Chrono Trigger (USA).zip")
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 101,
                     SeriesId = 19,
@@ -682,21 +682,21 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 </gameList>";
                 File.WriteAllText(Path.Combine(platformDir, "gamelist.xml"), gamelistXml);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 20,
                     Title = "Sega Genesis",
                     Path = platformDir
                 };
 
-                var romFile = new EpisodeFile
+                var romFile = new RomFile
                 {
                     Id = 66,
                     SeriesId = 20,
                     RelativePath = Path.Combine("USA", "Test Game (USA).zip")
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 202,
                     SeriesId = 20,
@@ -746,7 +746,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 </gameList>";
                 File.WriteAllText(Path.Combine(tempPlatformDir, "gamelist.xml"), gamelistXml);
 
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 21,
                     Title = "Super Nintendo Entertainment System",
@@ -754,7 +754,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 303,
                     SeriesId = 21,
@@ -827,9 +827,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, headers, "Too Many Requests", HttpStatusCode.TooManyRequests);
                     });
 
-                var platform = new Series { Id = 31, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 1, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
-                var game = new Episode { Id = 1, Title = "Chrono Trigger" };
+                var platform = new Platform { Id = 31, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 1, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Chrono Trigger" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
                 var defaultRemaining = NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("igdb");
@@ -882,9 +882,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), ssJson);
                     });
 
-                var platform = new Series { Id = 32, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 2, RelativePath = Path.Combine("USA", "Super Metroid (USA).sfc") };
-                var game = new Episode { Id = 2, Title = "Super Metroid" };
+                var platform = new Platform { Id = 32, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 2, RelativePath = Path.Combine("USA", "Super Metroid (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 2, Title = "Super Metroid" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
                 NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetEffectiveMaxRequestsPerMinute("screenscraper").Should().Be(120);
@@ -927,9 +927,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), tgdbJson);
                     });
 
-                var platform = new Series { Id = 33, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 3, RelativePath = Path.Combine("USA", "EarthBound (USA).sfc") };
-                var game = new Episode { Id = 3, Title = "EarthBound" };
+                var platform = new Platform { Id = 33, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 3, RelativePath = Path.Combine("USA", "EarthBound (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 3, Title = "EarthBound" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
 
@@ -975,9 +975,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Forbidden", HttpStatusCode.Forbidden));
 
-                var platform = new Series { Id = 34, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 4, RelativePath = Path.Combine("USA", "Missing Game (USA).sfc") };
-                var game = new Episode { Id = 4, Title = "Missing Game" };
+                var platform = new Platform { Id = 34, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 4, RelativePath = Path.Combine("USA", "Missing Game (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 4, Title = "Missing Game" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
 
@@ -1009,9 +1009,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Unauthorized", HttpStatusCode.Unauthorized));
 
-                var platform = new Series { Id = 35, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 5, RelativePath = Path.Combine("USA", "F-Zero (USA).sfc") };
-                var game = new Episode { Id = 5, Title = "F-Zero" };
+                var platform = new Platform { Id = 35, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 5, RelativePath = Path.Combine("USA", "F-Zero (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 5, Title = "F-Zero" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
                 NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.GetRemainingCooldown("thegamesdb").Should().NotBeNull();
@@ -1098,7 +1098,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 }
             };
 
-            var snesPlatform = new Series
+            var snesPlatform = new Platform
             {
                 Id = 1,
                 Title = "Super Nintendo Entertainment System",
@@ -1107,7 +1107,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series> { snesPlatform });
+                .Returns(new List<Platform> { snesPlatform });
 
             Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
                 .Setup(d => d.GetAllDatFiles())
@@ -1205,7 +1205,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             Mocker.GetMock<ISeriesService>()
                 .Setup(s => s.GetAllSeries())
-                .Returns(new List<Series>());
+                .Returns(new List<Platform>());
 
             Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
                 .Setup(x => x.GetAllDatFiles())
@@ -1237,7 +1237,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             try
             {
-                var platform = new Series
+                var platform = new Platform
                 {
                     Id = 777,
                     Title = "Super Nintendo Entertainment System",
@@ -1245,7 +1245,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Path = tempPlatformDir
                 };
 
-                var game = new Episode
+                var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 888,
                     SeriesId = 777,
@@ -1253,7 +1253,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Title = "Chrono Trigger"
                 };
 
-                var importedFile = new EpisodeFile
+                var importedFile = new RomFile
                 {
                     Id = 999,
                     SeriesId = 777,
@@ -1263,7 +1263,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var localEpisode = new NzbDrone.Core.Parser.Model.LocalEpisode
                 {
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<NzbDrone.Core.Platforms.Game> { game },
                     Path = Path.Combine(tempPlatformDir, "US", "Chrono Trigger.sfc")
                 };
 
@@ -1281,10 +1281,10 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Returns(true);
                 Mocker.GetMock<IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(777))
-                    .Returns(new List<EpisodeFile> { importedFile });
+                    .Returns(new List<RomFile> { importedFile });
                 Mocker.GetMock<IEpisodeService>()
                     .Setup(e => e.GetEpisodeBySeries(777))
-                    .Returns(new List<Episode> { game });
+                    .Returns(new List<NzbDrone.Core.Platforms.Game> { game });
 
                 Subject.Handle(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(localEpisode, importedFile, new List<DeletedRomFile>(), newDownload: false, downloadClientItem: null));
 
@@ -1324,9 +1324,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Erreur de login : Vérifier vos identifiants développeur !", HttpStatusCode.OK));
 
-                var platform = new Series { Id = 36, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
-                var romFile = new EpisodeFile { Id = 6, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
-                var game = new Episode { Id = 6, Title = "Chrono Trigger" };
+                var platform = new Platform { Id = 36, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var romFile = new RomFile { Id = 6, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 6, Title = "Chrono Trigger" };
 
                 Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
 

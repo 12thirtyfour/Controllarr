@@ -12,14 +12,14 @@ namespace NzbDrone.Core.Queue
 {
     public class Queue : ModelBase
     {
-        public Series Series { get; set; }
+        public Platform Series { get; set; }
 
         public int? SeasonNumber { get; set; }
 
         [Obsolete]
-        public Episode Episode { get; set; }
+        public Game Episode { get; set; }
 
-        public List<Episode> Episodes { get; set; }
+        public List<Game> Episodes { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
         public decimal Size { get; set; }

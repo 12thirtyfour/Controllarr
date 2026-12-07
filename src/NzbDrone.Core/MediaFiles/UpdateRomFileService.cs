@@ -16,7 +16,7 @@ namespace NzbDrone.Core.MediaFiles
 {
     public interface IUpdateRomFileService
     {
-        void ChangeFileDateForFile(EpisodeFile episodeFile, Series series, List<Episode> episodes);
+        void ChangeFileDateForFile(RomFile episodeFile, Platform series, List<Game> episodes);
     }
 
     public class UpdateRomFileService : IUpdateRomFileService,
@@ -38,12 +38,12 @@ namespace NzbDrone.Core.MediaFiles
             _logger = logger;
         }
 
-        public void ChangeFileDateForFile(EpisodeFile episodeFile, Series series, List<Episode> episodes)
+        public void ChangeFileDateForFile(RomFile episodeFile, Platform series, List<Game> episodes)
         {
             ChangeFileDate(episodeFile, series, episodes);
         }
 
-        private bool ChangeFileDate(EpisodeFile episodeFile, Series series, List<Episode> episodes)
+        private bool ChangeFileDate(RomFile episodeFile, Platform series, List<Game> episodes)
         {
             var episodeFilePath = Path.Combine(series.Path, episodeFile.RelativePath);
             var airDateUtc = episodes.First().AirDateUtc;
@@ -109,8 +109,8 @@ namespace NzbDrone.Core.MediaFiles
 
             var episodes = _episodeService.EpisodesWithFiles(message.Series.Id);
 
-            var episodeFiles = new List<EpisodeFile>();
-            var updated = new List<EpisodeFile>();
+            var episodeFiles = new List<RomFile>();
+            var updated = new List<RomFile>();
 
             foreach (var group in episodes.GroupBy(e => e.EpisodeFileId))
             {

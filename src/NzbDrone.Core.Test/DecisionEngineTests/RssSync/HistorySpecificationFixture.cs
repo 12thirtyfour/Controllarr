@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
         private RemoteEpisode _parseResultSingle;
         private Tuple<QualityModel, Language> _upgradableQuality;
         private Tuple<QualityModel, Language> _notupgradableQuality;
-        private Series _fakeSeries;
+        private Platform _fakeSeries;
 
         [SetUp]
         public void Setup()
@@ -43,15 +43,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
             CustomFormatsTestHelpers.GivenCustomFormats();
 
-            var singleEpisodeList = new List<Episode> { new Episode { Id = FIRST_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 3 } };
-            var doubleEpisodeList = new List<Episode>
+            var singleEpisodeList = new List<Game> { new Game { Id = FIRST_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 3 } };
+            var doubleEpisodeList = new List<Game>
             {
-                                                            new Episode { Id = FIRST_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 3 },
-                                                            new Episode { Id = SECOND_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 4 },
-                                                            new Episode { Id = 3, SeasonNumber = 12, EpisodeNumber = 5 }
+                                                            new Game { Id = FIRST_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 3 },
+                                                            new Game { Id = SECOND_EPISODE_ID, SeasonNumber = 12, EpisodeNumber = 4 },
+                                                            new Game { Id = 3, SeasonNumber = 12, EpisodeNumber = 5 }
             };
 
-            _fakeSeries = Builder<Series>.CreateNew()
+            _fakeSeries = Builder<Platform>.CreateNew()
                 .With(c => c.QualityProfile = new QualityProfile
                 {
                     UpgradeAllowed = true,
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                   .Returns(true);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<GameHistory>(), It.IsAny<Series>()))
+                  .Setup(x => x.ParseCustomFormat(It.IsAny<GameHistory>(), It.IsAny<Platform>()))
                   .Returns(new List<CustomFormat>());
         }
 

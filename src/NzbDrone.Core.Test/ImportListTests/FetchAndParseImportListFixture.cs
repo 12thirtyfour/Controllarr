@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<ISearchForNewPlatforms>()
                 .Setup(v => v.SearchForNewSeriesByImdbId(It.IsAny<string>(), It.IsAny<Language>()))
-                .Returns((string value, Language _) => new List<NzbDrone.Core.Platforms.Series>() { new NzbDrone.Core.Platforms.Series() { ImdbId = value } });
+                .Returns((string value, Language _) => new List<NzbDrone.Core.Platforms.Platform>() { new NzbDrone.Core.Platforms.Platform() { ImdbId = value } });
         }
 
         private Mock<IImportList> WithList(int id, bool enabled, bool enabledAuto, ImportListFetchResult fetchResult, TimeSpan? minRefresh = null, int? lastSyncOffset = null, int? syncDeletedCount = null)

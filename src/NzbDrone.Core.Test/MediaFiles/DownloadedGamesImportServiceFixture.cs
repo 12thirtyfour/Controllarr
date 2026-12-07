@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Build();
 
             var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
-                .With(v => v.Series = new Series())
+                .With(v => v.Series = new Platform())
                 .Build();
 
             _trackedDownload = new TrackedDownload
@@ -74,7 +74,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.GetSeries(It.IsAny<string>()))
-                  .Returns(Builder<Series>.CreateNew().Build());
+                  .Returns(Builder<Platform>.CreateNew().Build());
         }
 
         private void GivenSuccessfulImport()
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             imported.Add(new ImportDecision(localEpisode));
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                   .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -124,12 +124,12 @@ namespace NzbDrone.Core.Test.MediaFiles
         [Test]
         public void should_skip_if_no_series_found()
         {
-            Mocker.GetMock<IParsingService>().Setup(c => c.GetSeries("foldername")).Returns((Series)null);
+            Mocker.GetMock<IParsingService>().Setup(c => c.GetSeries("foldername")).Returns((Platform)null);
 
             Subject.ProcessRootFolder(new DirectoryInfo(_droneFactory));
 
             Mocker.GetMock<IMakeImportDecision>()
-                .Verify(c => c.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<bool>(), true),
+                .Verify(c => c.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<bool>(), true),
                     Times.Never());
 
             VerifyNoImport();
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             imported.Add(new ImportDecision(localEpisode));
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                   .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -206,7 +206,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             imported.Add(new ImportDecision(localEpisode));
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                   .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -214,7 +214,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(imported.Select(i => new ImportResult(i)).ToList());
 
             Mocker.GetMock<IDetectSample>()
-                  .Setup(s => s.IsSample(It.IsAny<Series>(),
+                  .Setup(s => s.IsSample(It.IsAny<Platform>(),
                       It.IsAny<string>(),
                       It.IsAny<bool>()))
                   .Returns(DetectSampleResult.Sample);
@@ -276,7 +276,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             imported.Add(new ImportDecision(localEpisode));
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                   .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -284,7 +284,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(imported.Select(i => new ImportResult(i)).ToList());
 
             Mocker.GetMock<IDetectSample>()
-                  .Setup(s => s.IsSample(It.IsAny<Series>(),
+                  .Setup(s => s.IsSample(It.IsAny<Platform>(),
                       It.IsAny<string>(),
                       It.IsAny<bool>()))
                   .Returns(DetectSampleResult.Sample);
@@ -327,7 +327,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             Subject.ProcessPath(fileName);
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Verify(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.Is<ParsedEpisodeInfo>(v => v.AbsoluteEpisodeNumbers.First() == 9), true), Times.Once());
+                  .Verify(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.Is<ParsedEpisodeInfo>(v => v.AbsoluteEpisodeNumbers.First() == 9), true), Times.Once());
         }
 
         [Test]
@@ -351,7 +351,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var result = Subject.ProcessPath(fileName);
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Verify(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true), Times.Once());
+                  .Verify(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true), Times.Once());
         }
 
         [Test]
@@ -384,7 +384,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             imported.Add(new ImportDecision(localEpisode));
 
             Mocker.GetMock<IMakeImportDecision>()
-                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                  .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                   .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -392,7 +392,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(new List<ImportResult>());
 
             Mocker.GetMock<IDetectSample>()
-                  .Setup(s => s.IsSample(It.IsAny<Series>(),
+                  .Setup(s => s.IsSample(It.IsAny<Platform>(),
                       It.IsAny<string>(),
                       It.IsAny<bool>()))
                   .Returns(DetectSampleResult.Sample);
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Setup(s => s.GetVideoFiles(It.IsAny<string>(), It.IsAny<bool>()))
                   .Returns(new[] { @"c:\root\foldername\Bishoujo Alien Battle (Japan) (Unl).fds" });
 
-            Subject.ShouldDeleteFolder(new DirectoryInfo(_droneFactory), new Series()).Should().BeFalse();
+            Subject.ShouldDeleteFolder(new DirectoryInfo(_droneFactory), new Platform()).Should().BeFalse();
 
             ExceptionVerification.ExpectedWarns(0);
         }
@@ -475,7 +475,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var imported = new List<ImportDecision>();
 
             Mocker.GetMock<IMakeImportDecision>()
-                .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                 .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -501,7 +501,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var imported = new List<ImportDecision>();
 
             Mocker.GetMock<IMakeImportDecision>()
-                .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
+                .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), null, true, true))
                 .Returns(imported);
 
             Mocker.GetMock<IImportApprovedGames>()
@@ -536,10 +536,10 @@ namespace NzbDrone.Core.Test.MediaFiles
             result.First().Result.Should().Be(ImportResultType.Rejected);
             result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.MultiRegion);
 
-            Mocker.GetMock<IParsingService>().Setup(c => c.GetSeries("foldername")).Returns((Series)null);
+            Mocker.GetMock<IParsingService>().Setup(c => c.GetSeries("foldername")).Returns((Platform)null);
 
             Mocker.GetMock<IMakeImportDecision>()
-                .Verify(c => c.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<bool>(), true),
+                .Verify(c => c.GetImportDecisions(It.IsAny<List<string>>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), It.IsAny<bool>(), true),
                     Times.Never());
 
             VerifyNoImport();
@@ -558,7 +558,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var platform = _trackedDownload.RemoteEpisode.Series;
                 Mocker.GetMock<ISeriesService>()
                     .Setup(s => s.GetAllSeries())
-                    .Returns(new List<Series> { platform });
+                    .Returns(new List<Platform> { platform });
 
                 Mocker.GetMock<IDiskProvider>()
                     .Setup(s => s.FolderExists(tempFile))
@@ -588,9 +588,9 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMediaFileService>()
                     .Setup(s => s.GetFilesBySeriesIds(It.IsAny<List<int>>()))
-                    .Returns(new List<EpisodeFile>
+                    .Returns(new List<RomFile>
                     {
-                        new EpisodeFile
+                        new RomFile
                         {
                             SeriesId = platform.Id,
                             RelativePath = "Existing Game.nes",
@@ -636,7 +636,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var zipPath = Path.Combine(tempDir, "Crash 'n Burn (USA).zip");
                 CreateTest3doZip(zipPath);
 
-                var platform = new Series { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
+                var platform = new Platform { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do" };
                 var downloadItem = new DownloadClientItem { DownloadId = "ia-1", Title = "Crash 'n Burn (USA)", CanMoveFiles = true };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(zipPath)).Returns(false);
@@ -681,8 +681,8 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var zipPath = Path.Combine(tempDir, "Crash 'n Burn (USA).zip");
                 CreateTest3doZip(zipPath);
 
-                var platform = new Series { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
-                var game = new Episode { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+                var platform = new Platform { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
+                var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
                 var downloadItem = new DownloadClientItem { DownloadId = "ia-2", Title = "Crash 'n Burn (USA)", CanMoveFiles = true };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(zipPath)).Returns(false);
@@ -693,7 +693,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = zipPath,
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     RomHashVerified = true
                 });
 
@@ -748,8 +748,8 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var zipPath = Path.Combine(tempDir, "Crash 'n Burn (USA).zip");
                 CreateTest3doZip(zipPath);
 
-                var platform = new Series { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
-                var game = new Episode { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+                var platform = new Platform { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
+                var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
                 var downloadItem = new DownloadClientItem { DownloadId = "ia-3", Title = "Crash 'n Burn (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(zipPath)).Returns(false);
@@ -759,7 +759,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 {
                     Path = zipPath,
                     Series = platform,
-                    Episodes = new List<Episode> { game },
+                    Episodes = new List<Game> { game },
                     RomHashVerified = true
                 });
 
@@ -824,8 +824,8 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var tarGzPath = Path.Combine(tempDir, "Super Mario World (USA).tar.gz");
                 CreateTestTarGz(tarGzPath, ("Super Mario World (USA).sfc", new byte[] { 1, 2, 3, 4 }));
 
-                var platform = new Series { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Episode { Id = 22, SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" };
+                var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var game = new Game { Id = 22, SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-targz", Title = "Super Mario World (USA)", CanMoveFiles = canMoveFiles };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -847,8 +847,8 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMakeImportDecision>()
                     .Setup(s => s.GetImportDecisions(It.Is<List<string>>(l => l.Any(f => f.EndsWith(".sfc", StringComparison.OrdinalIgnoreCase))), platform, downloadItem, It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), true))
-                    .Returns<List<string>, Series, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
-                        paths.Select(p => new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Episode> { game }, RomHashVerified = true })).ToList());
+                    .Returns<List<string>, Platform, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
+                        paths.Select(p => new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Game> { game }, RomHashVerified = true })).ToList());
 
                 var expectedMode = canMoveFiles ? ImportMode.Move : ImportMode.Copy;
                 Mocker.GetMock<IImportApprovedGames>()
@@ -882,7 +882,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var badRarPath = Path.Combine(tempDir, "Corrupt Game (USA).rar");
                 File.WriteAllBytes(badRarPath, Encoding.UTF8.GetBytes("not a valid rar payload"));
 
-                var platform = new Series { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-badrar", Title = "Corrupt Game (USA)", CanMoveFiles = true };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(tempDir)).Returns(true);
@@ -919,7 +919,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var tarGzPath = Path.Combine(tempDir, "OnlyDocs (USA).tar.gz");
                 CreateTestTarGz(tarGzPath, ("readme.txt", Encoding.UTF8.GetBytes("no rom here")));
 
-                var platform = new Series { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-emptytargz", Title = "OnlyDocs (USA)", CanMoveFiles = true };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1000,8 +1000,8 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.Delete(innerGameZip);
                 File.Delete(jp2Zip);
 
-                var platform = new Series { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Episode { Id = 42, SeasonNumber = 1, EpisodeNumber = 1, Title = "Chrono Trigger" };
+                var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var game = new Game { Id = 42, SeasonNumber = 1, EpisodeNumber = 1, Title = "Chrono Trigger" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-ia-nested", Title = "Chrono Trigger (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1024,12 +1024,12 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMakeImportDecision>()
                     .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), true))
-                    .Returns<List<string>, Series, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
+                    .Returns<List<string>, Platform, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
                         paths.Select(p =>
                         {
                             if (p.EndsWith(".sfc", StringComparison.OrdinalIgnoreCase))
                             {
-                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Episode> { game }, RomHashVerified = true });
+                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Game> { game }, RomHashVerified = true });
                             }
 
                             return new ImportDecision(
@@ -1076,8 +1076,8 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 File.Delete(tarGzPath);
 
-                var platform = new Series { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Episode { Id = 43, SeasonNumber = 1, EpisodeNumber = 1, Title = "Donkey Kong Country" };
+                var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var game = new Game { Id = 43, SeasonNumber = 1, EpisodeNumber = 1, Title = "Donkey Kong Country" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-depth0", Title = "Donkey Kong Country (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1101,12 +1101,12 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMakeImportDecision>()
                     .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), true))
-                    .Returns<List<string>, Series, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
+                    .Returns<List<string>, Platform, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
                         paths.Select(p =>
                         {
                             if (p.EndsWith(".sfc", StringComparison.OrdinalIgnoreCase))
                             {
-                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Episode> { game }, RomHashVerified = true });
+                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Game> { game }, RomHashVerified = true });
                             }
 
                             return new ImportDecision(
@@ -1157,8 +1157,8 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 File.Delete(nested7zPath);
 
-                var platform = new Series { Id = 12, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Episode { Id = 88, SeasonNumber = 1, EpisodeNumber = 1, Title = "TestGame" };
+                var platform = new Platform { Id = 12, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(tempDir, "Library") };
+                var game = new Game { Id = 88, SeasonNumber = 1, EpisodeNumber = 1, Title = "TestGame" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-nested-7z", Title = "TestGame (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
@@ -1181,12 +1181,12 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMakeImportDecision>()
                     .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedEpisodeInfo>(), It.IsAny<ParsedEpisodeInfo>(), true))
-                    .Returns<List<string>, Series, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
+                    .Returns<List<string>, Platform, DownloadClientItem, ParsedEpisodeInfo, ParsedEpisodeInfo, bool>((paths, ser, item, dlInfo, folderInfo, check) =>
                         paths.Select(p =>
                         {
                             if (p.EndsWith(".nes", StringComparison.OrdinalIgnoreCase))
                             {
-                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Episode> { game }, RomHashVerified = true });
+                                return new ImportDecision(new LocalEpisode { Path = p, Series = ser, Episodes = new List<Game> { game }, RomHashVerified = true });
                             }
 
                             return new ImportDecision(
@@ -1231,7 +1231,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<ISeriesService>()
                     .Setup(s => s.GetAllSeries())
-                    .Returns(new List<Series> { platform });
+                    .Returns(new List<Platform> { platform });
 
                 Mocker.GetMock<IDiskProvider>()
                     .Setup(s => s.FolderExists(tempFile))
@@ -1260,9 +1260,9 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMediaFileService>()
                     .Setup(s => s.GetFilesBySeriesIds(It.IsAny<List<int>>()))
-                    .Returns(new List<EpisodeFile>
+                    .Returns(new List<RomFile>
                     {
-                        new EpisodeFile
+                        new RomFile
                         {
                             SeriesId = platform.Id,
                             RelativePath = "Existing Game.nes",

@@ -121,7 +121,7 @@ namespace NzbDrone.Core.ImportLists
 
         private void ProcessListItems(List<ImportListItemInfo> items)
         {
-            var seriesToAdd = new List<Series>();
+            var seriesToAdd = new List<Platform>();
 
             if (items.Count == 0)
             {
@@ -215,7 +215,7 @@ namespace NzbDrone.Core.ImportLists
                     // Add the series to `seriesToAdd`
                     var monitored = importList.ShouldMonitor != MonitorTypes.None;
 
-                    seriesToAdd.Add(new Series
+                    seriesToAdd.Add(new Platform
                     {
                         TvdbId = item.TvdbId,
                         Title = item.Title,
@@ -283,7 +283,7 @@ namespace NzbDrone.Core.ImportLists
             }
 
             var possibleSeriesToUpdate = _seriesService.GetSeries(existingSeriesToUpdate.Keys);
-            var seriesWithUpdatedTags = new List<Series>();
+            var seriesWithUpdatedTags = new List<Platform>();
 
             foreach (var series in possibleSeriesToUpdate)
             {
@@ -343,7 +343,7 @@ namespace NzbDrone.Core.ImportLists
                 .GroupBy(i => i.ImportListId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            var seriesWithUpdatedTags = new List<Series>();
+            var seriesWithUpdatedTags = new List<Platform>();
 
             foreach (var series in _seriesService.GetAllSeries())
             {
@@ -373,7 +373,7 @@ namespace NzbDrone.Core.ImportLists
             return !status.DisabledTill.HasValue && status.LastInfoSync.HasValue;
         }
 
-        private static bool IsSeriesOnList(Series series, IEnumerable<ImportListItemInfo> listItems)
+        private static bool IsSeriesOnList(Platform series, IEnumerable<ImportListItemInfo> listItems)
         {
             return listItems.Any(l =>
                 l.TvdbId == series.TvdbId ||
@@ -415,7 +415,7 @@ namespace NzbDrone.Core.ImportLists
                 return;
             }
 
-            var seriesToUpdate = new List<Series>();
+            var seriesToUpdate = new List<Platform>();
             var seriesInLibrary = _seriesService.GetAllSeries();
             var allListItems = _importListItemService.All();
 

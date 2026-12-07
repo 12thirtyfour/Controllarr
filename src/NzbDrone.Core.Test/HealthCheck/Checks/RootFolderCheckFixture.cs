@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
 
         private void GivenMissingRootFolder(string rootFolderPath)
         {
-            var series = Builder<Series>.CreateListOfSize(1)
+            var series = Builder<Platform>.CreateListOfSize(1)
                                         .Build()
                                         .ToList();
 

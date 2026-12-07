@@ -23,33 +23,33 @@ namespace NzbDrone.Core.Platforms
 
     public interface ISeriesService : IPlatformService
     {
-        Series GetSeries(int seriesId);
-        List<Series> GetSeries(IEnumerable<int> seriesIds);
-        Series AddSeries(Series newSeries);
-        List<Series> AddSeries(List<Series> newSeries);
-        Series FindByTvdbId(int tvdbId);
-        Series FindByTvRageId(int tvRageId);
-        Series FindByImdbId(string imdbId);
-        Series FindByTitle(string title);
-        Series FindByTitle(string title, int year);
-        Series FindByTitleInexact(string title);
-        Series FindByPath(string path);
+        Platform GetSeries(int seriesId);
+        List<Platform> GetSeries(IEnumerable<int> seriesIds);
+        Platform AddSeries(Platform newSeries);
+        List<Platform> AddSeries(List<Platform> newSeries);
+        Platform FindByTvdbId(int tvdbId);
+        Platform FindByTvRageId(int tvRageId);
+        Platform FindByImdbId(string imdbId);
+        Platform FindByTitle(string title);
+        Platform FindByTitle(string title, int year);
+        Platform FindByTitleInexact(string title);
+        Platform FindByPath(string path);
         void DeleteSeries(List<int> seriesIds, bool deleteFiles, bool addImportListExclusion);
         bool IsSeriesDeletedWithFiles(int seriesId);
-        List<Series> GetAllSeries();
+        List<Platform> GetAllSeries();
         Dictionary<int, int> AllSeriesTvdbIds();
         Dictionary<int, string> GetAllSeriesPaths();
         Dictionary<int, List<int>> GetAllSeriesTags();
-        List<Series> AllForTag(int tagId);
+        List<Platform> AllForTag(int tagId);
         Dictionary<int, int> GetAllSeriesQualityProfiles();
-        Series UpdateSeries(Series series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true);
-        List<Series> UpdateSeries(List<Series> series, bool moveFiles);
-        Series UpdateSeries(Series series, string sourcePath, string destinationPath, bool moveFiles);
-        void EnsureMonitoredForGames(IEnumerable<Episode> games);
+        Platform UpdateSeries(Platform series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true);
+        List<Platform> UpdateSeries(List<Platform> series, bool moveFiles);
+        Platform UpdateSeries(Platform series, string sourcePath, string destinationPath, bool moveFiles);
+        void EnsureMonitoredForGames(IEnumerable<Game> games);
         bool SeriesPathExists(string folder);
-        void RemoveAddOptions(Series series);
-        bool UpdateAutoTaggingTags(Series series);
-        void UpdateTags(List<Series> series);
+        void RemoveAddOptions(Platform series);
+        bool UpdateAutoTaggingTags(Platform series);
+        void UpdateTags(List<Platform> series);
     }
 
     public class PlatformService : IPlatformService, ISeriesService, IHandle<ApplicationStartedEvent>
@@ -81,17 +81,17 @@ namespace NzbDrone.Core.Platforms
             _logger = logger;
         }
 
-        public Series GetSeries(int seriesId)
+        public Platform GetSeries(int seriesId)
         {
             return _seriesRepository.Get(seriesId);
         }
 
-        public List<Series> GetSeries(IEnumerable<int> seriesIds)
+        public List<Platform> GetSeries(IEnumerable<int> seriesIds)
         {
             return _seriesRepository.Get(seriesIds).ToList();
         }
 
-        public Series AddSeries(Series newSeries)
+        public Platform AddSeries(Platform newSeries)
         {
             _seriesRepository.Insert(newSeries);
             DeletedSeriesWithFiles.TryRemove(newSeries.Id, out _);
@@ -100,7 +100,7 @@ namespace NzbDrone.Core.Platforms
             return newSeries;
         }
 
-        public List<Series> AddSeries(List<Series> newSeries)
+        public List<Platform> AddSeries(List<Platform> newSeries)
         {
             _seriesRepository.InsertMany(newSeries);
             foreach (var s in newSeries)
@@ -113,27 +113,27 @@ namespace NzbDrone.Core.Platforms
             return newSeries;
         }
 
-        public Series FindByTvdbId(int tvdbId)
+        public Platform FindByTvdbId(int tvdbId)
         {
             return _seriesRepository.FindByTvdbId(tvdbId);
         }
 
-        public Series FindByTvRageId(int tvRageId)
+        public Platform FindByTvRageId(int tvRageId)
         {
             return _seriesRepository.FindByTvRageId(tvRageId);
         }
 
-        public Series FindByImdbId(string imdbId)
+        public Platform FindByImdbId(string imdbId)
         {
             return _seriesRepository.FindByImdbId(imdbId);
         }
 
-        public Series FindByTitle(string title)
+        public Platform FindByTitle(string title)
         {
             return _seriesRepository.FindByTitle(title.CleanSeriesTitle());
         }
 
-        public Series FindByTitleInexact(string title)
+        public Platform FindByTitleInexact(string title)
         {
             // find any series clean title within the provided release title
             var cleanTitle = title.CleanSeriesTitle();
@@ -192,12 +192,12 @@ namespace NzbDrone.Core.Platforms
             return match;
         }
 
-        public Series FindByPath(string path)
+        public Platform FindByPath(string path)
         {
             return _seriesRepository.FindByPath(path);
         }
 
-        public Series FindByTitle(string title, int year)
+        public Platform FindByTitle(string title, int year)
         {
             return _seriesRepository.FindByTitle(title.CleanSeriesTitle(), year);
         }
@@ -222,7 +222,7 @@ namespace NzbDrone.Core.Platforms
             return DeletedSeriesWithFiles.TryGetValue(seriesId, out var deleted) && deleted;
         }
 
-        public List<Series> GetAllSeries()
+        public List<Platform> GetAllSeries()
         {
             return _seriesRepository.All().ToList();
         }
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.Platforms
             return _seriesRepository.AllSeriesQualityProfiles();
         }
 
-        public List<Series> AllForTag(int tagId)
+        public List<Platform> AllForTag(int tagId)
         {
             return GetAllSeries().Where(s => s.Tags.Contains(tagId))
                                  .ToList();
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.Platforms
 
         // updateEpisodesToMatchSeason is an override for GameMonitoredService to use so a change via Season pass doesn't get nuked by the seasons loop.
         // TODO: Remove when seasons are split from series (or we come up with a better way to address this)
-        public Series UpdateSeries(Series series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true)
+        public Platform UpdateSeries(Platform series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true)
         {
             var storedSeries = GetSeries(series.Id);
 
@@ -289,7 +289,7 @@ namespace NzbDrone.Core.Platforms
                             }
                         }
 
-                        var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>();
+                        var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>();
                         foreach (var ep in allEpisodes)
                         {
                             ep.Monitored = false;
@@ -336,7 +336,7 @@ namespace NzbDrone.Core.Platforms
             return updatedSeries;
         }
 
-        private void ApplyOneGameOneRomMonitoringIfNeeded(Series series, Series storedSeries, ref bool episodeMonitoredChanged)
+        private void ApplyOneGameOneRomMonitoringIfNeeded(Platform series, Platform storedSeries, ref bool episodeMonitoredChanged)
         {
             var strategyChanged = storedSeries == null ||
                                   series.CollectionStrategy != storedSeries.CollectionStrategy ||
@@ -353,7 +353,7 @@ namespace NzbDrone.Core.Platforms
                 return;
             }
 
-            var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>();
+            var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>();
             if (!allEpisodes.Any())
             {
                 return;
@@ -403,9 +403,9 @@ namespace NzbDrone.Core.Platforms
 
                 var candidateList = retailList.Count > 0 ? retailList : groupList;
 
-                var preferredEpisodes = new HashSet<Episode>();
+                var preferredEpisodes = new HashSet<Game>();
 
-                void AddPreferredVersionEpisodes(List<Episode> candidates)
+                void AddPreferredVersionEpisodes(List<Game> candidates)
                 {
                     if (candidates.Count == 0)
                     {
@@ -439,7 +439,7 @@ namespace NzbDrone.Core.Platforms
                     }
                 }
 
-                void ProcessCandidatePool(List<Episode> pool)
+                void ProcessCandidatePool(List<Game> pool)
                 {
                     if (pool.Count == 0)
                     {
@@ -553,7 +553,7 @@ namespace NzbDrone.Core.Platforms
             return clean;
         }
 
-        public void EnsureMonitoredForGames(IEnumerable<Episode> games)
+        public void EnsureMonitoredForGames(IEnumerable<Game> games)
         {
             if (games == null)
             {
@@ -595,7 +595,7 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        public List<Series> UpdateSeries(List<Series> series, bool moveFiles)
+        public List<Platform> UpdateSeries(List<Platform> series, bool moveFiles)
         {
             _logger.Debug("Updating {0} platforms", series.Count);
 
@@ -658,7 +658,7 @@ namespace NzbDrone.Core.Platforms
             return series;
         }
 
-        public Series UpdateSeries(Series series, string sourcePath, string destinationPath, bool moveFiles)
+        public Platform UpdateSeries(Platform series, string sourcePath, string destinationPath, bool moveFiles)
         {
             var queueMove = false;
 
@@ -738,7 +738,7 @@ namespace NzbDrone.Core.Platforms
         {
             try
             {
-                var updatedSeries = new List<Series>();
+                var updatedSeries = new List<Platform>();
 
                 foreach (var series in _seriesRepository.All())
                 {
@@ -795,12 +795,12 @@ namespace NzbDrone.Core.Platforms
             return _seriesRepository.SeriesPathExists(folder);
         }
 
-        public void RemoveAddOptions(Series series)
+        public void RemoveAddOptions(Platform series)
         {
             _seriesRepository.SetFields(series, s => s.AddOptions);
         }
 
-        public bool UpdateAutoTaggingTags(Series series)
+        public bool UpdateAutoTaggingTags(Platform series)
         {
             _logger.Trace("Updating tags for {0}", series);
 
@@ -838,7 +838,7 @@ namespace NzbDrone.Core.Platforms
             return false;
         }
 
-        public void UpdateTags(List<Series> series)
+        public void UpdateTags(List<Platform> series)
         {
             if (series.Count == 0)
             {

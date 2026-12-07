@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class FreeSpaceSpecificationFixture : CoreTest<FreeSpaceSpecification>
     {
-        private Series _series;
+        private Platform _series;
         private LocalEpisode _localEpisode;
         private string _rootFolder;
 
@@ -27,12 +27,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
              _rootFolder = @"C:\Test\TV".AsOsAgnostic();
 
-             _series = Builder<Series>.CreateNew()
+             _series = Builder<Platform>.CreateNew()
                                      .With(s => s.SeriesType = SeriesTypes.Standard)
                                      .With(s => s.Path = Path.Combine(_rootFolder, "30 Rock"))
                                      .Build();
 
-             var episodes = Builder<Episode>.CreateListOfSize(1)
+             var episodes = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.SeasonNumber = 1)
                                            .Build()

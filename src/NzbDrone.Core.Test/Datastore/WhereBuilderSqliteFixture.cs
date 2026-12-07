@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.Datastore
             Mocker.Resolve<DbFactory>();
         }
 
-        private WhereBuilderSqlite Where(Expression<Func<Series, bool>> filter)
+        private WhereBuilderSqlite Where(Expression<Func<Platform, bool>> filter)
         {
             return new WhereBuilderSqlite(filter, true, 0);
         }
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void where_equal_property()
         {
-            var author = new Series { Id = 10 };
+            var author = new Platform { Id = 10 };
             _subject = Where(x => x.Id == author.Id);
 
             _subject.Parameters.ParameterNames.Should().HaveCount(1);
@@ -70,7 +70,7 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void where_throws_without_concrete_condition_if_requiresConcreteCondition()
         {
-            Expression<Func<Series, Series, bool>> filter = (x, y) => x.Id == y.Id;
+            Expression<Func<Platform, Platform, bool>> filter = (x, y) => x.Id == y.Id;
             _subject = new WhereBuilderSqlite(filter, true, 0);
             Assert.Throws<InvalidOperationException>(() => _subject.ToString());
         }
@@ -78,7 +78,7 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void where_allows_abstract_condition_if_not_requiresConcreteCondition()
         {
-            Expression<Func<Series, Series, bool>> filter = (x, y) => x.Id == y.Id;
+            Expression<Func<Platform, Platform, bool>> filter = (x, y) => x.Id == y.Id;
             _subject = new WhereBuilderSqlite(filter, false, 0);
             _subject.ToString().Should().Be($"(\"Platforms\".\"Id\" = \"Platforms\".\"Id\")");
         }
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Test.Datastore
         [Test]
         public void where_equal_null_property()
         {
-            var author = new Series { CleanTitle = null };
+            var author = new Platform { CleanTitle = null };
             _subject = Where(x => x.CleanTitle == author.CleanTitle);
 
             _subject.ToString().Should().Be($"(\"Platforms\".\"CleanTitle\" IS NULL)");

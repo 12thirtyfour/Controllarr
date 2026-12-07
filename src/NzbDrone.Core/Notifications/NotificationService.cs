@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Notifications
             _logger = logger;
         }
 
-        private string GetMessage(Series series, List<Episode> episodes, QualityModel quality)
+        private string GetMessage(Platform series, List<Game> episodes, QualityModel quality)
         {
             var qualityString = GetQualityString(quality);
 
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Notifications
             return $"{series.Title} ({regionName}) - {gameTitles} [{qualityString}]";
         }
 
-        private string GetFullRegionMessage(Series series, int regionNumber, QualityModel quality)
+        private string GetFullRegionMessage(Platform series, int regionNumber, QualityModel quality)
         {
             var qualityString = GetQualityString(quality);
             var regionName = RegionHelper.GetRegionName(regionNumber);
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.Notifications
             return qualityString;
         }
 
-        private bool ShouldHandleSeries(ProviderDefinition definition, Series series)
+        private bool ShouldHandleSeries(ProviderDefinition definition, Platform series)
         {
             if (definition.Tags.Empty())
             {
@@ -205,7 +205,7 @@ namespace NzbDrone.Core.Notifications
             var series = message.TrackedDownload.RemoteEpisode.Series;
             var episodes = message.TrackedDownload.RemoteEpisode.Episodes;
             var parsedEpisodeInfo = message.TrackedDownload.RemoteEpisode.ParsedEpisodeInfo;
-            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<EpisodeFile>();
+            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
             var destinationPaths = episodeFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
@@ -256,7 +256,7 @@ namespace NzbDrone.Core.Notifications
             var series = message.Series;
             var episodes = message.Episodes;
             var parsedEpisodeInfo = message.ParsedEpisodeInfo;
-            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<EpisodeFile>();
+            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
             var destinationPaths = episodeFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true

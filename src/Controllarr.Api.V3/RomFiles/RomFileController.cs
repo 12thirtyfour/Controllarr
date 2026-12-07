@@ -25,7 +25,7 @@ namespace Sonarr.Api.V3.RomFiles
     [V3ApiController]
     [Route("api/v3/romfile")]
     [Route("api/v3/episodefile")]
-    public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, EpisodeFile>,
+    public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, RomFile>,
                                  IHandle<RomFileAddedEvent>,
                                  IHandle<RomFileDeletedEvent>
     {

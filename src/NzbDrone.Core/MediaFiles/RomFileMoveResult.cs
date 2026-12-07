@@ -9,7 +9,7 @@ namespace NzbDrone.Core.MediaFiles
             OldFiles = new List<DeletedRomFile>();
         }
 
-        public EpisodeFile EpisodeFile { get; set; }
+        public RomFile EpisodeFile { get; set; }
         public List<DeletedRomFile> OldFiles { get; set; }
     }
 }

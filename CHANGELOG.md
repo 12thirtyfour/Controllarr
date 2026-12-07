@@ -31,6 +31,8 @@ All notable changes to **Controllarr** are documented in this file.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
 
 ### Changed
+- **Full Backend De-Televisionization — Batch 2 (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`)**:
+  - Removed the 4 legacy empty alias subclasses (`Series`, `Episode`, `Season`, `EpisodeFile`), migrated all C# type references across 387 files in `src/` to `Platform`, `Game`, `Region`, and `RomFile`, and updated `TableMapping` entity registrations (`Platform`, `Game`, `RomFile`) and `GameRepository` table lookups.
 - **Full Backend De-Televisionization — Batch 1 (`NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`)**:
   - Renamed the `NzbDrone.Core.Tv` namespace (including `.Commands` and `.Events`) to `NzbDrone.Core.Platforms` across 463 C# files in `src/`, normalized StyleCop `using` directive ordering, and resolved `NzbDrone.Core.Test.Platforms` namespace shadowing in test fixtures.
 - **Collection Search Enhancements (`InternetArchiveIndexer.cs`, `DownloadDecisionComparer.cs`, `PlatformCatalogService.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `CompletedDownloadService.cs`)**:
