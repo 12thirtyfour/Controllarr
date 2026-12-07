@@ -70,6 +70,8 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IArchiveRepackService _archiveRepackService;
         private readonly IImportActivityService _importActivityService;
         private readonly Logger _logger;
+        private readonly IFileHashCacheService _fileHashCacheService;
+        private readonly IChdCacheService _chdCacheService;
 
         public RomFileMovingService(IEpisodeService gameService,
                                 IUpdateRomFileService updateRomFileService,
@@ -85,7 +87,9 @@ namespace NzbDrone.Core.MediaFiles
                                 ISidecarSaveService sidecarSaveService = null,
                                 IDiscCompressionService discCompressionService = null,
                                 IArchiveRepackService archiveRepackService = null,
-                                IImportActivityService importActivityService = null)
+                                IImportActivityService importActivityService = null,
+                                IFileHashCacheService fileHashCacheService = null,
+                                IChdCacheService chdCacheService = null)
         {
             _gameService = gameService;
             _updateRomFileService = updateRomFileService;
@@ -102,6 +106,8 @@ namespace NzbDrone.Core.MediaFiles
             _discCompressionService = discCompressionService;
             _archiveRepackService = archiveRepackService;
             _importActivityService = importActivityService;
+            _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
+            _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
         }
 
         public RomFile MoveEpisodeFile(RomFile romFile, Platform platform)
@@ -714,7 +720,7 @@ namespace NzbDrone.Core.MediaFiles
             return false;
         }
 
-        private static void RecordProducedChdHash(string chdPath, RomFile romFile, LocalGame localGame)
+        private void RecordProducedChdHash(string chdPath, RomFile romFile, LocalGame localGame)
         {
             if (string.IsNullOrWhiteSpace(chdPath) ||
                 !string.Equals(Path.GetExtension(chdPath), ".chd", StringComparison.OrdinalIgnoreCase))
@@ -741,7 +747,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (localGame?.RomHashes != null && localGame.RomHashes.Count > 0)
             {
-                UnmanagedDiskScanner.RecordVerifiedChdHashes(chdPath, localGame.RomHashes);
+                _chdCacheService.RecordVerifiedChdHashes(chdPath, localGame.RomHashes);
             }
         }
 
@@ -1092,7 +1098,7 @@ namespace NzbDrone.Core.MediaFiles
             return (_diskProvider != null && _diskProvider.FileExists(destinationPath)) || File.Exists(destinationPath);
         }
 
-        private static bool IsIdenticalRomFileOnDisk(string sourcePath, string destinationPath)
+        private bool IsIdenticalRomFileOnDisk(string sourcePath, string destinationPath)
         {
             if (string.IsNullOrWhiteSpace(sourcePath) ||
                 string.IsNullOrWhiteSpace(destinationPath) ||
@@ -1130,8 +1136,8 @@ namespace NzbDrone.Core.MediaFiles
                 }
 
                 if (!ArchiveRepackService.IsArchiveExtension(Path.GetExtension(sourcePath)) &&
-                    FileHashCacheStore.TryGet(sourcePath, sourceLength, sourceInfo.LastWriteTimeUtc.Ticks, false, out var srcCachedHashes) &&
-                    FileHashCacheStore.TryGet(destinationPath, destinationLength, destinationInfo.LastWriteTimeUtc.Ticks, false, out var dstCachedHashes) &&
+                    _fileHashCacheService.TryGet(sourcePath, sourceLength, sourceInfo.LastWriteTimeUtc.Ticks, false, out var srcCachedHashes) &&
+                    _fileHashCacheService.TryGet(destinationPath, destinationLength, destinationInfo.LastWriteTimeUtc.Ticks, false, out var dstCachedHashes) &&
                     srcCachedHashes.TryGetValue("SHA-1", out var srcCachedSha1) &&
                     dstCachedHashes.TryGetValue("SHA-1", out var dstCachedSha1) &&
                     !string.IsNullOrWhiteSpace(srcCachedSha1) &&

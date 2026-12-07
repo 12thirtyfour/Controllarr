@@ -36,21 +36,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             @"\b(?:mame\w*|fbneo|finalburn(?:\s+neo)?|arcade|naomi|atomiswave|cps[- ]?[123]|ms[- ]?dos|dosbox|commodore(?!\s*[-–]?\s*(?:amiga\s+)?cd32)|c(?:bm\s*)?(?:64|128)|vic[- ]?20|amiga\d*(?!\s*cd32)|amstrad(?!\s*[-–]?\s*gx4000)|atari\s*(?:st|400|800|xl|xe)|msx(?:\s*[2+]|\d*)|pc[- ]?(?:88|98)\w*|x68000|zx\s*spectrum(?:\s*next)?|apple\s*(?:ii|2)[egs]?|fm\s*towns|fmtowns|scummvm|trs[- ]?80|bbc\s*micro|cdtv|ibm\s*pc|microsoft\s*-?\s*windows)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-        private static readonly ConcurrentDictionary<string, Queue<DateTime>> ScraperRequestWindows =
-            new ConcurrentDictionary<string, Queue<DateTime>>(StringComparer.OrdinalIgnoreCase);
-
-        private static readonly ConcurrentDictionary<string, DateTime> ScraperCooldownUntil =
-            new ConcurrentDictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-
-        private static readonly ConcurrentDictionary<string, string> ScraperCooldownReason =
-            new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        private static readonly ConcurrentDictionary<string, string> ScraperQuotaSummary =
-            new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        private static readonly ConcurrentDictionary<string, int> DynamicRequestsPerMinute =
-            new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
         private readonly ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>> _pendingScanImports =
             new ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>>();
 
@@ -86,6 +71,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         private readonly ISmdbParserService _smdbParserService;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IProvidePlatformInfo _seriesInfo;
+        private readonly IScraperRateLimitService _rateLimitService;
         private readonly Logger _logger;
         private readonly object _igdbTokenLock = new object();
         private string _cachedIgdbAccessToken;
@@ -106,6 +92,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             ISmdbParserService smdbParserService = null,
             IGameCatalogService gameCatalogService = null,
             IProvidePlatformInfo seriesInfo = null,
+            IScraperRateLimitService rateLimitService = null,
             Logger logger = null)
         {
             _configService = configService;
@@ -120,6 +107,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             _smdbParserService = smdbParserService;
             _gameCatalogService = gameCatalogService;
             _seriesInfo = seriesInfo;
+            _rateLimitService = rateLimitService ?? ScraperRateLimitService.DefaultInstance;
             _logger = logger;
         }
 
@@ -163,7 +151,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         }
 
                         var ordered = defaultScrapers.OrderBy(s => s.Priority).ToList();
-                        PopulateScraperRuntimeStatus(ordered);
+                        _rateLimitService.PopulateScraperRuntimeStatus(ordered);
 
                         return new UnifiedMetadataSettingsModel
                         {
@@ -179,7 +167,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             var defaultsOrdered = defaultScrapers.OrderBy(s => s.Priority).ToList();
-            PopulateScraperRuntimeStatus(defaultsOrdered);
+            _rateLimitService.PopulateScraperRuntimeStatus(defaultsOrdered);
 
             return new UnifiedMetadataSettingsModel
             {
@@ -240,8 +228,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             PersistUnifiedSettings(model);
 
-            ScraperCooldownUntil.Clear();
-            ScraperCooldownReason.Clear();
+            _rateLimitService.ClearCooldowns();
             Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             Task.Run(() =>
@@ -327,7 +314,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         {
                             Success = true,
                             Message = "Connected to ScreenScraper.fr.",
-                            QuotaSummary = ScraperQuotaSummary.TryGetValue("screenscraper", out var quota) ? quota : string.Empty
+                            QuotaSummary = _rateLimitService.GetQuotaSummary("screenscraper")
                         };
                     }
 
@@ -394,7 +381,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         {
                             Success = true,
                             Message = "Connected to TheGamesDB.",
-                            QuotaSummary = ScraperQuotaSummary.TryGetValue("thegamesdb", out var quota) ? quota : string.Empty
+                            QuotaSummary = _rateLimitService.GetQuotaSummary("thegamesdb")
                         };
                     }
 
@@ -530,8 +517,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 PersistUnifiedSettings(unified);
             }
 
-            ScraperCooldownUntil.Clear();
-            ScraperCooldownReason.Clear();
+            _rateLimitService.ClearCooldowns();
             Igdb.IgdbMetadataProxy.ResetScreenScraperCooldown();
 
             return GetMetadataSources();
@@ -732,7 +718,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     break;
                 }
 
-                if (!TryAcquireRateLimitSlot(scraper.Id))
+                if (!_rateLimitService.TryAcquireRateLimitSlot(scraper.Id))
                 {
                     _logger?.Debug("Rate-limit or cooldown active for {0}; cascading to next priority scraper.", scraper.Name);
                     continue;
@@ -780,7 +766,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 catch (Exception ex)
                 {
                     _logger?.Debug(ex, "Scraper {0} failed while gathering assets for {1}; moving to next priority scraper.", scraper.Name, gameTitle);
-                    RegisterScraperCooldown(scraper.Id, TimeSpan.FromSeconds(15));
+                    _rateLimitService.RegisterScraperCooldown(scraper.Id, TimeSpan.FromSeconds(15));
                 }
             }
         }

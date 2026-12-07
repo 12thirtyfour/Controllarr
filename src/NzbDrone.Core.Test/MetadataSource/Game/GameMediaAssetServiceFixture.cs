@@ -27,6 +27,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
         public void ResetCooldowns()
         {
             NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+            Mocker.SetConstant<IScraperRateLimitService>(NzbDrone.Core.MetadataSource.Game.ScraperRateLimitService.DefaultInstance);
         }
 
         [Test]

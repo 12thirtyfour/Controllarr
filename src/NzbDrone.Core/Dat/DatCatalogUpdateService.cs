@@ -6,6 +6,7 @@ using NLog;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat.Commands;
+using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Platforms;
@@ -33,6 +34,7 @@ namespace NzbDrone.Core.Dat
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IBiosService _biosService;
+        private readonly IChdCacheService _chdCacheService;
         private readonly Logger _logger;
 
         public DatCatalogUpdateService(
@@ -40,13 +42,15 @@ namespace NzbDrone.Core.Dat
             IGameCatalogService gameCatalogService,
             IManageCommandQueue commandQueueManager,
             Logger logger,
-            IBiosService biosService = null)
+            IBiosService biosService = null,
+            IChdCacheService chdCacheService = null)
         {
             _seriesService = seriesService;
             _gameCatalogService = gameCatalogService;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
             _biosService = biosService;
+            _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
         }
 
         public static bool IsUpdating => Volatile.Read(ref _activeDatUpdates) > 0;
@@ -163,12 +167,12 @@ namespace NzbDrone.Core.Dat
 
             if (refreshedSeriesIds.Count > 0 && _commandQueueManager != null)
             {
-                MediaFiles.LibraryImport.UnmanagedDiskScanner.ClearUnverifiedChdCache();
+                _chdCacheService.ClearUnverifiedChdCache();
                 _commandQueueManager.Push(new RefreshPlatformCommand(refreshedSeriesIds, false));
             }
             else
             {
-                MediaFiles.LibraryImport.UnmanagedDiskScanner.ClearUnverifiedChdCache();
+                _chdCacheService.ClearUnverifiedChdCache();
             }
 
             return result;

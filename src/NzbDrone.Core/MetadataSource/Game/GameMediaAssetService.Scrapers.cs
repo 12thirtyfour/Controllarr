@@ -15,46 +15,17 @@ namespace NzbDrone.Core.MetadataSource.Game
     {
         internal static int GetEffectiveMaxRequestsPerMinute(string scraperId)
         {
-            if (!string.IsNullOrWhiteSpace(scraperId) &&
-                DynamicRequestsPerMinute.TryGetValue(scraperId, out var dynamicCap) &&
-                dynamicCap > 0)
-            {
-                return dynamicCap;
-            }
-
-            if (string.Equals(scraperId, "screenscraper", StringComparison.OrdinalIgnoreCase))
-            {
-                return 50;
-            }
-
-            if (string.Equals(scraperId, "igdb", StringComparison.OrdinalIgnoreCase))
-            {
-                return 240;
-            }
-
-            if (string.Equals(scraperId, "thegamesdb", StringComparison.OrdinalIgnoreCase))
-            {
-                return 120;
-            }
-
-            if (string.Equals(scraperId, "libretro_launchbox", StringComparison.OrdinalIgnoreCase))
-            {
-                return 300;
-            }
-
-            return 60;
+            return ScraperRateLimitService.DefaultInstance.GetEffectiveMaxRequestsPerMinute(scraperId);
         }
 
         internal static TimeSpan? GetRemainingCooldown(string scraperId)
         {
-            if (string.IsNullOrWhiteSpace(scraperId) ||
-                !ScraperCooldownUntil.TryGetValue(scraperId, out var cooldownUntil))
-            {
-                return null;
-            }
+            return ScraperRateLimitService.DefaultInstance.GetRemainingCooldown(scraperId);
+        }
 
-            var remaining = cooldownUntil - DateTime.UtcNow;
-            return remaining > TimeSpan.Zero ? remaining : null;
+        internal static void ResetScraperCooldownsForTests()
+        {
+            ScraperRateLimitService.DefaultInstance.ResetAll();
         }
 
         internal static TimeSpan GetDurationUntilNextParisMidnightUtc(DateTime utcNow)
@@ -93,81 +64,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             return untilMidnight < TimeSpan.FromMinutes(5)
                 ? TimeSpan.FromMinutes(5)
                 : untilMidnight;
-        }
-
-        private static bool TryAcquireRateLimitSlot(string scraperId)
-        {
-            var now = DateTime.UtcNow;
-            if (ScraperCooldownUntil.TryGetValue(scraperId, out var cooldownUntil) && now < cooldownUntil)
-            {
-                return false;
-            }
-
-            var cap = Math.Max(5, GetEffectiveMaxRequestsPerMinute(scraperId));
-            var queue = ScraperRequestWindows.GetOrAdd(scraperId, _ => new Queue<DateTime>());
-
-            lock (queue)
-            {
-                while (queue.Count > 0 && (now - queue.Peek()).TotalSeconds >= 60)
-                {
-                    queue.Dequeue();
-                }
-
-                if (queue.Count >= cap)
-                {
-                    return false;
-                }
-
-                queue.Enqueue(now);
-                return true;
-            }
-        }
-
-        private static void PopulateScraperRuntimeStatus(List<MetadataScraperConfigModel> scrapers)
-        {
-            if (scrapers == null)
-            {
-                return;
-            }
-
-            foreach (var scraper in scrapers)
-            {
-                var remaining = GetRemainingCooldown(scraper.Id);
-                if (remaining.HasValue && remaining.Value > TimeSpan.Zero)
-                {
-                    scraper.CooldownRemainingSeconds = (int)Math.Ceiling(remaining.Value.TotalSeconds);
-                    scraper.CooldownReason = ScraperCooldownReason.TryGetValue(scraper.Id, out var reason)
-                        ? reason
-                        : string.Empty;
-                }
-                else
-                {
-                    scraper.CooldownRemainingSeconds = 0;
-                    scraper.CooldownReason = string.Empty;
-                }
-
-                scraper.QuotaSummary = ScraperQuotaSummary.TryGetValue(scraper.Id, out var quota)
-                    ? quota
-                    : string.Empty;
-            }
-        }
-
-        private static void RegisterScraperCooldown(string scraperId, TimeSpan duration, string reason = null)
-        {
-            ScraperCooldownUntil[scraperId] = DateTime.UtcNow.Add(duration);
-            if (!string.IsNullOrWhiteSpace(reason))
-            {
-                ScraperCooldownReason[scraperId] = reason;
-            }
-        }
-
-        internal static void ResetScraperCooldownsForTests()
-        {
-            ScraperCooldownUntil.Clear();
-            ScraperCooldownReason.Clear();
-            ScraperQuotaSummary.Clear();
-            ScraperRequestWindows.Clear();
-            DynamicRequestsPerMinute.Clear();
         }
 
         private Dictionary<string, string> ResolveScraperAssetUrls(
@@ -375,7 +271,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         var cooldown = ComputeApiErrorCooldown("igdb", igdbResp);
                         if (cooldown.HasValue)
                         {
-                            RegisterScraperCooldown("igdb", cooldown.Value);
+                            _rateLimitService.RegisterScraperCooldown("igdb", cooldown.Value);
                         }
                     }
                     else if (igdbResp != null && !igdbResp.HasHttpError && TryParseScraperJson(scraper.Id, scraper.Name, igdbResp.Content, out var igdbDoc))
@@ -517,7 +413,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     singleLine.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger?.Warn("Scraper {0} rejected login credentials ('{1}'); pausing for 6 hours and cascading to next priority scraper. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", scraperName, singleLine);
-                    RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6), "Authentication failed — check credentials");
+                    _rateLimitService.RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6), "Authentication failed — check credentials");
                     return false;
                 }
 
@@ -526,12 +422,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                     singleLine.Contains("closed", StringComparison.OrdinalIgnoreCase))
                 {
                     _logger?.Debug("Scraper {0} API temporarily closed ('{1}'); pausing for 15 minutes and cascading to next priority scraper.", scraperName, singleLine);
-                    RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(15), "Provider API temporarily closed");
+                    _rateLimitService.RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(15), "Provider API temporarily closed");
                     return false;
                 }
 
                 _logger?.Debug("Scraper {0} returned non-JSON response ('{1}'); registering cooldown and cascading to next priority scraper.", scraperName, singleLine);
-                RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2), "Unexpected non-JSON response");
+                _rateLimitService.RegisterScraperCooldown(scraperId, TimeSpan.FromMinutes(2), "Unexpected non-JSON response");
                 return false;
             }
 
@@ -543,7 +439,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             catch (JsonException ex)
             {
                 _logger?.Debug(ex, "Scraper {0} returned malformed JSON; registering cooldown.", scraperName);
-                RegisterScraperCooldown(scraperId, TimeSpan.FromSeconds(30));
+                _rateLimitService.RegisterScraperCooldown(scraperId, TimeSpan.FromSeconds(30));
                 return false;
             }
         }
@@ -584,7 +480,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         response.StatusCode == HttpStatusCode.ServiceUnavailable)
                     {
                         var cdnCooldown = TryParseRetryAfter(response) ?? TimeSpan.FromSeconds(15);
-                        RegisterScraperCooldown(scraperId, cdnCooldown);
+                        _rateLimitService.RegisterScraperCooldown(scraperId, cdnCooldown);
                     }
 
                     return null;
@@ -593,7 +489,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var cooldown = ComputeApiErrorCooldown(scraperId, response);
                 if (cooldown.HasValue)
                 {
-                    RegisterScraperCooldown(scraperId, cooldown.Value);
+                    _rateLimitService.RegisterScraperCooldown(scraperId, cooldown.Value);
                 }
 
                 return null;
@@ -759,7 +655,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return null;
         }
 
-        private static void UpdateScreenScraperUserLimits(JsonElement responseElement)
+        private void UpdateScreenScraperUserLimits(JsonElement responseElement)
         {
             if (!responseElement.TryGetProperty("ssuser", out var ssUserEl) ||
                 ssUserEl.ValueKind != JsonValueKind.Object)
@@ -769,22 +665,22 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (TryGetFlexibleInt(ssUserEl, "maxrequestspermin", out var maxPerMin) && maxPerMin > 0)
             {
-                DynamicRequestsPerMinute["screenscraper"] = Math.Clamp(maxPerMin, 5, 1000);
+                _rateLimitService.SetDynamicRequestsPerMinute("screenscraper", maxPerMin);
             }
 
             if (TryGetFlexibleInt(ssUserEl, "requeststoday", out var requestsToday) &&
                 TryGetFlexibleInt(ssUserEl, "maxrequestsperday", out var maxPerDay) &&
                 maxPerDay > 0)
             {
-                ScraperQuotaSummary["screenscraper"] = $"{requestsToday:N0} / {maxPerDay:N0} today";
+                _rateLimitService.SetQuotaSummary("screenscraper", $"{requestsToday:N0} / {maxPerDay:N0} today");
                 if (requestsToday >= maxPerDay)
                 {
-                    RegisterScraperCooldown("screenscraper", GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow), "Daily quota reached");
+                    _rateLimitService.RegisterScraperCooldown("screenscraper", GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow), "Daily quota reached");
                 }
             }
         }
 
-        private static void UpdateTheGamesDbMonthlyAllowance(JsonElement rootElement)
+        private void UpdateTheGamesDbMonthlyAllowance(JsonElement rootElement)
         {
             if (!TryGetFlexibleInt(rootElement, "remaining_monthly_allowance", out var remaining))
             {
@@ -793,7 +689,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             TryGetFlexibleInt(rootElement, "extra_allowance", out var extra);
             var totalRemaining = Math.Max(0, remaining + extra);
-            ScraperQuotaSummary["thegamesdb"] = $"{totalRemaining:N0} remaining this month";
+            _rateLimitService.SetQuotaSummary("thegamesdb", $"{totalRemaining:N0} remaining this month");
 
             if (totalRemaining > 0)
             {
@@ -806,7 +702,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 cooldown = ClampTheGamesDbRefreshTimer(refreshSeconds);
             }
 
-            RegisterScraperCooldown("thegamesdb", cooldown, "Monthly allowance exhausted");
+            _rateLimitService.RegisterScraperCooldown("thegamesdb", cooldown, "Monthly allowance exhausted");
         }
 
         private static TimeSpan? TryParseTheGamesDbRefreshCooldown(string content)

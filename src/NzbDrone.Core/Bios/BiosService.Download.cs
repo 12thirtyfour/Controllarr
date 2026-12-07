@@ -344,13 +344,13 @@ namespace NzbDrone.Core.Bios
             }
         }
 
-        private static (string Md5, string Sha1) ComputeBiosHashes(string filePath)
+        private (string Md5, string Sha1) ComputeBiosHashes(string filePath)
         {
             var info = new FileInfo(filePath);
             var length = info.Length;
             var lastWriteTicks = info.LastWriteTimeUtc.Ticks;
 
-            if (BiosHashCache.TryGetValue(filePath, out var cached) &&
+            if (_biosHashCache.TryGetValue(filePath, out var cached) &&
                 cached.Length == length &&
                 cached.LastWriteTicks == lastWriteTicks)
             {
@@ -375,12 +375,12 @@ namespace NzbDrone.Core.Bios
             var md5Hash = Convert.ToHexString(md5.Hash).ToLowerInvariant();
             var sha1Hash = Convert.ToHexString(sha1.Hash).ToLowerInvariant();
 
-            if (BiosHashCache.Count >= 4096)
+            if (_biosHashCache.Count >= 4096)
             {
-                BiosHashCache.Clear();
+                _biosHashCache.Clear();
             }
 
-            BiosHashCache[filePath] = (length, lastWriteTicks, md5Hash, sha1Hash);
+            _biosHashCache[filePath] = (length, lastWriteTicks, md5Hash, sha1Hash);
             return (md5Hash, sha1Hash);
         }
 

@@ -73,6 +73,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IDiskProvider _diskProvider;
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly Logger _logger;
+        private readonly IFileHashCacheService _fileHashCacheService;
 
         public LibraryTriageService(
             ISeriesService seriesService,
@@ -80,7 +81,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
             IDatCacheService datCacheService,
             IDiskProvider diskProvider,
             IAppFolderInfo appFolderInfo,
-            Logger logger)
+            Logger logger,
+            IFileHashCacheService fileHashCacheService = null)
         {
             _seriesService = seriesService;
             _mediaFileService = mediaFileService;
@@ -88,6 +90,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             _diskProvider = diskProvider;
             _appFolderInfo = appFolderInfo;
             _logger = logger;
+            _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
         }
 
         public LibraryTriageScanResult ScanPlatform(int platformId, bool includeIgnored = false)
@@ -117,7 +120,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 if (!string.IsNullOrWhiteSpace(fullTracked))
                 {
                     trackedPathSet.Add(fullTracked);
-                    IndexTrackedRomHashes(fullTracked, rf, trackedByHash);
+                    IndexTrackedRomHashes(fullTracked, rf, trackedByHash, _fileHashCacheService);
                 }
 
                 if (!string.IsNullOrWhiteSpace(rf.ChdHash))
@@ -505,7 +508,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             try
             {
                 var info = new FileInfo(fullPath);
-                if (FileHashCacheStore.TryGet(fullPath, fileSize, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
+                if (_fileHashCacheService.TryGet(fullPath, fileSize, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
                     cached != null)
                 {
                     cached.TryGetValue("CRC32", out crc32);
@@ -692,7 +695,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             return keys;
         }
 
-        private static void IndexTrackedRomHashes(string fullPath, RomFile romFile, Dictionary<string, RomFile> trackedByHash)
+        private static void IndexTrackedRomHashes(string fullPath, RomFile romFile, Dictionary<string, RomFile> trackedByHash, IFileHashCacheService fileHashCacheService = null)
         {
             try
             {
@@ -702,7 +705,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     return;
                 }
 
-                if (FileHashCacheStore.TryGet(fullPath, info.Length, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
+                if ((fileHashCacheService ?? FileHashCacheStore.DefaultInstance).TryGet(fullPath, info.Length, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
                     cached != null)
                 {
                     cached.TryGetValue("CRC32", out var crc);

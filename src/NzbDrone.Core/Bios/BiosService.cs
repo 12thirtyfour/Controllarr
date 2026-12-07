@@ -34,10 +34,10 @@ namespace NzbDrone.Core.Bios
     {
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
-        private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)> BiosHashCache =
+        private readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)> _biosHashCache =
             new ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)>(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly object BiosFileWriteLock = new object();
+        private readonly object _biosFileWriteLock = new object();
 
         private readonly Logger _logger;
         private readonly ISeriesService _seriesService;
@@ -301,7 +301,7 @@ namespace NzbDrone.Core.Bios
 
             try
             {
-                lock (BiosFileWriteLock)
+                lock (_biosFileWriteLock)
                 {
                     Directory.CreateDirectory(biosDir);
 

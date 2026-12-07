@@ -33,11 +33,9 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
 
 ## Post-1.0 Engineering & Architecture Backlog
 
-1. **Replace Static Mutable State with DI-Managed Cache Services**:
-   * Migrate static mutable caches and cooldown state (`FileHashCacheStore`, `UnmanagedDiskScanner` CHD caches, `GameMediaAssetService`, `SdCardExporterService`, `BiosService`) into DI-managed singletons (`IFileHashCacheService`, `IChdCacheService`, etc.) to eliminate cross-test leakage and make cache invalidation explicit.
-2. **Add Automated Frontend Testing**:
+1. **Add Automated Frontend Testing**:
    * Introduce a lightweight Vitest + React Testing Library setup in `package.json` to cover hooks, formatters, and critical interactive UI flows (`PlatformDetailsRegion`, `InteractiveImportModalContent`, `LibraryTriageDrawer`, First-Run Setup Wizard).
-3. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
+2. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
    * Finish post-1.0 internal C# domain renames (`ISeriesService` -> `IPlatformService`, `IEpisodeService` -> `IGameService`, `SeasonNumber` -> `RegionNumber`, `TvdbId` -> `CatalogId`, and remaining `Sonarr.*` namespaces).
-4. **Unified Data-Driven Platform Registry & Repo Dependency Polish**:
+3. **Unified Data-Driven Platform Registry & Repo Dependency Polish**:
    * Consolidate per-platform metadata, DAT sources, and hardware preset folder mappings into a single platform descriptor to prevent drift across `GameCatalogProxy`, `VirtualLibraryService`, `SdCardExporterService`, and `PlatformCompatibilityValidator`; update `package.json` description (add Internet Archive) and prune legacy fork dependencies (`moment`, `moment-timezone`, `prop-types`, `react-addons-shallow-compare`).

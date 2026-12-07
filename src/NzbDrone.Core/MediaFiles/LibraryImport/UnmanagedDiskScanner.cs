@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -37,8 +36,6 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
     public partial class UnmanagedDiskScanner : IUnmanagedDiskScanner
     {
-        private const int UnverifiedChdCacheSchemaVersion = 2;
-
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
         private static readonly HashSet<string> OpticalDiscExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -57,16 +54,6 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             ".exe", ".bat", ".cmd", ".sh", ".html", ".htm", ".pdf", ".doc", ".docx", ".torrent", ".rtf", ".log"
         };
 
-        private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks)> UnverifiedChdCache = new(PathEqualityComparer.Instance);
-        private static readonly object UnverifiedChdCachePersistLock = new();
-        private static readonly ConcurrentDictionary<string, VerifiedChdCacheEntry> VerifiedChdCache = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly object VerifiedChdCachePersistLock = new();
-
-        private static string _unverifiedChdCacheFilePath;
-        private static bool _unverifiedChdCacheLoaded;
-        private static string _verifiedChdCacheFilePath;
-        private static bool _verifiedChdCacheLoaded;
-
         internal static void ClearFileHashCache() => FileHashCacheStore.Clear();
 
         internal static void ConfigureFileHashCachePath(string cacheFilePath) => FileHashCacheStore.ConfigureLegacyJsonPath(cacheFilePath);
@@ -83,6 +70,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         private readonly IBiosService _biosService;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IDiscCompressionService _discCompressionService;
+        private readonly IFileHashCacheService _fileHashCacheService;
+        private readonly IChdCacheService _chdCacheService;
 
         public UnmanagedDiskScanner(
             ISeriesService seriesService,
@@ -94,7 +83,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IGameCatalogService gameCatalogService = null,
             IDiscCompressionService discCompressionService = null,
             IAppFolderInfo appFolderInfo = null,
-            IMainDatabase mainDatabase = null)
+            IMainDatabase mainDatabase = null,
+            IFileHashCacheService fileHashCacheService = null,
+            IChdCacheService chdCacheService = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -104,16 +95,22 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             _biosService = biosService;
             _gameCatalogService = gameCatalogService;
             _discCompressionService = discCompressionService;
+            _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
+            _chdCacheService = chdCacheService ?? DefaultChdCache;
 
-            if (mainDatabase != null)
+            if (fileHashCacheService == null && mainDatabase != null)
             {
                 FileHashCacheStore.ConfigureDatabase(mainDatabase);
             }
 
-            if (!string.IsNullOrWhiteSpace(appFolderInfo?.AppDataFolder))
+            if (chdCacheService == null && !string.IsNullOrWhiteSpace(appFolderInfo?.AppDataFolder))
             {
                 ConfigureUnverifiedChdCachePath(Path.Combine(appFolderInfo.AppDataFolder, "unverified_chd_cache.json"));
                 ConfigureVerifiedChdCachePath(Path.Combine(appFolderInfo.AppDataFolder, "verified_chd_cache.json"));
+            }
+
+            if (fileHashCacheService == null && !string.IsNullOrWhiteSpace(appFolderInfo?.AppDataFolder))
+            {
                 ConfigureFileHashCachePath(Path.Combine(appFolderInfo.AppDataFolder, "file_hash_cache.json"));
             }
         }
