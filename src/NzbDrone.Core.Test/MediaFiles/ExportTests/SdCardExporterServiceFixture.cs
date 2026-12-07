@@ -449,5 +449,63 @@ namespace NzbDrone.Core.Test.MediaFiles.ExportTests
             plan.Transformation.Should().Be(SdCardFormatTransformation.ExtractZipToRawRom);
             plan.RelativeDestinationPath.Should().EndWith(expectedExt);
         }
+
+        [Test]
+        public void should_skip_existing_destination_files_when_overwrite_is_false()
+        {
+            var mountPath = Path.Combine("C:", "SdCard");
+            var existingSourcePath = Path.Combine("C:", "Roms", "WonderSwanColor", "Digimon.zip");
+            var newSourcePath = Path.Combine("C:", "Roms", "WonderSwanColor", "Final Fantasy.zip");
+            var existingDestPath = Path.Combine(
+                mountPath,
+                _subject.BuildDeviceRelativePath(
+                    SdCardDeviceProfile.MiSTer,
+                    "wsc",
+                    "Digimon",
+                    "Digimon.zip",
+                    "Other Regions"));
+            var newDestPath = Path.Combine(
+                mountPath,
+                _subject.BuildDeviceRelativePath(
+                    SdCardDeviceProfile.MiSTer,
+                    "wsc",
+                    "Final Fantasy",
+                    "Final Fantasy.zip",
+                    "Other Regions"));
+
+            _diskProvider.Setup(d => d.FileExists(existingSourcePath)).Returns(true);
+            _diskProvider.Setup(d => d.FileExists(newSourcePath)).Returns(true);
+            _diskProvider.Setup(d => d.FileExists(existingDestPath)).Returns(true);
+            _diskProvider.Setup(d => d.FileExists(newDestPath)).Returns(false);
+
+            var result = _subject.ExportToSdCard(
+                SdCardDeviceProfile.MiSTer,
+                mountPath,
+                new List<SdCardExportItem>
+                {
+                    new SdCardExportItem
+                    {
+                        SourceFilePath = existingSourcePath,
+                        PlatformFolder = "wsc",
+                        RegionFolder = "Other Regions",
+                        GameTitle = "Digimon"
+                    },
+                    new SdCardExportItem
+                    {
+                        SourceFilePath = newSourcePath,
+                        PlatformFolder = "wsc",
+                        RegionFolder = "Other Regions",
+                        GameTitle = "Final Fantasy"
+                    }
+                },
+                overwrite: false,
+                useCartridgeCompression: false,
+                useDiscCompression: false);
+
+            result.ExportedCount.Should().Be(1);
+            result.DestinationPaths.Should().ContainSingle().Which.Should().Be(newDestPath);
+            _diskProvider.Verify(d => d.CopyFile(existingSourcePath, existingDestPath, false), Times.Never);
+            _diskProvider.Verify(d => d.CopyFile(newSourcePath, newDestPath, false), Times.Once);
+        }
     }
 }

@@ -70,6 +70,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Added matching Dark and Light UI themes (`themes.css`, `UISettings.tsx`, `useUiSettings.ts`, `useTheme.ts`) for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
 
 ### Fixed
+- **SD Card Export `File Already Exists` Crash (`SdCardExporterService`)**:
+  - Updated `ExecuteExportTransformation` to check whether the destination file already exists when `overwrite` is `false` (for direct copies, archive packing/extraction, and disc conversions), skipping the existing file cleanly instead of throwing `IOException`.
 - **Already-Imported & Sidecar-Only `importBlocked` Queue Loop (`CompletedDownloadService`)**:
   - Updated `VerifyImport` so downloads whose ROMs were already imported (or imported alongside only skippable sidecars such as optional `.ips` patches or `UnverifiedRomHash` / `GameAlreadyImported` / `DuplicateLibraryHash` rejections) auto-complete and clear from the queue instead of getting stuck in `importBlocked`.
 - **Concurrent BIOS File-Lock Errors (`BiosService`)**:

@@ -1463,6 +1463,14 @@ namespace NzbDrone.Core.MediaFiles.Export
         {
             finalOutputPath = destinationPath;
 
+            if (transformation != SdCardFormatTransformation.ExtractZipToRawRom &&
+                !overwrite &&
+                (_diskProvider.FileExists(destinationPath) || File.Exists(destinationPath)))
+            {
+                _logger.Debug("Skipping existing SD export file (overwrite disabled): {0}", destinationPath);
+                return false;
+            }
+
             switch (transformation)
             {
                 case SdCardFormatTransformation.CompressDiscToChd:
@@ -1533,6 +1541,12 @@ namespace NzbDrone.Core.MediaFiles.Export
                                         {
                                             throw new InvalidOperationException($"Blocked unsafe archive entry extraction path: {romEntry.Name}");
                                         }
+                                    }
+
+                                    if (!overwrite && (_diskProvider.FileExists(actualFileName) || File.Exists(actualFileName)))
+                                    {
+                                        _logger.Debug("Skipping existing extracted SD export file (overwrite disabled): {0}", actualFileName);
+                                        return false;
                                     }
 
                                     romEntry.ExtractToFile(actualFileName, overwrite);
