@@ -245,5 +245,34 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
         }
+
+        [Test]
+        public void should_skip_platform_search_when_multi_game_collection_is_already_queued()
+        {
+            _series.Seasons = new List<Season> { new Season { SeasonNumber = 1, Monitored = true } };
+            _episodes.Add(new Episode { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" });
+
+            Mocker.GetMock<NzbDrone.Core.Queue.IQueueService>()
+                  .Setup(q => q.GetQueue())
+                  .Returns(new List<NzbDrone.Core.Queue.Queue>
+                  {
+                      new NzbDrone.Core.Queue.Queue
+                      {
+                          Series = _series,
+                          Title = "SNES Full Set",
+                          TrackedDownloadState = NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.Downloading,
+                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
+                          {
+                              Series = _series,
+                              ParsedRomInfo = new NzbDrone.Core.Parser.Model.ParsedRomInfo { IsFullSetArchive = true }
+                          }
+                      }
+                  });
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
+
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
     }
 }

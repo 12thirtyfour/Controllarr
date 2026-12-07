@@ -46,6 +46,8 @@ namespace NzbDrone.Core.Bios
         private static readonly ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)> BiosHashCache =
             new ConcurrentDictionary<string, (long Length, long LastWriteTicks, string Md5, string Sha1)>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly object BiosFileWriteLock = new object();
+
         // Maps canonical platform catalog slugs (from GameCatalogProxy) only when the catalog slug differs from the BIOS group key for the exact same device
         private static readonly Dictionary<string, string> CompanionBiosGroupBySlug = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -5020,7 +5022,6 @@ namespace NzbDrone.Core.Bios
             }
 
             var biosDir = Path.Combine(series.Path, "BIOS");
-            Directory.CreateDirectory(biosDir);
             var destinationPath = Path.Combine(biosDir, biosFile.FileName);
 
             if (string.Equals(Path.GetFullPath(sourceFilePath), Path.GetFullPath(destinationPath), StringComparison.OrdinalIgnoreCase))
@@ -5031,26 +5032,49 @@ namespace NzbDrone.Core.Bios
 
             try
             {
-                if (move)
+                lock (BiosFileWriteLock)
                 {
-                    File.Move(sourceFilePath, destinationPath, true);
-                }
-                else
-                {
-                    File.Copy(sourceFilePath, destinationPath, true);
-                }
+                    Directory.CreateDirectory(biosDir);
 
-                var verified = VerifyBios(destinationPath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
-                if (verified)
-                {
-                    _logger.Info("Successfully {0} and verified BIOS file {1} to {2}", move ? "imported" : "copied", biosFile.FileName, destinationPath);
-                    var fileLength = new FileInfo(destinationPath).Length;
-                    RecordBiosDownloadHistory(biosFile, series.TitleSlug, destinationPath, $"file://{sourceFilePath}", fileLength);
-                    return true;
-                }
+                    if (File.Exists(destinationPath) && VerifyBios(destinationPath, biosFile.ExpectedMd5, biosFile.ExpectedSha1))
+                    {
+                        if (move && File.Exists(sourceFilePath))
+                        {
+                            try
+                            {
+                                File.Delete(sourceFilePath);
+                            }
+                            catch (Exception deleteEx)
+                            {
+                                _logger.Debug(deleteEx, "Unable to delete redundant source BIOS file {0}", sourceFilePath);
+                            }
+                        }
 
-                File.Delete(destinationPath);
-                return false;
+                        _logger.Debug("Verified BIOS file {0} already exists at {1}; skipping redundant {2}.", biosFile.FileName, destinationPath, move ? "move" : "copy");
+                        return true;
+                    }
+
+                    if (move)
+                    {
+                        File.Move(sourceFilePath, destinationPath, true);
+                    }
+                    else
+                    {
+                        File.Copy(sourceFilePath, destinationPath, true);
+                    }
+
+                    var verified = VerifyBios(destinationPath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
+                    if (verified)
+                    {
+                        _logger.Info("Successfully {0} and verified BIOS file {1} to {2}", move ? "imported" : "copied", biosFile.FileName, destinationPath);
+                        var fileLength = new FileInfo(destinationPath).Length;
+                        RecordBiosDownloadHistory(biosFile, series.TitleSlug, destinationPath, $"file://{sourceFilePath}", fileLength);
+                        return true;
+                    }
+
+                    File.Delete(destinationPath);
+                    return false;
+                }
             }
             catch (Exception ex)
             {

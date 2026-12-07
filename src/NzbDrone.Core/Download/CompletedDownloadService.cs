@@ -323,6 +323,26 @@ namespace NzbDrone.Core.Download
                 allEpisodesImported = true;
             }
 
+            if (!allEpisodesImported && importResults.Any())
+            {
+                var hasImportedGame = importResults.Any(c =>
+                    c.Result == ImportResultType.Imported &&
+                    c.ImportDecision?.LocalEpisode?.Episodes?.Any() == true);
+
+                var hasAlreadyImportedGame = importResults.Any(c =>
+                    c.Result != ImportResultType.Imported &&
+                    c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.GameAlreadyImported) == true);
+
+                var allRemainingRejectionsSkippable = importResults
+                    .Where(c => c.Result != ImportResultType.Imported)
+                    .All(IsCollectionSkippableRejection);
+
+                if ((hasImportedGame || hasAlreadyImportedGame) && allRemainingRejectionsSkippable)
+                {
+                    allEpisodesImported = true;
+                }
+            }
+
             var historyItems = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId)
                 .OrderByDescending(h => h.Date)
                 .ToList();

@@ -1,14 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Queue;
 using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.IndexerSearch
@@ -21,6 +24,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
         private readonly IRomHackAutomationService _romHackAutomationService;
+        private readonly IQueueService _queueService;
         private readonly Logger _logger;
         private volatile bool _shutdownRequested;
 
@@ -29,13 +33,15 @@ namespace NzbDrone.Core.IndexerSearch
                                    ISearchForReleases releaseSearchService,
                                    IProcessDownloadDecisions processDownloadDecisions,
                                    Logger logger,
-                                   IRomHackAutomationService romHackAutomationService = null)
+                                   IRomHackAutomationService romHackAutomationService = null,
+                                   IQueueService queueService = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
             _releaseSearchService = releaseSearchService;
             _processDownloadDecisions = processDownloadDecisions;
             _romHackAutomationService = romHackAutomationService;
+            _queueService = queueService;
             _logger = logger;
         }
 
@@ -45,12 +51,32 @@ namespace NzbDrone.Core.IndexerSearch
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
 
+            var queueItems = _queueService?.GetQueue() ?? new List<Queue.Queue>();
+            var activeCollection = queueItems.FirstOrDefault(q =>
+                q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
+                (q.RemoteEpisode?.Series?.Id ?? q.Series?.Id) == series.Id &&
+                ((q.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
+                 (q.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.Episodes?.Count ?? 0) > 50));
+
+            if (activeCollection != null)
+            {
+                _logger.ProgressInfo("Skipping platform search for {0} because multi-game collection '{1}' is already queued or downloading.", series.Title, activeCollection.Title);
+                return;
+            }
+
             if (message.SearchCollectionFirst &&
                 !Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) &&
                 CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
             {
                 return;
             }
+
+            var queuedEpisodeIds = queueItems
+                .Where(q => q.TrackedDownloadState != TrackedDownloadState.FailedPending && q.Episodes != null)
+                .SelectMany(q => q.Episodes.Select(e => e.Id))
+                .ToHashSet();
 
             var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
             var monitoredSeasons = series.Seasons
@@ -60,7 +86,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             var episodes = allEpisodes.Where(e =>
             {
-                if (!e.Monitored || e.HasFile)
+                if (!e.Monitored || e.HasFile || queuedEpisodeIds.Contains(e.Id))
                 {
                     return false;
                 }

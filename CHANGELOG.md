@@ -23,6 +23,16 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## [Unreleased] - 2026-12-07
+
+### Fixed
+- **Already-Imported & Sidecar-Only `importBlocked` Queue Loop (`CompletedDownloadService`)**:
+  - Updated `VerifyImport` so downloads whose ROMs were already imported (or imported alongside only skippable sidecars such as optional `.ips` patches or `UnverifiedRomHash` / `GameAlreadyImported` / `DuplicateLibraryHash` rejections) auto-complete and clear from the queue instead of getting stuck in `importBlocked`.
+- **Concurrent BIOS File-Lock Errors (`BiosService`)**:
+  - Synchronized `ProcessCandidateBiosFile` writes under `BiosFileWriteLock` and short-circuited when a cryptographically verified BIOS file already exists at the destination `/BIOS/` path, eliminating `The process cannot access the file '.../neogeo.zip'` errors.
+- **Multi-Game Pack Search Deduplication (`PlatformSearchService`, `GameSearchService`)**:
+  - Excluded games on platforms with an active multi-game collection pack (`FullSeason`, `IsFullSetArchive`, or `> 50` episodes) in the queue from triggering redundant individual indexer searches in `PlatformSearchService`, `MissingGameSearchCommand`, and `CutoffUnmetGameSearchCommand`.
+
 ## [Unreleased] - 2026-12-05
 
 ### Added

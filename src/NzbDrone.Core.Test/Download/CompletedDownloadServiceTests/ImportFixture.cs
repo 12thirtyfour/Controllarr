@@ -668,6 +668,56 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Verify(v => v.PublishEvent(It.IsAny<ManualInteractionRequiredEvent>()), Times.Never());
         }
 
+        [Test]
+        public void should_mark_as_imported_when_game_already_imported_and_only_skippable_rejections_remain()
+        {
+            var game1 = new Episode { Id = 1 };
+            var game2 = new Episode { Id = 2 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { game1, game2 };
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalEpisode { Path = @"C:\TestPath\Zelda.sfc", Episodes = new List<Episode> { game1 } },
+                              new ImportRejection(ImportRejectionReason.GameAlreadyImported, "ROM file already imported")),
+                          "ROM file already imported"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalEpisode { Path = @"C:\TestPath\Palette.ips" },
+                              new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
+                          "Unverified ROM Hash")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertImported();
+        }
+
+        [Test]
+        public void should_keep_import_blocked_when_only_unverified_or_unmonitored_rejections_exist()
+        {
+            var game1 = new Episode { Id = 1 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { game1 };
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalEpisode { Path = @"C:\TestPath\BulkSlash.cue" },
+                              new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
+                          "Unverified ROM Hash")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertNotImported();
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()

@@ -151,5 +151,38 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(602, true, false), Times.Once);
         }
+
+        [Test]
+        public void should_skip_missing_search_for_games_when_platform_collection_is_in_queue()
+        {
+            var series = new Series { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
+            var missingGame = new Episode { Id = 701, SeriesId = SeriesId, SeasonNumber = 1, Title = "Super Metroid", Monitored = true };
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(e => e.GetEpisodeBySeries(SeriesId))
+                  .Returns(new List<Episode> { missingGame });
+
+            Mocker.GetMock<IQueueService>()
+                  .Setup(q => q.GetQueue())
+                  .Returns(new List<NzbDrone.Core.Queue.Queue>
+                  {
+                      new NzbDrone.Core.Queue.Queue
+                      {
+                          Series = series,
+                          Title = "SNES USA 1G1R Collection",
+                          TrackedDownloadState = NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.Downloading,
+                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
+                          {
+                              Series = series,
+                              ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedEpisodeInfo { FullSeason = true }
+                          }
+                      }
+                  });
+
+            Subject.Execute(new MissingGameSearchCommand(SeriesId));
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+        }
     }
 }

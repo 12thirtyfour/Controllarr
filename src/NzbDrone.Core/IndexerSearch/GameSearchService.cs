@@ -7,6 +7,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Messaging.Commands;
@@ -220,7 +221,8 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             var queue = GetQueuedEpisodeIds();
-            var missing = episodes.Where(e => !queue.Contains(e.Id)).ToList();
+            var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
+            var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.SeriesId)).ToList();
 
             SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }
@@ -269,7 +271,8 @@ namespace NzbDrone.Core.IndexerSearch
 
             var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality).Records.ToList();
             var queue = GetQueuedEpisodeIds();
-            var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id)).ToList();
+            var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
+            var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.SeriesId)).ToList();
 
             SearchForBulkEpisodes(cutoffUnmet, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }
@@ -282,9 +285,23 @@ namespace NzbDrone.Core.IndexerSearch
         private List<int> GetQueuedEpisodeIds()
         {
             return _queueService.GetQueue()
-                .Where(q => q.Episodes.Any())
+                .Where(q => q.Episodes != null && q.Episodes.Any())
                 .SelectMany(q => q.Episodes.Select(e => e.Id))
                 .ToList();
+        }
+
+        private HashSet<int> GetQueuedCollectionSeriesIds()
+        {
+            return _queueService.GetQueue()
+                .Where(q =>
+                    q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
+                    ((q.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
+                     (q.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                     (q.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                     (q.Episodes?.Count ?? 0) > 50))
+                .Select(q => q.RemoteEpisode?.Series?.Id ?? q.Series?.Id ?? 0)
+                .Where(id => id > 0)
+                .ToHashSet();
         }
     }
 }
