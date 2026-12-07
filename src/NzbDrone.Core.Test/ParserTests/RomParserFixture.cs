@@ -162,5 +162,25 @@ namespace NzbDrone.Core.Test.ParserTests
             var result = RomParser.ParseRomName(title);
             result.IsFullSetArchive.Should().BeFalse();
         }
+
+        [Test]
+        public void Should_extract_and_strip_tilde_flanked_tags_from_game_title()
+        {
+            var homebrew = RomParser.ParseRomName("~Homebrew~ Mighty Mighty Missile!");
+            homebrew.GameTitle.Should().Be("Mighty Mighty Missile!");
+            homebrew.DumpTags.Should().Contain("Homebrew");
+
+            var proto = RomParser.ParseRomName("~Prototype~ Sonic X-treme (USA)");
+            proto.GameTitle.Should().Be("Sonic X-treme");
+            proto.DumpTags.Should().Contain("Prototype");
+            proto.Quality.Quality.Should().Be(Quality.BetaProto);
+
+            var hack = RomParser.ParseRomName("Super Mario World ~Hack~");
+            hack.GameTitle.Should().Be("Super Mario World");
+            hack.DumpTags.Should().Contain("Hack");
+
+            var singleTilde = RomParser.ParseRomName("The Super Spy (NGM-011 ~ NGH-011)");
+            singleTilde.GameTitle.Should().Be("The Super Spy");
+        }
     }
 }

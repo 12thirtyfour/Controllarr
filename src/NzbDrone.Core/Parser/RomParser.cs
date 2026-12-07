@@ -17,6 +17,7 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex HardwareRegex = new Regex(@"\((NES 2\.0|Headered|Unheadered)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex DumpRegex = new Regex(@"\((?<tag>Beta(?:\s*\d+)?|Proto(?:types?)?(?:\s*\d+)?|Demo|Sample|Shareware|Kiosk)\)|\[(?<tag>!|b|t|h|f|a|T\+[A-Za-z]+|T\-[A-Za-z]+\s*by.*?)\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex UnparenthesizedBetaProtoRegex = new Regex(@"\b(?<tag>Beta|Proto(?:types?)?|Demo|Shareware|Kiosk)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex TildeTagRegex = new Regex(@"~(?<tag>[^~]{1,40})~", RegexOptions.Compiled);
         private static readonly Regex DiscTrackRegex = new Regex(@"\((?:Disc\s*(?<disc>\d+(?:\s*of\s*\d+)?)|Track\s*(?<track>\d+))\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex BiosRegex = new Regex(@"(?:\[BIOS\]|\(BIOS\)|\b(?:BIOS|Firmware|Boot\s*ROM)\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex FullSetRegex = new Regex(@"\((Complete Set|Full Set|1G1R|Parent-Clone|\d{8}-\d{6})\)|(?:^@|\b(?:SMDB|HTGDB|No-Intro|Redump|TOSEC|Romset|Rom Set|Full Set|Complete Set|1G1R)\b)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -128,6 +129,18 @@ namespace NzbDrone.Core.Parser
                 normalizedTitle = normalizedTitle.Replace(match.Value, "");
             }
 
+            // Tilde-flanked category tags (e.g. ~Homebrew~, ~Prototype~, ~Hack~, ~Demo~)
+            foreach (Match match in TildeTagRegex.Matches(normalizedTitle))
+            {
+                var tag = match.Groups["tag"].Value.Trim();
+                if (!string.IsNullOrWhiteSpace(tag) && !result.DumpTags.Contains(tag, StringComparer.OrdinalIgnoreCase))
+                {
+                    result.DumpTags.Add(tag);
+                }
+
+                normalizedTitle = normalizedTitle.Replace(match.Value, " ");
+            }
+
             // Dump tags
             foreach (Match match in DumpRegex.Matches(normalizedTitle))
             {
@@ -211,6 +224,8 @@ namespace NzbDrone.Core.Parser
 
             // Clean game title
             normalizedTitle = CleanIndexPrefix(BracketCleanupRegex.Replace(normalizedTitle, "").Trim());
+            normalizedTitle = Regex.Replace(normalizedTitle, @"\s+", " ").Trim();
+            normalizedTitle = Regex.Replace(normalizedTitle, @"^[\s\-:]+", string.Empty).Trim();
 
             // Strip ignored prefixes if present
             foreach (var prefix in IgnoredPrefixes)

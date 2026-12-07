@@ -152,7 +152,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         private static readonly Regex PreReleaseTagRegex = new Regex(
-            @"\((?<pre>Proto[^\)]*|Beta[^\)]*|Sample[^\)]*|Demo[^\)]*)\)",
+            @"(?:\((?<pre>Proto[^\)]*|Beta[^\)]*|Sample[^\)]*|Demo[^\)]*)\)|~(?<pre>Proto[^~]*|Beta[^~]*|Sample[^~]*|Demo[^~]*)~)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex GeographicRegionTagRegex = new Regex(
@@ -5287,8 +5287,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return string.Empty;
             }
 
-            var stripped = Regex.Replace(name, @"\([^\)]*\)|\[[^\]]*\]", " ").Trim();
+            var stripped = Regex.Replace(name, @"\([^\)]*\)|\[[^\]]*\]|~[^~]{1,40}~", " ").Trim();
             stripped = Regex.Replace(stripped, @"\s+", " ");
+            stripped = Regex.Replace(stripped, @"^[\s\-:]+", string.Empty).Trim();
             return stripped;
         }
 

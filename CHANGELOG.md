@@ -37,6 +37,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Synchronized `ProcessCandidateBiosFile` writes under `BiosFileWriteLock` and short-circuited when a cryptographically verified BIOS file already exists at the destination `/BIOS/` path, eliminating `The process cannot access the file '.../neogeo.zip'` errors.
 - **Multi-Game Pack Search Deduplication (`PlatformSearchService`, `GameSearchService`)**:
   - Excluded games on platforms with an active multi-game collection pack (`FullSeason`, `IsFullSetArchive`, or `> 50` episodes) in the queue from triggering redundant individual indexer searches in `PlatformSearchService`, `MissingGameSearchCommand`, and `CutoffUnmetGameSearchCommand`.
+- **Tilde-Flanked Category Tag Stripping (`RomParser`, `GameCatalogProxy`)**:
+  - Extracted `~...~` tags (e.g. `~Homebrew~`, `~Prototype~`, `~Hack~`, `~Demo~`) into `ParsedRomInfo.DumpTags` and stripped them from parsed game titles while preserving category, region, and `BetaProto` quality classification (leaving single `~` separators like `NGM-011 ~ NGH-011` intact).
 
 ## [Unreleased] - 2026-12-05
 

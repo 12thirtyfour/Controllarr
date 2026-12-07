@@ -3023,5 +3023,28 @@ game (
                 NzbDrone.Core.MediaFiles.MediaFileExtensions.RomExtensions.Should().Contain(expectedExt);
             }
         }
+
+        [Test]
+        public void should_strip_tilde_flanked_tags_from_catalog_titles_while_preserving_classification()
+        {
+            Subject.TryGetPlatformEntryBySlug("segacd", out var segacdPlatform).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("snes", out var snesPlatform).Should().BeTrue();
+
+            var homebrew = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(segacdPlatform, "~Homebrew~ Mighty Mighty Missile!", 2021, "Redump");
+            homebrew.Should().NotBeNull();
+            homebrew.Title.Should().Be("Mighty Mighty Missile!");
+            homebrew.BaseTitle.Should().Be("Mighty Mighty Missile!");
+            homebrew.RegionNumber.Should().Be(GameCatalogProxy.RegionAftermarketAndHomebrew);
+
+            var hack = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Super Mario World ~Hack~", 2015, "ROM Hacks");
+            hack.Should().NotBeNull();
+            hack.Title.Should().Be("Super Mario World");
+            hack.RegionNumber.Should().Be(GameCatalogProxy.RegionRomHacks);
+
+            var proto = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "~Prototype~ Sonic X-treme (USA)", 1996, "No-Intro");
+            proto.Should().NotBeNull();
+            proto.Title.Should().Be("Sonic X-treme");
+            proto.IsLatestRevision.Should().BeFalse();
+        }
     }
 }
