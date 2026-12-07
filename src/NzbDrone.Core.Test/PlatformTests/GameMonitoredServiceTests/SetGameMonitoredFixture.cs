@@ -524,13 +524,15 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                     new Season { SeasonNumber = 4, Monitored = true },
                     new Season { SeasonNumber = 5, Monitored = false },
                     new Season { SeasonNumber = 6, Monitored = false },
-                    new Season { SeasonNumber = 7, Monitored = false }
+                    new Season { SeasonNumber = 7, Monitored = false },
+                    new Season { SeasonNumber = 8, Monitored = false },
+                    new Season { SeasonNumber = 9, Monitored = false }
                 })
                 .Build();
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.NonRetail, It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(new List<int> { 0, 5, 6, 7 });
+                  .Returns(new List<int> { 0, 5, 6, 7, 8, 9 });
 
             Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.NonRetail });
 
@@ -542,6 +544,50 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             VerifySeasonMonitored(5);
             VerifySeasonMonitored(6);
             VerifySeasonMonitored(7);
+            VerifySeasonMonitored(8);
+            VerifySeasonMonitored(9);
+        }
+
+        [Test]
+        public void should_monitor_only_missing_entries_and_regions_when_missing()
+        {
+            var platform = Builder<Series>.CreateNew()
+                .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
+                .With(s => s.Seasons = new List<Season>
+                {
+                    new Season { SeasonNumber = 0, Monitored = false },
+                    new Season { SeasonNumber = 1, Monitored = true },
+                    new Season { SeasonNumber = 2, Monitored = true },
+                    new Season { SeasonNumber = 8, Monitored = false }
+                })
+                .Build();
+
+            var epUnlicensedMissing = new Episode { Id = 100, SeriesId = platform.Id, SeasonNumber = 0, EpisodeFileId = 0, Title = "Unlicensed Game", Monitored = false };
+            var epUsaMissing = new Episode { Id = 101, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 0, Title = "Missing Game (USA)", Monitored = false };
+            var epUsaDownloaded = new Episode { Id = 102, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 42, Title = "Downloaded Game (USA)", Monitored = true };
+            var epEurDownloaded = new Episode { Id = 103, SeriesId = platform.Id, SeasonNumber = 2, EpisodeFileId = 43, Title = "Downloaded Game (EUR)", Monitored = true };
+            var epBooksMissing = new Episode { Id = 104, SeriesId = platform.Id, SeasonNumber = 8, EpisodeFileId = 0, Title = "Manual (USA)", Monitored = false };
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(platform.Id))
+                  .Returns(new List<Episode> { epUnlicensedMissing, epUsaMissing, epUsaDownloaded, epEurDownloaded, epBooksMissing });
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.Missing, It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns(new List<int> { 0, 1, 8 });
+
+            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.Missing });
+
+            VerifySeasonMonitored(0);
+            VerifySeasonMonitored(1);
+            VerifySeasonNotMonitored(2);
+            VerifySeasonMonitored(8);
+
+            epUnlicensedMissing.Monitored.Should().BeTrue();
+            epUsaMissing.Monitored.Should().BeTrue();
+            epUsaDownloaded.Monitored.Should().BeFalse();
+            epEurDownloaded.Monitored.Should().BeFalse();
+            epBooksMissing.Monitored.Should().BeTrue();
         }
 
         private void VerifySeasonMonitored(int seasonNumber)

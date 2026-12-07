@@ -77,14 +77,20 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_monitor_only_episodes_without_files_for_missing()
         {
+            var unlicensedMissing = GivenEpisode(0, 1, false, DateTime.UtcNow.AddDays(-1));
             var missing = GivenEpisode(1, 1, false, DateTime.UtcNow.AddDays(-1));
             var existing = GivenEpisode(1, 2, true, DateTime.UtcNow.AddDays(-1), monitored: true);
+            var booksMissing = GivenEpisode(8, 1, false, DateTime.UtcNow.AddDays(-1));
+            var biosMissing = GivenEpisode(99, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
 
-            Subject.SetMonitored(_series.Id, MonitorTypes.Missing, 1, 1);
+            Subject.SetMonitored(_series.Id, MonitorTypes.Missing, 1, 8);
 
             var monitored = MonitoredByEpisodeId();
+            monitored[unlicensedMissing.Id].Should().BeTrue();
             monitored[missing.Id].Should().BeTrue();
             monitored[existing.Id].Should().BeFalse();
+            monitored[booksMissing.Id].Should().BeTrue();
+            monitored[biosMissing.Id].Should().BeFalse();
         }
 
         [Test]
@@ -229,8 +235,10 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var homebrew = GivenEpisode(5, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
             var hacks = GivenEpisode(6, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
             var testAndUtilities = GivenEpisode(7, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
+            var booksAndSamplers = GivenEpisode(8, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
+            var translations = GivenEpisode(9, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
 
-            Subject.SetMonitored(_series.Id, MonitorTypes.AllRetail, 1, 7);
+            Subject.SetMonitored(_series.Id, MonitorTypes.AllRetail, 1, 9);
 
             var monitored = MonitoredByEpisodeId();
             monitored[unlicensed.Id].Should().BeFalse();
@@ -241,6 +249,8 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             monitored[homebrew.Id].Should().BeFalse();
             monitored[hacks.Id].Should().BeFalse();
             monitored[testAndUtilities.Id].Should().BeFalse();
+            monitored[booksAndSamplers.Id].Should().BeFalse();
+            monitored[translations.Id].Should().BeFalse();
         }
 
         [Test]
@@ -249,19 +259,27 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var unlicensed = GivenEpisode(0, 1, false, DateTime.UtcNow.AddDays(-1));
             var usa = GivenEpisode(1, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
             var eur = GivenEpisode(2, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
+            var jpn = GivenEpisode(3, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
+            var world = GivenEpisode(4, 1, false, DateTime.UtcNow.AddDays(-1), monitored: true);
             var homebrew = GivenEpisode(5, 1, false, DateTime.UtcNow.AddDays(-1));
             var hacks = GivenEpisode(6, 1, false, DateTime.UtcNow.AddDays(-1));
             var testAndUtilities = GivenEpisode(7, 1, false, DateTime.UtcNow.AddDays(-1));
+            var booksAndSamplers = GivenEpisode(8, 1, false, DateTime.UtcNow.AddDays(-1));
+            var translations = GivenEpisode(9, 1, false, DateTime.UtcNow.AddDays(-1));
 
-            Subject.SetMonitored(_series.Id, MonitorTypes.NonRetail, 1, 7);
+            Subject.SetMonitored(_series.Id, MonitorTypes.NonRetail, 1, 9);
 
             var monitored = MonitoredByEpisodeId();
             monitored[unlicensed.Id].Should().BeTrue();
             monitored[usa.Id].Should().BeFalse();
             monitored[eur.Id].Should().BeFalse();
+            monitored[jpn.Id].Should().BeFalse();
+            monitored[world.Id].Should().BeFalse();
             monitored[homebrew.Id].Should().BeTrue();
             monitored[hacks.Id].Should().BeTrue();
             monitored[testAndUtilities.Id].Should().BeTrue();
+            monitored[booksAndSamplers.Id].Should().BeTrue();
+            monitored[translations.Id].Should().BeTrue();
         }
 
         [Test]

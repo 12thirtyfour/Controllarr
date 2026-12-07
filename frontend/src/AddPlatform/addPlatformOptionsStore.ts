@@ -128,7 +128,7 @@ const { useOptions, useOption, setOption } =
       rootFolderPath: '',
       importMode: 'move',
       language: null,
-      monitor: 'all',
+      monitor: 'none',
       qualityProfileId: 1,
       seriesType: 'standard',
       seasonFolder: true,

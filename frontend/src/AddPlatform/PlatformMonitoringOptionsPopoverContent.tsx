@@ -6,8 +6,13 @@ function PlatformMonitoringOptionsPopoverContent() {
   return (
     <DescriptionList>
       <DescriptionListItem
+        title="All Retail"
+        data="Marks all official retail regions (US, EUR, JPN, and Other Regions) and excludes unlicensed, aftermarket & homebrew, ROM hacks, utilities, books/magazines/samplers, and translations."
+      />
+
+      <DescriptionListItem
         title="All ROMs"
-        data="Marks all ROMs in the platform (all regions, unlicensed, homebrew, and ROM hacks/translations) as wanted."
+        data="Marks all ROMs in the platform (all retail and non-retail regions) as wanted."
       />
 
       <DescriptionListItem
@@ -16,18 +21,18 @@ function PlatformMonitoringOptionsPopoverContent() {
       />
 
       <DescriptionListItem
-        title="All Retail"
-        data="Marks all official retail regions (USA, Europe, Japan, and World) and excludes unlicensed, homebrew, and ROM hacks/translations."
-      />
-
-      <DescriptionListItem
-        title="Non-Retail"
-        data="Marks only non-retail content (unlicensed, homebrew/aftermarket, and ROM hacks/translations) and excludes retail regions."
+        title="Missing"
+        data="Marks all entries that do not have a downloaded file as wanted."
       />
 
       <DescriptionListItem
         title="None"
         data="Does not monitor the platform, any regions, or any ROMs."
+      />
+
+      <DescriptionListItem
+        title="Non-Retail"
+        data="Marks only non-retail regions (Unlicensed, Aftermarket & Homebrew, ROM Hacks, Utilities, Books/Magazines/Samplers, and Translations) and excludes retail regions."
       />
     </DescriptionList>
   );

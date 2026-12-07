@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-07
 
 ### Changed
+- **Monitoring Options Overhaul (`GameRepository.cs`, `GameMonitoredService.cs`, `frontend`)**:
+  - Updated **Non-Retail** monitoring (`MonitorTypes.NonRetail`) to cover all non-retail regions (`0, 5, 6, 7, 8, 9`, adding `Books, Magazines, and Samplers` and `Translations`).
+  - Exposed **Missing** (`MonitorTypes.Missing`) in the UI and updated it to monitor all entries without a downloaded file across all game regions (including Region `0` `Unlicensed`, excluding Region `99` `BIOS`), without letting `Preservationist` or `1G1R` post-passes re-monitor already-downloaded files.
+  - Alphabetized monitoring options (`All Retail`, `All ROMs`, `Default Region`, `Missing`, `None`, `Non-Retail`) and set `None` as the initial default when adding platforms.
 - **Authentic Console Artwork & Dark/Light Themes (`frontend`, `THIRD_PARTY_NOTICES.md`)**:
   - Replaced the 6 placeholder console PNGs (`playdate.png`, `pokitto.png`, `pico8.png`, `tic80.png`, `uzebox.png`, `wasm4.png`) with `512x512` transparent hardware/icon assets sourced from Wikimedia Commons (`Louiemantia` CC BY-SA 4.0, `Drummyfish` CC0, `VectorVoyager` CC0, `Nesbox`/`SergioFLS` MIT) and Libretro RetroArch Assets (`xmb/systematic`, CC BY 4.0).
   - Added matching Dark and Light UI themes (`themes.css`, `UISettings.tsx`, `useUiSettings.ts`, `useTheme.ts`) for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.

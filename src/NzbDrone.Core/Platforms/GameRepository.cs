@@ -233,7 +233,7 @@ namespace NzbDrone.Core.Tv
             }
             else if (monitor == MonitorTypes.NonRetail)
             {
-                predicate = "\"SeasonNumber\" IN (0, 5, 6, 7)";
+                predicate = "\"SeasonNumber\" IN (0, 5, 6, 7, 8, 9)";
             }
             else if (monitor == MonitorTypes.Future)
             {
@@ -242,7 +242,7 @@ namespace NzbDrone.Core.Tv
             }
             else if (monitor == MonitorTypes.Missing)
             {
-                predicate = "\"SeasonNumber\" > 0 AND \"EpisodeFileId\" = 0";
+                predicate = "\"SeasonNumber\" >= 0 AND \"SeasonNumber\" <> 99 AND \"EpisodeFileId\" = 0";
             }
             else if (monitor == MonitorTypes.Existing)
             {

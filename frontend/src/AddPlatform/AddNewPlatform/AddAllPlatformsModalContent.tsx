@@ -198,7 +198,7 @@ function AddAllPlatformsModalContent({
       rootFolderPath: String(rootFolderPath.value ?? ''),
       qualityProfileId: Number(qualityProfileId.value) || 1,
       language,
-      monitor: String(monitor.value ?? 'all'),
+      monitor: String(monitor.value ?? 'none'),
       collectionStrategy: normalizedStrategy,
       revisionPreference:
         normalizedRevision === 'pinned' ? 'latestRevision' : normalizedRevision,

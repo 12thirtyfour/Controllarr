@@ -154,6 +154,12 @@ namespace NzbDrone.Core.Tv
                     continue;
                 }
 
+                if (monitoringOptions.Monitor == MonitorTypes.Missing)
+                {
+                    season.Monitored = monitoredSeasons.Contains(seasonNumber);
+                    continue;
+                }
+
                 if (seasonNumber == GameCatalogProxy.RegionUnlicensed ||
                     seasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew ||
                     seasonNumber == GameCatalogProxy.RegionRomHacks ||
@@ -202,7 +208,16 @@ namespace NzbDrone.Core.Tv
                     ? series.Seasons.Where(s => s.Monitored).Select(s => s.SeasonNumber).ToHashSet()
                     : new HashSet<int>();
 
-                if (series.CollectionStrategy == CollectionStrategy.Preservationist)
+                if (monitoringOptions.Monitor == MonitorTypes.Missing)
+                {
+                    foreach (var item in allEpisodes)
+                    {
+                        item.Monitored = item.SeasonNumber >= 0 &&
+                                         item.SeasonNumber != GameCatalogProxy.RegionBios &&
+                                         item.EpisodeFileId == 0;
+                    }
+                }
+                else if (series.CollectionStrategy == CollectionStrategy.Preservationist)
                 {
                     foreach (var item in allEpisodes)
                     {

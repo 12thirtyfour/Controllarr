@@ -7,6 +7,10 @@ interface MonitorOption {
 
 const monitorOptions: MonitorOption[] = [
   {
+    key: 'allRetail',
+    value: 'All Retail',
+  },
+  {
     key: 'all',
     value: 'All ROMs',
   },
@@ -15,16 +19,16 @@ const monitorOptions: MonitorOption[] = [
     value: 'Default Region',
   },
   {
-    key: 'allRetail',
-    value: 'All Retail',
-  },
-  {
-    key: 'nonRetail',
-    value: 'Non-Retail',
+    key: 'missing',
+    value: 'Missing',
   },
   {
     key: 'none',
     value: 'None',
+  },
+  {
+    key: 'nonRetail',
+    value: 'Non-Retail',
   },
 ];
 
