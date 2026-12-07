@@ -371,7 +371,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
             var cachedItems = _cache.Values
                 .Where(t =>
                     t.RemoteEpisode?.Series == null ||
-                    (message.Series != null && (t.RemoteEpisode.Series.Id == message.Series.Id || (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteEpisode.Series.TitleSlug == message.Series.TitleSlug) || (message.Series.TvdbId > 0 && message.Series.TvdbId == t.RemoteEpisode.Series.TvdbId))))
+                    (message.Series != null && (t.RemoteEpisode.Series.Id == message.Series.Id || (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteEpisode.Series.TitleSlug == message.Series.TitleSlug) || (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteEpisode.Series.CatalogId))))
                 .ToList();
 
             if (cachedItems.Any())
@@ -390,7 +390,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     message.Series != null &&
                     (t.RemoteEpisode.Series.Id == message.Series.Id ||
                      (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteEpisode.Series.TitleSlug == message.Series.TitleSlug) ||
-                     (message.Series.TvdbId > 0 && message.Series.TvdbId == t.RemoteEpisode.Series.TvdbId)))
+                     (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteEpisode.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())
@@ -408,7 +408,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     t.RemoteEpisode?.Series != null &&
                     message.Series.Any(s => s.Id == t.RemoteEpisode.Series.Id ||
                                             (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteEpisode.Series.TitleSlug) ||
-                                            (s.TvdbId > 0 && s.TvdbId == t.RemoteEpisode.Series.TvdbId)))
+                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteEpisode.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())
@@ -426,7 +426,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                     t.RemoteEpisode?.Series != null &&
                     message.Series.Any(s => s.Id == t.RemoteEpisode.Series.Id ||
                                             (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteEpisode.Series.TitleSlug) ||
-                                            (s.TvdbId > 0 && s.TvdbId == t.RemoteEpisode.Series.TvdbId)))
+                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteEpisode.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())

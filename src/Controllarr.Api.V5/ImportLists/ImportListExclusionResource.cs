@@ -16,7 +16,7 @@ public static class ImportListExclusionResourceMapper
         return new ImportListExclusionResource
         {
             Id = model.Id,
-            TvdbId = model.TvdbId,
+            TvdbId = model.CatalogId,
             Title = model.Title,
         };
     }
@@ -26,7 +26,7 @@ public static class ImportListExclusionResourceMapper
         return new ImportListExclusion
         {
             Id = resource.Id,
-            TvdbId = resource.TvdbId,
+            CatalogId = resource.TvdbId,
             Title = resource.Title
         };
     }

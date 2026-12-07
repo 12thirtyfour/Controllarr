@@ -41,7 +41,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 return DetectSampleResult.Indeterminate;
             }
 
-            return IsSample(path, fileRuntime.Value, series.Runtime);
+            return IsSample(path, fileRuntime.Value, 0);
         }
 
         public DetectSampleResult IsSample(LocalEpisode localEpisode)
@@ -54,11 +54,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             }
 
             var runtime = 0;
-
-            foreach (var episode in localEpisode.Episodes)
-            {
-                runtime += episode.Runtime > 0 ? episode.Runtime : localEpisode.Series.Runtime;
-            }
 
             if (localEpisode.MediaInfo == null)
             {

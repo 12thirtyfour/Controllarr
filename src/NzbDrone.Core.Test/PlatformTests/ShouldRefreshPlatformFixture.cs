@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(s => s.GetEpisodeBySeries(_series.Id))
                   .Returns(Builder<Game>.CreateListOfSize(2)
                                            .All()
-                                           .With(e => e.AirDateUtc = DateTime.Today.AddDays(-100))
+                                           .With(e => e.ReleaseDateUtc = DateTime.Today.AddDays(-100))
                                            .Build()
                                            .ToList());
         }
@@ -70,9 +70,9 @@ namespace NzbDrone.Core.Test.PlatformTests
                               .Setup(s => s.GetEpisodeBySeries(_series.Id))
                               .Returns(Builder<Game>.CreateListOfSize(2)
                                                        .TheFirst(1)
-                                                       .With(e => e.AirDateUtc = DateTime.Today.AddDays(-7))
+                                                       .With(e => e.ReleaseDateUtc = DateTime.Today.AddDays(-7))
                                                        .TheLast(1)
-                                                       .With(e => e.AirDateUtc = DateTime.Today.AddDays(-100))
+                                                       .With(e => e.ReleaseDateUtc = DateTime.Today.AddDays(-100))
                                                        .Build()
                                                        .ToList());
         }

@@ -6309,15 +6309,15 @@ namespace NzbDrone.Core.Bios
                     biosEpisode = new Game
                     {
                         PlatformId = matchedSeries.Id,
-                        TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
+                        CatalogId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
                         RegionNumber = 99,
                         GameNumber = nextEpNum,
                         AbsoluteGameNumber = nextEpNum,
                         Title = biosEpisodeTitle,
                         FinaleType = "Firmware / BIOS",
                         Overview = entry.Description ?? $"{entry.PlatformTitle} System BIOS ({entry.FileName})",
-                        AirDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                        AirDateUtc = DateTime.UtcNow,
+                        ReleaseDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                        ReleaseDateUtc = DateTime.UtcNow,
                         Monitored = false,
                         Ratings = new Ratings { Votes = 100, Value = 10.0m }
                     };
@@ -6407,15 +6407,15 @@ namespace NzbDrone.Core.Bios
                     biosEpisode = new Game
                     {
                         PlatformId = matchedSeries.Id,
-                        TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
+                        CatalogId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
                         RegionNumber = 99,
                         GameNumber = nextEpNum,
                         AbsoluteGameNumber = nextEpNum,
                         Title = biosEpisodeTitle,
                         FinaleType = "Firmware / BIOS",
                         Overview = entry.Description ?? $"{entry.PlatformTitle} System BIOS ({entry.FileName})",
-                        AirDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                        AirDateUtc = DateTime.UtcNow,
+                        ReleaseDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                        ReleaseDateUtc = DateTime.UtcNow,
                         Monitored = false,
                         Ratings = new Ratings { Votes = 100, Value = 10.0m }
                     };

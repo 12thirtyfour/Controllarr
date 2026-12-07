@@ -574,16 +574,15 @@ namespace NzbDrone.Core.MetadataSource.Game
             return new Platforms.Game
             {
                 PlatformId = seriesId,
-                TvdbId = game.TvdbId,
+                CatalogId = game.TvdbId,
                 RegionNumber = game.RegionNumber,
                 GameNumber = game.GameNumber,
                 AbsoluteGameNumber = game.AbsoluteGameNumber > 0 ? game.AbsoluteGameNumber : game.GameNumber,
                 Title = game.Title,
                 FinaleType = !string.IsNullOrWhiteSpace(game.RevisionTag) ? game.RevisionTag : "Retail (v1.0)",
                 Overview = game.Overview,
-                AirDate = airDateString,
-                AirDateUtc = hasValidYear ? game.FirstAired : null,
-                Runtime = 0,
+                ReleaseDate = airDateString,
+                ReleaseDateUtc = hasValidYear ? game.FirstAired : null,
                 Monitored = monitored,
                 Ratings = new Ratings { Votes = 100, Value = 9.0m }
             };
@@ -6037,18 +6036,16 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return new Platform
             {
-                TvdbId = platform.TvdbId,
+                CatalogId = platform.TvdbId,
                 Title = platform.Name,
                 CleanTitle = platform.Name.CleanSeriesTitle(),
                 SortTitle = SeriesTitleNormalizer.Normalize(platform.Name, platform.TvdbId),
                 TitleSlug = platform.Slug,
                 Overview = platform.Overview,
                 Year = platform.ReleaseYear,
-                FirstAired = firstAired,
-                Network = $"{platform.Manufacturer} (Platform)",
+                FirstReleased = firstAired,
                 Status = SeriesStatusType.Continuing,
                 SeriesType = SeriesTypes.Standard,
-                Runtime = 0,
                 Monitored = true,
                 RegionFolder = true,
                 PreferredArchiveFormat = "auto",
@@ -6081,18 +6078,16 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return new Platform
             {
-                TvdbId = game.TvdbId,
+                CatalogId = game.TvdbId,
                 Title = displayTitle,
                 CleanTitle = game.Title.CleanSeriesTitle(),
                 SortTitle = SeriesTitleNormalizer.Normalize(displayTitle, game.TvdbId),
                 TitleSlug = $"{game.PlatformSlug}-{Parser.Parser.CleanSeriesTitle(game.Title)}-{game.TvdbId}",
                 Overview = $"{game.Overview} — Adding this game will automatically configure the {game.PlatformName} platform (if not already in your library) and monitor '{game.Title}' under {game.RegionName}.",
                 Year = game.ReleaseYear,
-                FirstAired = game.FirstAired,
-                Network = $"{game.PlatformName} • {game.RegionName} • {game.VerificationSource}",
+                FirstReleased = game.FirstAired,
                 Status = SeriesStatusType.Ended,
                 SeriesType = SeriesTypes.Standard,
-                Runtime = 0,
                 Monitored = true,
                 RegionFolder = true,
                 PreferredArchiveFormat = "auto",

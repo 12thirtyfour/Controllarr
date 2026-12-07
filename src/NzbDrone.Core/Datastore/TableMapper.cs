@@ -26,6 +26,11 @@ namespace NzbDrone.Core.Datastore
             { "EpisodeNumber", "GameNumber" },
             { "AbsoluteEpisodeNumber", "AbsoluteGameNumber" },
             { "SeasonFolder", "RegionFolder" },
+            { "TvdbId", "CatalogId" },
+            { "AirDate", "ReleaseDate" },
+            { "AirDateUtc", "ReleaseDateUtc" },
+            { "FirstAired", "FirstReleased" },
+            { "LastAired", "LastReleased" },
         };
 
         private readonly HashSet<string> _allowedOrderBy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -110,7 +110,7 @@ namespace Sonarr.Api.V3.Platforms
             }
 
             var verification = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
-                model.TvdbId,
+                model.CatalogId,
                 model.TitleSlug,
                 model.Title,
                 model.EncryptionPreference);
@@ -130,12 +130,8 @@ namespace Sonarr.Api.V3.Platforms
                        // SizeOnDisk
                        Status = model.Status,
                        Overview = string.IsNullOrWhiteSpace(model.Overview) || model.Overview.Contains(" hardware platform (", StringComparison.OrdinalIgnoreCase)
-                           ? (NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.TvdbId) ?? model.Overview)
+                           ? (NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.CatalogId) ?? model.Overview)
                            : model.Overview,
-
-                       // NextAiring
-                       // PreviousAiring
-                       Network = model.Network,
 
                        // JsonClone
                        Images = model.Images.JsonClone(),
@@ -161,19 +157,14 @@ namespace Sonarr.Api.V3.Platforms
                        EncryptionPreference = model.EncryptionPreference,
 
                        UseSceneNumbering = model.UseSceneNumbering,
-                       Runtime = model.Runtime,
-                       TvdbId = model.TvdbId,
-                       TvRageId = model.TvRageId,
-                       TvMazeId = model.TvMazeId,
-                       TmdbId = model.TmdbId,
-                       FirstAired = model.FirstAired,
-                       LastAired = model.LastAired,
+                       TvdbId = model.CatalogId,
+                       FirstAired = model.FirstReleased,
+                       LastAired = model.LastReleased,
                        SeriesType = model.SeriesType,
                        CleanTitle = model.CleanTitle,
                        OriginalTitle = model.OriginalTitle,
                        CleanOriginalTitle = model.CleanOriginalTitle,
                        Translations = model.Translations?.ToResource() ?? new List<PlatformTranslationResource>(),
-                       ImdbId = model.ImdbId,
                        TitleSlug = model.TitleSlug,
 
                        // Root folder path needs to be calculated from the series path
@@ -213,10 +204,6 @@ namespace Sonarr.Api.V3.Platforms
                        // SizeOnDisk
                        Status = resource.Status,
                        Overview = resource.Overview,
-
-                       // NextAiring
-                       // PreviousAiring
-                       Network = resource.Network,
                        Images = resource.Images,
 
                        SeasonType = resource.SeasonType ?? SeasonType.Official,
@@ -244,17 +231,12 @@ namespace Sonarr.Api.V3.Platforms
                                ? NzbDrone.Core.Games.EncryptionPreference.Encrypted
                                : NzbDrone.Core.Games.EncryptionPreference.NotEncrypted),
 
-                       Runtime = resource.Runtime,
-                       TvdbId = resource.TvdbId,
-                       TvRageId = resource.TvRageId,
-                       TvMazeId = resource.TvMazeId,
-                       TmdbId = resource.TmdbId,
-                       FirstAired = resource.FirstAired,
+                       CatalogId = resource.TvdbId,
+                       FirstReleased = resource.FirstAired,
                        SeriesType = resource.SeriesType,
                        CleanTitle = resource.CleanTitle,
                        OriginalTitle = resource.OriginalTitle,
                        CleanOriginalTitle = resource.CleanOriginalTitle,
-                       ImdbId = resource.ImdbId,
                        TitleSlug = resource.TitleSlug,
                        RootFolderPath = resource.RootFolderPath,
                        Certification = resource.PreferredArchiveFormat ?? resource.Certification,

@@ -57,7 +57,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         private void GivenNewSeriesInfo(Platform series)
         {
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English, SeasonType.Official))
+                  .Setup(s => s.GetSeriesInfo(_series.CatalogId, Language.English, SeasonType.Official))
                   .Returns(new Tuple<Platform, List<Game>>(series, new List<Game>()));
         }
 
@@ -131,48 +131,6 @@ namespace NzbDrone.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_update_tvrage_id_if_changed()
-        {
-            var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TvRageId = _series.TvRageId + 1;
-
-            GivenNewSeriesInfo(newSeriesInfo);
-
-            Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvRageId == newSeriesInfo.TvRageId), It.IsAny<bool>(), It.IsAny<bool>()));
-        }
-
-        [Test]
-        public void should_update_tvmaze_id_if_changed()
-        {
-            var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TvMazeId = _series.TvMazeId + 1;
-
-            GivenNewSeriesInfo(newSeriesInfo);
-
-            Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvMazeId == newSeriesInfo.TvMazeId), It.IsAny<bool>(), It.IsAny<bool>()));
-        }
-
-        [Test]
-        public void should_update_tmdb_id_if_changed()
-        {
-            var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TmdbId = _series.TmdbId + 1;
-
-            GivenNewSeriesInfo(newSeriesInfo);
-
-            Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TmdbId == newSeriesInfo.TmdbId), It.IsAny<bool>(), It.IsAny<bool>()));
-        }
-
-        [Test]
         public void should_log_error_if_tvdb_id_not_found()
         {
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
@@ -211,14 +169,14 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_update_if_tvdb_id_changed()
         {
             var newSeriesInfo = _series.JsonClone();
-            newSeriesInfo.TvdbId = _series.TvdbId + 1;
+            newSeriesInfo.CatalogId = _series.CatalogId + 1;
 
             GivenNewSeriesInfo(newSeriesInfo);
 
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.TvdbId == newSeriesInfo.TvdbId), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.CatalogId == newSeriesInfo.CatalogId), It.IsAny<bool>(), It.IsAny<bool>()));
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -335,7 +293,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns(true);
 
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Setup(s => s.GetSeriesInfo(_series.TvdbId, Language.English, SeasonType.Official))
+                  .Setup(s => s.GetSeriesInfo(_series.CatalogId, Language.English, SeasonType.Official))
                   .Returns(new Tuple<Platform, List<Game>>(refreshedPlatform, new List<Game>()));
 
             Subject.Execute(new RefreshPlatformCommand());

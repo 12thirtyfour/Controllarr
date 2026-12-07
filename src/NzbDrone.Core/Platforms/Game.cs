@@ -13,30 +13,22 @@ namespace NzbDrone.Core.Platforms
             Images = new List<MediaCover.MediaCover>();
         }
 
-        public const string AIR_DATE_FORMAT = "yyyy-MM-dd";
         public const string RELEASE_DATE_FORMAT = "yyyy-MM-dd";
 
         public int PlatformId { get; set; }
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public int RomFileId { get; set; }
         public int RegionNumber { get; set; }
         public int GameNumber { get; set; }
         public string Title { get; set; }
-        public string AirDate { get; set; }
-        public string ReleaseDate { get => AirDate; set => AirDate = value; }
-        public DateTime? AirDateUtc { get; set; }
-        public DateTime? ReleaseDateUtc { get => AirDateUtc; set => AirDateUtc = value; }
+        public string ReleaseDate { get; set; }
+        public DateTime? ReleaseDateUtc { get; set; }
         public string Overview { get; set; }
         public bool Monitored { get; set; }
         public int? AbsoluteGameNumber { get; set; }
-        public int? SceneAbsoluteEpisodeNumber { get; set; }
-        public int? SceneSeasonNumber { get; set; }
-        public int? SceneEpisodeNumber { get; set; }
-        public bool UnverifiedSceneNumbering { get; set; }
         public Ratings Ratings { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
         public DateTime? LastSearchTime { get; set; }
-        public int Runtime { get; set; }
         public string FinaleType { get; set; }
 
         public string SeriesTitle { get; private set; }

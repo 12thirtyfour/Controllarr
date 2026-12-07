@@ -60,14 +60,13 @@ namespace Sonarr.Api.V5.Games
                 Id = model.Id,
 
                 SeriesId = model.PlatformId,
-                TvdbId = model.TvdbId,
+                TvdbId = model.CatalogId,
                 RomFileId = model.RomFileId,
                 SeasonNumber = model.RegionNumber,
                 GameNumber = model.GameNumber,
                 Title = model.Title,
-                AirDate = model.AirDate,
-                AirDateUtc = model.AirDateUtc,
-                Runtime = model.Runtime,
+                AirDate = model.ReleaseDate,
+                AirDateUtc = model.ReleaseDateUtc,
                 FinaleType = model.FinaleType,
                 Overview = model.Overview,
                 LastSearchTime = model.LastSearchTime,
@@ -77,9 +76,6 @@ namespace Sonarr.Api.V5.Games
                 HasFile = model.HasFile,
                 Monitored = model.Monitored,
                 AbsoluteGameNumber = model.AbsoluteGameNumber,
-                SceneAbsoluteGameNumber = model.SceneAbsoluteEpisodeNumber,
-                SceneGameNumber = model.SceneEpisodeNumber,
-                SceneSeasonNumber = model.SceneSeasonNumber,
 
                 // Series = model.Series.MapToResource(),
             };

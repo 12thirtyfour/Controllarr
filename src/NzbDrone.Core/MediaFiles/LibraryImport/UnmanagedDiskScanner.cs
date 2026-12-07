@@ -1535,10 +1535,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     var lookupMd5 = (hashes != null && hashes.TryGetValue("MD5", out var h5) ? h5 : null) ?? matchedDatEntry?.Md5;
                     var lookupCrc = !string.IsNullOrWhiteSpace(crc32) ? crc32 : matchedDatEntry?.Crc32;
 
-                    if (_gameCatalogService.TryFindGameByHash(series.TvdbId, lookupSha256, lookupSha1, lookupMd5, lookupCrc, out var catalogMatch) &&
+                    if (_gameCatalogService.TryFindGameByHash(series.CatalogId, lookupSha256, lookupSha1, lookupMd5, lookupCrc, out var catalogMatch) &&
                         catalogMatch != null)
                     {
-                        var hashMatchedEpisode = games.FirstOrDefault(g => g.TvdbId > 0 && g.TvdbId == catalogMatch.TvdbId);
+                        var hashMatchedEpisode = games.FirstOrDefault(g => g.CatalogId > 0 && g.CatalogId == catalogMatch.TvdbId);
                         if (hashMatchedEpisode != null)
                         {
                             return hashMatchedEpisode;
@@ -1667,19 +1667,19 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
-                    var deterministicTvdbId = ComputeStablePositiveInt32(series.TvdbId + ":" + seasonNum + ":" + bestTitle + ":" + targetVersion);
+                    var deterministicTvdbId = ComputeStablePositiveInt32(series.CatalogId + ":" + seasonNum + ":" + bestTitle + ":" + targetVersion);
 
                     var newEpisode = new Game
                     {
                         PlatformId = series.Id,
-                        TvdbId = deterministicTvdbId,
+                        CatalogId = deterministicTvdbId,
                         RegionNumber = seasonNum,
                         GameNumber = nextEpNum,
                         AbsoluteGameNumber = nextEpNum,
                         Title = bestTitle,
                         FinaleType = targetVersion,
                         Monitored = true,
-                        AirDateUtc = DateTime.UtcNow
+                        ReleaseDateUtc = DateTime.UtcNow
                     };
 
                     _episodeService.InsertMany(new List<Game> { newEpisode });

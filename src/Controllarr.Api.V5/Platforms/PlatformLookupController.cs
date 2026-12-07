@@ -75,11 +75,11 @@ public class PlatformLookupController : Controller
             }
 
             if (_gameCatalogService != null &&
-                _gameCatalogService.TryGetGameEntry(currentSeries.TvdbId, out var gameEntry))
+                _gameCatalogService.TryGetGameEntry(currentSeries.CatalogId, out var gameEntry))
             {
                 var platformSeries = new NzbDrone.Core.Platforms.Platform
                 {
-                    TvdbId = gameEntry.PlatformTvdbId,
+                    CatalogId = gameEntry.PlatformTvdbId,
                     Title = gameEntry.PlatformName,
                     Year = gameEntry.ReleaseYear
                 };
@@ -92,7 +92,7 @@ public class PlatformLookupController : Controller
 
             resource.Folders = [];
             resource.Statistics = new SeriesStatistics().ToResource(resource.Seasons);
-            resource.IsExcluded = _importListExclusionService.FindByTvdbId(currentSeries.TvdbId) is not null;
+            resource.IsExcluded = _importListExclusionService.FindByTvdbId(currentSeries.CatalogId) is not null;
 
             foreach (var translation in currentSeries.Translations)
             {

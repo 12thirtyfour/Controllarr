@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Dat
                 if (_gameCatalogService != null &&
                     _gameCatalogService.InferPlatformForText($"{datName} {datSlug}") is var inferred &&
                     inferred != null &&
-                    (inferred.TvdbId == s.TvdbId || string.Equals(inferred.Slug, s.TitleSlug, StringComparison.OrdinalIgnoreCase)))
+                    (inferred.TvdbId == s.CatalogId || string.Equals(inferred.Slug, s.TitleSlug, StringComparison.OrdinalIgnoreCase)))
                 {
                     return true;
                 }
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Dat
 
             foreach (var series in matchedSeries)
             {
-                _gameCatalogService?.InvalidatePlatformCache(series.TvdbId);
+                _gameCatalogService?.InvalidatePlatformCache(series.CatalogId);
 
                 if (DatCatalogUpdateService.IsUpdating)
                 {

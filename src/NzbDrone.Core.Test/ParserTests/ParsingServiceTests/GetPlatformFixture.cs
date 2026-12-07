@@ -49,14 +49,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_parse_concatenated_title()
         {
-            var series = new Platform { TvdbId = 100 };
+            var series = new Platform { CatalogId = 100 };
             Mocker.GetMock<ISeriesService>().Setup(v => v.FindByTitle("Welcome")).Returns(series);
             Mocker.GetMock<ISeriesService>().Setup(v => v.FindByTitle("Mairimashita")).Returns(series);
 
             var result = Subject.GetSeries("Welcome (Mairimashita).S01E01.720p.WEB-DL-Viva");
 
             result.Should().NotBeNull();
-            result.TvdbId.Should().Be(100);
+            result.CatalogId.Should().Be(100);
         }
     }
 }

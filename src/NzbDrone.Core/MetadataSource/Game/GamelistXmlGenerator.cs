@@ -66,14 +66,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                         gameEl.Add(new XElement("desc", matchedGame.Overview));
                     }
 
-                    if (matchedGame?.AirDateUtc.HasValue == true)
+                    if (matchedGame?.ReleaseDateUtc.HasValue == true)
                     {
-                        gameEl.Add(new XElement("releasedate", matchedGame.AirDateUtc.Value.ToString("yyyyMMddT000000")));
+                        gameEl.Add(new XElement("releasedate", matchedGame.ReleaseDateUtc.Value.ToString("yyyyMMddT000000")));
                     }
 
-                    var manufacturer = !string.IsNullOrWhiteSpace(platform.Network)
-                        ? platform.Network.Replace(" (Platform)", string.Empty).Trim()
-                        : platform.Title;
+                    var manufacturer = platform.Title;
                     if (!string.IsNullOrWhiteSpace(manufacturer))
                     {
                         gameEl.Add(new XElement("developer", manufacturer));

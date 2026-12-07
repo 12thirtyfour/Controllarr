@@ -716,7 +716,7 @@ namespace NzbDrone.Core.Organizer
             var platformShort = !string.IsNullOrWhiteSpace(matchedPlatform?.Slug)
                 ? matchedPlatform.Slug.ToUpperInvariant()
                 : title;
-            var rawNetwork = series?.Network ?? string.Empty;
+            var rawNetwork = string.Empty;
             if (rawNetwork.EndsWith(" (Platform)", StringComparison.OrdinalIgnoreCase))
             {
                 rawNetwork = rawNetwork.Substring(0, rawNetwork.Length - " (Platform)".Length).Trim();
@@ -896,10 +896,10 @@ namespace NzbDrone.Core.Organizer
         private void AddEpisodeTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, List<Game> episodes, Platform series = null)
         {
             var firstEpisode = episodes.First();
-            if (!firstEpisode.AirDate.IsNullOrWhiteSpace())
+            if (!firstEpisode.ReleaseDate.IsNullOrWhiteSpace())
             {
-                tokenHandlers["{Air Date}"] = m => firstEpisode.AirDate.Replace('-', ' ');
-                var releaseYear = firstEpisode.AirDate.Length >= 4 ? firstEpisode.AirDate.Substring(0, 4) : firstEpisode.AirDate;
+                tokenHandlers["{Air Date}"] = m => firstEpisode.ReleaseDate.Replace('-', ' ');
+                var releaseYear = firstEpisode.ReleaseDate.Length >= 4 ? firstEpisode.ReleaseDate.Substring(0, 4) : firstEpisode.ReleaseDate;
                 tokenHandlers["{Release Year}"] = m => releaseYear;
             }
             else
@@ -1137,10 +1137,10 @@ namespace NzbDrone.Core.Organizer
 
         private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series)
         {
-            tokenHandlers["{ImdbId}"] = m => series.ImdbId ?? string.Empty;
-            tokenHandlers["{TvdbId}"] = m => series.TvdbId.ToString();
-            tokenHandlers["{TvMazeId}"] = m => series.TvMazeId > 0 ? series.TvMazeId.ToString() : string.Empty;
-            tokenHandlers["{TmdbId}"] = m => series.TmdbId > 0 ? series.TmdbId.ToString() : string.Empty;
+            tokenHandlers["{ImdbId}"] = m => string.Empty;
+            tokenHandlers["{TvdbId}"] = m => series.CatalogId.ToString();
+            tokenHandlers["{TvMazeId}"] = m => string.Empty;
+            tokenHandlers["{TmdbId}"] = m => string.Empty;
         }
 
         private string GetCustomFormatsToken(List<CustomFormat> customFormats, string filter)

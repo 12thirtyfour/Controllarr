@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using NLog;
@@ -88,7 +87,7 @@ namespace NzbDrone.Core.Parser
                     series = _seriesService.FindByTitle(title);
                 }
 
-                var tvdbId = series?.TvdbId;
+                var tvdbId = series?.CatalogId;
 
                 if (!tvdbId.HasValue)
                 {
@@ -288,17 +287,7 @@ namespace NzbDrone.Core.Parser
         {
             if (searchCriteria?.Series != null)
             {
-                if (tvdbId != 0 && tvdbId == searchCriteria.Series.TvdbId)
-                {
-                    return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, searchCriteria.Series);
-                }
-
-                if (tvRageId != 0 && tvRageId == searchCriteria.Series.TvRageId)
-                {
-                    return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, searchCriteria.Series);
-                }
-
-                if (imdbId.IsNotNullOrWhiteSpace() && imdbId.Equals(searchCriteria.Series.ImdbId, StringComparison.Ordinal))
+                if (tvdbId != 0 && tvdbId == searchCriteria.Series.CatalogId)
                 {
                     return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, searchCriteria.Series);
                 }
@@ -398,37 +387,13 @@ namespace NzbDrone.Core.Parser
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Title);
                 }
 
-                if (tvdbId > 0 && tvdbId == searchCriteria.Series.TvdbId)
+                if (tvdbId > 0 && tvdbId == searchCriteria.Series.CatalogId)
                 {
                     _logger.ForDebugEvent()
                            .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", tvdbId, parsedEpisodeInfo.SeriesTitle)
                            .Property("TvdbId", tvdbId)
                            .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
                            .WriteSentryWarn("TvdbIdMatch", tvdbId.ToString(), parsedEpisodeInfo.SeriesTitle)
-                           .Log();
-
-                    return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Id);
-                }
-
-                if (tvRageId > 0 && tvRageId == searchCriteria.Series.TvRageId && tvdbId <= 0)
-                {
-                    _logger.ForDebugEvent()
-                           .Message("Found matching series by TVRage ID {0}, an alias may be needed for: {1}", tvRageId, parsedEpisodeInfo.SeriesTitle)
-                           .Property("TvRageId", tvRageId)
-                           .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("TvRageIdMatch", tvRageId.ToString(), parsedEpisodeInfo.SeriesTitle)
-                           .Log();
-
-                    return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Id);
-                }
-
-                if (imdbId.IsNotNullOrWhiteSpace() && imdbId.Equals(searchCriteria.Series.ImdbId, StringComparison.Ordinal) && tvdbId <= 0)
-                {
-                    _logger.ForDebugEvent()
-                           .Message("Found matching series by IMDb ID {0}, an alias may be needed for: {1}", imdbId, parsedEpisodeInfo.SeriesTitle)
-                           .Property("ImdbId", imdbId)
-                           .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("ImdbIdMatch", imdbId, parsedEpisodeInfo.SeriesTitle)
                            .Log();
 
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Id);
@@ -528,7 +493,7 @@ namespace NzbDrone.Core.Parser
             if (searchCriteria != null)
             {
                 episodeInfo = searchCriteria.Episodes.SingleOrDefault(
-                    e => e.AirDate == airDate);
+                    e => e.ReleaseDate == airDate);
             }
 
             if (episodeInfo == null)
@@ -626,12 +591,6 @@ namespace NzbDrone.Core.Parser
                 {
                     var episodes = new List<Game>();
 
-                    if (searchCriteria != null)
-                    {
-                        episodes = searchCriteria.Episodes.Where(e => e.SceneSeasonNumber == parsedEpisodeInfo.SeasonNumber &&
-                                                                      e.SceneEpisodeNumber == episodeNumber).ToList();
-                    }
-
                     if (!episodes.Any())
                     {
                         episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, mappedSeasonNumber, episodeNumber);
@@ -639,12 +598,6 @@ namespace NzbDrone.Core.Parser
 
                     if (episodes != null && episodes.Any())
                     {
-                        _logger.Debug("Using Scene to TVDB Mapping for: {0} - Scene: {1}x{2:00} - TVDB: {3}",
-                                    series.Title,
-                                    episodes.First().SceneSeasonNumber,
-                                    episodes.First().SceneEpisodeNumber,
-                                    string.Join(", ", episodes.Select(e => string.Format("{0}x{1:00}", e.RegionNumber, e.GameNumber))));
-
                         result.AddRange(episodes);
                         continue;
                     }

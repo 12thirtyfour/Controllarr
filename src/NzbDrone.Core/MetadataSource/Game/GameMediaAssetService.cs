@@ -894,7 +894,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             PlatformCatalogEntry platformEntry = null;
-            _gameCatalogService?.TryGetPlatformEntry(platform.TvdbId, out platformEntry);
+            _gameCatalogService?.TryGetPlatformEntry(platform.CatalogId, out platformEntry);
             if (platformEntry == null && !string.IsNullOrWhiteSpace(platform.TitleSlug))
             {
                 _gameCatalogService?.TryGetPlatformEntryBySlug(platform.TitleSlug, out platformEntry);
@@ -993,7 +993,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 result.Players = gamelistEntry.Players;
                 result.Rating = gamelistEntry.Rating;
 
-                var platformManufacturer = platform.Network?.Replace(" (Platform)", string.Empty).Trim();
+                var platformManufacturer = platform.Title?.Trim();
                 var isSyntheticDeveloper =
                     !string.IsNullOrWhiteSpace(gamelistEntry.Developer) &&
                     !string.IsNullOrWhiteSpace(gamelistEntry.Publisher) &&

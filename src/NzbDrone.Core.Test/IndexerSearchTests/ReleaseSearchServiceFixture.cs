@@ -61,10 +61,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .With(v => v.Series == _xemSeries)
                 .With(v => v.RegionNumber, seasonNumber)
                 .With(v => v.GameNumber, episodeNumber)
-                .With(v => v.SceneSeasonNumber, sceneSeasonNumber)
-                .With(v => v.SceneEpisodeNumber, sceneEpisodeNumber)
-                .With(v => v.AirDate = airDate ?? $"{2000 + seasonNumber}-{(episodeNumber % 12) + 1:00}-05")
-                .With(v => v.AirDateUtc = DateTime.ParseExact(v.AirDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUniversalTime())
+                .With(v => v.ReleaseDate = airDate ?? $"{2000 + seasonNumber}-{(episodeNumber % 12) + 1:00}-05")
+                .With(v => v.ReleaseDateUtc = DateTime.ParseExact(v.ReleaseDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUniversalTime())
                 .With(v => v.Monitored = true)
                 .Build();
 
@@ -242,73 +240,6 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public async Task scene_episodesearch()
-        {
-            WithEpisodes();
-
-            var allCriteria = WatchForSearchCriteria();
-
-            await Subject.EpisodeSearch(_xemEpisodes.First(), true, false);
-
-            var criteria = allCriteria.OfType<SingleEpisodeSearchCriteria>().ToList();
-
-            criteria.Count.Should().Be(1);
-            criteria[0].SeasonNumber.Should().Be(2);
-            criteria[0].EpisodeNumber.Should().Be(3);
-        }
-
-        [Test]
-        public async Task scene_seasonsearch()
-        {
-            WithEpisodes();
-
-            var allCriteria = WatchForSearchCriteria();
-
-            await Subject.SeasonSearch(_xemSeries.Id, 1, false, false, true, false);
-
-            var criteria = allCriteria.OfType<SeasonSearchCriteria>().ToList();
-
-            criteria.Count.Should().Be(1);
-            criteria[0].SeasonNumber.Should().Be(2);
-        }
-
-        [Test]
-        public async Task scene_seasonsearch_should_search_multiple_seasons()
-        {
-            WithEpisodes();
-
-            var allCriteria = WatchForSearchCriteria();
-
-            await Subject.SeasonSearch(_xemSeries.Id, 2, false, false, true, false);
-
-            var criteria = allCriteria.OfType<SeasonSearchCriteria>().ToList();
-
-            criteria.Count.Should().Be(2);
-            criteria[0].SeasonNumber.Should().Be(3);
-            criteria[1].SeasonNumber.Should().Be(4);
-        }
-
-        [Test]
-        public async Task scene_seasonsearch_should_search_single_episode_if_possible()
-        {
-            WithEpisodes();
-
-            var allCriteria = WatchForSearchCriteria();
-
-            await Subject.SeasonSearch(_xemSeries.Id, 4, false, false, true, false);
-
-            var criteria1 = allCriteria.OfType<SeasonSearchCriteria>().ToList();
-            var criteria2 = allCriteria.OfType<SingleEpisodeSearchCriteria>().ToList();
-
-            criteria1.Count.Should().Be(1);
-            criteria1[0].SeasonNumber.Should().Be(5);
-
-            criteria2.Count.Should().Be(1);
-            criteria2[0].SeasonNumber.Should().Be(6);
-            criteria2[0].EpisodeNumber.Should().Be(11);
-        }
-
-        [Test]
         public async Task scene_seasonsearch_should_use_seasonnumber_if_no_scene_number_is_available()
         {
             WithEpisodes();
@@ -361,7 +292,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddHours(6);
+            season1[season1.Count - 1].ReleaseDateUtc = DateTime.UtcNow.AddHours(6);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -379,8 +310,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
-            var subset = season1.Where(e => e.AirDateUtc.Value.Before(DateTime.UtcNow)).ToList();
+            season1[season1.Count - 1].ReleaseDateUtc = DateTime.UtcNow.AddDays(5);
+            var subset = season1.Where(e => e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)).ToList();
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -397,8 +328,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
-            season1[1].AirDateUtc = DateTime.UtcNow.AddDays(5);
+            season1[0].ReleaseDateUtc = DateTime.UtcNow.AddDays(-1);
+            season1[1].ReleaseDateUtc = DateTime.UtcNow.AddDays(5);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -417,8 +348,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
-            season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
+            season1[0].ReleaseDateUtc = DateTime.UtcNow.AddDays(-1);
+            season1[season1.Count - 1].ReleaseDateUtc = DateTime.UtcNow.AddDays(5);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -426,7 +357,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             var criteria = allCriteria.OfType<AnimeEpisodeSearchCriteria>().ToList();
 
-            criteria.Count.Should().Be(season1.Count(e => e.AirDateUtc.Value.Before(DateTime.UtcNow)));
+            criteria.Count.Should().Be(season1.Count(e => e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)));
         }
 
         [Test]
@@ -438,8 +369,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
-            season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
+            season1[0].ReleaseDateUtc = DateTime.UtcNow.AddDays(-1);
+            season1[season1.Count - 1].ReleaseDateUtc = DateTime.UtcNow.AddDays(5);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -455,7 +386,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.AirDateUtc = DateTime.UtcNow.AddDays(5));
+            _xemEpisodes.ForEach(e => e.ReleaseDateUtc = DateTime.UtcNow.AddDays(5));
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
@@ -493,8 +424,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
-            season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
-            season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
+            season1[0].ReleaseDateUtc = DateTime.UtcNow.AddDays(-1);
+            season1[season1.Count - 1].ReleaseDateUtc = DateTime.UtcNow.AddDays(5);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -547,7 +478,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.AirDateUtc = DateTime.UtcNow.AddDays(5));
+            _xemEpisodes.ForEach(e => e.ReleaseDateUtc = DateTime.UtcNow.AddDays(5));
             _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
@@ -659,7 +590,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var series = new NzbDrone.Core.Platforms.Platform
             {
                 Id = 10,
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Nintendo 64",
                 TitleSlug = "n64"
             };

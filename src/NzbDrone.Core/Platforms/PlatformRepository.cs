@@ -71,17 +71,17 @@ namespace NzbDrone.Core.Platforms
 
         public Platform FindByTvdbId(int tvdbId)
         {
-            return Query(s => s.TvdbId == tvdbId).SingleOrDefault();
+            return Query(s => s.CatalogId == tvdbId).SingleOrDefault();
         }
 
         public Platform FindByTvRageId(int tvRageId)
         {
-            return Query(s => s.TvRageId == tvRageId).SingleOrDefault();
+            return null;
         }
 
         public Platform FindByImdbId(string imdbId)
         {
-            return Query(s => s.ImdbId == imdbId).SingleOrDefault();
+            return null;
         }
 
         public Platform FindByPath(string path)
@@ -94,7 +94,7 @@ namespace NzbDrone.Core.Platforms
         {
             using (var conn = _database.OpenConnection())
             {
-                var strSql = "SELECT \"Id\" AS Key, \"TvdbId\" AS Value FROM \"Platforms\"";
+                var strSql = "SELECT \"Id\" AS Key, \"CatalogId\" AS Value FROM \"Platforms\"";
                 return conn.Query<KeyValuePair<int, int>>(strSql).ToDictionary(x => x.Key, x => x.Value);
             }
         }

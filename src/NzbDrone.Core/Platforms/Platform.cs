@@ -22,11 +22,7 @@ namespace NzbDrone.Core.Platforms
             AniListIds = new HashSet<int>();
         }
 
-        public int TvdbId { get; set; }
-        public int TvRageId { get; set; }
-        public int TvMazeId { get; set; }
-        public string ImdbId { get; set; }
-        public int TmdbId { get; set; }
+        public int CatalogId { get; set; }
         public HashSet<int> MalIds { get; set; }
         public HashSet<int> AniListIds { get; set; }
         public string Title { get; set; }
@@ -110,10 +106,8 @@ namespace NzbDrone.Core.Platforms
         public int QualityProfileId { get; set; }
         public bool RegionFolder { get; set; }
         public DateTime? LastInfoSync { get; set; }
-        public int Runtime { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
         public SeriesTypes SeriesType { get; set; }
-        public string Network { get; set; }
         public bool UseSceneNumbering { get; set; }
         public string TitleSlug { get; set; }
         public string Path { get; set; }
@@ -124,10 +118,8 @@ namespace NzbDrone.Core.Platforms
         public string Certification { get; set; }
         public string RootFolderPath { get; set; }
         public DateTime Added { get; set; }
-        public DateTime? FirstAired { get; set; }
-        public DateTime? FirstReleased { get => FirstAired; set => FirstAired = value; }
-        public DateTime? LastAired { get; set; }
-        public DateTime? LastReleased { get => LastAired; set => LastAired = value; }
+        public DateTime? FirstReleased { get; set; }
+        public DateTime? LastReleased { get; set; }
         public LazyLoaded<QualityProfile> QualityProfile { get; set; }
         public Language Language { get; set; }
         public Language OriginalLanguage { get; set; }
@@ -143,12 +135,12 @@ namespace NzbDrone.Core.Platforms
 
         public override string ToString()
         {
-            return string.Format("[{0}][{1}]", TvdbId, Title.NullSafe());
+            return string.Format("[{0}][{1}]", CatalogId, Title.NullSafe());
         }
 
         public void ApplyChanges(Platform otherSeries)
         {
-            TvdbId = otherSeries.TvdbId;
+            CatalogId = otherSeries.CatalogId;
 
             Seasons = otherSeries.Seasons;
             Path = otherSeries.Path;

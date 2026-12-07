@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using System.Linq;
 using FluentValidation;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Annotations;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Validation;
@@ -28,7 +26,7 @@ namespace NzbDrone.Core.AutoTagging.Specifications
 
         protected override bool IsSatisfiedByWithoutNegate(Platform series)
         {
-            return Value.Any(network => series.Network.EqualsIgnoreCase(network));
+            return false;
         }
 
         public override NzbDroneValidationResult Validate()

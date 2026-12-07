@@ -95,7 +95,7 @@ namespace NzbDrone.Core.IndexerSearch
                     return false;
                 }
 
-                if (e.AirDateUtc.HasValue && e.AirDateUtc.Value.After(DateTime.UtcNow))
+                if (e.ReleaseDateUtc.HasValue && e.ReleaseDateUtc.Value.After(DateTime.UtcNow))
                 {
                     return false;
                 }

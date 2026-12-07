@@ -500,12 +500,7 @@ namespace NzbDrone.Core.DecisionEngine
 
         private static int GetRuntime(RemoteEpisode remoteEpisode)
         {
-            if (remoteEpisode.Episodes.Count == 0)
-            {
-                return remoteEpisode.Series.Runtime;
-            }
-
-            return remoteEpisode.Episodes.Sum(episode => episode.Runtime > 0 ? episode.Runtime : remoteEpisode.Series.Runtime);
+            return 0;
         }
     }
 }

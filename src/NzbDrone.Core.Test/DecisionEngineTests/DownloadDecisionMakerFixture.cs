@@ -268,8 +268,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var episodes = new List<Game>
             {
-                new Game { Id = 1, PlatformId = series.Id, Series = series, Title = "Super Mario Bros", RegionNumber = 1, SceneSeasonNumber = 1, GameNumber = 1, SceneEpisodeNumber = 1 },
-                new Game { Id = 2, PlatformId = series.Id, Series = series, Title = "The Legend of Zelda", RegionNumber = 1, SceneSeasonNumber = 1, GameNumber = 2, SceneEpisodeNumber = 2 }
+                new Game { Id = 1, PlatformId = series.Id, Series = series, Title = "Super Mario Bros", RegionNumber = 1, GameNumber = 1 },
+                new Game { Id = 2, PlatformId = series.Id, Series = series, Title = "The Legend of Zelda", RegionNumber = 1, GameNumber = 2 }
             };
 
             var criteria = new SeasonSearchCriteria { Series = series, Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
@@ -288,7 +288,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedEpisodeInfo = p,
                         Series = series,
-                        Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.SceneEpisodeNumber == p.EpisodeNumbers.First()).ToList() : new List<Game>()
+                        Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.GameNumber == p.EpisodeNumbers.First()).ToList() : new List<Game>()
                     });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>

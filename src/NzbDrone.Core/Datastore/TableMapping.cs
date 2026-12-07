@@ -127,8 +127,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(s => s.PreferredArchiveFormat)
                   .Ignore(s => s.PreferEncryptedRoms)
                   .Ignore(s => s.EncryptionPreference)
-                  .Ignore(s => s.FirstReleased)
-                  .Ignore(s => s.LastReleased)
                   .HasOne(s => s.QualityProfile, s => s.QualityProfileId);
 
             Mapper.Entity<PlatformTranslation>("PlatformTranslations").RegisterModel();
@@ -144,8 +142,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(e => e.SeriesTitle)
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)
-                  .Ignore(e => e.ReleaseDate)
-                  .Ignore(e => e.ReleaseDateUtc)
                   .HasOne(s => s.EpisodeFile, s => s.RomFileId);
 
             Mapper.Entity<QualityDefinition>("QualityDefinitions").RegisterModel()

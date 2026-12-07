@@ -221,7 +221,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.FreeboxDownloadTests
 
             var episode = new NzbDrone.Core.Platforms.Game()
             {
-                AirDateUtc = DateTime.UtcNow.Date.AddDays(-ageDay)
+                ReleaseDateUtc = DateTime.UtcNow.Date.AddDays(-ageDay)
             };
 
             remoteEpisode.Episodes.Add(episode);

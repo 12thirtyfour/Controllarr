@@ -43,8 +43,8 @@ namespace NzbDrone.Core.Test.DatTests
         {
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" },
-                new Platform { Id = 2, TvdbId = 1012, Title = "Nintendo DS", SeasonType = "both" }
+                new Platform { Id = 1, CatalogId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" },
+                new Platform { Id = 2, CatalogId = 1012, Title = "Nintendo DS", SeasonType = "both" }
             });
 
             _gameCatalogServiceMock.Setup(g => g.SyncPlatformDatCatalogs(1001, true, "official")).Returns(120);
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.DatTests
 
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
+                new Platform { Id = 1, CatalogId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
             });
 
             _gameCatalogServiceMock
@@ -102,7 +102,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 1, TvdbId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
+                new Platform { Id = 1, CatalogId = 1001, Title = "Nintendo Entertainment System", SeasonType = "official" }
             });
 
             _gameCatalogServiceMock
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.DatTests
                 new Platform
                 {
                     Id = 2,
-                    TvdbId = 1012,
+                    CatalogId = 1012,
                     Title = "Nintendo DS",
                     TitleSlug = "nds",
                     SeasonType = "official",

@@ -29,7 +29,7 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
      * [x] **Batch 1**: `NzbDrone.Core.Tv` (including `.Commands` / `.Events`) → `NzbDrone.Core.Platforms` namespace unification.
      * [x] **Batch 2**: Core domain entity renames (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`) and removal of legacy C# type aliases.
      * [x] **Batch 3**: Database schema column rename migration (`255+`) and foreign-key/property unification (`PlatformId`, `RomFileId`, `RegionNumber`, `GameNumber`).
-     * [ ] **Batch 4**: Metadata identifier & release date unification (`TvdbId` → `CatalogId`, `AirDate` → `ReleaseDate`) and removal of remaining dead TV columns (`TvRageId`, `TvMazeId`, `ImdbId`, `TmdbId`, `Network`, `Runtime`, `AirTime`).
+     * [x] **Batch 4**: Metadata identifier & release date unification (`TvdbId` → `CatalogId`, `AirDate` → `ReleaseDate`) and removal of remaining dead TV columns (`TvRageId`, `TvMazeId`, `ImdbId`, `TmdbId`, `Network`, `Runtime`, `AirTime`).
      * [ ] **Batch 5**: Service, parser, specification, and API DTO parameter/property renames.
 2. **First-Run Setup & Guided Onboarding Wizard**:
    * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).

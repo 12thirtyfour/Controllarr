@@ -45,10 +45,7 @@ namespace NzbDrone.Core.Organizer
                 SeriesType = SeriesTypes.Standard,
                 Title = "The Series Title's!",
                 Year = 2010,
-                ImdbId = "tt12345",
-                TvdbId = 12345,
-                TvMazeId = 54321,
-                TmdbId = 11223,
+                CatalogId = 12345,
                 Seasons = new List<Region>
                 {
                     new Region
@@ -64,10 +61,7 @@ namespace NzbDrone.Core.Organizer
                 SeriesType = SeriesTypes.Daily,
                 Title = "The Series Title's!",
                 Year = 2010,
-                ImdbId = "tt12345",
-                TvdbId = 12345,
-                TvMazeId = 54321,
-                TmdbId = 11223,
+                CatalogId = 12345,
                 Seasons = new List<Region>
                 {
                     new Region
@@ -83,10 +77,7 @@ namespace NzbDrone.Core.Organizer
                 SeriesType = SeriesTypes.Anime,
                 Title = "The Series Title's!",
                 Year = 2010,
-                ImdbId = "tt12345",
-                TvdbId = 12345,
-                TvMazeId = 54321,
-                TmdbId = 11223,
+                CatalogId = 12345,
                 Seasons = new List<Region>
                 {
                     new Region
@@ -102,7 +93,7 @@ namespace NzbDrone.Core.Organizer
                 RegionNumber = 1,
                 GameNumber = 1,
                 Title = "Episode Title (1)",
-                AirDate = "2013-10-30",
+                ReleaseDate = "2013-10-30",
                 AbsoluteGameNumber = 1,
             };
 

@@ -19,7 +19,6 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         public void Setup()
         {
             _series = Builder<Platform>.CreateNew()
-                                        .With(s => s.Runtime = 30)
                                         .BuildNew();
 
             Db.Insert(_series);

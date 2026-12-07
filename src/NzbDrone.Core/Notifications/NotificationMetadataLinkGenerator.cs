@@ -19,12 +19,12 @@ public static class NotificationMetadataLinkGenerator
         {
             var linkType = (MetadataLinkType)link;
 
-            if (linkType == MetadataLinkType.GameCatalog && (series.TvdbId > 0 || series.TitleSlug.IsNotNullOrWhiteSpace()))
+            if (linkType == MetadataLinkType.GameCatalog && (series.CatalogId > 0 || series.TitleSlug.IsNotNullOrWhiteSpace()))
             {
                 links.Add(new NotificationMetadataLink(MetadataLinkType.GameCatalog, "Game Catalog", "https://www.igdb.com/"));
             }
 
-            if (linkType == MetadataLinkType.TheGamesDb && (series.TvMazeId > 0 || series.TitleSlug.IsNotNullOrWhiteSpace()))
+            if (linkType == MetadataLinkType.TheGamesDb && (series.CatalogId > 0 || series.TitleSlug.IsNotNullOrWhiteSpace()))
             {
                 links.Add(new NotificationMetadataLink(MetadataLinkType.TheGamesDb, "TheGamesDB", "https://thegamesdb.net/"));
             }

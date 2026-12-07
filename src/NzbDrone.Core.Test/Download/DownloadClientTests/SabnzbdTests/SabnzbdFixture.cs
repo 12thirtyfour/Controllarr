@@ -363,7 +363,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.SabnzbdTests
             var remoteEpisode = CreateRemoteEpisode();
             remoteEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                       .All()
-                                                      .With(e => e.AirDate = DateTime.Today.ToString(Game.AIR_DATE_FORMAT))
+                                                      .With(e => e.ReleaseDate = DateTime.Today.ToString(Game.RELEASE_DATE_FORMAT))
                                                       .Build()
                                                       .ToList();
 

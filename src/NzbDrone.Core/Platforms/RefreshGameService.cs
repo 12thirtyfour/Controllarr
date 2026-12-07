@@ -91,9 +91,9 @@ namespace NzbDrone.Core.Platforms
 
             foreach (var existing in validExisting)
             {
-                if (existing.TvdbId > 0)
+                if (existing.CatalogId > 0)
                 {
-                    AddToBucket(byCatalogId, existing.TvdbId, existing);
+                    AddToBucket(byCatalogId, existing.CatalogId, existing);
                 }
 
                 if (existing.Title != null)
@@ -114,9 +114,9 @@ namespace NzbDrone.Core.Platforms
                 {
                     Game gameToUpdate = null;
 
-                    if (game.TvdbId > 0)
+                    if (game.CatalogId > 0)
                     {
-                        gameToUpdate = PopUnclaimed(byCatalogId, game.TvdbId);
+                        gameToUpdate = PopUnclaimed(byCatalogId, game.CatalogId);
                     }
 
                     if (gameToUpdate == null && game.Title != null)
@@ -149,14 +149,13 @@ namespace NzbDrone.Core.Platforms
                     var newTitle = game.Title ?? "TBA";
                     var changed = isNewGame ||
                                   gameToUpdate.PlatformId != platform.Id ||
-                                  gameToUpdate.TvdbId != game.TvdbId ||
+                                  gameToUpdate.CatalogId != game.CatalogId ||
                                   gameToUpdate.GameNumber != game.GameNumber ||
                                   gameToUpdate.RegionNumber != game.RegionNumber ||
                                   !string.Equals(gameToUpdate.Title, newTitle, StringComparison.Ordinal) ||
                                   !string.Equals(gameToUpdate.Overview, game.Overview, StringComparison.Ordinal) ||
                                   !string.Equals(gameToUpdate.ReleaseDate, game.ReleaseDate, StringComparison.Ordinal) ||
                                   gameToUpdate.ReleaseDateUtc != game.ReleaseDateUtc ||
-                                  gameToUpdate.Runtime != game.Runtime ||
                                   !string.Equals(gameToUpdate.FinaleType, game.FinaleType, StringComparison.Ordinal) ||
                                   !AreRatingsEqual(gameToUpdate.Ratings, game.Ratings) ||
                                   !AreImagesEqual(gameToUpdate.Images, game.Images);
@@ -169,14 +168,13 @@ namespace NzbDrone.Core.Platforms
                     if (changed)
                     {
                         gameToUpdate.PlatformId = platform.Id;
-                        gameToUpdate.TvdbId = game.TvdbId;
+                        gameToUpdate.CatalogId = game.CatalogId;
                         gameToUpdate.GameNumber = game.GameNumber;
                         gameToUpdate.RegionNumber = game.RegionNumber;
                         gameToUpdate.Title = newTitle;
                         gameToUpdate.Overview = game.Overview;
                         gameToUpdate.ReleaseDate = game.ReleaseDate;
                         gameToUpdate.ReleaseDateUtc = game.ReleaseDateUtc;
-                        gameToUpdate.Runtime = game.Runtime;
                         gameToUpdate.FinaleType = game.FinaleType;
                         gameToUpdate.Ratings = game.Ratings;
                         gameToUpdate.Images = game.Images;
@@ -292,7 +290,7 @@ namespace NzbDrone.Core.Platforms
             {
                 if (hasExisting)
                 {
-                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, please check monitored status.", platform.TvdbId, platform.Title, oldGames.Count);
+                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, please check monitored status.", platform.CatalogId, platform.Title, oldGames.Count);
                 }
                 else
                 {
@@ -306,7 +304,7 @@ namespace NzbDrone.Core.Platforms
                         }
                     }
 
-                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, unmonitored released games to prevent unexpected downloads.", platform.TvdbId, platform.Title, oldGames.Count);
+                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, unmonitored released games to prevent unexpected downloads.", platform.CatalogId, platform.Title, oldGames.Count);
                 }
             }
         }

@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.Qualities
                 SortTitle = slug,
                 TitleSlug = slug,
                 Path = $"/series/{slug}",
-                TvdbId = RandomNumber,
+                CatalogId = RandomNumber,
                 QualityProfileId = profileId
             };
 
@@ -174,7 +174,7 @@ namespace NzbDrone.Core.Test.Qualities
                 Title = $"s{seasonNumber}e{episodeNumber}",
                 RomFileId = episodeFileId,
                 Monitored = true,
-                AirDateUtc = DateTime.UtcNow.AddDays(-1)
+                ReleaseDateUtc = DateTime.UtcNow.AddDays(-1)
             };
 
             episode.Id = Db.Insert(episode).Id;

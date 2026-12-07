@@ -53,14 +53,14 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             var episodes = localEpisode.Episodes;
             var firstEpisode = episodes.First();
             var episodesInSeason = _episodeService.GetEpisodesBySeason(firstEpisode.PlatformId, firstEpisode.RegionNumber);
-            var allEpisodesOnTheSameDay = firstEpisode.AirDateUtc.HasValue && episodes.All(e =>
-                                              !e.AirDateUtc.HasValue ||
-                                              e.AirDateUtc.Value == firstEpisode.AirDateUtc.Value);
+            var allEpisodesOnTheSameDay = firstEpisode.ReleaseDateUtc.HasValue && episodes.All(e =>
+                                              !e.ReleaseDateUtc.HasValue ||
+                                              e.ReleaseDateUtc.Value == firstEpisode.ReleaseDateUtc.Value);
 
             if (episodeTitleRequired == GameTitleRequiredType.BulkSeasonReleases &&
                 allEpisodesOnTheSameDay &&
-                episodesInSeason.Count(e => !e.AirDateUtc.HasValue ||
-                                            e.AirDateUtc.Value == firstEpisode.AirDateUtc.Value) < 4)
+                episodesInSeason.Count(e => !e.ReleaseDateUtc.HasValue ||
+                                            e.ReleaseDateUtc.Value == firstEpisode.ReleaseDateUtc.Value) < 4)
             {
                 _logger.Debug("Game title only required for bulk collection releases");
                 return ImportSpecDecision.Accept();
@@ -68,7 +68,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
             foreach (var episode in episodes)
             {
-                var airDateUtc = episode.AirDateUtc;
+                var airDateUtc = episode.ReleaseDateUtc;
                 var title = episode.Title;
 
                 if (airDateUtc.HasValue && airDateUtc.Value.Before(DateTime.UtcNow.AddHours(-48)))

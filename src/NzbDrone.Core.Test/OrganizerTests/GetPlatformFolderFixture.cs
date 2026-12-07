@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 RegionNumber = 1,
                 GameNumber = 1,
                 Title = "Final Fantasy VII (USA) (Rev 1) (Disc 1)",
-                AirDate = "1997-09-07"
+                ReleaseDate = "1997-09-07"
             };
 
             var episodeFile = new NzbDrone.Core.MediaFiles.RomFile
@@ -183,7 +183,6 @@ namespace NzbDrone.Core.Test.OrganizerTests
             {
                 Title = "Super Nintendo Entertainment System",
                 TitleSlug = "snes",
-                Network = "Nintendo",
                 Seasons = new List<Region>
                 {
                     new Region { SeasonNumber = 1, Title = "USA" }
@@ -193,7 +192,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var episode = new Game
             {
                 Title = "Chrono Trigger",
-                AirDate = "1995-03-11",
+                ReleaseDate = "1995-03-11",
                 RegionNumber = 1
             };
 

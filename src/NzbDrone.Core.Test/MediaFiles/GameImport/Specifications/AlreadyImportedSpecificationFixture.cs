@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _episode = Builder<Game>.CreateNew()
                 .With(e => e.RegionNumber = 1)
-                .With(e => e.AirDateUtc = DateTime.UtcNow)
+                .With(e => e.ReleaseDateUtc = DateTime.UtcNow)
                 .Build();
 
             _localEpisode = new LocalEpisode

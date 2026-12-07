@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Organizer
 
             if (parsedEpisodeInfo.IsDaily)
             {
-                if (!parsedEpisodeInfo.AirDate.Equals(sampleResult.Episodes.Single().AirDate))
+                if (!parsedEpisodeInfo.AirDate.Equals(sampleResult.Episodes.Single().ReleaseDate))
                 {
                     return validationFailure;
                 }

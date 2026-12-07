@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Platforms
             Ensure.That(newSeries, () => newSeries).IsNotNull();
 
             if (_gameCatalogService != null &&
-                _gameCatalogService.TryGetGameEntry(newSeries.TvdbId, out var gameEntry))
+                _gameCatalogService.TryGetGameEntry(newSeries.CatalogId, out var gameEntry))
             {
                 return AddGameOrParentPlatform(newSeries, gameEntry);
             }
@@ -199,10 +199,10 @@ namespace NzbDrone.Core.Platforms
                     var incomingSourcePath = s.Path;
 
                     if (_gameCatalogService != null &&
-                        _gameCatalogService.TryGetGameEntry(s.TvdbId, out var gameEntry))
+                        _gameCatalogService.TryGetGameEntry(s.CatalogId, out var gameEntry))
                     {
                         _gameCatalogService.RegisterGameSelection(gameEntry.TvdbId);
-                        s.TvdbId = gameEntry.PlatformTvdbId;
+                        s.CatalogId = gameEntry.PlatformTvdbId;
                         s.Title = gameEntry.PlatformName;
                         s.TitleSlug = gameEntry.PlatformSlug;
                         s.Path = null;
@@ -214,7 +214,7 @@ namespace NzbDrone.Core.Platforms
 
                     if (existing != null)
                     {
-                        _logger.Info("Platform ID {0} was already present: Platform {1} exists in database as {2} (ID {3}); importing incoming files into existing library", s.TvdbId, s.Title, existing.Title, existing.Id);
+                        _logger.Info("Platform ID {0} was already present: Platform {1} exists in database as {2} (ID {3}); importing incoming files into existing library", s.CatalogId, s.Title, existing.Title, existing.Id);
                         ImportIncomingContentToExistingPlatform(s, existing);
                         if (!existingSeriesToReturn.Any(e => e.Id == existing.Id))
                         {
@@ -229,14 +229,14 @@ namespace NzbDrone.Core.Platforms
                     series.Added = added;
 
                     var queuedSeries = seriesToAdd.FirstOrDefault(f =>
-                        f.TvdbId == series.TvdbId ||
+                        f.CatalogId == series.CatalogId ||
                         string.Equals(f.Title, series.Title, StringComparison.OrdinalIgnoreCase) ||
                         (!string.IsNullOrWhiteSpace(f.TitleSlug) && string.Equals(f.TitleSlug, series.TitleSlug, StringComparison.OrdinalIgnoreCase)) ||
                         (!string.IsNullOrWhiteSpace(f.Path) && string.Equals(f.Path, series.Path, StringComparison.OrdinalIgnoreCase)));
 
                     if (queuedSeries != null)
                     {
-                        _logger.Trace("Platform ID {0} ({1}) was already queued for addition; queueing incoming source path [{2}]", s.TvdbId, s.Title, incomingSourcePath);
+                        _logger.Trace("Platform ID {0} ({1}) was already queued for addition; queueing incoming source path [{2}]", s.CatalogId, s.Title, incomingSourcePath);
                         if (!string.IsNullOrWhiteSpace(incomingSourcePath))
                         {
                             incomingSourcePaths.Add((queuedSeries, incomingSourcePath));
@@ -260,7 +260,7 @@ namespace NzbDrone.Core.Platforms
                         throw;
                     }
 
-                    _logger.Debug("Platform {0} with ID {1} was not added due to validation failures. {2}", s, s.TvdbId, ex.Message);
+                    _logger.Debug("Platform {0} with ID {1} was not added due to validation failures. {2}", s, s.CatalogId, ex.Message);
                 }
             }
 
@@ -287,7 +287,7 @@ namespace NzbDrone.Core.Platforms
             foreach (var added in addedSeries)
             {
                 var matchingIncoming = incomingSourcePaths
-                    .Where(p => p.Platform.TvdbId == added.TvdbId ||
+                    .Where(p => p.Platform.CatalogId == added.CatalogId ||
                                 string.Equals(p.Platform.Path, added.Path, StringComparison.OrdinalIgnoreCase))
                     .Select(p => p.IncomingPath)
                     .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -330,7 +330,7 @@ namespace NzbDrone.Core.Platforms
             try
             {
                 _logger.Info("Populating library information for newly added platform {0} before importing files", series.Title);
-                var tuple = _seriesInfo.GetSeriesInfo(series.TvdbId, series.Language, series.SeasonType);
+                var tuple = _seriesInfo.GetSeriesInfo(series.CatalogId, series.Language, series.SeasonType);
                 var seriesInfo = tuple?.Item1;
                 var episodes = tuple?.Item2;
 
@@ -358,7 +358,7 @@ namespace NzbDrone.Core.Platforms
 
         private Platform FindExistingPlatform(Platform candidate)
         {
-            var existing = _seriesService.FindByTvdbId(candidate.TvdbId);
+            var existing = _seriesService.FindByTvdbId(candidate.CatalogId);
             if (existing == null && !string.IsNullOrWhiteSpace(candidate.Title))
             {
                 existing = _seriesService.FindByTitle(candidate.Title);
@@ -428,7 +428,7 @@ namespace NzbDrone.Core.Platforms
 
                 var existingEpisodes = _episodeService?.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Game>();
                 var matchingEpisode = existingEpisodes.FirstOrDefault(e =>
-                    e.TvdbId == gameEntry.TvdbId ||
+                    e.CatalogId == gameEntry.TvdbId ||
                     string.Equals(e.Title, gameEntry.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (matchingEpisode != null)
@@ -489,7 +489,7 @@ namespace NzbDrone.Core.Platforms
                 }
             }
 
-            newSeries.TvdbId = gameEntry.PlatformTvdbId;
+            newSeries.CatalogId = gameEntry.PlatformTvdbId;
             newSeries.Title = gameEntry.PlatformName;
             newSeries.TitleSlug = gameEntry.PlatformSlug;
             newSeries.Path = null;
@@ -1235,15 +1235,15 @@ namespace NzbDrone.Core.Platforms
 
             try
             {
-                tuple = _seriesInfo.GetSeriesInfo(newSeries.TvdbId, newSeries.Language, newSeries.SeasonType);
+                tuple = _seriesInfo.GetSeriesInfo(newSeries.CatalogId, newSeries.Language, newSeries.SeasonType);
             }
             catch (SeriesNotFoundException)
             {
-                _logger.Error("Platform {0} with ID {1} was not found in the metadata catalog. Path: {2}", newSeries, newSeries.TvdbId, newSeries.Path);
+                _logger.Error("Platform {0} with ID {1} was not found in the metadata catalog. Path: {2}", newSeries, newSeries.CatalogId, newSeries.Path);
 
                 throw new ValidationException(new List<ValidationFailure>
                                               {
-                                                  new ValidationFailure("TvdbId", $"A platform or game with this ID was not found. Path: {newSeries.Path}", newSeries.TvdbId)
+                                                  new ValidationFailure("TvdbId", $"A platform or game with this ID was not found. Path: {newSeries.Path}", newSeries.CatalogId)
                                               });
             }
 
@@ -1332,7 +1332,7 @@ namespace NzbDrone.Core.Platforms
             }
 
             newSeries.CleanTitle = newSeries.Title.CleanSeriesTitle();
-            newSeries.SortTitle = SeriesTitleNormalizer.Normalize(newSeries.Title, newSeries.TvdbId);
+            newSeries.SortTitle = SeriesTitleNormalizer.Normalize(newSeries.Title, newSeries.CatalogId);
             newSeries.Added = DateTime.UtcNow;
 
             if (newSeries.QualityProfileId <= 0)

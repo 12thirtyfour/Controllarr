@@ -23,7 +23,7 @@ namespace Sonarr.Api.V3.ImportLists
             return new ImportListExclusionResource
             {
                 Id = model.Id,
-                TvdbId = model.TvdbId,
+                TvdbId = model.CatalogId,
                 Title = model.Title,
             };
         }
@@ -38,7 +38,7 @@ namespace Sonarr.Api.V3.ImportLists
             return new ImportListExclusion
             {
                 Id = resource.Id,
-                TvdbId = resource.TvdbId,
+                CatalogId = resource.TvdbId,
                 Title = resource.Title
             };
         }

@@ -1649,15 +1649,15 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     hackEpisode = new Game
                     {
                         PlatformId = series.Id,
-                        TvdbId = Math.Abs(HashCode.Combine(series.TvdbId, hackTitle.ToLowerInvariant())) + 500000,
+                        CatalogId = Math.Abs(HashCode.Combine(series.CatalogId, hackTitle.ToLowerInvariant())) + 500000,
                         RegionNumber = targetRegionNumber,
                         GameNumber = nextEpNum,
                         AbsoluteGameNumber = nextEpNum,
                         Title = hackTitle,
                         FinaleType = targetRegionNumber == GameCatalogProxy.RegionTranslations ? "Translation" : "ROM Hack",
                         Overview = $"Patched ROM hack / translation generated onto verified {series.Title} retail base ROM.",
-                        AirDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                        AirDateUtc = DateTime.UtcNow,
+                        ReleaseDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+                        ReleaseDateUtc = DateTime.UtcNow,
                         Monitored = true,
                         Ratings = new Ratings { Votes = 100, Value = 9.0m }
                     };

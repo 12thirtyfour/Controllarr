@@ -70,7 +70,7 @@ namespace NzbDrone.Core.Platforms
 
         public List<Game> Find(int seriesId, string date)
         {
-            return Query(s => s.PlatformId == seriesId && s.AirDate == date).ToList();
+            return Query(s => s.PlatformId == seriesId && s.ReleaseDate == date).ToList();
         }
 
         public List<Game> GetEpisodes(int seriesId)
@@ -90,7 +90,7 @@ namespace NzbDrone.Core.Platforms
 
         public List<Game> GetEpisodesBySceneSeason(int seriesId, int seasonNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.SceneSeasonNumber == seasonNumber).ToList();
+            return new List<Game>();
         }
 
         public List<Game> GetEpisodeByFileId(int fileId)
@@ -145,17 +145,17 @@ namespace NzbDrone.Core.Platforms
 
         public List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.SceneSeasonNumber == seasonNumber && s.SceneEpisodeNumber == episodeNumber).ToList();
+            return new List<Game>();
         }
 
         public List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.SceneAbsoluteEpisodeNumber == sceneAbsoluteEpisodeNumber).ToList();
+            return new List<Game>();
         }
 
         public List<Game> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials)
         {
-            var builder = Builder().Where<Game>(rg => rg.AirDateUtc >= startDate && rg.AirDateUtc <= endDate);
+            var builder = Builder().Where<Game>(rg => rg.ReleaseDateUtc >= startDate && rg.ReleaseDateUtc <= endDate);
 
             if (!includeSpecials)
             {
@@ -284,13 +284,7 @@ namespace NzbDrone.Core.Platforms
 
         private string BuildAirDateUtcCutoffWhereClause(DateTime currentTime)
         {
-            if (_database.DatabaseType == DatabaseType.PostgreSQL)
-            {
-                return string.Format("\"Games\".\"AirDateUtc\" + make_interval(mins => \"Platforms\".\"Runtime\") <= '{0}'",
-                                     currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
-            }
-
-            return string.Format("datetime(strftime('%s', \"Games\".\"AirDateUtc\") + \"Platforms\".\"Runtime\" * 60,  'unixepoch') <= '{0}'",
+            return string.Format("\"Games\".\"ReleaseDateUtc\" <= '{0}'",
                                  currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
         }
 
@@ -390,7 +384,7 @@ namespace NzbDrone.Core.Platforms
 
         private Game FindOneByAirDate(int seriesId, string date)
         {
-            var episodes = Query(s => s.PlatformId == seriesId && s.AirDate == date).ToList();
+            var episodes = Query(s => s.PlatformId == seriesId && s.ReleaseDate == date).ToList();
 
             if (!episodes.Any())
             {

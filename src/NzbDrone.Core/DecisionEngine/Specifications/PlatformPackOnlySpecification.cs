@@ -64,9 +64,9 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 if (subject.Series.SeriesType == SeriesTypes.Standard && !subject.ParsedEpisodeInfo.FullSeason && subject.Episodes.Count >= 1)
                 {
                     // test against episodes of the same season in the current search, and make sure they have an air date
-                    var subset = searchCriteria.Episodes.Where(e => e.AirDateUtc.HasValue && e.RegionNumber == subject.Episodes.First().RegionNumber).ToList();
+                    var subset = searchCriteria.Episodes.Where(e => e.ReleaseDateUtc.HasValue && e.RegionNumber == subject.Episodes.First().RegionNumber).ToList();
 
-                    if (subset.Count > 0 && subset.Max(e => e.AirDateUtc).Value.Before(DateTime.UtcNow - TimeSpan.FromDays(subject.Release.SeasonSearchMaximumSingleEpisodeAge)))
+                    if (subset.Count > 0 && subset.Max(e => e.ReleaseDateUtc).Value.Before(DateTime.UtcNow - TimeSpan.FromDays(subject.Release.SeasonSearchMaximumSingleEpisodeAge)))
                     {
                         _logger.Debug("Release {0}: last game in this region released more than {1} days ago, region pack required.", subject.Release.Title, subject.Release.SeasonSearchMaximumSingleEpisodeAge);
                         return DownloadSpecDecision.Reject(DownloadRejectionReason.NotRegionPack, "Last game in this region released more than {0} days ago, region pack required.", subject.Release.SeasonSearchMaximumSingleEpisodeAge);

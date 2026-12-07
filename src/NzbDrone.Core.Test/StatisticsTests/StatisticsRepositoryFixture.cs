@@ -34,7 +34,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var tvdbId = _nextTvdbId++;
 
         var series = Builder<Platform>.CreateNew()
-                                    .With(s => s.TvdbId = tvdbId)
+                                    .With(s => s.CatalogId = tvdbId)
                                     .With(s => s.TitleSlug = $"title-slug-{tvdbId}")
                                     .With(s => s.Monitored = monitored)
                                     .With(s => s.Status = status)
@@ -56,7 +56,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
                                       .With(e => e.RegionNumber = seasonNumber)
                                       .With(e => e.GameNumber = _nextEpisodeNumber++)
                                       .With(e => e.Monitored = monitored)
-                                      .With(e => e.AirDateUtc = airDateUtc)
+                                      .With(e => e.ReleaseDateUtc = airDateUtc)
                                       .With(e => e.RomFileId = episodeFileId)
                                       .BuildNew();
 

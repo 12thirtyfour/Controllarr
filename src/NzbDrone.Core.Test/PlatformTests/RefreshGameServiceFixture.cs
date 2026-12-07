@@ -29,7 +29,6 @@ namespace NzbDrone.Core.Test.PlatformTests
                 .With(s => s.Id = 121361)
                 .With(s => s.Title = "Super Mario World")
                 .With(s => s.CleanTitle = "supermarioworld")
-                .With(s => s.Runtime = 30)
                 .With(s => s.Status = SeriesStatusType.Continuing)
                 .With(s => s.Seasons = new List<Region>
                 {
@@ -50,7 +49,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                         RegionNumber = season,
                         GameNumber = ep,
                         Title = $"Episode {season}x{ep}",
-                        AirDateUtc = DateTime.UtcNow.AddDays(-100 + (((season - 1) * 10) + ep)),
+                        ReleaseDateUtc = DateTime.UtcNow.AddDays(-100 + (((season - 1) * 10) + ep)),
                         Monitored = true
                     });
                 }
@@ -190,9 +189,9 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var episodes = GetEpisodes().OrderBy(v => v.RegionNumber).ThenBy(v => v.GameNumber).Take(5).ToList();
 
-            episodes[1].AirDateUtc = DateTime.UtcNow.AddDays(-15);
-            episodes[2].AirDateUtc = DateTime.UtcNow.AddDays(-10);
-            episodes[3].AirDateUtc = DateTime.UtcNow.AddDays(1);
+            episodes[1].ReleaseDateUtc = DateTime.UtcNow.AddDays(-15);
+            episodes[2].ReleaseDateUtc = DateTime.UtcNow.AddDays(-10);
+            episodes[3].ReleaseDateUtc = DateTime.UtcNow.AddDays(1);
 
             var existingEpisodes = episodes.Skip(4).ToList();
 

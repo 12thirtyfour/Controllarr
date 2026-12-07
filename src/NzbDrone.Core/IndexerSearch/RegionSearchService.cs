@@ -55,7 +55,7 @@ namespace NzbDrone.Core.IndexerSearch
             var episodes = _episodeService.GetEpisodesBySeason(message.SeriesId, message.SeasonNumber)
                 .Where(e => e.Monitored &&
                             !e.HasFile &&
-                            (!e.AirDateUtc.HasValue || e.AirDateUtc.Value.Before(DateTime.UtcNow)))
+                            (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)))
                 .OrderBy(e => e.GameNumber)
                 .ToList();
 

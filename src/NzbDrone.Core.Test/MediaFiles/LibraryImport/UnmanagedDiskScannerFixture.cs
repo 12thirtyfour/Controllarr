@@ -252,7 +252,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var tgcdSeries = new Platform
             {
                 Id = 30,
-                TvdbId = 1021,
+                CatalogId = 1021,
                 Title = "NEC TurboGrafx-CD",
                 CleanTitle = "necturbografxcd",
                 TitleSlug = "tgcd",
@@ -329,7 +329,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var jaguarCdSeries = new Platform
             {
                 Id = 50,
-                TvdbId = 1050,
+                CatalogId = 1050,
                 Title = "Atari Jaguar CD",
                 CleanTitle = "atarijaguarcd",
                 TitleSlug = "jaguarcd",
@@ -385,7 +385,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var jaguarCdSeries = new Platform
             {
                 Id = 50,
-                TvdbId = 1050,
+                CatalogId = 1050,
                 Title = "Atari Jaguar CD",
                 CleanTitle = "atarijaguarcd",
                 TitleSlug = "jaguarcd",
@@ -611,7 +611,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var neogeoSeries = new Platform
             {
                 Id = 90,
-                TvdbId = 1090,
+                CatalogId = 1090,
                 Title = "SNK Neo Geo",
                 CleanTitle = "neogeo",
                 TitleSlug = "neogeo",
@@ -680,7 +680,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var genesisSeries = new Platform
             {
                 Id = 92,
-                TvdbId = 1092,
+                CatalogId = 1092,
                 Title = "Sega Genesis",
                 CleanTitle = "segagenesis",
                 TitleSlug = "genesis",
@@ -759,7 +759,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var genesisSeries = new Platform
             {
                 Id = 93,
-                TvdbId = 1093,
+                CatalogId = 1093,
                 Title = "Sega Genesis",
                 CleanTitle = "segagenesis",
                 TitleSlug = "genesis",

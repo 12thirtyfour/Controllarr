@@ -65,8 +65,8 @@ namespace NzbDrone.Core.Platforms
                 }
 
                 var previouslyAired = message.Added.Where(a =>
-                        a.AirDateUtc.HasValue &&
-                        a.AirDateUtc.Value.Between(DateTime.UtcNow.AddDays(-14), DateTime.UtcNow.AddDays(1)) &&
+                        a.ReleaseDateUtc.HasValue &&
+                        a.ReleaseDateUtc.Value.Between(DateTime.UtcNow.AddDays(-14), DateTime.UtcNow.AddDays(1)) &&
                         a.Monitored)
                     .Select(e => e.Id)
                     .ToList();

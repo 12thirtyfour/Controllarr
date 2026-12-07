@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var series = new Platform
                 {
                     Id = 1,
-                    TvdbId = 1011,
+                    CatalogId = 1011,
                     Title = "Game Boy Advance",
                     TitleSlug = "gba",
                     Path = tempDir
@@ -207,8 +207,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var fireRedPath = Path.Combine(gbaUsa, "Pokemon - FireRed Version (USA, Europe).gba");
                 File.WriteAllBytes(fireRedPath, Encoding.ASCII.GetBytes("FIRE_RED_RETAIL_GBA_ROM"));
 
-                var threeDoSeries = new Platform { Id = 10, TvdbId = 1041, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", Path = Path.Combine(tempRoot, "3do") };
-                var gbaSeries = new Platform { Id = 11, TvdbId = 1011, Title = "Nintendo Game Boy Advance", TitleSlug = "gba", Path = Path.Combine(tempRoot, "gba") };
+                var threeDoSeries = new Platform { Id = 10, CatalogId = 1041, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", Path = Path.Combine(tempRoot, "3do") };
+                var gbaSeries = new Platform { Id = 11, CatalogId = 1011, Title = "Nintendo Game Boy Advance", TitleSlug = "gba", Path = Path.Combine(tempRoot, "gba") };
 
                 _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform> { threeDoSeries, gbaSeries });
                 _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(10)).Returns(new List<RomFile>
@@ -306,7 +306,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var gbaSeries = new Platform
                 {
                     Id = 11,
-                    TvdbId = 1011,
+                    CatalogId = 1011,
                     Title = "Nintendo Game Boy Advance",
                     TitleSlug = "gba",
                     Path = tempDir
@@ -380,7 +380,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 var series = new Platform
                 {
                     Id = 5,
-                    TvdbId = 1011,
+                    CatalogId = 1011,
                     Title = "Nintendo Game Boy Advance",
                     TitleSlug = "gba",
                     Path = tempDir

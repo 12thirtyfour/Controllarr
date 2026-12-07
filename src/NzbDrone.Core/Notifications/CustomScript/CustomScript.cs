@@ -389,7 +389,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Platform_Title", platform.Title);
             environmentVariables.Add("Controllarr_Platform_TitleSlug", platform.TitleSlug);
             environmentVariables.Add("Controllarr_Platform_Path", platform.Path);
-            environmentVariables.Add("Controllarr_Platform_CatalogId", platform.TvdbId.ToString());
+            environmentVariables.Add("Controllarr_Platform_CatalogId", platform.CatalogId.ToString());
             environmentVariables.Add("Controllarr_Platform_Year", platform.Year.ToString());
             environmentVariables.Add("Controllarr_Platform_Genres", string.Join("|", platform.Genres));
             environmentVariables.Add("Controllarr_Platform_Tags", string.Join("|", GetTagLabels(platform)));

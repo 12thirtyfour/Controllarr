@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Platforms
 
                 var atLeastOneAiredEpisodeWithoutTitle = episodes.Any(e =>
                     e.RegionNumber > 0 &&
-                    e.AirDateUtc.HasValue && e.AirDateUtc.Value.Before(DateTime.UtcNow) &&
+                    e.ReleaseDateUtc.HasValue && e.ReleaseDateUtc.Value.Before(DateTime.UtcNow) &&
                     e.Title.Equals("TBA", StringComparison.Ordinal));
 
                 if (atLeastOneAiredEpisodeWithoutTitle)
@@ -62,9 +62,9 @@ namespace NzbDrone.Core.Platforms
                     return true;
                 }
 
-                var lastEpisode = episodes.MaxBy(e => e.AirDateUtc);
+                var lastEpisode = episodes.MaxBy(e => e.ReleaseDateUtc);
 
-                if (lastEpisode != null && lastEpisode.AirDateUtc > DateTime.UtcNow.AddDays(-30))
+                if (lastEpisode != null && lastEpisode.ReleaseDateUtc > DateTime.UtcNow.AddDays(-30))
                 {
                     _logger.Trace("Last episode in {0} aired less than 30 days ago, should refresh.", series.Title);
                     return true;

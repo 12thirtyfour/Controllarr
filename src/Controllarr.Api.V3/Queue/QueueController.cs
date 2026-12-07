@@ -318,7 +318,7 @@ namespace Sonarr.Api.V3.Queue
                     return q => q.Episode;
                 case "episode.airDateUtc":
                 case "episodes.airDateUtc":
-                    return q => q.Episode?.AirDateUtc ?? DateTime.MinValue;
+                    return q => q.Episode?.ReleaseDateUtc ?? DateTime.MinValue;
                 case "episode.title":
                 case "episodes.title":
                     return q => q.Episode?.Title ?? string.Empty;

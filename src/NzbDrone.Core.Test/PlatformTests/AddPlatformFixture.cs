@@ -59,12 +59,12 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1,
+                CatalogId = 1,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.English
             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.CatalogId);
             GivenValidPath();
 
             var series = Subject.AddSeries(newSeries);
@@ -77,12 +77,12 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
                             {
-                                TvdbId = 1,
+                                CatalogId = 1,
                                 RootFolderPath = @"C:\Test\TV",
                                 Language = Language.English
                             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.CatalogId);
             GivenValidPath();
 
             var series = Subject.AddSeries(newSeries);
@@ -95,12 +95,12 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1,
+                CatalogId = 1,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
 
-            GivenValidSeries(newSeries.TvdbId);
+            GivenValidSeries(newSeries.CatalogId);
 
             Mocker.GetMock<IAddPlatformValidator>()
                   .Setup(s => s.Validate(It.IsAny<Platform>()))
@@ -117,14 +117,14 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1,
+                CatalogId = 1,
                 Path = @"C:\Test\TV\Title1",
                 Language = Language.English
             };
 
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Setup(s => s.GetSeriesInfo(newSeries.TvdbId, Language.English, It.IsAny<string>()))
-                  .Throws(new SeriesNotFoundException(newSeries.TvdbId));
+                  .Setup(s => s.GetSeriesInfo(newSeries.CatalogId, Language.English, It.IsAny<string>()))
+                  .Throws(new SeriesNotFoundException(newSeries.CatalogId));
 
             Mocker.GetMock<IAddPlatformValidator>()
                   .Setup(s => s.Validate(It.IsAny<Platform>()))
@@ -143,13 +143,13 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1,
+                CatalogId = 1,
                 RootFolderPath = @"C:\Test\TV",
                 Language = Language.Spanish
             };
 
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Setup(s => s.GetSeriesInfo(newSeries.TvdbId, Language.Spanish, It.IsAny<string>()))
+                  .Setup(s => s.GetSeriesInfo(newSeries.CatalogId, Language.Spanish, It.IsAny<string>()))
                   .Returns(new Tuple<Platform, List<Game>>(_fakeSeries, new List<Game>()));
 
             GivenValidPath();
@@ -159,20 +159,20 @@ namespace NzbDrone.Core.Test.PlatformTests
             series.Language.Should().Be(Language.Spanish);
 
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Verify(s => s.GetSeriesInfo(newSeries.TvdbId, Language.Spanish, It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.GetSeriesInfo(newSeries.CatalogId, Language.Spanish, It.IsAny<string>()), Times.Once());
         }
 
         [Test]
         public void should_return_existing_platform_if_already_added_by_tvdbid()
         {
-            var existing = new Platform { Id = 42, Title = "Nintendo 3DS", TvdbId = 1045, TitleSlug = "3ds" };
+            var existing = new Platform { Id = 42, Title = "Nintendo 3DS", CatalogId = 1045, TitleSlug = "3ds" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByTvdbId(1045))
                   .Returns(existing);
 
             var newSeries = new Platform
             {
-                TvdbId = 1045,
+                CatalogId = 1045,
                 Title = "Nintendo 3DS",
                 TitleSlug = "3ds"
             };
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_refresh_existing_platform_and_queue_command_when_importing_list_containing_existing_platform()
         {
-            var existing = new Platform { Id = 42, Title = "Nintendo Game Boy", TvdbId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
+            var existing = new Platform { Id = 42, Title = "Nintendo Game Boy", CatalogId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 42, 1007 } });
@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var incoming = new Platform
             {
-                TvdbId = 1007,
+                CatalogId = 1007,
                 Title = "Nintendo Game Boy",
                 TitleSlug = "gb",
                 Path = @"C:\Games\Game Boy.zip"
@@ -220,7 +220,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             {
                 Id = 42,
                 Title = "Nintendo Game Boy",
-                TvdbId = 1007,
+                CatalogId = 1007,
                 TitleSlug = "gb",
                 Path = @"C:\Games\Game Boy"
             };
@@ -242,14 +242,14 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_return_existing_platform_if_already_added_by_title()
         {
-            var existing = new Platform { Id = 99, Title = "Nintendo Entertainment System", TvdbId = 1001, TitleSlug = "nes" };
+            var existing = new Platform { Id = 99, Title = "Nintendo Entertainment System", CatalogId = 1001, TitleSlug = "nes" };
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.FindByTitle("Nintendo Entertainment System"))
                   .Returns(existing);
 
             var newSeries = new Platform
             {
-                TvdbId = 9999,
+                CatalogId = 9999,
                 Title = "Nintendo Entertainment System",
                 TitleSlug = "nes"
             };
@@ -288,7 +288,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = sourcePath,
                 Language = Language.English
@@ -324,7 +324,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = sourcePath,
                 Language = Language.English,
@@ -363,7 +363,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = sourcePath,
                 RootFolderPath = targetRoot,
@@ -405,7 +405,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var newSeries = new Platform
             {
-                TvdbId = 1006,
+                CatalogId = 1006,
                 RootFolderPath = rootFolder,
                 Language = Language.English
             };
@@ -482,7 +482,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = sourcePath,
                 Language = Language.English
@@ -506,7 +506,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = @"C:\Test\SNES",
                 Language = Language.English,
@@ -534,7 +534,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var newSeries = new Platform
             {
-                TvdbId = 1005,
+                CatalogId = 1005,
                 Title = "Super Nintendo Entertainment System",
                 Path = @"C:\Test\SNES",
                 Language = Language.English,
@@ -582,7 +582,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 {
                     Id = 101,
                     Title = "Nintendo Entertainment System",
-                    TvdbId = 1001,
+                    CatalogId = 1001,
                     TitleSlug = "nes",
                     Path = destDir,
                     PreferredArchiveFormat = "none"
@@ -670,7 +670,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 {
                     Id = 102,
                     Title = "Nintendo Entertainment System",
-                    TvdbId = 1001,
+                    CatalogId = 1001,
                     TitleSlug = "nes",
                     Path = destDir,
                     PreferredArchiveFormat = "none"

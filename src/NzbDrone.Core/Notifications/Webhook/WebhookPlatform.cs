@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Notifications.Webhook
             Title = platform.Title;
             TitleSlug = platform.TitleSlug;
             Path = platform.Path;
-            CatalogId = platform.TvdbId;
+            CatalogId = platform.CatalogId;
             Year = platform.Year;
             Genres = platform.Genres;
             Images = platform.Images.Select(i => new WebhookImage(i)).ToList();

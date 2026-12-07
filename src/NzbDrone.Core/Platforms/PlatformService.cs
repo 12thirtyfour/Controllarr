@@ -744,7 +744,7 @@ namespace NzbDrone.Core.Platforms
                 {
                     series.Images ??= new List<MediaCover.MediaCover>();
 
-                    if (GameCatalogProxy.EnsureCanonicalPlatformImages(series.TvdbId, series.TitleSlug, series.Title, series.Images))
+                    if (GameCatalogProxy.EnsureCanonicalPlatformImages(series.CatalogId, series.TitleSlug, series.Title, series.Images))
                     {
                         updatedSeries.Add(series);
                     }

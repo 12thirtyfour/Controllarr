@@ -76,9 +76,9 @@ namespace NzbDrone.Core.ImportLists.Exclusions
 
             var exclusionsToAdd = new List<ImportListExclusion>();
 
-            foreach (var series in message.Series.DistinctBy(s => s.TvdbId))
+            foreach (var series in message.Series.DistinctBy(s => s.CatalogId))
             {
-                var existingExclusion = _repo.FindByTvdbId(series.TvdbId);
+                var existingExclusion = _repo.FindByTvdbId(series.CatalogId);
 
                 if (existingExclusion != null)
                 {
@@ -87,7 +87,7 @@ namespace NzbDrone.Core.ImportLists.Exclusions
 
                 exclusionsToAdd.Add(new ImportListExclusion
                 {
-                    TvdbId = series.TvdbId,
+                    CatalogId = series.CatalogId,
                     Title = series.Title
                 });
             }

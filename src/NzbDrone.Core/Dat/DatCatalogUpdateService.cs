@@ -80,7 +80,7 @@ namespace NzbDrone.Core.Dat
                 var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
 
                 var targetSeries = platformTvdbIds != null && platformTvdbIds.Count > 0
-                    ? allSeries.Where(s => platformTvdbIds.Contains(s.TvdbId)).ToList()
+                    ? allSeries.Where(s => platformTvdbIds.Contains(s.CatalogId)).ToList()
                     : allSeries;
 
                 List<string> explicitPlatformSlugs = null;
@@ -117,8 +117,8 @@ namespace NzbDrone.Core.Dat
                     foreach (var series in targetSeries)
                     {
                         ProgressMessaging.ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
-                        var hasEncryptedCatalog = series.TvdbId == 1012 ||
-                                                  series.TvdbId == 1013 ||
+                        var hasEncryptedCatalog = series.CatalogId == 1012 ||
+                                                  series.CatalogId == 1013 ||
                                                   string.Equals(series.TitleSlug, "nds", StringComparison.OrdinalIgnoreCase) ||
                                                   string.Equals(series.TitleSlug, "3ds", StringComparison.OrdinalIgnoreCase);
                         var effectiveSeasonType = hasEncryptedCatalog
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Dat
                             : series.SeasonType;
 
                         _logger?.ProgressInfo("Updating No-Intro / Redump / TOSEC / SMDB DAT catalogs for {0}", series.Title);
-                        var syncedCount = _gameCatalogService?.SyncPlatformDatCatalogs(series.TvdbId, true, effectiveSeasonType) ?? 0;
+                        var syncedCount = _gameCatalogService?.SyncPlatformDatCatalogs(series.CatalogId, true, effectiveSeasonType) ?? 0;
                         result.PlatformsSynced++;
                         result.TotalEntriesSynced += syncedCount;
                         result.SyncedPlatformNames.Add(series.Title);

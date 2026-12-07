@@ -43,23 +43,17 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             _existingSeries = Builder<Platform>.CreateListOfSize(3)
                 .TheFirst(1)
-                .With(s => s.TvdbId = 6)
-                .With(s => s.ImdbId = "6")
-                .With(s => s.TmdbId = 6)
+                .With(s => s.CatalogId = 6)
                 .With(s => s.MalIds = new HashSet<int> { 6 })
                 .With(s => s.AniListIds = new HashSet<int> { 6 })
                 .With(s => s.Monitored = true)
                 .TheNext(1)
-                .With(s => s.TvdbId = 7)
-                .With(s => s.ImdbId = "7")
-                .With(s => s.TmdbId = 7)
+                .With(s => s.CatalogId = 7)
                 .With(s => s.MalIds = new HashSet<int> { 7 })
                 .With(s => s.AniListIds = new HashSet<int> { 7 })
                 .With(s => s.Monitored = true)
                 .TheNext(1)
-                .With(s => s.TvdbId = 8)
-                .With(s => s.ImdbId = "8")
-                .With(s => s.TmdbId = 8)
+                .With(s => s.CatalogId = 8)
                 .With(s => s.MalIds = new HashSet<int> { 8 })
                 .With(s => s.AniListIds = new HashSet<int> { 8 })
                 .With(s => s.Monitored = true)
@@ -68,20 +62,14 @@ namespace NzbDrone.Core.Test.ImportListTests
             _list2Series = Builder<ImportListItemInfo>.CreateListOfSize(3)
                 .TheFirst(1)
                 .With(s => s.TvdbId = 6)
-                .With(s => s.ImdbId = "6")
-                .With(s => s.TmdbId = 6)
                 .With(s => s.MalId = 6)
                 .With(s => s.AniListId = 6)
                 .TheNext(1)
                 .With(s => s.TvdbId = 7)
-                .With(s => s.ImdbId = "7")
-                .With(s => s.TmdbId = 7)
                 .With(s => s.MalId = 7)
                 .With(s => s.AniListId = 7)
                 .TheNext(1)
                 .With(s => s.TvdbId = 8)
-                .With(s => s.ImdbId = "8")
-                .With(s => s.TmdbId = 8)
                 .With(s => s.MalId = 8)
                 .With(s => s.AniListId = 8)
                 .Build().ToList();
@@ -160,7 +148,7 @@ namespace NzbDrone.Core.Test.ImportListTests
                         .CreateListOfSize(1)
                         .All()
                         .With(s => s.Title = "Breaking Bad")
-                        .With(s => s.TvdbId = 81189)
+                        .With(s => s.CatalogId = 81189)
                         .Build()
                         .ToList());
         }
@@ -180,7 +168,7 @@ namespace NzbDrone.Core.Test.ImportListTests
                     {
                       new ImportListExclusion
                         {
-                          TvdbId = _list1Series.First().TvdbId
+                          CatalogId = _list1Series.First().TvdbId
                         }
                     });
         }
@@ -215,7 +203,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
         private void WithStoredListItems(int listId, params int[] tvdbIds)
         {
-            var items = tvdbIds.Select(id => new ImportListItemInfo { ImportListId = listId, TvdbId = id, TmdbId = -1, MalId = -1, AniListId = -1 }).ToList();
+            var items = tvdbIds.Select(id => new ImportListItemInfo { ImportListId = listId, TvdbId = id, MalId = -1, AniListId = -1 }).ToList();
 
             _storedListItems.AddRange(items);
         }
@@ -228,7 +216,7 @@ namespace NzbDrone.Core.Test.ImportListTests
         private void VerifyRemovedTag(int tagId, params int[] tvdbIds)
         {
             Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateTags(It.Is<List<Platform>>(x => x.Select(s => s.TvdbId).OrderBy(i => i).SequenceEqual(tvdbIds.OrderBy(i => i)) && x.All(s => !s.Tags.Contains(tagId)))), Times.Once());
+                  .Verify(v => v.UpdateTags(It.Is<List<Platform>>(x => x.Select(s => s.CatalogId).OrderBy(i => i).SequenceEqual(tvdbIds.OrderBy(i => i)) && x.All(s => !s.Tags.Contains(tagId)))), Times.Once());
         }
 
         private void VerifyNoTagsRemoved()
@@ -290,7 +278,7 @@ namespace NzbDrone.Core.Test.ImportListTests
         [Test]
         public void should_not_clean_library_if_lists_have_not_removed_any_items()
         {
-            _importListFetch.Series = _existingSeries.Select(x => new ImportListItemInfo() { TvdbId = x.TvdbId }).ToList();
+            _importListFetch.Series = _existingSeries.Select(x => new ImportListItemInfo() { TvdbId = x.CatalogId }).ToList();
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);
             WithList(1, true, pendingRemovals: false);
             WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
@@ -369,51 +357,13 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             for (var i = 0; i < importListItems.Count; i++)
             {
-                importListItems[i].TvdbId = _existingSeries[i].TvdbId;
+                importListItems[i].TvdbId = _existingSeries[i].CatalogId;
             }
 
             Subject.Execute(_commandAll);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
-        }
-
-        [Test]
-        public void should_not_clean_on_clean_library_if_imdb_match()
-        {
-            WithList(1, true);
-            WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
-            var importListItems = WithImportListItems(_existingSeries.Count - 1);
-            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-
-            for (var i = 0; i < importListItems.Count; i++)
-            {
-                importListItems[i].ImdbId = _existingSeries[i].ImdbId;
-            }
-
-            Subject.Execute(_commandAll);
-
-            Mocker.GetMock<ISeriesService>()
-                  .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
-        }
-
-        [Test]
-        public void should_not_clean_on_clean_library_if_tmdb_match()
-        {
-            WithList(1, true);
-            WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
-            var importListItems = WithImportListItems(_existingSeries.Count - 1);
-            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-
-            for (var i = 0; i < importListItems.Count; i++)
-            {
-                importListItems[i].TmdbId = _existingSeries[i].TmdbId;
-            }
-
-            Subject.Execute(_commandAll);
-
-            Mocker.GetMock<ISeriesService>()
-                .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
         }
 
         [Test]
@@ -698,7 +648,7 @@ namespace NzbDrone.Core.Test.ImportListTests
             WithTagExisting(TagExistingType.Add, 1);
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);
 
-            var existing = new Platform { Id = 5, TvdbId = 81189 };
+            var existing = new Platform { Id = 5, CatalogId = 81189 };
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(v => v.AllSeriesTvdbIds())

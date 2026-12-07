@@ -44,15 +44,15 @@ namespace NzbDrone.Core.Platforms
                 return;
             }
 
-            if (_gameCatalogService != null && _gameCatalogService.HasPendingGameSelections(platform.TvdbId))
+            if (_gameCatalogService != null && _gameCatalogService.HasPendingGameSelections(platform.CatalogId))
             {
-                var selectedGameIds = _gameCatalogService.GetSelectedGameIdsForPlatform(platform.TvdbId);
+                var selectedGameIds = _gameCatalogService.GetSelectedGameIdsForPlatform(platform.CatalogId);
                 var games = _gameService.GetEpisodeBySeries(platform.Id) ?? new List<Game>();
                 var activeRegions = new HashSet<int>();
 
                 foreach (var game in games)
                 {
-                    game.Monitored = selectedGameIds.Contains(game.TvdbId);
+                    game.Monitored = selectedGameIds.Contains(game.CatalogId);
                     if (game.Monitored)
                     {
                         activeRegions.Add(game.RegionNumber);
@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Platforms
                     }
                 }
 
-                _gameCatalogService.ClearPendingPlatformSelections(platform.TvdbId);
+                _gameCatalogService.ClearPendingPlatformSelections(platform.CatalogId);
                 _platformService.UpdateSeries(platform, false);
                 return;
             }

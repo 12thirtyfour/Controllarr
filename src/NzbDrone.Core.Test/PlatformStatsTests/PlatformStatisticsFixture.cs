@@ -25,7 +25,6 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
         public void Setup()
         {
             _series = Builder<Platform>.CreateNew()
-                                        .With(s => s.Runtime = 30)
                                         .BuildNew();
 
             _series.Id = Db.Insert(_series).Id;
@@ -34,7 +33,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
                                           .With(e => e.RomFileId = 0)
                                           .With(e => e.Monitored = false)
                                           .With(e => e.PlatformId = _series.Id)
-                                          .With(e => e.AirDateUtc = DateTime.Today.AddDays(5))
+                                          .With(e => e.ReleaseDateUtc = DateTime.Today.AddDays(5))
                                           .BuildNew();
 
             _episodeFile = Builder<RomFile>.CreateNew()
@@ -51,7 +50,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
 
         private void GivenOldEpisode()
         {
-            _episode.AirDateUtc = DateTime.Now.AddSeconds(-10);
+            _episode.ReleaseDateUtc = DateTime.Now.AddSeconds(-10);
         }
 
         private void GivenMonitoredEpisode()
@@ -78,7 +77,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().NextAiring.Should().BeCloseTo(_episode.AirDateUtc.Value, TimeSpan.FromMilliseconds(1000));
+            stats.First().NextAiring.Should().BeCloseTo(_episode.ReleaseDateUtc.Value, TimeSpan.FromMilliseconds(1000));
             stats.First().PreviousAiring.Should().NotHaveValue();
         }
 
@@ -105,7 +104,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
 
             stats.Should().HaveCount(1);
             stats.First().NextAiring.Should().NotHaveValue();
-            stats.First().PreviousAiring.Should().BeCloseTo(_episode.AirDateUtc.Value, TimeSpan.FromMilliseconds(1000));
+            stats.First().PreviousAiring.Should().BeCloseTo(_episode.ReleaseDateUtc.Value, TimeSpan.FromMilliseconds(1000));
         }
 
         [Test]
@@ -148,7 +147,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
         public void should_include_monitored_game_with_null_release_date_in_game_count()
         {
             GivenMonitoredEpisode();
-            _episode.AirDateUtc = null;
+            _episode.ReleaseDateUtc = null;
             GivenEpisode();
 
             var stats = Subject.SeriesStatistics();

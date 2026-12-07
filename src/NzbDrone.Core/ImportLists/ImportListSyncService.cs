@@ -162,7 +162,7 @@ namespace NzbDrone.Core.ImportLists
 
                     if (mappedSeries != null)
                     {
-                        item.TvdbId = mappedSeries.TvdbId;
+                        item.TvdbId = mappedSeries.CatalogId;
                         item.Title = mappedSeries?.Title;
                     }
                 }
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.ImportLists
 
                     if (mappedSeries != null)
                     {
-                        item.TvdbId = mappedSeries.TvdbId;
+                        item.TvdbId = mappedSeries.CatalogId;
                         item.Title = mappedSeries?.Title;
                     }
                 }
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.ImportLists
                 }
 
                 // Check to see if series excluded
-                var excludedSeries = listExclusions.SingleOrDefault(s => s.TvdbId == item.TvdbId);
+                var excludedSeries = listExclusions.SingleOrDefault(s => s.CatalogId == item.TvdbId);
 
                 if (excludedSeries != null)
                 {
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.ImportLists
                 }
 
                 // search the existing seriesToAdd queue to see if we already have the series queued to insert
-                var pendingSeries = seriesToAdd.FirstOrDefault(s => s.TvdbId == item.TvdbId);
+                var pendingSeries = seriesToAdd.FirstOrDefault(s => s.CatalogId == item.TvdbId);
 
                 // Append Series if not already in DB or already on add list
                 if (pendingSeries == null)
@@ -217,7 +217,7 @@ namespace NzbDrone.Core.ImportLists
 
                     seriesToAdd.Add(new Platform
                     {
-                        TvdbId = item.TvdbId,
+                        CatalogId = item.TvdbId,
                         Title = item.Title,
                         Year = item.Year,
                         Monitored = monitored,
@@ -297,7 +297,7 @@ namespace NzbDrone.Core.ImportLists
 
                 if (currentTagsCount != series.Tags.Count)
                 {
-                    _logger.Debug("{0} [{1}] tagged existing series", series.TvdbId, series.Title);
+                    _logger.Debug("{0} [{1}] tagged existing series", series.CatalogId, series.Title);
                     seriesWithUpdatedTags.Add(series);
                 }
             }
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.ImportLists
 
                 series.Tags.ExceptWith(tagsToRemove);
 
-                _logger.Debug("{0} [{1}] no longer on import lists, removed tags", series.TvdbId, series.Title);
+                _logger.Debug("{0} [{1}] no longer on import lists, removed tags", series.CatalogId, series.Title);
                 seriesWithUpdatedTags.Add(series);
             }
 
@@ -376,9 +376,7 @@ namespace NzbDrone.Core.ImportLists
         private static bool IsSeriesOnList(Platform series, IEnumerable<ImportListItemInfo> listItems)
         {
             return listItems.Any(l =>
-                l.TvdbId == series.TvdbId ||
-                (l.ImdbId.IsNotNullOrWhiteSpace() && series.ImdbId.IsNotNullOrWhiteSpace() && l.ImdbId == series.ImdbId) ||
-                l.TmdbId == series.TmdbId ||
+                l.TvdbId == series.CatalogId ||
                 series.MalIds.Contains(l.MalId) ||
                 series.AniListIds.Contains(l.AniListId));
         }

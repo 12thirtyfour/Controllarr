@@ -51,7 +51,7 @@ namespace Sonarr.Api.V3.Calendar
             calendar.AddProperty(new CalendarProperty("NAME", calendarName));
             calendar.AddProperty(new CalendarProperty("X-WR-CALNAME", calendarName));
 
-            foreach (var episode in episodes.OrderBy(v => v.AirDateUtc.Value))
+            foreach (var episode in episodes.OrderBy(v => v.ReleaseDateUtc.Value))
             {
                 var series = allSeries.SingleOrDefault(s => s.Id == episode.PlatformId);
 
@@ -74,16 +74,16 @@ namespace Sonarr.Api.V3.Calendar
                 occurrence.Uid = "NzbDrone_episode_" + episode.Id;
                 occurrence.Status = episode.HasFile ? EventStatus.Confirmed : EventStatus.Tentative;
                 occurrence.Description = episode.Overview;
-                occurrence.Categories = new List<string>() { series.Network };
+                occurrence.Categories = new List<string>() { series.Title };
 
                 if (asAllDay)
                 {
-                    occurrence.Start = new CalDateTime(episode.AirDateUtc.Value.ToLocalTime(), false);
+                    occurrence.Start = new CalDateTime(episode.ReleaseDateUtc.Value.ToLocalTime(), false);
                 }
                 else
                 {
-                    occurrence.Start = new CalDateTime(episode.AirDateUtc.Value, true);
-                    occurrence.End = new CalDateTime(episode.AirDateUtc.Value.AddMinutes(series.Runtime), true);
+                    occurrence.Start = new CalDateTime(episode.ReleaseDateUtc.Value, true);
+                    occurrence.End = new CalDateTime(episode.ReleaseDateUtc.Value, true);
                 }
 
                 occurrence.Summary = $"{series.Title} - {episode.Title}";

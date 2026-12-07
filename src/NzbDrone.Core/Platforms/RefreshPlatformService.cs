@@ -71,8 +71,8 @@ namespace NzbDrone.Core.Platforms
 
             try
             {
-                var hasEncryptedCatalog = series.TvdbId == 1012 ||
-                                          series.TvdbId == 1013 ||
+                var hasEncryptedCatalog = series.CatalogId == 1012 ||
+                                          series.CatalogId == 1013 ||
                                           string.Equals(series.TitleSlug, "nds", StringComparison.OrdinalIgnoreCase) ||
                                           string.Equals(series.TitleSlug, "3ds", StringComparison.OrdinalIgnoreCase);
                 var effectiveSeasonType = hasEncryptedCatalog
@@ -83,8 +83,8 @@ namespace NzbDrone.Core.Platforms
                         _ => series.SeasonType
                     }
                     : series.SeasonType;
-                (_seriesInfo as NzbDrone.Core.MetadataSource.Game.IGameCatalogService)?.InvalidatePlatformCache(series.TvdbId);
-                var tuple = _seriesInfo.GetSeriesInfo(series.TvdbId, series.Language, effectiveSeasonType);
+                (_seriesInfo as NzbDrone.Core.MetadataSource.Game.IGameCatalogService)?.InvalidatePlatformCache(series.CatalogId);
+                var tuple = _seriesInfo.GetSeriesInfo(series.CatalogId, series.Language, effectiveSeasonType);
                 seriesInfo = tuple.Item1;
                 episodes = tuple.Item2;
             }
@@ -101,19 +101,15 @@ namespace NzbDrone.Core.Platforms
                 throw;
             }
 
-            if (series.TvdbId != seriesInfo.TvdbId)
+            if (series.CatalogId != seriesInfo.CatalogId)
             {
-                _logger.Warn("Platform '{0}' (id {1}) was replaced with '{2}' (id {3}), because the original was a duplicate.", series.Title, series.TvdbId, seriesInfo.Title, seriesInfo.TvdbId);
-                series.TvdbId = seriesInfo.TvdbId;
+                _logger.Warn("Platform '{0}' (id {1}) was replaced with '{2}' (id {3}), because the original was a duplicate.", series.Title, series.CatalogId, seriesInfo.Title, seriesInfo.CatalogId);
+                series.CatalogId = seriesInfo.CatalogId;
             }
 
             series.Title = seriesInfo.Title;
             series.Year = seriesInfo.Year;
             series.TitleSlug = seriesInfo.TitleSlug;
-            series.TvRageId = seriesInfo.TvRageId;
-            series.TvMazeId = seriesInfo.TvMazeId;
-            series.TmdbId = seriesInfo.TmdbId;
-            series.ImdbId = seriesInfo.ImdbId;
             series.MalIds = seriesInfo.MalIds;
             series.AniListIds = seriesInfo.AniListIds;
             series.Overview = seriesInfo.Overview;
@@ -122,11 +118,9 @@ namespace NzbDrone.Core.Platforms
             series.CleanTitle = seriesInfo.CleanTitle;
             series.SortTitle = seriesInfo.SortTitle;
             series.LastInfoSync = DateTime.UtcNow;
-            series.Runtime = seriesInfo.Runtime;
             series.Images = seriesInfo.Images;
-            series.Network = seriesInfo.Network;
-            series.FirstAired = seriesInfo.FirstAired;
-            series.LastAired = seriesInfo.LastAired;
+            series.FirstReleased = seriesInfo.FirstReleased;
+            series.LastReleased = seriesInfo.LastReleased;
             series.Ratings = seriesInfo.Ratings;
             series.Genres = seriesInfo.Genres;
             if (seriesInfo.Certification.IsNotNullOrWhiteSpace())
@@ -194,14 +188,14 @@ namespace NzbDrone.Core.Platforms
                         or GameCatalogProxy.RegionBooksMagazinesAndSamplers
                         or GameCatalogProxy.RegionTranslations)
                     {
-                        _logger.Debug("Ignoring non-retail region ({0}) for platform [{1}] {2} by default", season.SeasonNumber, series.TvdbId, series.Title);
+                        _logger.Debug("Ignoring non-retail region ({0}) for platform [{1}] {2} by default", season.SeasonNumber, series.CatalogId, series.Title);
                         season.Monitored = false;
                         continue;
                     }
 
                     var monitorNewSeasons = series.MonitorNewItems == NewItemMonitorTypes.All;
 
-                    _logger.Debug("New region ({0}) for platform: [{1}] {2}, setting monitored to {3}", season.SeasonNumber, series.TvdbId, series.Title, monitorNewSeasons.ToString().ToLowerInvariant());
+                    _logger.Debug("New region ({0}) for platform: [{1}] {2}, setting monitored to {3}", season.SeasonNumber, series.CatalogId, series.Title, monitorNewSeasons.ToString().ToLowerInvariant());
                     season.Monitored = monitorNewSeasons;
                 }
                 else
@@ -289,7 +283,7 @@ namespace NzbDrone.Core.Platforms
                     }
                     catch (SeriesNotFoundException)
                     {
-                        _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", series?.Title ?? seriesId.ToString(), series?.TvdbId ?? seriesId);
+                        _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", series?.Title ?? seriesId.ToString(), series?.CatalogId ?? seriesId);
 
                         // Mark the result as indeterminate so it's not marked as a full success,
                         // but we can still process other series if needed.
@@ -333,7 +327,7 @@ namespace NzbDrone.Core.Platforms
                         }
                         catch (SeriesNotFoundException)
                         {
-                            _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", seriesLocal.Title, seriesLocal.TvdbId);
+                            _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", seriesLocal.Title, seriesLocal.CatalogId);
                             continue;
                         }
                         catch (Exception e)

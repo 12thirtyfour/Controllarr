@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             results.Should().Contain(r => r.Title.Contains("Pokemon - Emerald Version"));
             results.Should().Contain(r => r.Title.Contains("Pokemon - FireRed Version"));
             results.Should().Contain(r => r.Title.Contains("Pokemon - Red Version"));
-            results.Where(r => r.TitleSlug != "pokemonmini").All(r => r.TvdbId >= 100000).Should().BeTrue();
+            results.Where(r => r.TitleSlug != "pokemonmini").All(r => r.CatalogId >= 100000).Should().BeTrue();
         }
 
         [Test]
@@ -117,13 +117,13 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             var searchResults = Subject.SearchForNewSeries("Pokemon Emerald", Language.English);
             var emerald = searchResults.First(r => r.Title.Contains("Pokemon - Emerald Version"));
 
-            var tuple = Subject.GetSeriesInfo(emerald.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(emerald.CatalogId, Language.English, null);
 
             tuple.Item1.Title.Should().Be("Nintendo Game Boy Advance");
-            Subject.HasPendingGameSelections(tuple.Item1.TvdbId).Should().BeTrue();
+            Subject.HasPendingGameSelections(tuple.Item1.CatalogId).Should().BeTrue();
             tuple.Item2.Where(e => e.Monitored).Should().ContainSingle(e => e.Title.Contains("Pokemon - Emerald Version"));
 
-            Subject.ClearPendingPlatformSelections(tuple.Item1.TvdbId);
+            Subject.ClearPendingPlatformSelections(tuple.Item1.CatalogId);
         }
 
         [Test]
@@ -851,10 +851,10 @@ game (
             var platforms = Subject.GetAllPlatforms(Language.English);
 
             platforms.Should().HaveCount(97);
-            platforms.Select(p => p.TvdbId).Should().OnlyHaveUniqueItems();
+            platforms.Select(p => p.CatalogId).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.Title).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.TitleSlug).Should().OnlyHaveUniqueItems();
-            platforms.Should().OnlyContain(p => p.TvdbId > 0 && !string.IsNullOrWhiteSpace(p.Title) && !string.IsNullOrWhiteSpace(p.TitleSlug));
+            platforms.Should().OnlyContain(p => p.CatalogId > 0 && !string.IsNullOrWhiteSpace(p.Title) && !string.IsNullOrWhiteSpace(p.TitleSlug));
             platforms.Should().OnlyContain(p => p.Seasons != null && p.Seasons.Count > 0);
             platforms.Select(p => p.TitleSlug).Should().Contain(new[]
             {

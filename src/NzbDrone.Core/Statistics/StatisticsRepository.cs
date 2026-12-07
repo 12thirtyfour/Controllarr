@@ -255,7 +255,7 @@ public class StatisticsRepository : IStatisticsRepository
         var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
 
         return new SqlBuilder(_database.DatabaseType)
-            .Select($@"SUM(CASE WHEN (""Games"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate) OR ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
+            .Select($@"SUM(CASE WHEN (""Games"".""Monitored"" = {trueIndicator} AND ""Games"".""ReleaseDateUtc"" <= @currentDate) OR ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
                          SUM(CASE WHEN ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeFileCount""",
                 parameters)
             .Where(@"""Games"".""RegionNumber"" != 99");
@@ -334,8 +334,8 @@ public class StatisticsRepository : IStatisticsRepository
             .Select($@"COUNT(*) AS TotalGameCount,
                          COALESCE(SUM(CASE WHEN ""Games"".""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END), 0) AS MonitoredGameCount,
                          COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END), 0) AS DownloadedGameCount,
-                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND ""Games"".""Monitored"" = {trueIndicator} AND ""Platforms"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate THEN 1 ELSE 0 END), 0) AS MissingGameCount,
-                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND (""Games"".""AirDateUtc"" IS NULL OR ""Games"".""AirDateUtc"" > @currentDate) THEN 1 ELSE 0 END), 0) AS UnreleasedGameCount",
+                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND ""Games"".""Monitored"" = {trueIndicator} AND ""Platforms"".""Monitored"" = {trueIndicator} AND ""Games"".""ReleaseDateUtc"" <= @currentDate THEN 1 ELSE 0 END), 0) AS MissingGameCount,
+                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND (""Games"".""ReleaseDateUtc"" IS NULL OR ""Games"".""ReleaseDateUtc"" > @currentDate) THEN 1 ELSE 0 END), 0) AS UnreleasedGameCount",
                 parameters)
             .Join<Game, Platform>((e, s) => e.PlatformId == s.Id)
             .Where(@"""Games"".""RegionNumber"" != 99");

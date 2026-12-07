@@ -38,8 +38,8 @@ namespace NzbDrone.Core.Test.DatTests
         {
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
-                new Platform { Id = 43, TvdbId = 1014, Title = "Nintendo Switch", TitleSlug = "switch" }
+                new Platform { Id = 42, CatalogId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
+                new Platform { Id = 43, CatalogId = 1014, Title = "Nintendo Switch", TitleSlug = "switch" }
             });
 
             var datFile = new DatFile
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
+                new Platform { Id = 42, CatalogId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
             });
 
             var datFile = new DatFile
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             _seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
             {
-                new Platform { Id = 42, TvdbId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
+                new Platform { Id = 42, CatalogId = 1003, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" }
             });
 
             var datFile = new DatFile

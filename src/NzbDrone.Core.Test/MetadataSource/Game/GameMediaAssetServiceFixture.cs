@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var platform = new Platform
                 {
                     Id = 1,
-                    TvdbId = 1002,
+                    CatalogId = 1002,
                     Title = "Super Nintendo Entertainment System",
                     TitleSlug = "snes",
                     Path = tempPlatformDir
@@ -297,7 +297,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var platform = new Platform
                 {
                     Id = 2,
-                    TvdbId = 1002,
+                    CatalogId = 1002,
                     Title = "Super Nintendo",
                     TitleSlug = "snes",
                     Path = tempPlatformDir
@@ -427,7 +427,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var platform = new Platform
                 {
                     Id = 137,
-                    TvdbId = 1045,
+                    CatalogId = 1045,
                     Title = "GCE Vectrex",
                     TitleSlug = "vectrex",
                     Path = tempPlatformDir
@@ -514,7 +514,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var platform = new Platform
                 {
                     Id = 137,
-                    TvdbId = 1045,
+                    CatalogId = 1045,
                     Title = "GCE Vectrex",
                     TitleSlug = "vectrex",
                     Path = tempPlatformDir
@@ -599,7 +599,6 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 {
                     Id = 19,
                     Title = "Super Nintendo Entertainment System",
-                    Network = "Nintendo",
                     Path = tempPlatformDir
                 };
 
@@ -750,7 +749,6 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 {
                     Id = 21,
                     Title = "Super Nintendo Entertainment System",
-                    Network = "Nintendo",
                     Path = tempPlatformDir
                 };
 
@@ -827,7 +825,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, headers, "Too Many Requests", HttpStatusCode.TooManyRequests);
                     });
 
-                var platform = new Platform { Id = 31, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 31, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 1, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Chrono Trigger" };
 
@@ -882,7 +880,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), ssJson);
                     });
 
-                var platform = new Platform { Id = 32, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 32, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 2, RelativePath = Path.Combine("USA", "Super Metroid (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 2, Title = "Super Metroid" };
 
@@ -927,7 +925,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                         return new HttpResponse(req, new HttpHeader(), tgdbJson);
                     });
 
-                var platform = new Platform { Id = 33, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 33, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 3, RelativePath = Path.Combine("USA", "EarthBound (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 3, Title = "EarthBound" };
 
@@ -975,7 +973,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Forbidden", HttpStatusCode.Forbidden));
 
-                var platform = new Platform { Id = 34, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 34, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 4, RelativePath = Path.Combine("USA", "Missing Game (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 4, Title = "Missing Game" };
 
@@ -1009,7 +1007,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Unauthorized", HttpStatusCode.Unauthorized));
 
-                var platform = new Platform { Id = 35, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 35, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 5, RelativePath = Path.Combine("USA", "F-Zero (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 5, Title = "F-Zero" };
 
@@ -1324,7 +1322,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
                     .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "Erreur de login : Vérifier vos identifiants développeur !", HttpStatusCode.OK));
 
-                var platform = new Platform { Id = 36, TvdbId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
+                var platform = new Platform { Id = 36, CatalogId = 1002, Title = "Super Nintendo", TitleSlug = "snes", Path = tempPlatformDir };
                 var romFile = new RomFile { Id = 6, RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc") };
                 var game = new NzbDrone.Core.Platforms.Game { Id = 6, Title = "Chrono Trigger" };
 

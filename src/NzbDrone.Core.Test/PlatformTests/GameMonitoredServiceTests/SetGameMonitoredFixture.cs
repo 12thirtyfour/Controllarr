@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_monitor_only_latest_revision_for_catalog_platform_when_1g1r_and_latest_revision_preference()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGameOneRom)
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
@@ -143,7 +143,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_monitor_only_initial_release_for_catalog_platform_when_1g1r_and_initial_release_preference()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGameOneRom)
                 .With(s => s.RevisionPreference = RevisionPreference.InitialRelease)
                 .With(s => s.Seasons = new List<Region>
@@ -178,7 +178,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_monitor_all_revisions_for_catalog_platform_when_preservationist_strategy()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_mark_catalog_special_seasons_monitored_when_monitoring_all()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGameOneRom)
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
@@ -245,7 +245,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_monitor_all_discs_for_selected_version_when_adding_multi_disc_game_with_1g1r()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGamePerRegionPerConsole)
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
@@ -278,7 +278,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_monitor_all_discs_of_preferred_version_and_unmonitor_older_version_discs_for_multi_disc_game()
         {
             var catalogSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90001)
+                .With(s => s.CatalogId = 90001)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGamePerRegionPerConsole)
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
@@ -315,7 +315,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         public void should_apply_1g1r_monitoring_for_retail_only_platforms_on_add()
         {
             var retailSeries = Builder<Platform>.CreateNew()
-                .With(s => s.TvdbId = 90002)
+                .With(s => s.CatalogId = 90002)
                 .With(s => s.CollectionStrategy = CollectionStrategy.OneGameOneRom)
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>

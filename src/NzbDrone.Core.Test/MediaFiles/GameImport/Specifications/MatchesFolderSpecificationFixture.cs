@@ -270,7 +270,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var episode = Builder<Game>.CreateNew()
                 .With(e => e.Id = (1 * 10) + 5)
                 .With(e => e.RegionNumber = 5)
-                .With(e => e.SceneSeasonNumber = 1)
                 .With(e => e.GameNumber = 5)
                 .Build();
 

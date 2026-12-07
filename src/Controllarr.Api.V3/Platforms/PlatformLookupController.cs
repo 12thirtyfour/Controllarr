@@ -66,11 +66,11 @@ namespace Sonarr.Api.V3.Platforms
                 }
 
                 if (_gameCatalogService != null &&
-                    _gameCatalogService.TryGetGameEntry(currentSeries.TvdbId, out var gameEntry))
+                    _gameCatalogService.TryGetGameEntry(currentSeries.CatalogId, out var gameEntry))
                 {
                     var platformSeries = new NzbDrone.Core.Platforms.Platform
                     {
-                        TvdbId = gameEntry.PlatformTvdbId,
+                        CatalogId = gameEntry.PlatformTvdbId,
                         Title = gameEntry.PlatformName,
                         Year = gameEntry.ReleaseYear
                     };

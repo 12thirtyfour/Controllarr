@@ -313,7 +313,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "The Daily Show with Jon Stewart";
             _series.SeriesType = SeriesTypes.Daily;
 
-            _episode1.AirDate = "2012-12-13";
+            _episode1.ReleaseDate = "2012-12-13";
             _episode1.Title = "Kristen Stewart";
             _episode1.RegionNumber = 1;
             _episode1.GameNumber = 5;
@@ -332,7 +332,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "The Daily Show with Jon Stewart";
             _series.SeriesType = SeriesTypes.Daily;
 
-            _episode1.AirDate = "2012-12-13";
+            _episode1.ReleaseDate = "2012-12-13";
             _episode1.Title = "Kristen Stewart";
             _episode1.RegionNumber = 0;
             _episode1.GameNumber = 5;
@@ -351,7 +351,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "The Daily Show with Jon Stewart";
             _series.SeriesType = SeriesTypes.Daily;
 
-            _episode1.AirDate = null;
+            _episode1.ReleaseDate = null;
             _episode1.Title = "Kristen Stewart";
             _episode1.RegionNumber = 1;
             _episode1.GameNumber = 5;

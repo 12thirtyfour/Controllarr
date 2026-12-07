@@ -19,7 +19,6 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         {
             _series = Builder<Platform>.CreateNew()
                                      .With(s => s.Id = 0)
-                                     .With(s => s.Runtime = 30)
                                      .With(s => s.Monitored = true)
                                      .Build();
 
@@ -34,7 +33,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                           .With(e => e.RegionNumber = seasonNumber)
                                           .With(e => e.GameNumber = episodeNumber)
                                           .With(e => e.RomFileId = hasFile ? 1 : 0)
-                                          .With(e => e.AirDateUtc = airDateUtc)
+                                          .With(e => e.ReleaseDateUtc = airDateUtc)
                                           .With(e => e.Monitored = monitored)
                                           .Build();
 

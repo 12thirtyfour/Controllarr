@@ -39,8 +39,6 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             };
 
             _monitoredSeries = Builder<Platform>.CreateNew()
-                                              .With(s => s.TvRageId = RandomNumber)
-                                              .With(s => s.Runtime = 30)
                                               .With(s => s.Monitored = true)
                                               .With(s => s.TitleSlug = "Title3")
                                               .With(s => s.QualityProfileId = profile.Id)
@@ -48,8 +46,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                               .BuildNew();
 
             _unmonitoredSeries = Builder<Platform>.CreateNew()
-                                                .With(s => s.TvdbId = RandomNumber)
-                                                .With(s => s.Runtime = 30)
+                                                .With(s => s.CatalogId = RandomNumber)
                                                 .With(s => s.Monitored = false)
                                                 .With(s => s.TitleSlug = "Title2")
                                                 .With(s => s.QualityProfileId = profile.Id)
@@ -98,7 +95,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.PlatformId = _monitoredSeries.Id)
-                                           .With(e => e.AirDateUtc = DateTime.Now.AddDays(-5))
+                                           .With(e => e.ReleaseDateUtc = DateTime.Now.AddDays(-5))
                                            .With(e => e.Monitored = true)
                                            .With(e => e.RomFileId = qualityUnmetLanguageUnmet.Id)
                                            .TheFirst(1)
@@ -114,7 +111,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.PlatformId = _unmonitoredSeries.Id)
-                                           .With(e => e.AirDateUtc = DateTime.Now.AddDays(-5))
+                                           .With(e => e.ReleaseDateUtc = DateTime.Now.AddDays(-5))
                                            .With(e => e.Monitored = true)
                                            .With(e => e.RomFileId = qualityRawHDLanguageUnmet.Id)
                                            .TheFirst(1)
@@ -128,7 +125,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                                            .All()
                                            .With(e => e.Id = 0)
                                            .With(e => e.PlatformId = _monitoredSeries.Id)
-                                           .With(e => e.AirDateUtc = DateTime.Now.AddDays(5))
+                                           .With(e => e.ReleaseDateUtc = DateTime.Now.AddDays(5))
                                            .With(e => e.Monitored = true)
                                            .With(e => e.RomFileId = qualityUnmetLanguageUnmet.Id)
                                            .Build()

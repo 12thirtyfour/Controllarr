@@ -30,7 +30,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             GivenPreferredDownloadProtocol(DownloadProtocol.Usenet);
 
             _series = Builder<Platform>.CreateNew()
-                .With(e => e.Runtime = 60)
                 .With(e => e.QualityProfile = new QualityProfile
                 {
                     Items = Qualities.QualityFixture.GetDefaultQualities()
@@ -58,7 +57,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             return Builder<Game>.CreateNew()
                             .With(e => e.Id = id)
                             .With(e => e.GameNumber = id)
-                            .With(e => e.Runtime = 0)
                             .Build();
         }
 
@@ -184,8 +182,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_order_by_closest_to_preferred_size_if_both_under()
         {
-            // 200 MB/Min * 60 Min Runtime = 12000 MB
-            GivenPreferredSize(_series.QualityProfile.Value, 200);
+            // 200 MB/Min * 60 Min, 200);
 
             var remoteEpisodeSmall = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 1200.Megabytes(), age: 1);
             var remoteEpisodeLarge = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 10000.Megabytes(), age: 1);
@@ -201,8 +198,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_order_by_closest_to_preferred_size_if_preferred_is_in_between()
         {
-            // 46 MB/Min * 60 Min Runtime = 6900 MB
-            GivenPreferredSize(_series.QualityProfile.Value, 46);
+            // 46 MB/Min * 60 Min, 46);
 
             var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 500.Megabytes(), age: 1);
             var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 2000.Megabytes(), age: 1);
@@ -227,7 +223,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var episodes = Builder<Game>.CreateListOfSize(10)
                                            .All()
-                                           .With(e => e.Runtime = 60)
                                            .Build()
                                            .ToList();
 
