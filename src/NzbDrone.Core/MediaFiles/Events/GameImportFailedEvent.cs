@@ -8,12 +8,12 @@ namespace NzbDrone.Core.MediaFiles.Events
     public class GameImportFailedEvent : IEvent
     {
         public Exception Exception { get; set; }
-        public LocalEpisode EpisodeInfo { get; }
+        public LocalGame EpisodeInfo { get; }
         public bool NewDownload { get; }
         public DownloadClientItemClientInfo DownloadClientInfo { get;  }
         public string DownloadId { get; }
 
-        public GameImportFailedEvent(Exception exception, LocalEpisode episodeInfo, bool newDownload, DownloadClientItem downloadClientItem)
+        public GameImportFailedEvent(Exception exception, LocalGame episodeInfo, bool newDownload, DownloadClientItem downloadClientItem)
         {
             Exception = exception;
             EpisodeInfo = episodeInfo;

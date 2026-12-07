@@ -439,7 +439,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                             PatchFormat = "Homebrew",
                             PatchDownloadUrl = effectiveDownloadUrl,
                             OutputRomPath = imported.EpisodeFile?.RelativePath,
-                            EpisodeId = imported.EpisodeFile?.Episodes.Value?.FirstOrDefault()?.Id,
+                            EpisodeId = imported.EpisodeFile?.Games.Value?.FirstOrDefault()?.Id,
                             EpisodeFileId = imported.EpisodeFile?.Id,
                             Message = $"Imported homebrew '{request.Title}' into {series.Title}."
                         };

@@ -498,7 +498,7 @@ namespace NzbDrone.Core.DecisionEngine
             return sizeCompare;
         }
 
-        private static int GetRuntime(RemoteEpisode remoteEpisode)
+        private static int GetRuntime(RemoteGame remoteEpisode)
         {
             return 0;
         }

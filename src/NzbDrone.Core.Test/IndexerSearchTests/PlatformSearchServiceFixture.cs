@@ -261,7 +261,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                           Series = _series,
                           Title = "SNES Full Set",
                           TrackedDownloadState = NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.Downloading,
-                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
+                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteGame
                           {
                               Series = _series,
                               ParsedRomInfo = new NzbDrone.Core.Parser.Model.ParsedRomInfo { IsFullSetArchive = true }
@@ -283,7 +283,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var ep2 = new Game { Id = 2, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Game 2" };
             _episodes.AddRange(new[] { ep1, ep2 });
 
-            var packDecision = new DownloadDecision(new NzbDrone.Core.Parser.Model.RemoteEpisode
+            var packDecision = new DownloadDecision(new NzbDrone.Core.Parser.Model.RemoteGame
             {
                 Series = _series,
                 Episodes = new List<Game> { ep1, ep2 }

@@ -60,8 +60,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
             Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
-                .Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                .Returns<LocalEpisode, DownloadClientItem>((le, dl) => le);
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                .Returns<LocalGame, DownloadClientItem>((le, dl) => le);
 
             var importedPaths = new List<string>();
             Mocker.GetMock<IImportApprovedGames>()
@@ -153,8 +153,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(ps1Compressed);
             Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
-                .Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                .Returns<LocalGame, DownloadClientItem>((le, _) => le);
 
             var importedDecisions = new List<ImportDecision>();
             Mocker.GetMock<IImportApprovedGames>()
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             {
                 DownloadItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
                 ImportItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
-                RemoteEpisode = new RemoteEpisode { Series = platform, Episodes = new List<Game> { game1, game2 } },
+                RemoteEpisode = new RemoteGame { Series = platform, Episodes = new List<Game> { game1, game2 } },
                 State = TrackedDownloadState.ImportPending
             };
 
@@ -219,8 +219,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                     }
                 });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
-                .Setup(a => a.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                .Returns<LocalGame, DownloadClientItem>((le, _) => le);
 
             Mocker.GetMock<IImportApprovedGames>()
                 .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), ImportMode.Move))

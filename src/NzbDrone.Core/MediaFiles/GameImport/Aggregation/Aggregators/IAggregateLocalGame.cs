@@ -6,6 +6,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
     public interface IAggregateLocalGame
     {
         int Order { get; }
-        LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem);
+        LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem);
     }
 }

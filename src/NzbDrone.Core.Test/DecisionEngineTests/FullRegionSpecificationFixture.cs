@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class FullRegionSpecificationFixture : CoreTest<FullRegionSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
@@ -26,9 +26,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                   .Returns(new List<ReleaseProfile>());
 
             var show = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     FullSeason = true
                 },

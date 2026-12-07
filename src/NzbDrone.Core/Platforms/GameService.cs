@@ -334,7 +334,7 @@ namespace NzbDrone.Core.Platforms
 
         public void Handle(RomFileAddedEvent message)
         {
-            foreach (var episode in message.EpisodeFile.Episodes.Value)
+            foreach (var episode in message.EpisodeFile.Games.Value)
             {
                 _episodeRepository.SetFileId(episode, message.EpisodeFile.Id);
 

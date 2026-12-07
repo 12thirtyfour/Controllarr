@@ -263,7 +263,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         ? languageParse
                         : languages;
 
-                var localGame = new LocalEpisode();
+                var localGame = new LocalGame();
                 localGame.Series = platform;
                 localGame.Episodes = games;
                 localGame.FileEpisodeInfo = Parser.Parser.ParsePath(path);
@@ -300,7 +300,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             {
                 var downloadClientItem = GetTrackedDownload(downloadId)?.DownloadItem;
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     Series = platform,
                     Episodes = new List<Game>(),
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 if (platform == null)
                 {
-                    var localGame = new LocalEpisode();
+                    var localGame = new LocalGame();
                     localGame.Path = file;
                     localGame.ReleaseGroup = Parser.ReleaseGroupParser.ParseReleaseGroup(file);
                     localGame.Quality = QualityParser.ParseQuality(file);
@@ -483,7 +483,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
             foreach (var file in romFiles)
             {
-                var localGame = new LocalEpisode();
+                var localGame = new LocalGame();
                 localGame.Path = file;
                 localGame.Quality = new QualityModel(Quality.Unknown);
                 localGame.Languages = new List<Language> { Language.Unknown };
@@ -655,7 +655,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 }
 
                 var games = _episodeService.GetEpisodes(file.GameIds);
-                var fileGameInfo = Parser.Parser.ParsePath(file.Path) ?? new ParsedEpisodeInfo();
+                var fileGameInfo = Parser.Parser.ParsePath(file.Path) ?? new ParsedGameInfo();
                 var existingFile = platform != null && platform.Path.IsParentPath(file.Path);
                 var isInLibraryPath = existingFile;
                 if (existingFile && platform != null)
@@ -782,7 +782,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     if (isBios)
                     {
                         var biosDest = platform != null ? Path.Combine(platform.Path, "BIOS", Path.GetFileName(actualPath)) : actualPath;
-                        var biosResult = new ImportResult(new ImportDecision(new LocalEpisode
+                        var biosResult = new ImportResult(new ImportDecision(new LocalGame
                         {
                             Path = biosDest,
                             Series = platform
@@ -807,7 +807,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 TrackedDownload trackedDownload = null;
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     ExistingFile = existingFile,
                     Episodes = games,

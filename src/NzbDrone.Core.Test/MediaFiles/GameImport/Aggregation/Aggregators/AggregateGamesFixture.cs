@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                              };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedEpisodeInfo>(), _series, It.IsAny<bool>(), null))
+                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedGameInfo>(), _series, It.IsAny<bool>(), null))
                   .Returns(Builder<Game>.CreateListOfSize(1).BuildList());
 
             Mocker.SetConstant(augmenters.Select(c => c.Object));
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var folderEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
                                {
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    FolderEpisodeInfo = folderEpisodeInfo,
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var folderEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 FileEpisodeInfo = fileEpisodeInfo,
                 FolderEpisodeInfo = folderEpisodeInfo,
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var folderEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 FileEpisodeInfo = fileEpisodeInfo,
                 FolderEpisodeInfo = folderEpisodeInfo,
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var folderEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 FileEpisodeInfo = fileEpisodeInfo,
                 FolderEpisodeInfo = folderEpisodeInfo,
@@ -117,7 +117,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             var fileEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.S01E01");
             var folderEpisodeInfo = Parser.Parser.ParseTitle("Series.Title.01");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
                                {
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    FolderEpisodeInfo = folderEpisodeInfo,
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             var fileEpisodeInfo = Parser.Parser.ParseTitle("S00E01");
             var specialEpisodeInfo = fileEpisodeInfo.JsonClone();
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
                                {
                                    FileEpisodeInfo = fileEpisodeInfo,
                                    Path = @"C:\Test\TV\Series\Specials\S00E01.mkv".AsOsAgnostic(),

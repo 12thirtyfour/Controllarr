@@ -16,7 +16,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Default;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteEpisode remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
         {
             var title = remoteEpisode.Release?.Title;
             var candidatePath = remoteEpisode.Release?.Origin ?? remoteEpisode.Release?.DownloadUrl;

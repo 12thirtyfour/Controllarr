@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class NotUnpackingSpecificationFixture : CoreTest<NotUnpackingSpecification>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         [SetUp]
         public void Setup()
@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .SetupGet(s => s.DownloadClientWorkingFolders)
                 .Returns("_UNPACK_|_FAILED_");
 
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
             {
                 Path = @"C:\Test\Unsorted TV\30.rock\30.rock.s01e01.avi".AsOsAgnostic(),
                 Size = 100,

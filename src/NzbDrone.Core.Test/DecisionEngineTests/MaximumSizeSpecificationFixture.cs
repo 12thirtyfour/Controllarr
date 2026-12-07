@@ -9,12 +9,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 {
     public class MaximumSizeSpecificationFixture : CoreTest<MaximumSizeSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteEpisode() { Release = new ReleaseInfo() };
+            _remoteEpisode = new RemoteGame() { Release = new ReleaseInfo() };
         }
 
         private void WithMaximumSize(int size)

@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
     {
         private Platform _series;
         private List<Game> _episodes;
-        private ParsedEpisodeInfo _parsedEpisodeInfo;
+        private ParsedGameInfo _parsedEpisodeInfo;
         private SingleEpisodeSearchCriteria _singleEpisodeSearchCriteria;
 
         [SetUp]
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                                         .Build()
                                         .ToList();
 
-            _parsedEpisodeInfo = new ParsedEpisodeInfo
+            _parsedEpisodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = _series.Title,
                 SeriesTitleInfo = new SeriesTitleInfo(),

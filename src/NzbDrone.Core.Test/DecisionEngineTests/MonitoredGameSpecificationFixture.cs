@@ -17,8 +17,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     {
         private MonitoredGameSpecification _monitoredEpisodeSpecification;
 
-        private RemoteEpisode _parseResultMulti;
-        private RemoteEpisode _parseResultSingle;
+        private RemoteGame _parseResultMulti;
+        private RemoteGame _parseResultSingle;
         private Platform _fakeSeries;
         private Game _firstEpisode;
         private Game _secondEpisode;
@@ -38,13 +38,13 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var singleEpisodeList = new List<Game> { _firstEpisode };
             var doubleEpisodeList = new List<Game> { _firstEpisode, _secondEpisode };
 
-            _parseResultMulti = new RemoteEpisode
+            _parseResultMulti = new RemoteGame
             {
                 Series = _fakeSeries,
                 Episodes = doubleEpisodeList
             };
 
-            _parseResultSingle = new RemoteEpisode
+            _parseResultSingle = new RemoteGame
             {
                 Series = _fakeSeries,
                 Episodes = singleEpisodeList
@@ -142,7 +142,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_return_false_if_all_episodes_are_not_monitored_for_season_pack_release()
         {
             WithSecondEpisodeUnmonitored();
-            _parseResultMulti.ParsedEpisodeInfo = new ParsedEpisodeInfo
+            _parseResultMulti.ParsedEpisodeInfo = new ParsedGameInfo
                                                   {
                                                     FullSeason = true
                                                   };

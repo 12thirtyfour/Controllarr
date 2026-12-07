@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Notifications.Webhook
         {
             Id = romFile.Id;
             RelativePath = romFile.RelativePath;
-            Path = System.IO.Path.Combine(romFile.Series.Value.Path, romFile.RelativePath);
+            Path = System.IO.Path.Combine(romFile.Platform.Value.Path, romFile.RelativePath);
             Quality = romFile.Quality.Quality.Name;
             QualityVersion = romFile.Quality.Revision.Version;
             ReleaseGroup = romFile.ReleaseGroup;

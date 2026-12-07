@@ -16,10 +16,10 @@ namespace NzbDrone.Core.Parser.Model
     {
         public string Path { get; set; }
         public long Size { get; set; }
-        public ParsedEpisodeInfo FileEpisodeInfo { get; set; }
-        public ParsedEpisodeInfo DownloadClientEpisodeInfo { get; set; }
+        public ParsedGameInfo FileEpisodeInfo { get; set; }
+        public ParsedGameInfo DownloadClientEpisodeInfo { get; set; }
         public DownloadClientItem DownloadItem { get; set; }
-        public ParsedEpisodeInfo FolderEpisodeInfo { get; set; }
+        public ParsedGameInfo FolderEpisodeInfo { get; set; }
         public Platform Series { get; set; }
         public List<Game> Episodes { get; set; } = [];
         public List<DeletedRomFile> OldFiles { get; set; }
@@ -100,9 +100,9 @@ namespace NzbDrone.Core.Parser.Model
                 Path = Path.CleanFilePath(),
                 Quality = Quality ?? new QualityModel(RomHashVerified ? Qualities.Quality.VerifiedGoodDump : Qualities.Quality.Unknown),
                 MediaInfo = MediaInfo,
-                Series = Series,
+                Platform = Series,
                 RegionNumber = SeasonNumber,
-                Episodes = Episodes,
+                Games = Episodes,
                 ReleaseGroup = ReleaseGroup,
                 ReleaseHash = ReleaseHash,
                 ChdHash = ChdHash,
@@ -151,9 +151,5 @@ namespace NzbDrone.Core.Parser.Model
 
             return System.IO.Path.GetFileName(Path);
         }
-    }
-
-    public class LocalEpisode : LocalGame
-    {
     }
 }

@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Datastore.Migration
                     var relativePath = reader[2] as string;
                     var originalFilePath = reader[3] as string;
 
-                    ParsedEpisodeInfo parsedEpisodeInfo = null;
+                    ParsedGameInfo parsedEpisodeInfo = null;
 
                     var originalTitle = sceneName;
 

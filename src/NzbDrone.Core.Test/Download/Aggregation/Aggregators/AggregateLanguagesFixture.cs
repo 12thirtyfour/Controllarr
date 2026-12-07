@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.Download.Aggregation.Aggregators
     [TestFixture]
     public class AggregateLanguagesFixture : CoreTest<AggregateLanguages>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private Platform _series;
         private string _simpleReleaseTitle = "Series.Title.S01E01.xyz-RlsGroup";
 
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.Download.Aggregation.Aggregators
                        .With(m => m.OriginalLanguage = Language.English)
                        .Build();
 
-            _remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            _remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                  .With(l => l.ParsedEpisodeInfo = null)
                                                  .With(l => l.Episodes = episodes)
                                                  .With(l => l.Series = _series)
@@ -39,9 +39,9 @@ namespace NzbDrone.Core.Test.Download.Aggregation.Aggregators
                                                  .Build();
         }
 
-        private ParsedEpisodeInfo GetParsedEpisodeInfo(List<Language> languages, string releaseTitle, string releaseTokens = "")
+        private ParsedGameInfo GetParsedEpisodeInfo(List<Language> languages, string releaseTitle, string releaseTokens = "")
         {
-            return new ParsedEpisodeInfo
+            return new ParsedGameInfo
                    {
                        Languages = languages,
                        ReleaseTitle = releaseTitle,

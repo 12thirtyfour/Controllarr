@@ -17,7 +17,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             _historyService = historyService;
         }
 
-        public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             if (downloadClientItem == null)
             {

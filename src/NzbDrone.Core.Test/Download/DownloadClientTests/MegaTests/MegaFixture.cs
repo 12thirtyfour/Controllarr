@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.MegaTests
         [Test]
         public void should_reject_non_mega_urls_so_download_service_can_fall_back()
         {
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Release = new ReleaseInfo
                 {

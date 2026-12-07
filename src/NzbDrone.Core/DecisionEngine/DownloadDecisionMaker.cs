@@ -90,7 +90,7 @@ namespace NzbDrone.Core.DecisionEngine
             foreach (var report in reports)
             {
                 DownloadDecision decision = null;
-                ParsedEpisodeInfo parsedEpisodeInfo = null;
+                ParsedGameInfo parsedEpisodeInfo = null;
                 _logger.ProgressTrace("Processing release {0}/{1}", reportNumber, reports.Count);
                 _logger.Debug("Processing release '{0}' from '{1}'", report.Title, report.Indexer);
 
@@ -249,7 +249,7 @@ namespace NzbDrone.Core.DecisionEngine
                     {
                         if (parsedEpisodeInfo == null)
                         {
-                            parsedEpisodeInfo = new ParsedEpisodeInfo
+                            parsedEpisodeInfo = new ParsedGameInfo
                             {
                                 Languages = LanguageParser.ParseLanguages(report.Title),
                                 Quality = QualityParser.ParseQuality(report.Title)
@@ -258,7 +258,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                         if (parsedEpisodeInfo.SeriesTitle.IsNullOrWhiteSpace())
                         {
-                            var remoteEpisode = new RemoteEpisode
+                            var remoteEpisode = new RemoteGame
                             {
                                 Release = report,
                                 ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria),
@@ -274,7 +274,7 @@ namespace NzbDrone.Core.DecisionEngine
                 {
                     _logger.Error(e, "Couldn't process release.");
 
-                    var fallbackParsedInfo = parsedEpisodeInfo ?? new ParsedEpisodeInfo
+                    var fallbackParsedInfo = parsedEpisodeInfo ?? new ParsedGameInfo
                     {
                         ReleaseTitle = report.Title,
                         SeriesTitle = searchCriteria?.Series?.Title ?? report.Title,
@@ -282,7 +282,7 @@ namespace NzbDrone.Core.DecisionEngine
                         Quality = QualityParser.ParseQuality(report.Title)
                     };
 
-                    var remoteEpisode = new RemoteEpisode
+                    var remoteEpisode = new RemoteGame
                     {
                         Release = report,
                         ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria),
@@ -373,7 +373,7 @@ namespace NzbDrone.Core.DecisionEngine
             return new SearchEpisodeTitleLookup(searchCriteria.Episodes);
         }
 
-        private static ParsedEpisodeInfo TryParseRomRelease(
+        private static ParsedGameInfo TryParseRomRelease(
             ReleaseInfo report,
             SearchCriteriaBase searchCriteria,
             SearchEpisodeTitleLookup episodeLookup,
@@ -483,7 +483,7 @@ namespace NzbDrone.Core.DecisionEngine
                                 }
                             }
 
-                            return new ParsedEpisodeInfo
+                            return new ParsedGameInfo
                             {
                                 SeriesTitle = series.Title,
                                 SeriesTitleInfo = new SeriesTitleInfo { Title = series.Title },
@@ -526,7 +526,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                             var seasonNumbers = isPlatformCollection ? allSeriesSeasons : new List<int> { targetSeason };
 
-                            return new ParsedEpisodeInfo
+                            return new ParsedGameInfo
                             {
                                 SeriesTitle = series.Title,
                                 SeriesTitleInfo = new SeriesTitleInfo { Title = series.Title },
@@ -564,7 +564,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                 if (romInfoIsFullSet || IsFullSetRelease(releaseTitle))
                 {
-                    return new ParsedEpisodeInfo
+                    return new ParsedGameInfo
                     {
                         SeriesTitle = seriesTitle,
                         SeriesTitleInfo = new SeriesTitleInfo { Title = seriesTitle },
@@ -577,7 +577,7 @@ namespace NzbDrone.Core.DecisionEngine
                     };
                 }
 
-                return new ParsedEpisodeInfo
+                return new ParsedGameInfo
                 {
                     SeriesTitle = seriesTitle,
                     SeriesTitleInfo = new SeriesTitleInfo { Title = seriesTitle },
@@ -968,7 +968,7 @@ namespace NzbDrone.Core.DecisionEngine
             return false;
         }
 
-        private DownloadDecision GetDecisionForReport(RemoteEpisode remoteEpisode, ReleaseDecisionInformation information)
+        private DownloadDecision GetDecisionForReport(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
         {
             List<DownloadRejection> reasons = null;
 
@@ -993,7 +993,7 @@ namespace NzbDrone.Core.DecisionEngine
             return new DownloadDecision(remoteEpisode, reasons?.ToArray() ?? Array.Empty<DownloadRejection>());
         }
 
-        private DownloadRejection EvaluateSpec(IDownloadDecisionEngineSpecification spec, RemoteEpisode remoteEpisode, ReleaseDecisionInformation information)
+        private DownloadRejection EvaluateSpec(IDownloadDecisionEngineSpecification spec, RemoteGame remoteEpisode, ReleaseDecisionInformation information)
         {
             try
             {

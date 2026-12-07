@@ -29,8 +29,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
         private HistorySpecification _upgradeHistory;
 
-        private RemoteEpisode _parseResultMulti;
-        private RemoteEpisode _parseResultSingle;
+        private RemoteGame _parseResultMulti;
+        private RemoteGame _parseResultSingle;
         private Tuple<QualityModel, Language> _upgradableQuality;
         private Tuple<QualityModel, Language> _notupgradableQuality;
         private Platform _fakeSeries;
@@ -62,18 +62,18 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 })
                 .Build();
 
-            _parseResultMulti = new RemoteEpisode
+            _parseResultMulti = new RemoteGame
             {
                 Series = _fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = doubleEpisodeList,
                 CustomFormats = new List<CustomFormat>()
             };
 
-            _parseResultSingle = new RemoteEpisode
+            _parseResultSingle = new RemoteGame
             {
                 Series = _fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = singleEpisodeList,
                 CustomFormats = new List<CustomFormat>()
             };

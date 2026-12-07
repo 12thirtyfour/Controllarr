@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             _episodes = new List<Game>();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Episodes = _episodes)
                                                       .Build();
 

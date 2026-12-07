@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     {
         private Platform _series;
         private Game _episode;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private DownloadClientItem _downloadClientItem;
 
         [SetUp]
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .With(e => e.ReleaseDateUtc = DateTime.UtcNow)
                 .Build();
 
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
                                 {
                                     Path = @"C:\Test\Unsorted\30 Rock\30.rock.s01e01.avi".AsOsAgnostic(),
                                     Episodes = new List<Game> { _episode },

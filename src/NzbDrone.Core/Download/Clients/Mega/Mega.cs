@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Download.Clients.Mega
             return Path.Combine(Path.GetTempPath(), "Controllarr", "downloads");
         }
 
-        public override async Task<string> Download(RemoteEpisode remoteEpisode, IIndexer indexer)
+        public override async Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer)
         {
             var url = remoteEpisode?.Release?.DownloadUrl;
             if (!IsMegaUrl(url))

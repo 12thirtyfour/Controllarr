@@ -41,11 +41,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             GivenDownloadHistory();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform() { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                ParsedEpisodeInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1]
@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
                   .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition()
@@ -117,11 +117,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 .Setup(v => v.All())
                 .Returns([indexerDefinition]);
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform() { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                ParsedEpisodeInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1]
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition()
@@ -162,11 +162,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         [Test]
         public void should_parse_as_special_when_source_title_parsing_fails()
         {
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform() { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                ParsedEpisodeInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [0],
@@ -188,11 +188,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 ]);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(0) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(0) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
                   .Returns(remoteEpisode);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.ParseSpecialEpisodeTitle(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Setup(s => s.ParseSpecialEpisodeTitle(It.IsAny<ParsedGameInfo>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
                   .Returns(remoteEpisode.ParsedEpisodeInfo);
 
             var client = new DownloadClientDefinition()
@@ -229,11 +229,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             GivenDownloadHistory();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
                                 {
                                     Series = new Platform() { Id = 5 },
                                     Episodes = [new Game { Id = 4 }],
-                                    ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                                    ParsedEpisodeInfo = new ParsedGameInfo()
                                                         {
                                                             SeriesTitle = "TV Series",
                                                             SeasonNumbers = [1],
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                                 };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
                   .Returns(remoteEpisode);
 
             Mocker.GetMock<IHistoryService>()
@@ -273,8 +273,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Subject.GetTrackedDownloads().Should().HaveCount(1);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
-                  .Returns(default(RemoteEpisode));
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Returns(default(RemoteGame));
 
             Subject.Handle(new GameInfoRefreshedEvent(remoteEpisode.Series, new List<Game>(), new List<Game>(), remoteEpisode.Episodes));
 
@@ -288,11 +288,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             GivenDownloadHistory();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform() { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                ParsedEpisodeInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1],
@@ -302,8 +302,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
-                  .Returns(default(RemoteEpisode));
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Returns(default(RemoteGame));
 
             Mocker.GetMock<IHistoryService>()
                   .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
@@ -332,8 +332,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Subject.GetTrackedDownloads().Should().HaveCount(1);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
-                  .Returns(default(RemoteEpisode));
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Returns(default(RemoteGame));
 
             Subject.Handle(new GameInfoRefreshedEvent(remoteEpisode.Series, new List<Game>(), new List<Game>(), remoteEpisode.Episodes));
 
@@ -347,11 +347,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             GivenDownloadHistory();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform() { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo()
+                ParsedEpisodeInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1],
@@ -361,8 +361,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
-                  .Returns(default(RemoteEpisode));
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Returns(default(RemoteGame));
 
             Mocker.GetMock<IHistoryService>()
                   .Setup(s => s.FindByDownloadId(It.IsAny<string>()))
@@ -391,8 +391,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             Subject.GetTrackedDownloads().Should().HaveCount(1);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
-                  .Returns(default(RemoteEpisode));
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
+                  .Returns(default(RemoteGame));
 
             Subject.Handle(new PlatformDeletedEvent([remoteEpisode.Series], true, true));
 
@@ -416,11 +416,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                     EventType = DownloadHistoryEventType.DownloadImported,
                 });
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1]
@@ -429,7 +429,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
+                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition
@@ -482,11 +482,11 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                     EventType = DownloadHistoryEventType.DownloadImported,
                 });
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform { Id = 5 },
                 Episodes = [new Game { Id = 4 }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     SeriesTitle = "TV Series",
                     SeasonNumbers = [1]
@@ -495,7 +495,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedEpisodeInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
+                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition
@@ -546,18 +546,18 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
         {
             GivenDownloadHistory();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = new Platform { Id = 5, Title = "Atari Jaguar CD" },
                 Episodes = [new Game { Id = 4, Title = "Robinson's Requiem" }],
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     SeriesTitle = "Atari Jaguar CD"
                 }
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), 5, It.IsAny<IEnumerable<int>>()))
+                .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), 5, It.IsAny<IEnumerable<int>>()))
                 .Returns(remoteEpisode);
 
             var client = new DownloadClientDefinition

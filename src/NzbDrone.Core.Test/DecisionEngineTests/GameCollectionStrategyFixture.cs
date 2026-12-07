@@ -51,27 +51,27 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var seriesInitial = new Platform { CollectionStrategy = CollectionStrategy.OneGameOneRom, RevisionPreference = RevisionPreference.InitialRelease, QualityProfile = lazyProfile };
 
-            _decisionPinned = new DownloadDecision(new RemoteEpisode
+            _decisionPinned = new DownloadDecision(new RemoteGame
             {
                 Series = seriesPinned,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "PinnedRev", Version = "1.0" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
-            _decisionLatestRev = new DownloadDecision(new RemoteEpisode
+            _decisionLatestRev = new DownloadDecision(new RemoteGame
             {
                 Series = seriesLatest,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevB" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
-            _decisionInitialRelease = new DownloadDecision(new RemoteEpisode
+            _decisionInitialRelease = new DownloadDecision(new RemoteGame
             {
                 Series = seriesInitial,
                 ParsedRomInfo = new ParsedRomInfo { Revision = null }, // no revision means initial release
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
         }
@@ -79,11 +79,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prioritize_pinned_version_over_others()
         {
-            var otherDecision = new DownloadDecision(new RemoteEpisode
+            var otherDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionPinned.RemoteEpisode.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "OtherRev" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -94,11 +94,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prioritize_latest_revision_when_preference_is_latest()
         {
-            var olderDecision = new DownloadDecision(new RemoteEpisode
+            var olderDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevA" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -108,11 +108,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prioritize_initial_release_when_preference_is_initial()
         {
-            var laterDecision = new DownloadDecision(new RemoteEpisode
+            var laterDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionInitialRelease.RemoteEpisode.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevA" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -135,27 +135,27 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 QualityProfile = _decisionLatestRev.RemoteEpisode.Series.QualityProfile
             };
 
-            var betaDecision = new DownloadDecision(new RemoteEpisode
+            var betaDecision = new DownloadDecision(new RemoteGame
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { DumpTags = new List<string> { "Beta" }, ReleaseTitle = "Game (USA) (Beta).sfc" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
-            var unpinnedRev0Decision = new DownloadDecision(new RemoteEpisode
+            var unpinnedRev0Decision = new DownloadDecision(new RemoteGame
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { ReleaseTitle = "Game (USA).sfc" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
-            var pinnedDecision = new DownloadDecision(new RemoteEpisode
+            var pinnedDecision = new DownloadDecision(new RemoteGame
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { Version = "1.1", ReleaseTitle = "Game (USA) (v1.1).sfc" },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -189,24 +189,24 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     }
                 });
 
-            var httpDecision = new DownloadDecision(new RemoteEpisode
+            var httpDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Http }
             });
 
-            var usenetDecision = new DownloadDecision(new RemoteEpisode
+            var usenetDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
-            var torrentDecision = new DownloadDecision(new RemoteEpisode
+            var torrentDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Torrent }
             });
 
@@ -218,10 +218,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prefer_recent_no_intro_1g1r_collection_over_goodset_or_all_in_one()
         {
-            var noIntro1G1R = new DownloadDecision(new RemoteEpisode
+            var noIntro1G1R = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -230,10 +230,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 }
             });
 
-            var goodSnes = new DownloadDecision(new RemoteEpisode
+            var goodSnes = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -242,10 +242,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 }
             });
 
-            var allInOne = new DownloadDecision(new RemoteEpisode
+            var allInOne = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -261,10 +261,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prefer_direct_archive_download_over_dynamic_compress_url_for_collections()
         {
-            var directDownload = new DownloadDecision(new RemoteEpisode
+            var directDownload = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -274,10 +274,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 }
             });
 
-            var dynamicCompress = new DownloadDecision(new RemoteEpisode
+            var dynamicCompress = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {

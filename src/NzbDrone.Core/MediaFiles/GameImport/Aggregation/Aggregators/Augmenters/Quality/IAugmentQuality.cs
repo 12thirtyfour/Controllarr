@@ -7,6 +7,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators.Augmenters
     {
         int Order { get; }
         string Name { get; }
-        AugmentQualityResult AugmentQuality(LocalEpisode localEpisode, DownloadClientItem downloadClientItem);
+        AugmentQualityResult AugmentQuality(LocalGame localEpisode, DownloadClientItem downloadClientItem);
     }
 }

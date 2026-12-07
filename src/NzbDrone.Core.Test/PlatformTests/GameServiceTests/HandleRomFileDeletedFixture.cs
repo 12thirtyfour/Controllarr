@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
             var newEpisodeFile = _episodeFile.JsonClone();
             newEpisodeFile.Id = 123;
-            newEpisodeFile.Episodes = new LazyLoaded<List<Game>>(_episodes);
+            newEpisodeFile.Games = new LazyLoaded<List<Game>>(_episodes);
 
             Mocker.GetMock<IConfigService>()
                 .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)

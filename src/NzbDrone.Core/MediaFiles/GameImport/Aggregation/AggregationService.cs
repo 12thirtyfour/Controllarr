@@ -14,7 +14,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
 {
     public interface IAggregationService
     {
-        LocalEpisode Augment(LocalEpisode localEpisode, DownloadClientItem downloadClientItem);
+        LocalGame Augment(LocalGame localEpisode, DownloadClientItem downloadClientItem);
     }
 
     public class AggregationService : IAggregationService
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
             _logger = logger;
         }
 
-        public LocalEpisode Augment(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Augment(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var isMediaFile = MediaFileExtensions.Extensions.Contains(Path.GetExtension(localEpisode.Path));
 

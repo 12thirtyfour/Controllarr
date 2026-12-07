@@ -37,13 +37,13 @@ public static class BlocklistResourceMapper
             SourceTitle = model.SourceTitle,
             Languages = model.Languages,
             Quality = model.Quality,
-            CustomFormats = formatCalculator.ParseCustomFormat(model, model.Series).ToResource(false),
+            CustomFormats = formatCalculator.ParseCustomFormat(model, model.Platform).ToResource(false),
             Date = model.Date,
             Protocol = model.Protocol,
             Indexer = model.Indexer,
             Message = model.Message,
             Source = model.Source,
-            Series = model.Series.ToResource()
+            Series = model.Platform.ToResource()
         };
     }
 }

@@ -20,7 +20,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _parsingService = parsingService;
         }
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             if (localEpisode.ExistingFile)
             {

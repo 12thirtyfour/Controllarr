@@ -11,14 +11,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search.RegionMatchSpecification
     [TestFixture]
     public class RegionMatchSpecificationFixture : TestBase<RegionMatchSpecification>
     {
-        private readonly RemoteEpisode _remoteEpisode = new();
+        private readonly RemoteGame _remoteEpisode = new();
         private readonly SeasonSearchCriteria _searchCriteria = new();
         private ReleaseDecisionInformation _information;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo
+            _remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo
             {
                 SeasonNumbers = [5]
             };

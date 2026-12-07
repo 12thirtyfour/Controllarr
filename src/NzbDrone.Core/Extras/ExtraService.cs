@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Extras
     public interface IExtraService
     {
         void MoveFilesAfterRename(Platform series, RomFile episodeFile);
-        void ImportEpisode(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly);
+        void ImportEpisode(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly);
     }
 
     public class ExtraService : IExtraService,
@@ -54,14 +54,14 @@ namespace NzbDrone.Core.Extras
             _seriesWithImportedFiles = new Dictionary<int, Platform>();
         }
 
-        public void ImportEpisode(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly)
+        public void ImportEpisode(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly)
         {
             ImportExtraFiles(localEpisode, episodeFile, isReadOnly);
 
             CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
         }
 
-        private void ImportExtraFiles(LocalEpisode localEpisode, RomFile episodeFile, bool isReadOnly)
+        private void ImportExtraFiles(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly)
         {
             if (!_configService.ImportExtraFiles)
             {
@@ -213,7 +213,7 @@ namespace NzbDrone.Core.Extras
 
             foreach (var episodeFile in episodeFiles)
             {
-                episodeFile.Episodes = episodesByFileId[episodeFile.Id].ToList();
+                episodeFile.Games = episodesByFileId[episodeFile.Id].ToList();
             }
 
             return episodeFiles;

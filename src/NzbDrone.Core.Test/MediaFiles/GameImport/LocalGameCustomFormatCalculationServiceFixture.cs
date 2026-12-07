@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
     {
         private const int EnglishCustomFormatScore = 10;
         private const int SpanishCustomFormatScore = 2;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private Platform _series;
         private QualityModel _quality;
         private CustomFormat _englishCustomFormat;
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
 
             _quality = new QualityModel(Quality.TranslationPatch);
 
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
             {
                 Series = _series,
                 Quality = _quality,
@@ -58,11 +58,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             };
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(It.IsAny<LocalEpisode>(), It.Is<string>(x => x.Contains("English"))))
+                .Setup(s => s.ParseCustomFormat(It.IsAny<LocalGame>(), It.Is<string>(x => x.Contains("English"))))
                 .Returns([_englishCustomFormat]);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(It.IsAny<LocalEpisode>(), It.Is<string>(x => x.Contains("Spanish"))))
+                .Setup(s => s.ParseCustomFormat(It.IsAny<LocalGame>(), It.Is<string>(x => x.Contains("Spanish"))))
                 .Returns([_spanishCustomFormat]);
         }
 

@@ -8,7 +8,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
     {
         public int Order => 1;
 
-        public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var releaseHash = GetReleaseHash(localEpisode.FileEpisodeInfo);
 
@@ -27,7 +27,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return localEpisode;
         }
 
-        private string GetReleaseHash(ParsedEpisodeInfo episodeInfo)
+        private string GetReleaseHash(ParsedGameInfo episodeInfo)
         {
             // ReleaseHash doesn't make sense for a FullSeason, since hashes should be specific to a file
             if (episodeInfo == null || episodeInfo.FullSeason)

@@ -14,15 +14,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class MultiRegionSpecificationFixture : CoreTest<MultiRegionSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
         {
             var series = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
                     SeasonNumbers = [1, 2, 3, 4, 5]

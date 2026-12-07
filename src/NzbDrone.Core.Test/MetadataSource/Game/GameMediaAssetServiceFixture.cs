@@ -1258,7 +1258,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     RelativePath = "US/Chrono Trigger.sfc"
                 };
 
-                var localEpisode = new NzbDrone.Core.Parser.Model.LocalEpisode
+                var localEpisode = new NzbDrone.Core.Parser.Model.LocalGame
                 {
                     Series = platform,
                     Episodes = new List<NzbDrone.Core.Platforms.Game> { game },

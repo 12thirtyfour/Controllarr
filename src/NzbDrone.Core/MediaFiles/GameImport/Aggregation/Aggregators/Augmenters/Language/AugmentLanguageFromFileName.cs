@@ -10,7 +10,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators.Augmenters
         public int Order => 1;
         public string Name => "FileName";
 
-        public AugmentLanguageResult AugmentLanguage(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public AugmentLanguageResult AugmentLanguage(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var languages = localEpisode.FileEpisodeInfo?.Languages;
 

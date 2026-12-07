@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
     [TestFixture]
     public class AggregateLanguageFixture : CoreTest<AggregateLanguage>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private Platform _series;
         private string _simpleReleaseTitle = "Series.Title.S01E01.xyz-RlsGroup";
 
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                        .With(m => m.OriginalLanguage = Language.English)
                        .Build();
 
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.DownloadClientEpisodeInfo = null)
                                                  .With(l => l.FolderEpisodeInfo = null)
                                                  .With(l => l.FileEpisodeInfo = null)
@@ -47,16 +47,16 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             var clientInfoAugmenter = new Mock<IAugmentLanguage>();
             var mediaInfoAugmenter = new Mock<IAugmentLanguage>();
 
-            fileNameAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            fileNameAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(fileNameLanguages, Confidence.Filename));
 
-            folderNameAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            folderNameAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(folderNameLanguages, Confidence.Foldername));
 
-            clientInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            clientInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(clientLanguages, Confidence.DownloadClientItem));
 
-            mediaInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            mediaInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(mediaInfoLanguages, Confidence.MediaInfo));
 
             var mocks = new List<Mock<IAugmentLanguage>> { fileNameAugmenter, folderNameAugmenter, clientInfoAugmenter, mediaInfoAugmenter };
@@ -64,9 +64,9 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             Mocker.SetConstant<IEnumerable<IAugmentLanguage>>(mocks.Select(c => c.Object));
         }
 
-        private ParsedEpisodeInfo GetParsedEpisodeInfo(List<Language> languages, string releaseTitle)
+        private ParsedGameInfo GetParsedEpisodeInfo(List<Language> languages, string releaseTitle)
         {
-            return new ParsedEpisodeInfo
+            return new ParsedGameInfo
                    {
                        Languages = languages,
                        ReleaseTitle = releaseTitle

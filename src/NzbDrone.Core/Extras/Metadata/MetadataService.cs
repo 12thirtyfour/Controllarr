@@ -228,12 +228,12 @@ namespace NzbDrone.Core.Extras.Metadata
             return movedFiles;
         }
 
-        public override bool CanImportFile(LocalEpisode localEpisode, RomFile episodeFile, string path, string extension, bool readOnly)
+        public override bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly)
         {
             return false;
         }
 
-        public override IEnumerable<ExtraFile> ImportFiles(LocalEpisode localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly)
+        public override IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly)
         {
             return Enumerable.Empty<ExtraFile>();
         }

@@ -43,7 +43,7 @@ namespace Sonarr.Api.V3.Parse
 
     public static class ParsedGameInfoResourceMapper
     {
-        public static ParsedEpisodeInfoResource ToResource(this ParsedEpisodeInfo model)
+        public static ParsedEpisodeInfoResource ToResource(this ParsedGameInfo model)
         {
             if (model == null)
             {

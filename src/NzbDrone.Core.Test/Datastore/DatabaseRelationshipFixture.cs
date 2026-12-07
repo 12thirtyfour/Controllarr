@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Test.Datastore
 
             Db.Insert(episode);
 
-            var loadedEpisodeFile = Db.Single<Game>().EpisodeFile.Value;
+            var loadedEpisodeFile = Db.Single<Game>().RomFile.Value;
 
             loadedEpisodeFile.Should().NotBeNull();
             loadedEpisodeFile.Should().BeEquivalentTo(episodeFile,
@@ -51,8 +51,8 @@ namespace NzbDrone.Core.Test.Datastore
                     .IncludingAllRuntimeProperties()
                     .Excluding(c => c.DateAdded)
                     .Excluding(c => c.Path)
-                    .Excluding(c => c.Series)
-                    .Excluding(c => c.Episodes));
+                    .Excluding(c => c.Platform)
+                    .Excluding(c => c.Games));
         }
 
         [Test]
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.Datastore
 
             Db.Insert(episode);
 
-            Db.Single<Game>().EpisodeFile.Value.Should().BeNull();
+            Db.Single<Game>().RomFile.Value.Should().BeNull();
         }
 
         [Test]

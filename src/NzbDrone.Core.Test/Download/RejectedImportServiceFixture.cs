@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.Download
                     Title = "Duplicate.Game.ROM",
                     DownloadId = "dl-123"
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.Download
             };
 
             var importDecision = new ImportDecision(
-                new LocalEpisode { Path = @"C:\Downloads\Duplicate.Game.nes" },
+                new LocalGame { Path = @"C:\Downloads\Duplicate.Game.nes" },
                 new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "Matches already imported library file"));
 
             var importResult = new ImportResult(importDecision, "Matches already imported library file");
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.Download
                     Title = "Corrupt.Game.Archive",
                     DownloadId = "dl-archive-1"
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Test.Download
             };
 
             var importDecision = new ImportDecision(
-                new LocalEpisode { Path = @"C:\Downloads\Corrupt.Game.rar" },
+                new LocalGame { Path = @"C:\Downloads\Corrupt.Game.rar" },
                 new ImportRejection(ImportRejectionReason.ArchiveFile, "Failed to extract archive"));
 
             var importResult = new ImportResult(importDecision, "Failed to extract archive");
@@ -89,14 +89,14 @@ namespace NzbDrone.Core.Test.Download
                     Title = "Unverified.Game.ROM",
                     DownloadId = "dl-unverified-1"
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Release = null
                 }
             };
 
             var importDecision = new ImportDecision(
-                new LocalEpisode { Path = @"C:\Downloads\Unverified.Game.7z" },
+                new LocalGame { Path = @"C:\Downloads\Unverified.Game.7z" },
                 new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "No matching DAT hash"));
 
             var importResult = new ImportResult(importDecision, "No matching DAT hash");
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.Download
                     Title = "Mixed.Rejection.ROM",
                     DownloadId = "dl-unverified-2"
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {
@@ -129,7 +129,7 @@ namespace NzbDrone.Core.Test.Download
             };
 
             var importDecision = new ImportDecision(
-                new LocalEpisode { Path = @"C:\Downloads\Mixed.Rejection.cue" },
+                new LocalGame { Path = @"C:\Downloads\Mixed.Rejection.cue" },
                 new ImportRejection(ImportRejectionReason.GameAlreadyImported, "ROM file already imported"),
                 new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or SmokeMonster SMDB DAT entry."));
 

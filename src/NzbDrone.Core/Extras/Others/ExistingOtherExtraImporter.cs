@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Extras.Others
                     continue;
                 }
 
-                var localEpisode = new LocalEpisode
+                var localEpisode = new LocalGame
                                    {
                                        FileEpisodeInfo = Parser.Parser.ParsePath(possibleExtraFile),
                                        Series = series,

@@ -31,11 +31,11 @@ namespace NzbDrone.Core.Platforms
         public DateTime? LastSearchTime { get; set; }
         public string FinaleType { get; set; }
 
-        public string SeriesTitle { get; private set; }
+        public string PlatformTitle { get; private set; }
 
-        public LazyLoaded<RomFile> EpisodeFile { get; set; }
+        public LazyLoaded<RomFile> RomFile { get; set; }
 
-        public Platform Series { get; set; }
+        public Platform Platform { get; set; }
 
         public bool HasFile => RomFileId > 0;
 

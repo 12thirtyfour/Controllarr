@@ -12,14 +12,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search.SingleGameSearchMatchSpe
     [TestFixture]
     public class StandardGameSearch : TestBase<SingleGameSearchMatchSpecification>
     {
-        private readonly RemoteEpisode _remoteEpisode = new();
+        private readonly RemoteGame _remoteEpisode = new();
         private readonly SingleEpisodeSearchCriteria _searchCriteria = new();
         private ReleaseDecisionInformation _information;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo
+            _remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo
             {
                 SeasonNumbers = [5],
                 EpisodeNumbers = [1]

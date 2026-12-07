@@ -329,7 +329,7 @@ namespace NzbDrone.Core.History
                 return;
             }
 
-            foreach (var episode in message.EpisodeFile.Episodes.Value)
+            foreach (var episode in message.EpisodeFile.Games.Value)
             {
                 var history = new GameHistory
                 {
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.History
             var path = Path.Combine(message.Series.Path, message.EpisodeFile.RelativePath);
             var relativePath = message.EpisodeFile.RelativePath;
 
-            foreach (var episode in message.EpisodeFile.Episodes.Value)
+            foreach (var episode in message.EpisodeFile.Games.Value)
             {
                 var history = new GameHistory
                 {

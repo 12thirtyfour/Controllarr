@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Download.Clients.Flood
             _downloadSeedConfigProvider = downloadSeedConfigProvider;
         }
 
-        private static IEnumerable<string> HandleTags(RemoteEpisode remoteEpisode, FloodSettings settings)
+        private static IEnumerable<string> HandleTags(RemoteGame remoteEpisode, FloodSettings settings)
         {
             var result = new HashSet<string>();
 
@@ -86,14 +86,14 @@ namespace NzbDrone.Core.Download.Clients.Flood
         public override string Name => "Flood";
         public override ProviderMessage Message => new ProviderMessage(_localizationService.GetLocalizedString("DownloadClientFloodSettingsRemovalInfo"), ProviderMessageType.Info);
 
-        protected override string AddFromTorrentFile(RemoteEpisode remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
         {
             _proxy.AddTorrentByFile(Convert.ToBase64String(fileContent), HandleTags(remoteEpisode, Settings), Settings);
 
             return hash;
         }
 
-        protected override string AddFromMagnetLink(RemoteEpisode remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
         {
             _proxy.AddTorrentByUrl(magnetLink, HandleTags(remoteEpisode, Settings), Settings);
 

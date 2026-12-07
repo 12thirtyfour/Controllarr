@@ -14,13 +14,13 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators.Au
     [TestFixture]
     public class AugmentQualityFromReleaseNameFixture : CoreTest<AugmentQualityFromReleaseName>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private DownloadClientItem _downloadClientItem;
 
         [SetUp]
         public void Setup()
         {
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .Build();
 
             _downloadClientItem = Builder<DownloadClientItem>.CreateNew()

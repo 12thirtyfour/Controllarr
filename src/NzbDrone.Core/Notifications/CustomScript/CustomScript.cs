@@ -99,15 +99,15 @@ namespace NzbDrone.Core.Notifications.CustomScript
 
             environmentVariables.Add("Controllarr_IsUpgrade", message.OldFiles.Any().ToString());
             environmentVariables.Add("Controllarr_RomFile_Id", romFile.Id.ToString());
-            environmentVariables.Add("Controllarr_RomFile_GameCount", romFile.Episodes.Value.Count.ToString());
+            environmentVariables.Add("Controllarr_RomFile_GameCount", romFile.Games.Value.Count.ToString());
             environmentVariables.Add("Controllarr_RomFile_RelativePath", romFile.RelativePath);
             environmentVariables.Add("Controllarr_RomFile_Path", Path.Combine(platform.Path, romFile.RelativePath));
-            environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Episodes.Value.Select(e => e.Id)));
+            environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Games.Value.Select(e => e.Id)));
             environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.RegionNumber.ToString());
             environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.RegionNumber));
-            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.GameNumber)));
-            environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Episodes.Value.Select(e => e.Title)));
-            environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Episodes.Value.Select(e => e.Overview)));
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Games.Value.Select(e => e.GameNumber)));
+            environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Games.Value.Select(e => e.Title)));
+            environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Games.Value.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_RomFile_Quality", romFile.Quality.Quality.Name);
             environmentVariables.Add("Controllarr_RomFile_QualityVersion", romFile.Quality.Revision.Version.ToString());
             environmentVariables.Add("Controllarr_RomFile_ReleaseGroup", romFile.ReleaseGroup ?? string.Empty);
@@ -208,15 +208,15 @@ namespace NzbDrone.Core.Notifications.CustomScript
             AddPlatformVariables(environmentVariables, platform);
 
             environmentVariables.Add("Controllarr_RomFile_Id", romFile.Id.ToString());
-            environmentVariables.Add("Controllarr_RomFile_GameCount", romFile.Episodes.Value.Count.ToString());
+            environmentVariables.Add("Controllarr_RomFile_GameCount", romFile.Games.Value.Count.ToString());
             environmentVariables.Add("Controllarr_RomFile_RelativePath", romFile.RelativePath);
             environmentVariables.Add("Controllarr_RomFile_Path", Path.Combine(platform.Path, romFile.RelativePath));
-            environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Episodes.Value.Select(e => e.Id)));
+            environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Games.Value.Select(e => e.Id)));
             environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.RegionNumber.ToString());
             environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.RegionNumber));
-            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.GameNumber)));
-            environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Episodes.Value.Select(e => e.Title)));
-            environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Episodes.Value.Select(e => e.Overview)));
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Games.Value.Select(e => e.GameNumber)));
+            environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Games.Value.Select(e => e.Title)));
+            environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Games.Value.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_RomFile_Quality", romFile.Quality.Quality.Name);
             environmentVariables.Add("Controllarr_RomFile_QualityVersion", romFile.Quality.Revision.Version.ToString());
             environmentVariables.Add("Controllarr_RomFile_ReleaseGroup", romFile.ReleaseGroup ?? string.Empty);

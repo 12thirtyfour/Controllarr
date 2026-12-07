@@ -445,7 +445,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                             if (successfulImport?.EpisodeFile != null)
                             {
                                 createdFileId = successfulImport.EpisodeFile.Id;
-                                createdEpisodeId = successfulImport.EpisodeFile.Episodes.Value?.FirstOrDefault()?.Id;
+                                createdEpisodeId = successfulImport.EpisodeFile.Games.Value?.FirstOrDefault()?.Id;
                                 outputRomPath = Path.Combine(series.Path, successfulImport.EpisodeFile.RelativePath);
                                 importedThroughFlow = true;
                             }
@@ -1680,7 +1680,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     Size = byteSize,
                     DateAdded = DateTime.UtcNow,
                     Quality = new QualityModel(Quality.Unknown),
-                    Episodes = new List<Game> { hackEpisode }
+                    Games = new List<Game> { hackEpisode }
                 };
 
                 var savedFile = _mediaFileService.Add(episodeFile);

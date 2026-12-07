@@ -68,7 +68,7 @@ namespace NzbDrone.Core.Download
                 return null;
             }
 
-            ParsedEpisodeInfo parsedEpisodeInfo = null;
+            ParsedGameInfo parsedEpisodeInfo = null;
             if (historyItem.Release != null)
             {
                 parsedEpisodeInfo = Parser.Parser.ParseTitle(historyItem.Release.Title);

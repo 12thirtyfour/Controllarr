@@ -171,10 +171,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                           Series = series,
                           Title = "SNES USA 1G1R Collection",
                           TrackedDownloadState = NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.Downloading,
-                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
+                          RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteGame
                           {
                               Series = series,
-                              ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedEpisodeInfo { FullSeason = true }
+                              ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedGameInfo { FullSeason = true }
                           }
                       }
                   });

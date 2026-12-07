@@ -21,8 +21,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
 
     public class ProperSpecificationFixture : CoreTest<ProperSpecification>
     {
-        private RemoteEpisode _parseResultMulti;
-        private RemoteEpisode _parseResultSingle;
+        private RemoteGame _parseResultMulti;
+        private RemoteGame _parseResultSingle;
         private RomFile _firstFile;
         private RomFile _secondFile;
 
@@ -34,24 +34,24 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             _firstFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
             _secondFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
 
-            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
-            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = _secondFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
+            var singleEpisodeList = new List<Game> { new Game { RomFile = _firstFile, RomFileId = 1 }, new Game { RomFile = null } };
+            var doubleEpisodeList = new List<Game> { new Game { RomFile = _firstFile, RomFileId = 1 }, new Game { RomFile = _secondFile, RomFileId = 1 }, new Game { RomFile = null } };
 
             var fakeSeries = Builder<Platform>.CreateNew()
                          .With(c => c.QualityProfile = new QualityProfile { Cutoff = Quality.NoIntroVerified.Id })
                          .Build();
 
-            _parseResultMulti = new RemoteEpisode
+            _parseResultMulti = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = doubleEpisodeList
             };
 
-            _parseResultSingle = new RemoteEpisode
+            _parseResultSingle = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = singleEpisodeList
             };
         }

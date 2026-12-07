@@ -579,7 +579,7 @@ namespace NzbDrone.Core.Parser
             { "dec", 12 },
         };
 
-        public static ParsedEpisodeInfo ParsePath(string path)
+        public static ParsedGameInfo ParsePath(string path)
         {
             var fileInfo = new FileInfo(path);
             if (MediaFileExtensions.RomExtensions.Contains(fileInfo.Extension))
@@ -696,7 +696,7 @@ namespace NzbDrone.Core.Parser
             return simpleTitle;
         }
 
-        public static ParsedEpisodeInfo ParseTitle(string title)
+        public static ParsedGameInfo ParseTitle(string title)
         {
             try
             {
@@ -836,7 +836,7 @@ namespace NzbDrone.Core.Parser
             return null;
         }
 
-        public static ParsedEpisodeInfo ParseSeasonTitle(string title)
+        public static ParsedGameInfo ParseSeasonTitle(string title)
         {
             var releaseTitle = FileExtensions.RemoveFileExtension(title);
 
@@ -858,7 +858,7 @@ namespace NzbDrone.Core.Parser
                 return null;
             }
 
-            var result = new ParsedEpisodeInfo
+            var result = new ParsedGameInfo
             {
                 ReleaseTitle = releaseTitle,
                 SeriesTitle = seriesTitle,
@@ -1004,7 +1004,7 @@ namespace NzbDrone.Core.Parser
             return seriesTitleInfo;
         }
 
-        private static ParsedEpisodeInfo ParseMatchCollection(MatchCollection matchCollection, string releaseTitle)
+        private static ParsedGameInfo ParseMatchCollection(MatchCollection matchCollection, string releaseTitle)
         {
             var seriesName = matchCollection[0].Groups["title"].Value.Replace('.', ' ').Replace('_', ' ');
             seriesName = RequestInfoRegex.Replace(seriesName, "").Trim(' ');
@@ -1013,11 +1013,11 @@ namespace NzbDrone.Core.Parser
 
             var lastSeasonEpisodeStringIndex = matchCollection[0].Groups["title"].EndIndex();
 
-            ParsedEpisodeInfo result;
+            ParsedGameInfo result;
 
             if (airYear < 1900)
             {
-                result = new ParsedEpisodeInfo
+                result = new ParsedGameInfo
                 {
                     ReleaseTitle = releaseTitle,
                     SeasonNumber = 0,
@@ -1231,7 +1231,7 @@ namespace NzbDrone.Core.Parser
                 lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airmonth"].EndIndex());
                 lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airday"].EndIndex());
 
-                result = new ParsedEpisodeInfo
+                result = new ParsedGameInfo
                 {
                     ReleaseTitle = releaseTitle,
                     SeasonNumber = 0,

@@ -92,11 +92,11 @@ namespace NzbDrone.Core.Test.NotificationTests
             notification.Setup(n => n.OnManualInteractionRequired(It.IsAny<ManualInteractionRequiredMessage>())).Callback<ManualInteractionRequiredMessage>(m => capturedManual = m);
 
             var quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2));
-            var remoteGame = new RemoteEpisode
+            var remoteGame = new RemoteGame
             {
                 Series = _platform,
                 Episodes = new List<Game> { _game },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = quality, ReleaseGroup = "No-Intro" },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = quality, ReleaseGroup = "No-Intro" },
                 Release = new ReleaseInfo { Title = "Super Mario World (USA)" }
             };
 
@@ -105,13 +105,13 @@ namespace NzbDrone.Core.Test.NotificationTests
             var romFile = new RomFile
             {
                 Id = 100,
-                Series = _platform,
-                Episodes = new List<Game> { _game },
+                Platform = _platform,
+                Games = new List<Game> { _game },
                 RegionNumber = 1,
                 RelativePath = "USA/Super Mario World (USA).sfc",
                 Quality = quality
             };
-            var localGame = new LocalEpisode
+            var localGame = new LocalGame
             {
                 Series = _platform,
                 Episodes = new List<Game> { _game },
@@ -121,11 +121,11 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             Subject.Handle(new GameImportedEvent(localGame, romFile, new List<DeletedRomFile>(), true, null));
 
-            var fullRegionRemote = new RemoteEpisode
+            var fullRegionRemote = new RemoteGame
             {
                 Series = _platform,
                 Episodes = new List<Game> { _game },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = quality, FullSeason = true }
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = quality, FullSeason = true }
             };
             var trackedDownload = new TrackedDownload
             {
@@ -241,19 +241,19 @@ namespace NzbDrone.Core.Test.NotificationTests
             {
                 Series = _platform,
                 Quality = new QualityModel(Quality.NoIntroVerified),
-                Episode = new RemoteEpisode
+                Episode = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },
-                    ParsedEpisodeInfo = new ParsedEpisodeInfo { ReleaseGroup = "No-Intro" },
+                    ParsedEpisodeInfo = new ParsedGameInfo { ReleaseGroup = "No-Intro" },
                     Release = new ReleaseInfo { Title = "Super Mario World (USA)", Size = 524288, Indexer = "Archive" }
                 }
             });
 
             var romFile = new RomFile
             {
-                Series = _platform,
-                Episodes = new List<Game> { _game },
+                Platform = _platform,
+                Games = new List<Game> { _game },
                 Quality = new QualityModel(Quality.NoIntroVerified),
                 Size = 524288,
                 Languages = new List<Language> { Language.English },
@@ -264,7 +264,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             {
                 Series = _platform,
                 EpisodeFile = romFile,
-                EpisodeInfo = new LocalEpisode(),
+                EpisodeInfo = new LocalGame(),
                 OldFiles = new List<DeletedRomFile>()
             });
 
@@ -296,7 +296,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             var romFile = new RomFile
             {
                 Id = 10,
-                Series = _platform,
+                Platform = _platform,
                 RegionNumber = 1,
                 RelativePath = "USA/Super Mario World (USA).sfc",
                 Quality = new QualityModel(Quality.NoIntroVerified)
@@ -304,11 +304,11 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },
-                    ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
+                    ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
                 },
                 DownloadItem = new DownloadClientItem
                 {
@@ -336,7 +336,7 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },

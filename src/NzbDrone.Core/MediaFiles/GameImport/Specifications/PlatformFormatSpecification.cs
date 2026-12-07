@@ -23,7 +23,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _platformFormatSettings = new PlatformFormatSettings(); // Mock for now
         }
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var fileInfo = new FileInfo(localEpisode.Path);
             var extension = Path.GetExtension(localEpisode.Path)?.ToLowerInvariant() ?? string.Empty;

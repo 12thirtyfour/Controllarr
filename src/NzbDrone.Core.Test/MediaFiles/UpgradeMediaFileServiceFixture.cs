@@ -19,12 +19,12 @@ namespace NzbDrone.Core.Test.MediaFiles
     public class UpgradeMediaFileServiceFixture : CoreTest<UpgradeMediaFileService>
     {
         private RomFile _episodeFile;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _localEpisode = new LocalEpisode();
+            _localEpisode = new LocalGame();
             _localEpisode.Series = new Platform
                                    {
                                        Path = @"C:\Test\TV\Series".AsOsAgnostic()
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.RomFileId = 1)
-                                                     .With(e => e.EpisodeFile = new RomFile
+                                                     .With(e => e.RomFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
                                                      .With(e => e.RomFileId = 1)
-                                                     .With(e => e.EpisodeFile = new RomFile
+                                                     .With(e => e.RomFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
@@ -79,13 +79,13 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .TheFirst(1)
-                                                     .With(e => e.EpisodeFile = new RomFile
+                                                     .With(e => e.RomFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
                                                                                     RelativePath = @"Season 01\30.rock.s01e01.avi",
                                                                                 })
                                                      .TheNext(1)
-                                                     .With(e => e.EpisodeFile = new RomFile
+                                                     .With(e => e.RomFile = new RomFile
                                                                                 {
                                                                                     Id = 2,
                                                                                     RelativePath = @"Season 01\30.rock.s01e02.avi",
@@ -145,7 +145,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().EpisodeFile, DeleteMediaFileReason.Upgrade), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, DeleteMediaFileReason.Upgrade), Times.Once());
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -193,7 +193,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Assert.Throws<RootFolderNotFoundException>(() => Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode));
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().EpisodeFile, DeleteMediaFileReason.Upgrade), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, DeleteMediaFileReason.Upgrade), Times.Never());
         }
 
         [Test]
@@ -202,13 +202,13 @@ namespace NzbDrone.Core.Test.MediaFiles
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.RomFileId = 1)
-                                                     .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(null))
+                                                     .With(e => e.RomFile = new LazyLoaded<RomFile>(null))
                                                      .Build()
                                                      .ToList();
 
             Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().EpisodeFile, It.IsAny<DeleteMediaFileReason>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, It.IsAny<DeleteMediaFileReason>()), Times.Never());
         }
 
         [Test]
@@ -230,7 +230,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                     .All()
                     .With(e => e.RomFileId = 1)
-                    .With(e => e.EpisodeFile = new RomFile
+                    .With(e => e.RomFile = new RomFile
                     {
                         Id = 1,
                         RelativePath = Path.Combine("Panzer", "Panzer.cue")

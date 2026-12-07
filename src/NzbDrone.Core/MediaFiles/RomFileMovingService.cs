@@ -29,8 +29,8 @@ namespace NzbDrone.Core.MediaFiles
     public interface IMoveRomFiles
     {
         RomFile MoveEpisodeFile(RomFile romFile, Platform platform);
-        RomFile MoveEpisodeFile(RomFile romFile, LocalEpisode localGame);
-        RomFile CopyEpisodeFile(RomFile romFile, LocalEpisode localGame);
+        RomFile MoveEpisodeFile(RomFile romFile, LocalGame localGame);
+        RomFile CopyEpisodeFile(RomFile romFile, LocalGame localGame);
     }
 
     public class RomFileMovingService : IMoveRomFiles
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.MediaFiles
             return TransferFile(romFile, platform, games, filePath, TransferMode.Move);
         }
 
-        public RomFile MoveEpisodeFile(RomFile romFile, LocalEpisode localGame)
+        public RomFile MoveEpisodeFile(RomFile romFile, LocalGame localGame)
         {
             var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path), null, localGame.CustomFormats);
 
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.MediaFiles
             return TransferFile(romFile, localGame.Series, localGame.Episodes, filePath, TransferMode.Move, localGame);
         }
 
-        public RomFile CopyEpisodeFile(RomFile romFile, LocalEpisode localGame)
+        public RomFile CopyEpisodeFile(RomFile romFile, LocalGame localGame)
         {
             var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path), null, localGame.CustomFormats);
 
@@ -146,7 +146,7 @@ namespace NzbDrone.Core.MediaFiles
             return TransferFile(romFile, localGame.Series, localGame.Episodes, filePath, TransferMode.Copy, localGame);
         }
 
-        private RomFile TransferFile(RomFile romFile, Platform platform, List<Game> games, string destinationFilePath, TransferMode mode, LocalEpisode localGame = null)
+        private RomFile TransferFile(RomFile romFile, Platform platform, List<Game> games, string destinationFilePath, TransferMode mode, LocalGame localGame = null)
         {
             Ensure.That(romFile, () => romFile).IsNotNull();
             Ensure.That(platform, () => platform).IsNotNull();
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     try
                     {
-                        MoveRomFile(romFile, platform, romFile.Episodes);
+                        MoveRomFile(romFile, platform, romFile.Games);
                     }
                     catch (SameFilenameException)
                     {
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.MediaFiles
             out string tempStagingDir,
             out string tempUnwrapDir,
             out bool discCompressionAttempted,
-            LocalEpisode localGame = null)
+            LocalGame localGame = null)
         {
             stagedPath = null;
             tempStagingDir = null;
@@ -638,7 +638,7 @@ namespace NzbDrone.Core.MediaFiles
             romFile.Size = new FileInfo(actualFilePath).Length;
         }
 
-        private bool TryStageDiscCompression(string sourcePath, RomFile romFile, Platform platform, ref string tempStagingDir, ref string destinationFilePath, out string stagedPath, LocalEpisode localGame = null)
+        private bool TryStageDiscCompression(string sourcePath, RomFile romFile, Platform platform, ref string tempStagingDir, ref string destinationFilePath, out string stagedPath, LocalGame localGame = null)
         {
             stagedPath = null;
             if (_discCompressionService == null)
@@ -711,7 +711,7 @@ namespace NzbDrone.Core.MediaFiles
             return false;
         }
 
-        private static void RecordProducedChdHash(string chdPath, RomFile romFile, LocalEpisode localGame)
+        private static void RecordProducedChdHash(string chdPath, RomFile romFile, LocalGame localGame)
         {
             if (string.IsNullOrWhiteSpace(chdPath) ||
                 !string.Equals(Path.GetExtension(chdPath), ".chd", StringComparison.OrdinalIgnoreCase))
@@ -865,7 +865,7 @@ namespace NzbDrone.Core.MediaFiles
             return false;
         }
 
-        private void PostProcessRomFile(ref string destinationFilePath, RomFile romFile, Platform platform, bool discCompressionAttempted = false, LocalEpisode localGame = null, bool stagedPreprocessed = false)
+        private void PostProcessRomFile(ref string destinationFilePath, RomFile romFile, Platform platform, bool discCompressionAttempted = false, LocalGame localGame = null, bool stagedPreprocessed = false)
         {
             if (string.IsNullOrWhiteSpace(destinationFilePath))
             {
@@ -1190,7 +1190,7 @@ namespace NzbDrone.Core.MediaFiles
             string sourceFilePath,
             RomFile romFile,
             List<Game> games,
-            LocalEpisode localGame)
+            LocalGame localGame)
         {
             var directory = Path.GetDirectoryName(destinationFilePath) ?? string.Empty;
             var fileNameWithoutExt = Path.GetFileNameWithoutExtension(destinationFilePath);
@@ -1288,7 +1288,7 @@ namespace NzbDrone.Core.MediaFiles
             return destinationFilePath;
         }
 
-        private void EnsureGameFolder(RomFile romFile, LocalEpisode localGame, string filePath)
+        private void EnsureGameFolder(RomFile romFile, LocalGame localGame, string filePath)
         {
             EnsureGameFolder(romFile, localGame.Series, localGame.SeasonNumber, filePath);
         }

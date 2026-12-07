@@ -8,7 +8,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
     {
         public int Order => 1;
 
-        public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             // Prefer ReleaseGroup from DownloadClient/Folder if they're not a season pack
             var releaseGroup = GetReleaseGroup(localEpisode.DownloadClientEpisodeInfo, true);
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return localEpisode;
         }
 
-        private string GetReleaseGroup(ParsedEpisodeInfo episodeInfo, bool skipFullSeason)
+        private string GetReleaseGroup(ParsedGameInfo episodeInfo, bool skipFullSeason)
         {
             if (episodeInfo == null || (episodeInfo.FullSeason && skipFullSeason))
             {

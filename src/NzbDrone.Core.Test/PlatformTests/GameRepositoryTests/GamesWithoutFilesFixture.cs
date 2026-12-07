@@ -88,12 +88,12 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
         private void GivenMonitoredFilterExpression()
         {
-            _pagingSpec.FilterExpressions.Add(e => e.Monitored == true && e.Series.Monitored == true);
+            _pagingSpec.FilterExpressions.Add(e => e.Monitored == true && e.Platform.Monitored == true);
         }
 
         private void GivenUnmonitoredFilterExpression()
         {
-            _pagingSpec.FilterExpressions.Add(e => e.Monitored == false || e.Series.Monitored == false);
+            _pagingSpec.FilterExpressions.Add(e => e.Monitored == false || e.Platform.Monitored == false);
         }
 
         [Test]

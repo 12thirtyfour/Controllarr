@@ -137,12 +137,12 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
         private void GivenMonitoredFilterExpression()
         {
-            _pagingSpec.FilterExpressions.Add(e => e.Monitored == true && e.Series.Monitored == true);
+            _pagingSpec.FilterExpressions.Add(e => e.Monitored == true && e.Platform.Monitored == true);
         }
 
         private void GivenUnmonitoredFilterExpression()
         {
-            _pagingSpec.FilterExpressions.Add(e => e.Monitored == false || e.Series.Monitored == false);
+            _pagingSpec.FilterExpressions.Add(e => e.Monitored == false || e.Platform.Monitored == false);
         }
 
         [Test]
@@ -153,7 +153,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var spec = Subject.EpisodesWhereCutoffUnmet(_pagingSpec, _qualitiesBelowCutoff, false);
 
             spec.Records.Should().HaveCount(1);
-            spec.Records.Should().OnlyContain(e => e.EpisodeFile.Value.Quality.Quality == Quality.BetaProto);
+            spec.Records.Should().OnlyContain(e => e.RomFile.Value.Quality.Quality == Quality.BetaProto);
         }
 
         [Test]
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var spec = Subject.EpisodesWhereCutoffUnmet(_pagingSpec, _qualitiesBelowCutoff, false);
 
             spec.Records.Should().HaveCount(1);
-            spec.Records.Should().OnlyContain(e => e.Series.Monitored);
+            spec.Records.Should().OnlyContain(e => e.Platform.Monitored);
         }
 
         [Test]
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var spec = Subject.EpisodesWhereCutoffUnmet(_pagingSpec, _qualitiesBelowCutoff, false);
 
             spec.Records.Should().HaveCount(2);
-            spec.Records.Should().OnlyContain(e => e.Series.Monitored);
+            spec.Records.Should().OnlyContain(e => e.Platform.Monitored);
         }
 
         [Test]
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var result = Subject.EpisodesWhereCutoffUnmet(_pagingSpec, _qualitiesBelowCutoff, false, null, new List<int> { Quality.BetaProto.Id });
 
             result.Records.Should().NotBeEmpty();
-            result.Records.Should().OnlyContain(e => e.EpisodeFile.Value.Quality.Quality == Quality.BetaProto);
+            result.Records.Should().OnlyContain(e => e.RomFile.Value.Quality.Quality == Quality.BetaProto);
         }
 
         [Test]
@@ -227,7 +227,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
                 SortKey = "AirDate",
                 SortDirection = SortDirection.Ascending
             };
-            freshSpec.FilterExpressions.Add(e => e.Monitored == true && e.Series.Monitored == true);
+            freshSpec.FilterExpressions.Add(e => e.Monitored == true && e.Platform.Monitored == true);
             var withNull = Subject.EpisodesWhereCutoffUnmet(freshSpec, _qualitiesBelowCutoff, false, null, null);
 
             withEmpty.TotalRecords.Should().Be(withNull.TotalRecords);

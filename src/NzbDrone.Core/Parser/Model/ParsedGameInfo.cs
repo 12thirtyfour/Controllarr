@@ -163,8 +163,4 @@ namespace NzbDrone.Core.Parser.Model
             return string.Format("{0} - {1} {2}", SeriesTitle, gameString, Quality);
         }
     }
-
-    public class ParsedEpisodeInfo : ParsedGameInfo
-    {
-    }
 }

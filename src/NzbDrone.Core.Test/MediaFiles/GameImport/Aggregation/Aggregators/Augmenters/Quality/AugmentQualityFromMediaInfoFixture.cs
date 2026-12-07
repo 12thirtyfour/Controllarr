@@ -14,7 +14,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators.Au
         [Test]
         public void should_return_null_if_media_info_is_null()
         {
-            var localEpisode = Builder<LocalEpisode>.CreateNew()
+            var localEpisode = Builder<LocalGame>.CreateNew()
                                                     .With(l => l.MediaInfo = null)
                                                     .Build();
 
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators.Au
                                                    .With(m => m.Height = 1080)
                                                    .Build();
 
-            var localEpisode = Builder<LocalEpisode>.CreateNew()
+            var localEpisode = Builder<LocalGame>.CreateNew()
                                                     .With(l => l.MediaInfo = mediaInfo)
                                                     .Build();
 

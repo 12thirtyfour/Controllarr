@@ -176,7 +176,7 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
         public void should_return_ok_on_episode_imported_event()
         {
             GivenFolderExists(_downloadRootPath);
-            var importEvent = new GameImportedEvent(new LocalEpisode(), new RomFile(), new List<DeletedRomFile>(), true, new DownloadClientItem());
+            var importEvent = new GameImportedEvent(new LocalGame(), new RomFile(), new List<DeletedRomFile>(), true, new DownloadClientItem());
 
             Subject.Check(importEvent).ShouldBeOk();
         }
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
         [Test]
         public void should_return_permissions_error_on_episode_import_failed_event_if_file_exists()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = Path.Combine(_downloadItemPath, "file.mkv")
             };

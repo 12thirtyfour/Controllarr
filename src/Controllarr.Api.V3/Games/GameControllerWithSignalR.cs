@@ -64,7 +64,7 @@ namespace Sonarr.Api.V3.Games
 
             if (includeSeries || includeEpisodeFile || includeImages)
             {
-                var series = episode.Series ?? _seriesService.GetSeries(episode.PlatformId);
+                var series = episode.Platform ?? _seriesService.GetSeries(episode.PlatformId);
 
                 if (includeSeries)
                 {
@@ -73,7 +73,7 @@ namespace Sonarr.Api.V3.Games
 
                 if (includeEpisodeFile && episode.RomFileId != 0)
                 {
-                    resource.EpisodeFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                    resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
                 }
 
                 if (includeImages)
@@ -97,7 +97,7 @@ namespace Sonarr.Api.V3.Games
                     var episode = episodes[i];
                     var resource = result[i];
 
-                    var series = episode.Series ?? seriesDict.GetValueOrDefault(episodes[i].PlatformId) ?? _seriesService.GetSeries(episodes[i].PlatformId);
+                    var series = episode.Platform ?? seriesDict.GetValueOrDefault(episodes[i].PlatformId) ?? _seriesService.GetSeries(episodes[i].PlatformId);
                     seriesDict[series.Id] = series;
 
                     if (includeSeries)
@@ -107,7 +107,7 @@ namespace Sonarr.Api.V3.Games
 
                     if (includeEpisodeFile && episode.RomFileId != 0)
                     {
-                        resource.EpisodeFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                        resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
                     }
 
                     if (includeImages)
@@ -144,7 +144,7 @@ namespace Sonarr.Api.V3.Games
         [NonAction]
         public void Handle(RomFileDeletedEvent message)
         {
-            foreach (var episode in message.EpisodeFile.Episodes.Value)
+            foreach (var episode in message.EpisodeFile.Games.Value)
             {
                 BroadcastResourceChange(ModelAction.Updated, episode.Id);
             }

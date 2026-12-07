@@ -25,7 +25,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _logger = logger;
         }
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
             var qualityProfile = localEpisode.Series.QualityProfile.Value;
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
             foreach (var episode in localEpisode.Episodes.Where(e => e.RomFileId > 0))
             {
-                var episodeFile = episode.EpisodeFile.Value;
+                var episodeFile = episode.RomFile.Value;
 
                 if (episodeFile == null)
                 {
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             return ImportSpecDecision.Accept();
         }
 
-        private static bool HasMatchingRomHash(LocalEpisode localEpisode, RomFile episodeFile)
+        private static bool HasMatchingRomHash(LocalGame localEpisode, RomFile episodeFile)
         {
             if (localEpisode == null || episodeFile == null)
             {

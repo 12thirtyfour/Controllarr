@@ -5,13 +5,13 @@ namespace NzbDrone.Core.Download
 {
     public class GameGrabbedEvent : IEvent
     {
-        public RemoteEpisode Episode { get; private set; }
+        public RemoteGame Episode { get; private set; }
         public int DownloadClientId { get; set; }
         public string DownloadClient { get; set; }
         public string DownloadClientName { get; set; }
         public string DownloadId { get; set; }
 
-        public GameGrabbedEvent(RemoteEpisode episode)
+        public GameGrabbedEvent(RemoteGame episode)
         {
             Episode = episode;
         }

@@ -132,7 +132,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.FreeboxDownloadTests
                   .Callback(PrepareClientToReturnQueuedItem);
         }
 
-        protected override RemoteEpisode CreateRemoteEpisode()
+        protected override RemoteGame CreateRemoteEpisode()
         {
             var episode = base.CreateRemoteEpisode();
 

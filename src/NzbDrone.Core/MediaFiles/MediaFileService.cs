@@ -60,8 +60,8 @@ namespace NzbDrone.Core.MediaFiles
         public void Delete(RomFile episodeFile, DeleteMediaFileReason reason)
         {
             // Little hack so we have the episodes and series attached for the event consumers
-            episodeFile.Episodes.LazyLoad();
-            episodeFile.Path = Path.Combine(episodeFile.Series.Value.Path, episodeFile.RelativePath);
+            episodeFile.Games.LazyLoad();
+            episodeFile.Path = Path.Combine(episodeFile.Platform.Value.Path, episodeFile.RelativePath);
 
             _mediaFileRepository.Delete(episodeFile);
             _eventAggregator.PublishEvent(new RomFileDeletedEvent(episodeFile, reason));

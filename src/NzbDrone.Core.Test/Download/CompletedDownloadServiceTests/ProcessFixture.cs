@@ -60,9 +60,9 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Returns(remoteEpisode.Series);
         }
 
-        private RemoteEpisode BuildRemoteEpisode()
+        private RemoteGame BuildRemoteEpisode()
         {
-            return new RemoteEpisode
+            return new RemoteGame
             {
                 Series = new Platform(),
                 Episodes = new List<Game> { new Game { Id = 1 } }
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }))
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }))
                            });
 
             Subject.Check(_trackedDownload);

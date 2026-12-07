@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class QualityAllowedByProfileSpecificationFixture : CoreTest<QualityAllowedByProfileSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         public static object[] CandidateQualities =
         {
@@ -27,10 +27,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Series = new Platform(),
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.VerifiedGoodDump) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.VerifiedGoodDump) },
             };
         }
 

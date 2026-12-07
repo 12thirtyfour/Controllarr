@@ -42,10 +42,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 })
                 .Build();
 
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 Series = series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo
+                ParsedEpisodeInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
                     Quality = new QualityModel(Quality.NoIntroVerified)
@@ -53,8 +53,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Episodes = new List<Game>
                 {
-                    new Game { RomFileId = 1, EpisodeFile = existingFile },
-                    new Game { RomFileId = 0, EpisodeFile = null }
+                    new Game { RomFileId = 1, RomFile = existingFile },
+                    new Game { RomFileId = 0, RomFile = null }
                 },
                 CustomFormats = new List<CustomFormat>()
             };

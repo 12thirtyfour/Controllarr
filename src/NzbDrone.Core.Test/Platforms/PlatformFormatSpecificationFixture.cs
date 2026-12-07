@@ -16,14 +16,14 @@ namespace NzbDrone.Core.Test.Platforms
     [TestFixture]
     public class PlatformFormatSpecificationFixture : CoreTest<PlatformFormatSpecification>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private string _testFilePath;
 
         [SetUp]
         public void Setup()
         {
             _testFilePath = Path.GetTempFileName();
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
             {
                 Path = _testFilePath
             };

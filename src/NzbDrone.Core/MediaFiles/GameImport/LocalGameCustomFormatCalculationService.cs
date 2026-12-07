@@ -8,8 +8,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport;
 
 public interface ILocalGameCustomFormatCalculationService
 {
-    public List<CustomFormat> ParseEpisodeCustomFormats(LocalEpisode localEpisode);
-    public void UpdateEpisodeCustomFormats(LocalEpisode localEpisode);
+    public List<CustomFormat> ParseEpisodeCustomFormats(LocalGame localEpisode);
+    public void UpdateEpisodeCustomFormats(LocalGame localEpisode);
 }
 
 public class LocalGameCustomFormatCalculationService : ILocalGameCustomFormatCalculationService
@@ -23,13 +23,13 @@ public class LocalGameCustomFormatCalculationService : ILocalGameCustomFormatCal
         _formatCalculator = formatCalculator;
     }
 
-    public List<CustomFormat> ParseEpisodeCustomFormats(LocalEpisode localEpisode)
+    public List<CustomFormat> ParseEpisodeCustomFormats(LocalGame localEpisode)
     {
         var fileNameUsedForCustomFormatCalculation = _fileNameBuilder.BuildFileName(localEpisode.Episodes, localEpisode.Series, localEpisode.ToEpisodeFile());
         return _formatCalculator.ParseCustomFormat(localEpisode, fileNameUsedForCustomFormatCalculation);
     }
 
-    public void UpdateEpisodeCustomFormats(LocalEpisode localEpisode)
+    public void UpdateEpisodeCustomFormats(LocalGame localEpisode)
     {
         var fileNameUsedForCustomFormatCalculation = _fileNameBuilder.BuildFileName(localEpisode.Episodes, localEpisode.Series, localEpisode.ToEpisodeFile());
         localEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(localEpisode, fileNameUsedForCustomFormatCalculation);

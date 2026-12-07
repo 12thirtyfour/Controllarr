@@ -19,7 +19,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
         public RejectionType Type => RejectionType.Permanent;
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             if (_sameEpisodesSpecification.IsSatisfiedBy(localEpisode.Episodes))
             {

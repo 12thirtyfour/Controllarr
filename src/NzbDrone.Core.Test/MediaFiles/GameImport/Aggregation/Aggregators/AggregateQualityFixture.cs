@@ -33,16 +33,16 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             _mediaInfoAugmenter.SetupGet(s => s.Order).Returns(4);
             _releaseNameAugmenter.SetupGet(s => s.Order).Returns(5);
 
-            _mediaInfoAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _mediaInfoAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                                .Returns(AugmentQualityResult.ResolutionOnly(0, Confidence.Default));
 
-            _fileExtensionAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _fileExtensionAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                                    .Returns(new AugmentQualityResult(QualitySource.Unverified, Confidence.Fallback, 0, Confidence.Fallback, new Revision(), Confidence.Fallback));
 
-            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                           .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(), Confidence.Default));
 
-            _releaseNameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _releaseNameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                                  .Returns(AugmentQualityResult.SourceOnly(QualitySource.Verified, Confidence.MediaInfo));
         }
 
@@ -55,12 +55,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         public void should_return_UnverifiedRaw_from_extension_when_other_augments_are_null()
         {
             var nullMock = new Mock<IAugmentQuality>();
-            nullMock.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                    .Returns<LocalEpisode, DownloadClientItem>((l, d) => null);
+            nullMock.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                    .Returns<LocalGame, DownloadClientItem>((l, d) => null);
 
             GivenAugmenters(_fileExtensionAugmenter, nullMock);
 
-            var result = Subject.Aggregate(new LocalEpisode(), null);
+            var result = Subject.Aggregate(new LocalGame(), null);
 
             result.Quality.SourceDetectionSource.Should().Be(QualityDetectionSource.Extension);
             result.Quality.Quality.Should().Be(Quality.UnverifiedRaw);
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             GivenAugmenters(_fileExtensionAugmenter, _nameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), null);
+            var result = Subject.Aggregate(new LocalGame(), null);
 
             result.Quality.SourceDetectionSource.Should().Be(QualityDetectionSource.Name);
             result.Quality.Quality.Should().Be(Quality.BetaProto);
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             GivenAugmenters(_nameAugmenter, _releaseNameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), new DownloadClientItem());
+            var result = Subject.Aggregate(new LocalGame(), new DownloadClientItem());
 
             result.Quality.SourceDetectionSource.Should().Be(QualityDetectionSource.Name);
             result.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
@@ -93,7 +93,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         {
             GivenAugmenters(_nameAugmenter, _releaseNameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), new DownloadClientItem());
+            var result = Subject.Aggregate(new LocalGame(), new DownloadClientItem());
 
             result.Quality.Revision.Version.Should().Be(1);
             result.Quality.RevisionDetectionSource.Should().Be(QualityDetectionSource.Unknown);
@@ -102,12 +102,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         [Test]
         public void should_return_version_2_when_name_indicates_proper()
         {
-            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                           .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(2), Confidence.Tag));
 
             GivenAugmenters(_nameAugmenter, _releaseNameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), new DownloadClientItem());
+            var result = Subject.Aggregate(new LocalGame(), new DownloadClientItem());
 
             result.Quality.Revision.Version.Should().Be(2);
             result.Quality.RevisionDetectionSource.Should().Be(QualityDetectionSource.Name);
@@ -116,12 +116,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         [Test]
         public void should_return_version_0_when_file_name_indicates_v0()
         {
-            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                           .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(0), Confidence.Tag));
 
             GivenAugmenters(_nameAugmenter, _releaseNameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), new DownloadClientItem());
+            var result = Subject.Aggregate(new LocalGame(), new DownloadClientItem());
 
             result.Quality.Revision.Version.Should().Be(0);
             result.Quality.RevisionDetectionSource.Should().Be(QualityDetectionSource.Name);
@@ -130,15 +130,15 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         [Test]
         public void should_return_version_2_when_file_name_indicates_v0_and_release_name_indicates_v2()
         {
-            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _nameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                           .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(0), Confidence.Tag));
 
-            _releaseNameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            _releaseNameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                                  .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(2), Confidence.Tag));
 
             GivenAugmenters(_nameAugmenter, _releaseNameAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), new DownloadClientItem());
+            var result = Subject.Aggregate(new LocalGame(), new DownloadClientItem());
 
             result.Quality.Revision.Version.Should().Be(2);
             result.Quality.RevisionDetectionSource.Should().Be(QualityDetectionSource.Name);
@@ -148,12 +148,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
         public void should_return_Unknown_for_rom_when_source_is_unknown_and_resolution_is_zero()
         {
             var romAugmenter = new Mock<IAugmentQuality>();
-            romAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            romAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                         .Returns(new AugmentQualityResult(QualitySource.Unknown, Confidence.Fallback, 0, Confidence.Fallback, new Revision(), Confidence.Fallback));
 
             GivenAugmenters(romAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), null);
+            var result = Subject.Aggregate(new LocalGame(), null);
 
             result.Quality.Quality.Should().Be(Quality.Unknown);
         }
@@ -167,12 +167,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                 Quality = Quality.VerifiedGoodDump,
                 QualityConfidence = Confidence.Tag
             };
-            romAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+            romAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                         .Returns(augmentResult);
 
             GivenAugmenters(romAugmenter);
 
-            var result = Subject.Aggregate(new LocalEpisode(), null);
+            var result = Subject.Aggregate(new LocalGame(), null);
 
             result.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
         }

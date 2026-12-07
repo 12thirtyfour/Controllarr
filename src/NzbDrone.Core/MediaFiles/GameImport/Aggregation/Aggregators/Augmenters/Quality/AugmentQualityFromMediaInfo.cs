@@ -16,7 +16,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators.Augmenters
             _logger = logger;
         }
 
-        public AugmentQualityResult AugmentQuality(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public AugmentQualityResult AugmentQuality(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             // Games and console ROMs do not have video resolution. Video streams do not apply to gaming platforms.
             return null;

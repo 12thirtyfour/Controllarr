@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
     {
         private Platform _series;
         private RomFile _episodeFile;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         [SetUp]
         public void Setup()
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                                                .With(f => f.RelativePath = @"Season 1\File.avi")
                                                .Build();
 
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.Series = _series)
                                                  .With(l => l.Episodes = Builder<Game>.CreateListOfSize(1).Build().ToList())
                                                  .Build();

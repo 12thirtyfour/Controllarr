@@ -71,7 +71,7 @@ namespace NzbDrone.Core.History
             var builder = Builder()
                 .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
                 .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
-                .Where<GameHistory>(h => h.PlatformId == seriesId && h.Episode.RegionNumber == seasonNumber);
+                .Where<GameHistory>(h => h.PlatformId == seriesId && h.Game.RegionNumber == seasonNumber);
 
             if (eventType.HasValue)
             {
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.History
                 builder,
                 (history, episode) =>
                 {
-                    history.Episode = episode;
+                    history.Game = episode;
                     return history;
                 }).OrderByDescending(h => h.Date).ToList();
         }
@@ -132,8 +132,8 @@ namespace NzbDrone.Core.History
 
             return _database.QueryJoined<GameHistory, Platform, Game>(builder, (history, series, episode) =>
             {
-                history.Series = series;
-                history.Episode = episode;
+                history.Platform = series;
+                history.Game = episode;
                 return history;
             }).OrderBy(h => h.Date).ToList();
         }
@@ -185,8 +185,8 @@ namespace NzbDrone.Core.History
         protected override IEnumerable<GameHistory> PagedQuery(SqlBuilder builder) =>
             _database.QueryJoined<GameHistory, Platform, Game>(builder, (history, series, episode) =>
             {
-                history.Series = series;
-                history.Episode = episode;
+                history.Platform = series;
+                history.Game = episode;
                 return history;
             });
 

@@ -101,8 +101,8 @@ namespace Sonarr.Api.V3.Indexers
         public static ReleaseResource ToResource(this DownloadDecision model)
         {
             var releaseInfo = model.RemoteEpisode?.Release ?? new ReleaseInfo();
-            var parsedEpisodeInfo = model.RemoteEpisode?.ParsedEpisodeInfo ?? new ParsedEpisodeInfo();
-            var remoteEpisode = model.RemoteEpisode ?? new RemoteEpisode();
+            var parsedEpisodeInfo = model.RemoteEpisode?.ParsedEpisodeInfo ?? new ParsedGameInfo();
+            var remoteEpisode = model.RemoteEpisode ?? new RemoteGame();
             var torrentInfo = (releaseInfo as TorrentInfo) ?? new TorrentInfo();
             var indexerFlags = torrentInfo.IndexerFlags;
             var episodes = remoteEpisode.Episodes ?? new List<Game>();

@@ -11,10 +11,10 @@ namespace NzbDrone.Core.Download
         public Platform Series { get; private set; }
         public List<Game> Episodes { get; private set; }
         public List<RomFile> EpisodeFiles { get; private set; }
-        public ParsedEpisodeInfo ParsedEpisodeInfo { get; private set; }
+        public ParsedGameInfo ParsedEpisodeInfo { get; private set; }
         public string SourcePath { get; private set; }
 
-        public UntrackedDownloadCompletedEvent(Platform series, List<Game> episodes, List<RomFile> episodeFiles, ParsedEpisodeInfo parsedEpisodeInfo, string sourcePath)
+        public UntrackedDownloadCompletedEvent(Platform series, List<Game> episodes, List<RomFile> episodeFiles, ParsedGameInfo parsedEpisodeInfo, string sourcePath)
         {
             Series = series;
             Episodes = episodes;

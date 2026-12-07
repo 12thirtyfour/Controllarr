@@ -1119,7 +1119,7 @@ namespace NzbDrone.Core.Organizer
         {
             if (customFormats == null)
             {
-                episodeFile.Series = series;
+                episodeFile.Platform = series;
                 customFormats = _formatCalculator.ParseCustomFormat(episodeFile, series);
             }
 

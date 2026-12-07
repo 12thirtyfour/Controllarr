@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Platforms
         protected override IEnumerable<Game> PagedQuery(SqlBuilder builder) =>
             _database.QueryJoined<Game, Platform>(builder, (episode, series) =>
             {
-                episode.Series = series;
+                episode.Platform = series;
                 return episode;
             });
 
@@ -108,7 +108,7 @@ namespace NzbDrone.Core.Platforms
                 builder,
                 (episode, episodeFile) =>
                 {
-                    episode.EpisodeFile = episodeFile;
+                    episode.RomFile = episodeFile;
                     return episode;
                 }).ToList();
         }

@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_accept_when_rom_hash_is_verified()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Super Mario World (USA).sfc",
                 RomHashVerified = true,
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_hold_in_activity_queue_when_automated_download_hash_is_unverified()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Unknown Dump (USA).sfc",
                 RomHashVerified = false,
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_unverified_rom_when_download_client_item_is_null()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\ManualImport\Custom Translation.sfc",
                 RomHashVerified = false
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_unhashed_rom_even_when_platform_dat_cache_is_empty()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Mystery Game.rom",
                 RomHashVerified = false,
@@ -104,7 +104,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     Crc32 = "b19ed489"
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\ManualImport\Super Mario World (USA).sfc",
                 RomHashVerified = false,
@@ -122,7 +122,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_when_only_sfv_matches_without_dat_database_entry()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Pokemon Y\Pokemon Y.3ds",
                 RomHashVerified = false,
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     Crc32 = "b19ed489"
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Super Mario World (USA).sfc",
                 RomHashVerified = false,
@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
@@ -230,7 +230,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA) (Bad Dump).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
@@ -263,7 +263,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
@@ -296,7 +296,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
@@ -329,7 +329,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Shadow of the Colossus (USA).iso",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 2, TitleSlug = "ps2", Title = "Sony PlayStation 2" },
@@ -363,7 +363,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     }
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Roms\Nintendo\Game & Watch\USA\Oil Panic.zip",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 179, TitleSlug = "gameandwatch", Title = "Nintendo Game & Watch" },
@@ -394,7 +394,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     ChdSha1 = chdSha1
                 });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Roms\Sony\PlayStation\US\Ridge Racer (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 10, TitleSlug = "ps1", Title = "Sony PlayStation" },
@@ -413,7 +413,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_not_call_redundant_findby_queries_when_findbestmatch_misses()
         {
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = @"C:\Downloads\Unknown (USA).sfc",
                 RomHashVerified = false,
@@ -446,7 +446,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     new DatEntry { Id = 10, GameName = "Crash (USA)", RomName = "Crash (USA).bin", Crc32 = "aabbccdd" }
                 });
 
-            var first = new LocalEpisode
+            var first = new LocalGame
             {
                 Path = @"C:\Downloads\Crash (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 RomHashes = new Dictionary<string, string> { { "CRC32", "11223344" } }
             };
 
-            var second = new LocalEpisode
+            var second = new LocalGame
             {
                 Path = @"C:\Downloads\Spyro (USA).chd",
                 Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },

@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.Blackhole
             _magnetFilePath = Path.ChangeExtension(_filePath, extension);
         }
 
-        protected override RemoteEpisode CreateRemoteEpisode()
+        protected override RemoteGame CreateRemoteEpisode()
         {
             var remoteEpisode = base.CreateRemoteEpisode();
             var torrentInfo = new TorrentInfo();

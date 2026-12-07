@@ -21,7 +21,7 @@ namespace NzbDrone.Core.Test.CustomFormats.Specifications.LanguageSpecification
         {
             _input = new CustomFormatInput
             {
-                EpisodeInfo = Builder<ParsedEpisodeInfo>.CreateNew().Build(),
+                EpisodeInfo = Builder<ParsedGameInfo>.CreateNew().Build(),
                 Series = Builder<Platform>.CreateNew().With(s => s.OriginalLanguage = Language.English).Build(),
                 Size = 100.Megabytes(),
                 Languages = new List<Language>

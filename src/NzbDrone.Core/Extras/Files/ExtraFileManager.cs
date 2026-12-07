@@ -21,8 +21,8 @@ namespace NzbDrone.Core.Extras.Files
         IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile episodeFile);
         IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string seasonFolder);
         IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles);
-        bool CanImportFile(LocalEpisode localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
-        IEnumerable<ExtraFile> ImportFiles(LocalEpisode localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);
+        bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
+        IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);
     }
 
     public abstract class ExtraFileManager<TExtraFile> : IManageExtraFiles
@@ -51,8 +51,8 @@ namespace NzbDrone.Core.Extras.Files
         public abstract IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile episodeFile);
         public abstract IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string seasonFolder);
         public abstract IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles);
-        public abstract bool CanImportFile(LocalEpisode localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
-        public abstract IEnumerable<ExtraFile> ImportFiles(LocalEpisode localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);
+        public abstract bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
+        public abstract IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);
 
         protected TExtraFile ImportFile(Platform series, RomFile episodeFile, string path, bool readOnly, string extension, string fileNameSuffix = null)
         {

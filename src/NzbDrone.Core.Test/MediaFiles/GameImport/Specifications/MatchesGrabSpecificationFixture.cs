@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         private Game _episode1;
         private Game _episode2;
         private Game _episode3;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private DownloadClientItem _downloadClientItem;
 
         [SetUp]
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .With(e => e.Id = 3)
                 .Build();
 
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic())
                                                  .With(l => l.Episodes = new List<Game> { _episode1 })
                                                  .With(l => l.Release = null)

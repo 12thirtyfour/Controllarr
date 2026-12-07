@@ -12,12 +12,12 @@ namespace NzbDrone.Core.Parser
     public interface IParsingService
     {
         Platform GetSeries(string title);
-        RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null);
-        RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, Platform series);
-        RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds);
-        List<Game> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null);
-        ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null);
-        ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, Platform series);
+        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null);
+        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, Platform series);
+        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds);
+        List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null);
+        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null);
+        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, Platform series);
     }
 
     public class ParsingService : IParsingService
@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Parser
             return series;
         }
 
-        private Platform GetSeriesByAllTitles(ParsedEpisodeInfo parsedEpisodeInfo)
+        private Platform GetSeriesByAllTitles(ParsedGameInfo parsedEpisodeInfo)
         {
             var year = parsedEpisodeInfo.SeriesTitleInfo.Year;
             Platform foundSeries = null;
@@ -117,24 +117,24 @@ namespace NzbDrone.Core.Parser
             return foundSeries;
         }
 
-        private Platform GetSeriesAliasTitleAndYear(ParsedEpisodeInfo parsedEpisodeInfo)
+        private Platform GetSeriesAliasTitleAndYear(ParsedGameInfo parsedEpisodeInfo)
         {
             return null;
         }
 
-        public RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null)
+        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null)
         {
             return Map(parsedEpisodeInfo, tvdbId, tvRageId, imdbId, null, searchCriteria);
         }
 
-        public RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, Platform series)
+        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, Platform series)
         {
             return Map(parsedEpisodeInfo, 0, 0, null, series, null);
         }
 
-        public RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds)
+        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds)
         {
-            return new RemoteEpisode
+            return new RemoteGame
                    {
                        ParsedEpisodeInfo = parsedEpisodeInfo,
                        Series = _seriesService.GetSeries(seriesId),
@@ -142,9 +142,9 @@ namespace NzbDrone.Core.Parser
                    };
         }
 
-        private RemoteEpisode Map(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, Platform series, SearchCriteriaBase searchCriteria)
+        private RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, Platform series, SearchCriteriaBase searchCriteria)
         {
-            var remoteEpisode = new RemoteEpisode
+            var remoteEpisode = new RemoteGame
             {
                 ParsedEpisodeInfo = parsedEpisodeInfo,
                 MappedSeasonNumber = parsedEpisodeInfo.SeasonNumber
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Parser
             return remoteEpisode;
         }
 
-        public List<Game> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null)
+        public List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null)
         {
             if (sceneSource)
             {
@@ -218,7 +218,7 @@ namespace NzbDrone.Core.Parser
             return GetEpisodes(parsedEpisodeInfo, series, parsedEpisodeInfo.SeasonNumber.Value, sceneSource, searchCriteria);
         }
 
-        private List<Game> GetEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, Platform series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             if (parsedEpisodeInfo.FullSeason)
             {
@@ -283,7 +283,7 @@ namespace NzbDrone.Core.Parser
             return GetStandardEpisodes(series, parsedEpisodeInfo, mappedSeasonNumber, sceneSource, searchCriteria);
         }
 
-        public ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null)
+        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria = null)
         {
             if (searchCriteria?.Series != null)
             {
@@ -329,7 +329,7 @@ namespace NzbDrone.Core.Parser
             return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, series);
         }
 
-        public ParsedEpisodeInfo ParseSpecialEpisodeTitle(ParsedEpisodeInfo parsedEpisodeInfo, string releaseTitle, Platform series)
+        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, Platform series)
         {
             // SxxE00 episodes are sometimes mapped via TheXEM, don't use episode title parsing in that case.
             if (parsedEpisodeInfo != null && parsedEpisodeInfo.IsPossibleSceneSeasonSpecial && series.UseSceneNumbering)
@@ -346,7 +346,7 @@ namespace NzbDrone.Core.Parser
             if (episode != null)
             {
                 // create parsed info from tv episode
-                var info = new ParsedEpisodeInfo
+                var info = new ParsedGameInfo
                 {
                     ReleaseTitle = releaseTitle,
                     SeriesTitle = series.Title,
@@ -370,7 +370,7 @@ namespace NzbDrone.Core.Parser
             return null;
         }
 
-        private FindPlatformResult FindSeries(ParsedEpisodeInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria)
+        private FindPlatformResult FindSeries(ParsedGameInfo parsedEpisodeInfo, int tvdbId, int tvRageId, string imdbId, SearchCriteriaBase searchCriteria)
         {
             Platform series = null;
 
@@ -504,7 +504,7 @@ namespace NzbDrone.Core.Parser
             return episodeInfo;
         }
 
-        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedEpisodeInfo parsedEpisodeInfo, int seasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedGameInfo parsedEpisodeInfo, int seasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             var result = new List<Game>();
 
@@ -576,7 +576,7 @@ namespace NzbDrone.Core.Parser
             return result;
         }
 
-        private List<Game> GetStandardEpisodes(Platform series, ParsedEpisodeInfo parsedEpisodeInfo, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetStandardEpisodes(Platform series, ParsedGameInfo parsedEpisodeInfo, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             var result = new List<Game>();
 

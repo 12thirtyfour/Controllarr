@@ -564,7 +564,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 result.EpisodeId.Should().Be(905);
                 result.EpisodeFileId.Should().Be(999);
                 _mediaFileServiceMock.Verify(
-                    m => m.Add(It.Is<RomFile>(f => f.RegionNumber == 6 && f.Episodes.Value.Contains(targetEpisode))),
+                    m => m.Add(It.Is<RomFile>(f => f.RegionNumber == 6 && f.Games.Value.Contains(targetEpisode))),
                     Times.Once);
             }
             finally

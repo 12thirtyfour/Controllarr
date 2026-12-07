@@ -26,8 +26,8 @@ namespace NzbDrone.Core.MediaFiles
         public QualityModel Quality { get; set; }
         public IndexerFlags IndexerFlags { get; set; }
         public MediaInfoModel MediaInfo { get; set; }
-        public LazyLoaded<List<Game>> Episodes { get; set; }
-        public LazyLoaded<Platform> Series { get; set; }
+        public LazyLoaded<List<Game>> Games { get; set; }
+        public LazyLoaded<Platform> Platform { get; set; }
         public List<Language> Languages { get; set; }
         public ReleaseType ReleaseType { get; set; }
 

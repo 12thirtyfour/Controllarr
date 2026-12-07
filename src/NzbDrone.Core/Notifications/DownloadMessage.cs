@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Notifications
     {
         public string Message { get; set; }
         public Platform Series { get; set; }
-        public LocalEpisode EpisodeInfo { get; set; }
+        public LocalGame EpisodeInfo { get; set; }
         public RomFile EpisodeFile { get; set; }
         public List<DeletedRomFile> OldFiles { get; set; }
         public string SourcePath { get; set; }

@@ -11,9 +11,9 @@ namespace NzbDrone.Core.Test.Datastore.Converters
     [TestFixture]
     public class EmbeddedDocumentConverterFixture : CoreTest
     {
-        private static string Serialize(ParsedEpisodeInfo parsedEpisodeInfo)
+        private static string Serialize(ParsedGameInfo parsedEpisodeInfo)
         {
-            var converter = new EmbeddedDocumentConverter<ParsedEpisodeInfo>();
+            var converter = new EmbeddedDocumentConverter<ParsedGameInfo>();
             var parameter = new Mock<IDbDataParameter>();
             parameter.SetupProperty(p => p.Value);
 
@@ -22,15 +22,15 @@ namespace NzbDrone.Core.Test.Datastore.Converters
             return (string)parameter.Object.Value;
         }
 
-        private static ParsedEpisodeInfo Deserialize(string json)
+        private static ParsedGameInfo Deserialize(string json)
         {
-            return new EmbeddedDocumentConverter<ParsedEpisodeInfo>().Parse(json);
+            return new EmbeddedDocumentConverter<ParsedGameInfo>().Parse(json);
         }
 
         [Test]
         public void should_round_trip_season_numbers_for_a_multi_season_pack()
         {
-            var parsedEpisodeInfo = new ParsedEpisodeInfo
+            var parsedEpisodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = "Series Title",
                 SeasonNumbers = [1, 2, 3],

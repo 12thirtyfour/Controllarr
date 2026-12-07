@@ -12,7 +12,7 @@ namespace NzbDrone.Core.Blocklisting
     public class Blocklist : ModelBase
     {
         public int PlatformId { get; set; }
-        public Platform Series { get; set; }
+        public Platform Platform { get; set; }
         public List<int> GameIds { get; set; }
         public string SourceTitle { get; set; }
         public QualityModel Quality { get; set; }

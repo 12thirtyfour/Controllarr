@@ -44,11 +44,11 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Returns(new List<Platform> { new Platform() });
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Platform>()))
-                  .Returns(new RemoteEpisode { Episodes = new List<Game> { _episode } });
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<Platform>()))
+                  .Returns(new RemoteGame { Episodes = new List<Game> { _episode } });
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Platform>(), It.IsAny<bool>(), null))
+                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedGameInfo>(), It.IsAny<Platform>(), It.IsAny<bool>(), null))
                   .Returns(new List<Game> { _episode });
         }
 
@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
              {
                  Id = id,
                  Title = "Series.Title.S01E05.abc-Sonarr",
-                 ParsedEpisodeInfo = new ParsedEpisodeInfo { SeasonNumbers = [seasonNumber], EpisodeNumbers = episodes },
+                 ParsedEpisodeInfo = new ParsedGameInfo { SeasonNumbers = [seasonNumber], EpisodeNumbers = episodes },
                  Release = Builder<ReleaseInfo>.CreateNew().Build()
              });
         }

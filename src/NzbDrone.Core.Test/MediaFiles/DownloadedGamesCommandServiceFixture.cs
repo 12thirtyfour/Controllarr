@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .With(v => v.Status = DownloadItemStatus.Downloading)
                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(v => v.Series = new Platform())
                 .Build();
 

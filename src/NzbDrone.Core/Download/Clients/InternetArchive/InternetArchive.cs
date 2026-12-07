@@ -414,7 +414,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         private static readonly System.Text.RegularExpressions.Regex ValidDownloadExtensionRegex =
             new System.Text.RegularExpressions.Regex(@"^\.(?=.*[A-Za-z])[A-Za-z0-9]{2,5}$", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-        public override async Task<string> Download(RemoteEpisode remoteEpisode, IIndexer indexer)
+        public override async Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer)
         {
             var url = ResolveDownloadUrl(remoteEpisode?.Release?.DownloadUrl);
             if (Mega.Mega.IsMegaUrl(url))
@@ -1207,7 +1207,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         }
 
         private async Task<string> ExecuteDownloadInternalAsync(
-            RemoteEpisode remoteEpisode,
+            RemoteGame remoteEpisode,
             IIndexer indexer,
             string url,
             string filename,
@@ -1371,7 +1371,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         }
 
         private async Task<HttpResponse> ExecuteSingleHttpGetAsync(
-            RemoteEpisode remoteEpisode,
+            RemoteGame remoteEpisode,
             IIndexer indexer,
             string url,
             string downloadPath,

@@ -115,7 +115,7 @@ namespace NzbDrone.Core.MediaFiles
             foreach (var group in episodes.GroupBy(e => e.RomFileId))
             {
                 var episodesInFile = group.Select(e => e).ToList();
-                var episodeFile = episodesInFile.First().EpisodeFile;
+                var episodeFile = episodesInFile.First().RomFile;
 
                 episodeFiles.Add(episodeFile);
 

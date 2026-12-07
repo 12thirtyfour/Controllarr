@@ -77,9 +77,9 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                 .Returns(new List<Game>());
         }
 
-        private RemoteEpisode BuildRemoteEpisode()
+        private RemoteGame BuildRemoteEpisode()
         {
-            return new RemoteEpisode
+            return new RemoteGame
             {
                 Series = new Platform(),
                 Episodes = new List<Game>
@@ -122,13 +122,13 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                 {
                     new ImportResult(
                         new ImportDecision(
-                            new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } },
+                            new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } },
                             new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
                         "Test Failure"),
 
                     new ImportResult(
                         new ImportDecision(
-                            new LocalEpisode { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } },
+                            new LocalGame { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } },
                             new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
                         "Test Failure")
                 });
@@ -150,12 +150,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } }, new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
+                                       new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } }, new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
                                    "Test Failure"),
 
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } }, new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
+                                       new LocalGame { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } }, new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")),
                                    "Test Failure")
                            });
 
@@ -173,8 +173,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } }), "Test Failure"),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } }), "Test Failure")
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = { _episode1 } }), "Test Failure"),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = { _episode2 } }), "Test Failure")
                            });
 
             Subject.Import(_trackedDownload);
@@ -196,9 +196,9 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" })),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure"),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" })),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure"),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
                            });
 
             Mocker.GetMock<IHistoryService>()
@@ -224,9 +224,9 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" })),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure"),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" })),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure"),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
                            });
 
             var history = Builder<GameHistory>.CreateListOfSize(2)
@@ -258,11 +258,11 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = new List<Game> { episode1 } })),
+                                       new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = new List<Game> { episode1 } })),
 
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = new List<Game> { episode2 } }))
+                                       new LocalGame { Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = new List<Game> { episode2 } }))
                            });
 
             Subject.Import(_trackedDownload);
@@ -284,14 +284,14 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                     {
                         new ImportResult(
                             new ImportDecision(
-                                new LocalEpisode
+                                new LocalGame
                                 {
                                     Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = new List<Game> { episode1 }
                                 })),
 
                         new ImportResult(
                             new ImportDecision(
-                                new LocalEpisode
+                                new LocalGame
                                 {
                                     Path = @"C:\TestPath\Droned.S01E02.mkv", Episodes = new List<Game> { episode2 }
                                 }),
@@ -327,7 +327,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01-E02.mkv", Episodes = new List<Game> { episode1, episode2 } }))
+                                       new LocalGame { Path = @"C:\TestPath\Droned.S01E01-E02.mkv", Episodes = new List<Game> { episode1, episode2 } }))
                            });
 
             Subject.Import(_trackedDownload);
@@ -349,8 +349,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = _trackedDownload.RemoteEpisode.Episodes })),
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = _trackedDownload.RemoteEpisode.Episodes })),
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv" }), "Test Failure")
                            });
 
             Subject.Import(_trackedDownload);
@@ -367,7 +367,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = _trackedDownload.RemoteEpisode.Episodes }))
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = _trackedDownload.RemoteEpisode.Episodes }))
                            });
 
             Mocker.GetMock<ISeriesService>()
@@ -388,7 +388,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Droned.exe", Episodes = { _episode1 } },
+                                       new LocalGame { Path = @"C:\TestPath\Droned.exe", Episodes = { _episode1 } },
                                        new ImportRejection(ImportRejectionReason.DangerousFile, "Caution: Found potentially dangerous file with extension: .exe")),
                                    "Caution: Found potentially dangerous file with extension: .exe")
                            });
@@ -494,7 +494,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                            {
-                               new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = new List<Game> { _episode1 } }))
+                               new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = new List<Game> { _episode1 } }))
                            });
 
             Subject.Import(_trackedDownload);
@@ -512,12 +512,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\part1.rar" },
+                                       new LocalGame { Path = @"C:\TestPath\part1.rar" },
                                        new ImportRejection(ImportRejectionReason.ArchiveFile, "Failed to extract archive")),
                                    "Failed to extract archive"),
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\bad.sfc" },
+                                       new LocalGame { Path = @"C:\TestPath\bad.sfc" },
                                        new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM hash")),
                                    "Unverified ROM hash")
                            });
@@ -544,12 +544,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                            {
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Track 01.bin" },
+                                       new LocalGame { Path = @"C:\TestPath\Track 01.bin" },
                                        new ImportRejection(ImportRejectionReason.Unknown, "Unable to identify game")),
                                    "Unable to identify game"),
                                new ImportResult(
                                    new ImportDecision(
-                                       new LocalEpisode { Path = @"C:\TestPath\Game.cue" },
+                                       new LocalGame { Path = @"C:\TestPath\Game.cue" },
                                        new ImportRejection(ImportRejectionReason.GameAlreadyImported, "Already imported"),
                                        new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM hash")),
                                    "Unverified ROM hash")
@@ -595,17 +595,17 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         [Test]
         public void should_mark_collection_download_imported_when_verified_inner_files_import_and_unverified_inner_files_fail_hash_check()
         {
-            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true };
+            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true };
             _trackedDownload.RemoteEpisode.Episodes = new List<Game> { _episode1, _episode2, _episode3 };
 
             Mocker.GetMock<IDownloadedGamesImportService>()
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                   {
-                      new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Verified.sfc", Episodes = new List<Game> { _episode1 } })),
+                      new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Verified.sfc", Episodes = new List<Game> { _episode1 } })),
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\Hashless.sfc" },
+                              new LocalGame { Path = @"C:\TestPath\Hashless.sfc" },
                               new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
                           "Unverified ROM Hash")
                   });
@@ -618,7 +618,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         [Test]
         public void should_fail_collection_download_when_all_inner_files_fail_hash_verification()
         {
-            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true };
+            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true };
 
             Mocker.GetMock<IDownloadedGamesImportService>()
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
@@ -626,12 +626,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   {
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\Unverified1.sfc" },
+                              new LocalGame { Path = @"C:\TestPath\Unverified1.sfc" },
                               new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
                           "Unverified ROM Hash"),
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\Unverified2.sfc" },
+                              new LocalGame { Path = @"C:\TestPath\Unverified2.sfc" },
                               new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
                           "Unverified ROM Hash")
                   });
@@ -658,7 +658,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                   {
-                      new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Alshark (Japan).chd", Episodes = new List<Game> { primaryGame } }))
+                      new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Alshark (Japan).chd", Episodes = new List<Game> { primaryGame } }))
                   });
 
             Subject.Import(_trackedDownload);
@@ -681,12 +681,12 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   {
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\Zelda.sfc", Episodes = new List<Game> { game1 } },
+                              new LocalGame { Path = @"C:\TestPath\Zelda.sfc", Episodes = new List<Game> { game1 } },
                               new ImportRejection(ImportRejectionReason.GameAlreadyImported, "ROM file already imported")),
                           "ROM file already imported"),
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\Palette.ips" },
+                              new LocalGame { Path = @"C:\TestPath\Palette.ips" },
                               new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
                           "Unverified ROM Hash")
                   });
@@ -708,7 +708,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   {
                       new ImportResult(
                           new ImportDecision(
-                              new LocalEpisode { Path = @"C:\TestPath\BulkSlash.cue" },
+                              new LocalGame { Path = @"C:\TestPath\BulkSlash.cue" },
                               new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash")),
                           "Unverified ROM Hash")
                   });
@@ -724,7 +724,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             var importedEp = new Game { Id = 1, PlatformId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, RomFileId = 10 };
             var remainingMissing = new Game { Id = 2, PlatformId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, RomFileId = 0 };
             _trackedDownload.RemoteEpisode.Episodes = new List<Game> { importedEp };
-            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true };
+            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(_trackedDownload.RemoteEpisode.Series.Id))
@@ -734,7 +734,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
                   .Returns(new List<ImportResult>
                   {
-                      new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Sonic.zip", Episodes = new List<Game> { importedEp } }))
+                      new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Sonic.zip", Episodes = new List<Game> { importedEp } }))
                   });
 
             Subject.Import(_trackedDownload);

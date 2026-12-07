@@ -24,9 +24,9 @@ namespace NzbDrone.Api.Test.v5.Queue
                     new Game { Id = 102, Title = "Game 2" },
                     new Game { Id = 103, Title = "Game 3" }
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
-                    ParsedEpisodeInfo = new ParsedEpisodeInfo
+                    ParsedEpisodeInfo = new ParsedGameInfo
                     {
                         FullSeason = true
                     }
@@ -50,9 +50,9 @@ namespace NzbDrone.Api.Test.v5.Queue
                 {
                     new Game { Id = 201, Title = "Pokemon Emerald" }
                 },
-                RemoteEpisode = new RemoteEpisode
+                RemoteEpisode = new RemoteGame
                 {
-                    ParsedEpisodeInfo = new ParsedEpisodeInfo
+                    ParsedEpisodeInfo = new ParsedGameInfo
                     {
                         FullSeason = false
                     }

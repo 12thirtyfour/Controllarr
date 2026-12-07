@@ -49,7 +49,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _platformHashedExtensionsCache.Clear();
         }
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             if (localEpisode == null || _datCacheService == null)
             {
@@ -94,7 +94,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or SmokeMonster SMDB DAT entry.");
         }
 
-        private bool IsMissingFormatHashException(LocalEpisode localEpisode, bool hasComputedRomHashes)
+        private bool IsMissingFormatHashException(LocalGame localEpisode, bool hasComputedRomHashes)
         {
             if (!hasComputedRomHashes ||
                 localEpisode.Series == null ||

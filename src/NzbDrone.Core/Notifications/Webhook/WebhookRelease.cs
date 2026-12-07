@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Notifications.Webhook
         {
         }
 
-        public WebhookRelease(QualityModel quality, RemoteEpisode remoteEpisode)
+        public WebhookRelease(QualityModel quality, RemoteGame remoteEpisode)
         {
             Quality = quality.Quality.Name;
             QualityVersion = quality.Revision.Version;

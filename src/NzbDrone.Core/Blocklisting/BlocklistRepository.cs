@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Blocklisting
         protected override IEnumerable<Blocklist> PagedQuery(SqlBuilder builder) =>
             _database.QueryJoined<Blocklist, Platform>(builder, (blocklist, series) =>
             {
-                blocklist.Series = series;
+                blocklist.Platform = series;
                 return blocklist;
             });
     }

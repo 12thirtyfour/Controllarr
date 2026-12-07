@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
     public class TorrentSeedingSpecificationFixture : TestBase<TorrentSeedingSpecification>
     {
         private Platform _series;
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private IndexerDefinition _indexerDefinition;
 
         [SetUp]
@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
         {
             _series = Builder<Platform>.CreateNew().With(s => s.Id = 1).Build();
 
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Series = _series,
                 Release = new TorrentInfo

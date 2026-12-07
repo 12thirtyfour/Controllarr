@@ -99,7 +99,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.TorrentClientBaseTests
             Mocker.GetMock<ITorrentFileInfoReader>()
                   .Verify(s => s.GetFileNamesFromTorrentFile(It.IsAny<byte[]>()), Times.Never());
             Mocker.GetMock<IBlocklistService>()
-                  .Verify(s => s.Block(It.IsAny<RemoteEpisode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
+                  .Verify(s => s.Block(It.IsAny<RemoteGame>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
 
         [Test]
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.TorrentClientBaseTests
             await Subject.Download(remoteEpisode, indexer);
 
             Mocker.GetMock<IBlocklistService>()
-                  .Verify(s => s.Block(It.IsAny<RemoteEpisode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
+                  .Verify(s => s.Block(It.IsAny<RemoteGame>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
         }
 
         [Test]

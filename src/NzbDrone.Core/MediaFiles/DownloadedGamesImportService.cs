@@ -234,7 +234,7 @@ namespace NzbDrone.Core.MediaFiles
             return ProcessFolder(directoryInfo, importMode, series, downloadClientItem);
         }
 
-        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedEpisodeInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
+        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedGameInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
         {
             if (_seriesService.SeriesPathExists(directoryInfo.FullName))
             {
@@ -297,7 +297,7 @@ namespace NzbDrone.Core.MediaFiles
                             if (processed)
                             {
                                 _logger.Info("Imported and verified BIOS file {0} from download for {1}", fileName, series.Title);
-                                patchResults.Add(new ImportResult(new ImportDecision(new LocalEpisode
+                                patchResults.Add(new ImportResult(new ImportDecision(new LocalGame
                                 {
                                     Path = Path.Combine(series.Path, "BIOS", fileName),
                                     Series = series
@@ -345,7 +345,7 @@ namespace NzbDrone.Core.MediaFiles
                     if (patchOutcome != null && patchOutcome.Success)
                     {
                         handledPaths.Add(candidateFile);
-                        patchResults.Add(new ImportResult(new ImportDecision(new LocalEpisode
+                        patchResults.Add(new ImportResult(new ImportDecision(new LocalGame
                         {
                             Path = patchOutcome.OutputRomPath ?? candidateFile,
                             Series = series
@@ -490,7 +490,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 return new List<ImportResult>
                        {
-                           new ImportResult(new ImportDecision(new LocalEpisode { Path = fileInfo.FullName }, new ImportRejection(ImportRejectionReason.InvalidFilePath, "Invalid ROM file, filename starts with '._'")), "Invalid ROM file, filename starts with '._'")
+                           new ImportResult(new ImportDecision(new LocalGame { Path = fileInfo.FullName }, new ImportRejection(ImportRejectionReason.InvalidFilePath, "Invalid ROM file, filename starts with '._'")), "Invalid ROM file, filename starts with '._'")
                        };
             }
 
@@ -500,7 +500,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 return new List<ImportResult>
                 {
-                    new ImportResult(new ImportDecision(new LocalEpisode { Path = fileInfo.FullName },
+                    new ImportResult(new ImportDecision(new LocalGame { Path = fileInfo.FullName },
                             new ImportRejection(ImportRejectionReason.DangerousFile, $"Caution: Found potentially dangerous file with extension: {extension}")),
                         $"Caution: Found potentially dangerous file with extension: {extension}")
                 };
@@ -510,7 +510,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 return new List<ImportResult>
                 {
-                    new ImportResult(new ImportDecision(new LocalEpisode { Path = fileInfo.FullName },
+                    new ImportResult(new ImportDecision(new LocalGame { Path = fileInfo.FullName },
                             new ImportRejection(ImportRejectionReason.ExecutableFile, $"Caution: Found executable file with extension: '{extension}'")),
                         $"Caution: Found executable file with extension: '{extension}'")
                 };
@@ -520,7 +520,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 return new List<ImportResult>
                 {
-                    new ImportResult(new ImportDecision(new LocalEpisode
+                    new ImportResult(new ImportDecision(new LocalGame
                             {
                                 Path = fileInfo.FullName
                             },
@@ -537,7 +537,7 @@ namespace NzbDrone.Core.MediaFiles
                     _logger.Info("Imported and verified downloaded BIOS file {0} for {1}", fileInfo.Name, series.Title);
                     return new List<ImportResult>
                     {
-                        new ImportResult(new ImportDecision(new LocalEpisode
+                        new ImportResult(new ImportDecision(new LocalGame
                         {
                             Path = Path.Combine(series.Path, "BIOS", fileInfo.Name),
                             Series = series
@@ -566,7 +566,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 return new List<ImportResult>
                        {
-                           new ImportResult(new ImportDecision(new LocalEpisode { Path = fileInfo.FullName },
+                           new ImportResult(new ImportDecision(new LocalGame { Path = fileInfo.FullName },
                                new ImportRejection(ImportRejectionReason.UnsupportedExtension, $"Invalid ROM file, unsupported extension: '{extension}'")),
                                $"Invalid ROM file, unsupported extension: '{extension}'")
                        };
@@ -588,7 +588,7 @@ namespace NzbDrone.Core.MediaFiles
                 var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(fileInfo.FullName, series);
                 if (patchOutcome != null && patchOutcome.Success)
                 {
-                    var patchedEpisode = new LocalEpisode
+                    var patchedEpisode = new LocalGame
                     {
                         Path = patchOutcome.OutputRomPath ?? fileInfo.FullName,
                         Series = series
@@ -818,7 +818,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
 
                 var orig = archiveDecision.LocalEpisode;
-                var extractedLocalEpisode = new LocalEpisode
+                var extractedLocalEpisode = new LocalGame
                 {
                     Path = primaryRomPath,
                     Size = DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(primaryRomPath))
@@ -827,7 +827,7 @@ namespace NzbDrone.Core.MediaFiles
                     FileEpisodeInfo = orig.FileEpisodeInfo,
                     DownloadClientEpisodeInfo = orig.DownloadClientEpisodeInfo,
                     DownloadItem = orig.DownloadItem,
-                    FolderEpisodeInfo = orig.FolderEpisodeInfo ?? new ParsedEpisodeInfo { ReleaseTitle = Path.GetFileNameWithoutExtension(archivePath) },
+                    FolderEpisodeInfo = orig.FolderEpisodeInfo ?? new ParsedGameInfo { ReleaseTitle = Path.GetFileNameWithoutExtension(archivePath) },
                     Series = targetSeries,
                     Episodes = orig.Episodes,
                     Quality = orig.Quality,
@@ -1009,7 +1009,7 @@ namespace NzbDrone.Core.MediaFiles
                    (rejectedExtensions != null && rejectedExtensions.Contains(ext));
         }
 
-        private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Platform targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalEpisode existingLocalEpisode)
+        private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Platform targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalGame existingLocalEpisode)
         {
             if ((_datCacheService == null && _mediaFileService == null) || fileInfo == null || !fileInfo.Exists || downloadClientItem == null)
             {
@@ -1038,7 +1038,7 @@ namespace NzbDrone.Core.MediaFiles
                     {
                         new ImportResult(
                             new ImportDecision(
-                                new LocalEpisode { Path = fileInfo.FullName, RomHashes = hashes },
+                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
                                 new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, duplicateMessage)),
                             duplicateMessage)
                     };
@@ -1080,7 +1080,7 @@ namespace NzbDrone.Core.MediaFiles
                         matchedEpisode.Title,
                         matchedPlatform.Title);
 
-                    var matchedLocalEpisode = new LocalEpisode
+                    var matchedLocalEpisode = new LocalGame
                     {
                         Path = fileInfo.FullName,
                         Size = fileInfo.Length,
@@ -1102,7 +1102,7 @@ namespace NzbDrone.Core.MediaFiles
                         {
                             new ImportResult(
                                 new ImportDecision(
-                                    new LocalEpisode { Path = fileInfo.FullName },
+                                    new LocalGame { Path = fileInfo.FullName },
                                     new ImportRejection(ImportRejectionReason.CrossPlatformMatchImported, crossMessage)),
                                 crossMessage)
                         };
@@ -1136,7 +1136,7 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     new ImportResult(
                         new ImportDecision(
-                            new LocalEpisode { Path = fileInfo.FullName },
+                            new LocalGame { Path = fileInfo.FullName },
                             new ImportRejection(ImportRejectionReason.UnmonitoredDatMatch, holdMessage)),
                         holdMessage)
                 };
@@ -1471,12 +1471,12 @@ namespace NzbDrone.Core.MediaFiles
         private ImportResult FileIsLockedResult(string videoFile)
         {
             _logger.Debug("[{0}] is currently locked by another process, skipping", videoFile);
-            return new ImportResult(new ImportDecision(new LocalEpisode { Path = videoFile }, new ImportRejection(ImportRejectionReason.FileLocked, "Locked file, try again later")), "Locked file, try again later");
+            return new ImportResult(new ImportDecision(new LocalGame { Path = videoFile }, new ImportRejection(ImportRejectionReason.FileLocked, "Locked file, try again later")), "Locked file, try again later");
         }
 
         private ImportResult UnknownSeriesResult(string message, string videoFile = null)
         {
-            var localEpisode = videoFile == null ? null : new LocalEpisode { Path = videoFile };
+            var localEpisode = videoFile == null ? null : new LocalGame { Path = videoFile };
 
             return new ImportResult(new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.UnknownPlatform, "Unknown Platform")), message);
         }
@@ -1654,7 +1654,7 @@ namespace NzbDrone.Core.MediaFiles
             ImportMode importMode,
             Platform series,
             DownloadClientItem downloadClientItem,
-            ParsedEpisodeInfo parentFolderInfo,
+            ParsedGameInfo parentFolderInfo,
             int archiveDepth)
         {
             if (ArchiveRepackService.IsNonRomArchiveJunkFile(archiveFile.FullName))

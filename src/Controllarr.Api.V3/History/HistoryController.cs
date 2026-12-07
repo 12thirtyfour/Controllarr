@@ -44,17 +44,17 @@ namespace Sonarr.Api.V3.History
 
             if (includeSeries)
             {
-                resource.Series = model.Series.ToResource();
+                resource.Series = model.Platform.ToResource();
             }
 
             if (includeEpisode)
             {
-                resource.Episode = model.Episode.ToResource();
+                resource.Episode = model.Game.ToResource();
             }
 
-            if (model.Series != null)
+            if (model.Platform != null)
             {
-                resource.QualityCutoffNotMet = _upgradableSpecification.QualityCutoffNotMet(model.Series.QualityProfile.Value, model.Quality);
+                resource.QualityCutoffNotMet = _upgradableSpecification.QualityCutoffNotMet(model.Platform.QualityProfile.Value, model.Quality);
             }
 
             return resource;
@@ -114,7 +114,7 @@ namespace Sonarr.Api.V3.History
             {
                 return _historyService.GetBySeason(seriesId, seasonNumber.Value, eventType).Select(h =>
                 {
-                    h.Series = series;
+                    h.Platform = series;
 
                     return MapToResource(h, includeSeries, includeEpisode);
                 }).ToList();
@@ -122,7 +122,7 @@ namespace Sonarr.Api.V3.History
 
             return _historyService.GetBySeries(seriesId, eventType).Select(h =>
             {
-                h.Series = series;
+                h.Platform = series;
 
                 return MapToResource(h, includeSeries, includeEpisode);
             }).ToList();

@@ -41,11 +41,11 @@ namespace Sonarr.Api.V3.Wanted
 
             if (monitored)
             {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
+                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Platform.Monitored == true);
             }
             else
             {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
+                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
             }
 
             var resource = pagingSpec.ApplyToPage(spec => _episodeService.EpisodesWithoutFiles(spec, true), v => MapToResource(v, includeSeries, false, includeImages));

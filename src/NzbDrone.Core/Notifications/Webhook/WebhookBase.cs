@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Notifications.Webhook
                 InstanceName = _configFileProvider.InstanceName,
                 ApplicationUrl = _configService.ApplicationUrl,
                 Platform = GetPlatform(message.Series),
-                Games = romFile.Episodes.Value.ConvertAll(x => new WebhookGame(x)),
+                Games = romFile.Games.Value.ConvertAll(x => new WebhookGame(x)),
                 RomFile = new WebhookRomFile(romFile)
                 {
                     SourcePath = message.SourcePath
@@ -115,7 +115,7 @@ namespace NzbDrone.Core.Notifications.Webhook
                 InstanceName = _configFileProvider.InstanceName,
                 ApplicationUrl = _configService.ApplicationUrl,
                 Platform = GetPlatform(deleteMessage.Series),
-                Games = deleteMessage.EpisodeFile.Episodes.Value.ConvertAll(x => new WebhookGame(x)),
+                Games = deleteMessage.EpisodeFile.Games.Value.ConvertAll(x => new WebhookGame(x)),
                 RomFile = new WebhookRomFile(deleteMessage.EpisodeFile),
                 DeleteReason = deleteMessage.Reason
             };

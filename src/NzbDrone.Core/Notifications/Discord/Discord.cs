@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Notifications.Discord
         public override void OnDownload(DownloadMessage message)
         {
             var series = message.Series;
-            var episodes = message.EpisodeFile.Episodes.Value;
+            var episodes = message.EpisodeFile.Games.Value;
             var isUpgrade = message.OldFiles.Count > 0;
 
             var embed = new Embed
@@ -346,7 +346,7 @@ namespace NzbDrone.Core.Notifications.Discord
         public override void OnEpisodeFileDelete(GameDeleteMessage deleteMessage)
         {
             var series = deleteMessage.Series;
-            var episodes = deleteMessage.EpisodeFile.Episodes;
+            var episodes = deleteMessage.EpisodeFile.Games;
             var deletedFile = deleteMessage.EpisodeFile.Path;
             var reason = deleteMessage.Reason;
 

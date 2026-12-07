@@ -105,7 +105,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), Array.Empty<byte>()));
 
             var release = new ReleaseInfo { DownloadUrl = "Chrono Trigger (USA).zip", Title = "Chrono Trigger" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             await Subject.Download(remoteEpisode, null);
 
@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             await Subject.Download(remoteEpisode, null);
 
@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             await Subject.Download(remoteEpisode, null);
 
@@ -198,7 +198,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   });
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             await Subject.Download(remoteEpisode, null);
 
@@ -224,7 +224,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .Callback<HttpRequest, CancellationToken>((req, token) => requests.Add(req));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             Func<Task> act = async () => await Subject.Download(remoteEpisode, null);
 
@@ -241,7 +241,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
 
             // Inject a malicious title that will result in path traversal
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "../../../Malicious" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             Func<Task> act = async () => await Subject.Download(remoteEpisode, null);
 
@@ -257,7 +257,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org/download/test.zip"), new HttpHeader(), payload));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Super Mario Bros. (USA)", Size = payload.Length };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             var downloadId = await Subject.Download(remoteEpisode, null);
 
@@ -306,7 +306,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "Super Mario World.sfc", Title = "Super Mario World" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             await Subject.Download(remoteEpisode, null);
 
@@ -341,7 +341,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test/___", Title = "!!!" };
-            var remoteEpisode = new RemoteEpisode { Release = release };
+            var remoteEpisode = new RemoteGame { Release = release };
 
             var downloadId = await Subject.Download(remoteEpisode, null);
 
@@ -699,7 +699,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 Title = "Alfapet (Sweden)"
             };
 
-            await Subject.Download(new RemoteEpisode { Release = release }, null);
+            await Subject.Download(new RemoteGame { Release = release }, null);
 
             requestedUrls.Should().Contain(u => u.Contains("/metadata/alfapetsweden/files", StringComparison.OrdinalIgnoreCase));
             requestedUrls.Should().Contain(u => u.Contains("/download/alfapetsweden/Alfapet", StringComparison.OrdinalIgnoreCase));
@@ -734,7 +734,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 Title = "Wayne's World (USA)"
             };
 
-            var resultPath = await Subject.Download(new RemoteEpisode { Release = release }, null);
+            var resultPath = await Subject.Download(new RemoteGame { Release = release }, null);
 
             requestedUrls.Should().Contain(u => u.Contains("/download/waynesworld/Waynes", StringComparison.OrdinalIgnoreCase));
             requestedUrls.Should().Contain(u => u.Contains(".cue", StringComparison.OrdinalIgnoreCase));
@@ -768,7 +768,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 Title = "Fallback Game"
             };
 
-            await Subject.Download(new RemoteEpisode { Release = release }, null);
+            await Subject.Download(new RemoteGame { Release = release }, null);
 
             requestedUrls.Should().Contain("https://archive.org/compress/missing");
         }
@@ -793,7 +793,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 Title = "Game (USA).cue"
             };
 
-            var downloadId = await Subject.Download(new RemoteEpisode { Release = release }, null);
+            var downloadId = await Subject.Download(new RemoteGame { Release = release }, null);
 
             downloadId.Should().EndWith(".bin");
             downloadId.Should().NotEndWith(".cue");
@@ -825,10 +825,10 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
 
             try
             {
-                var firstTask = Subject.Download(new RemoteEpisode { Release = release }, null);
+                var firstTask = Subject.Download(new RemoteGame { Release = release }, null);
                 await getStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteEpisode { Release = release }, null);
+                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteGame { Release = release }, null);
                 await duplicateAttempt.Should().ThrowAsync<DownloadClientRejectedReleaseException>();
 
                 getGate.TrySetResult(true);
@@ -867,8 +867,8 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 Title = "Game (USA) (Disc 2)"
             };
 
-            var id1 = await Subject.Download(new RemoteEpisode { Release = disc1 }, null);
-            var id2 = await Subject.Download(new RemoteEpisode { Release = disc2 }, null);
+            var id1 = await Subject.Download(new RemoteGame { Release = disc1 }, null);
+            var id2 = await Subject.Download(new RemoteGame { Release = disc2 }, null);
 
             id1.Should().EndWith("disc1.bin");
             id2.Should().EndWith("disc2.bin");
@@ -905,9 +905,9 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                     Title = "i Cat (PAL) (Harp) (Hack) (20130124)"
                 };
 
-                var firstTask = Subject.Download(new RemoteEpisode { Release = firstRelease }, null);
+                var firstTask = Subject.Download(new RemoteGame { Release = firstRelease }, null);
 
-                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteEpisode { Release = secondRelease }, null);
+                Func<Task> duplicateAttempt = () => Subject.Download(new RemoteGame { Release = secondRelease }, null);
                 await duplicateAttempt.Should().ThrowAsync<DownloadClientRejectedReleaseException>();
 
                 getGate.TrySetResult(true);

@@ -1163,7 +1163,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return;
             }
 
-            var series = message.EpisodeFile?.Series?.Value ??
+            var series = message.EpisodeFile?.Platform?.Value ??
                          (message.EpisodeFile != null ? _seriesService?.GetSeries(message.EpisodeFile.PlatformId) : null);
             if (series == null)
             {

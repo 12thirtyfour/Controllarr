@@ -46,27 +46,27 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var episodes = Builder<Game>.CreateListOfSize(5)
                                            .Build();
 
-            _rejectedDecisions.Add(new ImportDecision(new LocalEpisode(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
-            _rejectedDecisions.Add(new ImportDecision(new LocalEpisode(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
-            _rejectedDecisions.Add(new ImportDecision(new LocalEpisode(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
-            _rejectedDecisions.ForEach(r => r.LocalEpisode.FileEpisodeInfo = new ParsedEpisodeInfo());
+            _rejectedDecisions.Add(new ImportDecision(new LocalGame(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
+            _rejectedDecisions.Add(new ImportDecision(new LocalGame(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
+            _rejectedDecisions.Add(new ImportDecision(new LocalGame(), new ImportRejection(ImportRejectionReason.Unknown, "Rejected!")));
+            _rejectedDecisions.ForEach(r => r.LocalEpisode.FileEpisodeInfo = new ParsedGameInfo());
 
             foreach (var episode in episodes)
             {
                 _approvedDecisions.Add(new ImportDecision(
-                                           new LocalEpisode
+                                           new LocalGame
                                                {
                                                    Series = series,
                                                    Episodes = new List<Game> { episode },
                                                    Path = Path.Combine(series.Path, "30 Rock - S01E01 - Pilot.avi"),
                                                    Quality = new QualityModel(Quality.NoIntroVerified),
                                                    ReleaseGroup = "DRONE",
-                                                   FileEpisodeInfo = new ParsedEpisodeInfo()
+                                                   FileEpisodeInfo = new ParsedGameInfo()
                                                }));
             }
 
             Mocker.GetMock<IUpgradeMediaFiles>()
-                  .Setup(s => s.UpgradeEpisodeFile(It.IsAny<RomFile>(), It.IsAny<LocalEpisode>(), It.IsAny<bool>()))
+                  .Setup(s => s.UpgradeEpisodeFile(It.IsAny<RomFile>(), It.IsAny<LocalGame>(), It.IsAny<bool>()))
                   .Returns(new RomFileMoveResult());
 
             Mocker.GetMock<IHistoryService>()
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             fileDecision.LocalEpisode.Size = 1.Gigabytes();
 
             var sampleDecision = new ImportDecision(
-                new LocalEpisode
+                new LocalGame
                  {
                      Series = fileDecision.LocalEpisode.Series,
                      Episodes = new List<Game> { fileDecision.LocalEpisode.Episodes.First() },
@@ -270,7 +270,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var outputPath = Path.Combine(@"C:\Test\Unsorted\TV\".AsOsAgnostic(), name);
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, "subfolder", name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, null);
@@ -287,7 +287,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var outputPath = @"C:\";
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, null);
@@ -304,7 +304,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var outputPath = "/";
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, null);
@@ -321,7 +321,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var outputPath = @"\\server\share";
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, null);
@@ -337,7 +337,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
             _downloadClientItem.OutputPath = new OsPath(Path.Combine(@"C:\Test\Unsorted\TV-Other\".AsOsAgnostic(), name));
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, "subfolder", name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, _downloadClientItem);
@@ -366,7 +366,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var localEpisode = _approvedDecisions.First().LocalEpisode;
 
             _downloadClientItem.OutputPath = default(OsPath);
-            localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo { ReleaseTitle = name };
+            localEpisode.FolderEpisodeInfo = new ParsedGameInfo { ReleaseTitle = name };
             localEpisode.Path = Path.Combine(outputPath, "subfolder", name + ".mkv");
 
             Subject.Import(new List<ImportDecision> { _approvedDecisions.First() }, true, _downloadClientItem);

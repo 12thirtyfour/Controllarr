@@ -36,8 +36,8 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.TorrentClientBaseTests
         public override bool PreferTorrentFile => _preferTorrentFile;
         public void SetPreferTorrentFile(bool value) => _preferTorrentFile = value;
 
-        protected override string AddFromMagnetLink(RemoteEpisode remoteEpisode, string hash, string magnetLink) => hash;
-        protected override string AddFromTorrentFile(RemoteEpisode remoteEpisode, string hash, string filename, byte[] fileContent) => hash;
+        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink) => hash;
+        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent) => hash;
 
         public override IEnumerable<DownloadClientItem> GetItems() => Enumerable.Empty<DownloadClientItem>();
         public override void RemoveItem(DownloadClientItem item, bool deleteData)

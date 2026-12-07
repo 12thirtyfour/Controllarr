@@ -7,7 +7,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 {
     public static class SceneNameCalculator
     {
-        public static string GetSceneName(LocalEpisode localEpisode)
+        public static string GetSceneName(LocalGame localEpisode)
         {
             var otherVideoFiles = localEpisode.OtherVideoFiles;
             var downloadClientInfo = localEpisode.DownloadClientEpisodeInfo;

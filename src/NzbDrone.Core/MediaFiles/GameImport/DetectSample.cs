@@ -10,7 +10,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
     public interface IDetectSample
     {
         DetectSampleResult IsSample(Platform series, string path, bool isSpecial);
-        DetectSampleResult IsSample(LocalEpisode localEpisode);
+        DetectSampleResult IsSample(LocalGame localEpisode);
     }
 
     public class DetectSample : IDetectSample
@@ -44,7 +44,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             return IsSample(path, fileRuntime.Value, 0);
         }
 
-        public DetectSampleResult IsSample(LocalEpisode localEpisode)
+        public DetectSampleResult IsSample(LocalGame localEpisode)
         {
             var extensionResult = IsSample(localEpisode.Path, localEpisode.IsSpecial);
 

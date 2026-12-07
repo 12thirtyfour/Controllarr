@@ -31,7 +31,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
     {
         List<ManualImportItem> Scan(string rootFolder);
         void EnrichItem(ManualImportItem item);
-        void VerifyAndEnrichLocalEpisode(LocalEpisode localEpisode);
+        void VerifyAndEnrichLocalEpisode(LocalGame localEpisode);
         void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series)
         {
         }
@@ -706,7 +706,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             FlushFileHashCache();
         }
 
-        public void VerifyAndEnrichLocalEpisode(LocalEpisode localEpisode)
+        public void VerifyAndEnrichLocalEpisode(LocalGame localEpisode)
         {
             if (localEpisode == null || string.IsNullOrWhiteSpace(localEpisode.Path))
             {

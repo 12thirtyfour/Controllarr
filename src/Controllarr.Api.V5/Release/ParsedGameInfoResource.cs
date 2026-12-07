@@ -38,7 +38,7 @@ public class ParsedEpisodeInfoResource : ParsedGameInfoResource
 
 public static class ParsedGameInfoResourceMapper
 {
-    public static ParsedEpisodeInfoResource? ToResource(this ParsedEpisodeInfo? parsedEpisodeInfo)
+    public static ParsedEpisodeInfoResource? ToResource(this ParsedGameInfo? parsedEpisodeInfo)
     {
         if (parsedEpisodeInfo == null)
         {

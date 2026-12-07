@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.Extras.Others
     {
         private Platform _series;
         private RomFile _episodeFile;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         private string _seriesFolder;
         private string _episodeFolder;
@@ -46,11 +46,11 @@ namespace NzbDrone.Core.Test.Extras.Others
                                                .With(f => f.RelativePath = @"Season 1\Series Title - S01E01.mkv")
                                                .Build();
 
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.Series = _series)
                                                  .With(l => l.Episodes = episodes)
                                                  .With(l => l.Path = Path.Combine(_episodeFolder, "Series.Title.S01E01.mkv").AsOsAgnostic())
-                                                 .With(l => l.FileEpisodeInfo = new ParsedEpisodeInfo
+                                                 .With(l => l.FileEpisodeInfo = new ParsedGameInfo
                                                  {
                                                      SeasonNumbers = [1],
                                                      EpisodeNumbers = [1]
@@ -183,7 +183,7 @@ namespace NzbDrone.Core.Test.Extras.Others
                 .With(f => f.RelativePath = @"USA\Crash 'n Burn (USA)\Crash 'n Burn (USA).chd")
                 .Build();
 
-            var localRom = Builder<LocalEpisode>.CreateNew()
+            var localRom = Builder<LocalGame>.CreateNew()
                 .With(l => l.Series = _series)
                 .With(l => l.Episodes = _localEpisode.Episodes)
                 .With(l => l.Path = romPath)
@@ -215,7 +215,7 @@ namespace NzbDrone.Core.Test.Extras.Others
                 .With(f => f.RelativePath = Path.Combine("USA", "Chrono Trigger (USA).sfc"))
                 .Build();
 
-            var localRom = Builder<LocalEpisode>.CreateNew()
+            var localRom = Builder<LocalGame>.CreateNew()
                 .With(l => l.Series = _series)
                 .With(l => l.Episodes = _localEpisode.Episodes)
                 .With(l => l.Path = romPath)

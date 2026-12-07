@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
     {
         private Platform _series1;
         private Platform _series2;
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private SearchCriteriaBase _searchCriteria = new SingleEpisodeSearchCriteria();
         private ReleaseDecisionInformation _information;
 
@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.Search
             _series1 = Builder<Platform>.CreateNew().With(s => s.Id = 1).Build();
             _series2 = Builder<Platform>.CreateNew().With(s => s.Id = 2).Build();
 
-            _remoteEpisode = new RemoteEpisode { Series = _series1 };
+            _remoteEpisode = new RemoteGame { Series = _series1 };
             _information = new ReleaseDecisionInformation(false, _searchCriteria);
         }
 

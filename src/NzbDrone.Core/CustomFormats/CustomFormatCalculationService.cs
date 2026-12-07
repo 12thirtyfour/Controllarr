@@ -14,12 +14,12 @@ namespace NzbDrone.Core.CustomFormats
 {
     public interface ICustomFormatCalculationService
     {
-        List<CustomFormat> ParseCustomFormat(RemoteEpisode remoteEpisode, long size);
+        List<CustomFormat> ParseCustomFormat(RemoteGame remoteEpisode, long size);
         List<CustomFormat> ParseCustomFormat(RomFile episodeFile, Platform series);
         List<CustomFormat> ParseCustomFormat(RomFile episodeFile);
         List<CustomFormat> ParseCustomFormat(Blocklist blocklist, Platform series);
         List<CustomFormat> ParseCustomFormat(GameHistory history, Platform series);
-        List<CustomFormat> ParseCustomFormat(LocalEpisode localEpisode, string fileName);
+        List<CustomFormat> ParseCustomFormat(LocalGame localEpisode, string fileName);
     }
 
     public class CustomFormatCalculationService : ICustomFormatCalculationService
@@ -33,7 +33,7 @@ namespace NzbDrone.Core.CustomFormats
             _logger = logger;
         }
 
-        public List<CustomFormat> ParseCustomFormat(RemoteEpisode remoteEpisode, long size)
+        public List<CustomFormat> ParseCustomFormat(RemoteGame remoteEpisode, long size)
         {
             var input = new CustomFormatInput
             {
@@ -55,14 +55,14 @@ namespace NzbDrone.Core.CustomFormats
 
         public List<CustomFormat> ParseCustomFormat(RomFile episodeFile)
         {
-            return ParseCustomFormat(episodeFile, episodeFile.Series.Value, _formatService.All());
+            return ParseCustomFormat(episodeFile, episodeFile.Platform.Value, _formatService.All());
         }
 
         public List<CustomFormat> ParseCustomFormat(Blocklist blocklist, Platform series)
         {
             var parsed = Parser.Parser.ParseTitle(blocklist.SourceTitle);
 
-            var episodeInfo = new ParsedEpisodeInfo
+            var episodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = series.Title,
                 ReleaseTitle = parsed?.ReleaseTitle ?? blocklist.SourceTitle,
@@ -92,7 +92,7 @@ namespace NzbDrone.Core.CustomFormats
             Enum.TryParse(history.Data.GetValueOrDefault("indexerFlags"), true, out IndexerFlags indexerFlags);
             Enum.TryParse(history.Data.GetValueOrDefault("releaseType"), out ReleaseType releaseType);
 
-            var episodeInfo = new ParsedEpisodeInfo
+            var episodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = series.Title,
                 ReleaseTitle = parsed?.ReleaseTitle ?? history.SourceTitle,
@@ -114,9 +114,9 @@ namespace NzbDrone.Core.CustomFormats
             return ParseCustomFormat(input);
         }
 
-        public List<CustomFormat> ParseCustomFormat(LocalEpisode localEpisode, string fileName)
+        public List<CustomFormat> ParseCustomFormat(LocalGame localEpisode, string fileName)
         {
-            var episodeInfo = new ParsedEpisodeInfo
+            var episodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = localEpisode.Series.Title,
                 ReleaseTitle = localEpisode.SceneName.IsNotNullOrWhiteSpace() ? localEpisode.SceneName : Path.GetFileName(localEpisode.Path),
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.CustomFormats
                 releaseTitle = Path.GetFileName(episodeFile.RelativePath);
             }
 
-            var episodeInfo = new ParsedEpisodeInfo
+            var episodeInfo = new ParsedGameInfo
             {
                 SeriesTitle = series.Title,
                 ReleaseTitle = releaseTitle,

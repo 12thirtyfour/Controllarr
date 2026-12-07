@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.Extras
     {
         private Platform _series;
         private RomFile _episodeFile;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         private string _seriesFolder;
         private string _episodeFolder;
@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.Extras
                                                .With(f => f.RelativePath = @"Season 1\Series Title - S01E01.mkv".AsOsAgnostic())
                                                .Build();
 
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.Series = _series)
                                                  .With(l => l.Episodes = episodes)
                                                  .With(l => l.Path = Path.Combine(_episodeFolder, "Series.Title.S01E01.mkv").AsOsAgnostic())
@@ -59,14 +59,14 @@ namespace NzbDrone.Core.Test.Extras
 
             _subtitleService = new Mock<IManageExtraFiles>();
             _subtitleService.SetupGet(s => s.Order).Returns(0);
-            _subtitleService.Setup(s => s.CanImportFile(It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+            _subtitleService.Setup(s => s.CanImportFile(It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
                 .Returns(false);
-            _subtitleService.Setup(s => s.CanImportFile(It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<string>(), ".srt", It.IsAny<bool>()))
+            _subtitleService.Setup(s => s.CanImportFile(It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<string>(), ".srt", It.IsAny<bool>()))
                 .Returns(true);
 
             _otherExtraService = new Mock<IManageExtraFiles>();
             _otherExtraService.SetupGet(s => s.Order).Returns(1);
-            _otherExtraService.Setup(s => s.CanImportFile(It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+            _otherExtraService.Setup(s => s.CanImportFile(It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
                 .Returns(true);
 
             Mocker.SetConstant<IEnumerable<IManageExtraFiles>>(new[]
@@ -210,7 +210,7 @@ namespace NzbDrone.Core.Test.Extras
         [Test]
         public void should_search_subtitles_when_importing_from_job_folder()
         {
-            _localEpisode.FolderEpisodeInfo = new ParsedEpisodeInfo();
+            _localEpisode.FolderEpisodeInfo = new ParsedGameInfo();
 
             var subtitleFile = Path.Combine(_episodeFolder, "Series.Title.S01E01.en.srt").AsOsAgnostic();
 

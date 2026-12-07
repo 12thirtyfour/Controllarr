@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Extras.Metadata
                     if (metadata.Type == MetadataType.EpisodeImage ||
                         metadata.Type == MetadataType.EpisodeMetadata)
                     {
-                        var localEpisode = new LocalEpisode
+                        var localEpisode = new LocalGame
                         {
                             FileEpisodeInfo = Parser.Parser.ParsePath(possibleMetadataFile),
                             Series = series,

@@ -14,7 +14,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _logger = logger;
         }
 
-        public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             if (localEpisode.FileEpisodeInfo == null)
             {

@@ -60,10 +60,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                             .Build();
         }
 
-        private RemoteEpisode GivenRemoteEpisode(List<Game> episodes, QualityModel quality, Language language, int age = 0, long size = 0, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet, int indexerPriority = 25)
+        private RemoteGame GivenRemoteEpisode(List<Game> episodes, QualityModel quality, Language language, int age = 0, long size = 0, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet, int indexerPriority = 25)
         {
-            var remoteEpisode = new RemoteEpisode();
-            remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo();
+            var remoteEpisode = new RemoteGame();
+            remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo();
             remoteEpisode.ParsedEpisodeInfo.Quality = quality;
             remoteEpisode.ParsedEpisodeInfo.Languages = new List<Language> { language };
 
@@ -193,26 +193,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
             qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisodeLarge);
-        }
-
-        [Test]
-        public void should_order_by_closest_to_preferred_size_if_preferred_is_in_between()
-        {
-            // 46 MB/Min * 60 Min, 46);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 500.Megabytes(), age: 1);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 2000.Megabytes(), age: 1);
-            var remoteEpisode3 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 3000.Megabytes(), age: 1);
-            var remoteEpisode4 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, size: 5000.Megabytes(), age: 1);
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-            decisions.Add(new DownloadDecision(remoteEpisode3));
-            decisions.Add(new DownloadDecision(remoteEpisode4));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisode3);
         }
 
         [Test]

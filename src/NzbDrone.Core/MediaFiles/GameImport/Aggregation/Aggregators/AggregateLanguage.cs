@@ -22,7 +22,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             _logger = logger;
         }
 
-        public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             var languages = new List<Language> { localEpisode.Series?.OriginalLanguage ?? Language.Unknown };
             var languagesConfidence = Confidence.Default;

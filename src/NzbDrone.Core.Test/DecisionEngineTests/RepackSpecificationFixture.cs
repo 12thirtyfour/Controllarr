@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class RepackSpecificationFixture : CoreTest<RepackSpecification>
     {
-        private ParsedEpisodeInfo _parsedEpisodeInfo;
+        private ParsedGameInfo _parsedEpisodeInfo;
         private List<Game> _episodes;
 
         [SetUp]
@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             Mocker.Resolve<UpgradableSpecification>();
 
-            _parsedEpisodeInfo = Builder<ParsedEpisodeInfo>.CreateNew()
+            _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew()
                                                            .With(p => p.Quality = new QualityModel(Quality.BetaProto,
                                                                new Revision(2, 0, false)))
                                                            .With(p => p.ReleaseGroup = "Sonarr")
@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_true_if_it_is_not_a_repack()
         {
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -52,7 +52,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -65,12 +65,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.TranslationPatch))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -83,12 +83,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -101,12 +101,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "NotSonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -123,12 +123,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -145,12 +145,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();
@@ -167,12 +167,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
             _episodes.First().RomFileId = 1;
-            _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
+            _episodes.First().RomFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
                                                                 .Build();
 
-            var remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            var remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                       .With(e => e.ParsedEpisodeInfo = _parsedEpisodeInfo)
                                                       .With(e => e.Episodes = _episodes)
                                                       .Build();

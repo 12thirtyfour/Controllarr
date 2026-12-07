@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             var episode = Builder<Game>.CreateNew()
                 .With(v => v.PlatformId == _xemSeries.Id)
-                .With(v => v.Series == _xemSeries)
+                .With(v => v.Platform == _xemSeries)
                 .With(v => v.RegionNumber, seasonNumber)
                 .With(v => v.GameNumber, episodeNumber)
                 .With(v => v.ReleaseDate = airDate ?? $"{2000 + seasonNumber}-{(episodeNumber % 12) + 1:00}-05")

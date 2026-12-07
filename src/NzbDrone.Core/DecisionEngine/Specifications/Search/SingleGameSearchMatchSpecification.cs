@@ -17,7 +17,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Parsing;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteEpisode remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
         {
             var searchCriteria = information.SearchCriteria;
 
@@ -39,7 +39,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
             return DownloadSpecDecision.Accept();
         }
 
-        private DownloadSpecDecision IsSatisfiedBy(RemoteEpisode remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
+        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
         {
             var seasonNumbers = remoteEpisode.ParsedEpisodeInfo.SeasonNumbers;
 
@@ -68,7 +68,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
             return DownloadSpecDecision.Accept();
         }
 
-        private DownloadSpecDecision IsSatisfiedBy(RemoteEpisode remoteEpisode, AnimeEpisodeSearchCriteria animeEpisodeSpec)
+        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, AnimeEpisodeSearchCriteria animeEpisodeSpec)
         {
             if (remoteEpisode.ParsedEpisodeInfo.FullSeason && !animeEpisodeSpec.IsSeasonSearch)
             {

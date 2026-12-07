@@ -132,17 +132,17 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<PlatformTranslation>("PlatformTranslations").RegisterModel();
 
             Mapper.Entity<RomFile>("RomFiles").RegisterModel()
-                  .HasOne(f => f.Series, f => f.PlatformId)
-                  .LazyLoad(x => x.Episodes,
+                  .HasOne(f => f.Platform, f => f.PlatformId)
+                  .LazyLoad(x => x.Games,
                             (db, parent) => db.Query<Game>(new SqlBuilder(db.DatabaseType).Where<Game>(c => c.RomFileId == parent.Id)).ToList(),
                             t => t.Id > 0)
                   .Ignore(f => f.Path);
 
             Mapper.Entity<Game>("Games").RegisterModel()
-                  .Ignore(e => e.SeriesTitle)
-                  .Ignore(e => e.Series)
+                  .Ignore(e => e.PlatformTitle)
+                  .Ignore(e => e.Platform)
                   .Ignore(e => e.HasFile)
-                  .HasOne(s => s.EpisodeFile, s => s.RomFileId);
+                  .HasOne(s => s.RomFile, s => s.RomFileId);
 
             Mapper.Entity<QualityDefinition>("QualityDefinitions").RegisterModel()
                   .Ignore(d => d.GroupName)
@@ -219,7 +219,7 @@ namespace NzbDrone.Core.Datastore
             SqlMapper.AddTypeHandler(new DapperLanguageIntConverter());
             SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<List<Language>>(new LanguageIntConverter()));
             SqlMapper.AddTypeHandler(new StringListConverter<List<string>>());
-            SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<ParsedEpisodeInfo>(new QualityIntConverter(), new LanguageIntConverter()));
+            SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<ParsedGameInfo>(new QualityIntConverter(), new LanguageIntConverter()));
             SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<ReleaseInfo>());
             SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<PendingReleaseAdditionalInfo>());
             SqlMapper.AddTypeHandler(new EmbeddedDocumentConverter<HashSet<int>>());

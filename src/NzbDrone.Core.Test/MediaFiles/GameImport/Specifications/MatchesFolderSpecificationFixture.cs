@@ -17,21 +17,21 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class MatchesFolderSpecificationFixture : CoreTest<MatchesFolderSpecification>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _localEpisode = Builder<LocalEpisode>.CreateNew()
+            _localEpisode = Builder<LocalGame>.CreateNew()
                                                  .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic())
                                                  .With(l => l.FileEpisodeInfo =
-                                                     Builder<ParsedEpisodeInfo>.CreateNew()
+                                                     Builder<ParsedGameInfo>.CreateNew()
                                                                                .With(p => p.EpisodeNumbers = [5])
                                                                                .With(p => p.SeasonNumbers = [1])
                                                                                .With(p => p.FullSeason = false)
                                                                                .Build())
                                                  .With(l => l.FolderEpisodeInfo =
-                                                     Builder<ParsedEpisodeInfo>.CreateNew()
+                                                     Builder<ParsedGameInfo>.CreateNew()
                                                                                .With(p => p.EpisodeNumbers = [1])
                                                                                .With(p => p.SeasonNumbers = [1])
                                                                                .With(p => p.FullSeason = false)
@@ -39,7 +39,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                                                  .Build();
         }
 
-        private void GivenEpisodes(ParsedEpisodeInfo parsedEpisodeInfo, int[] episodeNumbers)
+        private void GivenEpisodes(ParsedGameInfo parsedEpisodeInfo, int[] episodeNumbers)
         {
             var seasonNumber = parsedEpisodeInfo.SeasonNumber.Value;
 
@@ -219,7 +219,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             var folderInfo = Parser.Parser.ParseTitle(title);
             var fileInfo = Parser.Parser.ParseTitle(title + ".mkv");
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 FileEpisodeInfo = fileInfo,
                 FolderEpisodeInfo = folderInfo,

@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 .Returns((Platform s, int season) => Path.Combine(s.Path, season == 1 ? "USA" : "World"));
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
         }
 
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 });
 
             var game = new Game { Id = 1, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = cuePath, RelativePath = "crash_burn_ia.cue" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -174,7 +174,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Crash 'n Burn (USA)" + ext));
 
             var game = new Game { Id = 1, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = cuePath, RelativePath = "ia_raw_dump.cue" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 });
 
             var game = new Game { Id = 1, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -261,7 +261,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 });
 
             var game = new Game { Id = 1, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = zipPath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = zipPath, RelativePath = "Crash.n.Burn.USA.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -320,7 +320,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Chrono Trigger (USA)" + ext));
 
             var game = new Game { Id = 2, RegionNumber = 1, GameNumber = 1, Title = "Chrono Trigger" };
-            var localGame = new LocalEpisode { Path = zipPath, Series = snesPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = zipPath, Series = snesPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = zipPath, RelativePath = "raw_ia_upload.zip" };
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -372,7 +372,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 .Callback<IEnumerable<string>, string>((paths, m3uPath) => generatedPlaylists.Add((paths.ToArray(), m3uPath)));
 
             var game = new Game { Id = 9, RegionNumber = 1, GameNumber = 2, Title = "D" };
-            var localGame = new LocalEpisode { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = srcDisc2Chd, RelativePath = "D_USA_Disc2.chd" };
 
             Subject.MoveEpisodeFile(romFile, localGame);
@@ -419,7 +419,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 });
 
             var game = new Game { Id = 15, RegionNumber = 1, GameNumber = 1, Title = "Snatcher" };
-            var localGame = new LocalEpisode { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
+            var localGame = new LocalGame { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = cuePath, RelativePath = "snatcher_ia.cue" };
 
             Subject.MoveEpisodeFile(romFile, localGame);

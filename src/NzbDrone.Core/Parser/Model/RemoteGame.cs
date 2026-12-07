@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Parser.Model
     public class RemoteGame
     {
         public ReleaseInfo Release { get; set; }
-        public ParsedEpisodeInfo ParsedEpisodeInfo { get; set; }
+        public ParsedGameInfo ParsedEpisodeInfo { get; set; }
         public int? MappedSeasonNumber { get; set; }
         public Platform Series { get; set; }
         public List<Game> Episodes { get; set; }
@@ -42,10 +42,6 @@ namespace NzbDrone.Core.Parser.Model
         {
             return Release.Title;
         }
-    }
-
-    public class RemoteEpisode : RemoteGame
-    {
     }
 
     public enum ReleaseSourceType

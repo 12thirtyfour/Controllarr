@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Test.HistoryTests
                                                   .With(f => f.SceneName = null)
                                                   .Build();
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
                                {
                                    Series = series,
                                    Episodes = episodes,
@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.HistoryTests
                                                   .With(f => f.Quality = new QualityModel(Quality.VerifiedGoodDump))
                                                   .Build();
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Series = series,
                 Episodes = episodes,

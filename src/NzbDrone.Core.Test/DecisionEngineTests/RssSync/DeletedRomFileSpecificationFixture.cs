@@ -22,8 +22,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
     [TestFixture]
     public class DeletedRomFileSpecificationFixture : CoreTest<DeletedRomFileSpecification>
     {
-        private RemoteEpisode _parseResultMulti;
-        private RemoteEpisode _parseResultSingle;
+        private RemoteGame _parseResultMulti;
+        private RemoteGame _parseResultSingle;
         private RomFile _firstFile;
         private RomFile _secondFile;
 
@@ -45,11 +45,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 DateAdded = DateTime.Now
             };
 
-            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 } };
+            var singleEpisodeList = new List<Game> { new Game { RomFile = _firstFile, RomFileId = 1 } };
             var doubleEpisodeList = new List<Game>
             {
-                new Game { EpisodeFile = _firstFile, RomFileId = 1 },
-                new Game { EpisodeFile = _secondFile, RomFileId = 2 }
+                new Game { RomFile = _firstFile, RomFileId = 1 },
+                new Game { RomFile = _secondFile, RomFileId = 2 }
             };
 
             var fakeSeries = Builder<Platform>.CreateNew()
@@ -57,17 +57,17 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                          .With(c => c.Path = @"C:\Series\My.Series".AsOsAgnostic())
                          .Build();
 
-            _parseResultMulti = new RemoteEpisode
+            _parseResultMulti = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = doubleEpisodeList
             };
 
-            _parseResultSingle = new RemoteEpisode
+            _parseResultSingle = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = singleEpisodeList
             };
 

@@ -14,7 +14,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class PlatformPackOnlySpecificationFixture : CoreTest<PlatformPackOnlySpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
@@ -25,11 +25,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var episode = Builder<Game>.CreateNew().Build();
 
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Series = series,
                 Episodes = new List<Game> { episode },
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = false },
+                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = false },
                 Release = new ReleaseInfo { Title = "Super Mario 64 (USA).zip" }
             };
         }

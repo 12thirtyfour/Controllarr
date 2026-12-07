@@ -38,7 +38,7 @@ public class ReleaseController : RestController<ReleaseResource>
     private readonly Logger _logger;
 
     private readonly QualityProfile _qualityProfile;
-    private readonly ICached<RemoteEpisode> _remoteEpisodeCache;
+    private readonly ICached<RemoteGame> _remoteEpisodeCache;
 
     public ReleaseController(IFetchAndParseRss rssFetcherAndParser,
                          ISearchForReleases releaseSearchService,
@@ -65,7 +65,7 @@ public class ReleaseController : RestController<ReleaseResource>
         _logger = logger;
 
         _qualityProfile = qualityProfileService.GetDefaultProfile(string.Empty);
-        _remoteEpisodeCache = cacheManager.GetCache<RemoteEpisode>(GetType(), "remoteEpisodes");
+        _remoteEpisodeCache = cacheManager.GetCache<RemoteGame>(GetType(), "remoteEpisodes");
 
         PostValidator.RuleFor(s => s.Release).NotNull();
         PostValidator.RuleFor(s => s.Release!.IndexerId).ValidId();
@@ -114,7 +114,7 @@ public class ReleaseController : RestController<ReleaseResource>
                 Ensure.That(overrideInfo.Languages, () => overrideInfo.Languages).IsNotNull();
 
                 // Clone the remote episode so we don't overwrite anything on the original
-                remoteEpisode = new RemoteEpisode
+                remoteEpisode = new RemoteGame
                 {
                     Release = remoteEpisode.Release,
                     ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.JsonClone(),

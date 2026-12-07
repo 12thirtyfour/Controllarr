@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Download.Clients.FreeboxDownload
             return queueItems;
         }
 
-        protected override string AddFromMagnetLink(RemoteEpisode remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
         {
             return _proxy.AddTaskFromUrl(magnetLink,
                                          GetDownloadDirectory(remoteEpisode).EncodeBase64(),
@@ -138,7 +138,7 @@ namespace NzbDrone.Core.Download.Clients.FreeboxDownload
                                          Settings);
         }
 
-        protected override string AddFromTorrentFile(RemoteEpisode remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
         {
             return _proxy.AddTaskFromFile(filename,
                                           fileContent,
@@ -187,7 +187,7 @@ namespace NzbDrone.Core.Download.Clients.FreeboxDownload
             }
         }
 
-        private string GetDownloadDirectory(RemoteEpisode remoteEpisode = null)
+        private string GetDownloadDirectory(RemoteGame remoteEpisode = null)
         {
             string destDir;
 
@@ -219,7 +219,7 @@ namespace NzbDrone.Core.Download.Clients.FreeboxDownload
             return Settings.AddPaused;
         }
 
-        private bool ToBeQueuedFirst(RemoteEpisode remoteEpisode)
+        private bool ToBeQueuedFirst(RemoteGame remoteEpisode)
         {
             if ((remoteEpisode.IsRecentEpisode() && Settings.RecentPriority == (int)FreeboxDownloadPriority.First) ||
                 (!remoteEpisode.IsRecentEpisode() && Settings.OlderPriority == (int)FreeboxDownloadPriority.First))
@@ -230,7 +230,7 @@ namespace NzbDrone.Core.Download.Clients.FreeboxDownload
             return false;
         }
 
-        private double? GetSeedRatio(RemoteEpisode remoteEpisode)
+        private double? GetSeedRatio(RemoteGame remoteEpisode)
         {
             if (remoteEpisode.SeedConfiguration == null || remoteEpisode.SeedConfiguration.Ratio == null)
             {

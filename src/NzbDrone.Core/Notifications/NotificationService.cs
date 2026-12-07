@@ -396,7 +396,7 @@ namespace NzbDrone.Core.Notifications
 
         public void Handle(RomFileDeletedEvent message)
         {
-            if (message.EpisodeFile.Episodes.Value.Empty())
+            if (message.EpisodeFile.Games.Value.Empty())
             {
                 _logger.Trace("Skipping notification for deleted file without a game (game metadata was removed)");
 
@@ -404,8 +404,8 @@ namespace NzbDrone.Core.Notifications
             }
 
             var deleteMessage = new GameDeleteMessage();
-            deleteMessage.Message = GetMessage(message.EpisodeFile.Series, message.EpisodeFile.Episodes, message.EpisodeFile.Quality);
-            deleteMessage.Series = message.EpisodeFile.Series;
+            deleteMessage.Message = GetMessage(message.EpisodeFile.Platform, message.EpisodeFile.Games, message.EpisodeFile.Quality);
+            deleteMessage.Series = message.EpisodeFile.Platform;
             deleteMessage.EpisodeFile = message.EpisodeFile;
             deleteMessage.Reason = message.Reason;
 
@@ -415,7 +415,7 @@ namespace NzbDrone.Core.Notifications
                 {
                     if (message.Reason != MediaFiles.DeleteMediaFileReason.Upgrade || ((NotificationDefinition)notification.Definition).OnEpisodeFileDeleteForUpgrade)
                     {
-                        if (ShouldHandleSeries(notification.Definition, deleteMessage.EpisodeFile.Series))
+                        if (ShouldHandleSeries(notification.Definition, deleteMessage.EpisodeFile.Platform))
                         {
                             notification.OnEpisodeFileDelete(deleteMessage);
                             _notificationStatusService.RecordSuccess(notification.Definition.Id);

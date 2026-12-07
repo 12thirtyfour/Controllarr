@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
     public class ImportDecisionMakerFixture : CoreTest<ImportDecisionMaker>
     {
         private List<string> _videoFiles;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private Platform _series;
         private QualityModel _quality;
 
@@ -45,13 +45,13 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             _fail2 = new Mock<IImportDecisionEngineSpecification>();
             _fail3 = new Mock<IImportDecisionEngineSpecification>();
 
-            _pass1.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
-            _pass2.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
-            _pass3.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
+            _pass1.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
+            _pass2.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
+            _pass3.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Accept());
 
-            _fail1.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail1"));
-            _fail2.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail2"));
-            _fail3.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail3"));
+            _fail1.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail1"));
+            _fail2.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail2"));
+            _fail3.Setup(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>())).Returns(ImportSpecDecision.Reject(ImportRejectionReason.Unknown, "_fail3"));
 
             _series = Builder<Platform>.CreateNew()
                                      .With(e => e.Path = @"C:\Test\Series".AsOsAgnostic())
@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
 
             _quality = new QualityModel(Quality.TranslationPatch);
 
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
             {
                 Series = _series,
                 Quality = _quality,
@@ -89,8 +89,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         private void GivenAugmentationSuccess()
         {
             Mocker.GetMock<IAggregationService>()
-                  .Setup(s => s.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                  .Callback<LocalEpisode, DownloadClientItem>((localEpisode, downloadClientItem) =>
+                  .Setup(s => s.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalGame, DownloadClientItem>((localEpisode, downloadClientItem) =>
                   {
                       localEpisode.Episodes = _localEpisode.Episodes;
                   });
@@ -105,12 +105,12 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
 
             Subject.GetImportDecisions(_videoFiles, _series, downloadClientItem, null, null, false, true);
 
-            _fail1.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
-            _fail2.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
-            _fail3.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
-            _pass1.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
-            _pass2.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
-            _pass3.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalEpisode>(), downloadClientItem), Times.Once());
+            _fail1.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
+            _fail2.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
+            _fail3.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
+            _pass1.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
+            _pass2.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
+            _pass3.Verify(c => c.IsSatisfiedBy(It.IsAny<LocalGame>(), downloadClientItem), Times.Once());
         }
 
         [Test]
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             GivenSpecifications(_pass1);
 
             Mocker.GetMock<IAggregationService>()
-                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Setup(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                   .Throws<TestException>();
 
             _videoFiles = new List<string>
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             Subject.GetImportDecisions(_videoFiles, _series);
 
             Mocker.GetMock<IAggregationService>()
-                  .Verify(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()), Times.Exactly(_videoFiles.Count));
+                  .Verify(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()), Times.Exactly(_videoFiles.Count));
 
             ExceptionVerification.ExpectedErrors(3);
         }
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var decisions = Subject.GetImportDecisions(_videoFiles, _series);
 
             Mocker.GetMock<IAggregationService>()
-                  .Verify(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()), Times.Exactly(_videoFiles.Count));
+                  .Verify(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()), Times.Exactly(_videoFiles.Count));
 
             decisions.Should().HaveCount(3);
             decisions.First().Rejections.Should().NotBeEmpty();
@@ -206,7 +206,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         public void should_return_a_decision_when_exception_is_caught()
         {
             Mocker.GetMock<IAggregationService>()
-                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
+                  .Setup(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                   .Throws<TestException>();
 
             _videoFiles = new List<string>
@@ -233,11 +233,11 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                   .Setup(s => s.Find("dl-1"))
                   .Returns(new NzbDrone.Core.Download.TrackedDownloads.TrackedDownload
                   {
-                      RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteEpisode
+                      RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteGame
                       {
                           Series = _series,
                           Episodes = new List<Game> { grabbedEpisode },
-                          ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedEpisodeInfo { SeriesTitle = _series.Title }
+                          ParsedEpisodeInfo = new NzbDrone.Core.Parser.Model.ParsedGameInfo { SeriesTitle = _series.Title }
                       }
                   });
 
@@ -264,9 +264,9 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var otherGame = new Game { Id = 11, RegionNumber = 4, GameNumber = 1, Title = "Arcade Pool", Monitored = true };
 
             Mocker.GetMock<IAggregationService>()
-                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
-                  .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+                  .Setup(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalGame, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
+                  .Returns<LocalGame, DownloadClientItem>((le, _) => le);
 
             _videoFiles = new List<string>
                 {
@@ -292,9 +292,9 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             var otherGame = new Game { Id = 21, RegionNumber = 4, GameNumber = 1, Title = "Arcade Pool", Monitored = false };
 
             Mocker.GetMock<IAggregationService>()
-                  .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
-                  .Callback<LocalEpisode, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
-                  .Returns<LocalEpisode, DownloadClientItem>((le, _) => le);
+                  .Setup(c => c.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                  .Callback<LocalGame, DownloadClientItem>((le, _) => le.Episodes = new List<Game> { otherGame, eurGame })
+                  .Returns<LocalGame, DownloadClientItem>((le, _) => le);
 
             _videoFiles = new List<string>
                 {

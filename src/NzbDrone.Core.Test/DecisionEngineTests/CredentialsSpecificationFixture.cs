@@ -17,7 +17,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class CredentialsSpecificationFixture : CoreTest<CredentialsSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private ReleaseInfo _release;
 
         [SetUp]
@@ -30,7 +30,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 DownloadProtocol = DownloadProtocol.Http
             };
 
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Release = _release,
                 Series = new Platform()

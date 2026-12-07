@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     public class RomRevisionUpgradeSpecificationFixture : CoreTest<RomRevisionUpgradeSpecification>
     {
         private RomRevisionUpgradeSpecification _subject;
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private RomFile _episodeFile;
 
         [SetUp]
@@ -35,9 +35,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                ReleaseGroup = "DRONE2"
                            };
 
-            _remoteEpisode = new RemoteEpisode();
+            _remoteEpisode = new RemoteGame();
             _remoteEpisode.Series = new Platform { SeriesType = SeriesTypes.Anime };
-            _remoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo
+            _remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo
                                                {
                                                    Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(2)),
                                                    ReleaseGroup = "DRONE"
@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _remoteEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                       .All()
-                                                      .With(e => e.EpisodeFile = _episodeFile)
+                                                      .With(e => e.RomFile = _episodeFile)
                                                       .Build()
                                                       .ToList();
         }

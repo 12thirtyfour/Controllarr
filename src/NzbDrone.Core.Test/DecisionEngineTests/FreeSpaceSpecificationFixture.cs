@@ -15,12 +15,12 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 {
     public class FreeSpaceSpecificationFixture : CoreTest<FreeSpaceSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteEpisode() { Release = new ReleaseInfo(), Series = new Platform { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
+            _remoteEpisode = new RemoteGame() { Release = new ReleaseInfo(), Series = new Platform { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
         }
 
         private void WithMinimumFreeSpace(int size)

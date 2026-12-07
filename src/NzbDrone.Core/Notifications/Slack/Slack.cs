@@ -100,7 +100,7 @@ namespace NzbDrone.Core.Notifications.Slack
             {
                 new()
                 {
-                    Title = GetTitle(deleteMessage.Series, deleteMessage.EpisodeFile.Episodes),
+                    Title = GetTitle(deleteMessage.Series, deleteMessage.EpisodeFile.Games),
                 }
             };
 

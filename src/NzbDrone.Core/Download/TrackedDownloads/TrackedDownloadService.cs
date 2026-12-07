@@ -176,7 +176,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                         // TODO: Pass the TVDB ID and TVRage IDs in as well so we have a better chance for finding the item
                         parsedEpisodeInfo = Parser.Parser.ParseTitle(firstHistoryItem.SourceTitle) ??
                                             _parsingService.ParseSpecialEpisodeTitle(parsedEpisodeInfo, firstHistoryItem.SourceTitle, 0, 0, null) ??
-                                            new ParsedEpisodeInfo
+                                            new ParsedGameInfo
                                             {
                                                 ReleaseTitle = firstHistoryItem.SourceTitle,
                                                 Quality = firstHistoryItem.Quality,

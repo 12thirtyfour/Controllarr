@@ -41,8 +41,8 @@ namespace Sonarr.Api.V3.History
                 return null;
             }
 
-            var customFormats = formatCalculator.ParseCustomFormat(model, model.Series);
-            var customFormatScore = model.Series.QualityProfile.Value.CalculateCustomFormatScore(customFormats);
+            var customFormats = formatCalculator.ParseCustomFormat(model, model.Platform);
+            var customFormatScore = model.Platform.QualityProfile.Value.CalculateCustomFormatScore(customFormats);
 
             return new HistoryResource
             {

@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     public class FreeSpaceSpecificationFixture : CoreTest<FreeSpaceSpecification>
     {
         private Platform _series;
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
         private string _rootFolder;
 
         [SetUp]
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                                            .Build()
                                            .ToList();
 
-             _localEpisode = new LocalEpisode
+             _localEpisode = new LocalGame
                                 {
                                     Path = @"C:\Test\Unsorted\30 Rock\30.rock.s01e01.avi".AsOsAgnostic(),
                                     Episodes = episodes,

@@ -46,17 +46,17 @@ public class HistoryController : Controller
 
         if (includeSeries)
         {
-            resource.Series = model.Series.ToResource();
+            resource.Series = model.Platform.ToResource();
         }
 
         if (includeEpisode)
         {
-            resource.Game = model.Episode.ToResource();
+            resource.Game = model.Game.ToResource();
         }
 
-        if (model.Series != null)
+        if (model.Platform != null)
         {
-            resource.QualityCutoffNotMet = _upgradableSpecification.QualityCutoffNotMet(model.Series.QualityProfile.Value, model.Quality);
+            resource.QualityCutoffNotMet = _upgradableSpecification.QualityCutoffNotMet(model.Platform.QualityProfile.Value, model.Quality);
         }
 
         return resource;
@@ -123,7 +123,7 @@ public class HistoryController : Controller
 
         return TypedResults.Ok(_historyService.GetBySeries(seriesId, eventType).Select(h =>
         {
-            h.Series = series;
+            h.Platform = series;
 
             return MapToResource(h, includeSeries, includeEpisode);
         }).ToList());
@@ -139,7 +139,7 @@ public class HistoryController : Controller
 
         return TypedResults.Ok(_historyService.GetBySeason(seriesId, seasonNumber, eventType).Select(h =>
         {
-            h.Series = series;
+            h.Platform = series;
 
             return MapToResource(h, includeSeries, includeEpisode);
         }).ToList());
@@ -157,8 +157,8 @@ public class HistoryController : Controller
         return TypedResults.Ok(_historyService.GetByEpisode(gameId, eventType)
             .Select(h =>
             {
-                h.Series = series;
-                h.Episode = episode;
+                h.Platform = series;
+                h.Game = episode;
 
                 return MapToResource(h, includeSeries, includeEpisode);
             }).ToList());

@@ -27,8 +27,8 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
         private Game _episode;
         private QualityProfile _profile;
         private ReleaseInfo _release;
-        private ParsedEpisodeInfo _parsedEpisodeInfo;
-        private RemoteEpisode _remoteEpisode;
+        private ParsedGameInfo _parsedEpisodeInfo;
+        private RemoteGame _remoteEpisode;
 
         [SetUp]
         public void Setup()
@@ -55,10 +55,10 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _release = Builder<ReleaseInfo>.CreateNew().Build();
 
-            _parsedEpisodeInfo = Builder<ParsedEpisodeInfo>.CreateNew().Build();
+            _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew().Build();
             _parsedEpisodeInfo.Quality = new QualityModel(Quality.UnverifiedRaw);
 
-            _remoteEpisode = new RemoteEpisode();
+            _remoteEpisode = new RemoteGame();
             _remoteEpisode.Episodes = new List<Game> { _episode };
             _remoteEpisode.Series = _series;
             _remoteEpisode.ParsedEpisodeInfo = _parsedEpisodeInfo;
@@ -79,11 +79,11 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Returns(new List<Platform> { _series });
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<Platform>()))
-                  .Returns(new RemoteEpisode { Episodes = new List<Game> { _episode } });
+                  .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<Platform>()))
+                  .Returns(new RemoteGame { Episodes = new List<Game> { _episode } });
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedEpisodeInfo>(), _series, true, null))
+                  .Setup(s => s.GetEpisodes(It.IsAny<ParsedGameInfo>(), _series, true, null))
                   .Returns(new List<Game> { _episode });
 
             Mocker.GetMock<IPrioritizeDownloadDecision>()
@@ -102,7 +102,7 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                                                    .With(h => h.PlatformId = _series.Id)
                                                    .With(h => h.Title = title)
                                                    .With(h => h.Release = release)
-                                                   .With(h => h.ParsedEpisodeInfo = new ParsedEpisodeInfo())
+                                                   .With(h => h.ParsedEpisodeInfo = new ParsedGameInfo())
                                                    .Build();
 
             Mocker.GetMock<IPendingReleaseRepository>()

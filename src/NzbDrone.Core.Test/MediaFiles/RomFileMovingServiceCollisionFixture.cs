@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Path = sourcePath
             };
 
-            var localGame = new LocalEpisode
+            var localGame = new LocalGame
             {
                 Path = sourcePath,
                 Series = platform,
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Returns(false);
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -145,7 +145,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Path = sourcePath
             };
 
-            var localGame = new LocalEpisode
+            var localGame = new LocalGame
             {
                 Path = sourcePath,
                 Series = platform,
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 .Returns(false);
 
             Mocker.GetMock<IImportScript>()
-                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                 .Returns(ScriptImportDecision.DeferMove);
 
             var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Path = sourcePath
                 };
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     Path = sourcePath,
                     Series = platform,
@@ -275,7 +275,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -349,7 +349,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Path = sourcePath
                 };
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     Path = sourcePath,
                     Series = platform,
@@ -381,7 +381,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -443,7 +443,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Path = sourcePath
                 };
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     Path = sourcePath,
                     Series = platform,
@@ -475,7 +475,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);
@@ -540,7 +540,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Path = sourcePath
                 };
 
-                var localGame = new LocalEpisode
+                var localGame = new LocalGame
                 {
                     Path = sourcePath,
                     Series = platform,
@@ -568,7 +568,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     .Returns((string p) => File.Exists(p));
 
                 Mocker.GetMock<IImportScript>()
-                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalEpisode>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
+                    .Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>()))
                     .Returns(ScriptImportDecision.DeferMove);
 
                 var result = Subject.MoveEpisodeFile(romFile, localGame);

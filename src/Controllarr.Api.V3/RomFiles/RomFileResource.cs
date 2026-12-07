@@ -46,8 +46,8 @@ namespace Sonarr.Api.V3.RomFiles
                 return null;
             }
 
-            model.Series = series;
-            var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Series);
+            model.Platform = series;
+            var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Platform);
             var customFormatScore = series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
 
             return new EpisodeFileResource

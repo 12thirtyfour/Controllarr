@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
     {
         private Platform _series;
         private Game _episode;
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
 
         private Platform _otherSeries;
         private Game _otherEpisode;
@@ -64,15 +64,15 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             _releaseInfo = Builder<ReleaseInfo>.CreateNew()
                                                .Build();
 
-            _remoteEpisode = Builder<RemoteEpisode>.CreateNew()
+            _remoteEpisode = Builder<RemoteGame>.CreateNew()
                                                    .With(r => r.Series = _series)
                                                    .With(r => r.Episodes = new List<Game> { _episode })
-                                                   .With(r => r.ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
+                                                   .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
                                                    .With(r => r.CustomFormats = new List<CustomFormat>())
                                                    .Build();
 
             Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<RemoteEpisode>(), It.IsAny<long>()))
+                  .Setup(x => x.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
                   .Returns(new List<CustomFormat>());
         }
 
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 .Returns(new List<Queue.Queue>());
         }
 
-        private void GivenPendingQueue(IEnumerable<RemoteEpisode> remoteEpisodes)
+        private void GivenPendingQueue(IEnumerable<RemoteGame> remoteEpisodes)
         {
             var queue = remoteEpisodes.Select(remoteEpisode => new Queue.Queue
             {
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteEpisode
+                        RemoteEpisode = new RemoteGame
                         {
                             Series = _otherSeries,
                             Episodes = new List<Game> { _otherEpisode }
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteEpisode
+                        RemoteEpisode = new RemoteGame
                         {
                             Series = _series,
                             Episodes = new List<Game> { _otherEpisode }
@@ -182,7 +182,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteEpisode
+                        RemoteEpisode = new RemoteGame
                         {
                             Series = _series,
                             Episodes = new List<Game> { _episode }

@@ -195,11 +195,11 @@ namespace NzbDrone.Core.IndexerSearch
 
                 if (monitored)
                 {
-                    pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
+                    pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Platform.Monitored == true);
                 }
                 else
                 {
-                    pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
+                    pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
                 }
 
                 if (message.SeriesIds?.Any() == true)
@@ -209,12 +209,12 @@ namespace NzbDrone.Core.IndexerSearch
 
                 if (message.QualityProfileIds?.Any() == true)
                 {
-                    pagingSpec.FilterExpressions.Add(e => message.QualityProfileIds.Contains(e.Series.QualityProfileId));
+                    pagingSpec.FilterExpressions.Add(e => message.QualityProfileIds.Contains(e.Platform.QualityProfileId));
                 }
 
                 if (message.SeriesType?.Any() == true)
                 {
-                    pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
+                    pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Platform.SeriesType));
                 }
 
                 episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, true, message.SeriesTags).Records.ToList();
@@ -247,11 +247,11 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (monitored)
             {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Series.Monitored == true);
+                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Platform.Monitored == true);
             }
             else
             {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Series.Monitored == false);
+                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
             }
 
             if (message.SeriesIds?.Any() == true)
@@ -261,12 +261,12 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (message.QualityProfileIds?.Any() == true)
             {
-                pagingSpec.FilterExpressions.Add(e => message.QualityProfileIds.Contains(e.Series.QualityProfileId));
+                pagingSpec.FilterExpressions.Add(e => message.QualityProfileIds.Contains(e.Platform.QualityProfileId));
             }
 
             if (message.SeriesType?.Any() == true)
             {
-                pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Series.SeriesType));
+                pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Platform.SeriesType));
             }
 
             var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality).Records.ToList();

@@ -249,7 +249,7 @@ namespace NzbDrone.Core.MediaFiles
                 return;
             }
 
-            var series = message.EpisodeFile.Series.Value;
+            var series = message.EpisodeFile.Platform.Value;
             var seriesPath = series.Path;
             var folder = message.EpisodeFile.Path.GetParentPath();
 

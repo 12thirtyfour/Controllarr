@@ -35,7 +35,7 @@ namespace Sonarr.Api.V3.Indexers
         private readonly IParsingService _parsingService;
         private readonly Logger _logger;
 
-        private readonly ICached<RemoteEpisode> _remoteEpisodeCache;
+        private readonly ICached<RemoteGame> _remoteEpisodeCache;
 
         public ReleaseController(IFetchAndParseRss rssFetcherAndParser,
                              ISearchForReleases releaseSearchService,
@@ -63,7 +63,7 @@ namespace Sonarr.Api.V3.Indexers
             PostValidator.RuleFor(s => s.IndexerId).ValidId();
             PostValidator.RuleFor(s => s.Guid).NotEmpty();
 
-            _remoteEpisodeCache = cacheManager.GetCache<RemoteEpisode>(GetType(), "remoteEpisodes");
+            _remoteEpisodeCache = cacheManager.GetCache<RemoteGame>(GetType(), "remoteEpisodes");
         }
 
         [HttpPost]
@@ -90,7 +90,7 @@ namespace Sonarr.Api.V3.Indexers
                     Ensure.That(release.Languages, () => release.Languages).IsNotNull();
 
                     // Clone the remote episode so we don't overwrite anything on the original
-                    remoteEpisode = new RemoteEpisode
+                    remoteEpisode = new RemoteGame
                     {
                         Release = remoteEpisode.Release,
                         ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.JsonClone(),

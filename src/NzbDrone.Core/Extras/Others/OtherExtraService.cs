@@ -88,12 +88,12 @@ namespace NzbDrone.Core.Extras.Others
             return movedFiles;
         }
 
-        public override bool CanImportFile(LocalEpisode localEpisode, RomFile episodeFile, string path, string extension, bool readOnly)
+        public override bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly)
         {
             return true;
         }
 
-        public override IEnumerable<ExtraFile> ImportFiles(LocalEpisode localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly)
+        public override IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly)
         {
             var importedFiles = new List<ExtraFile>();
             var filteredFiles = files.Where(f => CanImportFile(localEpisode, episodeFile, f, Path.GetExtension(f), isReadOnly)).ToList();
@@ -139,7 +139,7 @@ namespace NzbDrone.Core.Extras.Others
                     }
 
                     // Season and episode match
-                    var fileEpisodeInfo = Parser.Parser.ParsePath(file) ?? new ParsedEpisodeInfo();
+                    var fileEpisodeInfo = Parser.Parser.ParsePath(file) ?? new ParsedGameInfo();
 
                     if (fileEpisodeInfo.EpisodeNumbers.Length == 0 || localEpisode.FileEpisodeInfo == null)
                     {

@@ -19,14 +19,14 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             _parsingService = parsingService;
         }
 
-        public LocalEpisode Aggregate(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
+        public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
             localEpisode.Episodes = GetEpisodes(localEpisode);
 
             return localEpisode;
         }
 
-        private ParsedEpisodeInfo GetBestEpisodeInfo(LocalEpisode localEpisode)
+        private ParsedGameInfo GetBestEpisodeInfo(LocalGame localEpisode)
         {
             var parsedEpisodeInfo = localEpisode.FileEpisodeInfo;
             var downloadClientEpisodeInfo = localEpisode.DownloadClientEpisodeInfo;
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return parsedEpisodeInfo;
         }
 
-        private ParsedEpisodeInfo GetSpecialEpisodeInfo(LocalEpisode localEpisode, ParsedEpisodeInfo parsedEpisodeInfo)
+        private ParsedGameInfo GetSpecialEpisodeInfo(LocalGame localEpisode, ParsedGameInfo parsedEpisodeInfo)
         {
             var title = Path.GetFileNameWithoutExtension(localEpisode.Path);
             var specialEpisodeInfo = _parsingService.ParseSpecialEpisodeTitle(parsedEpisodeInfo, title, localEpisode.Series);
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return specialEpisodeInfo;
         }
 
-        private List<Game> GetEpisodes(LocalEpisode localEpisode)
+        private List<Game> GetEpisodes(LocalGame localEpisode)
         {
             var bestEpisodeInfoForEpisodes = GetBestEpisodeInfo(localEpisode);
             var isMediaFile = MediaFileExtensions.Extensions.Contains(Path.GetExtension(localEpisode.Path));
@@ -94,7 +94,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             return new List<Game>();
         }
 
-        private bool PreferOtherEpisodeInfo(ParsedEpisodeInfo fileEpisodeInfo, ParsedEpisodeInfo otherEpisodeInfo)
+        private bool PreferOtherEpisodeInfo(ParsedGameInfo fileEpisodeInfo, ParsedGameInfo otherEpisodeInfo)
         {
             if (fileEpisodeInfo == null)
             {

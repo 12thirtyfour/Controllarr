@@ -63,7 +63,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
         if (includeSeries || includeEpisodeFile || includeImages)
         {
-            var series = episode.Series ?? _seriesService.GetSeries(episode.PlatformId);
+            var series = episode.Platform ?? _seriesService.GetSeries(episode.PlatformId);
 
             if (includeSeries)
             {
@@ -72,7 +72,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
             if (includeEpisodeFile && episode.RomFileId != 0)
             {
-                resource.RomFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
             }
 
             if (includeImages)
@@ -96,7 +96,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
                 var episode = episodes[i];
                 var resource = result[i];
 
-                var series = episode.Series ?? seriesDict.GetValueOrDefault(episodes[i].PlatformId) ?? _seriesService.GetSeries(episodes[i].PlatformId);
+                var series = episode.Platform ?? seriesDict.GetValueOrDefault(episodes[i].PlatformId) ?? _seriesService.GetSeries(episodes[i].PlatformId);
                 seriesDict[series.Id] = series;
 
                 if (includeSeries)
@@ -106,7 +106,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
                 if (includeEpisodeFile && episode.RomFileId != 0)
                 {
-                    resource.RomFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                    resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
                 }
 
                 if (includeImages)
@@ -143,7 +143,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
     [NonAction]
     public void Handle(RomFileDeletedEvent message)
     {
-        foreach (var episode in message.EpisodeFile.Episodes.Value)
+        foreach (var episode in message.EpisodeFile.Games.Value)
         {
             BroadcastResourceChange(ModelAction.Updated, episode.Id);
         }

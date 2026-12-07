@@ -77,7 +77,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_have_episode_file_loaded()
         {
-            Subject.EpisodesWithFiles(SERIES_ID).Should().OnlyContain(e => e.EpisodeFile.IsLoaded);
+            Subject.EpisodesWithFiles(SERIES_ID).Should().OnlyContain(e => e.RomFile.IsLoaded);
         }
     }
 }

@@ -12,17 +12,17 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
     [TestFixture]
     public class FullRegionSpecificationFixture : CoreTest<FullRegionSpecification>
     {
-        private LocalEpisode _localEpisode;
+        private LocalGame _localEpisode;
 
         [SetUp]
         public void Setup()
         {
-            _localEpisode = new LocalEpisode
+            _localEpisode = new LocalGame
             {
                 Path = @"C:\Test\30 Rock\30.rock.s01e01.avi".AsOsAgnostic(),
                 Size = 100,
                 Series = Builder<Platform>.CreateNew().Build(),
-                FileEpisodeInfo = new ParsedEpisodeInfo
+                FileEpisodeInfo = new ParsedGameInfo
                 {
                     FullSeason = false
                 }

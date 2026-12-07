@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         private Platform _series;
         private QualityModel _hdtv720p;
         private QualityModel _hdtv1080p;
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private List<GameHistory> _history;
 
         [SetUp]
@@ -48,10 +48,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _hdtv720p = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1));
             _hdtv1080p = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
 
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Series = _series,
-                ParsedEpisodeInfo = new ParsedEpisodeInfo { Quality = _hdtv720p },
+                ParsedEpisodeInfo = new ParsedGameInfo { Quality = _hdtv720p },
                 Episodes = singleEpisodeList,
                 Release = Builder<ReleaseInfo>.CreateNew()
                                               .Build()

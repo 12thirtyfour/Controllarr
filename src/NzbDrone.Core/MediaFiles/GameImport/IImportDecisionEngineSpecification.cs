@@ -5,6 +5,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 {
     public interface IImportDecisionEngineSpecification
     {
-        ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem);
+        ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem);
     }
 }

@@ -38,8 +38,8 @@ namespace Sonarr.Api.V5.RomFiles
     {
         public static EpisodeFileResource ToResource(this RomFile model, NzbDrone.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification, ICustomFormatCalculationService formatCalculationService)
         {
-            model.Series = series;
-            var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Series) ?? [];
+            model.Platform = series;
+            var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Platform) ?? [];
             var customFormatScore = series.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
 
             return new EpisodeFileResource

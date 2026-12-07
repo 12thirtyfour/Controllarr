@@ -353,7 +353,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(e => e.GetEpisodeBySeries(50))
                 .Returns(new List<Game> { realEpisode });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = isoPath,
                 Series = jaguarCdSeries,
@@ -423,7 +423,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(d => d.FindBestMatch(expectedCrc32, expectedMd5, expectedSha1, It.IsAny<string>(), "jaguarcd", "Atari Jaguar CD"))
                 .Returns(datEntry);
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = romPath,
                 Series = jaguarCdSeries,
@@ -547,7 +547,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(d => d.GetDatFileById(77))
                 .Returns(new DatFile { Id = 77, Name = "Nintendo - Nintendo Switch (No-Intro)", Category = "No-Intro" });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = romPath,
                 Series = switchSeries,
@@ -652,7 +652,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(d => d.GetDatFileById(91))
                 .Returns(new DatFile { Id = 91, Name = "FBNeo (Neo Geo)", Category = "FBNeo" });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = zipPath,
                 Series = neogeoSeries,
@@ -800,7 +800,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(d => d.GetDatFileById(94))
                 .Returns(new DatFile { Id = 94, Name = "Mega EverDrive SMDB", Category = "SmokeMonster SMDB" });
 
-            var localEpisode = new LocalEpisode
+            var localEpisode = new LocalGame
             {
                 Path = zipPath,
                 Series = genesisSeries,

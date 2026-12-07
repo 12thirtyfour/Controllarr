@@ -16,14 +16,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class CustomFormatAllowedByProfileSpecificationFixture : CoreTest<CustomFormatAllowedbyProfileSpecification>
     {
-        private RemoteEpisode _remoteEpisode;
+        private RemoteGame _remoteEpisode;
         private CustomFormat _format1;
         private CustomFormat _format2;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteEpisode
+            _remoteEpisode = new RemoteGame
             {
                 Series = new Platform
                 {

@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Download.Aggregation.Aggregators
             _logger = logger;
         }
 
-        public RemoteEpisode Aggregate(RemoteEpisode remoteEpisode)
+        public RemoteGame Aggregate(RemoteGame remoteEpisode)
         {
             var parsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo;
             var releaseInfo = remoteEpisode.Release;
