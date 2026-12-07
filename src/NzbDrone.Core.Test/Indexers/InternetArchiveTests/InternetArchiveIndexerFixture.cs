@@ -1013,5 +1013,79 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             Mocker.GetMock<IHttpClient>()
                 .Verify(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/snes_no_intro_cache_test/files"))), Times.Once());
         }
+
+        [Test]
+        public async Task should_resolve_collection_compress_url_to_direct_archive_and_filter_incompatible()
+        {
+            Subject.Definition = new IndexerDefinition
+            {
+                Id = 98,
+                Name = "InternetArchive",
+                Settings = new InternetArchiveIndexerSettings
+                {
+                    BaseUrl = "https://archive.org",
+                    PrimaryArchiveUrls = Array.Empty<string>(),
+                    Collections = Array.Empty<string>()
+                }
+            };
+
+            var searchJson = @"{
+                ""response"": {
+                    ""numFound"": 2,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""snes_pack_direct"",
+                            ""title"": ""Super Nintendo No-Intro Collection"",
+                            ""mediatype"": ""software"",
+                            ""collection"": [""no-intro_romsets""],
+                            ""item_size"": 1000000
+                        },
+                        {
+                            ""identifier"": ""ps2_wrong_platform"",
+                            ""title"": ""PlayStation 2 Redump Collection"",
+                            ""mediatype"": ""software"",
+                            ""collection"": [""redump""],
+                            ""item_size"": 2000000
+                        }
+                    ]
+                }
+            }";
+
+            var snesManifest = @"{
+                ""result"": [
+                    { ""name"": ""SNES_No_Intro_2025.zip"", ""size"": ""524288000"", ""format"": ""ZIP"" }
+                ]
+            }";
+
+            var ps2Manifest = @"{
+                ""result"": [
+                    { ""name"": ""PS2_Redump_ISO.7z"", ""size"": ""999999999"", ""format"": ""7z"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/advancedsearch.php"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), searchJson));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/snes_pack_direct/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), snesManifest));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/ps2_wrong_platform/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), ps2Manifest));
+
+            var releases = await Subject.Fetch(new SeasonSearchCriteria
+            {
+                Series = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" },
+                IsPlatformCollectionSearch = true,
+                SceneTitles = new List<string> { "Super Nintendo no-intro" }
+            });
+
+            releases.Should().ContainSingle();
+            releases[0].DownloadUrl.Should().Be("https://archive.org/download/snes_pack_direct/SNES_No_Intro_2025.zip");
+            releases[0].Size.Should().Be(524288000);
+        }
     }
 }

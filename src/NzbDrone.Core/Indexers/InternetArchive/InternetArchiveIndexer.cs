@@ -1,15 +1,18 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using FluentValidation.Results;
+using Newtonsoft.Json;
 using NLog;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.Indexers.InternetArchive
 {
@@ -111,6 +114,150 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
             var cutIdx = url.IndexOfAny(new[] { '?', '#' });
             return cutIdx >= 0 ? url[..cutIdx] : url;
+        }
+
+        protected override async Task<IList<ReleaseInfo>> FetchPage(IndexerRequest request, IParseIndexerResponse parser)
+        {
+            var releases = await base.FetchPage(request, parser);
+            var requestUrl = request?.Url?.ToString();
+
+            if (string.IsNullOrWhiteSpace(requestUrl) ||
+                !requestUrl.Contains("/advancedsearch.php", StringComparison.OrdinalIgnoreCase) ||
+                !requestUrl.Contains("_collection=true", StringComparison.OrdinalIgnoreCase) ||
+                releases == null ||
+                releases.Count == 0)
+            {
+                return releases;
+            }
+
+            var platformSlug = ExtractFragmentParam(requestUrl, "_platform");
+            var platformName = ExtractFragmentParam(requestUrl, "_platformName");
+            var baseUrl = Settings?.BaseUrl?.TrimEnd('/') ?? "https://archive.org";
+            var filtered = new List<ReleaseInfo>(releases.Count);
+            var inspected = 0;
+
+            foreach (var release in releases)
+            {
+                if (release == null)
+                {
+                    continue;
+                }
+
+                if (inspected >= 3 ||
+                    string.IsNullOrWhiteSpace(release.DownloadUrl) ||
+                    !release.DownloadUrl.Contains("/compress/", StringComparison.OrdinalIgnoreCase))
+                {
+                    filtered.Add(release);
+                    continue;
+                }
+
+                inspected++;
+                var identifier = InternetArchiveIndexerSettings.ExtractIdentifier(release.DownloadUrl);
+                if (string.IsNullOrWhiteSpace(identifier))
+                {
+                    filtered.Add(release);
+                    continue;
+                }
+
+                try
+                {
+                    var manifestUrl = $"{baseUrl}/metadata/{Uri.EscapeDataString(identifier)}/files";
+                    var manifestRequest = new IndexerRequest(new HttpRequest(manifestUrl, HttpAccept.Json));
+                    var manifestResponse = await FetchIndexerResponse(manifestRequest);
+
+                    if (manifestResponse?.HttpResponse?.StatusCode != HttpStatusCode.OK ||
+                        string.IsNullOrWhiteSpace(manifestResponse.Content))
+                    {
+                        filtered.Add(release);
+                        continue;
+                    }
+
+                    var parsed = JsonConvert.DeserializeObject<InternetArchiveMetadataResponse>(manifestResponse.Content);
+                    var files = parsed?.Result;
+                    if (files == null || files.Count == 0)
+                    {
+                        filtered.Add(release);
+                        continue;
+                    }
+
+                    var candidateArchives = new List<(InternetArchiveFileItem File, long Size)>();
+                    var hasAnyCompatibleFile = false;
+
+                    foreach (var file in files)
+                    {
+                        if (string.IsNullOrWhiteSpace(file?.Name) || file.IsPrivate())
+                        {
+                            continue;
+                        }
+
+                        var ext = Path.GetExtension(file.Name);
+                        var compatible = string.IsNullOrWhiteSpace(platformSlug) ||
+                                         PlatformCompatibilityValidator.IsCompatible(file.Name, platformSlug, platformName, file.Format, identifier);
+
+                        if (compatible)
+                        {
+                            hasAnyCompatibleFile = true;
+                        }
+
+                        var isArchive = ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
+                                        ext.Equals(".7z", StringComparison.OrdinalIgnoreCase) ||
+                                        ext.Equals(".rar", StringComparison.OrdinalIgnoreCase);
+
+                        if (compatible && isArchive &&
+                            !file.Name.EndsWith("_jp2.zip", StringComparison.OrdinalIgnoreCase) &&
+                            !file.Name.EndsWith("_images.zip", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var fileSize = long.TryParse(file.Size, out var parsedSize) ? parsedSize : 0;
+                            candidateArchives.Add((file, fileSize));
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(platformSlug) && !hasAnyCompatibleFile)
+                    {
+                        _logger.Debug("Skipping Internet Archive collection '{0}' ({1}): manifest contains no files compatible with '{2}'.", release.Title, identifier, platformSlug);
+                        continue;
+                    }
+
+                    var bestArchive = candidateArchives
+                        .OrderByDescending(c => c.Size)
+                        .FirstOrDefault();
+
+                    if (bestArchive.File != null)
+                    {
+                        var encodedPath = string.Join("/", bestArchive.File.Name.Split('/').Select(Uri.EscapeDataString));
+                        release.DownloadUrl = $"{baseUrl}/download/{Uri.EscapeDataString(identifier)}/{encodedPath}";
+                        if (bestArchive.Size > 0)
+                        {
+                            release.Size = bestArchive.Size;
+                        }
+
+                        _logger.Debug("Resolved Internet Archive collection '{0}' to direct archive '{1}' (bypassing /compress/).", identifier, bestArchive.File.Name);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug(ex, "Unable to inspect Internet Archive collection manifest for '{0}'; keeping /compress/ URL.", identifier);
+                }
+
+                filtered.Add(release);
+            }
+
+            return filtered;
+        }
+
+        private static string ExtractFragmentParam(string url, string paramName)
+        {
+            var token = $"{paramName}=";
+            var idx = url.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0)
+            {
+                return null;
+            }
+
+            var start = idx + token.Length;
+            var end = url.IndexOfAny(new[] { '&', '#' }, start);
+            var raw = end >= 0 ? url[start..end] : url[start..];
+            return Uri.UnescapeDataString(raw);
         }
 
         protected override async Task<ValidationFailure> TestConnection()

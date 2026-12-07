@@ -328,5 +328,31 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.EpisodeSearch(missing2, false, false), Times.Once());
         }
+
+        [Test]
+        public void should_allow_collection_first_for_small_cd_platforms()
+        {
+            _series.Title = "Sega CD";
+            _series.TitleSlug = "segacd";
+            _series.Seasons = new List<Season> { new Season { SeasonNumber = 1, Monitored = true } };
+            _episodes.Add(new Episode { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 });
+
+            var collectionDecision = new DownloadDecision(null);
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Setup(s => s.PlatformCollectionSearch(_series.Id, false, false))
+                  .ReturnsAsync(new List<DownloadDecision> { collectionDecision });
+
+            Mocker.GetMock<IProcessDownloadDecisions>()
+                  .Setup(p => p.ProcessDecisions(It.IsAny<List<DownloadDecision>>()))
+                  .ReturnsAsync(new ProcessedDecisions(new List<DownloadDecision> { collectionDecision }, new List<DownloadDecision>(), new List<DownloadDecision>()));
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = true });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
     }
 }

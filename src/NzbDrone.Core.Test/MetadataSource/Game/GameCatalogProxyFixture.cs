@@ -3046,5 +3046,67 @@ game (
             proto.Title.Should().Be("Sonic X-treme");
             proto.IsLatestRevision.Should().BeFalse();
         }
+
+        [Test]
+        public void should_enforce_no_arcade_allowlist_and_parse_mame_software_list_xml()
+        {
+            GameCatalogProxy.GetMameSoftwareListUrl("satellaview").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/satellaview.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("neogeo").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/neogeo.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("gamecom").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/gamecom.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("mame").Should().BeNull();
+            GameCatalogProxy.GetMameSoftwareListUrl("cps1").Should().BeNull();
+
+            Subject.TryGetPlatformEntryBySlug("satellaview", out var platform).Should().BeTrue();
+
+            var xml = @"<?xml version=""1.0""?>
+<softwarelist name=""satellaview"" description=""Nintendo Satellaview"">
+  <software name=""bszelda"">
+    <description>BS Zelda no Densetsu (Japan)</description>
+    <year>1995</year>
+    <part name=""cart"" interface=""bs_cart"">
+      <dataarea name=""rom"" size=""1048576"">
+        <rom name=""bszelda.bs"" size=""1048576"" crc=""a1b2c3d4"" sha1=""0123456789abcdef0123456789abcdef01234567""/>
+      </dataarea>
+    </part>
+  </software>
+</softwarelist>";
+
+            var results = Subject.ParseMameSoftwareListXmlContent(platform, xml, new HashSet<string>(), false, new HashSet<string>());
+            results.Should().ContainSingle();
+            results[0].Title.Should().Be("BS Zelda no Densetsu");
+            results[0].ReleaseYear.Should().Be(1995);
+            results[0].ExpectedCrc32.Should().Be("a1b2c3d4");
+            results[0].ExpectedSha1.Should().Be("0123456789abcdef0123456789abcdef01234567");
+        }
+
+        [Test]
+        public void should_parse_nopaystation_switch_titledb_and_3ds_titledb_catalogs()
+        {
+            GameCatalogProxy.GetNoPayStationTsvUrl("psvita").Should().Be("https://nopaystation.com/tsv/PSV_GAMES.tsv");
+            GameCatalogProxy.GetSwitchTitleDbUrl("switch").Should().Be("https://raw.githubusercontent.com/blawar/titledb/master/US.en.json");
+            GameCatalogProxy.Get3dsTitleDbUrl("3ds").Should().Be("https://raw.githubusercontent.com/hax0kartik/3dsdb/master/jsons/list_US.json");
+
+            Subject.TryGetPlatformEntryBySlug("psvita", out var vitaPlatform).Should().BeTrue();
+            var tsv = "Title ID\tRegion\tName\tPKG direct link\tRAP\tContent ID\tLast Modification Date\tDownload .RAP file\tFile Size\tSHA256\n" +
+                      "PCSE00001\tUS\tUncharted: Golden Abyss\thttp://example.com/a.pkg\t\tUP9000-PCSE00001_00-0000000000000000\t2020-01-01\t\t3221225472\t0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n";
+            var npsResults = Subject.ParseNoPayStationTsvContent(vitaPlatform, tsv, new HashSet<string>());
+            npsResults.Should().ContainSingle();
+            npsResults[0].Title.Should().Be("Uncharted: Golden Abyss");
+            npsResults[0].RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+
+            Subject.TryGetPlatformEntryBySlug("switch", out var switchPlatform).Should().BeTrue();
+            var switchJson = @"{ ""0100000000010000"": { ""id"": ""0100000000010000"", ""name"": ""Super Mario Odyssey"", ""region"": ""US"", ""releaseDate"": ""20171027"", ""size"": 5700000000 } }";
+            var switchResults = Subject.ParseSwitchTitleDbJsonContent(switchPlatform, switchJson, new HashSet<string>());
+            switchResults.Should().ContainSingle();
+            switchResults[0].Title.Should().Be("Super Mario Odyssey");
+            switchResults[0].ReleaseYear.Should().Be(2017);
+
+            Subject.TryGetPlatformEntryBySlug("3ds", out var threeDsPlatform).Should().BeTrue();
+            var threeDsJson = @"[ { ""Name"": ""Kid Icarus: Uprising"", ""Region"": ""USA"", ""TitleID"": ""0004000000030100"" } ]";
+            var threeDsResults = Subject.Parse3dsTitleDbJsonContent(threeDsPlatform, threeDsJson, new HashSet<string>());
+            threeDsResults.Should().ContainSingle();
+            threeDsResults[0].Title.Should().Be("Kid Icarus: Uprising");
+            threeDsResults[0].RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
+        }
     }
 }

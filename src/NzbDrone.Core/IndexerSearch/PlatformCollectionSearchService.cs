@@ -38,7 +38,11 @@ namespace NzbDrone.Core.IndexerSearch
         public void Execute(PlatformCollectionSearchCommand message)
         {
             var series = _seriesService.GetSeries(message.SeriesId);
-            if (series == null || Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title))
+            var isManual = message.Trigger == CommandTrigger.Manual;
+            if (series == null ||
+                (!isManual &&
+                 Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) &&
+                 !Games.PlatformCatalogService.IsSmallCdCollectionPlatform(series.TitleSlug, series.Title)))
             {
                 _logger.Info("Skipping collection search for disc-based platform {0}.", series?.Title ?? message.SeriesId.ToString());
                 return;

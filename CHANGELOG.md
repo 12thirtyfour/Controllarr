@@ -25,8 +25,17 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-12-07
 
+### Added
+- **Preservation Database Expansion — Phases B & C (`GameCatalogProxy.cs`, `THIRD_PARTY_NOTICES.md`)**:
+  - **MAME Software Lists (Consoles, Add-ons & Handhelds Only)**: Added `GetMameSoftwareListUrl` and `ParseMameSoftwareListXmlContent` to ingest `mamedev/mame/hash/*.xml` for `satellaview`, `sufamiturbo`, `n64dd`, `ereader`, `pico`, `supergrafx`, `gamecom`, `supervision`, `megaduck`, `gamate`, `gameandwatch`, and `neogeo` (AES/MVS sole exception under the strict no-arcade policy), persisting CRC32/SHA-1 `DatEntry` records.
+  - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
+
 ### Changed
-- **Collection Search Tiering, Thresholds & Preservation Ranking (`ReleaseSearchService.cs`, `NewznabRequestGenerator.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `DownloadDecisionComparer.cs`)**:
+- **Collection Search Enhancements (`InternetArchiveIndexer.cs`, `DownloadDecisionComparer.cs`, `PlatformCatalogService.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `CompletedDownloadService.cs`)**:
+  - Updated `InternetArchiveIndexer.FetchPage` to inspect `/metadata/{id}/files` manifests for top `/compress/{id}` collection hits, rewriting `DownloadUrl` to direct pre-packed `.zip`/`.7z`/`.rar` archives when present, filtering out incompatible-platform archives, and boosting direct `/download/` archives over `/compress/` in `DownloadDecisionComparer`.
+  - Added `PlatformCatalogService.IsSmallCdCollectionPlatform` (`segacd`, `tgcd`, `neogeocd`, `3do`, `jaguarcd`, `cdi`, `cd32`) so automatic `SearchCollectionFirst` works for smaller CD systems while keeping large DVD/Blu-ray systems opt-in via manual collection search.
+  - Updated `CompletedDownloadService.VerifyImport` to automatically queue a targeted gap-fill `PlatformSearchCommand` (`SearchCollectionFirst = false`) after a collection import finishes when missing monitored games remain.
+- **Collection Search Tiering, Thresholds & Preservation Ranking**:
   - Pruned `BuildPlatformCollectionSearchTerms` to at most 10 media- and strategy-aware terms (excluding `redump` from cartridge systems and `no-intro` from disc systems) and split `NewznabRequestGenerator` collection queries into 2 tiers (4 high-signal Tier 1 terms + fallback Tier 2).
   - Added a missing-game threshold to automatic `SearchCollectionFirst` (`>= 15` missing games or `>= 25%` of monitored games missing) so nearly complete libraries skip full-set grabs and search individual ROMs directly, and added active-collection queue & missing-game guards to `PlatformCollectionSearchService`.
   - Added preservation-aware collection ranking in `DownloadDecisionComparer` to boost `No-Intro`, `Redump`, `HTGDB`, `Hearto`, `Myrient`, `1G1R`, and recent set years while penalizing `GoodTools` (`GoodSNES`, `GoodNES`, etc.) and `All-in-One` mega-packs.

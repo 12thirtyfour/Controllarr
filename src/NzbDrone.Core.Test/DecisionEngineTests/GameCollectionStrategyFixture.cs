@@ -257,5 +257,37 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _comparer.Compare(noIntro1G1R, goodSnes).Should().BeGreaterThan(0);
             _comparer.Compare(noIntro1G1R, allInOne).Should().BeGreaterThan(0);
         }
+
+        [Test]
+        public void should_prefer_direct_archive_download_over_dynamic_compress_url_for_collections()
+        {
+            var directDownload = new DownloadDecision(new RemoteEpisode
+            {
+                Series = _decisionLatestRev.RemoteEpisode.Series,
+                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
+                Release = new ReleaseInfo
+                {
+                    Title = "SNES Romset",
+                    DownloadUrl = "https://archive.org/download/snes_set/snes_no_intro.zip",
+                    DownloadProtocol = DownloadProtocol.Http
+                }
+            });
+
+            var dynamicCompress = new DownloadDecision(new RemoteEpisode
+            {
+                Series = _decisionLatestRev.RemoteEpisode.Series,
+                ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
+                Release = new ReleaseInfo
+                {
+                    Title = "SNES Romset",
+                    DownloadUrl = "https://archive.org/compress/snes_set",
+                    DownloadProtocol = DownloadProtocol.Http
+                }
+            });
+
+            _comparer.Compare(directDownload, dynamicCompress).Should().BeGreaterThan(0);
+        }
     }
 }

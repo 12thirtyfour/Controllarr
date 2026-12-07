@@ -9,8 +9,10 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
+using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -43,6 +45,7 @@ namespace NzbDrone.Core.Download
         private readonly IFailedDownloadService _failedDownloadService;
         private readonly IImportActivityService _importActivityService;
         private readonly IDiskProvider _diskProvider;
+        private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
 
         public CompletedDownloadService(IEventAggregator eventAggregator,
@@ -60,7 +63,8 @@ namespace NzbDrone.Core.Download
                                         IFailedDownloadService failedDownloadService,
                                         Logger logger,
                                         IImportActivityService importActivityService = null,
-                                        IDiskProvider diskProvider = null)
+                                        IDiskProvider diskProvider = null,
+                                        IManageCommandQueue commandQueueManager = null)
         {
             _eventAggregator = eventAggregator;
             _historyService = historyService;
@@ -77,6 +81,7 @@ namespace NzbDrone.Core.Download
             _failedDownloadService = failedDownloadService;
             _importActivityService = importActivityService;
             _diskProvider = diskProvider;
+            _commandQueueManager = commandQueueManager;
             _logger = logger;
         }
 
@@ -359,6 +364,19 @@ namespace NzbDrone.Core.Download
                     trackedDownload.RemoteEpisode.Series.Id,
                     importResults.Where(c => c.Result == ImportResultType.Imported && c.EpisodeFile != null).Select(c => c.EpisodeFile).ToList(),
                     releaseInfo));
+
+                if (isCollectionDownload && _commandQueueManager != null && trackedDownload.RemoteEpisode?.Series != null)
+                {
+                    var platformId = trackedDownload.RemoteEpisode.Series.Id;
+                    var hasRemainingMissing = (_episodeService.GetEpisodeBySeries(platformId) ?? new List<Episode>())
+                        .Any(e => e.Monitored && !e.HasFile);
+
+                    if (hasRemainingMissing)
+                    {
+                        _logger.Info("Collection import finished for {0} with remaining missing monitored games; queuing targeted gap-fill search.", trackedDownload.RemoteEpisode.Series.Title);
+                        _commandQueueManager.Push(new PlatformSearchCommand(platformId) { SearchCollectionFirst = false });
+                    }
+                }
 
                 return true;
             }

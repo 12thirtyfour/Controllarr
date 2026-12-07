@@ -58,8 +58,8 @@ namespace NzbDrone.Core.DecisionEngine
             var series = x.RemoteEpisode?.Series ?? y.RemoteEpisode?.Series;
             var strategy = series?.CollectionStrategy ?? Games.CollectionStrategy.OneGameOneRom;
 
-            var xScore = GetCollectionPreservationScore(x.RemoteEpisode?.Release?.Title, strategy);
-            var yScore = GetCollectionPreservationScore(y.RemoteEpisode?.Release?.Title, strategy);
+            var xScore = GetCollectionPreservationScore(x.RemoteEpisode?.Release?.Title, x.RemoteEpisode?.Release?.DownloadUrl, strategy);
+            var yScore = GetCollectionPreservationScore(y.RemoteEpisode?.Release?.Title, y.RemoteEpisode?.Release?.DownloadUrl, strategy);
 
             return xScore.CompareTo(yScore);
         }
@@ -70,14 +70,29 @@ namespace NzbDrone.Core.DecisionEngine
                    decision?.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive == true;
         }
 
-        private static int GetCollectionPreservationScore(string title, Games.CollectionStrategy strategy)
+        private static int GetCollectionPreservationScore(string title, string downloadUrl, Games.CollectionStrategy strategy)
         {
-            if (string.IsNullOrWhiteSpace(title))
+            var score = 0;
+
+            if (!string.IsNullOrWhiteSpace(downloadUrl))
             {
-                return 0;
+                if (downloadUrl.Contains("/compress/", StringComparison.OrdinalIgnoreCase))
+                {
+                    score -= 20;
+                }
+                else if (downloadUrl.Contains("/download/", StringComparison.OrdinalIgnoreCase) &&
+                         (downloadUrl.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                          downloadUrl.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
+                          downloadUrl.EndsWith(".rar", StringComparison.OrdinalIgnoreCase)))
+                {
+                    score += 15;
+                }
             }
 
-            var score = 0;
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return score;
+            }
 
             if (title.Contains("No-Intro", StringComparison.OrdinalIgnoreCase) ||
                 title.Contains("Redump", StringComparison.OrdinalIgnoreCase) ||

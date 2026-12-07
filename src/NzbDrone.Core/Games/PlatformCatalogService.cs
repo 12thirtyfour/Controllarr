@@ -1529,10 +1529,21 @@ namespace NzbDrone.Core.Games
             "3do", "neogeocd", "cdi", "pcfx", "cd32", "pippin"
         };
 
+        private static readonly HashSet<string> SmallCdCollectionPlatformSlugs = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "segacd", "tgcd", "neogeocd", "3do", "jaguarcd", "cdi", "cd32"
+        };
+
         public static bool IsDiscBasedPlatform(string platformSlug, string platformTitle = null)
         {
             var normalized = Parser.PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformTitle);
             return !string.IsNullOrWhiteSpace(normalized) && DiscBasedPlatformSlugs.Contains(normalized);
+        }
+
+        public static bool IsSmallCdCollectionPlatform(string platformSlug, string platformTitle = null)
+        {
+            var normalized = Parser.PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformTitle);
+            return !string.IsNullOrWhiteSpace(normalized) && SmallCdCollectionPlatformSlugs.Contains(normalized);
         }
 
         public static readonly Dictionary<string, string> DefaultPlatformRawExtension = new(StringComparer.OrdinalIgnoreCase)

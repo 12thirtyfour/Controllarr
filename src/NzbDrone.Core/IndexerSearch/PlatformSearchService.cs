@@ -113,7 +113,8 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             if (message.SearchCollectionFirst &&
-                !Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title))
+                (!Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) ||
+                 Games.PlatformCatalogService.IsSmallCdCollectionPlatform(series.TitleSlug, series.Title)))
             {
                 var monitoredCount = allEpisodes.Count(e =>
                     e.Monitored &&

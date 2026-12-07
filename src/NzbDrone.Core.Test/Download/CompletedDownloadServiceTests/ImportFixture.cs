@@ -718,6 +718,37 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             AssertNotImported();
         }
 
+        [Test]
+        public void should_queue_gap_fill_search_after_collection_import_when_missing_monitored_games_remain()
+        {
+            var importedEp = new Episode { Id = 1, SeriesId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, EpisodeFileId = 10 };
+            var remainingMissing = new Episode { Id = 2, SeriesId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, EpisodeFileId = 0 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Episode> { importedEp };
+            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true };
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(_trackedDownload.RemoteEpisode.Series.Id))
+                  .Returns(new List<Episode> { importedEp, remainingMissing });
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(new ImportDecision(new LocalEpisode { Path = @"C:\TestPath\Sonic.zip", Episodes = new List<Episode> { importedEp } }))
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertImported();
+            Mocker.GetMock<NzbDrone.Core.Messaging.Commands.IManageCommandQueue>()
+                  .Verify(q => q.Push(
+                      It.Is<NzbDrone.Core.IndexerSearch.PlatformSearchCommand>(c =>
+                          c.SeriesId == _trackedDownload.RemoteEpisode.Series.Id && !c.SearchCollectionFirst),
+                      It.IsAny<NzbDrone.Core.Messaging.Commands.CommandPriority>(),
+                      It.IsAny<NzbDrone.Core.Messaging.Commands.CommandTrigger>()),
+                  Times.Once());
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()
