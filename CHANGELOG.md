@@ -23,14 +23,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [Unreleased] - 2026-12-07
+## 2026-12-07
 
 ### Added
 - **Unified Library Triage Drawer (`LibraryTriageService.cs`, `LibraryTriageController.cs`, `LibraryTriageDrawer.tsx`, `PlatformDetails.tsx`)**:
   - Added `LibraryTriageService` and `LibraryTriageController` (`/api/v3` & `/api/v5/platforms/{platformId}/triage*`) to scan unmapped files in a platform directory, compute CRC32/SHA-1/CHD-SHA1 hashes (reusing `FileHashCacheStore`), and classify files as `Misfiled` (cross-platform DAT hash match), `Duplicate`, `Corrupt` (unreadable/truncated `.zip`/`.chd`), or `Unverified`.
   - Added bulk and per-file triage actions (**Move to Platform**, **Move All Misfiled**, **Delete**, **Delete All Duplicates**, and persistent **Ignore / Unignore** via `triage_ignored_paths.json`) with path-traversal and tracked-`RomFile` safety guards.
   - Added the **Library Triage** toolbar button and `LibraryTriageDrawer` modal to `PlatformDetails` with summary counts, reclaimable-space metrics, category filter tabs, search, hash chips, and quick action controls.
-- **Preservation Database Expansion — Phases B & C (`GameCatalogProxy.cs`, `THIRD_PARTY_NOTICES.md`)**:
+- **Preservation Database Expansion — MAME Software Lists & Digital Storefront Catalogs (`GameCatalogProxy.cs`, `THIRD_PARTY_NOTICES.md`)**:
   - **MAME Software Lists (Consoles, Add-ons & Handhelds Only)**: Added `GetMameSoftwareListUrl` and `ParseMameSoftwareListXmlContent` to ingest `mamedev/mame/hash/*.xml` for `satellaview`, `sufamiturbo`, `n64dd`, `ereader`, `pico`, `supergrafx`, `gamecom`, `supervision`, `megaduck`, `gamate`, `gameandwatch`, and `neogeo` (AES/MVS sole exception under the strict no-arcade policy), persisting CRC32/SHA-1 `DatEntry` records.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
 
@@ -44,38 +44,38 @@ All notable changes to **Controllarr** are documented in this file.
   - Wired `IFileHashCacheService`, `IChdCacheService`, and `IScraperRateLimitService` into `UnmanagedDiskScanner`, `RomFileMovingService`, `LibraryTriageService`, `DatCatalogUpdateService`, and `GameMediaAssetService`, with isolation unit tests in `DiCacheServicesFixture`.
 - **Error Handling Hardening Across Core Gaming Services**:
   - Replaced all 97 silent bare `catch { }` blocks across 29 core gaming service files (`BiosService.Download`/`Firmware`, `ArchiveRepackService`, `FileHashCacheStore`, `UnmanagedDiskScanner` + `ChdCache`/`Hashing`, `GameLauncherService` + `Streaming`, `GameMediaAssetService` + `Gamelist`/`Scrapers`, `DiscSheetHelper`, `DiscCompressionService`, `ManualImportService`, `LibraryTriageService`, `DownloadedGamesImportService`, `RomFileMovingService`, `TorrentFileInfoReader`, `RetroAchievementsService`, `InternetArchive`, `GamelistXmlGenerator`, `PlatformCompatibilityValidator`, `ChdCdTrackReader`, `ChdHeaderReader`, `RenameFolderCleanupHelper`, `RomPatchingService.Validation`, `RomHackAutomationService`, `ImportApprovedGames`) with narrow/typed exception filters (`IOException`, `UnauthorizedAccessException`, `JsonException`, `ArgumentException`, `NotSupportedException`, etc.) and `Debug`/`Trace` logging.
-- **Data-Driven Embedded JSON Registries — Batch 5 (`BiosService.Catalog`, `GameCatalogProxy.Platforms`)**:
+- **Data-Driven Embedded JSON Registries (`BiosService.Catalog`, `GameCatalogProxy.Platforms`)**:
   - Externalized the static BIOS catalog (403 entries) and alternate BIOS hash tables (94 keys) from `BiosService.Catalog.cs` into embedded JSON resources (`src/NzbDrone.Core/Bios/Data/bios_catalog.json`, `bios_alternate_hashes.json`).
   - Externalized the 97 built-in platform definitions from `GameCatalogProxy.Platforms.cs` into an embedded JSON resource (`src/NzbDrone.Core/MetadataSource/Game/Data/platforms_catalog.json`), replacing 5,800+ lines of hardcoded C# object initializers with lightweight JSON resource loaders.
-- **Monolithic Component Decomposition — Batch 4 (Frontend Settings, Platform Details & Interactive Import)**:
+- **Monolithic Component Decomposition (Frontend Settings, Platform Details & Interactive Import)**:
   - Extracted `MetadataSettingsTypes.ts` and `ScraperSettingsCard.tsx` from `MetadataSettings.tsx` (`frontend/src/Settings/Metadata/`).
   - Extracted `platformRegionGrouping.ts` (version/disc/magazine grouping and statistics helpers) from `PlatformDetailsRegion.tsx` (`frontend/src/Platform/Details/`).
   - Extracted `platformDetailsUtils.ts` from `PlatformDetails.tsx` (`frontend/src/Platform/Details/`).
   - Extracted `interactiveImportUtils.tsx` (columns, options, disc companion helpers & filter store) from `InteractiveImportModalContent.tsx` (`frontend/src/InteractiveImport/Interactive/`).
-- **Monolithic Service Decomposition — Batch 3 (`GameLauncherService`, `RomPatchingService`, `VirtualLibraryService`, `SdCardExporterService`)**:
+- **Monolithic Service Decomposition (`GameLauncherService`, `RomPatchingService`, `VirtualLibraryService`, `SdCardExporterService`)**:
   - Split `GameLauncherService.cs` (1,986 lines) into 3 files: `GameLauncherModels.cs` (launcher DTOs & `IGameLauncherService`), `GameLauncherService.cs` (core libretro core resolution, launch descriptors & library confinement), and `GameLauncherService.Streaming.cs` (BIOS/ROM stream resolution, Amiga CD32 pair resolution, zip entry streaming & config persistence).
   - Split `RomPatchingService.cs` (1,969 lines) into 3 partial files: `RomPatchingService.cs` (core patch application & discovery), `RomPatchingService.Validation.cs` (base ROM compatibility, normalization & capacity helpers), and `RomPatchingService.Vcdiff.cs` (VCDIFF instruction execution, varint reader & address cache).
   - Split `VirtualLibraryService.cs` (1,935 lines) into 3 files: `VirtualLibraryModels.cs` (profile/preset DTOs & `IVirtualLibraryService`), `VirtualLibraryService.cs` (profile persistence, sync, junction/symlink & pruning), and `VirtualLibraryService.Presets.cs` (MiSTer, RetroArch, Analogue Pocket, OnionOS & Batocera preset mappings).
   - Split `SdCardExporterService.cs` (1,600 lines) into 3 files: `SdCardExporterModels.cs` (profile enums, DTOs & `ISdCardExporterService`), `SdCardExporterService.cs` (export planning, transformation, media/gamelist export & path builders), and `SdCardExporterService.Profiles.cs` (device profile restrictions & console/core slug tables).
-- **Monolithic Service Decomposition — Batch 2 (`UnmanagedDiskScanner`, `GameMediaAssetService`, `ChdCdTrackReader`)**:
+- **Monolithic Service Decomposition (`UnmanagedDiskScanner`, `GameMediaAssetService`, `ChdCdTrackReader`)**:
   - Split `UnmanagedDiskScanner.cs` (2,805 lines) into 3 partial files: `UnmanagedDiskScanner.cs` (core scan/enrichment/import matching), `UnmanagedDiskScanner.ChdCache.cs` (verified/unverified CHD cache persistence & lookup), and `UnmanagedDiskScanner.Hashing.cs` (streaming archive/CHD/disc hashing helpers).
   - Split `GameMediaAssetService.cs` (2,555 lines) into 4 files: `GameMediaAssetModels.cs` (public DTOs & `IGameMediaAssetService`), `GameMediaAssetService.cs` (settings, DAT import, events & core orchestration), `GameMediaAssetService.Scrapers.cs` (rate limiting, cooldowns, ScreenScraper/IGDB/TheGamesDB/Libretro scrapers), and `GameMediaAssetService.Gamelist.cs` (asset path resolution & `gamelist.xml` parsing).
   - Split `ChdCdTrackReader.cs` (2,513 lines) into 4 partial files: `ChdCdTrackReader.cs` (header/metadata/track hashing), `ChdCdTrackReader.Codecs.cs` (CD/DVD hunk decompression & FLAC/Deflate/Zstd/Huff/ECC helpers), `ChdCdTrackReader.Models.cs` (`ChdV5Header`, `CdTrackEntry`, `MapEntry`, `BitReader`, `HuffmanDecoder`), and `ChdCdTrackReader.Lzma.cs` (`RawLzmaDecoder`).
-- **Monolithic Service Decomposition — Batch 1 (`BiosService`, `GameCatalogProxy`)**:
+- **Monolithic Service Decomposition (`BiosService`, `GameCatalogProxy`)**:
   - Split `BiosService.cs` (6,961 lines) into 4 cohesive `partial class BiosService` files: `BiosService.cs` (core public API), `BiosService.Catalog.cs` (static BIOS catalog & alternate hash tables), `BiosService.Download.cs` (HTTP/Archive.org download, extraction, verification, and history), and `BiosService.Firmware.cs` (firmware sync & DAT-discovered BIOS entries).
   - Split `GameCatalogProxy.cs` (8,205 lines) into 6 cohesive `partial class GameCatalogProxy` files: `GameCatalogProxy.cs` (core lookup, sync orchestration, search & mapping), `GameCatalogProxy.CatalogSync.cs` (online DAT/SMDB/MAME SL/NoPayStation/TitleDB/GameTDB fetching & parsers), `GameCatalogProxy.HashDeduplication.cs` (hash validation, deduplication, and entry creation), `GameCatalogProxy.RevisionsAndDlc.cs` (encryption/update/pre-release classification, DLC pairing, revision sorting & disambiguation), `GameCatalogProxy.RegionsAndTitles.cs` (region/category classification & title cleaning), and `GameCatalogProxy.Platforms.cs` (platform overview, verification info, and built-in platform/game catalog builders).
-- **Full Backend De-Televisionization — Batch 5 (Parser DTO Aliases & Core Navigation Property Unification)**:
+- **Full Backend De-Televisionization (Parser DTO Aliases & Core Navigation Property Unification)**:
   - Removed the 3 legacy parser/search empty alias subclasses (`RemoteEpisode`, `ParsedEpisodeInfo`, `LocalEpisode`) and migrated all C# type references across 252 files in `src/` to `RemoteGame`, `ParsedGameInfo`, and `LocalGame`.
   - Unified core navigation properties on `Game` (`Platform`, `PlatformTitle`, `RomFile`), `RomFile` (`Platform`, `Games`), `GameHistory` (`Platform`, `Game`), and `Blocklist` (`Platform`), and updated `TableMapping` relationships and `EmbeddedDocumentConverter<ParsedGameInfo>`.
-- **Full Backend De-Televisionization — Batch 4 (`Migration 256`, Metadata ID & Release Date Unification + Dead TV Column Removal)**:
+- **Full Backend De-Televisionization (`Migration 256`, Metadata ID & Release Date Unification + Dead TV Column Removal)**:
   - Added idempotent SQLite + PostgreSQL Migration `256` (`256_de_televisionize_metadata_and_release_date_columns`) renaming `TvdbId` → `CatalogId`, `AirDate` → `ReleaseDate`, `AirDateUtc` → `ReleaseDateUtc`, `FirstAired` → `FirstReleased`, and `LastAired` → `LastReleased` across `Platforms`, `Games`, and `ImportListExclusions`, dropping legacy `TvRageId`/`TvMazeId`/`TmdbId` indexes, and dropping dead TV columns (`TvRageId`, `TvMazeId`, `ImdbId`, `TmdbId`, `Network`, `Runtime`, `AirTime`, `SceneSeasonNumber`, `SceneEpisodeNumber`, `SceneAbsoluteEpisodeNumber`, `UnverifiedSceneNumbering`).
   - Unified `Platform`, `Game`, and `ImportListExclusion` properties, updated `TableMapping`, `TableMapper.LegacyColumnAliases`, raw SQL queries (`GameRepository`, `PlatformRepository`, `PlatformStatisticsRepository`, `StatisticsRepository`), and cleaned up dead TV property usages across Core, API V3/V5, and unit tests.
-- **Full Backend De-Televisionization — Batch 3 (`Migration 255` & Foreign-Key/Numbering Unification)**:
+- **Full Backend De-Televisionization (`Migration 255` & Foreign-Key/Numbering Unification)**:
   - Added idempotent SQLite + PostgreSQL Migration `255` (`255_rename_tv_columns_to_platform_game_rom_columns`) renaming legacy TV columns (`SeriesId` → `PlatformId`, `EpisodeId` → `GameId`, `EpisodeIds` → `GameIds`, `EpisodeFileId` → `RomFileId`, `SeasonNumber` → `RegionNumber`, `EpisodeNumber` → `GameNumber`, `AbsoluteEpisodeNumber` → `AbsoluteGameNumber`, `SeasonFolder` → `RegionFolder`) across 11 tables (`Platforms`, `PlatformTranslations`, `Games`, `RomFiles`, `History`, `Blocklist`, `DownloadHistory`, `PendingReleases`, `MetadataFiles`, `ExtraFiles`, `ImportLists`).
   - Removed duplicate legacy properties on the 10 persisted Core entity models (`Platform`, `PlatformTranslation`, `Game`, `RomFile`, `GameHistory`, `Blocklist`, `DownloadHistory`, `PendingRelease`, `ExtraFile`, `ImportListDefinition`), updated `TableMapping`, housekeeping, statistics, and `GameRepository` raw SQL queries, and added `TableMapper.LegacyColumnAliases` for sort-key backwards compatibility.
-- **Full Backend De-Televisionization — Batch 2 (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`)**:
+- **Full Backend De-Televisionization (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`)**:
   - Removed the 4 legacy empty alias subclasses (`Series`, `Episode`, `Season`, `EpisodeFile`), migrated all C# type references across 387 files in `src/` to `Platform`, `Game`, `Region`, and `RomFile`, and updated `TableMapping` entity registrations (`Platform`, `Game`, `RomFile`) and `GameRepository` table lookups.
-- **Full Backend De-Televisionization — Batch 1 (`NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`)**:
+- **Full Backend De-Televisionization (`NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`)**:
   - Renamed the `NzbDrone.Core.Tv` namespace (including `.Commands` and `.Events`) to `NzbDrone.Core.Platforms` across 463 C# files in `src/`, normalized StyleCop `using` directive ordering, and resolved `NzbDrone.Core.Test.Platforms` namespace shadowing in test fixtures.
 - **Collection Search Enhancements (`InternetArchiveIndexer.cs`, `DownloadDecisionComparer.cs`, `PlatformCatalogService.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `CompletedDownloadService.cs`)**:
   - Updated `InternetArchiveIndexer.FetchPage` to inspect `/metadata/{id}/files` manifests for top `/compress/{id}` collection hits, rewriting `DownloadUrl` to direct pre-packed `.zip`/`.7z`/`.rar` archives when present, filtering out incompatible-platform archives, and boosting direct `/download/` archives over `/compress/` in `DownloadDecisionComparer`.
@@ -120,16 +120,16 @@ All notable changes to **Controllarr** are documented in this file.
 - **RetroAchievements DAT Sync Freshness Guard (`RetroAchievementsService`)**:
   - Added a 24-hour freshness check in `SyncPlatformVerifiedHashesToDatCache` so an already-current RetroAchievements DAT catalog is not re-inserted on every platform refresh, preventing redundant `DatDatabaseUpdatedEvent` double-refresh loops.
 
-## [Unreleased] - 2026-12-05
+## 2026-12-05
 
 ### Added
-- **Preservation Database Expansion — Phase A (`GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
+- **Preservation Database Expansion — RetroArch Libretro-Database & GameTDB (`GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
   - Retired the legacy `SmokeMonsterPacks/EverDrive-Packs-Lists-Database` URLs in favor of the actively maintained `frederic-mahe/Hardware-Target-Game-Database` SMDB repository (`GetHtgdbSmdbUrl`), and added SMDB mappings for **Atari 5200**, **ColecoVision**, **Fairchild Channel F**, **Vectrex**, **Dreamcast Supplement**, **PlayStation Redump Supplement**, and **Saturn Redump Supplement**.
   - Enabled the remaining additive **GameTDB** catalogs (`wiitdb.zip`, `dstdb.zip`, `3dstdb.zip`, `ps3tdb.zip`) alongside `switchtdb.zip` and `wiiutdb.zip` with strict `<type>` filtering to separate `GameCube` / `Wii` / `WiiWare`, `NDS` / `DSiWare`, and `3DS` / `3DS eShop`.
-- **Preservation Database Expansion — Phase D (`GameCatalogProxy`, `PlatformCatalogService`, `MediaFileExtensions`, `SdCardExporterService`, `THIRD_PARTY_NOTICES.md`)**:
+- **Preservation Database Expansion — Flashcart, Arcade & Microconsole Catalogs (`GameCatalogProxy`, `PlatformCatalogService`, `MediaFileExtensions`, `SdCardExporterService`, `THIRD_PARTY_NOTICES.md`)**:
   - Added **Arduboy Community Repository** (`https://arduboy.ried.cl/repo.json`) catalog ingestion (`ParseArduboyRepoJsonContent`) to populate Arduboy indie game titles, release years, descriptions, and banner artwork.
   - Added built-in platform definitions, ROM extension registrations (`.pdx`, `.p8`, `.tic`, `.pop`, `.uze`, `.wasm`), and Libretro DAT verification routing for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
-- **Preservation Database Expansion — Phase E (`RetroAchievementsService`, `GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
+- **Preservation Database Expansion — RetroAchievements Catalog Enrichment (`RetroAchievementsService`, `GameCatalogProxy`, `THIRD_PARTY_NOTICES.md`)**:
   - Updated `RetroAchievementsService.FetchConsoleGameList` to collect all verified MD5 hashes per game (`RomMd5Hashes`), added `SyncPlatformVerifiedHashesToDatCache` to ingest achievement-verified MD5 hashes into `IDatCacheService` (auto-verifying supported fan translations, ROM hacks, and regional revisions), added RA console ID mappings for `gamecube`, `atari5200`, `channelf`, `wasm4`, `dsiware`, and `uzebox`, and wired the sync into `GameCatalogProxy`.
 
 ### Changed
@@ -151,7 +151,7 @@ All notable changes to **Controllarr** are documented in this file.
 - **Internet Archive Duplicate Queue Deduplication (`InternetArchive`)**:
   - Synchronized active-queue duplicate checking and state insertion under `EnqueueDuplicateLock`, matched active (`Downloading`, `Queued`, `Completed`) items by normalized `Title` in addition to `SourceUrl`/`DownloadId`/`OutputPath`, and removed the random suffix fallback that could enqueue duplicate titles.
 
-## [Unreleased] - 2026-12-04
+## 2026-12-04
 
 ### Added
 - **Original Xbox `extract-xiso` Support & Non-CHD Platform Guards (`DiscCompressionService`, `RomFileMovingService`)**:
@@ -266,7 +266,7 @@ All notable changes to **Controllarr** are documented in this file.
   - Added `Retry-After` header support, dynamic ScreenScraper daily quota tracking (`ssuser.requeststoday` / `maxrequestsperday` and HTTP `430`/`431` pausing until next midnight `Europe/Paris`), and TheGamesDB monthly allowance tracking (`remaining_monthly_allowance`, `extra_allowance`, `allowance_refresh_timer`).
   - Separated CDN asset download errors from API authentication cooldowns so image 403/404 responses no longer pause entire scrapers, and cleared active cooldowns immediately when saving metadata settings.
 
-## [Unreleased] - 2026-12-03
+## 2026-12-03
 
 ### Added
 - **First-Class CHD Hash Indexing (`ChdSha1` / `ChdHash`) & Persistent Verified CHD Cache (`Migration 253`, `DatParserService`, `DatCacheService`, `UnmanagedDiskScanner`, `VerifiedRomHashSpecification`, `RomFileMovingService`, `DownloadedGamesImportService`)**:
@@ -297,7 +297,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [Unreleased] - 2026-11-29
+## 2026-11-29
 
 ### Changed
 - **Removal of Legacy Region Constants & Aliases (`GameCatalogProxy`, `RegionHelper`, `GameMonitoredService`, `RefreshPlatformService`, Frontend)**:
@@ -367,7 +367,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [Unreleased] - 2026-11-27
+## 2026-11-27
 
 ### Security
 - **Virtual Library Junction Command Injection Guard (`VirtualLibraryService`)**: Canonicalized paths and rejected Windows shell metacharacters (`"`, `%`, `&`, `|`, `<`, `>`, `^`, `!`, `;`, control chars) before invoking the `cmd.exe /c mklink /J` junction fallback.
@@ -464,13 +464,19 @@ All notable changes to **Controllarr** are documented in this file.
   - Rejected `(tv series)` / `(tv show)` releases in `IsTvOrVideoRelease` and non-console retro home computers such as `(Atari ST)`, `(Amiga)` (while preserving `Amiga CD32`), and `(Commodore 64)` in `IsPcOrNonConsoleRelease`.
   - Updated `DownloadDecisionMaker` to strip dash-separated platform/region/release suffixes (e.g., `- Philips CD-i - USA`, `- Philips CDi - USA Release`) when matching game titles and to attribute platform-matched failures to `UnknownEpisode` rather than `UnknownSeries`.
 
-## [Unreleased] - 2026-11-25
+## 2026-11-25
 
 ### Added
 - **Expanded Libretro Web Player Support (`GameLauncherService`, `LibretroSettings`)**:
   - Enabled in-browser EmulatorJS WebAssembly (`stable` v4.2.3) play for **NEC PC-FX** (`pcfx` / `mednafen_pcfx`), **Philips CD-i** (`same_cdi`), and **Commodore Amiga CD32** (`amiga` / `puae`), plus automatic BIOS detection/streaming for `pcfx.rom`, `cdimono1.zip`/`cdimono2.zip`/`cdibios.zip`, and automatic ZIP bundling of dual Amiga CD32 Kickstart ROMs (`kick40060.CD32` + `kick40060.CD32.ext` into `amiga_cd32_bios.zip`), multi-file disc ZIP preservation for all three cores, and `.a52`/`.col` extension inference.
 - **`Docker (Develop)` Container Publishing Workflow (`.github/workflows/docker-develop.yml`)**:
   - Added a dedicated GitHub Actions workflow on `develop` (and `workflow_dispatch`) that builds and pushes the multi-architecture `ghcr.io/12thirtyfour/controllarr:develop` (and `develop-<sha>`) image for `linux/amd64` and `linux/arm64` without cutting a full release.
+- **Patch-First ROM Hack Search, Auto-Patching & Library Import Pipeline (`RomHackAutomationService`, `RomPatchingService`, `GameSearchService`, `RegionSearchService`, `PlatformSearchService`)**:
+  - Upgraded `RomHackAutomationService` to resolve direct `.bps` / `.ips` / `.xdelta` / `.zip` / `.7z` patch downloads and extract base-ROM metadata (`BaseGameTitle`, `BaseRomCrc32`, `BaseRomMd5`, `BaseRomSha1`, `PlatformHint`) from Romhack Plaza detail pages, Internet Archive `/metadata/{id}` item file manifests, and GitHub Releases assets, strictly ranking `.bps` patches above `.ips` and rejecting HTML webpage downloads.
+  - Added `TryAcquirePatchForGame` and integrated it into `GameSearchService`, `RegionSearchService`, and `PlatformSearchService` so searches targeting `ROM Hacks` (`SeasonNumber == 6`) or `Translations` (`SeasonNumber == 9`) first search for, download, and apply the `.bps`/`.ips` patch onto the matching verified retail base ROM and import the result directly into `ROM Hacks` or `Translations` (linked to `TargetEpisodeId`), automatically queueing a retail search via `IDatCacheService` / `BaseGameTitle` when the base ROM is missing, and falling back to standard indexers if no patch is available.
+  - Extended `RomPatchingService` archive extraction to support `.7z`/`.rar` alongside `.zip` (preferring `.bps` > `.ips` > `.xdelta`), added `ExpectedBaseRomCrc32`/`Md5`/`Sha1` and `BaseGameTitleHint` base-ROM matching for `.ips`/`.xdelta` patches without relaxing cross-platform or disc-format safety guards, and added `TargetEpisodeId` episode-file linking.
+- **Console Hardware Imagery for All 36 Added Platforms (`frontend/public/Content/Images/Consoles/*.png`, `THIRD_PARTY_NOTICES.md`)**:
+  - Sourced, background-removed (with anti-aliased alpha matting and edge color-decontamination to `512x512` RGBA transparent PNGs), and visually QA'd authentic hardware photographs for all 36 added platforms (`neogeocd`, `supergrafx`, `ws`, `ngp`, `sg1000`, `cd32`, `gameandwatch`, `arcadia2001`, `scv`, `cassettevision`, `loopy`, `pv1000`, `superacan`, `vc4000`, `studio2`, `gx4000`, `creativision`, `supervision`, `gamecom`, `arduboy`, `gp32`, `pico`, `gamemaster`, `leapster`, `ereader`, `adventurevision`, `videopacplus`, `vsmile`, `zeebo`, `beena`, `picno`, `pocketchallengev2`, `sufamiturbo`, plus digital storefront entries `xbox360digital`, `ps3psn`, `psppsn`), primarily sourced from Evan-Amos / Wikimedia Commons and archival hardware repositories.
 
 ### Changed
 - **CHD Per-Track Redump Hash Verification (`DiscCompressionService`, `DiscSheetHelper`, `UnmanagedDiskScanner`, `DownloadedGamesImportService`)**:
@@ -482,6 +488,30 @@ All notable changes to **Controllarr** are documented in this file.
 - **Dedicated `Aftermarket` Region Split & Strict `Magazines & Books` Classification (`RegionHelper`, `GameCatalogProxy`, `PlatformController`, Frontend)**:
   - Split `Aftermarket` into its own independent region (`RegionAftermarket = 10`) separate from `Homebrew` (`RegionHomebrew = 5`), wired across `RegionHelper`, `GameCatalogProxy`, `FileNameBuilder`, `AddPlatformService`, `GameMonitoredService`, `RefreshPlatformService`, `AddAllPlatformsResource`/`PlatformController` (`TrackAftermarket`), and frontend region formatting, ordering, collection defaults, and edit controls.
   - Tightened `RegionHelper.IsMagazineOrBook` / `MagazineOrBookRegex` so `Magazines & Books` strictly captures actual magazine cover discs, book companion discs, and digital magazines rather than retail encyclopedias, almanacs, lexicons, dictionaries, atlases, or interactive catalogs.
+- **Split Translations into Dedicated Region (`RegionTranslations = 9`) Across All Platforms (`RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `PlatformController`, `RomPatchingService`, `RomHackAutomationService`, `formatRegion.ts`, `CollectionSettings.tsx`, `EditPlatformModalContent.tsx`)**:
+  - Separated fan translations and localization patches out of **ROM Hacks** (`Region 6`) into a dedicated **Translations** (`Region 9`) region across all platforms, using `Translations/` as its library/export folder and `TRN` as its short badge label.
+  - Separated translation detection (`RegionHelper.IsTranslation`) from ROM hack detection while preserving patch-first ROM acquisition, search (`GameSearchService`, `RegionSearchService`, `PlatformSearchService`), folder naming, and per-platform / default monitoring toggles (`Track ROM Hacks` and `Track Translations`).
+- **Dedicated Manual ROM Patcher Workflow (`RomPatcherPage.tsx`)**:
+  - Kept `/rom-patcher` focused on manual `.ips`/`.bps`/`.xdelta` inspection and patching while automated patch-first search and patching (`RomHackAutomationService`) runs on library searches targeting ROM hacks or translations.
+- **Strict BIOS, Firmware & Boot ROM Filtering and Classification (`RegionHelper`, `DatParserService`, `GameCatalogProxy`, `BiosService`)**:
+  - Broadened `RegionHelper.IsBios` to detect console BIOS, firmware, boot ROM/BootROM/boot image, IPL, System Menu/Software/Card, Kickstart, Executive ROM, and known console BIOS filenames across platforms while preventing false positives on retail game titles (`Bioshock`, `Bionic Commando`, `Boot Camp`, `Das Boot`, `System Shock`, etc.).
+  - Updated `DatParserService` to recognize XML/ClrMamePro `isbios` and `BIOS`/`Firmware`/`Boot ROM` category tags, and added hard exclusion guards in `GameCatalogProxy` (`TryRegisterCrossReferencedGame`, `BuildPlatformAndGames`, `ParseLibretroDatContent`, and `ShouldSkipSmdbPath`) so BIOS, firmware, and boot ROM entries never populate as platform games.
+  - Updated `BiosService.GetCatalog` to surface DAT-discovered BIOS, firmware, and boot ROM entries (deduplicated against canonical BIOS entries by hash and filename) in the platform's **System BIOS & Firmware** section.
+- **Removed Automatic Scheduled Library Refresh (`TaskManager`)**:
+  - Removed the 12-hour automatic `RefreshPlatformCommand` scheduled task from `TaskManager` so library refreshes only run when triggered manually by the user (or when adding, editing, or importing a platform) or when DAT catalogs/databases are updated (`UpdateDatCatalogsCommand` via `DatCatalogUpdateService` / `DatDatabaseUpdatedEvent` via `DatDatabaseUpdatedHandler`).
+  - Existing SQLite and PostgreSQL installations automatically prune the obsolete `RefreshPlatformCommand` scheduled task entry on application startup.
+- **Complete 91-Platform Light & Dark Console Theme Coverage, Dynamic Switching & Theme Fixes (`themes.css`, `useTheme.ts`, `UISettings.tsx`, `useUiSettings.ts`, `PlatformDetails.tsx`, `login.html`, `logout.html`)**:
+  - Added authentic hardware-inspired Dark and Light theme pairs in `themes.css` (plus dropdown options and dynamic platform slug/alias matching) for all 41 previously uncovered platforms (`wiiware`, `wiiueshop`, `dsiware`, `3dseshop`, `switcheshop`, `neogeocd`, `supergrafx`, `ws`, `ngp`, `sg1000`, `cd32`, `pico`, `beena`, `arcadia2001`, `scv`, `cassettevision`, `loopy`, `pv1000`, `superacan`, `vc4000`, `studio2`, `gx4000`, `videopacplus`, `creativision`, `vsmile`, `zeebo`, `picno`, `xbox360digital`, `ps3psn`, `psppsn`, `supervision`, `gamecom`, `adventurevision`, `gamemaster`, `gp32`, `arduboy`, `gameandwatch`, `leapster`, `pocketchallengev2`, `sufamiturbo`, `ereader`), expanding total coverage to 94 console themes (188 dark/light variants across all 91 platforms plus regional `famicom`, `superfamicom`, and `megadrive` variants).
+  - Updated `resolveConsoleThemeFromSlug` and `PlatformDetails` dynamic theme matching to respect `consoleRegion` for regional hardware variants (`nes` + `JP` -> `famicom`, `snes` + `JP` -> `superfamicom`, `genesis` + `EU`/`JP` -> `megadrive`).
+  - Fixed `[data-theme=xbox-dark]` missing from the Xbox dark selector rule, extended dark `[data-color-impaired]` overrides to all `[data-theme$=-dark]` themes, and updated `login.html` / `logout.html` so saved console themes apply instead of falling back to light mode.
+- **Dynamic Platform Verification Summary & Attribution Cleanup (`GameCatalogProxy`, `DatCacheService`, `PlatformResource`, `PlatformController`, `MetadataAttribution`, `PlatformDetails`, `AddNewPlatformSearchResult`)**:
+  - Removed the secondary larger disclaimer (`Verified via No-Intro / Redump / SMDB` and `Supported ROM & disc formats`) from the platform details header footer.
+  - Added backend per-platform verification metadata (`GameCatalogProxy.GetPlatformVerificationInfo`, `DatCacheService.GetDatFilesForPlatform`) exposed via `verificationDatabases` and `verificationMethods` on V3/V5 `PlatformResource` endpoints, combining active DAT catalog sources (No-Intro, Redump, SMDB, NSWDB, GameTDB, FBNeo, TOSEC, Libretro, Custom DAT) and implemented hash/format verification methods (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `Disc Track Hashing`, `CHD Verify`, `RVZ / Disc Hashing`, `Disc Image Hashing`, `Archive Hashing`).
+  - Updated `<MetadataAttribution />` to display the dynamic per-platform verification summary line linking to `/settings/metadatasource`.
+- **Notification Branding, Icons, Gaming Vocabulary & Removal of TV Media Connections (`NotificationBase`, `NotificationService`, `Pushover`, `Discord`, `Slack`, `Gotify`, `Ntfy`, `MailGun`, `CustomScript`, `Webhook`, migration `248`)**:
+  - Updated notification message formatting in `NotificationService`, `Discord`, `Slack`, `CustomScript`, and `Webhook` to use platform, region (`RegionHelper.GetRegionName`), and game/ROM vocabulary instead of TV season/episode (`1x04`, `Season X`, `AirDate`, `Series`, `Episode`, `Proper`, `Codecs`, `Subtitles`, `IMDb`, `Trakt`) terminology.
+  - Replaced remaining `"Sonarr"` test messages, `pushover.net/apps/clone/sonarr` link, `Sonarr_*` custom script variables, and dead `wiki.servarr.com` links with Controllarr branding (`Controllarr - Test Notification`, `Controllarr_*` script variables, and Controllarr logo assets on `main`).
+  - Removed TV media server and TV player connection providers (`SynologyIndexer`, `Notifiarr`, `MediaServerUpdateQueue`) and added database migration `248_remove_tv_media_notifications` to clean up legacy TV connection records (`SynologyIndexer`, `Notifiarr`, `PlexClient`, `PlexServer`, `Xbmc`, `MediaBrowser`, `Emby`, `Trakt`, `Subgen`).
 
 ### Fixed
 - **Internet Archive Download Cleanup, Atomic Partial Streaming & Restart Reconciliation (`InternetArchive`, `DownloadClientBase`, `RejectedImportService`, `DownloadProcessingService`, `DownloadEventHub`)**:
@@ -510,10 +540,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Added missing DAT filename collision guards in `DatCacheService.HasPlatformSubstringCollision` (`jaguar` vs `jaguarcd`, `n64` vs `64dd`, `genesis` vs `32x`/`segacd`, `ws` vs `pocket challenge`) and guarded `PlatformService.FindByTitleInexact` with `DetectPlatforms` matching so addon releases never bind to parent platforms.
 
 ---
-
-## [1.0.0-rc.4.5] - 2026-11-25
-
-### Fixed
 - **Concurrent Disk Scan & `gamelist.xml` Lock Storm Prevention (`DiskScanService`, `GameMediaAssetService`)**:
   - Added per-platform active-scan tracking (`ActiveScans`) in `DiskScanService.Scan` so concurrent `RescanPlatformCommand` or scan triggers for the same platform skip duplicate in-flight scans cleanly.
   - Added per-path write synchronization (`GamelistWriteLocks`) and `.tmp` atomic file replacement in `GameMediaAssetService.GeneratePlatformGamelistXml`, and skipped per-file `gamelist.xml` regeneration in `Handle(RomFileDeletedEvent)` when `Reason` is `MissingFromDisk` or `NoLinkedEpisodes` (deferring to the single `PlatformScannedEvent` rewrite once cleanup finishes).
@@ -534,44 +560,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **Completionist Latest-Version Primary Display & Semantic Version Ranking (`PlatformDetailsRegion.tsx`, `GameCatalogProxy.cs`)** *(Closes #1)*:
   - Fixed Completionist mode displaying older versions or demos above newer retail releases by switching collapsed primary-row selection from `fallbackPool[fallbackPool.length - 1]` to `fallbackPool[0]` and always ordering Completionist groups latest retail version first with trailing/older revisions and pre-releases (`Demo`, `Beta`, `Proto`, `Sample`) nested underneath.
   - Replaced binary `getVersionRank` (`0` vs `1`) in `PlatformDetailsRegion.tsx` and updated `GameCatalogProxy.GetRevisionSortOrder` so semantic versions rank accurately (`v2` > `v1.1` > `Rev 1` / `Rev A` > `Retail (v1.0)` > `Demo`/`Beta`/`Proto`), and ensured demos/betas/protos in `title` or parenthesized `overview` tags are always placed after retail builds.
-
-## [1.0.0-rc.4] - 2026-11-25
-
-### Added
-- **Patch-First ROM Hack Search, Auto-Patching & Library Import Pipeline (`RomHackAutomationService`, `RomPatchingService`, `GameSearchService`, `RegionSearchService`, `PlatformSearchService`)**:
-  - Upgraded `RomHackAutomationService` to resolve direct `.bps` / `.ips` / `.xdelta` / `.zip` / `.7z` patch downloads and extract base-ROM metadata (`BaseGameTitle`, `BaseRomCrc32`, `BaseRomMd5`, `BaseRomSha1`, `PlatformHint`) from Romhack Plaza detail pages, Internet Archive `/metadata/{id}` item file manifests, and GitHub Releases assets, strictly ranking `.bps` patches above `.ips` and rejecting HTML webpage downloads.
-  - Added `TryAcquirePatchForGame` and integrated it into `GameSearchService`, `RegionSearchService`, and `PlatformSearchService` so searches targeting `ROM Hacks` (`SeasonNumber == 6`) or `Translations` (`SeasonNumber == 9`) first search for, download, and apply the `.bps`/`.ips` patch onto the matching verified retail base ROM and import the result directly into `ROM Hacks` or `Translations` (linked to `TargetEpisodeId`), automatically queueing a retail search via `IDatCacheService` / `BaseGameTitle` when the base ROM is missing, and falling back to standard indexers if no patch is available.
-  - Extended `RomPatchingService` archive extraction to support `.7z`/`.rar` alongside `.zip` (preferring `.bps` > `.ips` > `.xdelta`), added `ExpectedBaseRomCrc32`/`Md5`/`Sha1` and `BaseGameTitleHint` base-ROM matching for `.ips`/`.xdelta` patches without relaxing cross-platform or disc-format safety guards, and added `TargetEpisodeId` episode-file linking.
-- **Console Hardware Imagery for All 36 Added Platforms (`frontend/public/Content/Images/Consoles/*.png`, `THIRD_PARTY_NOTICES.md`)**:
-  - Sourced, background-removed (with anti-aliased alpha matting and edge color-decontamination to `512x512` RGBA transparent PNGs), and visually QA'd authentic hardware photographs for all 36 added platforms (`neogeocd`, `supergrafx`, `ws`, `ngp`, `sg1000`, `cd32`, `gameandwatch`, `arcadia2001`, `scv`, `cassettevision`, `loopy`, `pv1000`, `superacan`, `vc4000`, `studio2`, `gx4000`, `creativision`, `supervision`, `gamecom`, `arduboy`, `gp32`, `pico`, `gamemaster`, `leapster`, `ereader`, `adventurevision`, `videopacplus`, `vsmile`, `zeebo`, `beena`, `picno`, `pocketchallengev2`, `sufamiturbo`, plus digital storefront entries `xbox360digital`, `ps3psn`, `psppsn`), primarily sourced from Evan-Amos / Wikimedia Commons and archival hardware repositories.
-
-### Changed
-- **Split Translations into Dedicated Region (`RegionTranslations = 9`) Across All Platforms (`RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `PlatformController`, `RomPatchingService`, `RomHackAutomationService`, `formatRegion.ts`, `CollectionSettings.tsx`, `EditPlatformModalContent.tsx`)**:
-  - Separated fan translations and localization patches out of **ROM Hacks** (`Region 6`) into a dedicated **Translations** (`Region 9`) region across all platforms, using `Translations/` as its library/export folder and `TRN` as its short badge label.
-  - Separated translation detection (`RegionHelper.IsTranslation`) from ROM hack detection while preserving patch-first ROM acquisition, search (`GameSearchService`, `RegionSearchService`, `PlatformSearchService`), folder naming, and per-platform / default monitoring toggles (`Track ROM Hacks` and `Track Translations`).
-- **Dedicated Manual ROM Patcher Workflow (`RomPatcherPage.tsx`)**:
-  - Kept `/rom-patcher` focused on manual `.ips`/`.bps`/`.xdelta` inspection and patching while automated patch-first search and patching (`RomHackAutomationService`) runs on library searches targeting ROM hacks or translations.
-- **Strict BIOS, Firmware & Boot ROM Filtering and Classification (`RegionHelper`, `DatParserService`, `GameCatalogProxy`, `BiosService`)**:
-  - Broadened `RegionHelper.IsBios` to detect console BIOS, firmware, boot ROM/BootROM/boot image, IPL, System Menu/Software/Card, Kickstart, Executive ROM, and known console BIOS filenames across platforms while preventing false positives on retail game titles (`Bioshock`, `Bionic Commando`, `Boot Camp`, `Das Boot`, `System Shock`, etc.).
-  - Updated `DatParserService` to recognize XML/ClrMamePro `isbios` and `BIOS`/`Firmware`/`Boot ROM` category tags, and added hard exclusion guards in `GameCatalogProxy` (`TryRegisterCrossReferencedGame`, `BuildPlatformAndGames`, `ParseLibretroDatContent`, and `ShouldSkipSmdbPath`) so BIOS, firmware, and boot ROM entries never populate as platform games.
-  - Updated `BiosService.GetCatalog` to surface DAT-discovered BIOS, firmware, and boot ROM entries (deduplicated against canonical BIOS entries by hash and filename) in the platform's **System BIOS & Firmware** section.
-- **Removed Automatic Scheduled Library Refresh (`TaskManager`)**:
-  - Removed the 12-hour automatic `RefreshPlatformCommand` scheduled task from `TaskManager` so library refreshes only run when triggered manually by the user (or when adding, editing, or importing a platform) or when DAT catalogs/databases are updated (`UpdateDatCatalogsCommand` via `DatCatalogUpdateService` / `DatDatabaseUpdatedEvent` via `DatDatabaseUpdatedHandler`).
-  - Existing SQLite and PostgreSQL installations automatically prune the obsolete `RefreshPlatformCommand` scheduled task entry on application startup.
-- **Complete 91-Platform Light & Dark Console Theme Coverage, Dynamic Switching & Theme Fixes (`themes.css`, `useTheme.ts`, `UISettings.tsx`, `useUiSettings.ts`, `PlatformDetails.tsx`, `login.html`, `logout.html`)**:
-  - Added authentic hardware-inspired Dark and Light theme pairs in `themes.css` (plus dropdown options and dynamic platform slug/alias matching) for all 41 previously uncovered platforms (`wiiware`, `wiiueshop`, `dsiware`, `3dseshop`, `switcheshop`, `neogeocd`, `supergrafx`, `ws`, `ngp`, `sg1000`, `cd32`, `pico`, `beena`, `arcadia2001`, `scv`, `cassettevision`, `loopy`, `pv1000`, `superacan`, `vc4000`, `studio2`, `gx4000`, `videopacplus`, `creativision`, `vsmile`, `zeebo`, `picno`, `xbox360digital`, `ps3psn`, `psppsn`, `supervision`, `gamecom`, `adventurevision`, `gamemaster`, `gp32`, `arduboy`, `gameandwatch`, `leapster`, `pocketchallengev2`, `sufamiturbo`, `ereader`), expanding total coverage to 94 console themes (188 dark/light variants across all 91 platforms plus regional `famicom`, `superfamicom`, and `megadrive` variants).
-  - Updated `resolveConsoleThemeFromSlug` and `PlatformDetails` dynamic theme matching to respect `consoleRegion` for regional hardware variants (`nes` + `JP` -> `famicom`, `snes` + `JP` -> `superfamicom`, `genesis` + `EU`/`JP` -> `megadrive`).
-  - Fixed `[data-theme=xbox-dark]` missing from the Xbox dark selector rule, extended dark `[data-color-impaired]` overrides to all `[data-theme$=-dark]` themes, and updated `login.html` / `logout.html` so saved console themes apply instead of falling back to light mode.
-- **Dynamic Platform Verification Summary & Attribution Cleanup (`GameCatalogProxy`, `DatCacheService`, `PlatformResource`, `PlatformController`, `MetadataAttribution`, `PlatformDetails`, `AddNewPlatformSearchResult`)**:
-  - Removed the secondary larger disclaimer (`Verified via No-Intro / Redump / SMDB` and `Supported ROM & disc formats`) from the platform details header footer.
-  - Added backend per-platform verification metadata (`GameCatalogProxy.GetPlatformVerificationInfo`, `DatCacheService.GetDatFilesForPlatform`) exposed via `verificationDatabases` and `verificationMethods` on V3/V5 `PlatformResource` endpoints, combining active DAT catalog sources (No-Intro, Redump, SMDB, NSWDB, GameTDB, FBNeo, TOSEC, Libretro, Custom DAT) and implemented hash/format verification methods (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `Disc Track Hashing`, `CHD Verify`, `RVZ / Disc Hashing`, `Disc Image Hashing`, `Archive Hashing`).
-  - Updated `<MetadataAttribution />` to display the dynamic per-platform verification summary line linking to `/settings/metadatasource`.
-- **Notification Branding, Icons, Gaming Vocabulary & Removal of TV Media Connections (`NotificationBase`, `NotificationService`, `Pushover`, `Discord`, `Slack`, `Gotify`, `Ntfy`, `MailGun`, `CustomScript`, `Webhook`, migration `248`)**:
-  - Updated notification message formatting in `NotificationService`, `Discord`, `Slack`, `CustomScript`, and `Webhook` to use platform, region (`RegionHelper.GetRegionName`), and game/ROM vocabulary instead of TV season/episode (`1x04`, `Season X`, `AirDate`, `Series`, `Episode`, `Proper`, `Codecs`, `Subtitles`, `IMDb`, `Trakt`) terminology.
-  - Replaced remaining `"Sonarr"` test messages, `pushover.net/apps/clone/sonarr` link, `Sonarr_*` custom script variables, and dead `wiki.servarr.com` links with Controllarr branding (`Controllarr - Test Notification`, `Controllarr_*` script variables, and Controllarr logo assets on `main`).
-  - Removed TV media server and TV player connection providers (`SynologyIndexer`, `Notifiarr`, `MediaServerUpdateQueue`) and added database migration `248_remove_tv_media_notifications` to clean up legacy TV connection records (`SynologyIndexer`, `Notifiarr`, `PlexClient`, `PlexServer`, `Xbmc`, `MediaBrowser`, `Emby`, `Trakt`, `Subgen`).
-
-### Fixed
 - **Game Boy Catalog Separation, TOSEC Filtering, SMDB Routing & Non-Duplicated Hack Versioning (`GameCatalogProxy`, `RegionHelper`)**:
   - Removed `(SGB Enhanced)` / `[SGB Enhanced]` from `RegionHelper.RomHackTokens` so 422 official Super Game Boy-enhanced Game Boy retail titles populate in their regional retail tabs (`USA`/`World`/`Europe`/`Japan`) instead of `ROM Hacks` (`SGB Enhanced • ROM Hack`).
   - Prevented ROM hacks sharing a base title from suppressing retail releases in `TryRegisterCrossReferencedGame`, skipped `TOSEC` when authoritative `No-Intro` / `Redump` feeds are present, filtered `[b]`/`[o]`/`[u]` bad/over/under dumps in `IsValidGameTitle`, and classified `[tr ...]`, `[t]`, `[h]`, `[f]`, `[p]`, unbracketed `T+Eng`, and `(english translation)` tags accurately in `RegionHelper`.
@@ -621,7 +609,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [1.0.0-rc.3] - 2026-11-24
+## 2026-11-24
 
 ### Added
 - **Expanded Console, Handheld & Add-On Catalog (+36 Verified Platforms in `GameCatalogProxy`, `PlatformCatalogService`, `PlatformCompatibilityValidator`, `DatCacheService`, `GameMediaAssetService`, `RetroAchievementsService`, `VirtualLibraryService`, `gameAchievementsHelper`)**:
@@ -679,7 +667,7 @@ All notable changes to **Controllarr** are documented in this file.
   - Removed all arcade (`naomi`, `awbios`, `arcade`) and home/personal computer (`msx`, `amiga`, `x68000`, `pc98`, `c64`, `cdtv`, `fmtowns`) entries and aliases from BIOS catalogs/URLs, disc platform sets, RetroAchievements mappers, Neo Geo launcher aliases, and frontend UI selectors so only video game consoles, handhelds, and console add-ons are supported.
   - Added manual DAT/SMDB import validation in `GameMediaAssetService.ImportDatOrSmdb` (`IsUnsupportedArcadeOrComputerPlatform`) to reject MAME/FBNeo/Arcade and computer DAT/SMDB uploads cleanly without writing into `DatEntries`.
 
-## [Unreleased] - 2026-11-20
+## 2026-11-20
 
 ### Fixed
 - **Verified Archive Extraction, Junk Filtering, Renaming & Disc Compression on Download Import (`DownloadedGamesImportService`, `RomFileMovingService`, `DiscSheetHelper`, `ArchiveRepackService`, `UnmanagedDiskScanner`, `PlatformFormatSpecification`, `PlatformCompatibilityValidator`, `DiskScanService`, `ExtraService`, `OtherExtraService`, `ImportApprovedGames`, `ImportDecisionMaker`, `FileNameBuilder`)**:
@@ -687,8 +675,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Extracted verified single-game compressed archives during download import into isolated temporary directories so unwanted junk files are discarded on cleanup while approved user-configured extra files (`ImportExtraFiles` / `ExtraFileExtensions`, case-insensitive) are preserved and renamed alongside the imported game.
   - Added `DiscSheetHelper` and upgraded `RomFileMovingService` so extracted optical disc games (3DO, PS1, Saturn, Sega CD, Dreamcast, PC-FX, etc.) and cartridge ROMs honor user renaming and compression settings: optical discs compress to `.chd`/`.rvz` when enabled or move/rename `.cue`/`.gdi`/`.ccd` + all companion tracks with rewritten track references when compression is disabled or `chdman` is unavailable; cartridge ROMs repack into clean single-ROM `.zip` or raw ROMs; `.bin` disc images are never re-zipped; and `DiskScanService` suppresses duplicate companion track discovery when referenced by a disc sheet.
   - Replaced remaining TV subtitle wording in `en.json` (`ImportExtraFiles` help text) with gaming extra-file terminology.
-
-## [1.0.0-rc.2] - 2026-11-20
+- **Catalog Region Resolution & Unlicensed Classification (`GameCatalogProxy`, `RegionHelper`)**:
+  - Updated `GameCatalogProxy.ResolveCatalogRegionLabel` (`specificTokens.Count == 0` plus `FREE`/`REGION FREE` tokens) so GameTDB entries marked `<region>ALL</region>` or `<region>FREE</region>` still resolve their regional release from the 4th character of the 4/6-character game ID.
+  - Tightened `RegionHelper.IsUnlicensed` to match `Bootleg Cart` / `Bootleg Multicart` (plus explicit `(Bootleg`/`[Bootleg`/`/Bootleg/`) rather than any title containing `"Bootleg"`.
 
 ### Changed
 - **Code Simplification & Shared Helper Consolidation (`ArchiveRepackService`, `RegionHelper`, `DiskScanService`, `AddPlatformService`, `RomFileMovingService`, `ManualImportService`)**:
@@ -710,12 +699,7 @@ All notable changes to **Controllarr** are documented in this file.
 - **TV Terminology Cleanup (`RomRevisionUpgradeSpecification`, `DiskScanService`, `ImportDecisionMaker`, `DownloadDecisionMaker`)**:
   - Removed obsolete `AirDateSpecification` / `AirDateSpecificationFixture`, renamed `AnimeVersionUpgradeSpecification` (+ fixture) to `RomRevisionUpgradeSpecification`, renamed TV-named parser/search test fixtures (`AbsoluteNumberingSearchFixture`, `BracketedHashParserFixture`, `ReleaseRevisionParserFixture`), and updated legacy TV log and rejection messages to gaming terminology.
 
-### Fixed
-- **Catalog Region Resolution & Unlicensed Classification (`GameCatalogProxy`, `RegionHelper`)**:
-  - Updated `GameCatalogProxy.ResolveCatalogRegionLabel` (`specificTokens.Count == 0` plus `FREE`/`REGION FREE` tokens) so GameTDB entries marked `<region>ALL</region>` or `<region>FREE</region>` still resolve their regional release from the 4th character of the 4/6-character game ID.
-  - Tightened `RegionHelper.IsUnlicensed` to match `Bootleg Cart` / `Bootleg Multicart` (plus explicit `(Bootleg`/`[Bootleg`/`/Bootleg/`) rather than any title containing `"Bootleg"`.
-
-## [Unreleased] - 2026-11-16
+## 2026-11-16
 
 ### Added
 - **Separate Nintendo eShop / Digital Storefront Platforms (`GameCatalogProxy`, `PlatformCatalogService`, `PlatformCompatibilityValidator`, `InternetArchiveRequestGenerator`)**:
@@ -736,13 +720,24 @@ All notable changes to **Controllarr** are documented in this file.
   - Added retry + 10-minute in-memory archive caching for GameTDB ZIP and NSWDB XML downloads, separated `DatFiles` catalog names by `platform.Name` (preventing `switch`/`switcheshop` and `nds`/`dsiware` collisions in `DatCacheService`), added offline flagship built-in entries for all 5 digital storefronts, and tightened `HasPlatformSubstringCollision` and `TryCacheRemoteDatContent` filtering for DSiWare vs. physical DSi cartridges.
   - Tightened `RegionHelper` matching so official eShop/retail titles containing words like `Pirate`/`Pirates`, `Redux`, `Demake`, `Vol. 1`/`Vol. 2`, `Atlas`, `Storybook`, `Codebreaker Puzzle`, or `Memory Test` are kept in their proper geographic regions instead of being misclassified into `Unlicensed`, `ROM Hacks & Translations`, `Test & Utilities`, or `Magazines & Books`.
 
-## [1.0.0-rc.1] - 2026-11-15
+## 2026-11-15
 
 ### Changed
 - **Consistent Manufacturer-Prefixed Platform Names (`GameCatalogProxy`, `PlatformCatalogService`)**:
   - Updated all platform catalog display names to consistently include their manufacturer prefix (`Nintendo Famicom Disk System`, `Nintendo Satellaview`, `Nintendo 64DD`, `Nintendo GameCube`, `Nintendo Wii`, `Nintendo Wii U`, `Nintendo Game Boy`, `Nintendo Game Boy Color`, `Nintendo Game Boy Advance`, `Nintendo Virtual Boy`, `Nintendo Pokemon Mini`, `NEC TurboGrafx-16`, `NEC TurboGrafx-CD`, `Sony PlayStation`, `Sony PlayStation 2`, `Sony PlayStation 3`, `Sony PlayStation Portable`, `Sony PlayStation Vita`, `Atari Jaguar CD`, `Microsoft Xbox`, `Microsoft Xbox 360`, `SNK Neo Geo`, `SNK Neo Geo Pocket Color`, `Bandai WonderSwan Color`) so console families group together alphabetically on the main library page (refreshing existing platforms updates their stored titles and sort titles).
 - **Console Image Cleanup (`frontend/public/Content/Images/Consoles/ps3.png`)**:
   - Replaced the jagged/white-fringed `ps3.png` cutout with a clean, anti-aliased 512x512 transparent cutout of the PlayStation 3 Slim console and DualShock 3 controller.
+
+- **ROM Count Display (`PlatformIndexProgressBar.tsx`, `PlatformProgressLabel.tsx`, `RegionProgressLabel.tsx`, `PlatformIndexRow.tsx`, `RegionPassRegion.tsx`)**:
+  - Updated all ROM count displays across platform index progress bars, platform table rows, region pass chips, and platform/region detail headers from `Have / Monitored` (or `Have / Total`) to `Have / Monitored / Total`.
+- **Console Image Cleanup (`frontend/public/Content/Images/Consoles/`)**:
+  - Replaced `wiiu.png`, `64dd.png`, `jaguarcd.png`, `gg.png`, `tgcd.png`, `wonderswan.png`, and `satellaview.png` with clean Evan-Amos / Wikimedia Commons hardware cutouts or smoothed alpha edges and removed remaining background/shadow artifacts.
+- **Virtual Library Hardware Support Filtering & Multi-System Core Symlinks (`VirtualLibraryService`)**:
+  - Filtered `SyncVirtualLibrary` so only platforms supported by the selected hardware preset (`mister`, `analogue_pocket`, `onionos`, `everdrive`) are linked, excluding unsupported consoles (e.g., 3DS/PS2 on MiSTer) and pruning stale symlinks on re-sync.
+  - Mapped multi-system cores to core-scoped subfolders so loading a core exposes each supported platform subfolder (e.g., MiSTer `games/NES/NES` & `games/NES/FDS`, `games/Atari7800/Atari7800` & `games/Atari7800/Atari2600`, `games/SMS/SMS` & `GameGear` & `SG1000`, `games/GAMEBOY/GB` & `GBC`, `games/SNES/SNES` & `Satellaview`, `games/N64/N64` & `64DD`, `games/TGFX16/TGFX16` & `SuperGrafx`, `games/WonderSwan/WonderSwan` & `WonderSwanColor`, plus Analogue Pocket openFPGA `nes`/`pce`/`wonderswan` multi-system subfolders).
+- **SD Card Export Region Subfolders (`SdCardExporterService`, `SdCardExportController`)**:
+  - Sorted exported ROMs into region subfolders within each platform directory (`<platform>/<region>/...`) using the library item's `SeasonNumber` (`GameCatalogProxy.GetRegionDisplayName`) or explicit filename region tags (`(USA)`, `(Europe)`, `(Japan)`, etc.).
+- **BIOS Settings Default Filter**: Defaulted the BIOS files view requirement filter in `BiosSettings.tsx` to `required` so required BIOS files are shown by default.
 
 ### Fixed
 - **`gamelist.xml` Synchronization on Scan, Rename, and Delete (`GameMediaAssetService`)**:
@@ -755,27 +750,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `RomFileMovingService` (`TryStagePreMoveChanges`, `PostProcessRomFile`) to unwrap `.7z`/`.rar` and nested or junk-containing `.zip` archives before transfer and sanitize/repack single-ROM `.zip` files in-place.
   - Updated `DownloadedGamesImportService.IsMultiGameZipArchive` to detect nested archives even when only 1 game entry is present, and updated `DiskScanService` to sanitize extracted single-ROM `.zip` files and unwrap `.7z` archives from collection packs.
 
-### Added
-- **Magazines & Books Region (`Region 8`, `RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `GameMonitoredService`, `RefreshPlatformService`, `formatRegion.ts`, `usePlatform.ts`, `addPlatformOptionsStore.ts`, `EditPlatformModalContent.tsx`)**:
-  - Added a dedicated **Magazines & Books** region (`RegionMagazinesAndBooks = 8`, unmonitored by default) so interactive magazines, periodicals/issues, encyclopedias, dictionaries, atlases, product catalogs, demonstration discs, and medical/educational kiosk discs (especially prevalent in Philips CD-i Redump DATs) are cataloged separately from retail games.
-  - Added `Belgium`, `Austria`, and `Switzerland` to European region detection (`RomParser`, `RegionHelper`, `GameCatalogProxy`) so European CD-i releases are no longer misclassified as `USA`, and added `(Side 1)`/`(Side 2)` support to `DiscTagRegex` for multi-side grouping.
-- **Test & Utilities Region (`Region 7`, `RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `GameMonitoredService`, `formatRegion.ts`, `EditPlatformModalContent.tsx`)**:
-  - Added a dedicated **Test & Utilities** region (`RegionTestAndUtilities = 7`) across all platforms so utility carts, diagnostic/service/burn-in/controller/sound/font test ROMs, 240p Test Suite, cheat/enhancer utilities (Action Replay, GameShark, Game Genie, Swap Magic, etc.), and SMDB `Tools & Service` / `Tools & Test` folders are cataloged cleanly under `Test & Utilities` instead of being mixed into retail/homebrew regions or stripped from catalogs.
-  - Added a **Track Test & Utilities** monitoring toggle in `EditPlatformModalContent.tsx`, `MonitorTypes.NonRetail` support in `GameMonitoredService`, and `UTIL` / `Test & Utilities` formatting in `formatRegion.ts`.
-- **Console Hardware Images (`frontend/public/Content/Images/Consoles/`)**:
-  - Added 512x512 transparent console hardware cutouts sourced from Evan-Amos / Wikimedia Commons photography for `3do`, `atari5200`, `colecovision`, `intellivision`, `vectrex`, `pcfx`, `pokemonmini`, `odyssey2`, `channelf`, and `cdi`.
-- **Console Theme Polarity & Expanded Platform Themes (`themes.css`, `useTheme.ts`, `UISettings.tsx`, `useUiSettings.ts`)**:
-  - Added hardware-inspired themes for all 10 newly added platforms (`3do`, `atari5200`, `colecovision`, `intellivision`, `vectrex`, `pcfx`, `pokemonmini`, `odyssey2`, `channelf`, `cdi`), bringing total platform coverage to 53 console themes.
-  - Classified all console themes as `dark` or `light` and generated paired `-dark` and `-light` CSS variants for every console (106 total variants in `themes.css` and `UISettings.tsx`).
-  - Updated `useTheme()` and `Match Theme to Console` (`controllarr_platform_theme_matching`) to respect the user's `dark` / `light` / `auto` (`prefers-color-scheme`) polarity (or the polarity of a selected global console theme) when switching to a platform's theme, preventing dark-mode users from being switched into bright light themes (such as `wii`, `dreamcast`, or `xbox360`).
-
-### Changed
-- **ROM Count Display (`PlatformIndexProgressBar.tsx`, `PlatformProgressLabel.tsx`, `RegionProgressLabel.tsx`, `PlatformIndexRow.tsx`, `RegionPassRegion.tsx`)**:
-  - Updated all ROM count displays across platform index progress bars, platform table rows, region pass chips, and platform/region detail headers from `Have / Monitored` (or `Have / Total`) to `Have / Monitored / Total`.
-- **Console Image Cleanup (`frontend/public/Content/Images/Consoles/`)**:
-  - Replaced `wiiu.png`, `64dd.png`, `jaguarcd.png`, `gg.png`, `tgcd.png`, `wonderswan.png`, and `satellaview.png` with clean Evan-Amos / Wikimedia Commons hardware cutouts or smoothed alpha edges and removed remaining background/shadow artifacts.
-
-### Fixed
 - **Failed Download & Empty Folder Cleanup (`DownloadEventHub.cs`, `DownloadClientBase.cs`, `InternetArchive.cs`, `DownloadedGamesImportService.cs`)**:
   - Updated `DownloadEventHub.Handle(DownloadFailedEvent)` so failed downloads are removed with data deletion whenever `RemoveFailedDownloads` is enabled on the client, regardless of `CanBeRemoved` (which torrent/blackhole clients tie to `RemoveCompletedDownloads` / seeding limits).
   - Updated `InternetArchive.RemoveItem` to call `DeleteItemData`, and updated `DownloadClientBase.DeleteItemData` to delete both folders and sibling `_extracted` directories.
@@ -811,27 +785,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `BiosService.VerifyBios` so compressed archives are rejected when verifying non-archive BIOS targets (only archive-cataloged BIOS targets such as `neogeo.zip`/`cdimono1.zip` inspect zip entries), ensuring `ScanAndVerifyBiosDirectory`, imports, and downloads always extract and verify the raw BIOS file rather than verifying compressed archives directly.
 - **Mega.nz Source Label (`ProtocolLabel.tsx`, `QueueRow.tsx`, `HistoryRow.tsx`, `BlocklistRow.tsx`)**:
   - Updated `ProtocolLabel` (when `showSourceName` is enabled) and `HistoryRow.getHistoryProtocol` so HTTP downloads handled by or sourced from `Mega.nz` display `Mega.nz` as the source instead of `Internet Archive`.
-
-### Removed
-- **Arcade Platform Tracking (`PlatformCatalogService`, `VirtualLibraryService`, `SdCardExporterService`)**:
-  - Removed the standalone `arcade` platform definition from `PlatformCatalogService` (`AllPlatforms` / `KnownPlatformSlugs`), deleted `frontend/public/Content/Images/Consoles/arcade.png`, and removed `arcade` from virtual library and SD card export platform restriction lists.
-
-## [1.0.0-beta.4] - 2026-11-15
-
-### Added
-- **SD Card Export BIOS Copy & Folder Browser (`SdCardExporterService`, `SdCardExportController`, `ExportToSdPage.tsx`, `SdCardExportModalContent.tsx`)**:
-  - Added a **Copy BIOS Files** (`includeBios`) checkbox to SD Card Export; when enabled, verified BIOS files are renamed to their canonical hardware filenames and copied into the target hardware's expected BIOS directory (`BIOS/` for OnionOS/GarlicOS, `games/<Core>/` for MiSTer, `Assets/<core>/common/` for Analogue Pocket, `system/` for RetroArch, `bios/` for Batocera/EmulationStation/ArkOS, `_nds/TWiLightMenu/bios/` for TWiLight Menu++).
-  - Replaced the plain text destination path input on `ExportToSdPage.tsx` with a `PATH` browser input (`includeFiles={false}`) so users can browse and select the destination folder instead of typing a path.
-
-### Changed
-- **Virtual Library Hardware Support Filtering & Multi-System Core Symlinks (`VirtualLibraryService`)**:
-  - Filtered `SyncVirtualLibrary` so only platforms supported by the selected hardware preset (`mister`, `analogue_pocket`, `onionos`, `everdrive`) are linked, excluding unsupported consoles (e.g., 3DS/PS2 on MiSTer) and pruning stale symlinks on re-sync.
-  - Mapped multi-system cores to core-scoped subfolders so loading a core exposes each supported platform subfolder (e.g., MiSTer `games/NES/NES` & `games/NES/FDS`, `games/Atari7800/Atari7800` & `games/Atari7800/Atari2600`, `games/SMS/SMS` & `GameGear` & `SG1000`, `games/GAMEBOY/GB` & `GBC`, `games/SNES/SNES` & `Satellaview`, `games/N64/N64` & `64DD`, `games/TGFX16/TGFX16` & `SuperGrafx`, `games/WonderSwan/WonderSwan` & `WonderSwanColor`, plus Analogue Pocket openFPGA `nes`/`pce`/`wonderswan` multi-system subfolders).
-- **SD Card Export Region Subfolders (`SdCardExporterService`, `SdCardExportController`)**:
-  - Sorted exported ROMs into region subfolders within each platform directory (`<platform>/<region>/...`) using the library item's `SeasonNumber` (`GameCatalogProxy.GetRegionDisplayName`) or explicit filename region tags (`(USA)`, `(Europe)`, `(Japan)`, etc.).
-- **BIOS Settings Default Filter**: Defaulted the BIOS files view requirement filter in `BiosSettings.tsx` to `required` so required BIOS files are shown by default.
-
-### Fixed
 - **Xbox 360 Addon & Avatar Item Grouping (`GameCatalogProxy`)**:
   - Updated `PairDlcWithBaseGames` to extract 8-character hex Title IDs (`(XXXXXXXX)`) from No-Intro Xbox 360 Digital DAT entries so `(Addon)` items are paired with their matching base game even when their title lacks a `" - "` separator.
   - Grouped Xbox 360 Avatar & Marketplace addons (`373907D1`, `FFFE07D1`) under `Xbox 360 Avatar & Marketplace Items` and orphaned multi-addon Title IDs under `Xbox 360 Addons (<TitleId>)` instead of listing each item as a separate game.
@@ -860,12 +813,39 @@ All notable changes to **Controllarr** are documented in this file.
 - **Wii U & Libretro DAT Prose Descriptions Populating as Game Titles**: Updated `DatParserService` and `GameCatalogProxy` to prefer `name` over prose `description` in console DATs.
 - **Duplicate `react-router` Context Freeze in Frontend Production Builds**: Aligned `react-router` and `react-router-dom` (`7.18.5`) and added `resolve.dedupe` in `vite.config.ts`.
 
-## [1.0.0-beta.3] - 2026-11-14
+### Added
+- **Magazines & Books Region (`Region 8`, `RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `GameMonitoredService`, `RefreshPlatformService`, `formatRegion.ts`, `usePlatform.ts`, `addPlatformOptionsStore.ts`, `EditPlatformModalContent.tsx`)**:
+  - Added a dedicated **Magazines & Books** region (`RegionMagazinesAndBooks = 8`, unmonitored by default) so interactive magazines, periodicals/issues, encyclopedias, dictionaries, atlases, product catalogs, demonstration discs, and medical/educational kiosk discs (especially prevalent in Philips CD-i Redump DATs) are cataloged separately from retail games.
+  - Added `Belgium`, `Austria`, and `Switzerland` to European region detection (`RomParser`, `RegionHelper`, `GameCatalogProxy`) so European CD-i releases are no longer misclassified as `USA`, and added `(Side 1)`/`(Side 2)` support to `DiscTagRegex` for multi-side grouping.
+- **Test & Utilities Region (`Region 7`, `RegionHelper`, `GameCatalogProxy`, `ParsedRomInfo`, `GameMonitoredService`, `formatRegion.ts`, `EditPlatformModalContent.tsx`)**:
+  - Added a dedicated **Test & Utilities** region (`RegionTestAndUtilities = 7`) across all platforms so utility carts, diagnostic/service/burn-in/controller/sound/font test ROMs, 240p Test Suite, cheat/enhancer utilities (Action Replay, GameShark, Game Genie, Swap Magic, etc.), and SMDB `Tools & Service` / `Tools & Test` folders are cataloged cleanly under `Test & Utilities` instead of being mixed into retail/homebrew regions or stripped from catalogs.
+  - Added a **Track Test & Utilities** monitoring toggle in `EditPlatformModalContent.tsx`, `MonitorTypes.NonRetail` support in `GameMonitoredService`, and `UTIL` / `Test & Utilities` formatting in `formatRegion.ts`.
+- **Console Hardware Images (`frontend/public/Content/Images/Consoles/`)**:
+  - Added 512x512 transparent console hardware cutouts sourced from Evan-Amos / Wikimedia Commons photography for `3do`, `atari5200`, `colecovision`, `intellivision`, `vectrex`, `pcfx`, `pokemonmini`, `odyssey2`, `channelf`, and `cdi`.
+- **Console Theme Polarity & Expanded Platform Themes (`themes.css`, `useTheme.ts`, `UISettings.tsx`, `useUiSettings.ts`)**:
+  - Added hardware-inspired themes for all 10 newly added platforms (`3do`, `atari5200`, `colecovision`, `intellivision`, `vectrex`, `pcfx`, `pokemonmini`, `odyssey2`, `channelf`, `cdi`), bringing total platform coverage to 53 console themes.
+  - Classified all console themes as `dark` or `light` and generated paired `-dark` and `-light` CSS variants for every console (106 total variants in `themes.css` and `UISettings.tsx`).
+  - Updated `useTheme()` and `Match Theme to Console` (`controllarr_platform_theme_matching`) to respect the user's `dark` / `light` / `auto` (`prefers-color-scheme`) polarity (or the polarity of a selected global console theme) when switching to a platform's theme, preventing dark-mode users from being switched into bright light themes (such as `wii`, `dreamcast`, or `xbox360`).
+- **SD Card Export BIOS Copy & Folder Browser (`SdCardExporterService`, `SdCardExportController`, `ExportToSdPage.tsx`, `SdCardExportModalContent.tsx`)**:
+  - Added a **Copy BIOS Files** (`includeBios`) checkbox to SD Card Export; when enabled, verified BIOS files are renamed to their canonical hardware filenames and copied into the target hardware's expected BIOS directory (`BIOS/` for OnionOS/GarlicOS, `games/<Core>/` for MiSTer, `Assets/<core>/common/` for Analogue Pocket, `system/` for RetroArch, `bios/` for Batocera/EmulationStation/ArkOS, `_nds/TWiLightMenu/bios/` for TWiLight Menu++).
+  - Replaced the plain text destination path input on `ExportToSdPage.tsx` with a `PATH` browser input (`includeFiles={false}`) so users can browse and select the destination folder instead of typing a path.
+
+### Removed
+- **Arcade Platform Tracking (`PlatformCatalogService`, `VirtualLibraryService`, `SdCardExporterService`)**:
+  - Removed the standalone `arcade` platform definition from `PlatformCatalogService` (`AllPlatforms` / `KnownPlatformSlugs`), deleted `frontend/public/Content/Images/Consoles/arcade.png`, and removed `arcade` from virtual library and SD card export platform restriction lists.
+
+## 2026-11-14
 
 ### Added
 - **Darthsternie Firmware Sync in DAT Updates**: Integrated `darthsternie.net` firmware archive checking (`DarthsternieFirmwareArchive`, `BiosService.SyncFirmwareUpdates`, and `DatCatalogUpdateService`) so scheduled and manual DAT catalog updates automatically check for newer Switch, PS3, PS Vita, PSP, and 3DS firmwares, merge new hashes/entries into the BIOS catalog, and index their Mega.nz / Archive.org download links.
 - **Mega.nz Download Client**: Added `Mega` download client (`MegaApiClient`) under `Settings > Download Clients` with optional Email/Password credentials and local `DownloadPath`, always downloading directly to disk without adding files to the user's Mega account. Wired `Mega.nz` URL routing into `InternetArchive` fallback and `BiosService`.
 - **10 Verified Non-Arcade Consoles**: Added full catalog, No-Intro/Redump DAT verification, parser/compatibility detection, launcher core mappings, and SD card export slug alignment for **3DO Interactive Multiplayer** (`3do`), **Atari 5200** (`atari5200`), **ColecoVision** (`colecovision`), **Mattel Intellivision** (`intellivision`), **GCE Vectrex** (`vectrex`), **NEC PC-FX** (`pcfx`), **Pokemon Mini** (`pokemonmini`), **Magnavox Odyssey 2** (`odyssey2`), **Fairchild Channel F** (`channelf`), and **Philips CD-i** (`cdi`).
+- **Export to SD Utility (#104)**: Added a dedicated `Export to SD Card` page under `Utilities` (between `ROM Patcher` and `Virtual Libraries`) backed by `/api/v5/sdcardexport/library-profiles` and `/api/v5/sdcardexport/library`, filtering hardware profiles strictly to populated library platforms, listing checkable platforms, and providing independent `Use Cartridge Compression` and `Use Disc Compression` toggles with hardware compatibility warnings and on-the-fly conversion.
+- **Homebrew & ROM Hack Automated Creation (#105)**: Added `RomHackAutomationService` and `/api/v5/romhack` (`search` and `acquire`) to query community repositories (Romhack Plaza, Internet Archive, GitHub Homebrew), download lightweight patches/homebrew, validate or search for missing base retail ROMs, apply patches via `RomPatchingService`, import verified output into the library, and clean up temporary artifacts.
+- **BIOS Files Filters & Download All Required (#109)**: Added `Platform`, `Requirement`, `Verification Status`, and `Actions` filters in `Library > BIOS Files`, fixed the `"Platform Slug"` column/filter label to `"Platform"`, and added a `Download All Required` button backed by `OnlyRequired` in `/api/v5/bios/download`.
+- **Auto-Download Required BIOS on Platform Add (#107)**: Added `AutoDownloadRequiredBios` in `Collection Settings` (unchecked by default) and `PlatformAddedHandler` to automatically download required BIOS/firmware files across regions when a platform is added or imported.
+- **Activity Queue Status Column (#100)**: Added a dedicated `Status` column (`activityStatus`) between `Source` and `Speed` in the Activity Queue to display current activity (`Downloading`, `Moving`, `Compressing`, `Verifying`, etc.) while keeping `Time Left` focused on remaining time.
+- **"No Wasted Downloads" Verification Recovery (#101)**: Added cryptographic DAT cross-matching in `DownloadedGamesImportService` and `RejectedImportService` so rejected/incompatible downloads that hash-match another monitored ROM are imported for that ROM while failing and re-searching the original request; hash-matches for unmonitored ROMs are held for manual verification with the matched ROM noted while continuing the original search; unverified files matching nothing in the DAT database are failed immediately. Also fixed `"Invalid video file"` import rejection messages to `"Invalid ROM file"`.
 
 ### Changed
 - **ROM Play Button Column & Gold Rocket Icon**: Moved the Play Now button back to the dedicated `Play` (`status`) column in `GameRow.tsx`, keeping the rocketship icon (`icons.QUICK`) styled in gold (`#f7c948`).
@@ -876,6 +856,12 @@ All notable changes to **Controllarr** are documented in this file.
 - **Library > BIOS Files Filter Dropdowns**: Switched the filter dropdowns in `BiosSettings.tsx` from native `SelectInput` to `EnhancedSelectInput` so the dropdown arrow and padding align cleanly with the rest of the UI.
 - **Platform BIOS Download Required Button**: Replaced the "Download Missing" button in `PlatformBiosSection.tsx` on platform detail pages with "Download Required" (`onlyRequired: true`), while preserving "Download Missing" under `Library > BIOS Files`.
 - **Disable Collection Search for Disc-Based Platforms**: Removed the "Search for Collection" toolbar action from `PlatformDetails.tsx` and guarded `PlatformSearchService` and `GameSearchService` via `PlatformCatalogService.IsDiscBasedPlatform` so CD/DVD/BD-based platforms never trigger full-collection searches.
+- **ROM Row Play Button & Rocket Icon**: Moved the Play Now button to sit immediately to the right of the Monitored toggle in `GameRow` and restored the rocketship (`icons.QUICK`) icon.
+- **Docker `:latest` Tag on Releases**: Updated `.github/workflows/deploy.yml` so multi-arch Docker images are also tagged as `:latest` for pre-releases, allowing universal TrueNAS/Docker Compose YAML configs.
+- **Blocklist View Columns (#111)**: Replaced the `Quality` and `Formats` columns with `Source` (`protocol`) in the Activity Blocklist table.
+- **Pre-Move Compression & Cleanup (#98)**: Updated `RomFileMovingService` to stage compression/renaming before moving into the library and delete original source files (including `.cue`/`.gdi` track files) once compressed output is verified, preventing duplicate-disc `.m3u` false positives.
+- **ROM Patcher Layout (#103)**: Moved the optional `Patch Configuration` section below `Apply Patch File` on the ROM Patcher page.
+- **Add Platform Modal Cleanup (#96)**: Removed redundant `Track Unlicensed`, `Track ROM Hacks & Translations`, and `Track Homebrew & Aftermarket` checkboxes from the Add Platform and Add All Platforms modals.
 
 ### Fixed
 - **Platform Monitoring Status on Add (`AddPlatformService`, `GameMonitoredService`)**:
@@ -902,14 +888,6 @@ All notable changes to **Controllarr** are documented in this file.
   - Updated `PlatformCompatibilityValidator.IsLocalFileCompatible` and `ManualImportService` to reject `.zip` archives containing exclusive ROMs from another platform, and excluded utility/test carts via `UtilityOrTestCartRegex`.
 - **Wii U & Libretro DAT Prose Descriptions Populating as Game Titles**: Updated `DatParserService` and `GameCatalogProxy` to prefer `name` over prose `description` in console DATs.
 - **Duplicate `react-router` Context Freeze in Frontend Production Builds**: Aligned `react-router` and `react-router-dom` (`7.18.5`) and added `resolve.dedupe` in `vite.config.ts`.
-
-## [1.0.0-beta.2.1] - 2026-11-14
-
-### Changed
-- **ROM Row Play Button & Rocket Icon**: Moved the Play Now button to sit immediately to the right of the Monitored toggle in `GameRow` and restored the rocketship (`icons.QUICK`) icon.
-- **Docker `:latest` Tag on Releases**: Updated `.github/workflows/deploy.yml` so multi-arch Docker images are also tagged as `:latest` for pre-releases, allowing universal TrueNAS/Docker Compose YAML configs.
-
-### Fixed
 - **Neo Geo BIOS Filtering**: Extended `RegionHelper.NeoGeoBiosNames` and `IsKnownNeoGeoBiosName` (stripping file extensions and adding `sp1-j3`, `sp1-u3`, `sp1-u4`, `srom`, `japan-j3`, `sp-1v1_3db8c`, etc.) so Neo Geo BIOS ROMs are excluded from the USA/platform game list and routed as BIOS files.
 - **Stale / Already-Removed Download Path False Positives**: Guarded `CompletedDownloadService.Check` so previously `ImportBlocked` downloads whose `OutputPath` no longer exists on disk are marked `Ignored` cleanly instead of triggering false-positive `Import failed, path does not exist or is not accessible` errors and duplicate re-grabs. Also prevented `DownloadedGamesImportService.ProcessMultiGameZipArchive` from deleting a download client's source archive prematurely before `CompletedDownloadService.VerifyImport` completes.
 - **Duplicate Library Hash on Failed Verification**: When a downloaded ROM fails verification and its hash (`CRC32`, `MD5`, `SHA-1`, or `SHA-256`) matches a file already imported into the library, `DownloadedGamesImportService` now rejects it with `ImportRejectionReason.DuplicateLibraryHash` instead of holding it for manual verification. `RejectedImportService` marks the download as failed (`SkipBlocklist = true`) so it is deleted from the download client and search moves on to the next result without blocklisting the release.
@@ -917,24 +895,6 @@ All notable changes to **Controllarr** are documented in this file.
 - **PC / Non-Console Context Filtering**: Extended `PlatformCompatibilityValidator` and `InternetArchiveParser` with `IsPcOrNonConsoleRelease` and `NonRomContentRegex` to reject releases containing explicit PC, computer, mobile OS, Roblox, or wiki-dump tags in titles, filenames, or archive IDs (e.g., `(PC Game)`, `(PC)`, `[PC]`, `(Windows)`, `(MS-DOS)`, `(DOS)`, `(Steam)`, `(Mac)`, `(Linux)`, `(iOS)`, `iOS`, `(Android)`, `.apk`, `.ipa`, `Roblox`, `bloxcardswiki`, `wikidump`) without false-positiving on `PC Engine` (`tg16`).
 - **XBLA Platform Detection**: Mapped `XBLA` / `Xbox Live Arcade` in `PlatformCompatibilityValidator.DetectPlatforms` to `xbox360` so XBLA releases are accepted for Xbox 360 and rejected for unrelated platforms such as FDS.
 - **FDS Web Emulator BIOS & Platform Resolution**: Fixed `GameLauncherService` so Famicom Disk System (FDS) games stored inside `.zip` archives or under `"Nintendo - Family Computer Disk System"` resolve `disksys.rom` for `EJS_biosUrl` and `OpenBiosStream` (using the extracted `.fds` entry name, platform hint, and `AppData/bios/fds` fallback) instead of failing to boot in EmulatorJS.
-
-## [1.0.0-beta.2] - 2026-11-14
-
-### Added
-- **Export to SD Utility (#104)**: Added a dedicated `Export to SD Card` page under `Utilities` (between `ROM Patcher` and `Virtual Libraries`) backed by `/api/v5/sdcardexport/library-profiles` and `/api/v5/sdcardexport/library`, filtering hardware profiles strictly to populated library platforms, listing checkable platforms, and providing independent `Use Cartridge Compression` and `Use Disc Compression` toggles with hardware compatibility warnings and on-the-fly conversion.
-- **Homebrew & ROM Hack Automated Creation (#105)**: Added `RomHackAutomationService` and `/api/v5/romhack` (`search` and `acquire`) to query community repositories (Romhack Plaza, Internet Archive, GitHub Homebrew), download lightweight patches/homebrew, validate or search for missing base retail ROMs, apply patches via `RomPatchingService`, import verified output into the library, and clean up temporary artifacts.
-- **BIOS Files Filters & Download All Required (#109)**: Added `Platform`, `Requirement`, `Verification Status`, and `Actions` filters in `Library > BIOS Files`, fixed the `"Platform Slug"` column/filter label to `"Platform"`, and added a `Download All Required` button backed by `OnlyRequired` in `/api/v5/bios/download`.
-- **Auto-Download Required BIOS on Platform Add (#107)**: Added `AutoDownloadRequiredBios` in `Collection Settings` (unchecked by default) and `PlatformAddedHandler` to automatically download required BIOS/firmware files across regions when a platform is added or imported.
-- **Activity Queue Status Column (#100)**: Added a dedicated `Status` column (`activityStatus`) between `Source` and `Speed` in the Activity Queue to display current activity (`Downloading`, `Moving`, `Compressing`, `Verifying`, etc.) while keeping `Time Left` focused on remaining time.
-- **"No Wasted Downloads" Verification Recovery (#101)**: Added cryptographic DAT cross-matching in `DownloadedGamesImportService` and `RejectedImportService` so rejected/incompatible downloads that hash-match another monitored ROM are imported for that ROM while failing and re-searching the original request; hash-matches for unmonitored ROMs are held for manual verification with the matched ROM noted while continuing the original search; unverified files matching nothing in the DAT database are failed immediately. Also fixed `"Invalid video file"` import rejection messages to `"Invalid ROM file"`.
-
-### Changed
-- **Blocklist View Columns (#111)**: Replaced the `Quality` and `Formats` columns with `Source` (`protocol`) in the Activity Blocklist table.
-- **Pre-Move Compression & Cleanup (#98)**: Updated `RomFileMovingService` to stage compression/renaming before moving into the library and delete original source files (including `.cue`/`.gdi` track files) once compressed output is verified, preventing duplicate-disc `.m3u` false positives.
-- **ROM Patcher Layout (#103)**: Moved the optional `Patch Configuration` section below `Apply Patch File` on the ROM Patcher page.
-- **Add Platform Modal Cleanup (#96)**: Removed redundant `Track Unlicensed`, `Track ROM Hacks & Translations`, and `Track Homebrew & Aftermarket` checkboxes from the Add Platform and Add All Platforms modals.
-
-### Fixed
 - **Internet Archive Global Search Unblocking, `fav-*` Collection Filtering & Interactive Search Resilience**:
   - Fixed a bug in `InternetArchiveRequestGenerator.BuildQuery` where `Settings.Collections` (which aliases `Settings.PrimaryArchiveUrls` and defaults to `["https://archive.org/details/htgdb-gamepacks"]`) was injected into global queries (`ignorePrimaryArchives = true`) as `collection:https://archive.org/details/htgdb-gamepacks`. The unescaped `:` and `/` in the URL caused Archive.org's `advancedsearch.php` Elasticsearch backend to fail (`{"error":"[BACKEND_ERROR] Invalid or no response from Elasticsearch"}`) and return 0 results for every global search outside preferred archives.
   - Filtered out user-favorite collections (`fav-*`, e.g. `fav-segadude113`, `fav-sat_professional`) in `InternetArchiveParser.JoinedStringConverter` and sanitized `/` and `\` in `BuildArchiveOrigin` so user usernames containing console names or slashes in `doc.Collection`/`doc.Subject` never trigger false-positive conflicting platform rejections in `IsArchiveMetadataCompatible` or `PlatformSpecification`.
@@ -978,7 +938,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [1.0.0-beta.1] - 2026-11-13
+## 2026-11-13
 
 ### Changed
 - **Beta 1 Release Pipeline & Code Cleanup**:
@@ -988,7 +948,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-12]
+## 2026-11-12
 
 ### Added
 - **None Monitoring Option (`monitorOptions`, `PlatformMonitoringOptionsPopoverContent`)**:
@@ -1136,7 +1096,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-11]
+## 2026-11-11
 
 ### Optimized
 - **High-Performance Streaming DAT & XML Parsing (`DatParserService`)**:
@@ -1184,7 +1144,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-09]
+## 2026-11-09
 
 ### Added
 - **RetroAchievements Zero-Progress Badge Showcase & Console Game Catalog (`RetroAchievementsController`, `RetroAchievementsService`, `gameAchievementsHelper`, `GameRow`, `GameSummary`)**:
@@ -1220,7 +1180,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-08]
+## 2026-11-08
 
 ### Added
 - **Seamless Library Import for Existing Platforms (`AddPlatformService`, `RootFolderService`, `importPlatformEligibility`, `ImportPlatformCard`, `ImportPlatformFooter`)**:
@@ -1241,7 +1201,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-06]
+## 2026-11-06
 
 ### Refactored
 - **Comprehensive TV De-Televisonization & Eradication of TV Terms (`Statistics`, `Regions`, `Catalog`, `GameImport`, UI)**:
@@ -1412,7 +1372,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-04]
+## 2026-11-04
 
 ### Added
 - **Cross-Platform Search Disambiguation & Release Filtering**:
@@ -1445,14 +1405,14 @@ All notable changes to **Controllarr** are documented in this file.
   - Abolished Delay Profiles and protocol restrictions in `ProtocolSpecification`, accepting all direct HTTP/HTTPS, BitTorrent, and Usenet downloads immediately without waiting periods.
   - Refactored `UpgradableSpecification` and `DownloadDecisionComparer` to operate directly on authentic dump verification status and revisions without requiring quality profile cutoffs or database lookups.
   - Streamlined UI across Platform Index (table, overview, posters, sort menu), Platform Details, and Settings: removed quality profile chips, badges, and sort options, removed `DelayProfiles` and `ReleaseProfiles` sections, updated Settings navigation to expose Virtual Libraries directly (`/settings/virtuallibraries`), and decoupled application startup from quality profile loading.
-- **Complete Elimination of Scene Mapping Subsystem (Phase 3)**:
+- **Complete Elimination of Scene Mapping Subsystem**:
   - Purged all 10 files in `src/NzbDrone.Core/DataAugmentation/Scene/` (`ISceneMappingProvider`, `InvalidSceneMappingException`, `SceneMapping`, `SceneMappingProxy`, `SceneMappingRepository`, `SceneMappingService`, `SceneMappingsUpdatedEvent`, `ServicesProvider`, `UpdateSceneMappingCommand`), retiring the directory entirely.
   - Relocated core search definition `SearchMode.cs` cleanly into `NzbDrone.Core.IndexerSearch.Definitions`.
   - Removed `SceneMapping` entity mapping from `TableMapping.cs` and `TableMapper.cs`.
   - Removed `SceneMappingSpecification` from decision engine specifications.
   - Removed `SceneMapping` properties and dependencies from `RemoteGame.cs`, `SingleGameSearchMatchSpecification.cs`, `DownloadDecisionMaker.cs`, `ReleaseSearchService.cs`, and `ParsingService.cs`.
   - Purged obsolete scene mapping tests from `SceneMappingProxyFixture.cs`, `SceneMappingServiceFixture.cs`, and `GetGamesFixture.cs`.
-- **Frontend Declutter & TV Metric Purge (Phase 1)**:
+- **Frontend Declutter & TV Metric Purge**:
   - Purged TV broadcast airings (`nextAiring`, `previousAiring`), broadcast networks (`network`), original country, season folders, latest season, and TV certifications from `PlatformIndexOverview`, `PlatformIndexRow`, `PlatformIndexPoster`, `PlatformIndexPosters`, `PlatformIndexSortMenu`, `PlatformDetails`, `platformOptionsStore.ts`, and `usePlatform.ts`.
   - Deleted obsolete `ReleaseSceneIndicator.tsx` and accompanying CSS module files, and removed scene mapping indicators from `InteractiveSearchRow.tsx`.
 - **TVDB, TV Metadata, and Entity Model Pruning (Category 5)**:
@@ -1478,7 +1438,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-11-03]
+## 2026-11-03
 
 ### Changed
 - **Complete Elimination of TV Terminology & Folder Retirement (`Tv/` -> `Platforms/`)**:
@@ -1613,7 +1573,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-30]
+## 2026-10-30
 
 ### Added
 - **Full BIOS Integration Across Downloads, Library Imports & Collection Archive Scans**:
@@ -1687,7 +1647,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-26]
+## 2026-10-26
 
 ### Added
 - **Recursive Library Import & Zip Collection Support**:
@@ -1741,7 +1701,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-25]
+## 2026-10-25
 
 ### Added
 - **Root Folder & Import Screen Region Folder Isolation**:
@@ -1954,7 +1914,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-24]
+## 2026-10-24
 
 ### Added
 - **Cryptographic Hash-Gated Romhack & Translation Patching Pipeline (`RomPatchingService`, `DownloadedEpisodesImportService`, `POST /api/v3/gamemetadata/patches/apply`)**:
@@ -2101,7 +2061,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-23]
+## 2026-10-23
 
 ### Added
 - **Unified Multi-Source Game Catalog (`cef1dfbab`, `1d067e9cc`, `66839460e`)**:
@@ -2162,21 +2122,21 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
-## [2026-10-22] - Architectural Foundation (Batches 0–12)
+## 2026-10-22
 
 ### Added
-- **Batch 0 & 1 — Domain Model Pivot & .NET 10 Upgrade**:
+- **Domain Model Pivot & .NET 10 Upgrade**:
   - Upgraded the entire backend solution to **.NET 10** and migrated the frontend bundler to **Vite + React 19 + TypeScript**.
   - Adapted Series/Season/Episode domain concepts to `GamePlatform` / `Region` / `RomEntry` across SQLite and PostgreSQL migrations (`Migrations 237–241`).
-- **Batch 2 — IGDB Metadata Client & Twitch OAuth (`bbb512441`)**:
+- **IGDB Metadata Client & Twitch OAuth (`bbb512441`)**:
   - Implemented `IgdbClient` and `IgdbOAuthTokenProvider` to fetch game metadata, descriptions, release dates, and cover art.
-- **Batch 3 & 5 — No-Intro / Redump / TOSEC ROM Release Parser (`0c58d05ee`)**:
+- **No-Intro / Redump / TOSEC ROM Release Parser (`0c58d05ee`)**:
   - Built `RomFilenameParser` and `ParsedRomInfo` to extract regional tags, revisions (`Rev A`, `v1.1`), dump verification flags (`[!]`, `[b]`), hardware tags (`(SGB Enhanced)`), disc numbers, and full-set archive markers.
-- **Batch 4 & 6 — DAT Catalog Ingestion, Hash Cache & Disc Compression (`3485eb7f7`, `98dbf7b62`)**:
+- **DAT Catalog Ingestion, Hash Cache & Disc Compression (`3485eb7f7`, `98dbf7b62`)**:
   - Implemented XML/Logiqx and ClrMamePro DAT file parsers, SQLite hash caching, central-directory `.zip` CRC32 inspection without full extraction, header-skipping checksum verification (`.nes` iNES, `.sfc` copier headers), and lossless optical disc conversion via `chdman` (`.chd`) and `dolphin-tool` (`.rvz`).
-- **Batch 7 — Unmanaged Disk Scanner & Sidecar Save Syncing**:
+- **Unmanaged Disk Scanner & Sidecar Save Syncing**:
   - Added recursive disk scanning across flat and alphabetically bucketed ROM directories with lockstep sidecar save file (`.srm`, `.sav`, `.eep`, `.fla`, `.sra`, `.mcd`, `.ps2`) moves and renames.
-- **Batch 8–11 — Three-Tiered Collection Strategy Engine & Smart Add (`6866d9d39`, `390a4d9fa`, `ffa3efc7e`, `b19121c3a`)**:
+- **Three-Tiered Collection Strategy Engine & Smart Add (`6866d9d39`, `390a4d9fa`, `ffa3efc7e`, `b19121c3a`)**:
   - Implemented `CollectionStrategyService` (`OneGameOneRom`, `OneGamePerRegionPerConsole`, `Preservationist`), `RevisionPreference` (`LatestRevision`, `InitialRelease`), SMDB/HTGDB layout parsers, and 3-way acquisition protocol priority (`HTTP` / `Usenet` / `Torrent`).
-- **Batch 12 — Authenticated Internet Archive S3/HTTP Client (`InternetArchive.cs`)**:
+- **Authenticated Internet Archive S3/HTTP Client (`InternetArchive.cs`)**:
   - Added S3-style authenticated HTTP downloads (`Authorization: LOW accessKey:secretKey`) with masked credentials, configurable anonymous fallback on HTTP 401/403, Preferred Archive prioritization, and path traversal protection (`CA5389`).
