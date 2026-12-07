@@ -23,8 +23,8 @@ using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.MediaFiles
 {

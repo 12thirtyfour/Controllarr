@@ -7,8 +7,8 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat.Commands;
 using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Lifecycle;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv.Commands;
 
 namespace NzbDrone.Core.Test.JobTests
 {

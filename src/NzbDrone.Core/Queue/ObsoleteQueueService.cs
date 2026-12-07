@@ -5,8 +5,8 @@ using NzbDrone.Common.Crypto;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 
 #pragma warning disable CS0612
 namespace NzbDrone.Core.Queue

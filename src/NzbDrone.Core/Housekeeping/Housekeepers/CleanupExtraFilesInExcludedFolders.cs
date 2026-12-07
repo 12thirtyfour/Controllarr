@@ -3,7 +3,7 @@ using System.Linq;
 using NzbDrone.Core.Extras.Files;
 using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Housekeeping.Housekeepers
 {

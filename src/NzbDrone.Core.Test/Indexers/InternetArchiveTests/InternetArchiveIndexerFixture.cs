@@ -12,8 +12,8 @@ using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 {
@@ -546,7 +546,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var collectionCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SeasonSearchCriteria
             {
-                Series = new NzbDrone.Core.Tv.Series { Title = "Nintendo 64DD", TitleSlug = "64dd" },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo 64DD", TitleSlug = "64dd" },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "@64DD", "[Nintendo - Nintendo 64DD" }
             };
@@ -558,8 +558,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var singleCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SingleEpisodeSearchCriteria
             {
-                Series = new NzbDrone.Core.Tv.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
-                Episodes = new List<NzbDrone.Core.Tv.Episode> { new NzbDrone.Core.Tv.Episode { Title = "Pokemon - Ruby Version (USA)" } },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
+                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Title = "Pokemon - Ruby Version (USA)" } },
                 InteractiveSearch = true
             };
 
@@ -584,7 +584,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var collectionCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SeasonSearchCriteria
             {
-                Series = new NzbDrone.Core.Tv.Series { Title = "Virtual Boy", TitleSlug = "vb" },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Virtual Boy", TitleSlug = "vb" },
                 IsPlatformCollectionSearch = true
             };
 
@@ -654,8 +654,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var singleCriteria = new NzbDrone.Core.IndexerSearch.Definitions.SingleEpisodeSearchCriteria
             {
-                Series = new NzbDrone.Core.Tv.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
-                Episodes = new List<NzbDrone.Core.Tv.Episode> { new NzbDrone.Core.Tv.Episode { Title = "Pokemon - Ruby" } },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Game Boy Advance", TitleSlug = "gba" },
+                Episodes = new List<NzbDrone.Core.Platforms.Episode> { new NzbDrone.Core.Platforms.Episode { Title = "Pokemon - Ruby" } },
                 InteractiveSearch = true
             };
 

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NzbDrone.Common.Messaging;
 
-namespace NzbDrone.Core.Tv.Events
+namespace NzbDrone.Core.Platforms.Events
 {
     public class PlatformDeletedEvent : IEvent
     {

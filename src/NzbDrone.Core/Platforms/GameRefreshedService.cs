@@ -7,9 +7,9 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Tv.Events;
+using NzbDrone.Core.Platforms.Events;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public interface IGameRefreshedService
     {

@@ -6,9 +6,9 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Tv.Events;
+using NzbDrone.Core.Platforms.Events;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public interface IRefreshGameService
     {

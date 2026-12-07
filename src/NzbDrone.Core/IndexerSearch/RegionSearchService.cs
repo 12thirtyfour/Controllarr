@@ -9,7 +9,7 @@ using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.IndexerSearch
 {

@@ -12,8 +12,8 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 using SharpCompress.Archives;
 
 namespace NzbDrone.Core.MediaFiles.Patching

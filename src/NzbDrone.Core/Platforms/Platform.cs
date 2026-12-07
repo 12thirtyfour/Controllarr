@@ -5,7 +5,7 @@ using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Profiles.Qualities;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class Platform : ModelBase
     {

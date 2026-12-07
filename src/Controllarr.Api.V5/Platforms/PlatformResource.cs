@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using Sonarr.Http.REST;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -129,7 +129,7 @@ public static class AddPlatformOptionsResourceMapper
 
 public static class PlatformResourceMapper
 {
-    public static SeriesResource ToResource(this NzbDrone.Core.Tv.Series model, bool includeSeasonImages = false)
+    public static SeriesResource ToResource(this NzbDrone.Core.Platforms.Series model, bool includeSeasonImages = false)
     {
         var verification = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
             model.TvdbId,
@@ -194,9 +194,9 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static NzbDrone.Core.Tv.Series ToModel(this SeriesResource resource)
+    public static NzbDrone.Core.Platforms.Series ToModel(this SeriesResource resource)
     {
-        return new NzbDrone.Core.Tv.Series
+        return new NzbDrone.Core.Platforms.Series
         {
             Id = resource.Id,
             Title = resource.Title,
@@ -245,7 +245,7 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static NzbDrone.Core.Tv.Series ToModel(this SeriesResource resource, NzbDrone.Core.Tv.Series series)
+    public static NzbDrone.Core.Platforms.Series ToModel(this SeriesResource resource, NzbDrone.Core.Platforms.Series series)
     {
         var updatedSeries = resource.ToModel();
 
@@ -254,13 +254,13 @@ public static class PlatformResourceMapper
         return series;
     }
 
-    public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Tv.Series> series,
+    public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Platforms.Series> series,
         bool includeSeasonImages = false)
     {
         return series.Select(s => ToResource(s, includeSeasonImages)).ToList();
     }
 
-    public static List<NzbDrone.Core.Tv.Series> ToModel(this IEnumerable<SeriesResource> resources)
+    public static List<NzbDrone.Core.Platforms.Series> ToModel(this IEnumerable<SeriesResource> resources)
     {
         return resources.Select(ToModel).ToList();
     }

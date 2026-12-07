@@ -2,7 +2,7 @@ using System.Linq;
 using FluentValidation.Validators;
 using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class PlatformTitleSlugValidator : PropertyValidator
     {

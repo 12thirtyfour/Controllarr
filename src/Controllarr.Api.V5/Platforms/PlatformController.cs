@@ -16,10 +16,10 @@ using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Events;
 using NzbDrone.Core.PlatformStats;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Events;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
@@ -32,7 +32,7 @@ namespace Sonarr.Api.V5.Platforms;
 [V5ApiController]
 [Route("api/v5/platform")]
 [Route("api/v5/series")]
-public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Tv.Series>,
+public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Series>,
                             IHandle<GameImportedEvent>,
                             IHandle<RomFileDeletedEvent>,
                             IHandle<PlatformUpdatedEvent>,
@@ -273,7 +273,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var isMonitorNone = resource.Monitor == MonitorTypes.None;
         var isCompletionist = resource.CollectionStrategy == CollectionStrategy.Preservationist;
 
-        var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Tv.Series>();
+        var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Platforms.Series>();
         var existingTvdbIds = existingSeries.Select(s => s.TvdbId).ToHashSet();
         var existingSlugs = existingSeries
             .Where(s => !string.IsNullOrWhiteSpace(s.TitleSlug))
@@ -284,7 +284,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             .Select(s => s.Title)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var addedPlatforms = new List<NzbDrone.Core.Tv.Series>();
+        var addedPlatforms = new List<NzbDrone.Core.Platforms.Series>();
 
         foreach (var platform in allCatalogPlatforms)
         {
@@ -361,7 +361,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             platform.UseSceneNumbering = preferEncrypted;
             platform.SeasonType = hasEncryptedCollections ? effectiveEncryption : defaultSeasonType;
             platform.Tags = resource.Tags ?? new HashSet<int>();
-            platform.AddOptions = new NzbDrone.Core.Tv.AddPlatformOptions
+            platform.AddOptions = new NzbDrone.Core.Platforms.AddPlatformOptions
             {
                 Monitor = resource.Monitor,
                 SearchForMissingEpisodes = resource.SearchForMissingGames,
@@ -460,7 +460,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         return TypedResults.NoContent();
     }
 
-    private SeriesResource? GetSeriesResource(NzbDrone.Core.Tv.Series? series, bool includeSeasonImages)
+    private SeriesResource? GetSeriesResource(NzbDrone.Core.Platforms.Series? series, bool includeSeasonImages)
     {
         if (series == null)
         {

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
 using Sonarr.Api.V3.Games;
 using Sonarr.Http;

@@ -12,8 +12,8 @@ using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.IndexerSearchTests
 {
@@ -656,7 +656,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public async Task Should_dispatch_platform_wide_collection_search_criteria()
         {
-            var series = new Tv.Series
+            var series = new NzbDrone.Core.Platforms.Series
             {
                 Id = 10,
                 TvdbId = 1005,

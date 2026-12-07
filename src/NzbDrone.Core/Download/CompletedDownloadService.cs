@@ -16,8 +16,8 @@ using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Queue;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Download
 {

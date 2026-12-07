@@ -10,7 +10,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Games.VirtualLibrary;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Test.Games.VirtualLibrary
 {

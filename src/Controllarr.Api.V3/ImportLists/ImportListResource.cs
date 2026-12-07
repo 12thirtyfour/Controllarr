@@ -1,7 +1,7 @@
 using System;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace Sonarr.Api.V3.ImportLists
 {

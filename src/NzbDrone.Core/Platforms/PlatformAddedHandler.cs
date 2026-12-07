@@ -7,10 +7,10 @@ using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Tv.Commands;
-using NzbDrone.Core.Tv.Events;
+using NzbDrone.Core.Platforms.Commands;
+using NzbDrone.Core.Platforms.Events;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class PlatformAddedHandler : IHandle<PlatformAddedEvent>,
                                       IHandle<PlatformImportedEvent>

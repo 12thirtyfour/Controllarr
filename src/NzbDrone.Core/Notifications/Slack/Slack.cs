@@ -7,7 +7,7 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Notifications.Slack.Payloads;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Notifications.Slack

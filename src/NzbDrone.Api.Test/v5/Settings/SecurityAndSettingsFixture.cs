@@ -10,7 +10,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles.Export;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Test.Common;
 using Sonarr.Api.V5.Games;
 using Sonarr.Api.V5.Settings;

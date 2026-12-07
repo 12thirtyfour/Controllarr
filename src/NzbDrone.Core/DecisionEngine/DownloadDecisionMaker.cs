@@ -15,8 +15,8 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine
 {
@@ -665,7 +665,7 @@ namespace NzbDrone.Core.DecisionEngine
                 t => new Regex($@"(?<![A-Za-z0-9]){Regex.Escape(t)}(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.Compiled));
         }
 
-        private static bool IsPlatformPackMatch(string releaseTitle, string fullContext, string cleanRomGameTitle, NzbDrone.Core.Tv.Series series, bool compatibilityAlreadyVerified = false)
+        private static bool IsPlatformPackMatch(string releaseTitle, string fullContext, string cleanRomGameTitle, NzbDrone.Core.Platforms.Series series, bool compatibilityAlreadyVerified = false)
         {
             if (series == null || string.IsNullOrWhiteSpace(releaseTitle))
             {

@@ -10,8 +10,8 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms.Events;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.History
 {

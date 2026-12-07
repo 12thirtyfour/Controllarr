@@ -1,8 +1,8 @@
 using System;
 using Equ;
 using NzbDrone.Core.Languages;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.ThingiProvider;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.ImportLists
 {

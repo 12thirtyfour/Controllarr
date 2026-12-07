@@ -3,7 +3,7 @@ using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.PlatformTests

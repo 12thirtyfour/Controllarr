@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NzbDrone.Core.Datastore;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class Region : IEmbeddedDocument
     {

@@ -1,6 +1,6 @@
 using System;
 using FluentValidation.Validators;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Validation.Paths
 {

@@ -4,7 +4,7 @@ using System.Linq;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Parser;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MetadataSource.Game
 {

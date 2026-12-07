@@ -2,7 +2,7 @@
 using FluentValidation.Results;
 using NzbDrone.Core.Validation.Paths;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public interface IAddPlatformValidator
     {

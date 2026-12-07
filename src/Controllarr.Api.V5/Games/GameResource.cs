@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using Sonarr.Api.V5.Platforms;
 using Sonarr.Api.V5.RomFiles;
 using Sonarr.Http.REST;

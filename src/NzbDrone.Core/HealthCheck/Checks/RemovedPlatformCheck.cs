@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Localization;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Events;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Events;
 
 namespace NzbDrone.Core.HealthCheck.Checks
 {

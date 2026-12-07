@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NzbDrone.Common.Exceptions;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class MultiplePlatformsFoundException : NzbDroneException
     {

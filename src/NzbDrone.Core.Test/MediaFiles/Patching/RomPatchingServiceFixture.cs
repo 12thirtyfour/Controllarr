@@ -9,7 +9,7 @@ using NUnit.Framework;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Patching;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Test.MediaFiles.Patching
 {

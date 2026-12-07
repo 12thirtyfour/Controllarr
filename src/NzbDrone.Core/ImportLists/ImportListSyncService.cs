@@ -11,8 +11,8 @@ using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.ThingiProvider.Events;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.ImportLists
 {

@@ -19,8 +19,8 @@ using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Queue;
-using NzbDrone.Core.Tv;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 

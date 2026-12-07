@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.PlatformStats
 {

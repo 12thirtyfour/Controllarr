@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace Sonarr.Api.V3.PlatformPass
 {

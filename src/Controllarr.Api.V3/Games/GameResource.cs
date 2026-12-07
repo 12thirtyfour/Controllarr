@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
 using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using Sonarr.Api.V3.Platforms;
 using Sonarr.Api.V3.RomFiles;
 using Sonarr.Http.REST;

@@ -36,7 +36,7 @@ namespace Sonarr.Api.V5.RomFiles
 
     public static class RomFileResourceMapper
     {
-        public static EpisodeFileResource ToResource(this EpisodeFile model, NzbDrone.Core.Tv.Series series, IUpgradableSpecification upgradableSpecification, ICustomFormatCalculationService formatCalculationService)
+        public static EpisodeFileResource ToResource(this EpisodeFile model, NzbDrone.Core.Platforms.Series series, IUpgradableSpecification upgradableSpecification, ICustomFormatCalculationService formatCalculationService)
         {
             model.Series = series;
             var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Series) ?? [];

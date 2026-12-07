@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             _singleEpisodeSearchCriteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Tv.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
+                Series = new NzbDrone.Core.Platforms.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
                 SceneTitles = new List<string> { "Monkey Island" },
                 SeasonNumber = 1,
                 EpisodeNumber = 2
@@ -43,14 +43,14 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             _seasonSearchCriteria = new SeasonSearchCriteria
             {
-                Series = new Tv.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
+                Series = new NzbDrone.Core.Platforms.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
                 SceneTitles = new List<string> { "Monkey Island" },
                 SeasonNumber = 1,
             };
 
             _animeSearchCriteria = new AnimeEpisodeSearchCriteria()
             {
-                Series = new Tv.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
+                Series = new NzbDrone.Core.Platforms.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
                 SceneTitles = new List<string>() { "Monkey+Island" },
                 AbsoluteEpisodeNumber = 100,
                 SeasonNumber = 5,
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
 
             _animeSeasonSearchCriteria = new AnimeSeasonSearchCriteria()
             {
-                Series = new Tv.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
+                Series = new NzbDrone.Core.Platforms.Series { TvRageId = 10, TvdbId = 20, TvMazeId = 30, ImdbId = "t40", TmdbId = 50 },
                 SceneTitles = new List<string> { "Monkey Island" },
                 SeasonNumber = 3,
             };
@@ -193,9 +193,9 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         public void should_search_by_game_title_when_scene_titles_are_empty()
         {
             _singleEpisodeSearchCriteria.SceneTitles = new List<string>();
-            _singleEpisodeSearchCriteria.Episodes = new List<Tv.Episode>
+            _singleEpisodeSearchCriteria.Episodes = new List<NzbDrone.Core.Platforms.Episode>
             {
-                new Tv.Episode { Title = "Super Mario World", SeasonNumber = 1, EpisodeNumber = 1 }
+                new NzbDrone.Core.Platforms.Episode { Title = "Super Mario World", SeasonNumber = 1, EpisodeNumber = 1 }
             };
 
             var results = Subject.GetSearchRequests(_singleEpisodeSearchCriteria);
@@ -212,8 +212,8 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
         public void should_search_by_platform_title_when_no_game_or_scene_titles()
         {
             _singleEpisodeSearchCriteria.SceneTitles = new List<string>();
-            _singleEpisodeSearchCriteria.Episodes = new List<Tv.Episode>();
-            _singleEpisodeSearchCriteria.Series = new Tv.Series { Title = "Super Nintendo Entertainment System" };
+            _singleEpisodeSearchCriteria.Episodes = new List<NzbDrone.Core.Platforms.Episode>();
+            _singleEpisodeSearchCriteria.Series = new NzbDrone.Core.Platforms.Series { Title = "Super Nintendo Entertainment System" };
 
             var results = Subject.GetSearchRequests(_singleEpisodeSearchCriteria);
             results.GetAllTiers().Should().HaveCount(1);
@@ -245,10 +245,10 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             Subject.MaxPages = 1;
             var gameCriteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Tv.Series { Title = "Nintendo 3DS", TitleSlug = "3ds", TvdbId = 1045 },
-                Episodes = new List<Tv.Episode>
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo 3DS", TitleSlug = "3ds", TvdbId = 1045 },
+                Episodes = new List<NzbDrone.Core.Platforms.Episode>
                 {
-                    new Tv.Episode { Title = "Pokemon Ultra Sun", SeasonNumber = 1, EpisodeNumber = 4 }
+                    new NzbDrone.Core.Platforms.Episode { Title = "Pokemon Ultra Sun", SeasonNumber = 1, EpisodeNumber = 4 }
                 },
                 SeasonNumber = 1,
                 EpisodeNumber = 4
@@ -272,7 +272,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             Subject.MaxPages = 1;
             var collectionCriteria = new SeasonSearchCriteria
             {
-                Series = new Tv.Series { Title = "Nintendo 64", TitleSlug = "n64", TvdbId = 1005 },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo 64", TitleSlug = "n64", TvdbId = 1005 },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "@N64", "[Nintendo - Nintendo 64", "Nintendo 64 complete" },
                 SeasonNumber = 1
@@ -295,10 +295,10 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             Subject.MaxPages = 1;
             var criteria = new SingleEpisodeSearchCriteria
             {
-                Series = new Tv.Series { Title = "Nintendo DS", TitleSlug = "nds", TvdbId = 1044 },
-                Episodes = new List<Tv.Episode>
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo DS", TitleSlug = "nds", TvdbId = 1044 },
+                Episodes = new List<NzbDrone.Core.Platforms.Episode>
                 {
-                    new Tv.Episode { Title = "Pokemon: Diamond Version", SeasonNumber = 1, EpisodeNumber = 100 }
+                    new NzbDrone.Core.Platforms.Episode { Title = "Pokemon: Diamond Version", SeasonNumber = 1, EpisodeNumber = 100 }
                 },
                 SeasonNumber = 1,
                 EpisodeNumber = 100
@@ -318,7 +318,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             Subject.MaxPages = 1;
             var collectionCriteria = new SeasonSearchCriteria
             {
-                Series = new Tv.Series { Title = "Nintendo 64", TitleSlug = "n64", TvdbId = 1005 },
+                Series = new NzbDrone.Core.Platforms.Series { Title = "Nintendo 64", TitleSlug = "n64", TvdbId = 1005 },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string>
                 {

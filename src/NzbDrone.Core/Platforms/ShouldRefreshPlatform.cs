@@ -3,7 +3,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public interface ICheckIfPlatformShouldBeRefreshed
     {

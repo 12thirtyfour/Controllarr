@@ -12,8 +12,8 @@ using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 {

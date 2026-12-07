@@ -5,8 +5,8 @@ using NzbDrone.Core.Dat.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Commands;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
 
 namespace NzbDrone.Core.Dat
 {

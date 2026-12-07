@@ -8,9 +8,9 @@ using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Notifications;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Profiles.Releases;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Tags
 {

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Export;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using Sonarr.Http;
 
 namespace Sonarr.Api.V5.Games

@@ -12,8 +12,8 @@ using NLog.Targets;
 using NUnit.Framework;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Processes;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv.Commands;
 using NzbDrone.Integration.Test.Client;
 using NzbDrone.SignalR;
 using NzbDrone.Test.Common.Categories;
@@ -248,7 +248,7 @@ namespace NzbDrone.Integration.Test
                 series.Path = Path.Combine(SeriesRootFolder, series.Title);
                 series.Monitored = true;
                 series.Seasons.ForEach(v => v.Monitored = true);
-                series.AddOptions = new Core.Tv.AddPlatformOptions();
+                series.AddOptions = new Core.Platforms.AddPlatformOptions();
                 Directory.CreateDirectory(series.Path);
 
                 result = Series.Post(series);

@@ -23,10 +23,10 @@ using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv.Commands;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public interface IAddPlatformService
     {

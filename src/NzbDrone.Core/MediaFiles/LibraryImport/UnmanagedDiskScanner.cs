@@ -21,8 +21,8 @@ using NzbDrone.Core.MediaFiles.GameImport.Manual;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Tv;
 using SharpCompress.Archives;
 
 namespace NzbDrone.Core.MediaFiles.LibraryImport

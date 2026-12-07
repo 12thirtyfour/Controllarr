@@ -1,6 +1,6 @@
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using Sonarr.Api.V5.Provider;
 
 namespace Sonarr.Api.V5.ImportLists;

@@ -13,7 +13,7 @@ using NzbDrone.Core.MediaFiles.GameImport.Aggregation;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MediaFiles.GameImport
 {

@@ -7,9 +7,9 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Commands;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests

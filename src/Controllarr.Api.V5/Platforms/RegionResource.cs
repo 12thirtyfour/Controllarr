@@ -1,5 +1,5 @@
 using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace Sonarr.Api.V5.Platforms;
 

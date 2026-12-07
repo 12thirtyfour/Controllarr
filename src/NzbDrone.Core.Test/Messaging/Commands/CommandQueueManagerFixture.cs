@@ -9,8 +9,8 @@ using NzbDrone.Core.Dat.Commands;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv.Commands;
 
 namespace NzbDrone.Core.Test.Messaging.Commands
 {

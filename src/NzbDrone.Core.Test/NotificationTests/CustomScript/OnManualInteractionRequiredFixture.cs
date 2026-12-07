@@ -7,9 +7,9 @@ using NzbDrone.Common.Processes;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.CustomScript;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Tags;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.NotificationTests.CustomScript
 {

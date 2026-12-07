@@ -5,7 +5,7 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
 using Sonarr.Api.V5.Platforms;
 using Sonarr.Api.V5.RomFiles;
@@ -90,7 +90,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
         if (includeSeries || includeEpisodeFile || includeImages)
         {
-            var seriesDict = new Dictionary<int, NzbDrone.Core.Tv.Series>();
+            var seriesDict = new Dictionary<int, NzbDrone.Core.Platforms.Series>();
             for (var i = 0; i < episodes.Count; i++)
             {
                 var episode = episodes[i];

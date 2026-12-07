@@ -8,10 +8,10 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Organizer;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Commands;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.PlatformTests

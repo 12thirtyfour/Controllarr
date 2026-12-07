@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DiskSpace
 {

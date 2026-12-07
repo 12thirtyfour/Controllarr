@@ -1,5 +1,5 @@
 ﻿using NzbDrone.Core.Games;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Notifications.Webhook
 {

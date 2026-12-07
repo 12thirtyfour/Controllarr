@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NzbDrone.Core.Messaging.Commands;
 
-namespace NzbDrone.Core.Tv.Commands
+namespace NzbDrone.Core.Platforms.Commands
 {
     public class BulkMovePlatformCommand : Command
     {

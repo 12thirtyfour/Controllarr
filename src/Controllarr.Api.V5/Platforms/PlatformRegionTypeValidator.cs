@@ -1,6 +1,6 @@
 using FluentValidation.Validators;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace Sonarr.Api.V5.Platforms;
 

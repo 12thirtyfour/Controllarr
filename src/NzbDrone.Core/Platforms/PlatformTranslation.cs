@@ -1,7 +1,7 @@
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Languages;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class PlatformTranslation : ModelBase
     {

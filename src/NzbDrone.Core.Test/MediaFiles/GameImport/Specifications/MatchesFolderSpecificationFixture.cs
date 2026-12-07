@@ -8,8 +8,8 @@ using NUnit.Framework;
 using NzbDrone.Core.MediaFiles.GameImport.Specifications;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             {
                 FileEpisodeInfo = fileInfo,
                 FolderEpisodeInfo = folderInfo,
-                Series = new Tv.Series
+                Series = new NzbDrone.Core.Platforms.Series
                 {
                     Id = 1,
                     Title = "Some Special"

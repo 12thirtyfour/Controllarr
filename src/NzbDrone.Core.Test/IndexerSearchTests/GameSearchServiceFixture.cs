@@ -7,9 +7,9 @@ using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Queue;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.IndexerSearchTests
 {

@@ -8,11 +8,11 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
+using NzbDrone.Core.Platforms.Commands;
+using NzbDrone.Core.Platforms.Events;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv.Commands;
-using NzbDrone.Core.Tv.Events;
 
-namespace NzbDrone.Core.Tv
+namespace NzbDrone.Core.Platforms
 {
     public class MovePlatformService : IExecute<MovePlatformCommand>, IExecute<BulkMovePlatformCommand>
     {

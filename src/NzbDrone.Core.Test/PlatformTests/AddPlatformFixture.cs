@@ -14,10 +14,10 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
-using NzbDrone.Core.Tv.Commands;
 using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.PlatformTests
@@ -844,7 +844,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Mocker.GetMock<NzbDrone.Core.Messaging.Commands.IManageCommandQueue>()
                     .Verify(
                         q => q.Push(
-                            It.Is<NzbDrone.Core.Tv.Commands.RefreshPlatformCommand>(c => c.SeriesIds.Contains(201) && c.SeriesIds.Contains(202)),
+                            It.Is<NzbDrone.Core.Platforms.Commands.RefreshPlatformCommand>(c => c.SeriesIds.Contains(201) && c.SeriesIds.Contains(202)),
                             It.IsAny<NzbDrone.Core.Messaging.Commands.CommandPriority>(),
                             It.IsAny<NzbDrone.Core.Messaging.Commands.CommandTrigger>()),
                         Times.Once());

@@ -13,8 +13,8 @@ using NzbDrone.Common.Http;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.BiosTests
 {
@@ -293,7 +293,7 @@ namespace NzbDrone.Core.Test.BiosTests
             var seriesDir = Path.Combine(_tempDir, "Sega CD");
             Directory.CreateDirectory(seriesDir);
 
-            var series = new NzbDrone.Core.Tv.Series
+            var series = new NzbDrone.Core.Platforms.Series
             {
                 Id = 1,
                 Title = "Sega CD",
@@ -342,7 +342,7 @@ namespace NzbDrone.Core.Test.BiosTests
             var seriesDir = Path.Combine(_tempDir, "Sega CD");
             Directory.CreateDirectory(seriesDir);
 
-            var series = new NzbDrone.Core.Tv.Series
+            var series = new NzbDrone.Core.Platforms.Series
             {
                 Id = 1,
                 Title = "Sega CD",
@@ -775,7 +775,7 @@ namespace NzbDrone.Core.Test.BiosTests
 
             // Create dummy file and verify ProcessCandidateBiosFile returns false cleanly for unverified bytes (smoke check)
             // and returns true immediately when sourcePath == destinationPath without throwing file lock errors
-            var series = new NzbDrone.Core.Tv.Series { Title = "FDS", TitleSlug = "fds", Path = platformDir };
+            var series = new NzbDrone.Core.Platforms.Series { Title = "FDS", TitleSlug = "fds", Path = platformDir };
             var missingSource = Path.Combine(sourceDir, "disksys.rom");
 
             Subject.ProcessCandidateBiosFile(missingSource, series, move: true).Should().BeFalse();

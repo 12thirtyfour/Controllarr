@@ -13,9 +13,9 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 {

@@ -21,9 +21,9 @@ using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Bios
 {

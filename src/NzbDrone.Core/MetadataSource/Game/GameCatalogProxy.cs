@@ -19,7 +19,7 @@ using NzbDrone.Core.Games.RetroAchievements;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Parser;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MetadataSource.Game
 {

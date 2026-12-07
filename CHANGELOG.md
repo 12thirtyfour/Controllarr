@@ -31,6 +31,8 @@ All notable changes to **Controllarr** are documented in this file.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
 
 ### Changed
+- **Full Backend De-Televisionization — Batch 1 (`NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`)**:
+  - Renamed the `NzbDrone.Core.Tv` namespace (including `.Commands` and `.Events`) to `NzbDrone.Core.Platforms` across 463 C# files in `src/`, normalized StyleCop `using` directive ordering, and resolved `NzbDrone.Core.Test.Platforms` namespace shadowing in test fixtures.
 - **Collection Search Enhancements (`InternetArchiveIndexer.cs`, `DownloadDecisionComparer.cs`, `PlatformCatalogService.cs`, `PlatformSearchService.cs`, `PlatformCollectionSearchService.cs`, `CompletedDownloadService.cs`)**:
   - Updated `InternetArchiveIndexer.FetchPage` to inspect `/metadata/{id}/files` manifests for top `/compress/{id}` collection hits, rewriting `DownloadUrl` to direct pre-packed `.zip`/`.7z`/`.rar` archives when present, filtering out incompatible-platform archives, and boosting direct `/download/` archives over `/compress/` in `DownloadDecisionComparer`.
   - Added `PlatformCatalogService.IsSmallCdCollectionPlatform` (`segacd`, `tgcd`, `neogeocd`, `3do`, `jaguarcd`, `cdi`, `cd32`) so automatic `SearchCollectionFirst` works for smaller CD systems while keeping large DVD/Blu-ray systems opt-in via manual collection search.

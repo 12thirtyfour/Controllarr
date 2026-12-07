@@ -7,8 +7,8 @@ using Ical.Net.DataTypes;
 using Ical.Net.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Tags;
-using NzbDrone.Core.Tv;
 using Sonarr.Http;
 
 namespace Sonarr.Api.V3.Calendar

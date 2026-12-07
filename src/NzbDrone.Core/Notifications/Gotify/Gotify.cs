@@ -6,7 +6,7 @@ using FluentValidation.Results;
 using NLog;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Tv;
+using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.Notifications.Gotify
 {

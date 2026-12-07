@@ -19,9 +19,9 @@ using NzbDrone.Core.Notifications.Discord.Payloads;
 using NzbDrone.Core.Notifications.Mailgun;
 using NzbDrone.Core.Notifications.Pushover;
 using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Test.NotificationTests
 {

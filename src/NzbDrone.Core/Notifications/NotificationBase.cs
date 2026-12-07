@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using FluentValidation.Results;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Platforms;
 using NzbDrone.Core.ThingiProvider;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.Notifications
 {

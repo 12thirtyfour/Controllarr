@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using NzbDrone.Core.Dat;
-using NzbDrone.Core.Tv.Commands;
+using NzbDrone.Core.Platforms.Commands;
 
 namespace NzbDrone.Core.Messaging.Commands
 {
