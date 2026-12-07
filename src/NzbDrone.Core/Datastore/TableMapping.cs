@@ -147,7 +147,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(e => e.SeriesTitle)
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)
-                  .Ignore(e => e.AbsoluteEpisodeNumberAdded)
                   .Ignore(e => e.PlatformId)
                   .Ignore(e => e.RomFileId)
                   .Ignore(e => e.RegionNumber)

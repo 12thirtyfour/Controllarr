@@ -52,7 +52,7 @@ namespace Sonarr.Api.V3.PlatformPass
                     series.Monitored = false;
                 }
 
-                _episodeMonitoredService.SetEpisodeMonitoredStatus(series, resource.MonitoringOptions);
+                _episodeMonitoredService.SetGameMonitoredStatus(series, resource.MonitoringOptions);
             }
 
             return Accepted(new object());

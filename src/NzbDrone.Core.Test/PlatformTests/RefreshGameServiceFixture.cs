@@ -71,14 +71,6 @@ namespace NzbDrone.Core.Test.PlatformTests
             return series;
         }
 
-        private Series GetAnimeSeries()
-        {
-            var series = Builder<Series>.CreateNew().Build();
-            series.SeriesType = SeriesTypes.Anime;
-
-            return series;
-        }
-
         [SetUp]
         public void Setup()
         {
@@ -102,7 +94,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Episode>());
 
-            Subject.RefreshEpisodeInfo(GetSeries(), GetEpisodes());
+            Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
 
             _insertedEpisodes.Should().HaveSameCount(GetEpisodes());
             _updatedEpisodes.Should().BeEmpty();
@@ -117,7 +109,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
 
-            Subject.RefreshEpisodeInfo(GetSeries(), GetEpisodes());
+            Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
 
             _insertedEpisodes.Should().BeEmpty();
             _updatedEpisodes.Should().BeEmpty();
@@ -134,7 +126,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existing);
 
-            Subject.RefreshEpisodeInfo(GetSeries(), remote);
+            Subject.RefreshGameInfo(GetSeries(), remote);
 
             _insertedEpisodes.Should().BeEmpty();
             _updatedEpisodes.Should().ContainSingle(e => e.Id == remote[0].Id && e.Title == "Super Mario World (Updated)");
@@ -147,7 +139,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
 
-            Subject.RefreshEpisodeInfo(GetSeries(), new List<Episode>());
+            Subject.RefreshGameInfo(GetSeries(), new List<Episode>());
 
             _insertedEpisodes.Should().BeEmpty();
             _updatedEpisodes.Should().BeEmpty();
@@ -162,7 +154,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes().Union(duplicateEpisodes).ToList());
 
-            Subject.RefreshEpisodeInfo(GetSeries(), GetEpisodes());
+            Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
 
             _insertedEpisodes.Should().BeEmpty();
             _updatedEpisodes.Should().BeEmpty();
@@ -183,7 +175,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(episodes);
 
-            Subject.RefreshEpisodeInfo(series, GetEpisodes());
+            Subject.RefreshGameInfo(series, GetEpisodes());
 
             episodes.Should().OnlyContain(e => e.Monitored == true);
             _updatedEpisodes.Should().BeEmpty();
@@ -207,7 +199,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existingEpisodes);
 
-            Subject.RefreshEpisodeInfo(series, episodes);
+            Subject.RefreshGameInfo(series, episodes);
 
             _insertedEpisodes = _insertedEpisodes.OrderBy(v => v.EpisodeNumber).ToList();
 
@@ -233,65 +225,11 @@ namespace NzbDrone.Core.Test.PlatformTests
                                            .Build()
                                            .ToList();
 
-            Subject.RefreshEpisodeInfo(GetSeries(), episodes);
+            Subject.RefreshGameInfo(GetSeries(), episodes);
 
             _insertedEpisodes.Should().HaveCount(episodes.Count - 1);
             _updatedEpisodes.Should().BeEmpty();
             _deletedEpisodes.Should().BeEmpty();
-        }
-
-        [Test]
-        public void should_set_absolute_episode_number_for_anime()
-        {
-            var episodes = Builder<Episode>.CreateListOfSize(3).Build().ToList();
-
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
-
-            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
-
-            _insertedEpisodes.All(e => e.AbsoluteEpisodeNumber.HasValue).Should().BeTrue();
-            _updatedEpisodes.Should().BeEmpty();
-            _deletedEpisodes.Should().BeEmpty();
-        }
-
-        [Test]
-        public void should_set_absolute_episode_number_even_if_not_previously_set_for_anime()
-        {
-            var episodes = Builder<Episode>.CreateListOfSize(3).Build().ToList();
-
-            var existingEpisodes = episodes.JsonClone();
-            existingEpisodes.ForEach(e => e.AbsoluteEpisodeNumber = null);
-
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(existingEpisodes);
-
-            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
-
-            _insertedEpisodes.Should().BeEmpty();
-            _updatedEpisodes.All(e => e.AbsoluteEpisodeNumber.HasValue).Should().BeTrue();
-            _deletedEpisodes.Should().BeEmpty();
-        }
-
-        [Test]
-        public void should_ignore_episodes_with_no_absolute_episode_in_distinct_by_absolute()
-        {
-            var episodes = Builder<Episode>.CreateListOfSize(10)
-                                           .Build()
-                                           .ToList();
-
-            episodes[0].AbsoluteEpisodeNumber = null;
-            episodes[1].AbsoluteEpisodeNumber = null;
-            episodes[2].AbsoluteEpisodeNumber = null;
-            episodes[3].AbsoluteEpisodeNumber = null;
-            episodes[4].AbsoluteEpisodeNumber = null;
-
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode>());
-
-            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
-
-            _insertedEpisodes.Should().HaveCount(episodes.Count);
         }
 
         [Test]
@@ -306,69 +244,9 @@ namespace NzbDrone.Core.Test.PlatformTests
                                            .Build()
                                            .ToList();
 
-            Subject.RefreshEpisodeInfo(GetSeries(), episodes);
+            Subject.RefreshGameInfo(GetSeries(), episodes);
 
             _insertedEpisodes.First().Title.Should().Be("TBA");
-        }
-
-        [Test]
-        public void should_match_anime_episodes_by_season_and_episode_numbers()
-        {
-            var episodes = Builder<Episode>.CreateListOfSize(2)
-                .Build()
-                .ToList();
-
-            episodes[0].AbsoluteEpisodeNumber = null;
-            episodes[0].SeasonNumber.Should().NotBe(episodes[1].SeasonNumber);
-            episodes[0].EpisodeNumber.Should().NotBe(episodes[1].EpisodeNumber);
-
-            var existingEpisode = new Episode
-            {
-                SeasonNumber = episodes[0].SeasonNumber,
-                EpisodeNumber = episodes[0].EpisodeNumber,
-                AbsoluteEpisodeNumber = episodes[1].AbsoluteEpisodeNumber
-            };
-
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(new List<Episode> { existingEpisode });
-
-            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
-
-            _updatedEpisodes.First().SeasonNumber.Should().Be(episodes[0].SeasonNumber);
-            _updatedEpisodes.First().EpisodeNumber.Should().Be(episodes[0].EpisodeNumber);
-            _updatedEpisodes.First().AbsoluteEpisodeNumber.Should().Be(episodes[0].AbsoluteEpisodeNumber);
-
-            _insertedEpisodes.First().SeasonNumber.Should().Be(episodes[1].SeasonNumber);
-            _insertedEpisodes.First().EpisodeNumber.Should().Be(episodes[1].EpisodeNumber);
-            _insertedEpisodes.First().AbsoluteEpisodeNumber.Should().Be(episodes[1].AbsoluteEpisodeNumber);
-        }
-
-        [Test]
-        public void should_mark_updated_episodes_that_have_newly_added_absolute_episode_number()
-        {
-            var episodes = Builder<Episode>.CreateListOfSize(3)
-                .Build()
-                .ToList();
-
-            var existingEpisodes = new List<Episode>
-            {
-                episodes[0],
-                episodes[1]
-            };
-
-            existingEpisodes[0].AbsoluteEpisodeNumber = null;
-
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
-                .Returns(existingEpisodes);
-
-            Subject.RefreshEpisodeInfo(GetAnimeSeries(), episodes);
-
-            _updatedEpisodes.First().SeasonNumber.Should().Be(episodes[1].SeasonNumber);
-            _updatedEpisodes.First().EpisodeNumber.Should().Be(episodes[1].EpisodeNumber);
-            _updatedEpisodes.First().AbsoluteEpisodeNumber.Should().NotBeNull();
-            _updatedEpisodes.First().AbsoluteEpisodeNumberAdded.Should().BeTrue();
-
-            _insertedEpisodes.Any(e => e.AbsoluteEpisodeNumberAdded).Should().BeFalse();
         }
 
         [Test]
@@ -394,7 +272,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Episode> { existingEpisode });
 
-            Subject.RefreshEpisodeInfo(series, episodes);
+            Subject.RefreshGameInfo(series, episodes);
 
             _updatedEpisodes.Should().HaveCount(1);
             _insertedEpisodes.Should().HaveCount(1);
@@ -424,7 +302,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Episode> { existingEpisode });
 
-            Subject.RefreshEpisodeInfo(series, episodes);
+            Subject.RefreshGameInfo(series, episodes);
 
             _updatedEpisodes.Should().HaveCount(1);
             _insertedEpisodes.Should().HaveCount(1);
@@ -450,7 +328,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Episode>());
 
-            Subject.RefreshEpisodeInfo(series, episodes);
+            Subject.RefreshGameInfo(series, episodes);
 
             _insertedEpisodes.Should().HaveCount(4);
             _insertedEpisodes.Select(e => e.Title).Should().BeEquivalentTo(new[]
@@ -482,7 +360,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Episode>());
 
-            Subject.RefreshEpisodeInfo(series, episodes);
+            Subject.RefreshGameInfo(series, episodes);
 
             _insertedEpisodes.Should().HaveCount(7);
         }
@@ -534,7 +412,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existingEpisodes);
 
-            Subject.RefreshEpisodeInfo(series, remoteEpisodes);
+            Subject.RefreshGameInfo(series, remoteEpisodes);
 
             _deletedEpisodes.Should().ContainSingle(e => e.Id == 1 && e.Title == "Crash Bandicoot (USA) (v1.0)");
             _deletedEpisodes.Select(e => e.Id).Should().NotContain(new[] { 2, 3 });
@@ -573,7 +451,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 new Episode { SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" }
             };
 
-            Subject.RefreshEpisodeInfo(series, remoteEpisodes);
+            Subject.RefreshGameInfo(series, remoteEpisodes);
 
             _deletedEpisodes.Should().Contain(e => e.Id == 999 && e.Title == "(EN) (WORLD)");
             _deletedEpisodes.Should().NotContain(e => e.Id == 1000);

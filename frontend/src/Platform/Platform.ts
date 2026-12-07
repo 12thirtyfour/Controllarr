@@ -6,22 +6,11 @@ import Quality from 'Quality/Quality';
 export type SeriesType = 'anime' | 'daily' | 'standard';
 export type SeriesMonitor =
   | 'all'
-  | 'defaultRegion'
   | 'allRetail'
-  | 'nonRetail'
-  | 'future'
+  | 'defaultRegion'
   | 'missing'
-  | 'existing'
-  | 'recent'
-  | 'pilot'
-  | 'firstGame'
-  | 'firstSeason'
-  | 'firstRegion'
-  | 'lastSeason'
-  | 'lastRegion'
-  | 'monitorSpecials'
-  | 'unmonitorSpecials'
-  | 'none';
+  | 'none'
+  | 'nonRetail';
 
 export type PlatformStatus = 'continuing' | 'ended' | 'upcoming' | 'deleted';
 

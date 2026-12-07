@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         [Test]
         public void should_update_series_without_changing_episodes_when_options_are_null()
         {
-            Subject.SetEpisodeMonitoredStatus(_series, null);
+            Subject.SetGameMonitoredStatus(_series, null);
 
             Mocker.GetMock<ISeriesService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<Series>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
@@ -55,7 +55,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         [Test]
         public void should_do_nothing_when_skip()
         {
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Skip });
+            Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Skip });
 
             Mocker.GetMock<IEpisodeService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
@@ -67,60 +67,18 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         [Test]
         public void should_apply_monitored_status_with_first_and_last_season()
         {
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Missing });
+            Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Missing });
 
             Mocker.GetMock<IEpisodeService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeries(_series.Id, MonitorTypes.Missing, 1, 2), Times.Once());
         }
 
         [Test]
-        public void should_monitor_last_season_when_monitoring_all()
+        public void should_monitor_region_when_monitoring_all()
         {
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             VerifySeasonMonitored(2);
-        }
-
-        [Test]
-        public void should_monitor_last_season_when_monitoring_future_and_series_continuing()
-        {
-            _series.Status = SeriesStatusType.Continuing;
-
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Future });
-
-            VerifySeasonMonitored(2);
-        }
-
-        [Test]
-        public void should_monitor_last_season_when_monitoring_future_and_series_upcoming()
-        {
-            _series.Status = SeriesStatusType.Upcoming;
-
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Future });
-
-            VerifySeasonMonitored(2);
-        }
-
-        [Test]
-        public void should_not_monitor_last_season_when_monitoring_future_and_series_ended()
-        {
-            _series.Status = SeriesStatusType.Ended;
-
-            GivenMonitoredSeasons();
-
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Future });
-
-            VerifySeasonNotMonitored(2);
-        }
-
-        [Test]
-        public void should_not_monitor_first_season_when_monitoring_pilot()
-        {
-            GivenMonitoredSeasons(1);
-
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Pilot });
-
-            VerifySeasonNotMonitored(1);
         }
 
         [Test]
@@ -128,7 +86,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         {
             GivenMonitoredSeasons(1);
 
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Missing });
+            Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Missing });
 
             VerifySeasonMonitored(1);
             VerifySeasonNotMonitored(2);
@@ -139,21 +97,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         {
             GivenMonitoredSeasons();
 
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.None });
+            Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.None });
 
             VerifySeasonNotMonitored(0);
             VerifySeasonNotMonitored(1);
             VerifySeasonNotMonitored(2);
-        }
-
-        [Test]
-        public void should_monitor_specials_season_when_specials_have_monitored_episodes()
-        {
-            GivenMonitoredSeasons(0);
-
-            Subject.SetEpisodeMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.MonitorSpecials });
-
-            VerifySeasonMonitored(0);
         }
 
         [Test]
@@ -184,7 +132,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             ep1.Monitored.Should().BeFalse();
             ep2.Monitored.Should().BeTrue();
@@ -219,7 +167,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             ep1.Monitored.Should().BeTrue();
             ep2.Monitored.Should().BeFalse();
@@ -252,7 +200,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             ep1.Monitored.Should().BeTrue();
             ep2.Monitored.Should().BeTrue();
@@ -286,7 +234,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             catalogSeries.Seasons.Single(s => s.SeasonNumber == 0).Monitored.Should().BeTrue();
             catalogSeries.Seasons.Single(s => s.SeasonNumber == 5).Monitored.Should().BeTrue();
@@ -320,7 +268,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             epDisc1.Monitored.Should().BeTrue();
             epDisc2.Monitored.Should().BeTrue();
@@ -355,7 +303,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             v1Disc1.Monitored.Should().BeFalse();
             v1Disc2.Monitored.Should().BeFalse();
@@ -391,7 +339,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1, 2 });
 
-            Subject.SetEpisodeMonitoredStatus(retailSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(retailSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             usaV1.Monitored.Should().BeFalse();
             usaV2.Monitored.Should().BeTrue();
@@ -430,7 +378,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(retailSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(retailSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             baseV1.Monitored.Should().BeFalse();
             baseV2.Monitored.Should().BeTrue();
@@ -466,7 +414,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.DefaultRegion, 2, It.IsAny<int>()))
                   .Returns(new List<int> { 2 });
 
-            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.DefaultRegion });
+            Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.DefaultRegion });
 
             VerifySeasonNotMonitored(0);
             VerifySeasonNotMonitored(1);
@@ -498,7 +446,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.AllRetail, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1, 2, 3, 4 });
 
-            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.AllRetail });
+            Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.AllRetail });
 
             VerifySeasonNotMonitored(0);
             VerifySeasonMonitored(1);
@@ -534,7 +482,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.NonRetail, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 0, 5, 6, 7, 8, 9 });
 
-            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.NonRetail });
+            Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.NonRetail });
 
             VerifySeasonMonitored(0);
             VerifySeasonNotMonitored(1);
@@ -576,7 +524,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.Missing, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 0, 1, 8 });
 
-            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.Missing });
+            Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.Missing });
 
             VerifySeasonMonitored(0);
             VerifySeasonMonitored(1);
@@ -611,7 +559,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.All, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
-            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.All });
+            Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.All });
 
             Mocker.GetMock<IEpisodeService>()
                   .Verify(v => v.UpdateEpisodes(It.IsAny<List<Episode>>()), Times.Never());

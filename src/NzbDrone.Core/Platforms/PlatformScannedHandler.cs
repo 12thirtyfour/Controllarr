@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Tv
             }
 
             _logger.Info("[{0}] was recently added, performing post-add actions", series.Title);
-            _episodeMonitoredService.SetEpisodeMonitoredStatus(series, addOptions);
+            _episodeMonitoredService.SetGameMonitoredStatus(series, addOptions);
 
             // If both options are enabled search for the whole series, which will only include monitored episodes.
             // This way multiple searches for the same season are skipped, though a season that can't be upgraded may be

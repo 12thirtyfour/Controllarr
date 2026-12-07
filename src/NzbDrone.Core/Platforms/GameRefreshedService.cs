@@ -78,21 +78,6 @@ namespace NzbDrone.Core.Tv
 
                 toSearch.AddRange(previouslyAired);
 
-                var absoluteEpisodeNumberAdded = message.Updated.Where(a =>
-                        a.AbsoluteEpisodeNumberAdded &&
-                        a.AirDateUtc.HasValue &&
-                        a.AirDateUtc.Value.Between(DateTime.UtcNow.AddDays(-14), DateTime.UtcNow.AddDays(1)) &&
-                        a.Monitored)
-                    .Select(e => e.Id)
-                    .ToList();
-
-                if (absoluteEpisodeNumberAdded.Empty())
-                {
-                    _logger.Debug("No updated episodes recently aired and had absolute episode number added");
-                }
-
-                toSearch.AddRange(absoluteEpisodeNumberAdded);
-
                 if (toSearch.Any())
                 {
                     _searchCache.Set(message.Series.Id.ToString(), toSearch.Distinct().ToList());

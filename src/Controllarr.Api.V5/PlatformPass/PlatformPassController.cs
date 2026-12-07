@@ -54,7 +54,7 @@ public class PlatformPassController : Controller
                 series.Monitored = false;
             }
 
-            _episodeMonitoredService.SetEpisodeMonitoredStatus(series, resource.MonitoringOptions.ToModel());
+            _episodeMonitoredService.SetGameMonitoredStatus(series, resource.MonitoringOptions.ToModel());
         }
 
         return TypedResults.NoContent();

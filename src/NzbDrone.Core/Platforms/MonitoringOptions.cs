@@ -1,4 +1,3 @@
-using System;
 using NzbDrone.Core.Datastore;
 
 namespace NzbDrone.Core.Tv
@@ -14,29 +13,14 @@ namespace NzbDrone.Core.Tv
 
     public enum MonitorTypes
     {
-        Unknown,
-        All,
-        Future,
-        Missing,
-        Existing,
-        FirstSeason,
-        FirstRegion = FirstSeason,
-        LastSeason,
-        LastRegion = LastSeason,
-
-        [Obsolete]
-        LatestSeason,
-
-        Pilot,
-        FirstGame = Pilot,
-        Recent,
-        MonitorSpecials,
-        UnmonitorSpecials,
-        None,
-        Skip,
-        DefaultRegion,
-        AllRetail,
-        NonRetail
+        Unknown = 0,
+        All = 1,
+        Missing = 3,
+        None = 12,
+        Skip = 13,
+        DefaultRegion = 14,
+        AllRetail = 15,
+        NonRetail = 16
     }
 
     public enum NewItemMonitorTypes

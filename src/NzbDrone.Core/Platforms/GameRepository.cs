@@ -202,13 +202,6 @@ namespace NzbDrone.Core.Tv
 
             using var conn = _database.OpenConnection();
 
-            if (monitor is MonitorTypes.MonitorSpecials or MonitorTypes.UnmonitorSpecials)
-            {
-                SetMonitoredWhere(conn, null, "\"SeriesId\" = @seriesId AND \"SeasonNumber\" = 0", monitor == MonitorTypes.MonitorSpecials, parameters);
-
-                return GetSeasonNumbersWithMonitoredEpisodes(conn, seriesId);
-            }
-
             if (monitor == MonitorTypes.None)
             {
                 SetMonitoredWhere(conn, null, "\"SeriesId\" = @seriesId", false, parameters);
@@ -235,40 +228,9 @@ namespace NzbDrone.Core.Tv
             {
                 predicate = "\"SeasonNumber\" IN (0, 5, 6, 7, 8, 9)";
             }
-            else if (monitor == MonitorTypes.Future)
-            {
-                predicate = "\"SeasonNumber\" > 0 AND (\"AirDateUtc\" IS NULL OR \"AirDateUtc\" >= @now)";
-                parameters.Add("now", DateTime.UtcNow);
-            }
             else if (monitor == MonitorTypes.Missing)
             {
                 predicate = "\"SeasonNumber\" >= 0 AND \"SeasonNumber\" <> 99 AND \"EpisodeFileId\" = 0";
-            }
-            else if (monitor == MonitorTypes.Existing)
-            {
-                predicate = "\"SeasonNumber\" > 0 AND \"EpisodeFileId\" <> 0";
-            }
-            else if (monitor == MonitorTypes.Pilot)
-            {
-                predicate = "\"SeasonNumber\" > 0 AND \"SeasonNumber\" = @firstSeason AND \"EpisodeNumber\" = 1";
-                parameters.Add("firstSeason", firstSeason);
-            }
-            else if (monitor == MonitorTypes.FirstSeason)
-            {
-                predicate = "\"SeasonNumber\" > 0 AND \"SeasonNumber\" = @firstSeason";
-                parameters.Add("firstSeason", firstSeason);
-            }
-#pragma warning disable CS0612
-            else if (monitor is MonitorTypes.LastSeason or MonitorTypes.LatestSeason)
-#pragma warning restore CS0612
-            {
-                predicate = "\"SeasonNumber\" > 0 AND \"SeasonNumber\" = @lastSeason";
-                parameters.Add("lastSeason", lastSeason);
-            }
-            else if (monitor == MonitorTypes.Recent)
-            {
-                predicate = "\"SeasonNumber\" > 0 AND (\"AirDateUtc\" IS NULL OR \"AirDateUtc\" >= @cutoff)";
-                parameters.Add("cutoff", DateTime.UtcNow.AddDays(-90));
             }
             else
             {

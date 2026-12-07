@@ -27,7 +27,8 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Changed
 - **Pipeline Performance, Memory & Disk I/O Optimizations (`RefreshGameService.cs`, `GameMonitoredService.cs`, `VerifiedRomHashSpecification.cs`, `ArchiveRepackService.cs`, `RomFileMovingService.cs`)**:
-  - Dirty-checked `RefreshGameService.RefreshEpisodeInfo` and `GameMonitoredService.SetEpisodeMonitoredStatus` so unchanged game rows are skipped instead of bulk-written on every refresh or monitoring pass.
+  - Dirty-checked `RefreshGameService.RefreshGameInfo` and `GameMonitoredService.SetGameMonitoredStatus` so unchanged game rows are skipped instead of bulk-written on every refresh or monitoring pass.
+  - Removed dead TV-only logic (`SeriesTypes.Anime` absolute numbering, `AbsoluteEpisodeNumberAdded`, legacy v2 `LegacySetEpisodeMonitoredStatus`, and obsolete TV `MonitorTypes` values) and converted `RefreshGameService`, `GameMonitoredService`, `GameRepository`, and `MonitoringOptions` to gaming terminology (`RefreshGameInfo`, `SetGameMonitoredStatus`, `PlatformId`, `RegionNumber`, `GameNumber`, `ReleaseDate`, `ReleaseDateUtc`, `RomFileId`).
   - Removed 4 redundant `FindBy*` fallback database queries in `VerifiedRomHashSpecification` after `FindBestMatch` misses, and cached per-platform hashed extensions (invalidated on `DatDatabaseUpdatedEvent`) to avoid reloading all platform `DatEntries` on every file.
   - Guarded `ArchiveRepackService.RepackArchive` with a read-only `ZipFile.OpenRead` pre-check so non-headered `.zip` archives are never reopened in `ZipArchiveMode.Update`.
   - Updated `RomFileMovingService.IsIdenticalRomFileOnDisk` to compare cached `FileHashCacheStore` SHA-1 hashes first and fall back to a 1 MB sequential streaming byte comparison with early-exit on mismatch instead of computing two full-file SHA-1 digests.

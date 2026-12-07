@@ -347,7 +347,7 @@ namespace NzbDrone.Core.Tv
 
                 if (episodes != null)
                 {
-                    _refreshGameService.RefreshEpisodeInfo(series, episodes);
+                    _refreshGameService.RefreshGameInfo(series, episodes);
                 }
             }
             catch (Exception ex)

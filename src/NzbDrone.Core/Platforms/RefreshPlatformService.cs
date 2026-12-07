@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Tv
 
             _seriesService.UpdateSeries(series, publishUpdatedEvent: false);
             _seriesTranslationService.UpdateTranslations(series.Id, seriesInfo.Translations);
-            _refreshEpisodeService.RefreshEpisodeInfo(series, episodes);
+            _refreshEpisodeService.RefreshGameInfo(series, episodes);
 
             _logger.Debug("Finished platform refresh for {0}", series.Title);
             _eventAggregator.PublishEvent(new PlatformUpdatedEvent(series));

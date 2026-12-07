@@ -474,8 +474,8 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns<List<Series>>(list => list);
 
             Mocker.GetMock<IRefreshGameService>()
-                  .Setup(r => r.RefreshEpisodeInfo(It.IsAny<Series>(), It.IsAny<List<Episode>>()))
-                  .Callback(() => callOrder.Add("RefreshEpisodeInfo"));
+                  .Setup(r => r.RefreshGameInfo(It.IsAny<Series>(), It.IsAny<List<Episode>>()))
+                  .Callback(() => callOrder.Add("RefreshGameInfo"));
 
             GivenValidSeries(1005);
             GivenValidPath();
@@ -495,10 +495,10 @@ namespace NzbDrone.Core.Test.PlatformTests
             queuedImportCommand.PopulateLibraryInfo.Should().BeTrue();
             Subject.Execute(queuedImportCommand);
 
-            callOrder.Should().ContainInOrder("AddSeries", "RefreshEpisodeInfo", "ImportIncomingFiles");
+            callOrder.Should().ContainInOrder("AddSeries", "RefreshGameInfo", "ImportIncomingFiles");
 
             Mocker.GetMock<IRefreshGameService>()
-                  .Verify(r => r.RefreshEpisodeInfo(It.Is<Series>(s => s.Id == 42), It.IsAny<List<Episode>>()), Times.Once());
+                  .Verify(r => r.RefreshGameInfo(It.Is<Series>(s => s.Id == 42), It.IsAny<List<Episode>>()), Times.Once());
         }
 
         [Test]

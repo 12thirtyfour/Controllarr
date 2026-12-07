@@ -12,59 +12,54 @@ namespace NzbDrone.Core.Tv
 {
     public interface IRefreshGameService
     {
-        void RefreshEpisodeInfo(Series series, IEnumerable<Episode> remoteEpisodes);
+        void RefreshGameInfo(Series platform, IEnumerable<Episode> remoteGames);
     }
 
     public class RefreshGameService : IRefreshGameService
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IEpisodeService _gameService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public RefreshGameService(IEpisodeService episodeService, IEventAggregator eventAggregator, Logger logger)
+        public RefreshGameService(IEpisodeService gameService, IEventAggregator eventAggregator, Logger logger)
         {
-            _episodeService = episodeService;
+            _gameService = gameService;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
 
-        public void RefreshEpisodeInfo(Series series, IEnumerable<Episode> remoteEpisodes)
+        public void RefreshGameInfo(Series platform, IEnumerable<Episode> remoteGames)
         {
-            _logger.Info("Starting game info refresh for: {0}", series);
+            _logger.Info("Starting game info refresh for: {0}", platform);
             var successCount = 0;
             var failCount = 0;
 
-            var existingEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
-            var seasons = series.Seasons;
-            var hasExisting = existingEpisodes.Any();
+            var existingGames = _gameService.GetEpisodeBySeries(platform.Id);
+            var regions = platform.Seasons;
+            var hasExisting = existingGames.Any();
 
             var updateList = new List<Episode>();
             var newList = new List<Episode>();
-            var dupeFreeRemoteEpisodes = remoteEpisodes.DistinctBy(m => new { m.SeasonNumber, m.EpisodeNumber }).ToList();
+            var dupeFreeRemoteGames = remoteGames.DistinctBy(m => new { m.RegionNumber, m.GameNumber }).ToList();
 
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                dupeFreeRemoteEpisodes = MapAbsoluteEpisodeNumbers(dupeFreeRemoteEpisodes);
-            }
+            var filteredGames = FilterGamesForCollectionStrategy(platform, dupeFreeRemoteGames, existingGames);
+            var orderedGames = OrderGames(filteredGames.ToList()).ToList();
 
-            var filteredEpisodes = FilterEpisodesForCollectionStrategy(series, dupeFreeRemoteEpisodes, existingEpisodes);
-            var orderedEpisodes = OrderEpisodes(series, filteredEpisodes.ToList()).ToList();
-
-            var validExisting = existingEpisodes
+            var validExisting = existingGames
                 .Where(e => (string.IsNullOrWhiteSpace(e.Title) || GameCatalogProxy.IsValidGameTitle(e.Title)) &&
-                            (!RegionHelper.IsBios(e.Title) || e.SeasonNumber == GameCatalogProxy.RegionBios) &&
+                            (!RegionHelper.IsBios(e.Title) || e.RegionNumber == GameCatalogProxy.RegionBios) &&
                             !GameCatalogProxy.IsExcludedReleaseEdition(e.Title, e.Overview) &&
                             !GameCatalogProxy.IsExcludedReleaseEditionLabel(e.FinaleType))
                 .ToList();
 
-            var claimedEpisodes = new HashSet<Episode>(ReferenceEqualityComparer.Instance);
-            var byTvdbId = new Dictionary<int, Queue<Episode>>();
-            var bySeasonTitleFinale = new Dictionary<(int SeasonNumber, string Title, string FinaleType), Queue<Episode>>();
-            var bySeasonTitle = new Dictionary<(int SeasonNumber, string Title), Queue<Episode>>();
+            var claimedGames = new HashSet<Episode>(ReferenceEqualityComparer.Instance);
+            var byCatalogId = new Dictionary<int, Queue<Episode>>();
+            var byRegionTitleFinale = new Dictionary<(int RegionNumber, string Title, string FinaleType), Queue<Episode>>();
+            var byRegionTitle = new Dictionary<(int RegionNumber, string Title), Queue<Episode>>();
             var byTitle = new Dictionary<string, Queue<Episode>>(StringComparer.OrdinalIgnoreCase);
-            var bySeasonEpisodeNumber = new Dictionary<(int SeasonNumber, int EpisodeNumber), Queue<Episode>>();
+            var byRegionGameNumber = new Dictionary<(int RegionNumber, int GameNumber), Queue<Episode>>();
 
-            static void AddToBucket<TKey>(Dictionary<TKey, Queue<Episode>> dict, TKey key, Episode ep)
+            static void AddToBucket<TKey>(Dictionary<TKey, Queue<Episode>> dict, TKey key, Episode game)
             {
                 if (!dict.TryGetValue(key, out var queue))
                 {
@@ -72,7 +67,7 @@ namespace NzbDrone.Core.Tv
                     dict[key] = queue;
                 }
 
-                queue.Enqueue(ep);
+                queue.Enqueue(game);
             }
 
             Episode PopUnclaimed<TKey>(Dictionary<TKey, Queue<Episode>> dict, TKey key)
@@ -85,7 +80,7 @@ namespace NzbDrone.Core.Tv
                 while (queue.Count > 0)
                 {
                     var candidate = queue.Dequeue();
-                    if (!claimedEpisodes.Contains(candidate))
+                    if (!claimedGames.Contains(candidate))
                     {
                         return candidate;
                     }
@@ -98,144 +93,134 @@ namespace NzbDrone.Core.Tv
             {
                 if (existing.TvdbId > 0)
                 {
-                    AddToBucket(byTvdbId, existing.TvdbId, existing);
+                    AddToBucket(byCatalogId, existing.TvdbId, existing);
                 }
 
                 if (existing.Title != null)
                 {
                     var titleUpper = existing.Title.ToUpperInvariant();
                     var finaleUpper = (existing.FinaleType ?? string.Empty).ToUpperInvariant();
-                    AddToBucket(bySeasonTitleFinale, (existing.SeasonNumber, titleUpper, finaleUpper), existing);
-                    AddToBucket(bySeasonTitle, (existing.SeasonNumber, titleUpper), existing);
+                    AddToBucket(byRegionTitleFinale, (existing.RegionNumber, titleUpper, finaleUpper), existing);
+                    AddToBucket(byRegionTitle, (existing.RegionNumber, titleUpper), existing);
                     AddToBucket(byTitle, existing.Title, existing);
                 }
 
-                AddToBucket(bySeasonEpisodeNumber, (existing.SeasonNumber, existing.EpisodeNumber), existing);
+                AddToBucket(byRegionGameNumber, (existing.RegionNumber, existing.GameNumber), existing);
             }
 
-            foreach (var episode in orderedEpisodes)
+            foreach (var game in orderedGames)
             {
                 try
                 {
-                    Episode episodeToUpdate = null;
+                    Episode gameToUpdate = null;
 
-                    if (episode.TvdbId > 0)
+                    if (game.TvdbId > 0)
                     {
-                        episodeToUpdate = PopUnclaimed(byTvdbId, episode.TvdbId);
+                        gameToUpdate = PopUnclaimed(byCatalogId, game.TvdbId);
                     }
 
-                    if (episodeToUpdate == null && episode.Title != null)
+                    if (gameToUpdate == null && game.Title != null)
                     {
-                        var titleUpper = episode.Title.ToUpperInvariant();
-                        var finaleUpper = (episode.FinaleType ?? string.Empty).ToUpperInvariant();
-                        episodeToUpdate = PopUnclaimed(bySeasonTitleFinale, (episode.SeasonNumber, titleUpper, finaleUpper))
-                            ?? PopUnclaimed(bySeasonTitle, (episode.SeasonNumber, titleUpper))
-                            ?? PopUnclaimed(byTitle, episode.Title);
+                        var titleUpper = game.Title.ToUpperInvariant();
+                        var finaleUpper = (game.FinaleType ?? string.Empty).ToUpperInvariant();
+                        gameToUpdate = PopUnclaimed(byRegionTitleFinale, (game.RegionNumber, titleUpper, finaleUpper))
+                            ?? PopUnclaimed(byRegionTitle, (game.RegionNumber, titleUpper))
+                            ?? PopUnclaimed(byTitle, game.Title);
                     }
 
-                    if (episodeToUpdate == null)
+                    if (gameToUpdate == null)
                     {
-                        episodeToUpdate = PopUnclaimed(bySeasonEpisodeNumber, (episode.SeasonNumber, episode.EpisodeNumber));
+                        gameToUpdate = PopUnclaimed(byRegionGameNumber, (game.RegionNumber, game.GameNumber));
                     }
 
-                    var isNewEpisode = false;
-                    if (episodeToUpdate != null)
+                    var isNewGame = false;
+                    if (gameToUpdate != null)
                     {
-                        claimedEpisodes.Add(episodeToUpdate);
-
-                        // Anime series with newly added absolute episode number
-                        if (series.SeriesType == SeriesTypes.Anime &&
-                            !episodeToUpdate.AbsoluteEpisodeNumber.HasValue &&
-                            episode.AbsoluteEpisodeNumber.HasValue)
-                        {
-                            episodeToUpdate.AbsoluteEpisodeNumberAdded = true;
-                        }
+                        claimedGames.Add(gameToUpdate);
                     }
                     else
                     {
-                        isNewEpisode = true;
-                        episodeToUpdate = new Episode();
-                        episodeToUpdate.Monitored = GetMonitoredStatus(episode, seasons, series);
-                        newList.Add(episodeToUpdate);
+                        isNewGame = true;
+                        gameToUpdate = new Episode();
+                        gameToUpdate.Monitored = GetMonitoredStatus(game, regions);
+                        newList.Add(gameToUpdate);
                     }
 
-                    var newTitle = episode.Title ?? "TBA";
-                    var changed = isNewEpisode ||
-                                  episodeToUpdate.SeriesId != series.Id ||
-                                  episodeToUpdate.TvdbId != episode.TvdbId ||
-                                  episodeToUpdate.EpisodeNumber != episode.EpisodeNumber ||
-                                  episodeToUpdate.SeasonNumber != episode.SeasonNumber ||
-                                  episodeToUpdate.AbsoluteEpisodeNumber != episode.AbsoluteEpisodeNumber ||
-                                  !string.Equals(episodeToUpdate.Title, newTitle, StringComparison.Ordinal) ||
-                                  !string.Equals(episodeToUpdate.Overview, episode.Overview, StringComparison.Ordinal) ||
-                                  !string.Equals(episodeToUpdate.AirDate, episode.AirDate, StringComparison.Ordinal) ||
-                                  episodeToUpdate.AirDateUtc != episode.AirDateUtc ||
-                                  episodeToUpdate.Runtime != episode.Runtime ||
-                                  !string.Equals(episodeToUpdate.FinaleType, episode.FinaleType, StringComparison.Ordinal) ||
-                                  !AreRatingsEqual(episodeToUpdate.Ratings, episode.Ratings) ||
-                                  !AreImagesEqual(episodeToUpdate.Images, episode.Images);
+                    var newTitle = game.Title ?? "TBA";
+                    var changed = isNewGame ||
+                                  gameToUpdate.PlatformId != platform.Id ||
+                                  gameToUpdate.TvdbId != game.TvdbId ||
+                                  gameToUpdate.GameNumber != game.GameNumber ||
+                                  gameToUpdate.RegionNumber != game.RegionNumber ||
+                                  !string.Equals(gameToUpdate.Title, newTitle, StringComparison.Ordinal) ||
+                                  !string.Equals(gameToUpdate.Overview, game.Overview, StringComparison.Ordinal) ||
+                                  !string.Equals(gameToUpdate.ReleaseDate, game.ReleaseDate, StringComparison.Ordinal) ||
+                                  gameToUpdate.ReleaseDateUtc != game.ReleaseDateUtc ||
+                                  gameToUpdate.Runtime != game.Runtime ||
+                                  !string.Equals(gameToUpdate.FinaleType, game.FinaleType, StringComparison.Ordinal) ||
+                                  !AreRatingsEqual(gameToUpdate.Ratings, game.Ratings) ||
+                                  !AreImagesEqual(gameToUpdate.Images, game.Images);
 
-                    if (!isNewEpisode && changed)
+                    if (!isNewGame && changed)
                     {
-                        updateList.Add(episodeToUpdate);
+                        updateList.Add(gameToUpdate);
                     }
 
                     if (changed)
                     {
-                        episodeToUpdate.SeriesId = series.Id;
-                        episodeToUpdate.TvdbId = episode.TvdbId;
-                        episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
-                        episodeToUpdate.SeasonNumber = episode.SeasonNumber;
-                        episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
-                        episodeToUpdate.Title = newTitle;
-                        episodeToUpdate.Overview = episode.Overview;
-                        episodeToUpdate.AirDate = episode.AirDate;
-                        episodeToUpdate.AirDateUtc = episode.AirDateUtc;
-                        episodeToUpdate.Runtime = episode.Runtime;
-                        episodeToUpdate.FinaleType = episode.FinaleType;
-                        episodeToUpdate.Ratings = episode.Ratings;
-                        episodeToUpdate.Images = episode.Images;
+                        gameToUpdate.PlatformId = platform.Id;
+                        gameToUpdate.TvdbId = game.TvdbId;
+                        gameToUpdate.GameNumber = game.GameNumber;
+                        gameToUpdate.RegionNumber = game.RegionNumber;
+                        gameToUpdate.Title = newTitle;
+                        gameToUpdate.Overview = game.Overview;
+                        gameToUpdate.ReleaseDate = game.ReleaseDate;
+                        gameToUpdate.ReleaseDateUtc = game.ReleaseDateUtc;
+                        gameToUpdate.Runtime = game.Runtime;
+                        gameToUpdate.FinaleType = game.FinaleType;
+                        gameToUpdate.Ratings = game.Ratings;
+                        gameToUpdate.Images = game.Images;
                     }
 
                     successCount++;
                 }
                 catch (Exception e)
                 {
-                    _logger.Fatal(e, "An error has occurred while updating game info for platform {0}. {1}", series, episode);
+                    _logger.Fatal(e, "An error has occurred while updating game info for platform {0}. {1}", platform, game);
                     failCount++;
                 }
             }
 
-            UnmonitorReaddedEpisodes(series, newList, hasExisting);
+            UnmonitorReaddedGames(platform, newList, hasExisting);
 
-            var unreferencedExisting = existingEpisodes
-                .Where(e => !claimedEpisodes.Contains(e))
+            var unreferencedExisting = existingGames
+                .Where(e => !claimedGames.Contains(e))
                 .ToList();
 
-            var episodesToDelete = unreferencedExisting
-                .Where(e => e.SeasonNumber != GameCatalogProxy.RegionBios)
+            var gamesToDelete = unreferencedExisting
+                .Where(e => e.RegionNumber != GameCatalogProxy.RegionBios)
                 .ToList();
 
-            _episodeService.DeleteMany(episodesToDelete);
+            _gameService.DeleteMany(gamesToDelete);
             if (updateList.Count > 0)
             {
-                _episodeService.UpdateMany(updateList);
+                _gameService.UpdateMany(updateList);
             }
 
-            _episodeService.InsertMany(newList);
+            _gameService.InsertMany(newList);
 
-            _eventAggregator.PublishEvent(new GameInfoRefreshedEvent(series, newList, updateList, unreferencedExisting));
+            _eventAggregator.PublishEvent(new GameInfoRefreshedEvent(platform, newList, updateList, unreferencedExisting));
 
             if (failCount != 0)
             {
                 _logger.Info("Finished game refresh for platform: {0}. Successful: {1} - Failed: {2} ",
-                    series.Title,
+                    platform.Title,
                     successCount,
                     failCount);
             }
             else
             {
-                _logger.Info("Finished game refresh for platform: {0}.", series);
+                _logger.Info("Finished game refresh for platform: {0}.", platform);
             }
         }
 
@@ -281,72 +266,62 @@ namespace NzbDrone.Core.Tv
             return true;
         }
 
-        private bool GetMonitoredStatus(Episode episode, IEnumerable<Season> seasons, Series series)
+        private bool GetMonitoredStatus(Episode game, IEnumerable<Season> regions)
         {
-            if (episode.EpisodeNumber == 0 && episode.SeasonNumber != 1)
+            if (game.GameNumber == 0 && game.RegionNumber != 1)
             {
                 return false;
             }
 
-            var season = seasons.SingleOrDefault(c => c.SeasonNumber == episode.SeasonNumber);
-            return season == null || season.Monitored;
+            var region = regions.SingleOrDefault(c => c.SeasonNumber == game.RegionNumber);
+            return region == null || region.Monitored;
         }
 
-        private void UnmonitorReaddedEpisodes(Series series, List<Episode> episodes, bool hasExisting)
+        private void UnmonitorReaddedGames(Series platform, List<Episode> games, bool hasExisting)
         {
-            if (series.AddOptions != null)
+            if (platform.AddOptions != null)
             {
                 return;
             }
 
             var threshold = DateTime.UtcNow.AddDays(-14);
 
-            var oldEpisodes = episodes.Where(e => e.AirDateUtc.HasValue && e.AirDateUtc.Value.Before(threshold)).ToList();
+            var oldGames = games.Where(e => e.ReleaseDateUtc.HasValue && e.ReleaseDateUtc.Value.Before(threshold)).ToList();
 
-            if (oldEpisodes.Any())
+            if (oldGames.Any())
             {
                 if (hasExisting)
                 {
-                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, please check monitored status.", series.TvdbId, series.Title, oldEpisodes.Count);
+                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, please check monitored status.", platform.TvdbId, platform.Title, oldGames.Count);
                 }
                 else
                 {
                     threshold = DateTime.UtcNow.AddDays(-1);
 
-                    foreach (var episode in episodes)
+                    foreach (var game in games)
                     {
-                        if (episode.AirDateUtc.HasValue && episode.AirDateUtc.Value.Before(threshold))
+                        if (game.ReleaseDateUtc.HasValue && game.ReleaseDateUtc.Value.Before(threshold))
                         {
-                            episode.Monitored = false;
+                            game.Monitored = false;
                         }
                     }
 
-                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, unmonitored released games to prevent unexpected downloads.", series.TvdbId, series.Title, oldEpisodes.Count);
+                    _logger.Warn("Platform {0} ({1}) had {2} old games appear, unmonitored released games to prevent unexpected downloads.", platform.TvdbId, platform.Title, oldGames.Count);
                 }
             }
         }
 
-        private List<Episode> MapAbsoluteEpisodeNumbers(List<Episode> remoteEpisodes)
+        private IEnumerable<Episode> FilterGamesForCollectionStrategy(Series platform, IEnumerable<Episode> games, List<Episode> existingGames)
         {
-            // Return all episodes with no abs number, but distinct for those with abs number
-            return remoteEpisodes.Where(e => e.AbsoluteEpisodeNumber.HasValue)
-                                 .OrderByDescending(e => e.SeasonNumber)
-                                 .DistinctBy(e => e.AbsoluteEpisodeNumber.Value)
-                                 .Concat(remoteEpisodes.Where(e => !e.AbsoluteEpisodeNumber.HasValue))
-                                 .ToList();
-        }
-
-        private IEnumerable<Episode> FilterEpisodesForCollectionStrategy(Series series, IEnumerable<Episode> episodes, List<Episode> existingEpisodes)
-        {
-            if (series.CollectionStrategy == CollectionStrategy.Preservationist)
+            if (platform.CollectionStrategy == CollectionStrategy.Preservationist)
             {
-                return episodes;
+                return games;
             }
 
-            var preferInitial = series.RevisionPreference == RevisionPreference.InitialRelease;
-            var encryptionPref = series.EncryptionPreference;
+            var preferInitial = platform.RevisionPreference == RevisionPreference.InitialRelease;
+            var encryptionPref = platform.EncryptionPreference;
 
-            var groups = episodes.GroupBy(e => $"{e.SeasonNumber}:{GameCatalogProxy.ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant()}");
+            var groups = games.GroupBy(e => $"{e.RegionNumber}:{GameCatalogProxy.ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant()}");
             var filtered = new List<Episode>();
 
             foreach (var group in groups)
@@ -363,7 +338,7 @@ namespace NzbDrone.Core.Tv
                 var patchUpdatePool = candidateList.Where(e => GameCatalogProxy.IsPatchUpdateVersion(e.FinaleType, e.Title)).ToList();
                 var dlcPool = candidateList.Where(e => GameCatalogProxy.IsUpdateVersion(e.FinaleType, e.Title) && !GameCatalogProxy.IsPatchUpdateVersion(e.FinaleType, e.Title)).ToList();
 
-                void AddPreferredVersionEpisodes(List<Episode> candidates)
+                void AddPreferredVersionGames(List<Episode> candidates)
                 {
                     if (candidates.Count == 0)
                     {
@@ -403,11 +378,11 @@ namespace NzbDrone.Core.Tv
                     {
                         if (unencryptedRetail.Count > 0)
                         {
-                            AddPreferredVersionEpisodes(unencryptedRetail);
+                            AddPreferredVersionGames(unencryptedRetail);
                         }
                         else if (encryptionPref == Games.EncryptionPreference.NotEncrypted && encryptedRetail.Count > 0)
                         {
-                            AddPreferredVersionEpisodes(encryptedRetail);
+                            AddPreferredVersionGames(encryptedRetail);
                         }
                     }
 
@@ -416,11 +391,11 @@ namespace NzbDrone.Core.Tv
                     {
                         if (encryptedRetail.Count > 0)
                         {
-                            AddPreferredVersionEpisodes(encryptedRetail);
+                            AddPreferredVersionGames(encryptedRetail);
                         }
                         else if (encryptionPref == Games.EncryptionPreference.Encrypted && unencryptedRetail.Count > 0)
                         {
-                            AddPreferredVersionEpisodes(unencryptedRetail);
+                            AddPreferredVersionGames(unencryptedRetail);
                         }
                     }
                 }
@@ -445,18 +420,18 @@ namespace NzbDrone.Core.Tv
                 }
             }
 
-            if (existingEpisodes != null)
+            if (existingGames != null)
             {
                 var filteredKeys = filtered
-                    .Select(f => (f.SeasonNumber, f.EpisodeNumber))
+                    .Select(f => (f.RegionNumber, f.GameNumber))
                     .ToHashSet();
 
-                foreach (var epWithFile in existingEpisodes)
+                foreach (var gameWithFile in existingGames)
                 {
-                    if (epWithFile.EpisodeFileId > 0 &&
-                        filteredKeys.Add((epWithFile.SeasonNumber, epWithFile.EpisodeNumber)))
+                    if (gameWithFile.RomFileId > 0 &&
+                        filteredKeys.Add((gameWithFile.RegionNumber, gameWithFile.GameNumber)))
                     {
-                        filtered.Add(epWithFile);
+                        filtered.Add(gameWithFile);
                     }
                 }
             }
@@ -464,21 +439,9 @@ namespace NzbDrone.Core.Tv
             return filtered;
         }
 
-        private IEnumerable<Episode> OrderEpisodes(Series series, List<Episode> episodes)
+        private IEnumerable<Episode> OrderGames(List<Episode> games)
         {
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                var withAbs = episodes.Where(e => e.AbsoluteEpisodeNumber.HasValue)
-                                      .OrderBy(e => e.AbsoluteEpisodeNumber);
-
-                var withoutAbs = episodes.Where(e => !e.AbsoluteEpisodeNumber.HasValue)
-                                         .OrderBy(e => e.SeasonNumber)
-                                         .ThenBy(e => e.EpisodeNumber);
-
-                return withAbs.Concat(withoutAbs);
-            }
-
-            return episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber);
+            return games.OrderBy(e => e.RegionNumber).ThenBy(e => e.GameNumber);
         }
     }
 }
