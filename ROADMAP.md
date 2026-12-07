@@ -20,30 +20,20 @@
 
 ---
 
-## Active Phase: Release Candidate Verification & Multi-Platform Testing (`v1.0.0-rc.4.5`)
+## Active Phase: Release Candidate (`v1.0.0-rc.4.5`)
 
-Controllarr has entered **Release Candidate** (`v1.0.0-rc.4.5`). All 10 OS/architecture binary distributions and multi-arch Docker images are built from `main` for end-to-end validation:
-* **First-Run Setup & Guided Onboarding Wizard**:
-  * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
-* **Torznab / Newznab Game-Specific Indexer Attributes & Volume Factors**:
-  * Extend `Torznab` and `Newznab` indexer definitions with game-specific category attributes (ROM container format hints, region tags, and download/upload ratio volume factors) for specialized private retro trackers.
+Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the following remaining items in priority order:
 
-### Phase: Release Candidate (RC) & Production Distribution
-*Once features work fully as expected in Beta, advance to Release Candidate:*
-* **v1.0.0 Release Candidate (RC)**:
-  * Maintain pre-release tag `v1.0.0-rc.4.5` to build and validate all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`) via the production release pipeline.
-* **Stable Production Release (v1.0.0)**:
-  * Merge validated RC state into `main` and publish official `v1.0.0` release.
+1. **Full Backend De-Televisionization (Zero-TV Domain & Schema Unification)**:
+   * Systematically eliminate remaining legacy Sonarr C# identifiers across the backend (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`, `TvdbId` → `CatalogId`, `AirDate` → `ReleaseDate`, `NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`) along with a coordinated database column rename migration in clean atomic batches.
+2. **First-Run Setup & Guided Onboarding Wizard**:
+   * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
+3. **Stable Production Release (`v1.0.0`)**:
+   * Merge validated RC state from `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
 
 ---
 
-## Pitched Ideas & Future Enhancements (Post-1.0 Backlog)
+## Post-1.0 Backlog
 
-* **Battery Save & Save State Synchronization**:
-  * Optional bi-directional backup and synchronization of `.srm`/`.sav` battery saves and emulator save states across local emulators, network shares, and handheld SD cards.
-* **Existing Library Duplicate & Misfiled ROM Sweeper (with Dry-Run Preview)**:
-  * Manual "Scan & Clean Unmapped Files" action to preview and remove redundant duplicate ROMs on disk and relocate misfiled sibling-platform ROMs (e.g., GBC in GB, Atari 2600 in 7800, SG-1000 in ColecoVision).
-* **Per-Platform "Unmatched Files" Triage Drawer**:
-  * Surface unverified/rejected ROMs (homebrew, ROM hacks, bad dumps) per platform with computed CRC32/SHA-1 hashes and quick actions (Move to Platform, Delete, Ignore).
-* **Full Backend De-Televisionization (Zero-TV Domain & Schema Unification)**:
-  * Systematically eliminate remaining legacy Sonarr C# identifiers across the backend (`Series` → `Platform`, `Episode` → `Game`, `Season` → `Region`, `EpisodeFile` → `RomFile`, `TvdbId` → `CatalogId`, `AirDate` → `ReleaseDate`, `NzbDrone.Core.Tv` → `NzbDrone.Core.Platforms`) along with a coordinated database column rename migration in clean atomic batches.
+1. **Unified Library Triage, Duplicate & Misfiled ROM Sweeper**:
+   * Per-platform triage drawer and dry-run "Scan & Clean Unmapped Files" tool surfacing unmatched/unverified ROMs (with computed CRC32/SHA-1 hashes), redundant duplicate ROMs, and misfiled sibling-platform ROMs (e.g., GBC in GB, Atari 2600 in 7800, SG-1000 in ColecoVision) with quick actions (Move to Platform, Delete, Ignore).
