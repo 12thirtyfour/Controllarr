@@ -35,6 +35,11 @@ All notable changes to **Controllarr** are documented in this file.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.
 
 ### Changed
+- **Monolithic Component Decomposition — Batch 4 (Frontend Settings, Platform Details & Interactive Import)**:
+  - Extracted `MetadataSettingsTypes.ts` and `ScraperSettingsCard.tsx` from `MetadataSettings.tsx` (`frontend/src/Settings/Metadata/`).
+  - Extracted `platformRegionGrouping.ts` (version/disc/magazine grouping and statistics helpers) from `PlatformDetailsRegion.tsx` (`frontend/src/Platform/Details/`).
+  - Extracted `platformDetailsUtils.ts` from `PlatformDetails.tsx` (`frontend/src/Platform/Details/`).
+  - Extracted `interactiveImportUtils.tsx` (columns, options, disc companion helpers & filter store) from `InteractiveImportModalContent.tsx` (`frontend/src/InteractiveImport/Interactive/`).
 - **Monolithic Service Decomposition — Batch 3 (`GameLauncherService`, `RomPatchingService`, `VirtualLibraryService`, `SdCardExporterService`)**:
   - Split `GameLauncherService.cs` (1,986 lines) into 3 files: `GameLauncherModels.cs` (launcher DTOs & `IGameLauncherService`), `GameLauncherService.cs` (core libretro core resolution, launch descriptors & library confinement), and `GameLauncherService.Streaming.cs` (BIOS/ROM stream resolution, Amiga CD32 pair resolution, zip entry streaming & config persistence).
   - Split `RomPatchingService.cs` (1,969 lines) into 3 partial files: `RomPatchingService.cs` (core patch application & discovery), `RomPatchingService.Validation.cs` (base ROM compatibility, normalization & capacity helpers), and `RomPatchingService.Vcdiff.cs` (VCDIFF instruction execution, varint reader & address cache).

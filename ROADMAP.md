@@ -37,7 +37,8 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
    * ✅ **Batch 1 Completed**: Split `GameCatalogProxy.cs` (8,205 lines -> 6 partial files) and `BiosService.cs` (6,961 lines -> 4 partial files).
    * ✅ **Batch 2 Completed**: Split `UnmanagedDiskScanner.cs` (2,805 lines -> 3 partial files), `GameMediaAssetService.cs` (2,555 lines -> 4 files), and `ChdCdTrackReader.cs` (2,513 lines -> 4 partial files).
    * ✅ **Batch 3 Completed**: Split `GameLauncherService.cs` (1,986 lines -> 3 files), `RomPatchingService.cs` (1,969 lines -> 3 partial files), `VirtualLibraryService.cs` (1,935 lines -> 3 files), and `SdCardExporterService.cs` (1,600 lines -> 3 files).
-   * Remaining targets: Split large frontend components (`MetadataSettings.tsx`, `PlatformDetailsRegion.tsx`, `PlatformDetails.tsx`, `InteractiveImportModalContent.tsx`) and optionally extract static platform/BIOS catalogs into data-driven JSON registries.
+   * ✅ **Batch 4 Completed**: Extracted modular utilities/types/cards from `MetadataSettings.tsx`, `PlatformDetailsRegion.tsx`, `PlatformDetails.tsx`, and `InteractiveImportModalContent.tsx`.
+   * Remaining target: Batch 5 — externalize static platform/BIOS catalogs into embedded JSON registries.
 2. **Replace Static Mutable State with DI-Managed Cache Services**:
    * Migrate static mutable caches and cooldown state (`FileHashCacheStore`, `UnmanagedDiskScanner` CHD caches, `GameMediaAssetService`, `SdCardExporterService`, `BiosService`) into DI-managed singletons (`IFileHashCacheService`, `IChdCacheService`, etc.) to eliminate cross-test leakage and make cache invalidation explicit.
 3. **Harden Error Handling (Eliminate Silent Bare `catch` Blocks)**:

@@ -54,7 +54,7 @@ import EditPlatformModal from 'Platform/Edit/EditPlatformModal';
 import SdCardExportModal from 'Platform/Export/SdCardExportModal';
 import PlatformHistoryModal from 'Platform/History/PlatformHistoryModal';
 import MonitoringOptionsModal from 'Platform/MonitoringOptions/MonitoringOptionsModal';
-import { Image, Statistics } from 'Platform/Platform';
+import { Statistics } from 'Platform/Platform';
 import PlatformGenres from 'Platform/PlatformGenres';
 import RegionInteractiveSearchModal from 'Platform/Search/RegionInteractiveSearchModal';
 import usePlatform, {
@@ -86,119 +86,14 @@ import SeriesTags from './PlatformTags';
 import RetroAchievementsShowcaseModal from './RetroAchievementsShowcaseModal';
 import styles from './PlatformDetails.module.css';
 
-const DISC_BASED_PLATFORM_SLUGS = new Set([
-  'ps1',
-  'ps2',
-  'ps3',
-  'ps4',
-  'ps5',
-  'psp',
-  'segacd',
-  'saturn',
-  'dreamcast',
-  'gamecube',
-  'wii',
-  'wiiu',
-  'tgcd',
-  'jaguarcd',
-  'xbox',
-  'xbox360',
-  'xboxone',
-  'xboxseriesx',
-  '3do',
-  'neogeocd',
-  'cdi',
-  'pcfx',
-  'cd32',
-  'pippin',
-]);
-
-function isDiscBasedPlatform(titleSlug?: string, title?: string): boolean {
-  const normalizedSlug = (titleSlug ?? '').trim().toLowerCase();
-
-  if (DISC_BASED_PLATFORM_SLUGS.has(normalizedSlug)) {
-    return true;
-  }
-
-  const normalizedTitle = (title ?? '').trim().toLowerCase();
-
-  return (
-    normalizedTitle.includes('playstation') ||
-    normalizedTitle.includes('saturn') ||
-    normalizedTitle.includes('dreamcast') ||
-    normalizedTitle.includes('gamecube') ||
-    normalizedTitle === 'wii' ||
-    normalizedTitle.includes('nintendo wii') ||
-    normalizedTitle.includes('xbox') ||
-    normalizedTitle.includes('3do') ||
-    normalizedTitle.includes('sega cd') ||
-    normalizedTitle.includes('mega cd') ||
-    normalizedTitle.includes('mega-cd') ||
-    normalizedTitle.includes('pc engine cd') ||
-    normalizedTitle.includes('turbografx-cd') ||
-    normalizedTitle.includes('jaguar cd') ||
-    normalizedTitle.includes('neo geo cd') ||
-    normalizedTitle.includes('cd-i') ||
-    normalizedTitle.includes('pc-fx')
-  );
-}
-
-function normalizeContentUrl(url?: string) {
-  if (!url) {
-    return undefined;
-  }
-
-  const urlBase = window.Controllarr?.urlBase || '';
-
-  if (url.startsWith('/Content/Images/')) {
-    return `${urlBase}${url}`;
-  }
-
-  return url;
-}
-
-function getFanartUrl(images: Image[]) {
-  return images.find((image) => image.coverType === 'fanart')?.url;
-}
-
-function getConsoleArtUrl(images: Image[], titleSlug?: string) {
-  const poster =
-    images.find((image) => image.coverType === 'poster') ??
-    images.find((image) => image.coverType === 'banner');
-
-  if (poster?.url && poster.url.includes('/Content/Images/Consoles/')) {
-    return poster.url;
-  }
-
-  if (
-    poster?.remoteUrl &&
-    poster.remoteUrl.startsWith('/Content/Images/Consoles/')
-  ) {
-    return normalizeContentUrl(poster.remoteUrl);
-  }
-
-  if (titleSlug) {
-    return normalizeContentUrl(
-      `/Content/Images/Consoles/${titleSlug.toLowerCase()}.png`
-    );
-  }
-
-  return poster?.url || poster?.remoteUrl;
-}
-
-function getRunningYears(year: number) {
-  if (year === 0) {
-    return null;
-  }
-
-  return String(year);
-}
-
-interface ExpandedState {
-  allExpanded: boolean;
-  allCollapsed: boolean;
-  seasons: Record<number, boolean>;
-}
+import {
+  ExpandedState,
+  getConsoleArtUrl,
+  getFanartUrl,
+  getRunningYears,
+  isDiscBasedPlatform,
+  normalizeContentUrl,
+} from './platformDetailsUtils';
 
 interface PlatformDetailsProps {
   seriesId: number;
