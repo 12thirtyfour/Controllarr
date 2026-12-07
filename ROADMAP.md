@@ -25,9 +25,6 @@
 Controllarr has entered **Release Candidate** (`v1.0.0-rc.4.5`). All 10 OS/architecture binary distributions and multi-arch Docker images are built from `main` for end-to-end validation:
 * **First-Run Setup & Guided Onboarding Wizard**:
   * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
-* **Multi-OS Live Testing**:
-  * Real-world testing across macOS, Windows, Linux, and Docker for Usenet (`Newznab`), BitTorrent (`Torznab`), and HTTPS (`InternetArchive`).
-  * Continuous UI/UX polish based on live testing feedback.
 * **Torznab / Newznab Game-Specific Indexer Attributes & Volume Factors**:
   * Extend `Torznab` and `Newznab` indexer definitions with game-specific category attributes (ROM container format hints, region tags, and download/upload ratio volume factors) for specialized private retro trackers.
 
