@@ -529,5 +529,23 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [Test]
+        public void should_not_rewrite_archive_when_no_headered_smc_entry_exists()
+        {
+            using (var zip = ZipFile.Open(_archivePath, ZipArchiveMode.Create))
+            {
+                var entry = zip.CreateEntry("Super Mario Bros. (USA).nes");
+                using var stream = entry.Open();
+                stream.Write(new byte[] { 1, 2, 3, 4 }, 0, 4);
+            }
+
+            var originalWriteTime = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            File.SetLastWriteTimeUtc(_archivePath, originalWriteTime);
+
+            Subject.RepackArchive(_archivePath);
+
+            File.GetLastWriteTimeUtc(_archivePath).Should().Be(originalWriteTime);
+        }
     }
 }

@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_update_all_when_all_existing_episodes()
+        public void should_skip_update_when_all_existing_episodes_are_unchanged()
         {
             Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
@@ -120,7 +120,24 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.RefreshEpisodeInfo(GetSeries(), GetEpisodes());
 
             _insertedEpisodes.Should().BeEmpty();
-            _updatedEpisodes.Should().HaveSameCount(GetEpisodes());
+            _updatedEpisodes.Should().BeEmpty();
+            _deletedEpisodes.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_update_only_changed_episodes_when_refreshing()
+        {
+            var existing = GetEpisodes();
+            var remote = GetEpisodes();
+            remote[0].Title = "Super Mario World (Updated)";
+
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(existing);
+
+            Subject.RefreshEpisodeInfo(GetSeries(), remote);
+
+            _insertedEpisodes.Should().BeEmpty();
+            _updatedEpisodes.Should().ContainSingle(e => e.Id == remote[0].Id && e.Title == "Super Mario World (Updated)");
             _deletedEpisodes.Should().BeEmpty();
         }
 
@@ -148,7 +165,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.RefreshEpisodeInfo(GetSeries(), GetEpisodes());
 
             _insertedEpisodes.Should().BeEmpty();
-            _updatedEpisodes.Should().HaveSameCount(GetEpisodes());
+            _updatedEpisodes.Should().BeEmpty();
             _deletedEpisodes.Should().HaveSameCount(duplicateEpisodes);
         }
 
@@ -168,8 +185,8 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             Subject.RefreshEpisodeInfo(series, GetEpisodes());
 
-            _updatedEpisodes.Should().HaveSameCount(GetEpisodes());
-            _updatedEpisodes.Should().OnlyContain(e => e.Monitored == true);
+            episodes.Should().OnlyContain(e => e.Monitored == true);
+            _updatedEpisodes.Should().BeEmpty();
         }
 
         [Test]
@@ -520,7 +537,8 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.RefreshEpisodeInfo(series, remoteEpisodes);
 
             _deletedEpisodes.Should().ContainSingle(e => e.Id == 1 && e.Title == "Crash Bandicoot (USA) (v1.0)");
-            _updatedEpisodes.Select(e => e.Id).Should().Contain(new[] { 2, 3 });
+            _deletedEpisodes.Select(e => e.Id).Should().NotContain(new[] { 2, 3 });
+            _updatedEpisodes.Should().BeEmpty();
         }
 
         [Test]
@@ -558,7 +576,8 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.RefreshEpisodeInfo(series, remoteEpisodes);
 
             _deletedEpisodes.Should().Contain(e => e.Id == 999 && e.Title == "(EN) (WORLD)");
-            _updatedEpisodes.Should().Contain(e => e.Id == 1000 && e.Title == "Super Mario World");
+            _deletedEpisodes.Should().NotContain(e => e.Id == 1000);
+            _updatedEpisodes.Should().BeEmpty();
         }
     }
 }

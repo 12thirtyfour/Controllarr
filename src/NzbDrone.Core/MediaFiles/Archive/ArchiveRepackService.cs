@@ -36,6 +36,18 @@ namespace NzbDrone.Core.MediaFiles.Archive
 
         public void RepackArchive(string archivePath)
         {
+            using (var readArchive = ZipFile.OpenRead(archivePath))
+            {
+                var hasHeaderedSmc = readArchive.Entries.Any(entry =>
+                    entry.Name.EndsWith(".smc", StringComparison.InvariantCultureIgnoreCase) &&
+                    entry.Length % 1024 == 512);
+
+                if (!hasHeaderedSmc)
+                {
+                    return;
+                }
+            }
+
             using (var archive = ZipFile.Open(archivePath, ZipArchiveMode.Update))
             {
                 var entries = archive.Entries.ToList();

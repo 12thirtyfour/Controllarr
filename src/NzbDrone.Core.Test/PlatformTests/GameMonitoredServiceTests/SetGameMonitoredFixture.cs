@@ -439,7 +439,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             dlc.Monitored.Should().BeTrue();
 
             Mocker.GetMock<IEpisodeService>()
-                  .Verify(v => v.UpdateEpisodes(episodes), Times.Once());
+                  .Verify(v => v.UpdateEpisodes(It.Is<List<Episode>>(l => l.SequenceEqual(new[] { baseV1, baseV2, updV2, dlc }))), Times.Once());
         }
 
         [Test]
@@ -588,6 +588,33 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             epUsaDownloaded.Monitored.Should().BeFalse();
             epEurDownloaded.Monitored.Should().BeFalse();
             epBooksMissing.Monitored.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_skip_update_episodes_when_no_episode_monitored_status_changed()
+        {
+            var platform = Builder<Series>.CreateNew()
+                .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
+                .With(s => s.Seasons = new List<Season>
+                {
+                    new Season { SeasonNumber = 1, Monitored = true }
+                })
+                .Build();
+
+            var ep = new Episode { Id = 200, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 0, Title = "Already Monitored (USA)", Monitored = true };
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.GetEpisodeBySeries(platform.Id))
+                  .Returns(new List<Episode> { ep });
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.All, It.IsAny<int>(), It.IsAny<int>()))
+                  .Returns(new List<int> { 1 });
+
+            Subject.SetEpisodeMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.All });
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.UpdateEpisodes(It.IsAny<List<Episode>>()), Times.Never());
         }
 
         private void VerifySeasonMonitored(int seasonNumber)

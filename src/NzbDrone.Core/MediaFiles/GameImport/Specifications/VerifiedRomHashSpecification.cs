@@ -1,15 +1,17 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using NLog;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Dat.Events;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 {
-    public class VerifiedRomHashSpecification : IImportDecisionEngineSpecification
+    public class VerifiedRomHashSpecification : IImportDecisionEngineSpecification, IHandle<DatDatabaseUpdatedEvent>
     {
         private static readonly HashSet<string> ContainerFormatsMissingDatHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -33,11 +35,18 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
         private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
+        private readonly ConcurrentDictionary<string, (bool HasAnyHashedEntries, HashSet<string> HashedExtensions)> _platformHashedExtensionsCache
+            = new ConcurrentDictionary<string, (bool, HashSet<string>)>(StringComparer.OrdinalIgnoreCase);
 
         public VerifiedRomHashSpecification(IDatCacheService datCacheService, Logger logger)
         {
             _datCacheService = datCacheService;
             _logger = logger;
+        }
+
+        public void Handle(DatDatabaseUpdatedEvent message)
+        {
+            _platformHashedExtensionsCache.Clear();
         }
 
         public ImportSpecDecision IsSatisfiedBy(LocalEpisode localEpisode, DownloadClientItem downloadClientItem)
@@ -63,11 +72,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
                 var matchedDat = _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title);
                 if (IsValidDatEntry(matchedDat) ||
-                    (chdSha1 != null && IsValidDatEntry(_datCacheService.FindByChdSha1(chdSha1, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title))) ||
-                    (sha256 != null && IsValidDatEntry(_datCacheService.FindBySha256(sha256))) ||
-                    (sha1 != null && IsValidDatEntry(_datCacheService.FindBySha1(sha1))) ||
-                    (md5 != null && IsValidDatEntry(_datCacheService.FindByMd5(md5))) ||
-                    (crc32 != null && IsValidDatEntry(_datCacheService.FindByCrc32(crc32))))
+                    (chdSha1 != null && IsValidDatEntry(_datCacheService.FindByChdSha1(chdSha1, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title))))
                 {
                     localEpisode.RomHashVerified = true;
                     return ImportSpecDecision.Accept();
@@ -125,23 +130,46 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 return false;
             }
 
-            var platformEntries = _datCacheService.GetEntriesForPlatform(localEpisode.Series.TitleSlug, localEpisode.Series.Title);
-            if (platformEntries == null || platformEntries.Count == 0)
+            var platformKey = $"{localEpisode.Series.TitleSlug ?? string.Empty}|{localEpisode.Series.Title ?? string.Empty}";
+            var cachedPlatformInfo = _platformHashedExtensionsCache.GetOrAdd(
+                platformKey,
+                _ =>
+                {
+                    var platformEntries = _datCacheService.GetEntriesForPlatform(localEpisode.Series.TitleSlug, localEpisode.Series.Title);
+                    if (platformEntries == null || platformEntries.Count == 0)
+                    {
+                        return (false, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                    }
+
+                    var hasAnyHashed = false;
+                    var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var entry in platformEntries)
+                    {
+                        if (!DatEntryHashHelper.HasAnyHash(entry))
+                        {
+                            continue;
+                        }
+
+                        hasAnyHashed = true;
+                        if (!string.IsNullOrWhiteSpace(entry.RomName))
+                        {
+                            var romExt = Path.GetExtension(entry.RomName);
+                            if (!string.IsNullOrWhiteSpace(romExt))
+                            {
+                                extensions.Add(romExt);
+                            }
+                        }
+                    }
+
+                    return (hasAnyHashed, extensions);
+                });
+
+            if (!cachedPlatformInfo.HasAnyHashedEntries)
             {
                 return false;
             }
 
-            var hashedEntries = platformEntries.Where(DatEntryHashHelper.HasAnyHash).ToList();
-            if (hashedEntries.Count == 0)
-            {
-                return false;
-            }
-
-            var hasHashesForCurrentFormat = hashedEntries.Any(e =>
-                !string.IsNullOrWhiteSpace(e.RomName) &&
-                Path.GetExtension(e.RomName).Equals(extension, StringComparison.OrdinalIgnoreCase));
-
-            return !hasHashesForCurrentFormat;
+            return !cachedPlatformInfo.HashedExtensions.Contains(extension);
         }
 
         private static bool IsValidDatEntry(DatEntry entry)

@@ -204,6 +204,12 @@ namespace NzbDrone.Core.Tv
             var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Episode>();
             if (allEpisodes.Any())
             {
+                var originalMonitored = new bool[allEpisodes.Count];
+                for (var i = 0; i < allEpisodes.Count; i++)
+                {
+                    originalMonitored[i] = allEpisodes[i].Monitored;
+                }
+
                 var monitoredSeasonSet = series.Seasons != null
                     ? series.Seasons.Where(s => s.Monitored).Select(s => s.SeasonNumber).ToHashSet()
                     : new HashSet<int>();
@@ -363,7 +369,19 @@ namespace NzbDrone.Core.Tv
                     }
                 }
 
-                _episodeService.UpdateEpisodes(allEpisodes);
+                var changedEpisodes = new List<Episode>();
+                for (var i = 0; i < allEpisodes.Count; i++)
+                {
+                    if (allEpisodes[i].Monitored != originalMonitored[i])
+                    {
+                        changedEpisodes.Add(allEpisodes[i]);
+                    }
+                }
+
+                if (changedEpisodes.Count > 0)
+                {
+                    _episodeService.UpdateEpisodes(changedEpisodes);
+                }
             }
 
             _seriesService.UpdateSeries(series, false);

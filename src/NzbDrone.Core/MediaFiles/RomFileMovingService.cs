@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -1102,24 +1101,73 @@ namespace NzbDrone.Core.MediaFiles
                     }
                 }
 
-                var sourceLength = new FileInfo(sourcePath).Length;
-                var destinationLength = new FileInfo(destinationPath).Length;
+                var sourceInfo = new FileInfo(sourcePath);
+                var destinationInfo = new FileInfo(destinationPath);
+                var sourceLength = sourceInfo.Length;
+                var destinationLength = destinationInfo.Length;
                 if (sourceLength <= 0 || sourceLength != destinationLength)
                 {
                     return false;
                 }
 
-                using var sha1 = SHA1.Create();
-                using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var destStream = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                var sourceHash = sha1.ComputeHash(sourceStream);
-                var destHash = sha1.ComputeHash(destStream);
-                return sourceHash.SequenceEqual(destHash);
+                if (!ArchiveRepackService.IsArchiveExtension(Path.GetExtension(sourcePath)) &&
+                    FileHashCacheStore.TryGet(sourcePath, sourceLength, sourceInfo.LastWriteTimeUtc.Ticks, false, out var srcCachedHashes) &&
+                    FileHashCacheStore.TryGet(destinationPath, destinationLength, destinationInfo.LastWriteTimeUtc.Ticks, false, out var dstCachedHashes) &&
+                    srcCachedHashes.TryGetValue("SHA-1", out var srcCachedSha1) &&
+                    dstCachedHashes.TryGetValue("SHA-1", out var dstCachedSha1) &&
+                    !string.IsNullOrWhiteSpace(srcCachedSha1) &&
+                    !string.IsNullOrWhiteSpace(dstCachedSha1))
+                {
+                    return string.Equals(srcCachedSha1, dstCachedSha1, StringComparison.OrdinalIgnoreCase);
+                }
+
+                const int bufferSize = 1024 * 1024;
+                var bufferA = new byte[bufferSize];
+                var bufferB = new byte[bufferSize];
+                using var sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, FileOptions.SequentialScan);
+                using var destStream = new FileStream(destinationPath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, FileOptions.SequentialScan);
+
+                while (true)
+                {
+                    var readA = ReadChunk(sourceStream, bufferA);
+                    var readB = ReadChunk(destStream, bufferB);
+                    if (readA != readB)
+                    {
+                        return false;
+                    }
+
+                    if (readA == 0)
+                    {
+                        return true;
+                    }
+
+                    if (!bufferA.AsSpan(0, readA).SequenceEqual(bufferB.AsSpan(0, readB)))
+                    {
+                        return false;
+                    }
+                }
             }
             catch
             {
                 return false;
             }
+        }
+
+        private static int ReadChunk(Stream stream, byte[] buffer)
+        {
+            var totalRead = 0;
+            while (totalRead < buffer.Length)
+            {
+                var read = stream.Read(buffer, totalRead, buffer.Length - totalRead);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                totalRead += read;
+            }
+
+            return totalRead;
         }
 
         private string ResolveCollisionFreeDestinationPath(

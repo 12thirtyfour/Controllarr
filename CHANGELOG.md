@@ -26,6 +26,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-07
 
 ### Changed
+- **Pipeline Performance, Memory & Disk I/O Optimizations (`RefreshGameService.cs`, `GameMonitoredService.cs`, `VerifiedRomHashSpecification.cs`, `ArchiveRepackService.cs`, `RomFileMovingService.cs`)**:
+  - Dirty-checked `RefreshGameService.RefreshEpisodeInfo` and `GameMonitoredService.SetEpisodeMonitoredStatus` so unchanged game rows are skipped instead of bulk-written on every refresh or monitoring pass.
+  - Removed 4 redundant `FindBy*` fallback database queries in `VerifiedRomHashSpecification` after `FindBestMatch` misses, and cached per-platform hashed extensions (invalidated on `DatDatabaseUpdatedEvent`) to avoid reloading all platform `DatEntries` on every file.
+  - Guarded `ArchiveRepackService.RepackArchive` with a read-only `ZipFile.OpenRead` pre-check so non-headered `.zip` archives are never reopened in `ZipArchiveMode.Update`.
+  - Updated `RomFileMovingService.IsIdenticalRomFileOnDisk` to compare cached `FileHashCacheStore` SHA-1 hashes first and fall back to a 1 MB sequential streaming byte comparison with early-exit on mismatch instead of computing two full-file SHA-1 digests.
 - **Monitoring Options Overhaul (`GameRepository.cs`, `GameMonitoredService.cs`, `frontend`)**:
   - Updated **Non-Retail** monitoring (`MonitorTypes.NonRetail`) to cover all non-retail regions (`0, 5, 6, 7, 8, 9`, adding `Books, Magazines, and Samplers` and `Translations`).
   - Exposed **Missing** (`MonitorTypes.Missing`) in the UI and updated it to monitor all entries without a downloaded file across all game regions (including Region `0` `Unlicensed`, excluding Region `99` `BIOS`), without letting `Preservationist` or `1G1R` post-passes re-monitor already-downloaded files.

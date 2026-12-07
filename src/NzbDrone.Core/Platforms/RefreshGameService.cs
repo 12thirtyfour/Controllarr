@@ -138,10 +138,10 @@ namespace NzbDrone.Core.Tv
                         episodeToUpdate = PopUnclaimed(bySeasonEpisodeNumber, (episode.SeasonNumber, episode.EpisodeNumber));
                     }
 
+                    var isNewEpisode = false;
                     if (episodeToUpdate != null)
                     {
                         claimedEpisodes.Add(episodeToUpdate);
-                        updateList.Add(episodeToUpdate);
 
                         // Anime series with newly added absolute episode number
                         if (series.SeriesType == SeriesTypes.Anime &&
@@ -153,24 +153,49 @@ namespace NzbDrone.Core.Tv
                     }
                     else
                     {
+                        isNewEpisode = true;
                         episodeToUpdate = new Episode();
                         episodeToUpdate.Monitored = GetMonitoredStatus(episode, seasons, series);
                         newList.Add(episodeToUpdate);
                     }
 
-                    episodeToUpdate.SeriesId = series.Id;
-                    episodeToUpdate.TvdbId = episode.TvdbId;
-                    episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
-                    episodeToUpdate.SeasonNumber = episode.SeasonNumber;
-                    episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
-                    episodeToUpdate.Title = episode.Title ?? "TBA";
-                    episodeToUpdate.Overview = episode.Overview;
-                    episodeToUpdate.AirDate = episode.AirDate;
-                    episodeToUpdate.AirDateUtc = episode.AirDateUtc;
-                    episodeToUpdate.Runtime = episode.Runtime;
-                    episodeToUpdate.FinaleType = episode.FinaleType;
-                    episodeToUpdate.Ratings = episode.Ratings;
-                    episodeToUpdate.Images = episode.Images;
+                    var newTitle = episode.Title ?? "TBA";
+                    var changed = isNewEpisode ||
+                                  episodeToUpdate.SeriesId != series.Id ||
+                                  episodeToUpdate.TvdbId != episode.TvdbId ||
+                                  episodeToUpdate.EpisodeNumber != episode.EpisodeNumber ||
+                                  episodeToUpdate.SeasonNumber != episode.SeasonNumber ||
+                                  episodeToUpdate.AbsoluteEpisodeNumber != episode.AbsoluteEpisodeNumber ||
+                                  !string.Equals(episodeToUpdate.Title, newTitle, StringComparison.Ordinal) ||
+                                  !string.Equals(episodeToUpdate.Overview, episode.Overview, StringComparison.Ordinal) ||
+                                  !string.Equals(episodeToUpdate.AirDate, episode.AirDate, StringComparison.Ordinal) ||
+                                  episodeToUpdate.AirDateUtc != episode.AirDateUtc ||
+                                  episodeToUpdate.Runtime != episode.Runtime ||
+                                  !string.Equals(episodeToUpdate.FinaleType, episode.FinaleType, StringComparison.Ordinal) ||
+                                  !AreRatingsEqual(episodeToUpdate.Ratings, episode.Ratings) ||
+                                  !AreImagesEqual(episodeToUpdate.Images, episode.Images);
+
+                    if (!isNewEpisode && changed)
+                    {
+                        updateList.Add(episodeToUpdate);
+                    }
+
+                    if (changed)
+                    {
+                        episodeToUpdate.SeriesId = series.Id;
+                        episodeToUpdate.TvdbId = episode.TvdbId;
+                        episodeToUpdate.EpisodeNumber = episode.EpisodeNumber;
+                        episodeToUpdate.SeasonNumber = episode.SeasonNumber;
+                        episodeToUpdate.AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
+                        episodeToUpdate.Title = newTitle;
+                        episodeToUpdate.Overview = episode.Overview;
+                        episodeToUpdate.AirDate = episode.AirDate;
+                        episodeToUpdate.AirDateUtc = episode.AirDateUtc;
+                        episodeToUpdate.Runtime = episode.Runtime;
+                        episodeToUpdate.FinaleType = episode.FinaleType;
+                        episodeToUpdate.Ratings = episode.Ratings;
+                        episodeToUpdate.Images = episode.Images;
+                    }
 
                     successCount++;
                 }
@@ -192,7 +217,11 @@ namespace NzbDrone.Core.Tv
                 .ToList();
 
             _episodeService.DeleteMany(episodesToDelete);
-            _episodeService.UpdateMany(updateList);
+            if (updateList.Count > 0)
+            {
+                _episodeService.UpdateMany(updateList);
+            }
+
             _episodeService.InsertMany(newList);
 
             _eventAggregator.PublishEvent(new GameInfoRefreshedEvent(series, newList, updateList, unreferencedExisting));
@@ -208,6 +237,48 @@ namespace NzbDrone.Core.Tv
             {
                 _logger.Info("Finished game refresh for platform: {0}.", series);
             }
+        }
+
+        private static bool AreRatingsEqual(Ratings left, Ratings right)
+        {
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+
+            if (left == null || right == null)
+            {
+                return false;
+            }
+
+            return left.Votes == right.Votes && left.Value == right.Value;
+        }
+
+        private static bool AreImagesEqual(List<MediaCover.MediaCover> left, List<MediaCover.MediaCover> right)
+        {
+            if (ReferenceEquals(left, right))
+            {
+                return true;
+            }
+
+            var leftCount = left?.Count ?? 0;
+            var rightCount = right?.Count ?? 0;
+            if (leftCount != rightCount)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < leftCount; i++)
+            {
+                if (left[i]?.CoverType != right[i]?.CoverType ||
+                    !string.Equals(left[i]?.RemoteUrl, right[i]?.RemoteUrl, StringComparison.Ordinal) ||
+                    !string.Equals(left[i]?.Url, right[i]?.Url, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool GetMonitoredStatus(Episode episode, IEnumerable<Season> seasons, Series series)

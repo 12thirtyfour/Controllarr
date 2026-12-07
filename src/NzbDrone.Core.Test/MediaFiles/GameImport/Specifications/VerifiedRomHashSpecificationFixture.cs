@@ -409,5 +409,72 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             decision.Accepted.Should().BeTrue();
             localEpisode.RomHashVerified.Should().BeTrue();
         }
+
+        [Test]
+        public void should_not_call_redundant_findby_queries_when_findbestmatch_misses()
+        {
+            var localEpisode = new LocalEpisode
+            {
+                Path = @"C:\Downloads\Unknown (USA).sfc",
+                RomHashVerified = false,
+                RomHashes = new Dictionary<string, string>
+                {
+                    { "CRC32", "deadbeef" },
+                    { "MD5", "0123456789abcdef0123456789abcdef" },
+                    { "SHA-1", "0123456789abcdef0123456789abcdef01234567" },
+                    { "SHA-256", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" }
+                }
+            };
+
+            var decision = Subject.IsSatisfiedBy(localEpisode, new DownloadClientItem { DownloadId = "dl-miss" });
+
+            decision.Accepted.Should().BeFalse();
+            Mocker.GetMock<IDatCacheService>().Verify(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Once());
+            Mocker.GetMock<IDatCacheService>().Verify(d => d.FindBySha256(It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IDatCacheService>().Verify(d => d.FindBySha1(It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IDatCacheService>().Verify(d => d.FindByMd5(It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IDatCacheService>().Verify(d => d.FindByCrc32(It.IsAny<string>()), Times.Never());
+        }
+
+        [Test]
+        public void should_cache_platform_hashed_extensions_and_invalidate_on_dat_update()
+        {
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("psx", "Sony PlayStation"))
+                .Returns(new List<DatEntry>
+                {
+                    new DatEntry { Id = 10, GameName = "Crash (USA)", RomName = "Crash (USA).bin", Crc32 = "aabbccdd" }
+                });
+
+            var first = new LocalEpisode
+            {
+                Path = @"C:\Downloads\Crash (USA).chd",
+                Series = new NzbDrone.Core.Tv.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Tv.Episode> { new NzbDrone.Core.Tv.Episode { Id = 1, Title = "Crash" } },
+                RomHashVerified = false,
+                RomHashes = new Dictionary<string, string> { { "CRC32", "11223344" } }
+            };
+
+            var second = new LocalEpisode
+            {
+                Path = @"C:\Downloads\Spyro (USA).chd",
+                Series = new NzbDrone.Core.Tv.Series { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Tv.Episode> { new NzbDrone.Core.Tv.Episode { Id = 2, Title = "Spyro" } },
+                RomHashVerified = false,
+                RomHashes = new Dictionary<string, string> { { "CRC32", "55667788" } }
+            };
+
+            Subject.IsSatisfiedBy(first, new DownloadClientItem { DownloadId = "dl-1" }).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(second, new DownloadClientItem { DownloadId = "dl-2" }).Accepted.Should().BeTrue();
+
+            Mocker.GetMock<IDatCacheService>()
+                .Verify(d => d.GetEntriesForPlatform("psx", "Sony PlayStation"), Times.Once());
+
+            Subject.Handle(new NzbDrone.Core.Dat.Events.DatDatabaseUpdatedEvent(new DatFile { Name = "psx" }, 1));
+            Subject.IsSatisfiedBy(first, new DownloadClientItem { DownloadId = "dl-1" }).Accepted.Should().BeTrue();
+
+            Mocker.GetMock<IDatCacheService>()
+                .Verify(d => d.GetEntriesForPlatform("psx", "Sony PlayStation"), Times.Exactly(2));
+        }
     }
 }
