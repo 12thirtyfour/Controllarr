@@ -37,5 +37,4 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
    * Introduce a lightweight Vitest + React Testing Library setup in `package.json` to cover hooks, formatters, and critical interactive UI flows (`PlatformDetailsRegion`, `InteractiveImportModalContent`, `LibraryTriageDrawer`, First-Run Setup Wizard).
 2. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
    * Finish post-1.0 internal C# domain renames (`ISeriesService` -> `IPlatformService`, `IEpisodeService` -> `IGameService`, `SeasonNumber` -> `RegionNumber`, `TvdbId` -> `CatalogId`, and remaining `Sonarr.*` namespaces).
-3. **Unified Data-Driven Platform Registry & Repo Dependency Polish**:
-   * Consolidate per-platform metadata, DAT sources, and hardware preset folder mappings into a single platform descriptor to prevent drift across `GameCatalogProxy`, `VirtualLibraryService`, `SdCardExporterService`, and `PlatformCompatibilityValidator`; update `package.json` description (add Internet Archive) and prune legacy fork dependencies (`moment`, `moment-timezone`, `prop-types`, `react-addons-shallow-compare`).
+   * Migrate the remaining 22 frontend `moment` / `moment-timezone` imports to `Intl` / `date-fns` in a dedicated frontend cleanup pass.

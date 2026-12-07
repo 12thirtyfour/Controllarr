@@ -236,56 +236,6 @@ namespace NzbDrone.Core.Games.VirtualLibrary
             SyncAllAuto();
         }
 
-        private static readonly Dictionary<string, HashSet<string>> PresetPlatformRestrictions =
-            new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["mister"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "nes", "fds", "snes", "satellaview", "sufamiturbo", "sgb", "n64", "64dd",
-                    "gb", "gbc", "gba", "gameandwatch", "pokemonmini", "pokemini",
-                    "sms", "gg", "gamegear", "sg1000", "genesis", "32x", "sega32x", "segacd", "saturn",
-                    "ps1", "tg16", "tgcd", "supergrafx", "neogeo", "neogeocd",
-                    "atari2600", "atari5200", "atari7800", "lynx", "jaguar", "jaguarcd",
-                    "colecovision", "intellivision", "vectrex", "ws", "wonderswan", "wonderswancolor", "pcfx",
-                    "supervision", "arduboy", "arcadia2001", "odyssey2", "videopacplus", "creativision", "vc4000", "cdi",
-                    "cd32", "channelf", "scv", "pv1000", "gx4000", "studio2", "gamemaster", "adventurevision"
-                },
-                ["analogue_pocket"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "gb", "gbc", "gba", "ereader", "nes", "fds", "snes", "satellaview", "sufamiturbo",
-                    "sms", "gg", "gamegear", "sg1000", "genesis",
-                    "tg16", "supergrafx", "tgcd", "neogeo",
-                    "atari2600", "atari5200", "atari7800", "lynx",
-                    "ws", "wonderswan", "wonderswancolor", "pocketchallengev2", "ngp", "ngpc",
-                    "colecovision", "intellivision", "supervision", "arduboy", "pokemini", "pokemonmini",
-                    "virtualboy", "vb", "creativision", "arcadia2001", "odyssey2", "videopacplus", "channelf", "gameandwatch",
-                    "studio2", "gamemaster", "adventurevision", "pv1000", "scv"
-                },
-                ["onionos"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "gb", "gbc", "gba", "ereader", "nes", "fds", "snes", "satellaview", "sufamiturbo", "sgb",
-                    "sms", "gg", "gamegear", "sg1000", "genesis", "32x", "sega32x", "segacd", "pico",
-                    "ps1", "tg16", "tgcd", "supergrafx", "neogeo", "neogeocd",
-                    "atari2600", "atari5200", "atari7800", "lynx",
-                    "colecovision", "intellivision", "vectrex",
-                    "ws", "wonderswan", "wonderswancolor", "pocketchallengev2", "ngp", "ngpc",
-                    "supervision", "arduboy", "gameandwatch",
-                    "odyssey2", "videopacplus", "channelf", "pokemini", "pokemonmini", "virtualboy", "vb", "ds", "nds", "dsiware",
-                    "scv", "gx4000", "arcadia2001", "creativision", "studio2", "vc4000", "pv1000", "gamemaster", "adventurevision"
-                },
-                ["everdrive"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "nes", "fds", "snes", "satellaview", "sufamiturbo", "sgb", "n64", "64dd",
-                    "gb", "gbc", "gba", "ereader", "nds",
-                    "sms", "gg", "gamegear", "sg1000", "genesis", "32x", "sega32x", "segacd", "pico",
-                    "tg16", "tgcd", "supergrafx", "neogeo", "neogeocd",
-                    "atari2600", "atari5200", "atari7800", "lynx", "jaguar", "jaguarcd", "colecovision", "intellivision",
-                    "ws", "wonderswan", "wonderswancolor", "ngp", "ngpc", "channelf", "vectrex", "vb", "virtualboy",
-                    "odyssey2", "videopacplus",
-                    "ps1", "saturn", "dreamcast", "gamecube", "3do", "pcfx", "cd32", "cdi"
-                }
-            };
-
         private void EnsureParentRealDirectories(string targetRoot, string linkFullPath)
         {
             try

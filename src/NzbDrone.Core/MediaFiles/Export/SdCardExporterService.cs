@@ -225,39 +225,35 @@ namespace NzbDrone.Core.MediaFiles.Export
             ".gcm"
         };
 
-        private static readonly HashSet<string> ChdSupportedPlatformSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "ps1",
-            "ps2",
-            "psp",
-            "psppsn",
-            "segacd",
-            "saturn",
-            "dreamcast",
-            "tgcd",
-            "jaguarcd",
-            "3do",
-            "cdi",
-            "pcfx",
-            "neogeocd",
-            "cd32"
-        };
-
-        private static readonly HashSet<string> RvzSupportedPlatformSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "gamecube",
-            "wii"
-        };
-
         public bool IsPlatformSupportedByProfile(SdCardDeviceProfile profile, string platformSlug, string platformTitle = null)
         {
-            if (!ProfilePlatformRestrictions.TryGetValue(profile, out var allowedSlugs))
+            var deviceKey = profile switch
+            {
+                SdCardDeviceProfile.MiSTer => "mister",
+                SdCardDeviceProfile.AnaloguePocket => "analogue_pocket",
+                SdCardDeviceProfile.OnionOS => "onionos",
+                SdCardDeviceProfile.GarlicOS => "garlicos",
+                SdCardDeviceProfile.ArkOS => "arkos",
+                SdCardDeviceProfile.EverDrive => "everdrive",
+                SdCardDeviceProfile.TwilightMenu => "twilightmenu",
+                SdCardDeviceProfile.FXPakPro => "fxpakpro",
+                SdCardDeviceProfile.EZFlash => "ezflash",
+                SdCardDeviceProfile.R4 => "r4",
+                SdCardDeviceProfile.SwissGameCube => "swissgamecube",
+                SdCardDeviceProfile.XStation => "xstation",
+                SdCardDeviceProfile.Fenrir => "fenrir",
+                SdCardDeviceProfile.GDEMU => "gdemu",
+                _ => null
+            };
+
+            if (deviceKey == null)
             {
                 return true;
             }
 
             var normalized = Parser.PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformTitle);
-            return !string.IsNullOrWhiteSpace(normalized) && allowedSlugs.Contains(normalized);
+            return !string.IsNullOrWhiteSpace(normalized) &&
+                   MetadataSource.Game.PlatformRegistry.Default.IsDeviceSupported(deviceKey, normalized);
         }
 
         private static readonly HashSet<string> OpticalDiscExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

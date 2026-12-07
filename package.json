@@ -1,7 +1,7 @@
 {
   "name": "controllarr",
   "version": "1.0.0",
-  "description": "Controllarr is an automated console ROM and game library manager for Usenet and BitTorrent users",
+  "description": "Controllarr is an automated console ROM and game library manager for Usenet, BitTorrent, and Internet Archive users",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -53,10 +53,8 @@
     "moment-timezone": "0.6.6",
     "mousetrap": "1.6.5",
     "normalize.css": "8.0.1",
-    "prop-types": "15.8.1",
     "qs": "6.17.1",
     "react": "18.3.1",
-    "react-addons-shallow-compare": "15.6.3",
     "react-async-script": "1.2.0",
     "react-autosuggest": "10.1.0",
     "react-chartjs-2": "5.3.1",

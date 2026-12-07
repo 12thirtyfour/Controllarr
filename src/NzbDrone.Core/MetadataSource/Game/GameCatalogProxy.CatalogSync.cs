@@ -434,7 +434,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 // Nintendo Switch and Switch eShop catalogs are sourced from NSWDB and GameTDB (switchtdb.zip)
             }
-            else if (OpticalRedumpPlatformSlugs.Contains(slug))
+            else if (PlatformRegistry.Default.IsOpticalRedump(slug))
             {
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/redump/{escapedSystem}.dat", "Redump"));
                 feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/tosec/{escapedSystem}.dat", "TOSEC"));

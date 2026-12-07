@@ -3,6 +3,27 @@ using System.Collections.Generic;
 
 namespace NzbDrone.Core.MetadataSource.Game
 {
+    public class PlatformHardwareDescriptor
+    {
+        public string MisterCore { get; set; }
+        public string MisterRelativePath { get; set; }
+        public string AnaloguePocketCore { get; set; }
+        public string AnaloguePocketRelativePath { get; set; }
+        public string OnionOsCode { get; set; }
+        public string EmulationStationSlug { get; set; }
+        public string BatoceraSlug { get; set; }
+        public string EverdriveFolder { get; set; }
+        public string RetroArchSystem { get; set; }
+        public List<string> SupportedDevices { get; set; } = new List<string>();
+    }
+
+    public class PlatformMediaCapabilities
+    {
+        public bool IsOpticalRedump { get; set; }
+        public bool SupportsChd { get; set; }
+        public bool SupportsRvz { get; set; }
+    }
+
     public class PlatformCatalogEntry
     {
         public int TvdbId { get; set; }
@@ -16,6 +37,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         public string Overview { get; set; }
         public List<string> Aliases { get; set; } = new List<string>();
         public List<string> Extensions { get; set; } = new List<string>();
+        public PlatformHardwareDescriptor Hardware { get; set; } = new PlatformHardwareDescriptor();
+        public PlatformMediaCapabilities Media { get; set; } = new PlatformMediaCapabilities();
     }
 
     public class PlatformVerificationInfo

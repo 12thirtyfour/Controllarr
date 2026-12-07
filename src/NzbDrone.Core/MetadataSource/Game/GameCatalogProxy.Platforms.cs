@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using Newtonsoft.Json;
 using NzbDrone.Core.Dat;
 
 namespace NzbDrone.Core.MetadataSource.Game
@@ -17,13 +15,6 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return entry?.Overview;
         }
-
-        private static readonly HashSet<string> OpticalRedumpPlatformSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "ps1", "ps2", "ps3", "psp", "segacd", "saturn", "dreamcast", "tgcd",
-            "gamecube", "wii", "wiiu", "xbox", "xbox360", "jaguarcd", "3do",
-            "cdi", "pcfx", "neogeocd", "cd32"
-        };
 
         public static PlatformVerificationInfo GetPlatformVerificationInfo(
             int tvdbId,
@@ -239,7 +230,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 databases.Add("Custom DAT");
                 return;
             }
-            else if (OpticalRedumpPlatformSlugs.Contains(slug))
+            else if (PlatformRegistry.Default.IsOpticalRedump(slug))
             {
                 databases.Add("Redump");
             }
@@ -347,7 +338,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 methods.Add("RVZ / Disc Hashing");
             }
-            else if (OpticalRedumpPlatformSlugs.Contains(slug) && !hasDiscSheet && !hasChd)
+            else if (PlatformRegistry.Default.IsOpticalRedump(slug) && !hasDiscSheet && !hasChd)
             {
                 methods.Add("Disc Image Hashing");
             }
@@ -362,18 +353,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private static List<PlatformCatalogEntry> BuildPlatforms()
         {
-            var assembly = typeof(GameCatalogProxy).Assembly;
-            var resourceName = assembly.GetManifestResourceNames()
-                .FirstOrDefault(n => n.EndsWith(".platforms_catalog.json", StringComparison.OrdinalIgnoreCase));
-
-            if (string.IsNullOrWhiteSpace(resourceName))
-            {
-                throw new InvalidOperationException("Missing embedded platform catalog resource: platforms_catalog.json");
-            }
-
-            using var stream = assembly.GetManifestResourceStream(resourceName);
-            using var reader = new StreamReader(stream);
-            return JsonConvert.DeserializeObject<List<PlatformCatalogEntry>>(reader.ReadToEnd()) ?? new List<PlatformCatalogEntry>();
+            return PlatformRegistry.Default.GetAll().ToList();
         }
 
         private static List<GameCatalogEntry> BuildGames()

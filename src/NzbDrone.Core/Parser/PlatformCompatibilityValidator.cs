@@ -964,6 +964,13 @@ namespace NzbDrone.Core.Parser
                 }
             }
 
+            var registryMatch = MetadataSource.Game.PlatformRegistry.Default.FindBySlugOrAlias(raw)
+                ?? (!string.IsNullOrWhiteSpace(name) ? MetadataSource.Game.PlatformRegistry.Default.FindBySlugOrAlias(name) : null);
+            if (registryMatch != null)
+            {
+                return registryMatch.Slug;
+            }
+
             return raw;
         }
 

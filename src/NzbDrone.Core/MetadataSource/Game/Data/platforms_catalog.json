@@ -20,7 +20,33 @@
       ".unf",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NES",
+      "MisterRelativePath": "NES/NES",
+      "AnaloguePocketCore": "nes",
+      "AnaloguePocketRelativePath": "Assets/nes/common/NES",
+      "OnionOsCode": "FC",
+      "EmulationStationSlug": "nes",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1002,
@@ -40,7 +66,33 @@
       ".fds",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "FDS",
+      "MisterRelativePath": "NES/FDS",
+      "AnaloguePocketCore": "fds",
+      "AnaloguePocketRelativePath": "Assets/nes/common/Famicom Disk System",
+      "OnionOsCode": "FDS",
+      "EmulationStationSlug": "fds",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1003,
@@ -64,7 +116,34 @@
       ".smc",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SNES",
+      "MisterRelativePath": "SNES/SNES",
+      "AnaloguePocketCore": "snes",
+      "AnaloguePocketRelativePath": "Assets/snes/common/SNES",
+      "OnionOsCode": "SFC",
+      "EmulationStationSlug": "snes",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "fxpakpro",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1004,
@@ -84,7 +163,33 @@
       ".bs",
       ".sfc",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Satellaview",
+      "MisterRelativePath": "SNES/Satellaview",
+      "AnaloguePocketCore": "snes",
+      "AnaloguePocketRelativePath": "Assets/snes/common/Satellaview",
+      "OnionOsCode": "SATELLAVIEW",
+      "EmulationStationSlug": "satellaview",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "fxpakpro",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1005,
@@ -106,7 +211,29 @@
       ".v64",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "N64",
+      "MisterRelativePath": "N64/N64",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "N64",
+      "EmulationStationSlug": "n64",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1006,
@@ -124,7 +251,29 @@
     "Extensions": [
       ".ndd",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "64DD",
+      "MisterRelativePath": "N64/64DD",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "64DD",
+      "EmulationStationSlug": "n64dd",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1007,
@@ -146,7 +295,27 @@
       ".iso",
       ".gcm",
       ".ciso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GameCube",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "gc",
+      "RetroArchSystem": "Nintendo - GameCube",
+      "SupportedDevices": [
+        "everdrive_virtual",
+        "swissgamecube"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": true
+    }
   },
   {
     "TvdbId": 1008,
@@ -166,7 +335,24 @@
       ".rvz",
       ".wbfs",
       ".iso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wii",
+      "RetroArchSystem": "Nintendo - Wii",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": true
+    }
   },
   {
     "TvdbId": 1009,
@@ -187,7 +373,34 @@
       ".gb",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GAMEBOY",
+      "MisterRelativePath": "GAMEBOY/GB",
+      "AnaloguePocketCore": "gb",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GB",
+      "EmulationStationSlug": "gb",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "ezflash",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1010,
@@ -208,7 +421,34 @@
       ".gbc",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GBC",
+      "MisterRelativePath": "GAMEBOY/GBC",
+      "AnaloguePocketCore": "gbc",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GBC",
+      "EmulationStationSlug": "gbc",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "ezflash",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1011,
@@ -229,7 +469,34 @@
       ".gba",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GBA",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "gba",
+      "AnaloguePocketRelativePath": "Assets/gba/common/GBA",
+      "OnionOsCode": "GBA",
+      "EmulationStationSlug": "gba",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "ezflash",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1012,
@@ -250,7 +517,30 @@
       ".nds",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NDS",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "NDS",
+      "EmulationStationSlug": "nds",
+      "RetroArchSystem": "Nintendo - Nintendo DS",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "onionos",
+        "r4",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1013,
@@ -272,7 +562,24 @@
       ".cia",
       ".cci",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "3ds",
+      "RetroArchSystem": "Nintendo - Nintendo 3DS",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1014,
@@ -293,7 +600,24 @@
       ".nsp",
       ".xci",
       ".nsz"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "switch",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1015,
@@ -317,7 +641,33 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Genesis",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "genesis",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "MD",
+      "EmulationStationSlug": "megadrive",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1016,
@@ -340,7 +690,31 @@
       ".cue",
       ".bin",
       ".iso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "MegaCD",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SEGACD",
+      "EmulationStationSlug": "segacd",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1017,
@@ -360,7 +734,31 @@
       ".32x",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "S32X",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "THIRTYTWOX",
+      "EmulationStationSlug": "sega32x",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1018,
@@ -381,7 +779,29 @@
       ".cue",
       ".bin",
       ".iso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Saturn",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SATURN",
+      "EmulationStationSlug": "saturn",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "fenrir",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1019,
@@ -402,7 +822,28 @@
       ".gdi",
       ".cdi",
       ".cue"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Dreamcast",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "DC",
+      "EmulationStationSlug": "dreamcast",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "gdemu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1020,
@@ -425,7 +866,33 @@
       ".sgx",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "TGFX16",
+      "MisterRelativePath": "TGFX16/TGFX16",
+      "AnaloguePocketCore": "pce",
+      "AnaloguePocketRelativePath": "Assets/pce/common/PCE",
+      "OnionOsCode": "PCE",
+      "EmulationStationSlug": "pcengine",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1021,
@@ -446,7 +913,32 @@
       ".chd",
       ".cue",
       ".bin"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "TGFX16-CD",
+      "MisterRelativePath": "TGFX16-CD",
+      "AnaloguePocketCore": "pcecd",
+      "AnaloguePocketRelativePath": "Assets/pcecd/common",
+      "OnionOsCode": "PCECD",
+      "EmulationStationSlug": "pcenginecd",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1022,
@@ -470,7 +962,31 @@
       ".cue",
       ".bin",
       ".iso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "PSX",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PS",
+      "EmulationStationSlug": "psx",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "xstation"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1023,
@@ -491,7 +1007,24 @@
       ".iso",
       ".cso",
       ".bin"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "ps2",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1024,
@@ -512,7 +1045,26 @@
       ".cso",
       ".pbp",
       ".chd"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PSP",
+      "EmulationStationSlug": "psp",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1025,
@@ -531,7 +1083,28 @@
       ".chd",
       ".cue",
       ".bin"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "JaguarCD",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "JAGUARCD",
+      "EmulationStationSlug": "atarijaguarcd",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1026,
@@ -552,7 +1125,24 @@
       ".wux",
       ".wud",
       ".rpx"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wiiu",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1027,
@@ -570,7 +1160,31 @@
     "Extensions": [
       ".vb",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "VirtualBoy",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "vb",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "VB",
+      "EmulationStationSlug": "virtualboy",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1028,
@@ -591,7 +1205,33 @@
       ".sms",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SMS",
+      "MisterRelativePath": "SMS/SMS",
+      "AnaloguePocketCore": "sms",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "MS",
+      "EmulationStationSlug": "mastersystem",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1029,
@@ -611,7 +1251,33 @@
       ".gg",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GameGear",
+      "MisterRelativePath": "SMS/GameGear",
+      "AnaloguePocketCore": "gg",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GG",
+      "EmulationStationSlug": "gamegear",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1030,
@@ -630,7 +1296,24 @@
     "Extensions": [
       ".iso",
       ".pkg"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "ps3",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1031,
@@ -650,7 +1333,24 @@
     "Extensions": [
       ".vpk",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "psvita",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1032,
@@ -669,7 +1369,24 @@
     "Extensions": [
       ".iso",
       ".xiso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "xbox",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1033,
@@ -689,7 +1406,24 @@
       ".iso",
       ".xex",
       ".god"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "xbox360",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1034,
@@ -709,7 +1443,33 @@
       ".a26",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Atari2600",
+      "MisterRelativePath": "Atari7800/Atari2600",
+      "AnaloguePocketCore": "2600",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "ATARI",
+      "EmulationStationSlug": "atari2600",
+      "RetroArchSystem": "Atari - 2600",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1035,
@@ -728,7 +1488,33 @@
       ".a78",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Atari7800",
+      "MisterRelativePath": "Atari7800/Atari7800",
+      "AnaloguePocketCore": "7800",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SEVENTYEIGHTHUNDRED",
+      "EmulationStationSlug": "atari7800",
+      "RetroArchSystem": "Atari - 7800",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1036,
@@ -746,7 +1532,32 @@
     "Extensions": [
       ".lnx",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "AtariLynx",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "lynx",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "LYNX",
+      "EmulationStationSlug": "lynx",
+      "RetroArchSystem": "Atari - Lynx",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1037,
@@ -765,7 +1576,29 @@
       ".j64",
       ".jag",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Jaguar",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "JAGUAR",
+      "EmulationStationSlug": "atarijaguar",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1038,
@@ -786,7 +1619,32 @@
       ".zip",
       ".7z",
       ".neo"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NeoGeo",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "ng",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "NEOGEO",
+      "EmulationStationSlug": "neogeo",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1039,
@@ -805,7 +1663,32 @@
       ".ngc",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NGPC",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "ngp",
+      "AnaloguePocketRelativePath": "Assets/ngp/common/NGPC",
+      "OnionOsCode": "NGPC",
+      "EmulationStationSlug": "ngpc",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1040,
@@ -825,7 +1708,33 @@
       ".wsc",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "WonderSwanColor",
+      "MisterRelativePath": "WonderSwan/WonderSwanColor",
+      "AnaloguePocketCore": "wonderswan",
+      "AnaloguePocketRelativePath": "Assets/wonderswan/common/WonderSwan Color",
+      "OnionOsCode": "WSC",
+      "EmulationStationSlug": "wswanc",
+      "RetroArchSystem": "Bandai - WonderSwan Color",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1041,
@@ -847,7 +1756,27 @@
       ".iso",
       ".cue",
       ".bin"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "3DO",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "3DO",
+      "EmulationStationSlug": "3do",
+      "RetroArchSystem": "The 3DO Company - 3DO",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1042,
@@ -868,7 +1797,33 @@
       ".a52",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Atari5200",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "5200",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "FIFTYTWOHUNDRED",
+      "EmulationStationSlug": "atari5200",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1043,
@@ -889,7 +1844,33 @@
       ".rom",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Coleco",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "coleco",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "COLECO",
+      "EmulationStationSlug": "colecovision",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1044,
@@ -911,7 +1892,33 @@
       ".rom",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Intellivision",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "intv",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "INTELLIVISION",
+      "EmulationStationSlug": "intellivision",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1045,
@@ -932,7 +1939,31 @@
       ".gam",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Vectrex",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "VECTREX",
+      "EmulationStationSlug": "vectrex",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1046,
@@ -953,7 +1984,28 @@
       ".cue",
       ".ccd",
       ".iso"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "PCFX",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PCFX",
+      "EmulationStationSlug": "pcfx",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1047,
@@ -972,7 +2024,31 @@
     "Extensions": [
       ".min",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "PokemonMini",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "poke",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "POKE",
+      "EmulationStationSlug": "pokemini",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1048,
@@ -994,7 +2070,33 @@
       ".bin",
       ".o2",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "ODYSSEY2",
+      "MisterRelativePath": "ODYSSEY2/Odyssey2",
+      "AnaloguePocketCore": "odyssey2",
+      "AnaloguePocketRelativePath": "Assets/odyssey2/common/Odyssey2",
+      "OnionOsCode": "ODYSSEY",
+      "EmulationStationSlug": "o2em",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1049,
@@ -1014,7 +2116,33 @@
       ".chf",
       ".bin",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "ChannelF",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "channelf",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "CHANNELF",
+      "EmulationStationSlug": "channelf",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1050,
@@ -1036,7 +2164,28 @@
       ".cue",
       ".iso",
       ".bin"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "CDi",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "CDI",
+      "EmulationStationSlug": "cdi",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1051,
@@ -1057,7 +2206,24 @@
     "Extensions": [
       ".wad",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wii",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "wiiware",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1052,
@@ -1081,7 +2247,24 @@
       ".wud",
       ".rpx",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wiiu",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "wiiueshop",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1053,
@@ -1104,7 +2287,28 @@
       ".dsi",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "DSIWARE",
+      "EmulationStationSlug": "nds",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "dsiware",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1054,
@@ -1127,7 +2331,24 @@
       ".3ds",
       ".cci",
       ".zip"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "3ds",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "3dseshop",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1055,
@@ -1148,7 +2369,24 @@
     "Extensions": [
       ".nsp",
       ".nsz"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "switch",
+      "RetroArchSystem": "Nintendo - Switch (Digital)",
+      "SupportedDevices": [],
+      "BatoceraSlug": "switcheshop",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1056,
@@ -1173,7 +2411,30 @@
       ".iso",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NeoGeoCD",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "NEOCD",
+      "EmulationStationSlug": "neogeocd",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1057,
@@ -1196,7 +2457,32 @@
       ".pce",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SuperGrafx",
+      "MisterRelativePath": "TGFX16/SuperGrafx",
+      "AnaloguePocketCore": "pce",
+      "AnaloguePocketRelativePath": "Assets/pce/common/SuperGrafx",
+      "OnionOsCode": "SGFX",
+      "EmulationStationSlug": "supergrafx",
+      "RetroArchSystem": "NEC - PC Engine SuperGrafx",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1058,
@@ -1217,7 +2503,33 @@
       ".ws",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "WonderSwan",
+      "MisterRelativePath": "WonderSwan/WonderSwan",
+      "AnaloguePocketCore": "wonderswan",
+      "AnaloguePocketRelativePath": "Assets/wonderswan/common/WonderSwan",
+      "OnionOsCode": "WS",
+      "EmulationStationSlug": "wswan",
+      "RetroArchSystem": "Bandai - WonderSwan",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1059,
@@ -1238,7 +2550,32 @@
       ".ngp",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "NGP",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "ngp",
+      "AnaloguePocketRelativePath": "Assets/ngp/common/NGP",
+      "OnionOsCode": "NGP",
+      "EmulationStationSlug": "ngp",
+      "RetroArchSystem": "SNK - Neo Geo Pocket",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1060,
@@ -1262,7 +2599,33 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SG1000",
+      "MisterRelativePath": "SMS/SG1000",
+      "AnaloguePocketCore": "sg1000",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SG",
+      "EmulationStationSlug": "sg1000",
+      "RetroArchSystem": "Sega - SG-1000",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos",
+        "twilightmenu"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1061,
@@ -1286,7 +2649,28 @@
       ".iso",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Amiga",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "AMIGACD32",
+      "EmulationStationSlug": "amigacd32",
+      "RetroArchSystem": "Commodore - CD32",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive_virtual",
+        "mister"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": true,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1062,
@@ -1308,7 +2692,30 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Pico",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PICO",
+      "EmulationStationSlug": "pico",
+      "RetroArchSystem": "Sega - PICO",
+      "SupportedDevices": [
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1063,
@@ -1330,7 +2737,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1064,
@@ -1352,7 +2776,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Arcadia",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "arcadia2001",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "ARCADIA",
+      "EmulationStationSlug": "arcadia",
+      "RetroArchSystem": "Emerson - Arcadia 2001",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1065,
@@ -1374,7 +2821,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SCV",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "scv",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SCV",
+      "EmulationStationSlug": "scv",
+      "RetroArchSystem": "Epoch - Super Cassette Vision",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1066,
@@ -1395,7 +2865,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1067,
@@ -1416,7 +2903,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1068,
@@ -1437,7 +2941,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "PV1000",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "pv1000",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PV1000",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1069,
@@ -1460,7 +2987,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "supracan",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1070,
@@ -1481,7 +3025,29 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "VC4000",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "VC4000",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1071,
@@ -1504,7 +3070,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Studio2",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "studio2",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "STUDIO2",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1072,
@@ -1525,7 +3114,29 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Amstrad",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GX4000",
+      "EmulationStationSlug": "gx4000",
+      "RetroArchSystem": "Amstrad - GX4000",
+      "SupportedDevices": [
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1073,
@@ -1548,7 +3159,32 @@
       ".o2",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "ODYSSEY2",
+      "MisterRelativePath": "ODYSSEY2/VideopacPlus",
+      "AnaloguePocketCore": "odyssey2",
+      "AnaloguePocketRelativePath": "Assets/odyssey2/common/VideopacPlus",
+      "OnionOsCode": "VIDEOPAC",
+      "EmulationStationSlug": "videopacplus",
+      "RetroArchSystem": "Philips - Videopac+",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": "VideopacPlus"
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1074,
@@ -1571,7 +3207,30 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "CreatiVision",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "creativision",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "CRVISION",
+      "EmulationStationSlug": "crvision",
+      "RetroArchSystem": "VTech - CreatiVision",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1075,
@@ -1593,7 +3252,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1076,
@@ -1613,7 +3289,24 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1077,
@@ -1634,7 +3327,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1078,
@@ -1658,7 +3368,24 @@
       ".iso",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "xbox360",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "xbox360digital",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1079,
@@ -1680,7 +3407,24 @@
       ".rap",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "ps3",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "ps3psn",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1080,
@@ -1704,7 +3448,26 @@
       ".cso",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "PSP",
+      "EmulationStationSlug": "psp",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "arkos"
+      ],
+      "BatoceraSlug": "psppsn",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": true,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1081,
@@ -1726,7 +3489,30 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Supervision",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "supervision",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "SUPERVISION",
+      "EmulationStationSlug": "supervision",
+      "RetroArchSystem": "Watara - Supervision",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1082,
@@ -1748,7 +3534,24 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1083,
@@ -1769,7 +3572,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "AdventureVision",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "adventurevision",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "ADVISION",
+      "EmulationStationSlug": "advision",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1084,
@@ -1791,7 +3617,30 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GameMaster",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "gamemaster",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GMASTER",
+      "EmulationStationSlug": "gmaster",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1085,
@@ -1814,7 +3663,24 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1086,
@@ -1835,7 +3701,30 @@
       ".arduboy",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "Arduboy",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "arduboy",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "ARDUBOY",
+      "EmulationStationSlug": "arduboy",
+      "RetroArchSystem": "Arduboy Inc - Arduboy",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1087,
@@ -1857,7 +3746,30 @@
       ".gnw",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "GameNWatch",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "gameandwatch",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "GW",
+      "EmulationStationSlug": "lcdgames",
+      "RetroArchSystem": "Handheld Electronic Game",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1088,
@@ -1879,7 +3791,24 @@
       ".rom",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1089,
@@ -1901,7 +3830,29 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "wonderswan",
+      "AnaloguePocketRelativePath": "Assets/wonderswan/common/Pocket Challenge V2",
+      "OnionOsCode": "PC2",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "garlicos",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1090,
@@ -1924,7 +3875,33 @@
       ".smc",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "SufamiTurbo",
+      "MisterRelativePath": "SNES/SufamiTurbo",
+      "AnaloguePocketCore": "snes",
+      "AnaloguePocketRelativePath": "Assets/snes/common/SufamiTurbo",
+      "OnionOsCode": "SUFAMI",
+      "EmulationStationSlug": "sufami",
+      "RetroArchSystem": "Nintendo - Sufami Turbo",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "fxpakpro",
+        "garlicos",
+        "mister",
+        "onionos"
+      ],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1091,
@@ -1947,7 +3924,32 @@
       ".gba",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "eReader",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "gba",
+      "AnaloguePocketRelativePath": "Assets/gba/common/e-Reader",
+      "OnionOsCode": "EREADER",
+      "EmulationStationSlug": "gba",
+      "RetroArchSystem": "",
+      "SupportedDevices": [
+        "analogue_pocket",
+        "arkos",
+        "everdrive",
+        "everdrive_virtual",
+        "ezflash",
+        "garlicos",
+        "onionos"
+      ],
+      "BatoceraSlug": "ereader",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1092,
@@ -1967,7 +3969,24 @@
       ".pdx",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1093,
@@ -1988,7 +4007,24 @@
       ".p8.png",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1094,
@@ -2008,7 +4044,24 @@
       ".tic",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1095,
@@ -2028,7 +4081,24 @@
       ".bin",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1096,
@@ -2048,7 +4118,24 @@
       ".uze",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   },
   {
     "TvdbId": 1097,
@@ -2068,6 +4155,23 @@
       ".wasm",
       ".zip",
       ".7z"
-    ]
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "",
+      "RetroArchSystem": "",
+      "SupportedDevices": [],
+      "BatoceraSlug": "",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
   }
 ]
