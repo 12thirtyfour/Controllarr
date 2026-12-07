@@ -5,7 +5,7 @@ namespace NzbDrone.Core.Platforms
 {
     public class PlatformTranslation : ModelBase
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public Language Language { get; set; }
         public string Title { get; set; }
         public string CleanTitle { get; set; }

@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Organizer
 
             if (parsedEpisodeInfo.AbsoluteEpisodeNumbers.Any())
             {
-                if (!parsedEpisodeInfo.AbsoluteEpisodeNumbers.First().Equals(sampleResult.Episodes.First().AbsoluteEpisodeNumber))
+                if (!parsedEpisodeInfo.AbsoluteEpisodeNumbers.First().Equals(sampleResult.Episodes.First().AbsoluteGameNumber))
                 {
                     return validationFailure;
                 }
@@ -100,8 +100,8 @@ namespace NzbDrone.Core.Organizer
 
         private bool ValidateSeasonAndEpisodeNumbers(List<Game> episodes, ParsedEpisodeInfo parsedEpisodeInfo)
         {
-            if (!parsedEpisodeInfo.SeasonNumbers.Contains(episodes.First().SeasonNumber) ||
-                !parsedEpisodeInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.EpisodeNumber).OrderBy(e => e)))
+            if (!parsedEpisodeInfo.SeasonNumbers.Contains(episodes.First().RegionNumber) ||
+                !parsedEpisodeInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.GameNumber).OrderBy(e => e)))
             {
                 return false;
             }

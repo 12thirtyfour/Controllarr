@@ -255,20 +255,20 @@ public class StatisticsRepository : IStatisticsRepository
         var trueIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "true" : "1";
 
         return new SqlBuilder(_database.DatabaseType)
-            .Select($@"SUM(CASE WHEN (""Games"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate) OR ""Games"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
-                         SUM(CASE WHEN ""Games"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeFileCount""",
+            .Select($@"SUM(CASE WHEN (""Games"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate) OR ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeCount"",
+                         SUM(CASE WHEN ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END) AS ""EpisodeFileCount""",
                 parameters)
-            .Where(@"""Games"".""SeasonNumber"" != 99");
+            .Where(@"""Games"".""RegionNumber"" != 99");
     }
 
     private SqlBuilder CompletedPlatformsBuilder(DateTime currentDate, PlatformFilter platformFilter)
     {
         var builder = GameProgressBuilder(currentDate)
-            .GroupBy(@"""Games"".""SeriesId""");
+            .GroupBy(@"""Games"".""PlatformId""");
 
         if (platformFilter != null)
         {
-            builder.Join<Game, Platform>((e, s) => e.SeriesId == s.Id)
+            builder.Join<Game, Platform>((e, s) => e.PlatformId == s.Id)
                    .Where(platformFilter.Condition, platformFilter.Parameters);
         }
 
@@ -278,12 +278,12 @@ public class StatisticsRepository : IStatisticsRepository
     private SqlBuilder RegionsBuilder(DateTime currentDate, PlatformFilter platformFilter)
     {
         var builder = GameProgressBuilder(currentDate)
-            .Where(@"""Games"".""SeasonNumber"" > 0")
-            .GroupBy(@"""Games"".""SeriesId"", ""Games"".""SeasonNumber""");
+            .Where(@"""Games"".""RegionNumber"" > 0")
+            .GroupBy(@"""Games"".""PlatformId"", ""Games"".""RegionNumber""");
 
         if (platformFilter != null)
         {
-            builder.Join<Game, Platform>((e, s) => e.SeriesId == s.Id)
+            builder.Join<Game, Platform>((e, s) => e.PlatformId == s.Id)
                    .Where(platformFilter.Condition, platformFilter.Parameters);
         }
 
@@ -333,12 +333,12 @@ public class StatisticsRepository : IStatisticsRepository
         var builder = new SqlBuilder(_database.DatabaseType)
             .Select($@"COUNT(*) AS TotalGameCount,
                          COALESCE(SUM(CASE WHEN ""Games"".""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END), 0) AS MonitoredGameCount,
-                         COALESCE(SUM(CASE WHEN ""Games"".""EpisodeFileId"" > 0 THEN 1 ELSE 0 END), 0) AS DownloadedGameCount,
-                         COALESCE(SUM(CASE WHEN ""Games"".""EpisodeFileId"" = 0 AND ""Games"".""Monitored"" = {trueIndicator} AND ""Platforms"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate THEN 1 ELSE 0 END), 0) AS MissingGameCount,
-                         COALESCE(SUM(CASE WHEN ""Games"".""EpisodeFileId"" = 0 AND (""Games"".""AirDateUtc"" IS NULL OR ""Games"".""AirDateUtc"" > @currentDate) THEN 1 ELSE 0 END), 0) AS UnreleasedGameCount",
+                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" > 0 THEN 1 ELSE 0 END), 0) AS DownloadedGameCount,
+                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND ""Games"".""Monitored"" = {trueIndicator} AND ""Platforms"".""Monitored"" = {trueIndicator} AND ""Games"".""AirDateUtc"" <= @currentDate THEN 1 ELSE 0 END), 0) AS MissingGameCount,
+                         COALESCE(SUM(CASE WHEN ""Games"".""RomFileId"" = 0 AND (""Games"".""AirDateUtc"" IS NULL OR ""Games"".""AirDateUtc"" > @currentDate) THEN 1 ELSE 0 END), 0) AS UnreleasedGameCount",
                 parameters)
-            .Join<Game, Platform>((e, s) => e.SeriesId == s.Id)
-            .Where(@"""Games"".""SeasonNumber"" != 99");
+            .Join<Game, Platform>((e, s) => e.PlatformId == s.Id)
+            .Where(@"""Games"".""RegionNumber"" != 99");
 
         if (platformFilter != null)
         {
@@ -353,11 +353,11 @@ public class StatisticsRepository : IStatisticsRepository
         var builder = new SqlBuilder(_database.DatabaseType)
             .Select(@"COUNT(*) AS RomFileCount,
                         COALESCE(SUM(COALESCE(""RomFiles"".""Size"", 0)), 0) AS SizeOnDisk")
-            .Where(@"""RomFiles"".""SeasonNumber"" != 99");
+            .Where(@"""RomFiles"".""RegionNumber"" != 99");
 
         if (platformFilter != null)
         {
-            builder.Join<RomFile, Platform>((f, s) => f.SeriesId == s.Id)
+            builder.Join<RomFile, Platform>((f, s) => f.PlatformId == s.Id)
                    .Where(platformFilter.Condition, platformFilter.Parameters);
         }
 
@@ -389,7 +389,7 @@ public class StatisticsRepository : IStatisticsRepository
             .Select(@"""Platforms"".""QualityProfileId"" AS QualityProfileId,
                         COUNT(*) AS RomFileCount,
                         COALESCE(SUM(COALESCE(""RomFiles"".""Size"", 0)), 0) AS SizeOnDisk")
-            .Join<RomFile, Platform>((f, s) => f.SeriesId == s.Id)
+            .Join<RomFile, Platform>((f, s) => f.PlatformId == s.Id)
             .GroupBy(@"""Platforms"".""QualityProfileId""");
 
         if (platformFilter != null)
@@ -432,7 +432,7 @@ public class StatisticsRepository : IStatisticsRepository
             .Select(@"""Tags"".""Id"" AS TagId,
                         COUNT(*) AS RomFileCount,
                         COALESCE(SUM(COALESCE(""RomFiles"".""Size"", 0)), 0) AS SizeOnDisk")
-            .Join<RomFile, Platform>((f, s) => f.SeriesId == s.Id)
+            .Join<RomFile, Platform>((f, s) => f.PlatformId == s.Id)
             .Join($@"""Tags"" ON {PlatformHasTagExpression(@"""Tags"".""Id""")}")
             .GroupBy(@"""Tags"".""Id""");
 
@@ -458,7 +458,7 @@ public class StatisticsRepository : IStatisticsRepository
 
         if (platformFilter != null)
         {
-            builder.Join<RomFile, Platform>((f, s) => f.SeriesId == s.Id)
+            builder.Join<RomFile, Platform>((f, s) => f.PlatformId == s.Id)
                    .Where(platformFilter.Condition, platformFilter.Parameters);
         }
 

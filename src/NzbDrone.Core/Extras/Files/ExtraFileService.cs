@@ -111,7 +111,7 @@ namespace NzbDrone.Core.Extras.Files
             }
             else
             {
-                var series = _seriesService.GetSeries(message.EpisodeFile.SeriesId);
+                var series = _seriesService.GetSeries(message.EpisodeFile.PlatformId);
 
                 foreach (var extra in _repository.GetFilesByEpisodeFile(episodeFile.Id))
                 {

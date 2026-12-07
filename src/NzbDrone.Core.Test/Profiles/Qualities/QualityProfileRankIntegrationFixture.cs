@@ -57,7 +57,7 @@ namespace NzbDrone.Core.Test.Qualities
             var result = Mocker.Resolve<IHistoryRepository>().GetPaged(spec, null, null);
 
             var rows = result.Records
-                .Select(r => (seriesId: r.SeriesId, qualityId: r.Quality.Quality.Id))
+                .Select(r => (seriesId: r.PlatformId, qualityId: r.Quality.Quality.Id))
                 .ToList();
 
             rows.Should().HaveCount(3);
@@ -90,7 +90,7 @@ namespace NzbDrone.Core.Test.Qualities
             var result = Mocker.Resolve<BlocklistRepository>().GetPaged(spec);
 
             var rows = result.Records
-                .Select(b => (seriesId: b.SeriesId, qualityId: b.Quality.Quality.Id))
+                .Select(b => (seriesId: b.PlatformId, qualityId: b.Quality.Quality.Id))
                 .ToList();
 
             rows.Should().HaveCount(3);
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.Qualities
 
             var result = Mocker.Resolve<EpisodeRepository>().EpisodesWhereCutoffUnmet(spec, qualitiesBelowCutoff, false);
 
-            result.Records.Select(e => e.EpisodeFileId)
+            result.Records.Select(e => e.RomFileId)
                   .Should().Equal(sdFile.Id, hdFile.Id, webFile.Id);
         }
 
@@ -168,11 +168,11 @@ namespace NzbDrone.Core.Test.Qualities
         {
             var episode = new Game
             {
-                SeriesId = seriesId,
-                SeasonNumber = seasonNumber,
-                EpisodeNumber = episodeNumber,
+                PlatformId = seriesId,
+                RegionNumber = seasonNumber,
+                GameNumber = episodeNumber,
                 Title = $"s{seasonNumber}e{episodeNumber}",
-                EpisodeFileId = episodeFileId,
+                RomFileId = episodeFileId,
                 Monitored = true,
                 AirDateUtc = DateTime.UtcNow.AddDays(-1)
             };
@@ -196,8 +196,8 @@ namespace NzbDrone.Core.Test.Qualities
         {
             Mocker.Resolve<IHistoryRepository>().Insert(new GameHistory
             {
-                SeriesId = seriesId,
-                EpisodeId = episodeId,
+                PlatformId = seriesId,
+                GameId = episodeId,
                 SourceTitle = "test",
                 Date = DateTime.UtcNow,
                 Quality = new QualityModel(quality),
@@ -210,8 +210,8 @@ namespace NzbDrone.Core.Test.Qualities
         {
             Mocker.Resolve<BlocklistRepository>().Insert(new Blocklist
             {
-                SeriesId = seriesId,
-                EpisodeIds = new List<int>(),
+                PlatformId = seriesId,
+                GameIds = new List<int>(),
                 SourceTitle = "test",
                 Quality = new QualityModel(quality),
                 Date = DateTime.UtcNow,

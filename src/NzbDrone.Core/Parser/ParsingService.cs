@@ -365,8 +365,8 @@ namespace NzbDrone.Core.Parser
                         {
                             Title = series.Title
                         },
-                    SeasonNumber = episode.SeasonNumber,
-                    EpisodeNumbers = new int[1] { episode.EpisodeNumber },
+                    SeasonNumber = episode.RegionNumber,
+                    EpisodeNumbers = new int[1] { episode.GameNumber },
                     FullSeason = false,
                     Quality = QualityParser.ParseQuality(releaseTitle),
                     ReleaseGroup = ReleaseGroupParser.ParseReleaseGroup(releaseTitle),
@@ -550,8 +550,8 @@ namespace NzbDrone.Core.Parser
                 if (searchCriteria != null && searchCriteria.Episodes != null && searchCriteria.Episodes.Any())
                 {
                     var match = searchCriteria.Episodes.FirstOrDefault(e =>
-                        (e.AbsoluteEpisodeNumber.HasValue && e.AbsoluteEpisodeNumber.Value == absoluteEpisodeNumber) ||
-                        e.EpisodeNumber == absoluteEpisodeNumber);
+                        (e.AbsoluteGameNumber.HasValue && e.AbsoluteGameNumber.Value == absoluteEpisodeNumber) ||
+                        e.GameNumber == absoluteEpisodeNumber);
 
                     if (match != null)
                     {
@@ -601,8 +601,8 @@ namespace NzbDrone.Core.Parser
                     _logger.Debug("Using absolute game number {0} for: {1} (Region {2}, Game {3})",
                                 absoluteEpisodeNumber,
                                 series.Title,
-                                episode.SeasonNumber,
-                                episode.EpisodeNumber);
+                                episode.RegionNumber,
+                                episode.GameNumber);
 
                     result.Add(episode);
                 }
@@ -643,7 +643,7 @@ namespace NzbDrone.Core.Parser
                                     series.Title,
                                     episodes.First().SceneSeasonNumber,
                                     episodes.First().SceneEpisodeNumber,
-                                    string.Join(", ", episodes.Select(e => string.Format("{0}x{1:00}", e.SeasonNumber, e.EpisodeNumber))));
+                                    string.Join(", ", episodes.Select(e => string.Format("{0}x{1:00}", e.RegionNumber, e.GameNumber))));
 
                         result.AddRange(episodes);
                         continue;
@@ -654,7 +654,7 @@ namespace NzbDrone.Core.Parser
 
                 if (searchCriteria != null)
                 {
-                    episodeInfo = searchCriteria.Episodes.FirstOrDefault(e => e.SeasonNumber == mappedSeasonNumber && e.EpisodeNumber == episodeNumber);
+                    episodeInfo = searchCriteria.Episodes.FirstOrDefault(e => e.RegionNumber == mappedSeasonNumber && e.GameNumber == episodeNumber);
                 }
 
                 if (episodeInfo == null)

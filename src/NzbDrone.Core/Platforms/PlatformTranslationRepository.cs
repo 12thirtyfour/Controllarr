@@ -19,12 +19,12 @@ namespace NzbDrone.Core.Platforms
 
         public List<PlatformTranslation> GetTranslations(int seriesId)
         {
-            return Query(c => c.SeriesId == seriesId);
+            return Query(c => c.PlatformId == seriesId);
         }
 
         public void DeleteTranslations(List<int> seriesIds)
         {
-            Delete(t => seriesIds.Contains(t.SeriesId));
+            Delete(t => seriesIds.Contains(t.PlatformId));
         }
     }
 }

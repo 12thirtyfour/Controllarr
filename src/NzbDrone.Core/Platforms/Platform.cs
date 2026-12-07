@@ -108,8 +108,7 @@ namespace NzbDrone.Core.Platforms
         public bool Monitored { get; set; }
         public NewItemMonitorTypes MonitorNewItems { get; set; }
         public int QualityProfileId { get; set; }
-        public bool SeasonFolder { get; set; }
-        public bool RegionFolder { get => SeasonFolder; set => SeasonFolder = value; }
+        public bool RegionFolder { get; set; }
         public DateTime? LastInfoSync { get; set; }
         public int Runtime { get; set; }
         public List<MediaCover.MediaCover> Images { get; set; }
@@ -155,7 +154,7 @@ namespace NzbDrone.Core.Platforms
             Path = otherSeries.Path;
             QualityProfileId = otherSeries.QualityProfileId;
 
-            SeasonFolder = otherSeries.SeasonFolder;
+            RegionFolder = otherSeries.RegionFolder;
             Monitored = otherSeries.Monitored;
             MonitorNewItems = otherSeries.MonitorNewItems;
             CollectionStrategy = otherSeries.CollectionStrategy;

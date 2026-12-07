@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""MetadataFiles"".""Id"" FROM ""MetadataFiles""
                                      LEFT OUTER JOIN ""Platforms""
-                                     ON ""MetadataFiles"".""SeriesId"" = ""Platforms"".""Id""
+                                     ON ""MetadataFiles"".""PlatformId"" = ""Platforms"".""Id""
                                      WHERE ""Platforms"".""Id"" IS NULL)");
         }
 
@@ -37,8 +37,8 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""MetadataFiles"".""Id"" FROM ""MetadataFiles""
                                      LEFT OUTER JOIN ""RomFiles""
-                                     ON ""MetadataFiles"".""EpisodeFileId"" = ""RomFiles"".""Id""
-                                     WHERE ""MetadataFiles"".""EpisodeFileId"" > 0
+                                     ON ""MetadataFiles"".""RomFileId"" = ""RomFiles"".""Id""
+                                     WHERE ""MetadataFiles"".""RomFileId"" > 0
                                      AND ""RomFiles"".""Id"" IS NULL)");
         }
 
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""Id"" FROM ""MetadataFiles""
                                      WHERE ""Type"" IN (2, 5)
-                                     AND ""EpisodeFileId"" = 0)");
+                                     AND ""RomFileId"" = 0)");
         }
     }
 }

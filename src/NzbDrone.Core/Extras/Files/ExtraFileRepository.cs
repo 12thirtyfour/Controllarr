@@ -27,37 +27,37 @@ namespace NzbDrone.Core.Extras.Files
 
         public void DeleteForSeriesIds(List<int> seriesIds)
         {
-            Delete(c => seriesIds.Contains(c.SeriesId));
+            Delete(c => seriesIds.Contains(c.PlatformId));
         }
 
         public void DeleteForSeason(int seriesId, int seasonNumber)
         {
-            Delete(c => c.SeriesId == seriesId && c.SeasonNumber == seasonNumber);
+            Delete(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber);
         }
 
         public void DeleteForEpisodeFile(int episodeFileId)
         {
-            Delete(c => c.EpisodeFileId == episodeFileId);
+            Delete(c => c.RomFileId == episodeFileId);
         }
 
         public List<TExtraFile> GetFilesBySeries(int seriesId)
         {
-            return Query(c => c.SeriesId == seriesId);
+            return Query(c => c.PlatformId == seriesId);
         }
 
         public List<TExtraFile> GetFilesBySeason(int seriesId, int seasonNumber)
         {
-            return Query(c => c.SeriesId == seriesId && c.SeasonNumber == seasonNumber);
+            return Query(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber);
         }
 
         public List<TExtraFile> GetFilesByEpisodeFile(int episodeFileId)
         {
-            return Query(c => c.EpisodeFileId == episodeFileId);
+            return Query(c => c.RomFileId == episodeFileId);
         }
 
         public TExtraFile FindByPath(int seriesId, string path)
         {
-            return Query(c => c.SeriesId == seriesId && c.RelativePath == path).SingleOrDefault();
+            return Query(c => c.PlatformId == seriesId && c.RelativePath == path).SingleOrDefault();
         }
     }
 }

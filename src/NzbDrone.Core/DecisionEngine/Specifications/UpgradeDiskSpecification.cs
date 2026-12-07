@@ -44,7 +44,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 }
 
                 // Count missing episodes as upgradable
-                var missingEpisodesCount = subject.Episodes.Count(c => c.EpisodeFileId == 0);
+                var missingEpisodesCount = subject.Episodes.Count(c => c.RomFileId == 0);
                 var upgradedCount = missingEpisodesCount;
                 _logger.Debug("{0} games are missing from disk and are considered upgradable.", upgradedCount);
 
@@ -84,7 +84,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 // Check existing files lazily and stop early once the upgrade criteria are met.
                 foreach (var episode in subject.Episodes)
                 {
-                    if (episode.EpisodeFileId == 0)
+                    if (episode.RomFileId == 0)
                     {
                         continue;
                     }
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.DiskNotUpgrade, $"Region pack does not meet the upgrade criteria. Upgradable: {upgradedCount}/{totalEpisodesInPack} ({upgradablePercentage:0.##}%), Mode: {seasonPackUpgrade}, Threshold: {seasonPackUpgradeThreshold}%");
             }
 
-            foreach (var file in subject.Episodes.Where(c => c.EpisodeFileId != 0).Select(c => c.EpisodeFile.Value))
+            foreach (var file in subject.Episodes.Where(c => c.RomFileId != 0).Select(c => c.EpisodeFile.Value))
             {
                 var decision = CheckUpgradeSpecification(file, qualityProfile, subject);
                 if (decision != null)

@@ -58,7 +58,7 @@ public class MissingController : GameControllerWithSignalR
 
         if (seriesIds?.Any() == true)
         {
-            pagingSpec.FilterExpressions.Add(e => seriesIds.Contains(e.SeriesId));
+            pagingSpec.FilterExpressions.Add(e => seriesIds.Contains(e.PlatformId));
         }
 
         if (qualityProfileIds?.Any() == true)

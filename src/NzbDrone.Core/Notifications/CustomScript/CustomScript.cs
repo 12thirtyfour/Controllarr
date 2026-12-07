@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             var platform = message.Series;
             var remoteGame = message.Episode;
             var releaseGroup = remoteGame.ParsedEpisodeInfo.ReleaseGroup;
-            var regionNumber = remoteGame.Episodes.FirstOrDefault()?.SeasonNumber ?? 0;
+            var regionNumber = remoteGame.Episodes.FirstOrDefault()?.RegionNumber ?? 0;
             var environmentVariables = new StringDictionary();
 
             AddInstanceVariables(environmentVariables, "Grab");
@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Release_GameCount", remoteGame.Episodes.Count.ToString());
             environmentVariables.Add("Controllarr_Release_RegionNumber", regionNumber.ToString());
             environmentVariables.Add("Controllarr_Release_Region", RegionHelper.GetRegionName(regionNumber));
-            environmentVariables.Add("Controllarr_Release_GameNumbers", string.Join(",", remoteGame.Episodes.Select(e => e.EpisodeNumber)));
+            environmentVariables.Add("Controllarr_Release_GameNumbers", string.Join(",", remoteGame.Episodes.Select(e => e.GameNumber)));
             environmentVariables.Add("Controllarr_Release_GameTitles", string.Join("|", remoteGame.Episodes.Select(e => e.Title)));
             environmentVariables.Add("Controllarr_Release_GameOverviews", string.Join("|", remoteGame.Episodes.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_Release_Title", remoteGame.Release.Title);
@@ -103,9 +103,9 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_RomFile_RelativePath", romFile.RelativePath);
             environmentVariables.Add("Controllarr_RomFile_Path", Path.Combine(platform.Path, romFile.RelativePath));
             environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Episodes.Value.Select(e => e.Id)));
-            environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.SeasonNumber.ToString());
-            environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.SeasonNumber));
-            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.EpisodeNumber)));
+            environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.RegionNumber.ToString());
+            environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.RegionNumber));
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.GameNumber)));
             environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Episodes.Value.Select(e => e.Title)));
             environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Episodes.Value.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_RomFile_Quality", romFile.Quality.Quality.Name);
@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             var games = message.Episodes;
             var romFiles = message.EpisodeFiles;
             var sourcePath = message.SourcePath;
-            var regionNumber = games.FirstOrDefault()?.SeasonNumber ?? 0;
+            var regionNumber = games.FirstOrDefault()?.RegionNumber ?? 0;
             var environmentVariables = new StringDictionary();
 
             AddInstanceVariables(environmentVariables, "Download");
@@ -154,7 +154,7 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", games.Select(e => e.Id)));
             environmentVariables.Add("Controllarr_RomFile_RegionNumber", regionNumber.ToString());
             environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(regionNumber));
-            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", games.Select(e => e.EpisodeNumber)));
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", games.Select(e => e.GameNumber)));
             environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", games.Select(e => e.Title)));
             environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", games.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_RomFile_Qualities", string.Join("|", romFiles.Select(f => f.Quality.Quality.Name)));
@@ -212,9 +212,9 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_RomFile_RelativePath", romFile.RelativePath);
             environmentVariables.Add("Controllarr_RomFile_Path", Path.Combine(platform.Path, romFile.RelativePath));
             environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", romFile.Episodes.Value.Select(e => e.Id)));
-            environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.SeasonNumber.ToString());
-            environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.SeasonNumber));
-            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.EpisodeNumber)));
+            environmentVariables.Add("Controllarr_RomFile_RegionNumber", romFile.RegionNumber.ToString());
+            environmentVariables.Add("Controllarr_RomFile_Region", RegionHelper.GetRegionName(romFile.RegionNumber));
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", romFile.Episodes.Value.Select(e => e.GameNumber)));
             environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", romFile.Episodes.Value.Select(e => e.Title)));
             environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", romFile.Episodes.Value.Select(e => e.Overview)));
             environmentVariables.Add("Controllarr_RomFile_Quality", romFile.Quality.Quality.Name);

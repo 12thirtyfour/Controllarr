@@ -227,7 +227,7 @@ namespace NzbDrone.Core.ImportLists
                         SeriesType = importList.SeriesType,
                         SeasonType = SeasonType.Official,
                         Language = importList.Language,
-                        SeasonFolder = importList.SeasonFolder,
+                        RegionFolder = importList.RegionFolder,
                         Seasons = item.Seasons,
                         Tags = importList.Tags,
                         AddOptions = new AddPlatformOptions

@@ -135,13 +135,13 @@ namespace NzbDrone.Core.IndexerSearch
             if (_romHackAutomationService == null ||
                 _seriesService == null ||
                 episode == null ||
-                (episode.SeasonNumber != GameCatalogProxy.RegionRomHacks &&
-                 episode.SeasonNumber != GameCatalogProxy.RegionTranslations))
+                (episode.RegionNumber != GameCatalogProxy.RegionRomHacks &&
+                 episode.RegionNumber != GameCatalogProxy.RegionTranslations))
             {
                 return false;
             }
 
-            var series = _seriesService.GetSeries(episode.SeriesId);
+            var series = _seriesService.GetSeries(episode.PlatformId);
             if (series == null)
             {
                 return false;
@@ -204,7 +204,7 @@ namespace NzbDrone.Core.IndexerSearch
 
                 if (message.SeriesIds?.Any() == true)
                 {
-                    pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.SeriesId));
+                    pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.PlatformId));
                 }
 
                 if (message.QualityProfileIds?.Any() == true)
@@ -222,7 +222,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             var queue = GetQueuedEpisodeIds();
             var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
-            var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.SeriesId)).ToList();
+            var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
 
             SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }
@@ -242,7 +242,7 @@ namespace NzbDrone.Core.IndexerSearch
             if (message.SeriesId.HasValue)
             {
                 var seriesId = message.SeriesId.Value;
-                pagingSpec.FilterExpressions.Add(v => v.SeriesId == seriesId);
+                pagingSpec.FilterExpressions.Add(v => v.PlatformId == seriesId);
             }
 
             if (monitored)
@@ -256,7 +256,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (message.SeriesIds?.Any() == true)
             {
-                pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.SeriesId));
+                pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.PlatformId));
             }
 
             if (message.QualityProfileIds?.Any() == true)
@@ -272,7 +272,7 @@ namespace NzbDrone.Core.IndexerSearch
             var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality).Records.ToList();
             var queue = GetQueuedEpisodeIds();
             var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
-            var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.SeriesId)).ToList();
+            var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
 
             SearchForBulkEpisodes(cutoffUnmet, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
         }

@@ -99,27 +99,27 @@ namespace NzbDrone.Core.Organizer
 
             _episode1 = new Game
             {
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
+                RegionNumber = 1,
+                GameNumber = 1,
                 Title = "Episode Title (1)",
                 AirDate = "2013-10-30",
-                AbsoluteEpisodeNumber = 1,
+                AbsoluteGameNumber = 1,
             };
 
             _episode2 = new Game
             {
-                SeasonNumber = 1,
-                EpisodeNumber = 2,
+                RegionNumber = 1,
+                GameNumber = 2,
                 Title = "Episode Title (2)",
-                AbsoluteEpisodeNumber = 2
+                AbsoluteGameNumber = 2
             };
 
             _episode3 = new Game
             {
-                SeasonNumber = 1,
-                EpisodeNumber = 3,
+                RegionNumber = 1,
+                GameNumber = 3,
                 Title = "Episode Title (3)",
-                AbsoluteEpisodeNumber = 3
+                AbsoluteGameNumber = 3
             };
 
             _singleEpisode = new List<Game> { _episode1 };
@@ -257,7 +257,7 @@ namespace NzbDrone.Core.Organizer
 
         public string GetSeasonFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_standardSeries, _episode1.SeasonNumber, nameSpec);
+            return _buildFileNames.GetSeasonFolder(_standardSeries, _episode1.RegionNumber, nameSpec);
         }
 
         public string GetSpecialsFolderSample(NamingConfig nameSpec)

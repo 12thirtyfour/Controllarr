@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new RomFile
                                                                                 {
                                                                                     Id = 1,
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(null))
                                                      .Build()
                                                      .ToList();
@@ -229,7 +229,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 _localEpisode.Series = new Platform { Path = platformDir };
                 _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                     .All()
-                    .With(e => e.EpisodeFileId = 1)
+                    .With(e => e.RomFileId = 1)
                     .With(e => e.EpisodeFile = new RomFile
                     {
                         Id = 1,

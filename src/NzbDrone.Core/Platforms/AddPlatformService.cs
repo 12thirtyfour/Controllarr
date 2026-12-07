@@ -441,8 +441,8 @@ namespace NzbDrone.Core.Platforms
                 else if (_episodeService != null)
                 {
                     var nextEpisodeNum = existingEpisodes
-                        .Where(e => e.SeasonNumber == gameEntry.RegionNumber)
-                        .Select(e => e.EpisodeNumber)
+                        .Where(e => e.RegionNumber == gameEntry.RegionNumber)
+                        .Select(e => e.GameNumber)
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
@@ -531,7 +531,7 @@ namespace NzbDrone.Core.Platforms
                     _diskProvider.CreateFolder(biosPath);
                 }
 
-                if (series.SeasonFolder && series.Seasons != null)
+                if (series.RegionFolder && series.Seasons != null)
                 {
                     MigrateLegacySeasonFolders(series.Path);
 
@@ -604,7 +604,7 @@ namespace NzbDrone.Core.Platforms
         {
             try
             {
-                existing.SeasonFolder = true;
+                existing.RegionFolder = true;
                 if (!string.IsNullOrWhiteSpace(incoming?.PreferredArchiveFormat))
                 {
                     existing.PreferredArchiveFormat = incoming.PreferredArchiveFormat;
@@ -1325,7 +1325,7 @@ namespace NzbDrone.Core.Platforms
                 }
             }
 
-            newSeries.SeasonFolder = true;
+            newSeries.RegionFolder = true;
             if (string.IsNullOrWhiteSpace(newSeries.PreferredArchiveFormat))
             {
                 newSeries.PreferredArchiveFormat = "auto";

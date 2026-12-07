@@ -72,7 +72,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
             var importResults = new List<ImportResult>();
 
-            foreach (var importDecision in qualifiedImports.OrderBy(e => e.LocalEpisode.Episodes.Select(game => game.EpisodeNumber).MinOrDefault())
+            foreach (var importDecision in qualifiedImports.OrderBy(e => e.LocalEpisode.Episodes.Select(game => game.GameNumber).MinOrDefault())
                                                            .ThenByDescending(e => e.LocalEpisode.Size))
             {
                 var localGame = importDecision.LocalEpisode;
@@ -135,7 +135,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     {
                         if (requiresInPlaceOrganization && localGame.Series != null)
                         {
-                            localGame.Series.SeasonFolder = true;
+                            localGame.Series.RegionFolder = true;
                         }
 
                         if (downloadClientItem is { OutputPath.IsEmpty: false })
@@ -261,7 +261,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             {
                 try
                 {
-                    localGame.Series.SeasonFolder = true;
+                    localGame.Series.RegionFolder = true;
                     var expectedFilePath = _fileNameBuilder.BuildFilePath(
                         localGame.Episodes,
                         localGame.Series,

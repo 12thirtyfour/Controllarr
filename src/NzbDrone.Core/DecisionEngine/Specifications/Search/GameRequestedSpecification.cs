@@ -30,8 +30,8 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.Search
                 _logger.Debug("Release rejected since the game wasn't requested: {0}", remoteEpisode.ParsedEpisodeInfo);
 
                 var firstMismatch = remoteEpisode.Episodes
-                    .OrderBy(v => v.SeasonNumber)
-                    .ThenBy(v => v.EpisodeNumber)
+                    .OrderBy(v => v.RegionNumber)
+                    .ThenBy(v => v.GameNumber)
                     .FirstOrDefault();
 
                 if (firstMismatch != null)

@@ -30,8 +30,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                     {
                         DownloadId = "35238",
                         SourceTitle = "TV Series S01",
-                        SeriesId = 5,
-                        EpisodeId = 4
+                        PlatformId = 5,
+                        GameId = 4
                     }
                 ]);
         }
@@ -93,8 +93,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             {
                 DownloadId = "35238",
                 SourceTitle = "TV Series S01",
-                SeriesId = 5,
-                EpisodeId = 4,
+                PlatformId = 5,
+                GameId = 4,
                 EventType = GameHistoryEventType.Grabbed,
             };
             episodeHistory.Data.Add("indexer", "MyIndexer (Prowlarr)");
@@ -182,8 +182,8 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                     {
                         DownloadId = "35238",
                         SourceTitle = "TV Series Special",
-                        SeriesId = 5,
-                        EpisodeId = 4
+                        PlatformId = 5,
+                        GameId = 4
                     }
                 ]);
 
@@ -412,7 +412,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 .Setup(s => s.GetLatestDownloadHistoryItem(It.Is<string>(sr => sr == "35238")))
                 .Returns(new DownloadHistory
                 {
-                    SeriesId = 5,
+                    PlatformId = 5,
                     EventType = DownloadHistoryEventType.DownloadImported,
                 });
 
@@ -459,7 +459,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 .Setup(s => s.GetLatestDownloadHistoryItem(It.Is<string>(sr => sr == "35238")))
                 .Returns(new DownloadHistory
                 {
-                    SeriesId = 5,
+                    PlatformId = 5,
                     EventType = DownloadHistoryEventType.DownloadGrabbed,
                 });
 
@@ -478,7 +478,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                 .Setup(s => s.GetLatestDownloadHistoryItem(It.Is<string>(sr => sr == "35238")))
                 .Returns(new DownloadHistory
                 {
-                    SeriesId = 5,
+                    PlatformId = 5,
                     EventType = DownloadHistoryEventType.DownloadImported,
                 });
 

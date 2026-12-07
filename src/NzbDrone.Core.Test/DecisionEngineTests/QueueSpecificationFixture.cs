@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                      .Build();
 
             _episode = Builder<Game>.CreateNew()
-                                       .With(e => e.SeriesId = _series.Id)
+                                       .With(e => e.PlatformId = _series.Id)
                                        .Build();
 
             _otherSeries = Builder<Platform>.CreateNew()
@@ -58,10 +58,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                           .Build();
 
             _otherEpisode = Builder<Game>.CreateNew()
-                                            .With(e => e.SeriesId = _otherSeries.Id)
+                                            .With(e => e.PlatformId = _otherSeries.Id)
                                             .With(e => e.Id = 2)
-                                            .With(e => e.SeasonNumber = 2)
-                                            .With(e => e.EpisodeNumber = 2)
+                                            .With(e => e.RegionNumber = 2)
+                                            .With(e => e.GameNumber = 2)
                                             .Build();
 
             _releaseInfo = Builder<ReleaseInfo>.CreateNew()
@@ -480,7 +480,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_if_full_collection_for_same_platform_is_in_queue()
         {
-            var otherGame = new Game { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
+            var otherGame = new Game { Id = 999, RegionNumber = 1, GameNumber = 99 };
             var queuedCollection = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { otherGame })
@@ -502,7 +502,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_accept_if_full_collection_for_same_platform_in_queue_is_failed_pending()
         {
-            var otherGame = new Game { Id = 999, SeasonNumber = 1, EpisodeNumber = 99 };
+            var otherGame = new Game { Id = 999, RegionNumber = 1, GameNumber = 99 };
             var queuedCollection = Builder<RemoteEpisode>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { otherGame })

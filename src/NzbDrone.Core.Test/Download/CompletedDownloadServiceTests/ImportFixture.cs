@@ -30,9 +30,9 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         [SetUp]
         public void Setup()
         {
-            _episode1 = new Game { Id = 1, SeasonNumber = 1, EpisodeNumber = 1 };
-            _episode2 = new Game { Id = 2, SeasonNumber = 1, EpisodeNumber = 2 };
-            _episode3 = new Game { Id = 2, SeasonNumber = 1, EpisodeNumber = 3 };
+            _episode1 = new Game { Id = 1, RegionNumber = 1, GameNumber = 1 };
+            _episode2 = new Game { Id = 2, RegionNumber = 1, GameNumber = 2 };
+            _episode3 = new Game { Id = 2, RegionNumber = 1, GameNumber = 3 };
 
             var completed = Builder<DownloadClientItem>.CreateNew()
                                                     .With(h => h.Status = DownloadItemStatus.Completed)
@@ -721,8 +721,8 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         [Test]
         public void should_queue_gap_fill_search_after_collection_import_when_missing_monitored_games_remain()
         {
-            var importedEp = new Game { Id = 1, SeriesId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, EpisodeFileId = 10 };
-            var remainingMissing = new Game { Id = 2, SeriesId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, EpisodeFileId = 0 };
+            var importedEp = new Game { Id = 1, PlatformId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, RomFileId = 10 };
+            var remainingMissing = new Game { Id = 2, PlatformId = _trackedDownload.RemoteEpisode.Series.Id, Monitored = true, RomFileId = 0 };
             _trackedDownload.RemoteEpisode.Episodes = new List<Game> { importedEp };
             _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedEpisodeInfo { FullSeason = true };
 

@@ -283,7 +283,7 @@ namespace NzbDrone.Core.Notifications.Slack
                 return series.Title;
             }
 
-            var regionName = RegionHelper.GetRegionName(episodes.First().SeasonNumber);
+            var regionName = RegionHelper.GetRegionName(episodes.First().RegionNumber);
             var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()));
 
             if (gameTitles.IsNullOrWhiteSpace())

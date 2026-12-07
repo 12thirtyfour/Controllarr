@@ -6305,14 +6305,14 @@ namespace NzbDrone.Core.Bios
 
                 if (biosEpisode == null)
                 {
-                    var nextEpNum = existingEpisodes.Where(e => e.SeasonNumber == 99).Select(e => e.EpisodeNumber).DefaultIfEmpty(0).Max() + 1;
+                    var nextEpNum = existingEpisodes.Where(e => e.RegionNumber == 99).Select(e => e.GameNumber).DefaultIfEmpty(0).Max() + 1;
                     biosEpisode = new Game
                     {
-                        SeriesId = matchedSeries.Id,
+                        PlatformId = matchedSeries.Id,
                         TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
-                        SeasonNumber = 99,
-                        EpisodeNumber = nextEpNum,
-                        AbsoluteEpisodeNumber = nextEpNum,
+                        RegionNumber = 99,
+                        GameNumber = nextEpNum,
+                        AbsoluteGameNumber = nextEpNum,
                         Title = biosEpisodeTitle,
                         FinaleType = "Firmware / BIOS",
                         Overview = entry.Description ?? $"{entry.PlatformTitle} System BIOS ({entry.FileName})",
@@ -6340,8 +6340,8 @@ namespace NzbDrone.Core.Bios
                     Date = now,
                     Quality = qualityModel,
                     SourceTitle = sourceTitle,
-                    SeriesId = matchedSeries.Id,
-                    EpisodeId = biosEpisode.Id,
+                    PlatformId = matchedSeries.Id,
+                    GameId = biosEpisode.Id,
                     DownloadId = destinationPath,
                     Languages = languages
                 };
@@ -6359,8 +6359,8 @@ namespace NzbDrone.Core.Bios
                     Date = now.AddMilliseconds(50),
                     Quality = qualityModel,
                     SourceTitle = sourceTitle,
-                    SeriesId = matchedSeries.Id,
-                    EpisodeId = biosEpisode.Id,
+                    PlatformId = matchedSeries.Id,
+                    GameId = biosEpisode.Id,
                     DownloadId = destinationPath,
                     Languages = languages
                 };
@@ -6403,14 +6403,14 @@ namespace NzbDrone.Core.Bios
 
                 if (biosEpisode == null)
                 {
-                    var nextEpNum = existingEpisodes.Where(e => e.SeasonNumber == 99).Select(e => e.EpisodeNumber).DefaultIfEmpty(0).Max() + 1;
+                    var nextEpNum = existingEpisodes.Where(e => e.RegionNumber == 99).Select(e => e.GameNumber).DefaultIfEmpty(0).Max() + 1;
                     biosEpisode = new Game
                     {
-                        SeriesId = matchedSeries.Id,
+                        PlatformId = matchedSeries.Id,
                         TvdbId = 9000000 + Math.Abs($"{entry.GamePlatform}:{entry.FileName}".GetHashCode() % 900000),
-                        SeasonNumber = 99,
-                        EpisodeNumber = nextEpNum,
-                        AbsoluteEpisodeNumber = nextEpNum,
+                        RegionNumber = 99,
+                        GameNumber = nextEpNum,
+                        AbsoluteGameNumber = nextEpNum,
                         Title = biosEpisodeTitle,
                         FinaleType = "Firmware / BIOS",
                         Overview = entry.Description ?? $"{entry.PlatformTitle} System BIOS ({entry.FileName})",
@@ -6429,8 +6429,8 @@ namespace NzbDrone.Core.Bios
                     Date = DateTime.UtcNow,
                     Quality = new QualityModel(Quality.Unknown),
                     SourceTitle = $"{entry.FileName} ({entry.PlatformTitle} BIOS)",
-                    SeriesId = matchedSeries.Id,
-                    EpisodeId = biosEpisode.Id,
+                    PlatformId = matchedSeries.Id,
+                    GameId = biosEpisode.Id,
                     DownloadId = destinationPath,
                     Languages = new List<Language> { Language.English }
                 };

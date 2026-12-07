@@ -16,6 +16,18 @@ namespace NzbDrone.Core.Datastore
             { "EpisodeFiles", "RomFiles" },
         };
 
+        private static readonly Dictionary<string, string> LegacyColumnAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "SeriesId", "PlatformId" },
+            { "EpisodeId", "GameId" },
+            { "EpisodeIds", "GameIds" },
+            { "EpisodeFileId", "RomFileId" },
+            { "SeasonNumber", "RegionNumber" },
+            { "EpisodeNumber", "GameNumber" },
+            { "AbsoluteEpisodeNumber", "AbsoluteGameNumber" },
+            { "SeasonFolder", "RegionFolder" },
+        };
+
         private readonly HashSet<string> _allowedOrderBy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public TableMapper()
@@ -96,6 +108,11 @@ namespace NzbDrone.Core.Datastore
                 return false;
             }
 
+            if (LegacyColumnAliases.TryGetValue(sortKey, out var aliasedColumn))
+            {
+                sortKey = aliasedColumn;
+            }
+
             if (!_allowedOrderBy.Contains(sortKey))
             {
                 return false;
@@ -126,6 +143,11 @@ namespace NzbDrone.Core.Datastore
                 }
 
                 table = TableMap.Values.FirstOrDefault(x => x.Equals(table, StringComparison.OrdinalIgnoreCase)) ?? table;
+            }
+
+            if (LegacyColumnAliases.TryGetValue(sortKey, out var aliasedColumn))
+            {
+                sortKey = aliasedColumn;
             }
 
             sortKey = _allowedOrderBy.FirstOrDefault(x => x.Equals(sortKey, StringComparison.OrdinalIgnoreCase)) ?? sortKey;

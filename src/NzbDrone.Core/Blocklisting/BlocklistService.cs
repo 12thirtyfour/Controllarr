@@ -84,8 +84,8 @@ namespace NzbDrone.Core.Blocklisting
         {
             var blocklist = new Blocklist
                             {
-                                SeriesId = remoteEpisode.Series.Id,
-                                EpisodeIds = remoteEpisode.Episodes.Select(e => e.Id).ToList(),
+                                PlatformId = remoteEpisode.Series.Id,
+                                GameIds = remoteEpisode.Episodes.Select(e => e.Id).ToList(),
                                 SourceTitle =  remoteEpisode.Release.Title,
                                 Quality = remoteEpisode.ParsedEpisodeInfo.Quality,
                                 Date = DateTime.UtcNow,
@@ -167,8 +167,8 @@ namespace NzbDrone.Core.Blocklisting
 
             var blocklist = new Blocklist
             {
-                SeriesId = message.SeriesId,
-                EpisodeIds = message.EpisodeIds,
+                PlatformId = message.SeriesId,
+                GameIds = message.EpisodeIds,
                 SourceTitle = message.SourceTitle,
                 Quality = message.Quality,
                 Date = DateTime.UtcNow,

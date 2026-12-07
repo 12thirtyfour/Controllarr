@@ -52,11 +52,11 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
                 latestHistoryByEpisode = new Dictionary<int, GameHistory>();
                 foreach (var entry in _historyService.GetBySeries(subject.Series.Id, null))
                 {
-                    if (!latestHistoryByEpisode.TryGetValue(entry.EpisodeId, out var existing) ||
+                    if (!latestHistoryByEpisode.TryGetValue(entry.GameId, out var existing) ||
                         entry.Date > existing.Date ||
                         (entry.Date == existing.Date && entry.Id > existing.Id))
                     {
-                        latestHistoryByEpisode[entry.EpisodeId] = entry;
+                        latestHistoryByEpisode[entry.GameId] = entry;
                     }
                 }
 

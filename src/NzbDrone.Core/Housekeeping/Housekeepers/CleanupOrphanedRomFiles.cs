@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""RomFiles"".""Id"" FROM ""RomFiles""
                                      LEFT OUTER JOIN ""Games""
-                                     ON ""RomFiles"".""Id"" = ""Games"".""EpisodeFileId""
+                                     ON ""RomFiles"".""Id"" = ""Games"".""RomFileId""
                                      WHERE ""Games"".""Id"" IS NULL)");
         }
     }

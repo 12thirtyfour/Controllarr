@@ -56,7 +56,7 @@ namespace NzbDrone.Core.IndexerSearch
                 .Where(e => e.Monitored &&
                             !e.HasFile &&
                             (!e.AirDateUtc.HasValue || e.AirDateUtc.Value.Before(DateTime.UtcNow)))
-                .OrderBy(e => e.EpisodeNumber)
+                .OrderBy(e => e.GameNumber)
                 .ToList();
 
             _logger.ProgressInfo("Starting search for {0} monitored games in region {1}...", episodes.Count, message.SeasonNumber);
@@ -73,8 +73,8 @@ namespace NzbDrone.Core.IndexerSearch
                 {
                     if (_romHackAutomationService != null &&
                         series != null &&
-                        (episode.SeasonNumber == GameCatalogProxy.RegionRomHacks ||
-                         episode.SeasonNumber == GameCatalogProxy.RegionTranslations))
+                        (episode.RegionNumber == GameCatalogProxy.RegionRomHacks ||
+                         episode.RegionNumber == GameCatalogProxy.RegionTranslations))
                     {
                         var patchOutcome = _romHackAutomationService.TryAcquirePatchForGame(series, episode);
                         if (patchOutcome != null && patchOutcome.Success)

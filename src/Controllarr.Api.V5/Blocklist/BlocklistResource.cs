@@ -32,8 +32,8 @@ public static class BlocklistResourceMapper
         return new BlocklistResource
         {
             Id = model.Id,
-            SeriesId = model.SeriesId,
-            GameIds = model.EpisodeIds,
+            SeriesId = model.PlatformId,
+            GameIds = model.GameIds,
             SourceTitle = model.SourceTitle,
             Languages = model.Languages,
             Quality = model.Quality,

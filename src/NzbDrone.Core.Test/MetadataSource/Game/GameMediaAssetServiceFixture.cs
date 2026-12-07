@@ -131,14 +131,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                   .Setup(m => m.GetFilesBySeries(platform.Id))
                   .Returns(new List<RomFile>
                   {
-                      new RomFile { Id = 1, SeriesId = platform.Id, RelativePath = "USA/Chrono Trigger (USA).zip" }
+                      new RomFile { Id = 1, PlatformId = platform.Id, RelativePath = "USA/Chrono Trigger (USA).zip" }
                   });
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodeBySeries(platform.Id))
                   .Returns(new List<NzbDrone.Core.Platforms.Game>
                   {
-                      new NzbDrone.Core.Platforms.Game { Id = 10, EpisodeFileId = 1, Title = "Chrono Trigger" }
+                      new NzbDrone.Core.Platforms.Game { Id = 10, RomFileId = 1, Title = "Chrono Trigger" }
                   });
 
             Mocker.GetMock<ISeriesService>()
@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             Subject.Handle(new PlatformScannedEvent(platform, new List<string>()));
             Subject.Handle(new PlatformRenamedEvent(platform, new List<RenamedRomFile>()));
-            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.Manual));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, PlatformId = platform.Id }, DeleteMediaFileReason.Manual));
 
             Mocker.GetMock<IDiskProvider>().Verify(
                 d => d.WriteAllText(
@@ -178,8 +178,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                   .Setup(s => s.GetSeries(platform.Id))
                   .Returns(platform);
 
-            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 1, SeriesId = platform.Id }, DeleteMediaFileReason.MissingFromDisk));
-            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, SeriesId = platform.Id }, DeleteMediaFileReason.NoLinkedEpisodes));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 1, PlatformId = platform.Id }, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(new RomFile { Id = 2, PlatformId = platform.Id }, DeleteMediaFileReason.NoLinkedEpisodes));
 
             Mocker.GetMock<IDiskProvider>().Verify(
                 d => d.WriteAllText(It.IsAny<string>(), It.IsAny<string>()),
@@ -606,15 +606,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var romFile = new RomFile
                 {
                     Id = 55,
-                    SeriesId = 19,
+                    PlatformId = 19,
                     RelativePath = Path.Combine("USA", "Chrono Trigger (USA).zip")
                 };
 
                 var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 101,
-                    SeriesId = 19,
-                    EpisodeFileId = 55,
+                    PlatformId = 19,
+                    RomFileId = 55,
                     Title = "Chrono Trigger"
                 };
 
@@ -692,15 +692,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var romFile = new RomFile
                 {
                     Id = 66,
-                    SeriesId = 20,
+                    PlatformId = 20,
                     RelativePath = Path.Combine("USA", "Test Game (USA).zip")
                 };
 
                 var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 202,
-                    SeriesId = 20,
-                    EpisodeFileId = 66,
+                    PlatformId = 20,
+                    RomFileId = 66,
                     Title = "Test Game"
                 };
 
@@ -757,8 +757,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 303,
-                    SeriesId = 21,
-                    EpisodeFileId = 0,
+                    PlatformId = 21,
+                    RomFileId = 0,
                     Title = "Super Metroid"
                 };
 
@@ -1248,15 +1248,15 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 var game = new NzbDrone.Core.Platforms.Game
                 {
                     Id = 888,
-                    SeriesId = 777,
-                    SeasonNumber = 1,
+                    PlatformId = 777,
+                    RegionNumber = 1,
                     Title = "Chrono Trigger"
                 };
 
                 var importedFile = new RomFile
                 {
                     Id = 999,
-                    SeriesId = 777,
+                    PlatformId = 777,
                     RelativePath = "US/Chrono Trigger.sfc"
                 };
 

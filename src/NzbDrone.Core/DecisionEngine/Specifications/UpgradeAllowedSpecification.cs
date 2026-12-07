@@ -29,7 +29,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                                    (subject.ParsedRomInfo?.IsFullSetArchive ?? false) ||
                                    (subject.Release?.ParsedRomInfo?.IsFullSetArchive ?? false);
 
-            if (isFullCollection && subject.Episodes != null && subject.Episodes.Any(c => c.EpisodeFileId == 0))
+            if (isFullCollection && subject.Episodes != null && subject.Episodes.Any(c => c.RomFileId == 0))
             {
                 _logger.Debug("Collection pack contains missing games; allowing download even though quality profile disables upgrades for existing files.");
                 return DownloadSpecDecision.Accept();
@@ -37,7 +37,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             var qualityProfile = subject.Series.QualityProfile.Value;
 
-            foreach (var file in subject.Episodes.Where(c => c.EpisodeFileId != 0).Select(c => c.EpisodeFile.Value))
+            foreach (var file in subject.Episodes.Where(c => c.RomFileId != 0).Select(c => c.EpisodeFile.Value))
             {
                 if (file == null)
                 {

@@ -54,7 +54,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
                 unexpected = unexpected.Where(e =>
                 {
-                    if (e.SeriesId != 0 && grabbedEpisodes.Any(g => g.SeriesId == e.SeriesId))
+                    if (e.PlatformId != 0 && grabbedEpisodes.Any(g => g.PlatformId == e.PlatformId))
                     {
                         var cleanTitle = e.Title?.CleanSeriesTitle();
                         if (cleanTitle != null)

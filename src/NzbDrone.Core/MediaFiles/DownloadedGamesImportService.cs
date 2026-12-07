@@ -1211,7 +1211,7 @@ namespace NzbDrone.Core.MediaFiles
                     continue;
                 }
 
-                platformById.TryGetValue(libraryFile.SeriesId, out var platform);
+                platformById.TryGetValue(libraryFile.PlatformId, out var platform);
                 var candidatePath = !string.IsNullOrWhiteSpace(libraryFile.Path) && Path.IsPathRooted(libraryFile.Path)
                     ? libraryFile.Path
                     : (platform != null && !string.IsNullOrWhiteSpace(platform.Path) && !string.IsNullOrWhiteSpace(libraryFile.RelativePath)

@@ -52,9 +52,9 @@ public static class ReleaseResourceMapper
 
             Languages = remoteEpisode?.Languages ?? new List<Language>(),
             MappedSeriesId = remoteEpisode?.Series?.Id,
-            MappedSeasonNumber = episodes.FirstOrDefault()?.SeasonNumber,
-            MappedGameNumbers = episodes.Select(v => v.EpisodeNumber).ToArray(),
-            MappedAbsoluteGameNumbers = episodes.Where(v => v.AbsoluteEpisodeNumber.HasValue).Select(v => v.AbsoluteEpisodeNumber!.Value).ToArray(),
+            MappedSeasonNumber = episodes.FirstOrDefault()?.RegionNumber,
+            MappedGameNumbers = episodes.Select(v => v.GameNumber).ToArray(),
+            MappedAbsoluteGameNumbers = episodes.Where(v => v.AbsoluteGameNumber.HasValue).Select(v => v.AbsoluteGameNumber!.Value).ToArray(),
             MappedGameInfo = episodes.Select(v => new ReleaseEpisodeResource(v)),
             GameRequested = remoteEpisode?.EpisodeRequested ?? false,
             DownloadAllowed = (remoteEpisode?.DownloadAllowed ?? false) && (releaseInfo != null && !releaseInfo.MissingCredentials),
@@ -102,10 +102,10 @@ public class ReleaseEpisodeResource
     public ReleaseEpisodeResource(Game episode)
     {
         Id = episode.Id;
-        RomFileId = episode.EpisodeFileId;
-        SeasonNumber = episode.SeasonNumber;
-        GameNumber = episode.EpisodeNumber;
-        AbsoluteGameNumber = episode.AbsoluteEpisodeNumber;
+        RomFileId = episode.RomFileId;
+        SeasonNumber = episode.RegionNumber;
+        GameNumber = episode.GameNumber;
+        AbsoluteGameNumber = episode.AbsoluteGameNumber;
         Title = episode.Title;
     }
 }

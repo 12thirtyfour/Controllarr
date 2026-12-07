@@ -39,9 +39,9 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1 = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
-                            .With(e => e.SeasonNumber = 15)
-                            .With(e => e.EpisodeNumber = 6)
-                            .With(e => e.AbsoluteEpisodeNumber = 100)
+                            .With(e => e.RegionNumber = 15)
+                            .With(e => e.GameNumber = 6)
+                            .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
             _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };

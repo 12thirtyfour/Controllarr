@@ -44,8 +44,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _firstFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2)), DateAdded = DateTime.Now, Languages = new List<Language> { Language.English } };
             _secondFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2)), DateAdded = DateTime.Now, Languages = new List<Language> { Language.English } };
 
-            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
-            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = _secondFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
+            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
+            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = _secondFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
 
             var fakeSeries = Builder<Platform>.CreateNew()
                 .With(c => c.QualityProfile = new QualityProfile
@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_true_if_episode_has_no_existing_file()
         {
-            _parseResultSingle.Episodes.ForEach(c => c.EpisodeFileId = 0);
+            _parseResultSingle.Episodes.ForEach(c => c.RomFileId = 0);
             _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
         }
 
@@ -456,8 +456,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 1 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 2 }
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 2 }
                                          };
 
             _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
@@ -488,16 +488,16 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 1 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 2 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 3 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 4 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 5 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 6 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 7 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 8 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 9 },
-                                             new Game { EpisodeFile = null, EpisodeFileId = 0 }
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 2 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 3 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 4 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 5 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 6 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 7 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 8 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 9 },
+                                             new Game { EpisodeFile = null, RomFileId = 0 }
                                          };
 
             _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
@@ -525,8 +525,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, EpisodeFileId = 1 },
-                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 2 }
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
+                                             new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 2 }
                                          };
 
             _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
@@ -554,8 +554,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             _parseResultMulti.ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true };
             _parseResultMulti.Episodes = new List<Game>
             {
-                new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, EpisodeFileId = 1 },
-                new Game { EpisodeFile = null, EpisodeFileId = 0 }
+                new Game { EpisodeFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 1 },
+                new Game { EpisodeFile = null, RomFileId = 0 }
             };
 
             _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);

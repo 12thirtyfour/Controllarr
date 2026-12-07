@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             for (var i = 0; i < grabbedHistories.Count; i++)
             {
-                grabbedHistories[i].EpisodeId = episodes[i].Id;
+                grabbedHistories[i].GameId = episodes[i].Id;
             }
 
             _localEpisode.Release = new GrabbedReleaseInfo(grabbedHistories);
@@ -134,10 +134,10 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         public void should_be_accepted_if_game_matches_by_title_on_same_series()
         {
             _episode1.Title = "Gran Turismo 6";
-            _episode1.SeriesId = 10;
+            _episode1.PlatformId = 10;
 
             _episode2.Title = "Gran Turismo 6";
-            _episode2.SeriesId = 10;
+            _episode2.PlatformId = 10;
 
             GivenHistoryForEpisodes(_episode2);
             Mocker.GetMock<IEpisodeService>()

@@ -51,16 +51,16 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(v => v.GetEpisodesBySeason(_xemSeries.Id, It.IsAny<int>()))
-                .Returns<int, int>((i, j) => _xemEpisodes.Where(d => d.SeasonNumber == j).ToList());
+                .Returns<int, int>((i, j) => _xemEpisodes.Where(d => d.RegionNumber == j).ToList());
         }
 
         private void WithEpisode(int seasonNumber, int episodeNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string airDate = null)
         {
             var episode = Builder<Game>.CreateNew()
-                .With(v => v.SeriesId == _xemSeries.Id)
+                .With(v => v.PlatformId == _xemSeries.Id)
                 .With(v => v.Series == _xemSeries)
-                .With(v => v.SeasonNumber, seasonNumber)
-                .With(v => v.EpisodeNumber, episodeNumber)
+                .With(v => v.RegionNumber, seasonNumber)
+                .With(v => v.GameNumber, episodeNumber)
                 .With(v => v.SceneSeasonNumber, sceneSeasonNumber)
                 .With(v => v.SceneEpisodeNumber, sceneEpisodeNumber)
                 .With(v => v.AirDate = airDate ?? $"{2000 + seasonNumber}-{(episodeNumber % 12) + 1:00}-05")
@@ -327,7 +327,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public async Task scene_seasonsearch_should_skip_search_if_no_episodes_after_filtering()
         {
             WithEpisodes();
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 1);
+            _xemEpisodes.ForEach(e => e.RomFileId = 1);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -343,7 +343,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var allCriteria = WatchForSearchCriteria();
 
@@ -358,9 +358,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddHours(6);
 
             var allCriteria = WatchForSearchCriteria();
@@ -376,9 +376,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
             var subset = season1.Where(e => e.AirDateUtc.Value.Before(DateTime.UtcNow)).ToList();
 
@@ -394,9 +394,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
             season1[1].AirDateUtc = DateTime.UtcNow.AddDays(5);
 
@@ -414,9 +414,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
             season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
 
@@ -435,9 +435,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
             _xemEpisodes.ForEach(e => e.Monitored = false);
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
             season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
 
@@ -456,7 +456,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
             _xemEpisodes.ForEach(e => e.AirDateUtc = DateTime.UtcNow.AddDays(5));
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();
@@ -473,7 +473,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 1);
+            _xemEpisodes.ForEach(e => e.RomFileId = 1);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();
@@ -490,9 +490,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
-            var season1 = _xemEpisodes.Where(e => e.SeasonNumber == 1).OrderBy(e => e.EpisodeNumber).ToList();
+            var season1 = _xemEpisodes.Where(e => e.RegionNumber == 1).OrderBy(e => e.GameNumber).ToList();
             season1[0].AirDateUtc = DateTime.UtcNow.AddDays(-1);
             season1[season1.Count - 1].AirDateUtc = DateTime.UtcNow.AddDays(5);
 
@@ -511,7 +511,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();
@@ -520,8 +520,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             var criteria = allCriteria.OfType<AnimeSeasonSearchCriteria>().ToList();
 
-            var episodesForSeason1 = _xemEpisodes.Where(e => e.SeasonNumber == seasonNumber);
-            criteria.Count.Should().Be(episodesForSeason1.Select(e => e.SeasonNumber).Distinct().Count());
+            var episodesForSeason1 = _xemEpisodes.Where(e => e.RegionNumber == seasonNumber);
+            criteria.Count.Should().Be(episodesForSeason1.Select(e => e.RegionNumber).Distinct().Count());
         }
 
         [Test]
@@ -530,7 +530,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
             _xemEpisodes.ForEach(e => e.Monitored = false);
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();
@@ -548,7 +548,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
             _xemEpisodes.ForEach(e => e.AirDateUtc = DateTime.UtcNow.AddDays(5));
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 0);
+            _xemEpisodes.ForEach(e => e.RomFileId = 0);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();
@@ -565,7 +565,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             WithEpisodes();
             _xemSeries.SeriesType = SeriesTypes.Anime;
-            _xemEpisodes.ForEach(e => e.EpisodeFileId = 1);
+            _xemEpisodes.ForEach(e => e.RomFileId = 1);
 
             var seasonNumber = 1;
             var allCriteria = WatchForSearchCriteria();

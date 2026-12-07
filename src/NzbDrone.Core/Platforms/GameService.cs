@@ -286,7 +286,7 @@ namespace NzbDrone.Core.Platforms
 
             _logger.Debug("Multiple episodes with the same air date were found, will exclude specials");
 
-            var regularEpisodes = episodes.Where(e => e.SeasonNumber > 0).ToList();
+            var regularEpisodes = episodes.Where(e => e.RegionNumber > 0).ToList();
 
             if (regularEpisodes.Count == 1 && !part.HasValue)
             {
@@ -295,8 +295,8 @@ namespace NzbDrone.Core.Platforms
             }
             else if (part.HasValue && part.Value <= regularEpisodes.Count)
             {
-                var sortedEpisodes = regularEpisodes.OrderBy(e => e.SeasonNumber)
-                                                               .ThenBy(e => e.EpisodeNumber)
+                var sortedEpisodes = regularEpisodes.OrderBy(e => e.RegionNumber)
+                                                               .ThenBy(e => e.GameNumber)
                                                                 .ToList();
 
                 return sortedEpisodes[part.Value - 1];
@@ -322,7 +322,7 @@ namespace NzbDrone.Core.Platforms
                 {
                     lock (_cache)
                     {
-                        var ids = _cache.Get(episode.SeriesId.ToString(), () => new HashSet<int>());
+                        var ids = _cache.Get(episode.PlatformId.ToString(), () => new HashSet<int>());
 
                         ids.Add(episode.Id);
                     }
@@ -340,7 +340,7 @@ namespace NzbDrone.Core.Platforms
 
                 lock (_cache)
                 {
-                    var ids = _cache.Find(episode.SeriesId.ToString());
+                    var ids = _cache.Find(episode.PlatformId.ToString());
 
                     if (ids?.Contains(episode.Id) == true)
                     {

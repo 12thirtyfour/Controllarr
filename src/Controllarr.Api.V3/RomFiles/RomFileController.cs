@@ -53,7 +53,7 @@ namespace Sonarr.Api.V3.RomFiles
         protected override EpisodeFileResource GetResourceById(int id)
         {
             var episodeFile = _mediaFileService.Get(id);
-            var series = _seriesService.GetSeries(episodeFile.SeriesId);
+            var series = _seriesService.GetSeries(episodeFile.PlatformId);
 
             var resource = episodeFile.ToResource(series, _upgradableSpecification, _formatCalculator);
 
@@ -86,7 +86,7 @@ namespace Sonarr.Api.V3.RomFiles
             {
                 var episodeFiles = _mediaFileService.Get(episodeFileIds);
 
-                return episodeFiles.GroupBy(e => e.SeriesId)
+                return episodeFiles.GroupBy(e => e.PlatformId)
                                    .SelectMany(f =>
                                    {
                                        var series = _seriesService.GetSeries(f.Key);
@@ -158,7 +158,7 @@ namespace Sonarr.Api.V3.RomFiles
 
             _mediaFileService.Update(episodeFiles);
 
-            var updated = episodeFiles.GroupBy(f => f.SeriesId)
+            var updated = episodeFiles.GroupBy(f => f.PlatformId)
                                       .SelectMany(group =>
                                       {
                                           var series = _seriesService.GetSeries(group.Key);
@@ -179,7 +179,7 @@ namespace Sonarr.Api.V3.RomFiles
                 throw new NzbDroneClientException(HttpStatusCode.NotFound, "Episode file not found");
             }
 
-            var series = _seriesService.GetSeries(episodeFile.SeriesId);
+            var series = _seriesService.GetSeries(episodeFile.PlatformId);
 
             _mediaFileDeletionService.DeleteEpisodeFile(series, episodeFile);
         }
@@ -199,7 +199,7 @@ namespace Sonarr.Api.V3.RomFiles
                 return new { };
             }
 
-            foreach (var group in episodeFiles.GroupBy(f => f.SeriesId))
+            foreach (var group in episodeFiles.GroupBy(f => f.PlatformId))
             {
                 var series = _seriesService.GetSeries(group.Key);
 
@@ -267,7 +267,7 @@ namespace Sonarr.Api.V3.RomFiles
 
             _mediaFileService.Update(episodeFiles);
 
-            var updated = episodeFiles.GroupBy(f => f.SeriesId)
+            var updated = episodeFiles.GroupBy(f => f.PlatformId)
                                       .SelectMany(group =>
                                       {
                                           var series = _seriesService.GetSeries(group.Key);

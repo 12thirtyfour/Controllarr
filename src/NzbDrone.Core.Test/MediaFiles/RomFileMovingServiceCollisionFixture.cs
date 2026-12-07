@@ -38,15 +38,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Title = "GCE Vectrex",
                 TitleSlug = "vectrex",
                 Path = platformDir,
-                SeasonFolder = true,
+                RegionFolder = true,
                 PreferredArchiveFormat = "zip"
             };
 
             var gameVariant = new Game
             {
                 Id = 422521,
-                SeriesId = 137,
-                SeasonNumber = 4,
+                PlatformId = 137,
+                RegionNumber = 4,
                 Title = "Blitz! - Action Football",
                 FinaleType = "Retail (v1.0)"
             };
@@ -54,7 +54,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var romFile = new RomFile
             {
                 Id = 0,
-                SeriesId = 137,
+                PlatformId = 137,
                 RelativePath = Path.Combine("World", "Blitz! - Action Football (USA, Europe) (881B27C5).zip"),
                 Path = sourcePath
             };
@@ -124,15 +124,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Title = "GCE Vectrex",
                 TitleSlug = "vectrex",
                 Path = platformDir,
-                SeasonFolder = true,
+                RegionFolder = true,
                 PreferredArchiveFormat = "zip"
             };
 
             var game = new Game
             {
                 Id = 422522,
-                SeriesId = 137,
-                SeasonNumber = 4,
+                PlatformId = 137,
+                RegionNumber = 4,
                 Title = "Clean Sweep",
                 FinaleType = "Retail (v1.0)"
             };
@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             var romFile = new RomFile
             {
                 Id = 0,
-                SeriesId = 137,
+                PlatformId = 137,
                 RelativePath = Path.Combine("World", "Clean Sweep (World).zip"),
                 Path = sourcePath
             };
@@ -222,15 +222,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Title = "Sega CD",
                     TitleSlug = "segacd",
                     Path = platformDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "chd"
                 };
 
                 var game = new Game
                 {
                     Id = 10,
-                    SeriesId = 1,
-                    SeasonNumber = 1,
+                    PlatformId = 1,
+                    RegionNumber = 1,
                     Title = "Slam City with Scottie Pippen",
                     FinaleType = "Retail (v1.0)"
                 };
@@ -238,7 +238,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var romFile = new RomFile
                 {
                     Id = 0,
-                    SeriesId = 1,
+                    PlatformId = 1,
                     RelativePath = Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1).chd"),
                     Path = sourcePath
                 };
@@ -328,15 +328,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Title = "Sega CD",
                     TitleSlug = "segacd",
                     Path = platformDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "chd"
                 };
 
                 var game = new Game
                 {
                     Id = 10,
-                    SeriesId = 1,
-                    SeasonNumber = 1,
+                    PlatformId = 1,
+                    RegionNumber = 1,
                     Title = "Slam City with Scottie Pippen",
                     FinaleType = "Retail (v1.0)"
                 };
@@ -344,7 +344,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var romFile = new RomFile
                 {
                     Id = 0,
-                    SeriesId = 1,
+                    PlatformId = 1,
                     RelativePath = Path.Combine("US", "Slam City with Scottie Pippen", "Slam City with Scottie Pippen (Disc 1) (BECD1484).chd"),
                     Path = sourcePath
                 };
@@ -422,15 +422,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Title = "Nintendo Famicom Disk System",
                     TitleSlug = "fds",
                     Path = platformDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
                 var game = new Game
                 {
                     Id = 10,
-                    SeriesId = 1,
-                    SeasonNumber = 1,
+                    PlatformId = 1,
+                    RegionNumber = 1,
                     Title = "Akumajou Dracula",
                     FinaleType = "Retail (v1.0)"
                 };
@@ -438,7 +438,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var romFile = new RomFile
                 {
                     Id = 0,
-                    SeriesId = 1,
+                    PlatformId = 1,
                     RelativePath = Path.Combine("JPN", "Akumajou Dracula (90E99457).zip"),
                     Path = sourcePath
                 };
@@ -519,15 +519,15 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Title = "Nintendo Entertainment System",
                     TitleSlug = "nes",
                     Path = platformDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
                 var game = new Game
                 {
                     Id = 10,
-                    SeriesId = 1,
-                    SeasonNumber = 1,
+                    PlatformId = 1,
+                    RegionNumber = 1,
                     Title = "1996 Super HiK 4-in-1",
                     FinaleType = "Unlicensed \u2022 JY-055"
                 };
@@ -535,7 +535,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var romFile = new RomFile
                 {
                     Id = 0,
-                    SeriesId = 1,
+                    PlatformId = 1,
                     RelativePath = Path.Combine("Unlicensed", "1996 Super HiK 4-in-1.zip"),
                     Path = sourcePath
                 };

@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 
             _episodeFile = Builder<RomFile>
                 .CreateNew()
-                .With(e => e.SeriesId = _series.Id)
+                .With(e => e.PlatformId = _series.Id)
                 .Build();
         }
 
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             _episodes = Builder<Game>
                 .CreateListOfSize(1)
                 .All()
-                .With(e => e.SeriesId = _series.Id)
+                .With(e => e.PlatformId = _series.Id)
                 .With(e => e.Monitored = true)
                 .Build()
                 .ToList();
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
             _episodes = Builder<Game>
                 .CreateListOfSize(2)
                 .All()
-                .With(e => e.SeriesId = _series.Id)
+                .With(e => e.PlatformId = _series.Id)
                 .With(e => e.Monitored = true)
                 .Build()
                 .ToList();

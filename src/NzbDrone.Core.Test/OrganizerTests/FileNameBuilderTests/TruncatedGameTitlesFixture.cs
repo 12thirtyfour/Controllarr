@@ -40,44 +40,44 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                         {
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Episode Title 1")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 1)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 1)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Another Episode Title")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 2)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 2)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Yet Another Episode Title")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 3)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 3)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Yet Another Episode Title Take 2")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 4)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 4)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Yet Another Episode Title Take 3")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 5)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 5)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Yet Another Episode Title Take 4")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 6)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 6)
                                             .Build(),
 
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "A Really Really Really Really Long Episode Title")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 7)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 7)
                                             .Build()
                         };
 
@@ -102,8 +102,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.Title = "The Fantastic Life of Mr. Sisko";
 
-            _episodes[0].SeasonNumber = 2;
-            _episodes[0].EpisodeNumber = 18;
+            _episodes[0].RegionNumber = 2;
+            _episodes[0].GameNumber = 18;
             _episodes[0].Title = "This title has to be 197 characters in length, combined with the series title, quality and episode number it becomes 254ish and the extension puts it above the 255 limit and triggers the truncation";
             _episodeFile.Quality.Quality = Quality.NoIntroVerified;
             _episodes = _episodes.Take(1).ToList();

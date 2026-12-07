@@ -201,10 +201,10 @@ namespace NzbDrone.Core.DecisionEngine
                             if (matchedEp != null)
                             {
                                 remoteEpisode.Episodes = new List<Game> { matchedEp };
-                                parsedEpisodeInfo.SeasonNumber = matchedEp.SeasonNumber;
-                                parsedEpisodeInfo.SeasonNumbers = new List<int> { matchedEp.SeasonNumber };
-                                parsedEpisodeInfo.EpisodeNumbers = new[] { matchedEp.EpisodeNumber };
-                                parsedEpisodeInfo.AbsoluteEpisodeNumbers = new[] { matchedEp.AbsoluteEpisodeNumber ?? matchedEp.EpisodeNumber };
+                                parsedEpisodeInfo.SeasonNumber = matchedEp.RegionNumber;
+                                parsedEpisodeInfo.SeasonNumbers = new List<int> { matchedEp.RegionNumber };
+                                parsedEpisodeInfo.EpisodeNumbers = new[] { matchedEp.GameNumber };
+                                parsedEpisodeInfo.AbsoluteEpisodeNumbers = new[] { matchedEp.AbsoluteGameNumber ?? matchedEp.GameNumber };
                             }
                         }
 
@@ -338,7 +338,7 @@ namespace NzbDrone.Core.DecisionEngine
                     }
 
                     _exactMatches.TryAdd(targetClean, ep);
-                    _regionMatches.TryAdd((targetClean, ep.SeasonNumber), ep);
+                    _regionMatches.TryAdd((targetClean, ep.RegionNumber), ep);
                 }
             }
 
@@ -425,7 +425,7 @@ namespace NzbDrone.Core.DecisionEngine
 
                         if (matchingEp != null)
                         {
-                            var effectiveSeason = matchingEp.SeasonNumber;
+                            var effectiveSeason = matchingEp.RegionNumber;
                             var romQuality = romInfo?.Quality ?? report?.ParsedRomInfo?.Quality ?? new QualityModel(Quality.VerifiedGoodDump);
                             if (romQuality.Quality == Quality.Unknown)
                             {
@@ -438,16 +438,16 @@ namespace NzbDrone.Core.DecisionEngine
                                          (RegionHelper.IsRomHackOrTranslation(releaseTitle, releaseTitle, romInfo?.DumpTags) ||
                                           HackReleaseRegex.IsMatch(releaseTitle));
 
-                            if ((matchingEp.SeasonNumber == 6 && !isHack && !isTranslation) ||
-                                (matchingEp.SeasonNumber == 9 && !isTranslation))
+                            if ((matchingEp.RegionNumber == 6 && !isHack && !isTranslation) ||
+                                (matchingEp.RegionNumber == 9 && !isTranslation))
                             {
                                 return null;
                             }
 
                             if ((isTranslation || isHack) &&
-                                matchingEp.SeasonNumber != 5 &&
-                                matchingEp.SeasonNumber != 6 &&
-                                matchingEp.SeasonNumber != 9 &&
+                                matchingEp.RegionNumber != 5 &&
+                                matchingEp.RegionNumber != 6 &&
+                                matchingEp.RegionNumber != 9 &&
                                 !HackReleaseRegex.IsMatch(matchingEp.Title ?? string.Empty) &&
                                 !TranslationReleaseRegex.IsMatch(matchingEp.Title ?? string.Empty))
                             {
@@ -466,16 +466,16 @@ namespace NzbDrone.Core.DecisionEngine
                                     !BetaProtoDemoReleaseRegex.IsMatch(matchingEp.Title ?? string.Empty))
                                 {
                                     romQuality = new QualityModel(Quality.BetaProto);
-                                    if (matchingEp.SeasonNumber is >= 1 and <= 4)
+                                    if (matchingEp.RegionNumber is >= 1 and <= 4)
                                     {
                                         effectiveSeason = 0;
                                     }
                                 }
-                                else if (matchingEp.SeasonNumber is >= 1 and <= 4)
+                                else if (matchingEp.RegionNumber is >= 1 and <= 4)
                                 {
                                     var explicitRegions = DetectExplicitRegions(releaseTitle, romInfo, matchingEp.Title);
                                     if (explicitRegions.Count > 0 &&
-                                        !explicitRegions.Contains(matchingEp.SeasonNumber) &&
+                                        !explicitRegions.Contains(matchingEp.RegionNumber) &&
                                         !explicitRegions.Contains(4))
                                     {
                                         effectiveSeason = explicitRegions[0];
@@ -489,8 +489,8 @@ namespace NzbDrone.Core.DecisionEngine
                                 SeriesTitleInfo = new SeriesTitleInfo { Title = series.Title },
                                 SeasonNumber = effectiveSeason,
                                 SeasonNumbers = new List<int> { effectiveSeason },
-                                EpisodeNumbers = new[] { matchingEp.EpisodeNumber },
-                                AbsoluteEpisodeNumbers = new[] { matchingEp.AbsoluteEpisodeNumber ?? matchingEp.EpisodeNumber },
+                                EpisodeNumbers = new[] { matchingEp.GameNumber },
+                                AbsoluteEpisodeNumbers = new[] { matchingEp.AbsoluteGameNumber ?? matchingEp.GameNumber },
                                 ReleaseTitle = releaseTitle,
                                 Languages = LanguageParser.ParseLanguages(releaseTitle),
                                 Quality = romQuality
@@ -1043,7 +1043,7 @@ namespace NzbDrone.Core.DecisionEngine
                 return false;
             }
 
-            if (!episodes.All(e => e.SeasonNumber is 6 or 9))
+            if (!episodes.All(e => e.RegionNumber is 6 or 9))
             {
                 return false;
             }
@@ -1055,12 +1055,12 @@ namespace NzbDrone.Core.DecisionEngine
                          (RegionHelper.IsRomHackOrTranslation(releaseTitle, releaseTitle, romInfo?.DumpTags) ||
                           HackReleaseRegex.IsMatch(releaseTitle));
 
-            if (episodes.All(e => e.SeasonNumber == 6))
+            if (episodes.All(e => e.RegionNumber == 6))
             {
                 return !isHack && !isTranslation;
             }
 
-            if (episodes.All(e => e.SeasonNumber == 9))
+            if (episodes.All(e => e.RegionNumber == 9))
             {
                 return !isTranslation;
             }
@@ -1075,7 +1075,7 @@ namespace NzbDrone.Core.DecisionEngine
                 return false;
             }
 
-            if (!episodes.All(e => e.SeasonNumber is >= 1 and <= 4))
+            if (!episodes.All(e => e.RegionNumber is >= 1 and <= 4))
             {
                 return false;
             }
@@ -1252,7 +1252,7 @@ namespace NzbDrone.Core.DecisionEngine
                 return false;
             }
 
-            return !episodes.Any(e => explicitRegions.Contains(e.SeasonNumber));
+            return !episodes.Any(e => explicitRegions.Contains(e.RegionNumber));
         }
 
         private static bool IsPcInstallerOrNonRomAssetPack(ReleaseInfo report)

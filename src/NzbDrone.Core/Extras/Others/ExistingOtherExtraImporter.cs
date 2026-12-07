@@ -68,7 +68,7 @@ namespace NzbDrone.Core.Extras.Others
                     continue;
                 }
 
-                if (localEpisode.Episodes.DistinctBy(e => e.EpisodeFileId).Count() > 1)
+                if (localEpisode.Episodes.DistinctBy(e => e.RomFileId).Count() > 1)
                 {
                     _logger.Debug("Extra file: {0} does not match existing files.", possibleExtraFile);
                     continue;
@@ -76,9 +76,9 @@ namespace NzbDrone.Core.Extras.Others
 
                 var extraFile = new OtherExtraFile
                 {
-                    SeriesId = series.Id,
-                    SeasonNumber = localEpisode.SeasonNumber,
-                    EpisodeFileId = localEpisode.Episodes.First().EpisodeFileId,
+                    PlatformId = series.Id,
+                    RegionNumber = localEpisode.SeasonNumber,
+                    RomFileId = localEpisode.Episodes.First().RomFileId,
                     RelativePath = series.Path.GetRelativePath(possibleExtraFile),
                     Extension = extension
                 };

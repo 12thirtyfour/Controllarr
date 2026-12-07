@@ -76,14 +76,14 @@ namespace NzbDrone.Core.Extras.Metadata
                             continue;
                         }
 
-                        if (localEpisode.Episodes.DistinctBy(e => e.EpisodeFileId).Count() > 1)
+                        if (localEpisode.Episodes.DistinctBy(e => e.RomFileId).Count() > 1)
                         {
                             _logger.Debug("Extra file: {0} does not match existing files.", possibleMetadataFile);
                             continue;
                         }
 
-                        metadata.SeasonNumber = localEpisode.SeasonNumber;
-                        metadata.EpisodeFileId = localEpisode.Episodes.First().EpisodeFileId;
+                        metadata.RegionNumber = localEpisode.SeasonNumber;
+                        metadata.RomFileId = localEpisode.Episodes.First().RomFileId;
                     }
 
                     metadata.Extension = Path.GetExtension(possibleMetadataFile);

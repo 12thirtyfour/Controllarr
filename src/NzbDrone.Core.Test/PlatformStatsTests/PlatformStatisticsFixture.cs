@@ -31,14 +31,14 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
             _series.Id = Db.Insert(_series).Id;
 
             _episode = Builder<Game>.CreateNew()
-                                          .With(e => e.EpisodeFileId = 0)
+                                          .With(e => e.RomFileId = 0)
                                           .With(e => e.Monitored = false)
-                                          .With(e => e.SeriesId = _series.Id)
+                                          .With(e => e.PlatformId = _series.Id)
                                           .With(e => e.AirDateUtc = DateTime.Today.AddDays(5))
                                           .BuildNew();
 
             _episodeFile = Builder<RomFile>.CreateNew()
-                                           .With(e => e.SeriesId = _series.Id)
+                                           .With(e => e.PlatformId = _series.Id)
                                            .With(e => e.Quality = new QualityModel(Quality.UnverifiedRaw))
                                            .With(e => e.Languages = new List<Language> { Language.English })
                                            .BuildNew();
@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
 
         private void GivenEpisodeWithFile()
         {
-            _episode.EpisodeFileId = 1;
+            _episode.RomFileId = 1;
         }
 
         private void GivenOldEpisode()
@@ -192,7 +192,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
             var episode2 = _episode.JsonClone();
 
             episode2.Id = 0;
-            episode2.EpisodeNumber += 1;
+            episode2.GameNumber += 1;
 
             Db.Insert(episode2);
 

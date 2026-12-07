@@ -46,8 +46,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var episodes = episodeNumbers.Select(n =>
                 Builder<Game>.CreateNew()
                                 .With(e => e.Id = (seasonNumber * 10) + n)
-                                .With(e => e.SeasonNumber = seasonNumber)
-                                .With(e => e.EpisodeNumber = n)
+                                .With(e => e.RegionNumber = seasonNumber)
+                                .With(e => e.GameNumber = n)
                                 .Build())
             .ToList();
 
@@ -269,9 +269,9 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             var episode = Builder<Game>.CreateNew()
                 .With(e => e.Id = (1 * 10) + 5)
-                .With(e => e.SeasonNumber = 5)
+                .With(e => e.RegionNumber = 5)
                 .With(e => e.SceneSeasonNumber = 1)
-                .With(e => e.EpisodeNumber = 5)
+                .With(e => e.GameNumber = 5)
                 .Build();
 
             Mocker.GetMock<IParsingService>()

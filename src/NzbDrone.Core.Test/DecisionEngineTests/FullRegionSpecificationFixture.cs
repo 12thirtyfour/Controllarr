@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 Episodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.AirDateUtc = DateTime.UtcNow.AddDays(-8))
-                                           .With(s => s.SeriesId = show.Id)
+                                           .With(s => s.PlatformId = show.Id)
                                            .BuildList(),
                 Series = show,
                 Release = new ReleaseInfo

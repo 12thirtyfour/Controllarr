@@ -47,7 +47,7 @@ namespace Sonarr.Api.V3.Calendar
 
             foreach (var episode in episodes)
             {
-                var series = allSeries.SingleOrDefault(s => s.Id == episode.SeriesId);
+                var series = allSeries.SingleOrDefault(s => s.Id == episode.PlatformId);
 
                 if (series == null)
                 {

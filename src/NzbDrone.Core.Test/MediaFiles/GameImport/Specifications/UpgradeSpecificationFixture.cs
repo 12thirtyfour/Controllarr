@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 0)
+                                                     .With(e => e.RomFileId = 0)
                                                      .With(e => e.EpisodeFile = null)
                                                      .Build()
                                                      .ToList();
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 0)
+                                                     .With(e => e.RomFileId = 0)
                                                      .With(e => e.EpisodeFile = null)
                                                      .Build()
                                                      .ToList();
@@ -77,7 +77,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -113,7 +113,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -201,7 +201,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -218,14 +218,14 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .TheFirst(1)
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
                                                                                     Quality = new QualityModel(Quality.BetaProto, new Revision(version: 1))
                                                                                 }))
                                                      .TheNext(1)
-                                                     .With(e => e.EpisodeFileId = 2)
+                                                     .With(e => e.RomFileId = 2)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                                                 new RomFile
                                                                                 {
@@ -246,7 +246,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -278,7 +278,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -312,7 +312,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -336,7 +336,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -390,7 +390,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -423,7 +423,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(
                                                          new RomFile
                                                          {
@@ -442,7 +442,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(2)
                                                      .All()
-                                                     .With(e => e.EpisodeFileId = 1)
+                                                     .With(e => e.RomFileId = 1)
                                                      .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(null))
                                                      .Build()
                                                      .ToList();
@@ -481,7 +481,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -520,7 +520,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -559,7 +559,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -600,7 +600,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -627,7 +627,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             };
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -654,7 +654,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             };
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -681,7 +681,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             };
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -703,7 +703,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();
@@ -727,7 +727,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.CustomFormatScore = 50;
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
-                .With(e => e.EpisodeFileId = 1)
+                .With(e => e.RomFileId = 1)
                 .With(e => e.EpisodeFile = new LazyLoaded<RomFile>(episodeFile))
                 .Build()
                 .ToList();

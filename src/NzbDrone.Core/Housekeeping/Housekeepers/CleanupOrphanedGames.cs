@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""Games"".""Id"" FROM ""Games""
                                      LEFT OUTER JOIN ""Platforms""
-                                     ON ""Games"".""SeriesId"" = ""Platforms"".""Id""
+                                     ON ""Games"".""PlatformId"" = ""Platforms"".""Id""
                                      WHERE ""Platforms"".""Id"" IS NULL)");
         }
     }

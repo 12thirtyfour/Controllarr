@@ -39,7 +39,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
             }
 
             var missingEpisodeFiles = subject.Episodes
-                                             .Where(v => v.EpisodeFileId != 0)
+                                             .Where(v => v.RomFileId != 0)
                                              .Select(v => v.EpisodeFile.Value)
                                              .DistinctBy(v => v.Id)
                                              .Where(v => IsEpisodeFileMissing(subject.Series, v))

@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""History"".""Id"" FROM ""History""
                                      LEFT OUTER JOIN ""Platforms""
-                                     ON ""History"".""SeriesId"" = ""Platforms"".""Id""
+                                     ON ""History"".""PlatformId"" = ""Platforms"".""Id""
                                      WHERE ""Platforms"".""Id"" IS NULL)");
         }
 
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""History"".""Id"" FROM ""History""
                                      LEFT OUTER JOIN ""Games""
-                                     ON ""History"".""EpisodeId"" = ""Games"".""Id""
+                                     ON ""History"".""GameId"" = ""Games"".""Id""
                                      WHERE ""Games"".""Id"" IS NULL)");
         }
     }

@@ -198,8 +198,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 };
             }
 
-            if (episode.SeasonNumber != GameCatalogProxy.RegionRomHacks &&
-                episode.SeasonNumber != GameCatalogProxy.RegionTranslations)
+            if (episode.RegionNumber != GameCatalogProxy.RegionRomHacks &&
+                episode.RegionNumber != GameCatalogProxy.RegionTranslations)
             {
                 return new RomHackAcquireResult
                 {
@@ -1176,7 +1176,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             var tokens = Tokenize(searchTarget);
             var retailEpisodes = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
-                .Where(e => !e.HasFile && e.SeasonNumber >= 1 && e.SeasonNumber <= 4 && !string.IsNullOrWhiteSpace(e.Title))
+                .Where(e => !e.HasFile && e.RegionNumber >= 1 && e.RegionNumber <= 4 && !string.IsNullOrWhiteSpace(e.Title))
                 .ToList();
 
             var matchingIds = retailEpisodes

@@ -21,18 +21,18 @@ namespace NzbDrone.Core.Download.Pending
 
         public void DeleteBySeriesIds(List<int> seriesIds)
         {
-            Delete(r => seriesIds.Contains(r.SeriesId));
+            Delete(r => seriesIds.Contains(r.PlatformId));
         }
 
         public List<PendingRelease> AllBySeriesId(int seriesId)
         {
-            return Query(p => p.SeriesId == seriesId);
+            return Query(p => p.PlatformId == seriesId);
         }
 
         public List<PendingRelease> WithoutFallback()
         {
             var builder = new SqlBuilder(_database.DatabaseType)
-                .InnerJoin<PendingRelease, Platform>((p, s) => p.SeriesId == s.Id)
+                .InnerJoin<PendingRelease, Platform>((p, s) => p.PlatformId == s.Id)
                 .Where<PendingRelease>(p => p.Reason != PendingReleaseReason.Fallback);
 
             return Query(builder);

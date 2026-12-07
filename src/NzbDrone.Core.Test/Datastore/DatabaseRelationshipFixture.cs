@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.Datastore
             Db.Insert(episodeFile);
 
             var episode = Builder<Game>.CreateNew()
-                                          .With(c => c.EpisodeFileId = episodeFile.Id)
+                                          .With(c => c.RomFileId = episodeFile.Id)
                                           .BuildNew();
 
             Db.Insert(episode);
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Test.Datastore
         public void one_to_one_should_not_query_db_if_foreign_key_is_zero()
         {
             var episode = Builder<Game>.CreateNew()
-                                          .With(c => c.EpisodeFileId = 0)
+                                          .With(c => c.RomFileId = 0)
                                           .BuildNew();
 
             Db.Insert(episode);

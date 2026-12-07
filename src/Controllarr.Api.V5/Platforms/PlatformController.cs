@@ -350,7 +350,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             platform.RootFolderPath = resource.RootFolderPath;
             platform.QualityProfileId = resource.QualityProfileId > 0 ? resource.QualityProfileId : 1;
             platform.OriginalLanguage = language;
-            platform.SeasonFolder = true;
+            platform.RegionFolder = true;
             platform.SeriesType = (SeriesTypes)resource.SeriesType;
             platform.CollectionStrategy = resource.CollectionStrategy;
             platform.RevisionPreference = resource.RevisionPreference;
@@ -529,7 +529,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     private void PopulateTranslations(List<SeriesResource> resources)
     {
         var translations = _seriesTranslationService.GetTranslations()
-            .GroupBy(t => t.SeriesId)
+            .GroupBy(t => t.PlatformId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         foreach (var resource in resources)
@@ -627,7 +627,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     [NonAction]
     public void Handle(GameImportedEvent message)
     {
-        BroadcastResourceChange(ModelAction.Updated, message.ImportedEpisode.SeriesId);
+        BroadcastResourceChange(ModelAction.Updated, message.ImportedEpisode.PlatformId);
     }
 
     [NonAction]
@@ -638,7 +638,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             return;
         }
 
-        BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.SeriesId);
+        BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.PlatformId);
     }
 
     [NonAction]

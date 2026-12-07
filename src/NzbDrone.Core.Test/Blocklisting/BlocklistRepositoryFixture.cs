@@ -24,8 +24,8 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             _blocklist = new Blocklist
                      {
-                         SeriesId = 12345,
-                         EpisodeIds = new List<int> { 1 },
+                         PlatformId = 12345,
+                         GameIds = new List<int> { 1 },
                          Quality = new QualityModel(Quality.NoIntroVerified),
                          Languages = new List<Language> { Language.English },
                          SourceTitle = "series.title.s01e01",
@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             Subject.Insert(_blocklist);
 
-            Subject.All().First().EpisodeIds.Should().Contain(_blocklist.EpisodeIds);
+            Subject.All().First().GameIds.Should().Contain(_blocklist.GameIds);
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             Subject.Insert(_blocklist);
 
-            Subject.BlocklistedByTitle(_blocklist.SeriesId, _blocklist.SourceTitle.ToUpperInvariant()).Should().HaveCount(1);
+            Subject.BlocklistedByTitle(_blocklist.PlatformId, _blocklist.SourceTitle.ToUpperInvariant()).Should().HaveCount(1);
         }
 
         [Test]
@@ -69,13 +69,13 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             var blocklistItems = Builder<Blocklist>.CreateListOfSize(5)
                 .TheFirst(1)
-                .With(c => c.SeriesId = _series2.Id)
+                .With(c => c.PlatformId = _series2.Id)
                 .TheRest()
-                .With(c => c.SeriesId = _series1.Id)
+                .With(c => c.PlatformId = _series1.Id)
                 .All()
                 .With(c => c.Quality = new QualityModel())
                 .With(c => c.Languages = new List<Language>())
-                .With(c => c.EpisodeIds = new List<int> { 1 })
+                .With(c => c.GameIds = new List<int> { 1 })
                 .BuildListOfNew();
 
             Db.InsertMany(blocklistItems);

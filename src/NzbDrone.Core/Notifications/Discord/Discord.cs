@@ -705,7 +705,7 @@ namespace NzbDrone.Core.Notifications.Discord
                 return series.Title.Replace("`", "\\`");
             }
 
-            var regionName = RegionHelper.GetRegionName(episodes.First().SeasonNumber);
+            var regionName = RegionHelper.GetRegionName(episodes.First().RegionNumber);
             var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()));
 
             var rawTitle = gameTitles.IsNullOrWhiteSpace()

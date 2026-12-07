@@ -52,7 +52,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 
             var episodes = localEpisode.Episodes;
             var firstEpisode = episodes.First();
-            var episodesInSeason = _episodeService.GetEpisodesBySeason(firstEpisode.SeriesId, firstEpisode.SeasonNumber);
+            var episodesInSeason = _episodeService.GetEpisodesBySeason(firstEpisode.PlatformId, firstEpisode.RegionNumber);
             var allEpisodesOnTheSameDay = firstEpisode.AirDateUtc.HasValue && episodes.All(e =>
                                               !e.AirDateUtc.HasValue ||
                                               e.AirDateUtc.Value == firstEpisode.AirDateUtc.Value);

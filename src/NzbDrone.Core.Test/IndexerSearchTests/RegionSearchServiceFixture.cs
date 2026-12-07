@@ -33,10 +33,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_each_monitored_missing_game_item_by_item()
         {
-            var missingGame1 = new Game { Id = 1, SeriesId = SeriesId, SeasonNumber = RegionNumber, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var missingGame2 = new Game { Id = 2, SeriesId = SeriesId, SeasonNumber = RegionNumber, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0 };
-            var existingGame = new Game { Id = 3, SeriesId = SeriesId, SeasonNumber = RegionNumber, EpisodeNumber = 3, Monitored = true, EpisodeFileId = 10 };
-            var unmonitoredGame = new Game { Id = 4, SeriesId = SeriesId, SeasonNumber = RegionNumber, EpisodeNumber = 4, Monitored = false, EpisodeFileId = 0 };
+            var missingGame1 = new Game { Id = 1, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var missingGame2 = new Game { Id = 2, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 2, Monitored = true, RomFileId = 0 };
+            var existingGame = new Game { Id = 3, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 3, Monitored = true, RomFileId = 10 };
+            var unmonitoredGame = new Game { Id = 4, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 4, Monitored = false, RomFileId = 0 };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodesBySeason(SeriesId, RegionNumber))
@@ -61,8 +61,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_try_patch_first_for_rom_hacks_region_and_fallback_when_unavailable()
         {
             var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes" };
-            var patchedHack = new Game { Id = 11, SeriesId = SeriesId, SeasonNumber = GameCatalogProxy.RegionRomHacks, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "SMW Return (Hack)" };
-            var fallbackHack = new Game { Id = 12, SeriesId = SeriesId, SeasonNumber = GameCatalogProxy.RegionRomHacks, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0, Title = "Unknown Hack (Hack)" };
+            var patchedHack = new Game { Id = 11, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "SMW Return (Hack)" };
+            var fallbackHack = new Game { Id = 12, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Unknown Hack (Hack)" };
 
             Mocker.GetMock<ISeriesService>()
                   .Setup(s => s.GetSeries(SeriesId))

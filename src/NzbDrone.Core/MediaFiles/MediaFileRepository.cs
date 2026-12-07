@@ -24,17 +24,17 @@ namespace NzbDrone.Core.MediaFiles
 
         public List<RomFile> GetFilesBySeries(int seriesId)
         {
-            return Query(c => c.SeriesId == seriesId).ToList();
+            return Query(c => c.PlatformId == seriesId).ToList();
         }
 
         public List<RomFile> GetFilesBySeriesIds(List<int> seriesIds)
         {
-            return Query(c => seriesIds.Contains(c.SeriesId)).ToList();
+            return Query(c => seriesIds.Contains(c.PlatformId)).ToList();
         }
 
         public List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber)
         {
-            return Query(c => c.SeriesId == seriesId && c.SeasonNumber == seasonNumber).ToList();
+            return Query(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber).ToList();
         }
 
         public List<RomFile> GetFilesWithoutMediaInfo()
@@ -44,13 +44,13 @@ namespace NzbDrone.Core.MediaFiles
 
         public List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath)
         {
-            return Query(c => c.SeriesId == seriesId && c.RelativePath == relativePath)
+            return Query(c => c.PlatformId == seriesId && c.RelativePath == relativePath)
                         .ToList();
         }
 
         public void DeleteForSeries(List<int> seriesIds)
         {
-            Delete(x => seriesIds.Contains(x.SeriesId));
+            Delete(x => seriesIds.Contains(x.PlatformId));
         }
     }
 }

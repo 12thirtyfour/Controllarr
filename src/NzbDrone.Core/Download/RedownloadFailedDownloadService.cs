@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
-            var seasonNumber = _episodeService.GetEpisode(message.EpisodeIds.First()).SeasonNumber;
+            var seasonNumber = _episodeService.GetEpisode(message.EpisodeIds.First()).RegionNumber;
             var episodesInSeason = _episodeService.GetEpisodesBySeason(message.SeriesId, seasonNumber);
 
             if (message.EpisodeIds.Count == episodesInSeason.Count)

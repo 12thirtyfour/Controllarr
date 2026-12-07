@@ -53,14 +53,14 @@ namespace Sonarr.Api.V3.Calendar
 
             foreach (var episode in episodes.OrderBy(v => v.AirDateUtc.Value))
             {
-                var series = allSeries.SingleOrDefault(s => s.Id == episode.SeriesId);
+                var series = allSeries.SingleOrDefault(s => s.Id == episode.PlatformId);
 
                 if (series == null)
                 {
                     continue;
                 }
 
-                if (premieresOnly && (episode.SeasonNumber == 0 || episode.EpisodeNumber != 1))
+                if (premieresOnly && (episode.RegionNumber == 0 || episode.GameNumber != 1))
                 {
                     continue;
                 }

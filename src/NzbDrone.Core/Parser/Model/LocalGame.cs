@@ -53,7 +53,7 @@ namespace NzbDrone.Core.Parser.Model
         {
             get
             {
-                var seasons = Episodes.Select(c => c.SeasonNumber).Distinct().ToList();
+                var seasons = Episodes.Select(c => c.RegionNumber).Distinct().ToList();
 
                 if (seasons.Empty())
                 {
@@ -96,12 +96,12 @@ namespace NzbDrone.Core.Parser.Model
             var episodeFile = new RomFile
             {
                 DateAdded = DateTime.UtcNow,
-                SeriesId = Series.Id,
+                PlatformId = Series.Id,
                 Path = Path.CleanFilePath(),
                 Quality = Quality ?? new QualityModel(RomHashVerified ? Qualities.Quality.VerifiedGoodDump : Qualities.Quality.Unknown),
                 MediaInfo = MediaInfo,
                 Series = Series,
-                SeasonNumber = SeasonNumber,
+                RegionNumber = SeasonNumber,
                 Episodes = Episodes,
                 ReleaseGroup = ReleaseGroup,
                 ReleaseHash = ReleaseHash,

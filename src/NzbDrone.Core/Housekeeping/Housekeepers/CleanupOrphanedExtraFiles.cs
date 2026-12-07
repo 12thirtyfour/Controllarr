@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""ExtraFiles"".""Id"" FROM ""ExtraFiles""
                                      LEFT OUTER JOIN ""Platforms""
-                                     ON ""ExtraFiles"".""SeriesId"" = ""Platforms"".""Id""
+                                     ON ""ExtraFiles"".""PlatformId"" = ""Platforms"".""Id""
                                      WHERE ""Platforms"".""Id"" IS NULL)");
         }
 
@@ -37,8 +37,8 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                                      WHERE ""Id"" IN (
                                      SELECT ""ExtraFiles"".""Id"" FROM ""ExtraFiles""
                                      LEFT OUTER JOIN ""RomFiles""
-                                     ON ""ExtraFiles"".""EpisodeFileId"" = ""RomFiles"".""Id""
-                                     WHERE ""ExtraFiles"".""EpisodeFileId"" > 0
+                                     ON ""ExtraFiles"".""RomFileId"" = ""RomFiles"".""Id""
+                                     WHERE ""ExtraFiles"".""RomFileId"" > 0
                                      AND ""RomFiles"".""Id"" IS NULL)");
         }
 
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
             mapper.Execute(@"DELETE FROM ""ExtraFiles""
                                      WHERE ""Id"" IN (
                                      SELECT ""Id"" FROM ""ExtraFiles""
-                                     WHERE ""EpisodeFileId"" = 0)");
+                                     WHERE ""RomFileId"" = 0)");
         }
     }
 }

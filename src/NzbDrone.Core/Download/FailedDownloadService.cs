@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Download
             {
                 if (history.EventType == GameHistoryEventType.Grabbed)
                 {
-                    PublishDownloadFailedEvent(history, new List<int> { history.EpisodeId }, message, source, skipRedownload: skipRedownload);
+                    PublishDownloadFailedEvent(history, new List<int> { history.GameId }, message, source, skipRedownload: skipRedownload);
                     return;
                 }
 
@@ -75,14 +75,14 @@ namespace NzbDrone.Core.Download
                 Date = DateTime.UtcNow,
                 Quality = history.Quality,
                 SourceTitle = history.SourceTitle,
-                SeriesId = history.SeriesId,
-                EpisodeId = history.EpisodeId,
+                PlatformId = history.PlatformId,
+                GameId = history.GameId,
                 DownloadId = downloadId,
                 Languages = history.Languages,
                 Data = history.Data ?? new Dictionary<string, string>()
             };
 
-            PublishDownloadFailedEvent(fallback, new List<int> { history.EpisodeId }, message, source, skipRedownload: skipRedownload);
+            PublishDownloadFailedEvent(fallback, new List<int> { history.GameId }, message, source, skipRedownload: skipRedownload);
         }
 
         public void MarkAsFailed(TrackedDownload trackedDownload, string message, string source = null, bool skipRedownload = false)
@@ -103,8 +103,8 @@ namespace NzbDrone.Core.Download
                 Date = DateTime.UtcNow,
                 Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                 SourceTitle = trackedDownload.DownloadItem.Title,
-                SeriesId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
-                EpisodeId = episodeIds.FirstOrDefault(),
+                PlatformId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
+                GameId = episodeIds.FirstOrDefault(),
                 DownloadId = trackedDownload.DownloadItem.DownloadId,
                 Languages = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Languages ?? new List<Language> { Language.Unknown },
                 Data = new Dictionary<string, string>
@@ -167,8 +167,8 @@ namespace NzbDrone.Core.Download
                     Date = DateTime.UtcNow,
                     Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = trackedDownload.DownloadItem.Title,
-                    SeriesId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
-                    EpisodeId = episodeIds.FirstOrDefault(),
+                    PlatformId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
+                    GameId = episodeIds.FirstOrDefault(),
                     DownloadId = trackedDownload.DownloadItem.DownloadId,
                     Languages = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Languages ?? new List<Language> { Language.Unknown },
                     Data = new Dictionary<string, string>
@@ -211,7 +211,7 @@ namespace NzbDrone.Core.Download
 
             var downloadFailedEvent = new DownloadFailedEvent
             {
-                SeriesId = historyItem.SeriesId,
+                SeriesId = historyItem.PlatformId,
                 EpisodeIds = episodeIds,
                 Quality = historyItem.Quality,
                 SourceTitle = historyItem.SourceTitle,
@@ -232,7 +232,7 @@ namespace NzbDrone.Core.Download
 
         private List<int> GetEpisodeIds(List<GameHistory> historyItems)
         {
-            return historyItems.Select(h => h.EpisodeId).Distinct().ToList();
+            return historyItems.Select(h => h.GameId).Distinct().ToList();
         }
 
         private List<GameHistory> GetGrabbedHistory(string downloadId)

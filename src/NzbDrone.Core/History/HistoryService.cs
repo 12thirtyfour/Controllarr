@@ -107,7 +107,7 @@ namespace NzbDrone.Core.History
             var allHistory = _historyRepository.FindDownloadHistory(trackedDownload.EpisodeInfo.Series.Id, trackedDownload.ImportedEpisode.Quality);
 
             // Find download related items for these episodes
-            var episodesHistory = allHistory.Where(h => episodeIds.Contains(h.EpisodeId)).ToList();
+            var episodesHistory = allHistory.Where(h => episodeIds.Contains(h.GameId)).ToList();
 
             var processedDownloadId = episodesHistory
                 .Where(c => c.EventType != GameHistoryEventType.Grabbed && c.DownloadId != null)
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.History
 
             if (stillDownloading.Any())
             {
-                foreach (var matchingHistory in trackedDownload.EpisodeInfo.Episodes.Select(e => stillDownloading.Where(c => c.EpisodeId == e.Id).ToList()))
+                foreach (var matchingHistory in trackedDownload.EpisodeInfo.Episodes.Select(e => stillDownloading.Where(c => c.GameId == e.Id).ToList()))
                 {
                     if (matchingHistory.Count != 1)
                     {
@@ -153,8 +153,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
-                    SeriesId = message.Episode.Series?.Id ?? 0,
-                    EpisodeId = 0,
+                    PlatformId = message.Episode.Series?.Id ?? 0,
+                    GameId = 0,
                     DownloadId = message.DownloadId,
                     Languages = message.Episode.Languages,
                 };
@@ -203,8 +203,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
-                    SeriesId = episode.SeriesId,
-                    EpisodeId = episode.Id,
+                    PlatformId = episode.PlatformId,
+                    GameId = episode.Id,
                     DownloadId = message.DownloadId,
                     Languages = message.Episode.Languages,
                 };
@@ -267,8 +267,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.EpisodeInfo.Quality ?? message.ImportedEpisode?.Quality ?? new QualityModel(message.EpisodeInfo.RomHashVerified ? Quality.VerifiedGoodDump : Quality.Unknown),
                     SourceTitle = message.ImportedEpisode.SceneName ?? Path.GetFileNameWithoutExtension(message.EpisodeInfo.Path),
-                    SeriesId = message.ImportedEpisode.SeriesId,
-                    EpisodeId = episode.Id,
+                    PlatformId = message.ImportedEpisode.PlatformId,
+                    GameId = episode.Id,
                     DownloadId = downloadId,
                     Languages = message.EpisodeInfo.Languages
                 };
@@ -298,8 +298,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
-                    SeriesId = message.SeriesId,
-                    EpisodeId = episodeId,
+                    PlatformId = message.SeriesId,
+                    GameId = episodeId,
                     DownloadId = message.DownloadId,
                     Languages = message.Languages
                 };
@@ -337,8 +337,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.EpisodeFile.Path,
-                    SeriesId = message.EpisodeFile.SeriesId,
-                    EpisodeId = episode.Id,
+                    PlatformId = message.EpisodeFile.PlatformId,
+                    GameId = episode.Id,
                     Languages = message.EpisodeFile.Languages
                 };
 
@@ -367,8 +367,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.OriginalPath,
-                    SeriesId = message.EpisodeFile.SeriesId,
-                    EpisodeId = episode.Id,
+                    PlatformId = message.EpisodeFile.PlatformId,
+                    GameId = episode.Id,
                     Languages = message.EpisodeFile.Languages
                 };
 
@@ -397,8 +397,8 @@ namespace NzbDrone.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
-                    SeriesId = message.SeriesId,
-                    EpisodeId = episodeId,
+                    PlatformId = message.SeriesId,
+                    GameId = episodeId,
                     DownloadId = message.DownloadId,
                     Languages = message.Languages
                 };

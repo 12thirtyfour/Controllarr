@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 .All()
                 .With(s => s.QualityProfileId = 1)
                 .With(s => s.Monitored)
-                .With(s => s.SeasonFolder)
+                .With(s => s.RegionFolder)
                 .With(s => s.Path = @"C:\Test\name".AsOsAgnostic())
                 .With(s => s.RootFolderPath = "")
                 .With(s => s.PendingPath = null)

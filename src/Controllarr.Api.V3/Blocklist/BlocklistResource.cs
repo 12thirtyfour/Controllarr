@@ -39,8 +39,8 @@ namespace Sonarr.Api.V3.Blocklist
             {
                 Id = model.Id,
 
-                SeriesId = model.SeriesId,
-                EpisodeIds = model.EpisodeIds,
+                SeriesId = model.PlatformId,
+                EpisodeIds = model.GameIds,
                 SourceTitle = model.SourceTitle,
                 Languages = model.Languages,
                 Quality = model.Quality,

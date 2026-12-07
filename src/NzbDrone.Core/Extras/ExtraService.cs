@@ -209,7 +209,7 @@ namespace NzbDrone.Core.Extras
         private List<RomFile> GetEpisodeFiles(int seriesId)
         {
             var episodeFiles = _mediaFileService.GetFilesBySeries(seriesId);
-            var episodesByFileId = _episodeService.GetEpisodeBySeries(seriesId).ToLookup(e => e.EpisodeFileId);
+            var episodesByFileId = _episodeService.GetEpisodeBySeries(seriesId).ToLookup(e => e.RomFileId);
 
             foreach (var episodeFile in episodeFiles)
             {

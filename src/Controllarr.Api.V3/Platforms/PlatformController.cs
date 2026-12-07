@@ -136,7 +136,7 @@ namespace Sonarr.Api.V3.Platforms
             MapCoversToLocal(seriesResources.ToArray());
             LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.SeriesId));
             PopulateAlternateTitles(seriesResources);
-            PopulateTranslations(seriesResources, translations.GroupBy(x => x.SeriesId).ToDictionary(x => x.Key, g => g.ToList()));
+            PopulateTranslations(seriesResources, translations.GroupBy(x => x.PlatformId).ToDictionary(x => x.Key, g => g.ToList()));
             PopulateVerificationInfo(seriesResources);
             seriesResources.ForEach(LinkRootFolderPath);
 
@@ -388,7 +388,7 @@ namespace Sonarr.Api.V3.Platforms
         [NonAction]
         public void Handle(GameImportedEvent message)
         {
-            BroadcastResourceChange(ModelAction.Updated, message.ImportedEpisode.SeriesId);
+            BroadcastResourceChange(ModelAction.Updated, message.ImportedEpisode.PlatformId);
         }
 
         [NonAction]
@@ -399,7 +399,7 @@ namespace Sonarr.Api.V3.Platforms
                 return;
             }
 
-            BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.SeriesId);
+            BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.PlatformId);
         }
 
         [NonAction]

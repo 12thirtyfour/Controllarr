@@ -57,7 +57,7 @@ namespace NzbDrone.Core.IndexerSearch
 
         public async Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch)
         {
-            var series = _seriesService.GetSeries(episode.SeriesId);
+            var series = _seriesService.GetSeries(episode.PlatformId);
 
             if (series.SeriesType == SeriesTypes.Daily && !string.IsNullOrWhiteSpace(episode.AirDate))
             {
@@ -66,9 +66,9 @@ namespace NzbDrone.Core.IndexerSearch
 
             if (series.SeriesType == SeriesTypes.Anime)
             {
-                if (episode.SeasonNumber == 0 &&
+                if (episode.RegionNumber == 0 &&
                     episode.SceneAbsoluteEpisodeNumber == null &&
-                    episode.AbsoluteEpisodeNumber == null)
+                    episode.AbsoluteGameNumber == null)
                 {
                     // Search for special episodes in season 0 that don't have absolute episode numbers
                     return await SearchSpecial(series, new List<Game> { episode }, false, userInvokedSearch, interactiveSearch);
@@ -277,7 +277,7 @@ namespace NzbDrone.Core.IndexerSearch
             var dict = new Dictionary<SceneSeasonMapping, SceneSeasonMapping>();
 
             // Group the episode by SceneSeasonNumber/SeasonNumber, in 99% of cases this will result in 1 groupedEpisode
-            var groupedEpisodes = episodes.ToLookup(v => ((v.SceneSeasonNumber ?? v.SeasonNumber) * 100000) + v.SeasonNumber);
+            var groupedEpisodes = episodes.ToLookup(v => ((v.SceneSeasonNumber ?? v.RegionNumber) * 100000) + v.RegionNumber);
 
             foreach (var groupedEpisode in groupedEpisodes)
             {
@@ -338,9 +338,9 @@ namespace NzbDrone.Core.IndexerSearch
                     SearchMode = SearchMode.Default,
                     SceneTitles = globalTitles,
                     SeasonSceneTitles = new List<string>(),
-                    SeasonNumber = episode.SceneSeasonNumber ?? episode.SeasonNumber,
-                    EpisodeNumber = episode.SceneEpisodeNumber ?? episode.EpisodeNumber,
-                    AbsoluteEpisodeNumber = episode.SceneAbsoluteEpisodeNumber ?? episode.AbsoluteEpisodeNumber
+                    SeasonNumber = episode.SceneSeasonNumber ?? episode.RegionNumber,
+                    EpisodeNumber = episode.SceneEpisodeNumber ?? episode.GameNumber,
+                    AbsoluteEpisodeNumber = episode.SceneAbsoluteEpisodeNumber ?? episode.AbsoluteGameNumber
                 }
             };
         }
@@ -381,9 +381,9 @@ namespace NzbDrone.Core.IndexerSearch
 
             searchSpec.IsSeasonSearch = isSeasonSearch;
 
-            searchSpec.SeasonNumber = episode.SceneSeasonNumber ?? episode.SeasonNumber;
-            searchSpec.EpisodeNumber = episode.SceneEpisodeNumber ?? episode.EpisodeNumber;
-            searchSpec.AbsoluteEpisodeNumber = episode.SceneAbsoluteEpisodeNumber ?? episode.AbsoluteEpisodeNumber ?? 0;
+            searchSpec.SeasonNumber = episode.SceneSeasonNumber ?? episode.RegionNumber;
+            searchSpec.EpisodeNumber = episode.SceneEpisodeNumber ?? episode.GameNumber;
+            searchSpec.AbsoluteEpisodeNumber = episode.SceneAbsoluteEpisodeNumber ?? episode.AbsoluteGameNumber ?? 0;
 
             var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
 
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.IndexerSearch
                 .Where(ep => ep.AirDateUtc.HasValue && ep.AirDateUtc.Value.Before(DateTime.UtcNow))
                 .ToList();
 
-            var seasonEpisodes = episodes.Select(e => e.SeasonNumber).Distinct()
+            var seasonEpisodes = episodes.Select(e => e.RegionNumber).Distinct()
                 .SelectMany(seasonNumber => _episodeService.GetEpisodesBySeason(series.Id, seasonNumber))
                 .ToList();
 

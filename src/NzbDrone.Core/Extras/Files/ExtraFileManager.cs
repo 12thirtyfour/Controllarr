@@ -78,9 +78,9 @@ namespace NzbDrone.Core.Extras.Files
 
             return new TExtraFile
             {
-                SeriesId = series.Id,
-                SeasonNumber = episodeFile.SeasonNumber,
-                EpisodeFileId = episodeFile.Id,
+                PlatformId = series.Id,
+                RegionNumber = episodeFile.RegionNumber,
+                RomFileId = episodeFile.Id,
                 RelativePath = series.Path.GetRelativePath(newFileName),
                 Extension = extension
             };

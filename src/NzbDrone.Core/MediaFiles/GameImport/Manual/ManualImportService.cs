@@ -569,7 +569,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             item.Name = Path.GetFileNameWithoutExtension(decision.LocalEpisode.Path);
             item.DownloadId = downloadId;
 
-            if (decision.LocalEpisode.Episodes.Any() && decision.LocalEpisode.Episodes.Select(c => c.SeasonNumber).Distinct().Count() == 1)
+            if (decision.LocalEpisode.Episodes.Any() && decision.LocalEpisode.Episodes.Select(c => c.RegionNumber).Distinct().Count() == 1)
             {
                 item.SeasonNumber = decision.LocalEpisode.SeasonNumber;
                 item.Episodes = decision.LocalEpisode.Episodes;
@@ -608,8 +608,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             item.RelativePath = romFile.RelativePath;
             item.Name = Path.GetFileNameWithoutExtension(romFile.Path);
             item.Series = platform;
-            item.SeasonNumber = romFile.SeasonNumber;
-            item.Episodes = games.Where(e => e.EpisodeFileId == romFile.Id).ToList();
+            item.SeasonNumber = romFile.RegionNumber;
+            item.Episodes = games.Where(e => e.RomFileId == romFile.Id).ToList();
             item.ReleaseGroup = romFile.ReleaseGroup;
             item.Quality = romFile.Quality;
             item.Languages = romFile.Languages;
@@ -651,7 +651,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 var platform = _seriesService.GetSeries(file.SeriesId);
                 if (platform != null)
                 {
-                    platform.SeasonFolder = true;
+                    platform.RegionFolder = true;
                 }
 
                 var games = _episodeService.GetEpisodes(file.GameIds);
@@ -964,7 +964,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
             if (untrackedImports.Any())
             {
-                foreach (var groupedUntrackedImport in untrackedImports.GroupBy(i => new { i.EpisodeFile.SeriesId, i.EpisodeFile.SeasonNumber }))
+                foreach (var groupedUntrackedImport in untrackedImports.GroupBy(i => new { i.EpisodeFile.PlatformId, i.EpisodeFile.RegionNumber }))
                 {
                     var localGames = groupedUntrackedImport.Select(u => u.ImportDecision.LocalEpisode).ToList();
                     var romFiles = groupedUntrackedImport.Select(u => u.EpisodeFile).ToList();

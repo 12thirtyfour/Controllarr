@@ -18,7 +18,7 @@ namespace NzbDrone.Core.Parser.Model
         public GrabbedReleaseInfo(List<GameHistory> grabbedHistories)
         {
             var grabbedHistory = grabbedHistories.MaxBy(h => h.Date);
-            var episodeIds = grabbedHistories.Select(h => h.EpisodeId).Distinct().ToList();
+            var episodeIds = grabbedHistories.Select(h => h.GameId).Distinct().ToList();
 
             grabbedHistory.Data.TryGetValue("indexer", out var indexer);
             grabbedHistory.Data.TryGetValue("size", out var sizeString);

@@ -17,7 +17,7 @@ namespace NzbDrone.Core.ImportLists
         public int QualityProfileId { get; set; }
         public SeriesTypes SeriesType { get; set; }
         public Language Language { get; set; }
-        public bool SeasonFolder { get; set; }
+        public bool RegionFolder { get; set; }
         public string RootFolderPath { get; set; }
         public TagExistingType TagExisting { get; set; }
 

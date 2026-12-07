@@ -784,7 +784,7 @@ namespace NzbDrone.Core.Games.Launcher
                                 }
 
                                 var seriesEpisodes = _episodeService.GetEpisodeBySeries(asSeries.Id) ?? new List<Game>();
-                                episode = seriesEpisodes.FirstOrDefault(e => e.EpisodeFileId > 0) ?? seriesEpisodes.FirstOrDefault();
+                                episode = seriesEpisodes.FirstOrDefault(e => e.RomFileId > 0) ?? seriesEpisodes.FirstOrDefault();
                                 if (episode != null)
                                 {
                                     resolvedGameId = episode.Id;
@@ -800,17 +800,17 @@ namespace NzbDrone.Core.Games.Launcher
                     if (episode != null)
                     {
                         gameTitle = episode.Title ?? string.Empty;
-                        seriesId = episode.SeriesId;
-                        if (resolvedRomFileId <= 0 && episode.EpisodeFileId > 0)
+                        seriesId = episode.PlatformId;
+                        if (resolvedRomFileId <= 0 && episode.RomFileId > 0)
                         {
-                            resolvedRomFileId = episode.EpisodeFileId;
+                            resolvedRomFileId = episode.RomFileId;
                         }
 
-                        if (series == null && _seriesService != null && episode.SeriesId > 0)
+                        if (series == null && _seriesService != null && episode.PlatformId > 0)
                         {
                             try
                             {
-                                series = _seriesService.GetSeries(episode.SeriesId);
+                                series = _seriesService.GetSeries(episode.PlatformId);
                             }
                             catch
                             {
@@ -1564,11 +1564,11 @@ namespace NzbDrone.Core.Games.Launcher
                     return string.Empty;
                 }
 
-                if (series == null && _seriesService != null && romFile.SeriesId > 0)
+                if (series == null && _seriesService != null && romFile.PlatformId > 0)
                 {
                     try
                     {
-                        series = _seriesService.GetSeries(romFile.SeriesId);
+                        series = _seriesService.GetSeries(romFile.PlatformId);
                     }
                     catch
                     {

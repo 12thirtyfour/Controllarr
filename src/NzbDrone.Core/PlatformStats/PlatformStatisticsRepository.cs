@@ -41,8 +41,8 @@ namespace NzbDrone.Core.PlatformStats
         {
             var time = DateTime.UtcNow;
 
-            return MapResults(Query(GamesBuilder(time).Where<Game>(x => x.SeriesId == seriesId), _selectEpisodesTemplate),
-                Query(RomFilesBuilder().Where<RomFile>(x => x.SeriesId == seriesId), _selectEpisodeFilesTemplate));
+            return MapResults(Query(GamesBuilder(time).Where<Game>(x => x.PlatformId == seriesId), _selectEpisodesTemplate),
+                Query(RomFilesBuilder().Where<RomFile>(x => x.PlatformId == seriesId), _selectEpisodeFilesTemplate));
         }
 
         private List<SeasonStatistics> MapResults(List<SeasonStatistics> episodesResult, List<SeasonStatistics> filesResult)
@@ -79,19 +79,19 @@ namespace NzbDrone.Core.PlatformStats
             var falseIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "false" : "0";
 
             return new SqlBuilder(_database.DatabaseType)
-            .Select($@"""Games"".""SeriesId"" AS SeriesId,
-                             ""Games"".""SeasonNumber"",
+            .Select($@"""Games"".""PlatformId"" AS SeriesId,
+                             ""Games"".""RegionNumber"" AS SeasonNumber,
                              COUNT(*) AS TotalEpisodeCount,
-                             SUM(CASE WHEN ""AirDateUtc"" <= @currentDate OR ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
-                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
-                             SUM(CASE WHEN ""EpisodeFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
+                             SUM(CASE WHEN ""AirDateUtc"" <= @currentDate OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
+                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
+                             SUM(CASE WHEN ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
                              SUM(CASE WHEN ""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredEpisodeCount,
                              MIN(CASE WHEN ""AirDateUtc"" < @currentDate OR ""AirDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""AirDateUtc"" END) AS NextAiringString,
                              MAX(CASE WHEN ""AirDateUtc"" >= @currentDate OR ""AirDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""AirDateUtc"" END) AS PreviousAiringString,
                              MAX(""AirDate"") AS LastAiredString",
                 parameters)
-            .GroupBy<Game>(x => x.SeriesId)
-            .GroupBy<Game>(x => x.SeasonNumber);
+            .GroupBy<Game>(x => x.PlatformId)
+            .GroupBy<Game>(x => x.RegionNumber);
         }
 
         private SqlBuilder RomFilesBuilder()
@@ -99,25 +99,25 @@ namespace NzbDrone.Core.PlatformStats
             if (_database.DatabaseType == DatabaseType.SQLite)
             {
                 return new SqlBuilder(_database.DatabaseType)
-                .Select(@"""SeriesId"",
-                            ""SeasonNumber"",
+                .Select(@"""PlatformId"" AS SeriesId,
+                            ""RegionNumber"" AS SeasonNumber,
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             GROUP_CONCAT(""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             GROUP_CONCAT(""ReleaseType"", '|') AS ReleaseTypesString,
                             GROUP_CONCAT(JSON_EXTRACT(""Quality"", '$.quality'), '|') AS EpisodeFileQualitiesString")
-                .GroupBy<RomFile>(x => x.SeriesId)
-                .GroupBy<RomFile>(x => x.SeasonNumber);
+                .GroupBy<RomFile>(x => x.PlatformId)
+                .GroupBy<RomFile>(x => x.RegionNumber);
             }
 
             return new SqlBuilder(_database.DatabaseType)
-                .Select(@"""SeriesId"",
-                            ""SeasonNumber"",
+                .Select(@"""PlatformId"" AS SeriesId,
+                            ""RegionNumber"" AS SeasonNumber,
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             string_agg(DISTINCT ""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             string_agg(DISTINCT ""ReleaseType""::text, '|') AS ReleaseTypesString,
                             string_agg(DISTINCT ""Quality""::json->>'quality', '|') AS EpisodeFileQualitiesString")
-                .GroupBy<RomFile>(x => x.SeriesId)
-                .GroupBy<RomFile>(x => x.SeasonNumber);
+                .GroupBy<RomFile>(x => x.PlatformId)
+                .GroupBy<RomFile>(x => x.RegionNumber);
         }
     }
 

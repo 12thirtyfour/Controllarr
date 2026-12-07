@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                   .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
                   .Returns(new AutoTaggingChanges());
 
-            var game = new Game { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
+            var game = new Game { Id = 101, PlatformId = 10, RegionNumber = 1, Monitored = true };
 
             Subject.EnsureMonitoredForGames(new[] { game });
 
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                   .Setup(r => r.Get(10))
                   .Returns(series);
 
-            var game = new Game { Id = 101, SeriesId = 10, SeasonNumber = 1, Monitored = true };
+            var game = new Game { Id = 101, PlatformId = 10, RegionNumber = 1, Monitored = true };
 
             Subject.EnsureMonitoredForGames(new[] { game });
 

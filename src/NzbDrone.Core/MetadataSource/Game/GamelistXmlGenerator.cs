@@ -36,8 +36,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             var romFiles = mediaFileService?.GetFilesBySeries(platform.Id) ?? new List<RomFile>();
             var games = episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Platforms.Game>();
             var gamesByFileId = games
-                .Where(g => g.EpisodeFileId > 0)
-                .GroupBy(g => g.EpisodeFileId)
+                .Where(g => g.RomFileId > 0)
+                .GroupBy(g => g.RomFileId)
                 .ToDictionary(grp => grp.Key, grp => grp.First());
 
             var gameListEl = new XElement("gameList");

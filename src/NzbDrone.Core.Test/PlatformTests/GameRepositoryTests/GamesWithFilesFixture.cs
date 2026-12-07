@@ -31,14 +31,14 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             _episodes = Builder<Game>.CreateListOfSize(10)
                                         .All()
-                                        .With(e => e.EpisodeFileId = 0)
-                                        .With(e => e.SeriesId = SERIES_ID)
+                                        .With(e => e.RomFileId = 0)
+                                        .With(e => e.PlatformId = SERIES_ID)
                                         .BuildListOfNew()
                                         .ToList();
 
             for (var i = 0; i < _episodeFiles.Count; i++)
             {
-                _episodes[i].EpisodeFileId = _episodeFiles[i].Id;
+                _episodes[i].RomFileId = _episodeFiles[i].Id;
             }
 
             Db.InsertMany(_episodes);
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         {
             var result = Subject.EpisodesWithFiles(SERIES_ID);
 
-            result.Should().OnlyContain(e => e.EpisodeFileId > 0);
+            result.Should().OnlyContain(e => e.RomFileId > 0);
             result.Should().HaveCount(_episodeFiles.Count);
         }
 
@@ -65,13 +65,13 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             Db.Insert(episodeFile);
 
             var episode = Builder<Game>.CreateNew()
-                                          .With(e => e.SeriesId = SERIES_ID + 10)
-                                          .With(e => e.EpisodeFileId = episodeFile.Id)
+                                          .With(e => e.PlatformId = SERIES_ID + 10)
+                                          .With(e => e.RomFileId = episodeFile.Id)
                                           .BuildNew();
 
             Db.Insert(episode);
 
-            Subject.EpisodesWithFiles(episode.SeriesId).Should().OnlyContain(e => e.SeriesId == episode.SeriesId);
+            Subject.EpisodesWithFiles(episode.PlatformId).Should().OnlyContain(e => e.PlatformId == episode.PlatformId);
         }
 
         [Test]

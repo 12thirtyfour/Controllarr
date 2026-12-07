@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.Extras.Others
 
             var episodes = Builder<Game>.CreateListOfSize(1)
                                            .All()
-                                           .With(e => e.SeasonNumber = 1)
+                                           .With(e => e.RegionNumber = 1)
                                            .Build()
                                            .ToList();
 
@@ -246,16 +246,16 @@ namespace NzbDrone.Core.Test.Extras.Others
                 new OtherExtraFile
                 {
                     Id = 1,
-                    SeriesId = _series.Id,
-                    EpisodeFileId = romFile.Id,
+                    PlatformId = _series.Id,
+                    RomFileId = romFile.Id,
                     RelativePath = Path.Combine("USA", "Chrono Trigger (USA).1.txt"),
                     Extension = ".txt"
                 },
                 new OtherExtraFile
                 {
                     Id = 2,
-                    SeriesId = _series.Id,
-                    EpisodeFileId = romFile.Id,
+                    PlatformId = _series.Id,
+                    RomFileId = romFile.Id,
                     RelativePath = Path.Combine("USA", "Chrono Trigger (USA).2.txt"),
                     Extension = ".txt"
                 }

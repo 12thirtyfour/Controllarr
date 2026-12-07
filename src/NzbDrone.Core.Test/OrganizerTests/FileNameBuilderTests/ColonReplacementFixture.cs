@@ -36,9 +36,9 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1 = Builder<Game>.CreateNew()
                             .With(e => e.Title = "What Happens in Vegas")
-                            .With(e => e.SeasonNumber = 1)
-                            .With(e => e.EpisodeNumber = 6)
-                            .With(e => e.AbsoluteEpisodeNumber = 100)
+                            .With(e => e.RegionNumber = 1)
+                            .With(e => e.GameNumber = 6)
+                            .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
             _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };

@@ -83,9 +83,9 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
             tuple.Item1.Title.Should().Be("Nintendo Game Boy Advance");
             tuple.Item1.Seasons.Should().NotBeEmpty();
-            tuple.Item1.Seasons.Should().OnlyContain(s => tuple.Item2.Any(e => e.SeasonNumber == s.SeasonNumber));
+            tuple.Item1.Seasons.Should().OnlyContain(s => tuple.Item2.Any(e => e.RegionNumber == s.SeasonNumber));
             tuple.Item2.Should().NotBeEmpty();
-            tuple.Item2.Should().Contain(e => e.Title.Contains("Pokemon - Emerald Version") && e.SeasonNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().Contain(e => e.Title.Contains("Pokemon - Emerald Version") && e.RegionNumber == GameCatalogProxy.RegionUsa);
         }
 
         [Test]
@@ -164,15 +164,15 @@ game (
             tuple.Item1.Title.Should().Be("Nintendo Entertainment System");
             tuple.Item1.Images.Should().Contain(i => i.RemoteUrl == "/Content/Images/Consoles/nes.png");
 
-            var usaEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionUsa).ToList();
+            var usaEpisodes = tuple.Item2.Where(e => e.RegionNumber == GameCatalogProxy.RegionUsa).ToList();
             usaEpisodes.Should().Contain(e => e.Title == "Super Mario Bros.");
             usaEpisodes.Should().Contain(e => e.Title == "Super Mario Bros." && e.FinaleType == "Rev 1");
             usaEpisodes.Should().Contain(e => e.Title == "Super Mario Bros." && e.FinaleType == "Beta");
 
-            var unlicensedEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionUnlicensed).ToList();
+            var unlicensedEpisodes = tuple.Item2.Where(e => e.RegionNumber == GameCatalogProxy.RegionUnlicensed).ToList();
             unlicensedEpisodes.Should().Contain(e => e.Title.Contains("Bible Adventures"));
 
-            var aftermarketEpisodes = tuple.Item2.Where(e => e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew).ToList();
+            var aftermarketEpisodes = tuple.Item2.Where(e => e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew).ToList();
             aftermarketEpisodes.Should().Contain(e => e.Title.Contains("Micro Mages"));
             tuple.Item2.Should().NotContain(e => e.Title.Contains("Hashless Prototype"));
 
@@ -221,11 +221,11 @@ game (
             Subject.InvalidatePlatformCache(1003);
             var tuple = Subject.GetSeriesInfo(1003, Language.English, null);
 
-            tuple.Item2.Where(e => e.Title == "EarthBound" && e.SeasonNumber == GameCatalogProxy.RegionUsa)
+            tuple.Item2.Where(e => e.Title == "EarthBound" && e.RegionNumber == GameCatalogProxy.RegionUsa)
                 .Should().ContainSingle();
-            tuple.Item2.Where(e => e.Title == "Terranigma" && e.SeasonNumber == GameCatalogProxy.RegionEurope)
+            tuple.Item2.Where(e => e.Title == "Terranigma" && e.RegionNumber == GameCatalogProxy.RegionEurope)
                 .Should().ContainSingle();
-            tuple.Item2.Select(e => e.AbsoluteEpisodeNumber).Should().OnlyHaveUniqueItems();
+            tuple.Item2.Select(e => e.AbsoluteGameNumber).Should().OnlyHaveUniqueItems();
         }
 
         [Test]
@@ -1299,10 +1299,10 @@ game (
 
             var tuple = Subject.GetSeriesInfo(jaguarPlatform.TvdbId, Language.English, null);
 
-            tuple.Item2.Should().Contain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
-            tuple.Item2.Should().NotContain(e => e.Title == "1943" && e.SeasonNumber == GameCatalogProxy.RegionOtherRegions);
-            tuple.Item2.Should().Contain(e => e.Title == "Barbarian" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
-            tuple.Item2.Should().Contain(e => e.Title == "Alien Syndrome" && e.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            tuple.Item2.Should().Contain(e => e.Title == "1943" && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            tuple.Item2.Should().NotContain(e => e.Title == "1943" && e.RegionNumber == GameCatalogProxy.RegionOtherRegions);
+            tuple.Item2.Should().Contain(e => e.Title == "Barbarian" && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            tuple.Item2.Should().Contain(e => e.Title == "Alien Syndrome" && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
         }
 
         [Test]
@@ -1674,10 +1674,10 @@ game (
 
             var tuple = Subject.GetSeriesInfo(gbcPlatform.TvdbId, Language.English, null);
 
-            tuple.Item2.Should().Contain(e => e.Title == "Shantae" && e.SeasonNumber == GameCatalogProxy.RegionUsa);
-            tuple.Item2.Should().NotContain(e => e.Title == "Shantae" && e.SeasonNumber == GameCatalogProxy.RegionRomHacks);
-            tuple.Item2.Should().Contain(e => e.Title == "Wario Land 3" && e.SeasonNumber == GameCatalogProxy.RegionUsa);
-            tuple.Item2.Should().Contain(e => e.Title.Contains("Super Mario Land DX") && e.SeasonNumber == GameCatalogProxy.RegionRomHacks);
+            tuple.Item2.Should().Contain(e => e.Title == "Shantae" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().NotContain(e => e.Title == "Shantae" && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
+            tuple.Item2.Should().Contain(e => e.Title == "Wario Land 3" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().Contain(e => e.Title.Contains("Super Mario Land DX") && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
         }
 
         [Test]
@@ -2234,19 +2234,19 @@ game (
             tuple.Item2.Should().NotContain(e => e.Title == "Antz");
 
             // Official (SGB Enhanced) stays in Retail USA, never ROM Hacks
-            tuple.Item2.Should().Contain(e => e.Title == "Pokemon - Red Version" && e.SeasonNumber == GameCatalogProxy.RegionUsa && e.FinaleType == "SGB Enhanced");
-            tuple.Item2.Should().NotContain(e => e.Title == "Pokemon - Red Version" && e.SeasonNumber == GameCatalogProxy.RegionRomHacks);
+            tuple.Item2.Should().Contain(e => e.Title == "Pokemon - Red Version" && e.RegionNumber == GameCatalogProxy.RegionUsa && e.FinaleType == "SGB Enhanced");
+            tuple.Item2.Should().NotContain(e => e.Title == "Pokemon - Red Version" && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
 
             // Retail Castlevania is preserved even though Castlevania hacks exist
-            tuple.Item2.Should().Contain(e => e.Title == "Castlevania - The Adventure" && e.SeasonNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().Contain(e => e.Title == "Castlevania - The Adventure" && e.RegionNumber == GameCatalogProxy.RegionUsa);
 
             // ROM Hacks have clean, non-doubled version descriptors
-            var castlevaniaHacks = tuple.Item2.Where(e => e.Title == "Castlevania - The Adventure" && e.SeasonNumber == GameCatalogProxy.RegionRomHacks).ToList();
+            var castlevaniaHacks = tuple.Item2.Where(e => e.Title == "Castlevania - The Adventure" && e.RegionNumber == GameCatalogProxy.RegionRomHacks).ToList();
             castlevaniaHacks.Should().Contain(e => e.FinaleType == "Graphics Improved Hack");
             castlevaniaHacks.Should().Contain(e => e.FinaleType == "Speed (V1.1) Hack");
             castlevaniaHacks.Should().NotContain(e => e.FinaleType.Contains("Hack • Hack") || e.FinaleType.Contains("• !"));
 
-            var translationHack = tuple.Item2.FirstOrDefault(e => e.Title.Contains("Heracles no Eikou") && e.SeasonNumber == GameCatalogProxy.RegionTranslations);
+            var translationHack = tuple.Item2.FirstOrDefault(e => e.Title.Contains("Heracles no Eikou") && e.RegionNumber == GameCatalogProxy.RegionTranslations);
             translationHack.Should().NotBeNull();
             translationHack.FinaleType.Should().Be("T-En by aishsha");
 
@@ -2326,7 +2326,7 @@ game (
             var tuple = Subject.GetSeriesInfo(ndsPlatform.TvdbId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "Mario Kart DS");
-            tuple.Item2.Should().NotContain(e => e.SeasonNumber == GameCatalogProxy.RegionBios);
+            tuple.Item2.Should().NotContain(e => e.RegionNumber == GameCatalogProxy.RegionBios);
             tuple.Item2.Should().NotContain(e => e.Title.Contains("Firmware", System.StringComparison.OrdinalIgnoreCase));
             tuple.Item2.Should().NotContain(e => e.Title.Contains("BootROM", System.StringComparison.OrdinalIgnoreCase));
             tuple.Item2.Should().NotContain(e => e.Title.Contains("BIOS", System.StringComparison.OrdinalIgnoreCase));
@@ -2582,12 +2582,12 @@ game (
             var episodes = tuple.Item2;
 
             var yardUsa = episodes.Where(e =>
-                e.SeasonNumber == GameCatalogProxy.RegionUsa &&
+                e.RegionNumber == GameCatalogProxy.RegionUsa &&
                 e.Title.Contains("10-Yard Fight", System.StringComparison.OrdinalIgnoreCase)).ToList();
             yardUsa.Should().ContainSingle();
 
             var battleUsa = episodes.Where(e =>
-                e.SeasonNumber == GameCatalogProxy.RegionUsa &&
+                e.RegionNumber == GameCatalogProxy.RegionUsa &&
                 e.Title.Contains("1943 - The Battle of Midway", System.StringComparison.OrdinalIgnoreCase)).ToList();
             battleUsa.Should().ContainSingle();
             battleUsa.Single().Overview.Should().Contain("Retail (v1.0)");
@@ -2595,7 +2595,7 @@ game (
             battleUsa.Should().NotContain(e => e.Title.Contains("Hack", System.StringComparison.OrdinalIgnoreCase) || e.Title.Contains("2011 Update", System.StringComparison.OrdinalIgnoreCase));
 
             var battleHacks = episodes.Where(e =>
-                e.SeasonNumber == GameCatalogProxy.RegionRomHacks &&
+                e.RegionNumber == GameCatalogProxy.RegionRomHacks &&
                 e.Title.Contains("1943", System.StringComparison.OrdinalIgnoreCase)).ToList();
             battleHacks.Should().ContainSingle();
         }
@@ -2849,8 +2849,8 @@ game (
             Subject.InvalidatePlatformCache(1014);
             var tuple = Subject.GetSeriesInfo(1014, Language.English, null);
 
-            tuple.Item2.Should().Contain(e => e.Title == "Mystery Switch Game" && e.SeasonNumber == GameCatalogProxy.RegionEurope);
-            tuple.Item2.Should().Contain(e => e.Title == "Priority Match Game" && e.SeasonNumber == GameCatalogProxy.RegionJapan);
+            tuple.Item2.Should().Contain(e => e.Title == "Mystery Switch Game" && e.RegionNumber == GameCatalogProxy.RegionEurope);
+            tuple.Item2.Should().Contain(e => e.Title == "Priority Match Game" && e.RegionNumber == GameCatalogProxy.RegionJapan);
         }
 
         [Test]

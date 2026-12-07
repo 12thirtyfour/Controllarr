@@ -592,7 +592,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     {
                         new RomFile
                         {
-                            SeriesId = platform.Id,
+                            PlatformId = platform.Id,
                             RelativePath = "Existing Game.nes",
                             ReleaseHash = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
                         }
@@ -682,7 +682,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 CreateTest3doZip(zipPath);
 
                 var platform = new Platform { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
-                var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+                var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
                 var downloadItem = new DownloadClientItem { DownloadId = "ia-2", Title = "Crash 'n Burn (USA)", CanMoveFiles = true };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(zipPath)).Returns(false);
@@ -749,7 +749,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 CreateTest3doZip(zipPath);
 
                 var platform = new Platform { Id = 5, Title = "3DO Interactive Multiplayer", TitleSlug = "3do", PreferredArchiveFormat = "auto" };
-                var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Crash 'n Burn" };
+                var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
                 var downloadItem = new DownloadClientItem { DownloadId = "ia-3", Title = "Crash 'n Burn (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(zipPath)).Returns(false);
@@ -825,7 +825,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 CreateTestTarGz(tarGzPath, ("Super Mario World (USA).sfc", new byte[] { 1, 2, 3, 4 }));
 
                 var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Game { Id = 22, SeasonNumber = 1, EpisodeNumber = 1, Title = "Super Mario World" };
+                var game = new Game { Id = 22, RegionNumber = 1, GameNumber = 1, Title = "Super Mario World" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-targz", Title = "Super Mario World (USA)", CanMoveFiles = canMoveFiles };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1001,7 +1001,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.Delete(jp2Zip);
 
                 var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Game { Id = 42, SeasonNumber = 1, EpisodeNumber = 1, Title = "Chrono Trigger" };
+                var game = new Game { Id = 42, RegionNumber = 1, GameNumber = 1, Title = "Chrono Trigger" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-ia-nested", Title = "Chrono Trigger (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1077,7 +1077,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.Delete(tarGzPath);
 
                 var platform = new Platform { Id = 8, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Game { Id = 43, SeasonNumber = 1, EpisodeNumber = 1, Title = "Donkey Kong Country" };
+                var game = new Game { Id = 43, RegionNumber = 1, GameNumber = 1, Title = "Donkey Kong Country" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-depth0", Title = "Donkey Kong Country (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(p => Directory.Exists(p));
@@ -1158,7 +1158,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 File.Delete(nested7zPath);
 
                 var platform = new Platform { Id = 12, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(tempDir, "Library") };
-                var game = new Game { Id = 88, SeasonNumber = 1, EpisodeNumber = 1, Title = "TestGame" };
+                var game = new Game { Id = 88, RegionNumber = 1, GameNumber = 1, Title = "TestGame" };
                 var downloadItem = new DownloadClientItem { DownloadId = "dl-nested-7z", Title = "TestGame (USA)", CanMoveFiles = false };
 
                 Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
@@ -1264,7 +1264,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                     {
                         new RomFile
                         {
-                            SeriesId = platform.Id,
+                            PlatformId = platform.Id,
                             RelativePath = "Existing Game.nes",
                             Size = 8,
                             ReleaseHash = "2222222222222222222222222222222222222222"

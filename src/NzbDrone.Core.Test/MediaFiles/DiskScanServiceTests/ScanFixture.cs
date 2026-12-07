@@ -818,7 +818,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                     CleanTitle = "nes",
                     TitleSlug = "nes",
                     Path = seriesPath,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
@@ -912,7 +912,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                     CleanTitle = "gb",
                     TitleSlug = "gb",
                     Path = seriesPath,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
@@ -973,7 +973,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
                     Title = "Nintendo Game Boy Color",
                     TitleSlug = "gbc",
                     Path = platformPath,
-                    SeasonFolder = true
+                    RegionFolder = true
                 };
 
                 Mocker.GetMock<IRootFolderService>()

@@ -53,7 +53,7 @@ public class PlatformEditorController : Controller
 
             if (resource.SeasonFolder.HasValue)
             {
-                series.SeasonFolder = resource.SeasonFolder.Value;
+                series.RegionFolder = resource.SeasonFolder.Value;
             }
 
             if (resource.RootFolderPath.IsNotNullOrWhiteSpace())

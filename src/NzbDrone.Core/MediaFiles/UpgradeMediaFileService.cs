@@ -40,7 +40,7 @@ namespace NzbDrone.Core.MediaFiles
         {
             var moveFileResult = new RomFileMoveResult();
             var existingFiles = localEpisode.Episodes
-                                            .Where(e => e.EpisodeFileId > 0)
+                                            .Where(e => e.RomFileId > 0)
                                             .Select(e => e.EpisodeFile.Value)
                                             .Where(e => e != null)
                                             .GroupBy(e => e.Id)

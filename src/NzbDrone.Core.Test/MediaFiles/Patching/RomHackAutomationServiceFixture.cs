@@ -128,7 +128,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 .Setup(e => e.GetEpisodeBySeries(1))
                 .Returns(new List<Game>
                 {
-                    new Game { Id = 10, SeasonNumber = 1, Title = "Super Mario World (USA)", EpisodeFileId = 0 }
+                    new Game { Id = 10, RegionNumber = 1, Title = "Super Mario World (USA)", RomFileId = 0 }
                 });
 
             Mocker.GetMock<IRomPatchingService>()
@@ -172,7 +172,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 .Setup(e => e.GetEpisodeBySeries(2))
                 .Returns(new List<Game>
                 {
-                    new Game { Id = 42, SeasonNumber = 1, Title = "Pokemon - FireRed Version (USA, Europe)", EpisodeFileId = 0 }
+                    new Game { Id = 42, RegionNumber = 1, Title = "Pokemon - FireRed Version (USA, Europe)", RomFileId = 0 }
                 });
 
             Mocker.GetMock<IRomPatchingService>()
@@ -208,8 +208,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
             var episode = new Game
             {
                 Id = 301,
-                SeriesId = 3,
-                SeasonNumber = GameCatalogProxy.RegionRomHacks,
+                PlatformId = 3,
+                RegionNumber = GameCatalogProxy.RegionRomHacks,
                 Title = "Pokemon Orange Islands (Hack)"
             };
 
@@ -273,8 +273,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
             var episode = new Game
             {
                 Id = 401,
-                SeriesId = 4,
-                SeasonNumber = GameCatalogProxy.RegionTranslations,
+                PlatformId = 4,
+                RegionNumber = GameCatalogProxy.RegionTranslations,
                 Title = "Bahamut Lagoon [T-En by DeJap]"
             };
 

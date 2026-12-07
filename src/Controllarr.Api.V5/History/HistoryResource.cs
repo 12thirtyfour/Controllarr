@@ -37,8 +37,8 @@ public static class HistoryResourceMapper
         return new HistoryResource
         {
             Id = model.Id,
-            GameId = model.EpisodeId,
-            SeriesId = model.SeriesId,
+            GameId = model.GameId,
+            SeriesId = model.PlatformId,
             SourceTitle = model.SourceTitle,
             Languages = model.Languages,
             Quality = model.Quality,

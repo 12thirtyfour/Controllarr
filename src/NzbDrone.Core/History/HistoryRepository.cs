@@ -32,12 +32,12 @@ namespace NzbDrone.Core.History
 
         public GameHistory MostRecentForEpisode(int episodeId)
         {
-            return Query(h => h.EpisodeId == episodeId).MaxBy(h => h.Date);
+            return Query(h => h.GameId == episodeId).MaxBy(h => h.Date);
         }
 
         public List<GameHistory> FindByEpisodeId(int episodeId)
         {
-            return Query(h => h.EpisodeId == episodeId)
+            return Query(h => h.GameId == episodeId)
                         .OrderByDescending(h => h.Date)
                         .ToList();
         }
@@ -54,9 +54,9 @@ namespace NzbDrone.Core.History
 
         public List<GameHistory> GetBySeries(int seriesId, GameHistoryEventType? eventType)
         {
-            var builder = Builder().Join<GameHistory, Platform>((h, a) => h.SeriesId == a.Id)
-                                   .Join<GameHistory, Game>((h, a) => h.EpisodeId == a.Id)
-                                   .Where<GameHistory>(h => h.SeriesId == seriesId);
+            var builder = Builder().Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
+                                   .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
+                                   .Where<GameHistory>(h => h.PlatformId == seriesId);
 
             if (eventType.HasValue)
             {
@@ -69,9 +69,9 @@ namespace NzbDrone.Core.History
         public List<GameHistory> GetBySeason(int seriesId, int seasonNumber, GameHistoryEventType? eventType)
         {
             var builder = Builder()
-                .Join<GameHistory, Game>((h, a) => h.EpisodeId == a.Id)
-                .Join<GameHistory, Platform>((h, a) => h.SeriesId == a.Id)
-                .Where<GameHistory>(h => h.SeriesId == seriesId && h.Episode.SeasonNumber == seasonNumber);
+                .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
+                .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
+                .Where<GameHistory>(h => h.PlatformId == seriesId && h.Episode.RegionNumber == seasonNumber);
 
             if (eventType.HasValue)
             {
@@ -90,9 +90,9 @@ namespace NzbDrone.Core.History
         public List<GameHistory> GetByEpisode(int episodeId, GameHistoryEventType? eventType)
         {
             var builder = Builder()
-                .Join<GameHistory, Platform>((h, a) => h.SeriesId == a.Id)
-                .Join<GameHistory, Game>((h, a) => h.EpisodeId == a.Id)
-                .Where<GameHistory>(h => h.EpisodeId == episodeId);
+                .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
+                .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
+                .Where<GameHistory>(h => h.GameId == episodeId);
 
             if (eventType.HasValue)
             {
@@ -105,7 +105,7 @@ namespace NzbDrone.Core.History
         public List<GameHistory> FindDownloadHistory(int idSeriesId, QualityModel quality)
         {
             return Query(h =>
-                 h.SeriesId == idSeriesId &&
+                 h.PlatformId == idSeriesId &&
                  h.Quality == quality &&
                  (h.EventType == GameHistoryEventType.Grabbed ||
                  h.EventType == GameHistoryEventType.DownloadFailed ||
@@ -115,14 +115,14 @@ namespace NzbDrone.Core.History
 
         public void DeleteForSeries(List<int> seriesIds)
         {
-            Delete(c => seriesIds.Contains(c.SeriesId));
+            Delete(c => seriesIds.Contains(c.PlatformId));
         }
 
         public List<GameHistory> Since(DateTime date, GameHistoryEventType? eventType)
         {
             var builder = Builder()
-                .Join<GameHistory, Platform>((h, a) => h.SeriesId == a.Id)
-                .Join<GameHistory, Game>((h, a) => h.EpisodeId == a.Id)
+                .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
+                .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
                 .Where<GameHistory>(x => x.Date >= date);
 
             if (eventType.HasValue)
@@ -154,8 +154,8 @@ namespace NzbDrone.Core.History
         private SqlBuilder PagedBuilder(int[] languages, int[] qualities, bool joinQualityRanks)
         {
             var builder = Builder()
-                .Join<GameHistory, Platform>((h, a) => h.SeriesId == a.Id)
-                .Join<GameHistory, Game>((h, a) => h.EpisodeId == a.Id);
+                .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
+                .Join<GameHistory, Game>((h, a) => h.GameId == a.Id);
 
             if (joinQualityRanks)
             {

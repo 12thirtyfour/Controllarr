@@ -42,9 +42,9 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1 = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
-                            .With(e => e.SeasonNumber = 15)
-                            .With(e => e.EpisodeNumber = 6)
-                            .With(e => e.AbsoluteEpisodeNumber = 100)
+                            .With(e => e.RegionNumber = 15)
+                            .With(e => e.GameNumber = 6)
+                            .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
             _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
@@ -162,7 +162,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_replace_season_number_with_single_digit()
         {
-            _episode1.SeasonNumber = 1;
+            _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
@@ -172,7 +172,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_replace_season00_number_with_two_digits()
         {
-            _episode1.SeasonNumber = 1;
+            _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season:00}x{episode}";
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
@@ -182,7 +182,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_replace_episode_number_with_single_digit()
         {
-            _episode1.SeasonNumber = 1;
+            _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
@@ -192,7 +192,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_replace_episode00_number_with_two_digits()
         {
-            _episode1.SeasonNumber = 1;
+            _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode:00}";
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
@@ -315,10 +315,10 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.AirDate = "2012-12-13";
             _episode1.Title = "Kristen Stewart";
-            _episode1.SeasonNumber = 1;
-            _episode1.EpisodeNumber = 5;
+            _episode1.RegionNumber = 1;
+            _episode1.GameNumber = 5;
 
-            _episodeFile.SeasonNumber = 1;
+            _episodeFile.RegionNumber = 1;
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - 2012-12-13 - Kristen Stewart");
@@ -334,10 +334,10 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.AirDate = "2012-12-13";
             _episode1.Title = "Kristen Stewart";
-            _episode1.SeasonNumber = 0;
-            _episode1.EpisodeNumber = 5;
+            _episode1.RegionNumber = 0;
+            _episode1.GameNumber = 5;
 
-            _episodeFile.SeasonNumber = 0;
+            _episodeFile.RegionNumber = 0;
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - S00E05 - Kristen Stewart");
@@ -353,10 +353,10 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.AirDate = null;
             _episode1.Title = "Kristen Stewart";
-            _episode1.SeasonNumber = 1;
-            _episode1.EpisodeNumber = 5;
+            _episode1.RegionNumber = 1;
+            _episode1.GameNumber = 5;
 
-            _episodeFile.SeasonNumber = 1;
+            _episodeFile.RegionNumber = 1;
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
                    .Should().Be("The Daily Show with Jon Stewart - Unknown - Kristen Stewart");
@@ -404,8 +404,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1.")
-                            .With(e => e.SeasonNumber = 6)
-                            .With(e => e.EpisodeNumber = 6)
+                            .With(e => e.RegionNumber = 6)
+                            .With(e => e.GameNumber = 6)
                             .Build();
 
             Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
@@ -420,8 +420,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1?")
-                            .With(e => e.SeasonNumber = 6)
-                            .With(e => e.EpisodeNumber = 6)
+                            .With(e => e.RegionNumber = 6)
+                            .With(e => e.GameNumber = 6)
                             .Build();
 
             Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
@@ -435,8 +435,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1")
-                            .With(e => e.SeasonNumber = 6)
-                            .With(e => e.EpisodeNumber = 6)
+                            .With(e => e.RegionNumber = 6)
+                            .With(e => e.GameNumber = 6)
                             .Build();
 
             Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D." }, _episodeFile)
@@ -450,8 +450,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             var episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "Part 1")
-                            .With(e => e.SeasonNumber = 6)
-                            .With(e => e.EpisodeNumber = 6)
+                            .With(e => e.RegionNumber = 6)
+                            .With(e => e.GameNumber = 6)
                             .Build();
 
             Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D.." }, _episodeFile)
@@ -521,7 +521,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_use_standard_naming_when_anime_episode_has_no_absolute_number()
         {
             _series.SeriesType = SeriesTypes.Anime;
-            _episode1.AbsoluteEpisodeNumber = null;
+            _episode1.AbsoluteGameNumber = null;
 
             _namingConfig.StandardGameFormat = "{Series Title} - {season:0}x{episode:00} - {Episode Title}";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:000} - {Episode Title}";

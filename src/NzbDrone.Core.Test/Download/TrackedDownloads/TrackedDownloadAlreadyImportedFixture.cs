@@ -50,7 +50,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
             {
                 _historyItems.Add(
                     Builder<GameHistory>.CreateNew()
-                                            .With(h => h.EpisodeId = episode.Id)
+                                            .With(h => h.GameId = episode.Id)
                                             .With(h => h.EventType = eventType)
                                             .Build());
             }

@@ -23,22 +23,22 @@ namespace NzbDrone.Core.Blocklisting
 
         public List<Blocklist> BlocklistedByTitle(int seriesId, string sourceTitle)
         {
-            return Query(e => e.SeriesId == seriesId && e.SourceTitle.Contains(sourceTitle));
+            return Query(e => e.PlatformId == seriesId && e.SourceTitle.Contains(sourceTitle));
         }
 
         public List<Blocklist> BlocklistedByTorrentInfoHash(int seriesId, string torrentInfoHash)
         {
-            return Query(e => e.SeriesId == seriesId && e.TorrentInfoHash.Contains(torrentInfoHash));
+            return Query(e => e.PlatformId == seriesId && e.TorrentInfoHash.Contains(torrentInfoHash));
         }
 
         public List<Blocklist> BlocklistedBySeries(int seriesId)
         {
-            return Query(b => b.SeriesId == seriesId);
+            return Query(b => b.PlatformId == seriesId);
         }
 
         public void DeleteForSeriesIds(List<int> seriesIds)
         {
-            Delete(x => seriesIds.Contains(x.SeriesId));
+            Delete(x => seriesIds.Contains(x.PlatformId));
         }
 
         public override PagingSpec<Blocklist> GetPaged(PagingSpec<Blocklist> pagingSpec)
@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Blocklisting
         private SqlBuilder PagedBuilder(bool joinQualityRanks)
         {
             var builder = Builder()
-                .Join<Blocklist, Platform>((b, m) => b.SeriesId == m.Id);
+                .Join<Blocklist, Platform>((b, m) => b.PlatformId == m.Id);
 
             if (joinQualityRanks)
             {

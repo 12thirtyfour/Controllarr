@@ -120,9 +120,9 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var ep1 = new Game { Id = 101, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
-            var ep2 = new Game { Id = 102, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
-            var ep3 = new Game { Id = 103, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
+            var ep1 = new Game { Id = 101, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
+            var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
+            var ep3 = new Game { Id = 103, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -155,9 +155,9 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var ep1 = new Game { Id = 101, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
-            var ep2 = new Game { Id = 102, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
-            var ep3 = new Game { Id = 103, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
+            var ep1 = new Game { Id = 101, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
+            var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
+            var ep3 = new Game { Id = 103, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -189,8 +189,8 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var ep1 = new Game { Id = 101, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
-            var ep2 = new Game { Id = 102, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
+            var ep1 = new Game { Id = 101, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
+            var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -222,9 +222,9 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var epPrototypes = new Game { Id = 200, SeriesId = catalogSeries.Id, SeasonNumber = 0, Title = "Proto Game (USA)", Monitored = true };
-            var epHomebrew = new Game { Id = 205, SeriesId = catalogSeries.Id, SeasonNumber = 5, Title = "Homebrew Game (World)", Monitored = true };
-            var epRomHacks = new Game { Id = 206, SeriesId = catalogSeries.Id, SeasonNumber = 6, Title = "Rom Hack (World)", Monitored = true };
+            var epPrototypes = new Game { Id = 200, PlatformId = catalogSeries.Id, RegionNumber = 0, Title = "Proto Game (USA)", Monitored = true };
+            var epHomebrew = new Game { Id = 205, PlatformId = catalogSeries.Id, RegionNumber = 5, Title = "Homebrew Game (World)", Monitored = true };
+            var epRomHacks = new Game { Id = 206, PlatformId = catalogSeries.Id, RegionNumber = 6, Title = "Rom Hack (World)", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -257,8 +257,8 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var epDisc1 = new Game { Id = 301, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 1", Monitored = false };
-            var epDisc2 = new Game { Id = 302, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 2", Monitored = false };
+            var epDisc1 = new Game { Id = 301, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 1", Monitored = false };
+            var epDisc2 = new Game { Id = 302, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 2", Monitored = false };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -290,10 +290,10 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var v1Disc1 = new Game { Id = 401, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Night Trap", FinaleType = "Disc 1", Monitored = true };
-            var v1Disc2 = new Game { Id = 402, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Night Trap", FinaleType = "Disc 2", Monitored = true };
-            var v2Disc1 = new Game { Id = 403, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Night Trap", FinaleType = "Disc 1 • v1.1", Monitored = false };
-            var v2Disc2 = new Game { Id = 404, SeriesId = catalogSeries.Id, SeasonNumber = 1, Title = "Night Trap", FinaleType = "Disc 2 • v1.1", Monitored = false };
+            var v1Disc1 = new Game { Id = 401, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 1", Monitored = true };
+            var v1Disc2 = new Game { Id = 402, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 2", Monitored = true };
+            var v2Disc1 = new Game { Id = 403, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 1 • v1.1", Monitored = false };
+            var v2Disc2 = new Game { Id = 404, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 2 • v1.1", Monitored = false };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
@@ -325,9 +325,9 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var usaV1 = new Game { Id = 501, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Sonic The Hedgehog (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
-            var usaV2 = new Game { Id = 502, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Sonic The Hedgehog (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = false };
-            var eurV1 = new Game { Id = 503, SeriesId = retailSeries.Id, SeasonNumber = 2, Title = "Sonic The Hedgehog (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaV1 = new Game { Id = 501, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Sonic The Hedgehog (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaV2 = new Game { Id = 502, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Sonic The Hedgehog (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = false };
+            var eurV1 = new Game { Id = 503, PlatformId = retailSeries.Id, RegionNumber = 2, Title = "Sonic The Hedgehog (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
 
             var episodes = new List<Game> { usaV1, usaV2, eurV1 };
 
@@ -362,11 +362,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var baseV1 = new Game { Id = 601, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Pokemon Moon (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
-            var baseV2 = new Game { Id = 602, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Pokemon Moon (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = false };
-            var updV1 = new Game { Id = 603, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Pokemon Moon (USA) (Update v1.1)", FinaleType = "Update v1.1", Monitored = false };
-            var updV2 = new Game { Id = 604, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Pokemon Moon (USA) (Update v1.2)", FinaleType = "Update v1.2", Monitored = false };
-            var dlc = new Game { Id = 605, SeriesId = retailSeries.Id, SeasonNumber = 1, Title = "Pokemon Moon (USA) (DLC)", FinaleType = "DLC • Expansion", Monitored = false };
+            var baseV1 = new Game { Id = 601, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Pokemon Moon (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var baseV2 = new Game { Id = 602, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Pokemon Moon (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = false };
+            var updV1 = new Game { Id = 603, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Pokemon Moon (USA) (Update v1.1)", FinaleType = "Update v1.1", Monitored = false };
+            var updV2 = new Game { Id = 604, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Pokemon Moon (USA) (Update v1.2)", FinaleType = "Update v1.2", Monitored = false };
+            var dlc = new Game { Id = 605, PlatformId = retailSeries.Id, RegionNumber = 1, Title = "Pokemon Moon (USA) (DLC)", FinaleType = "DLC • Expansion", Monitored = false };
 
             var episodes = new List<Game> { baseV1, baseV2, updV1, updV2, dlc };
 
@@ -510,11 +510,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var epUnlicensedMissing = new Game { Id = 100, SeriesId = platform.Id, SeasonNumber = 0, EpisodeFileId = 0, Title = "Unlicensed Game", Monitored = false };
-            var epUsaMissing = new Game { Id = 101, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 0, Title = "Missing Game (USA)", Monitored = false };
-            var epUsaDownloaded = new Game { Id = 102, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 42, Title = "Downloaded Game (USA)", Monitored = true };
-            var epEurDownloaded = new Game { Id = 103, SeriesId = platform.Id, SeasonNumber = 2, EpisodeFileId = 43, Title = "Downloaded Game (EUR)", Monitored = true };
-            var epBooksMissing = new Game { Id = 104, SeriesId = platform.Id, SeasonNumber = 8, EpisodeFileId = 0, Title = "Manual (USA)", Monitored = false };
+            var epUnlicensedMissing = new Game { Id = 100, PlatformId = platform.Id, RegionNumber = 0, RomFileId = 0, Title = "Unlicensed Game", Monitored = false };
+            var epUsaMissing = new Game { Id = 101, PlatformId = platform.Id, RegionNumber = 1, RomFileId = 0, Title = "Missing Game (USA)", Monitored = false };
+            var epUsaDownloaded = new Game { Id = 102, PlatformId = platform.Id, RegionNumber = 1, RomFileId = 42, Title = "Downloaded Game (USA)", Monitored = true };
+            var epEurDownloaded = new Game { Id = 103, PlatformId = platform.Id, RegionNumber = 2, RomFileId = 43, Title = "Downloaded Game (EUR)", Monitored = true };
+            var epBooksMissing = new Game { Id = 104, PlatformId = platform.Id, RegionNumber = 8, RomFileId = 0, Title = "Manual (USA)", Monitored = false };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(platform.Id))
@@ -549,7 +549,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            var ep = new Game { Id = 200, SeriesId = platform.Id, SeasonNumber = 1, EpisodeFileId = 0, Title = "Already Monitored (USA)", Monitored = true };
+            var ep = new Game { Id = 200, PlatformId = platform.Id, RegionNumber = 1, RomFileId = 0, Title = "Already Monitored (USA)", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(platform.Id))

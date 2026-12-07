@@ -268,8 +268,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var episodes = new List<Game>
             {
-                new Game { Id = 1, SeriesId = series.Id, Series = series, Title = "Super Mario Bros", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 1, SceneEpisodeNumber = 1 },
-                new Game { Id = 2, SeriesId = series.Id, Series = series, Title = "The Legend of Zelda", SeasonNumber = 1, SceneSeasonNumber = 1, EpisodeNumber = 2, SceneEpisodeNumber = 2 }
+                new Game { Id = 1, PlatformId = series.Id, Series = series, Title = "Super Mario Bros", RegionNumber = 1, SceneSeasonNumber = 1, GameNumber = 1, SceneEpisodeNumber = 1 },
+                new Game { Id = 2, PlatformId = series.Id, Series = series, Title = "The Legend of Zelda", RegionNumber = 1, SceneSeasonNumber = 1, GameNumber = 2, SceneEpisodeNumber = 2 }
             };
 
             var criteria = new SeasonSearchCriteria { Series = series, Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
@@ -397,10 +397,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 episodes.Add(new Game
                 {
                     Id = i,
-                    SeriesId = series.Id,
+                    PlatformId = series.Id,
                     Series = series,
-                    SeasonNumber = 1,
-                    EpisodeNumber = i,
+                    RegionNumber = 1,
+                    GameNumber = i,
                     Title = i == 2500 ? "Super Mario 64" : i == 4200 ? "Ys" : $"Retro Adventure Title {i}"
                 });
             }
@@ -422,7 +422,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             reports.Add(new ReleaseInfo { Title = "Ys.(Japan).N64.z64" });
             reports.Add(new ReleaseInfo { Title = "Super.Mario.64.(USA).PS2.iso" });
 
-            var episodeByNumber = episodes.ToDictionary(e => e.EpisodeNumber);
+            var episodeByNumber = episodes.ToDictionary(e => e.GameNumber);
 
             Mocker.GetMock<IParsingService>()
                 .Setup(v => v.Map(It.IsAny<ParsedEpisodeInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
@@ -462,10 +462,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var pokemonWhite = new Game
             {
                 Id = 101,
-                SeriesId = series.Id,
+                PlatformId = series.Id,
                 Series = series,
-                SeasonNumber = 1,
-                EpisodeNumber = 101,
+                RegionNumber = 1,
+                GameNumber = 101,
                 Title = "Pokemon - White Version"
             };
 
@@ -528,7 +528,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                         .With(s => s.TitleSlug = "nds")
                                         .Build();
 
-            var targetEp = new Game { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "Pokemon Diamond Version" };
+            var targetEp = new Game { Id = 1, PlatformId = series.Id, Series = series, RegionNumber = 1, GameNumber = 1, Title = "Pokemon Diamond Version" };
             var criteria = new SingleEpisodeSearchCriteria
             {
                 Series = series,
@@ -571,8 +571,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var episodes = new List<Game>
             {
-                new Game { Id = 1, SeriesId = series.Id, Series = series, SeasonNumber = 1, EpisodeNumber = 1, Title = "After Burner III" },
-                new Game { Id = 2, SeriesId = series.Id, Series = series, SeasonNumber = 2, EpisodeNumber = 1, Title = "After Armageddon Gaiden" }
+                new Game { Id = 1, PlatformId = series.Id, Series = series, RegionNumber = 1, GameNumber = 1, Title = "After Burner III" },
+                new Game { Id = 2, PlatformId = series.Id, Series = series, RegionNumber = 2, GameNumber = 1, Title = "After Armageddon Gaiden" }
             };
 
             var reports = new List<ReleaseInfo>
@@ -633,9 +633,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var game1 = new Game { Id = 501, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 1, Title = "Escape From Cyber City" };
-            var game2 = new Game { Id = 502, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 2, Title = "How The Rhinoceros Got His Skin" };
-            var game3 = new Game { Id = 503, SeriesId = 55, SeasonNumber = 1, EpisodeNumber = 3, Title = "The Addams Family" };
+            var game1 = new Game { Id = 501, PlatformId = 55, RegionNumber = 1, GameNumber = 1, Title = "Escape From Cyber City" };
+            var game2 = new Game { Id = 502, PlatformId = 55, RegionNumber = 1, GameNumber = 2, Title = "How The Rhinoceros Got His Skin" };
+            var game3 = new Game { Id = 503, PlatformId = 55, RegionNumber = 1, GameNumber = 3, Title = "The Addams Family" };
 
             var searchCriteria = new SeasonSearchCriteria
             {
@@ -695,8 +695,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var nightfire = new Game { Id = 601, SeriesId = 60, SeasonNumber = 1, EpisodeNumber = 1, Title = "007 - Nightfire" };
-            var monopolyCollection = new Game { Id = 602, SeriesId = 61, SeasonNumber = 2, EpisodeNumber = 1, Title = "Monopoly Collection" };
+            var nightfire = new Game { Id = 601, PlatformId = 60, RegionNumber = 1, GameNumber = 1, Title = "007 - Nightfire" };
+            var monopolyCollection = new Game { Id = 602, PlatformId = 61, RegionNumber = 2, GameNumber = 1, Title = "Monopoly Collection" };
 
             Mocker.GetMock<IEpisodeService>()
                 .Setup(e => e.GetEpisodeBySeries(60))
@@ -773,10 +773,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
             };
 
-            var area51 = new Game { Id = 701, SeriesId = 70, SeasonNumber = 1, EpisodeNumber = 1, Title = "Area 51" };
-            var game24 = new Game { Id = 702, SeriesId = 71, SeasonNumber = 1, EpisodeNumber = 1, Title = "24 - The Game" };
-            var legendOfOasis = new Game { Id = 703, SeriesId = 72, SeasonNumber = 1, EpisodeNumber = 1, Title = "Legend of Oasis 4-in-1 Hack" };
-            var captainAmerica = new Game { Id = 704, SeriesId = 73, SeasonNumber = 2, EpisodeNumber = 1, Title = "Captain America: Super Soldier" };
+            var area51 = new Game { Id = 701, PlatformId = 70, RegionNumber = 1, GameNumber = 1, Title = "Area 51" };
+            var game24 = new Game { Id = 702, PlatformId = 71, RegionNumber = 1, GameNumber = 1, Title = "24 - The Game" };
+            var legendOfOasis = new Game { Id = 703, PlatformId = 72, RegionNumber = 1, GameNumber = 1, Title = "Legend of Oasis 4-in-1 Hack" };
+            var captainAmerica = new Game { Id = 704, PlatformId = 73, RegionNumber = 2, GameNumber = 1, Title = "Captain America: Super Soldier" };
 
             Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(70)).Returns(new List<Game> { area51 });
             Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(71)).Returns(new List<Game> { game24 });
@@ -843,9 +843,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var hackGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 901)
-                .With(e => e.SeriesId = 90)
-                .With(e => e.SeasonNumber = 6)
-                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.PlatformId = 90)
+                .With(e => e.RegionNumber = 6)
+                .With(e => e.GameNumber = 1)
                 .With(e => e.Title = "Sonic The Hedgehog CD")
                 .Build();
 
@@ -888,9 +888,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var translationGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 902)
-                .With(e => e.SeriesId = 91)
-                .With(e => e.SeasonNumber = 9)
-                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.PlatformId = 91)
+                .With(e => e.RegionNumber = 9)
+                .With(e => e.GameNumber = 1)
                 .With(e => e.Title = "Game no Kandume Vol. 1")
                 .Build();
 
@@ -937,9 +937,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var targetGame = Builder<Game>.CreateNew()
                 .With(e => e.Id = 903)
-                .With(e => e.SeriesId = 92)
-                .With(e => e.SeasonNumber = targetSeasonNumber)
-                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.PlatformId = 92)
+                .With(e => e.RegionNumber = targetSeasonNumber)
+                .With(e => e.GameNumber = 1)
                 .With(e => e.Title = isPs3 ? "Fallout 3" : "Total Eclipse")
                 .Build();
 
@@ -982,9 +982,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var falloutNv = Builder<Game>.CreateNew()
                 .With(e => e.Id = 904)
-                .With(e => e.SeriesId = 93)
-                .With(e => e.SeasonNumber = 1)
-                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.PlatformId = 93)
+                .With(e => e.RegionNumber = 1)
+                .With(e => e.GameNumber = 1)
                 .With(e => e.Title = "Fallout: New Vegas")
                 .Build();
 
@@ -1038,9 +1038,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var game = Builder<Game>.CreateNew()
                 .With(e => e.Id = 9401)
-                .With(e => e.SeriesId = 94)
-                .With(e => e.SeasonNumber = 3)
-                .With(e => e.EpisodeNumber = 1)
+                .With(e => e.PlatformId = 94)
+                .With(e => e.RegionNumber = 3)
+                .With(e => e.GameNumber = 1)
                 .With(e => e.Title = "Dezaemon DD")
                 .Build();
 

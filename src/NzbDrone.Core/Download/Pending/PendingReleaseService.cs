@@ -104,7 +104,7 @@ namespace NzbDrone.Core.Download.Pending
             foreach (var seriesDecisions in decisions.GroupBy(v => v.Item1.RemoteEpisode.Series.Id))
             {
                 var series = seriesDecisions.First().Item1.RemoteEpisode.Series;
-                var alreadyPending = _pendingReleases.Where(p => p.SeriesId == series.Id).SelectList(s => s.Clone());
+                var alreadyPending = _pendingReleases.Where(p => p.PlatformId == series.Id).SelectList(s => s.Clone());
 
                 // TODO: Do we need IncludeRemoteEpisodes?
                 alreadyPending = IncludeRemoteEpisodes(alreadyPending, seriesDecisions.ToDictionaryIgnoreDuplicates(v => v.Item1.RemoteEpisode.Release.Title, v => v.Item1.RemoteEpisode));
@@ -188,7 +188,7 @@ namespace NzbDrone.Core.Download.Pending
 
         public List<RemoteEpisode> GetPendingRemoteEpisodes(int seriesId)
         {
-            return _pendingReleases.Where(p => p.SeriesId == seriesId).Select(p => p.RemoteEpisode).ToList();
+            return _pendingReleases.Where(p => p.PlatformId == seriesId).Select(p => p.RemoteEpisode).ToList();
         }
 
         public List<Queue.Queue> GetPendingQueue()
@@ -295,7 +295,7 @@ namespace NzbDrone.Core.Download.Pending
                 return;
             }
 
-            var seriesReleases = _repository.AllBySeriesId(targetItem.SeriesId);
+            var seriesReleases = _repository.AllBySeriesId(targetItem.PlatformId);
 
             var releasesToRemove = seriesReleases.Where(
                 c => c.ParsedEpisodeInfo.SeasonNumbers.SequenceEqual(targetItem.ParsedEpisodeInfo.SeasonNumbers) &&
@@ -317,7 +317,7 @@ namespace NzbDrone.Core.Download.Pending
                 return;
             }
 
-            var seriesReleases = _repository.AllBySeriesId(targetItem.SeriesId);
+            var seriesReleases = _repository.AllBySeriesId(targetItem.PlatformId);
 
             var releasesToRemove = seriesReleases.Where(
                 c => c.ParsedEpisodeInfo.SeasonNumbers.SequenceEqual(targetItem.ParsedEpisodeInfo.SeasonNumbers) &&
@@ -361,7 +361,7 @@ namespace NzbDrone.Core.Download.Pending
 
         private List<PendingRelease> GetPendingReleases(int seriesId)
         {
-            return _pendingReleases.Where(p => p.SeriesId == seriesId).ToList();
+            return _pendingReleases.Where(p => p.PlatformId == seriesId).ToList();
         }
 
         private List<PendingRelease> IncludeRemoteEpisodes(List<PendingRelease> releases, Dictionary<string, RemoteEpisode> knownRemoteEpisodes = null)
@@ -378,14 +378,14 @@ namespace NzbDrone.Core.Download.Pending
                 }
             }
 
-            foreach (var series in _seriesService.GetSeries(releases.Select(v => v.SeriesId).Distinct().Where(v => !seriesMap.ContainsKey(v))))
+            foreach (var series in _seriesService.GetSeries(releases.Select(v => v.PlatformId).Distinct().Where(v => !seriesMap.ContainsKey(v))))
             {
                 seriesMap[series.Id] = series;
             }
 
             foreach (var release in releases)
             {
-                var series = seriesMap.GetValueOrDefault(release.SeriesId);
+                var series = seriesMap.GetValueOrDefault(release.PlatformId);
 
                 // Just in case the series was removed, but wasn't cleaned up yet (housekeeper will clean it up)
                 if (series == null)
@@ -573,7 +573,7 @@ namespace NzbDrone.Core.Download.Pending
         {
             _repository.Insert(new PendingRelease
             {
-                SeriesId = decision.RemoteEpisode.Series.Id,
+                PlatformId = decision.RemoteEpisode.Series.Id,
                 ParsedEpisodeInfo = decision.RemoteEpisode.ParsedEpisodeInfo,
                 Release = decision.RemoteEpisode.Release,
                 Title = decision.RemoteEpisode.Release.Title,

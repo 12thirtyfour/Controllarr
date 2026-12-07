@@ -139,8 +139,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             var fakeEpisodes = new List<Game>
             {
-                new Game { Id = 10, SeriesId = _fakeSeries.Id, Monitored = true },
-                new Game { Id = 20, SeriesId = _fakeSeries.Id, Monitored = true }
+                new Game { Id = 10, PlatformId = _fakeSeries.Id, Monitored = true },
+                new Game { Id = 20, PlatformId = _fakeSeries.Id, Monitored = true }
             };
 
             Mocker.GetMock<IEpisodeService>()
@@ -163,9 +163,9 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _existingSeries.CollectionStrategy = CollectionStrategy.Preservationist;
             _fakeSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
 
-            var usaEpV1 = new Game { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
-            var usaEpV2 = new Game { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
-            var eurEp = new Game { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaEpV1 = new Game { Id = 1, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaEpV2 = new Game { Id = 2, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, PlatformId = _fakeSeries.Id, RegionNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
 
             var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 
@@ -190,9 +190,9 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             _existingSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
             _fakeSeries.CollectionStrategy = CollectionStrategy.Preservationist;
 
-            var usaEpV1 = new Game { Id = 1, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = false };
-            var usaEpV2 = new Game { Id = 2, SeriesId = _fakeSeries.Id, SeasonNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
-            var eurEp = new Game { Id = 3, SeriesId = _fakeSeries.Id, SeasonNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = false };
+            var usaEpV1 = new Game { Id = 1, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = false };
+            var usaEpV2 = new Game { Id = 2, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, PlatformId = _fakeSeries.Id, RegionNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = false };
 
             var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 

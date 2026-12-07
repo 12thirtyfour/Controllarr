@@ -40,14 +40,14 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.InsertMany(episodeFiles);
 
             var episode = Builder<Game>.CreateNew()
-                .With(e => e.EpisodeFileId = episodeFiles.First().Id)
+                .With(e => e.RomFileId = episodeFiles.First().Id)
                 .BuildNew();
 
             Db.Insert(episode);
 
             Subject.Clean();
             AllStoredModels.Should().HaveCount(1);
-            Db.All<Game>().Should().Contain(e => e.EpisodeFileId == AllStoredModels.First().Id);
+            Db.All<Game>().Should().Contain(e => e.RomFileId == AllStoredModels.First().Id);
         }
     }
 }

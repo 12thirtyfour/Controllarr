@@ -65,11 +65,11 @@ namespace Sonarr.Api.V3.Games
             {
                 Id = model.Id,
 
-                SeriesId = model.SeriesId,
+                SeriesId = model.PlatformId,
                 TvdbId = model.TvdbId,
-                EpisodeFileId = model.EpisodeFileId,
-                SeasonNumber = model.SeasonNumber,
-                EpisodeNumber = model.EpisodeNumber,
+                EpisodeFileId = model.RomFileId,
+                SeasonNumber = model.RegionNumber,
+                EpisodeNumber = model.GameNumber,
                 Title = model.Title,
                 AirDate = model.AirDate,
                 AirDateUtc = model.AirDateUtc,
@@ -82,7 +82,7 @@ namespace Sonarr.Api.V3.Games
 
                 HasFile = model.HasFile,
                 Monitored = model.Monitored,
-                AbsoluteEpisodeNumber = model.AbsoluteEpisodeNumber,
+                AbsoluteEpisodeNumber = model.AbsoluteGameNumber,
                 SceneAbsoluteEpisodeNumber = model.SceneAbsoluteEpisodeNumber,
                 SceneEpisodeNumber = model.SceneEpisodeNumber,
                 SceneSeasonNumber = model.SceneSeasonNumber,

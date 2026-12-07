@@ -414,7 +414,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 }
 
                 var isTranslation = resolvedTargetEpisode != null
-                    ? resolvedTargetEpisode.SeasonNumber == GameCatalogProxy.RegionTranslations
+                    ? resolvedTargetEpisode.RegionNumber == GameCatalogProxy.RegionTranslations
                     : RegionHelper.IsTranslation(cleanPatchTitle, matchedDat?.GameName ?? effectivePatchName);
                 var targetRegionNumber = isTranslation
                     ? GameCatalogProxy.RegionTranslations
@@ -1170,7 +1170,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                     var files = _mediaFileService?.GetFilesBySeries(candidateSeries.Id) ?? new List<RomFile>();
                     var retailFiles = files
-                        .Where(f => f.SeasonNumber >= 1 && f.SeasonNumber <= 4)
+                        .Where(f => f.RegionNumber >= 1 && f.RegionNumber <= 4)
                         .ToList();
 
                     foreach (var retailFile in retailFiles)
@@ -1234,7 +1234,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             var platformFiles = _mediaFileService?.GetFilesBySeries(series.Id) ?? new List<RomFile>();
             var patchableRetailFiles = platformFiles
-                .Where(f => f.SeasonNumber >= 1 && f.SeasonNumber <= 4)
+                .Where(f => f.RegionNumber >= 1 && f.RegionNumber <= 4)
                 .Select(f => (File: f, FullPath: Path.Combine(series.Path, f.RelativePath)))
                 .Where(x => File.Exists(x.FullPath))
                 .Where(x =>
@@ -1635,24 +1635,24 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         ? existingEpisodes.FirstOrDefault(e => e.Id == targetEpisodeId.Value)
                         : null)
                     ?? existingEpisodes.FirstOrDefault(e =>
-                        e.SeasonNumber == targetRegionNumber &&
+                        e.RegionNumber == targetRegionNumber &&
                         string.Equals(e.Title, hackTitle, StringComparison.OrdinalIgnoreCase));
 
                 if (hackEpisode == null)
                 {
                     var nextEpNum = existingEpisodes
-                        .Where(e => e.SeasonNumber == targetRegionNumber)
-                        .Select(e => e.EpisodeNumber)
+                        .Where(e => e.RegionNumber == targetRegionNumber)
+                        .Select(e => e.GameNumber)
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
                     hackEpisode = new Game
                     {
-                        SeriesId = series.Id,
+                        PlatformId = series.Id,
                         TvdbId = Math.Abs(HashCode.Combine(series.TvdbId, hackTitle.ToLowerInvariant())) + 500000,
-                        SeasonNumber = targetRegionNumber,
-                        EpisodeNumber = nextEpNum,
-                        AbsoluteEpisodeNumber = nextEpNum,
+                        RegionNumber = targetRegionNumber,
+                        GameNumber = nextEpNum,
+                        AbsoluteGameNumber = nextEpNum,
                         Title = hackTitle,
                         FinaleType = targetRegionNumber == GameCatalogProxy.RegionTranslations ? "Translation" : "ROM Hack",
                         Overview = $"Patched ROM hack / translation generated onto verified {series.Title} retail base ROM.",
@@ -1674,8 +1674,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                 var episodeFile = new RomFile
                 {
-                    SeriesId = series.Id,
-                    SeasonNumber = hackEpisode.SeasonNumber,
+                    PlatformId = series.Id,
+                    RegionNumber = hackEpisode.RegionNumber,
                     RelativePath = relativePath,
                     Size = byteSize,
                     DateAdded = DateTime.UtcNow,

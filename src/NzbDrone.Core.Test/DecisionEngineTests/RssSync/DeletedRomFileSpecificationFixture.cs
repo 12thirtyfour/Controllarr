@@ -45,11 +45,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 DateAdded = DateTime.Now
             };
 
-            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 } };
+            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 } };
             var doubleEpisodeList = new List<Game>
             {
-                new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 },
-                new Game { EpisodeFile = _secondFile, EpisodeFileId = 2 }
+                new Game { EpisodeFile = _firstFile, RomFileId = 1 },
+                new Game { EpisodeFile = _secondFile, RomFileId = 2 }
             };
 
             var fakeSeries = Builder<Platform>.CreateNew()

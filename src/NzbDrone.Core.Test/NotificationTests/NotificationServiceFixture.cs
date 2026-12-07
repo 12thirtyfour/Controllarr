@@ -47,9 +47,9 @@ namespace NzbDrone.Core.Test.NotificationTests
             _game = new Game
             {
                 Id = 10,
-                SeriesId = 1,
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
+                PlatformId = 1,
+                RegionNumber = 1,
+                GameNumber = 1,
                 Title = "Super Mario World",
                 Overview = "Classic platformer"
             };
@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Test.NotificationTests
                 Id = 100,
                 Series = _platform,
                 Episodes = new List<Game> { _game },
-                SeasonNumber = 1,
+                RegionNumber = 1,
                 RelativePath = "USA/Super Mario World (USA).sfc",
                 Quality = quality
             };
@@ -297,7 +297,7 @@ namespace NzbDrone.Core.Test.NotificationTests
             {
                 Id = 10,
                 Series = _platform,
-                SeasonNumber = 1,
+                RegionNumber = 1,
                 RelativePath = "USA/Super Mario World (USA).sfc",
                 Quality = new QualityModel(Quality.NoIntroVerified)
             };

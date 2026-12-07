@@ -16,15 +16,11 @@ namespace NzbDrone.Core.Platforms
         public const string AIR_DATE_FORMAT = "yyyy-MM-dd";
         public const string RELEASE_DATE_FORMAT = "yyyy-MM-dd";
 
-        public int SeriesId { get; set; }
-        public int PlatformId { get => SeriesId; set => SeriesId = value; }
+        public int PlatformId { get; set; }
         public int TvdbId { get; set; }
-        public int EpisodeFileId { get; set; }
-        public int RomFileId { get => EpisodeFileId; set => EpisodeFileId = value; }
-        public int SeasonNumber { get; set; }
-        public int RegionNumber { get => SeasonNumber; set => SeasonNumber = value; }
-        public int EpisodeNumber { get; set; }
-        public int GameNumber { get => EpisodeNumber; set => EpisodeNumber = value; }
+        public int RomFileId { get; set; }
+        public int RegionNumber { get; set; }
+        public int GameNumber { get; set; }
         public string Title { get; set; }
         public string AirDate { get; set; }
         public string ReleaseDate { get => AirDate; set => AirDate = value; }
@@ -32,8 +28,7 @@ namespace NzbDrone.Core.Platforms
         public DateTime? ReleaseDateUtc { get => AirDateUtc; set => AirDateUtc = value; }
         public string Overview { get; set; }
         public bool Monitored { get; set; }
-        public int? AbsoluteEpisodeNumber { get; set; }
-        public int? AbsoluteGameNumber { get => AbsoluteEpisodeNumber; set => AbsoluteEpisodeNumber = value; }
+        public int? AbsoluteGameNumber { get; set; }
         public int? SceneAbsoluteEpisodeNumber { get; set; }
         public int? SceneSeasonNumber { get; set; }
         public int? SceneEpisodeNumber { get; set; }
@@ -50,7 +45,7 @@ namespace NzbDrone.Core.Platforms
 
         public Platform Series { get; set; }
 
-        public bool HasFile => EpisodeFileId > 0;
+        public bool HasFile => RomFileId > 0;
 
         public override string ToString()
         {
@@ -61,22 +56,22 @@ namespace NzbDrone.Core.Platforms
         {
             var other = (Game)obj;
 
-            if (SeasonNumber > other.SeasonNumber)
+            if (RegionNumber > other.RegionNumber)
             {
                 return 1;
             }
 
-            if (SeasonNumber < other.SeasonNumber)
+            if (RegionNumber < other.RegionNumber)
             {
                 return -1;
             }
 
-            if (EpisodeNumber > other.EpisodeNumber)
+            if (GameNumber > other.GameNumber)
             {
                 return 1;
             }
 
-            if (EpisodeNumber < other.EpisodeNumber)
+            if (GameNumber < other.GameNumber)
             {
                 return -1;
             }

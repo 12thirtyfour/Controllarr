@@ -30,9 +30,9 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode = Builder<Game>.CreateNew()
                             .With(e => e.Title = "City Sushi")
-                            .With(e => e.SeasonNumber = 15)
-                            .With(e => e.EpisodeNumber = 6)
-                            .With(e => e.AbsoluteEpisodeNumber = 100)
+                            .With(e => e.RegionNumber = 15)
+                            .With(e => e.GameNumber = 6)
+                            .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
             _episodeFile = new RomFile { Id = 5, Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
@@ -99,7 +99,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_include_current_filename_if_not_including_absolute_episode_number_token_for_anime_series()
         {
             _series.SeriesType = SeriesTypes.Anime;
-            _episode.AbsoluteEpisodeNumber = 123;
+            _episode.AbsoluteGameNumber = 123;
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Original Title} {Quality Title}";
 
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_not_include_current_filename_if_including_absolute_episode_number_token_for_anime_series()
         {
             _series.SeriesType = SeriesTypes.Anime;
-            _episode.AbsoluteEpisodeNumber = 123;
+            _episode.AbsoluteGameNumber = 123;
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";
 
@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         public void should_include_current_filename_for_new_file_if_including_absolute_episode_number_token_for_anime_series()
         {
             _series.SeriesType = SeriesTypes.Anime;
-            _episode.AbsoluteEpisodeNumber = 123;
+            _episode.AbsoluteGameNumber = 123;
             _episodeFile.Id = 0;
             _episodeFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";

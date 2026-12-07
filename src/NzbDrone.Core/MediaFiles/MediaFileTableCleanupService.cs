@@ -59,7 +59,7 @@ namespace NzbDrone.Core.MediaFiles
                         }
                     }
 
-                    if (episodes.None(e => e.EpisodeFileId == episodeFile.Id))
+                    if (episodes.None(e => e.RomFileId == episodeFile.Id))
                     {
                         _logger.Debug("File [{0}] is not assigned to any games, removing from db", episodeFilePath);
                         _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.NoLinkedEpisodes);
@@ -85,9 +85,9 @@ namespace NzbDrone.Core.MediaFiles
             {
                 var episode = e;
 
-                if (episode.EpisodeFileId > 0 && seriesFiles.None(f => f.Id == episode.EpisodeFileId))
+                if (episode.RomFileId > 0 && seriesFiles.None(f => f.Id == episode.RomFileId))
                 {
-                    episode.EpisodeFileId = 0;
+                    episode.RomFileId = 0;
                     _episodeService.UpdateEpisode(episode);
                 }
             }

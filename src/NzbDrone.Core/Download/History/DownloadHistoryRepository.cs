@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Download.History
 
         public void DeleteBySeriesIds(List<int> seriesIds)
         {
-            Delete(r => seriesIds.Contains(r.SeriesId));
+            Delete(r => seriesIds.Contains(r.PlatformId));
         }
     }
 }

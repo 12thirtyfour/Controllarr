@@ -79,8 +79,8 @@ namespace NzbDrone.Core.MediaFiles
         public List<RenameRomFilePreview> GetRenamePreviews(List<int> seriesIds)
         {
             var seriesList = _seriesService.GetSeries(seriesIds);
-            var episodesList = _episodeService.GetEpisodesBySeries(seriesIds).ToLookup(e => e.SeriesId);
-            var filesList = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToLookup(f => f.SeriesId);
+            var episodesList = _episodeService.GetEpisodesBySeries(seriesIds).ToLookup(e => e.PlatformId);
+            var filesList = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToLookup(f => f.PlatformId);
 
             return seriesList.SelectMany(series =>
                 {
@@ -97,7 +97,7 @@ namespace NzbDrone.Core.MediaFiles
 
         private IEnumerable<RenameRomFilePreview> GetPreviews(Platform series, List<Game> episodes, List<RomFile> files)
         {
-            var episodesByFileId = episodes.ToLookup(e => e.EpisodeFileId);
+            var episodesByFileId = episodes.ToLookup(e => e.RomFileId);
 
             foreach (var file in files)
             {
@@ -110,7 +110,7 @@ namespace NzbDrone.Core.MediaFiles
                     continue;
                 }
 
-                var seasonNumber = episodesInFile.First().SeasonNumber;
+                var seasonNumber = episodesInFile.First().RegionNumber;
                 var newPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, Path.GetExtension(episodeFilePath));
 
                 if (!episodeFilePath.PathEquals(newPath, StringComparison.Ordinal))
@@ -119,7 +119,7 @@ namespace NzbDrone.Core.MediaFiles
                     {
                         SeriesId = series.Id,
                         SeasonNumber = seasonNumber,
-                        EpisodeNumbers = episodesInFile.Select(e => e.EpisodeNumber).ToList(),
+                        EpisodeNumbers = episodesInFile.Select(e => e.GameNumber).ToList(),
                         EpisodeFileId = file.Id,
                         ExistingPath = file.RelativePath,
                         NewPath = series.Path.GetRelativePath(newPath)

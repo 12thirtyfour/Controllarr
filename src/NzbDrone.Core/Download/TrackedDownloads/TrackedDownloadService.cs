@@ -152,7 +152,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                 if (parsedEpisodeInfo != null)
                 {
                     trackedDownload.RemoteEpisode = downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported }
-                        ? _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.SeriesId))
+                        ? _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.PlatformId))
                         : _parsingService.Map(parsedEpisodeInfo, 0, 0, null);
                 }
 
@@ -186,9 +186,9 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                         if (parsedEpisodeInfo != null)
                         {
                             trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo,
-                                firstHistoryItem.SeriesId,
+                                firstHistoryItem.PlatformId,
                                 historyItems.Where(v => v.EventType == GameHistoryEventType.Grabbed)
-                                    .Select(h => h.EpisodeId).Distinct());
+                                    .Select(h => h.GameId).Distinct());
 
                             if (trackedDownload.RemoteEpisode?.Series != null &&
                                 trackedDownload.RemoteEpisode.ParsedEpisodeInfo != null &&

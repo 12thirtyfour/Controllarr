@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             _episodes = Builder<Game>.CreateListOfSize(1)
                                         .All()
-                                        .With(e => e.EpisodeFileId = 0)
+                                        .With(e => e.RomFileId = 0)
                                         .BuildList();
         }
 
@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_return_true_if_is_a_repack_for_a_different_quality()
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.TranslationPatch))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
@@ -82,7 +82,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_return_true_if_is_a_repack_for_existing_file()
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
@@ -100,7 +100,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         public void should_return_true_if_is_a_repack_regardless_of_release_group()
         {
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "NotSonarr")
@@ -122,7 +122,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             .Returns(ProperDownloadTypes.DoNotPrefer);
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             .Returns(ProperDownloadTypes.PreferAndUpgrade);
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")
@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             .Returns(ProperDownloadTypes.DoNotUpgrade);
 
             _parsedEpisodeInfo.Quality.Revision.IsRepack = true;
-            _episodes.First().EpisodeFileId = 1;
+            _episodes.First().RomFileId = 1;
             _episodes.First().EpisodeFile = Builder<RomFile>.CreateNew()
                                                                 .With(e => e.Quality = new QualityModel(Quality.BetaProto))
                                                                 .With(e => e.ReleaseGroup = "Sonarr")

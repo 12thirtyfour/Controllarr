@@ -262,9 +262,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var gameEpisode = new Game
             {
                 Id = 301,
-                SeriesId = 30,
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
+                PlatformId = 30,
+                RegionNumber = 1,
+                GameNumber = 1,
                 Title = "Lords of Thunder",
                 FinaleType = "Retail (v1.0)"
             };
@@ -339,9 +339,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var realEpisode = new Game
             {
                 Id = 501,
-                SeriesId = 50,
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
+                PlatformId = 50,
+                RegionNumber = 1,
+                GameNumber = 1,
                 Title = "Robinson's Requiem"
             };
 
@@ -395,9 +395,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var realEpisode = new Game
             {
                 Id = 501,
-                SeriesId = 50,
-                SeasonNumber = 1,
-                EpisodeNumber = 1,
+                PlatformId = 50,
+                RegionNumber = 1,
+                GameNumber = 1,
                 Title = "Robinson's Requiem",
                 FinaleType = "Retail (v1.0)"
             };
@@ -462,7 +462,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(e => e.GetEpisodeBySeries(55))
                 .Returns(new List<Game>
                 {
-                    new Game { Id = 5501, SeriesId = 55, SeasonNumber = 1, Title = "Super Mario Bros.", FinaleType = "Retail (v1.0)" }
+                    new Game { Id = 5501, PlatformId = 55, RegionNumber = 1, Title = "Super Mario Bros.", FinaleType = "Retail (v1.0)" }
                 });
 
             var scanned = Subject.Scan(nesPath);
@@ -503,9 +503,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var usEpisode = new Game
             {
                 Id = 8801,
-                SeriesId = 88,
-                SeasonNumber = GameCatalogProxy.RegionUsa,
-                EpisodeNumber = 1,
+                PlatformId = 88,
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                GameNumber = 1,
                 Title = "Regional Exclusive",
                 FinaleType = "Retail (v1.0)"
             };
@@ -564,7 +564,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             scanned[0].IsDatHashVerified.Should().BeTrue();
             scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
             Mocker.GetMock<IEpisodeService>()
-                .Verify(e => e.InsertMany(It.Is<List<Game>>(l => l.Count == 1 && l[0].SeasonNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
+                .Verify(e => e.InsertMany(It.Is<List<Game>>(l => l.Count == 1 && l[0].RegionNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
         }
 
         [Test]
@@ -621,9 +621,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var game = new Game
             {
                 Id = 901,
-                SeriesId = 90,
-                SeasonNumber = GameCatalogProxy.RegionOtherRegions,
-                EpisodeNumber = 1,
+                PlatformId = 90,
+                RegionNumber = GameCatalogProxy.RegionOtherRegions,
+                GameNumber = 1,
                 Title = "Metal Slug X",
                 FinaleType = "Retail (v1.0)"
             };
@@ -769,9 +769,9 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             var game = new Game
             {
                 Id = 931,
-                SeriesId = 93,
-                SeasonNumber = GameCatalogProxy.RegionUsa,
-                EpisodeNumber = 1,
+                PlatformId = 93,
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                GameNumber = 1,
                 Title = "Streets of Rage 2",
                 FinaleType = "Retail (v1.0)"
             };

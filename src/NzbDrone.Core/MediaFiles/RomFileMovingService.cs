@@ -112,7 +112,7 @@ namespace NzbDrone.Core.MediaFiles
         {
             var filePath = _buildFileNames.BuildFilePath(games, platform, romFile, Path.GetExtension(romFile.RelativePath));
 
-            EnsureGameFolder(romFile, platform, games.Select(v => v.SeasonNumber).First(), filePath);
+            EnsureGameFolder(romFile, platform, games.Select(v => v.RegionNumber).First(), filePath);
 
             _logger.Debug("Renaming ROM file: {0} to {1}", romFile, filePath);
 
@@ -325,7 +325,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 _mediaFileAttributeService.SetFolderLastWriteTime(platform.Path, romFile.DateAdded);
 
-                if (platform.SeasonFolder)
+                if (platform.RegionFolder)
                 {
                     var regionFolder = Path.GetDirectoryName(destinationFilePath);
 

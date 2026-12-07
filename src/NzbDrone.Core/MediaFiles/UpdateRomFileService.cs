@@ -112,7 +112,7 @@ namespace NzbDrone.Core.MediaFiles
             var episodeFiles = new List<RomFile>();
             var updated = new List<RomFile>();
 
-            foreach (var group in episodes.GroupBy(e => e.EpisodeFileId))
+            foreach (var group in episodes.GroupBy(e => e.RomFileId))
             {
                 var episodesInFile = group.Select(e => e).ToList();
                 var episodeFile = episodesInFile.First().EpisodeFile;

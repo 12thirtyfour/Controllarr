@@ -1164,7 +1164,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             var series = message.EpisodeFile?.Series?.Value ??
-                         (message.EpisodeFile != null ? _seriesService?.GetSeries(message.EpisodeFile.SeriesId) : null);
+                         (message.EpisodeFile != null ? _seriesService?.GetSeries(message.EpisodeFile.PlatformId) : null);
             if (series == null)
             {
                 return;
@@ -2194,14 +2194,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            if (game == null || game.SeriesId <= 0)
+            if (game == null || game.PlatformId <= 0)
             {
                 return false;
             }
 
             try
             {
-                platform = _seriesService.GetSeries(game.SeriesId);
+                platform = _seriesService.GetSeries(game.PlatformId);
             }
             catch
             {
@@ -2213,11 +2213,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            if (game.EpisodeFileId > 0 && _mediaFileService != null)
+            if (game.RomFileId > 0 && _mediaFileService != null)
             {
                 try
                 {
-                    romFile = _mediaFileService.Get(game.EpisodeFileId);
+                    romFile = _mediaFileService.Get(game.RomFileId);
                 }
                 catch
                 {

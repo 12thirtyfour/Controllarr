@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _singleEpisodeSearchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = _series,
-                EpisodeNumber = _episodes.First().EpisodeNumber,
-                SeasonNumber = _episodes.First().SeasonNumber,
+                EpisodeNumber = _episodes.First().GameNumber,
+                SeasonNumber = _episodes.First().RegionNumber,
                 Episodes = _episodes
             };
         }

@@ -127,7 +127,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(s => s.PreferredArchiveFormat)
                   .Ignore(s => s.PreferEncryptedRoms)
                   .Ignore(s => s.EncryptionPreference)
-                  .Ignore(s => s.RegionFolder)
                   .Ignore(s => s.FirstReleased)
                   .Ignore(s => s.LastReleased)
                   .HasOne(s => s.QualityProfile, s => s.QualityProfileId);
@@ -135,26 +134,19 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<PlatformTranslation>("PlatformTranslations").RegisterModel();
 
             Mapper.Entity<RomFile>("RomFiles").RegisterModel()
-                  .HasOne(f => f.Series, f => f.SeriesId)
+                  .HasOne(f => f.Series, f => f.PlatformId)
                   .LazyLoad(x => x.Episodes,
-                            (db, parent) => db.Query<Game>(new SqlBuilder(db.DatabaseType).Where<Game>(c => c.EpisodeFileId == parent.Id)).ToList(),
+                            (db, parent) => db.Query<Game>(new SqlBuilder(db.DatabaseType).Where<Game>(c => c.RomFileId == parent.Id)).ToList(),
                             t => t.Id > 0)
-                  .Ignore(f => f.Path)
-                  .Ignore(f => f.PlatformId)
-                  .Ignore(f => f.RegionNumber);
+                  .Ignore(f => f.Path);
 
             Mapper.Entity<Game>("Games").RegisterModel()
                   .Ignore(e => e.SeriesTitle)
                   .Ignore(e => e.Series)
                   .Ignore(e => e.HasFile)
-                  .Ignore(e => e.PlatformId)
-                  .Ignore(e => e.RomFileId)
-                  .Ignore(e => e.RegionNumber)
-                  .Ignore(e => e.GameNumber)
-                  .Ignore(e => e.AbsoluteGameNumber)
                   .Ignore(e => e.ReleaseDate)
                   .Ignore(e => e.ReleaseDateUtc)
-                  .HasOne(s => s.EpisodeFile, s => s.EpisodeFileId);
+                  .HasOne(s => s.EpisodeFile, s => s.RomFileId);
 
             Mapper.Entity<QualityDefinition>("QualityDefinitions").RegisterModel()
                   .Ignore(d => d.GroupName)

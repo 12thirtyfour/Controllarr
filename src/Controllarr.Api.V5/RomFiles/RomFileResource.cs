@@ -46,8 +46,8 @@ namespace Sonarr.Api.V5.RomFiles
             {
                 Id = model.Id,
 
-                SeriesId = model.SeriesId,
-                SeasonNumber = model.SeasonNumber,
+                SeriesId = model.PlatformId,
+                SeasonNumber = model.RegionNumber,
                 RelativePath = model.RelativePath,
                 Path = Path.Combine(series.Path, model.RelativePath),
                 Size = model.Size,

@@ -51,15 +51,15 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 historyByEpisode = new Dictionary<int, List<GameHistory>>();
                 foreach (var entry in _historyService.GetBySeries(subject.Series.Id, null))
                 {
-                    if (!targetEpisodeIds.Contains(entry.EpisodeId))
+                    if (!targetEpisodeIds.Contains(entry.GameId))
                     {
                         continue;
                     }
 
-                    if (!historyByEpisode.TryGetValue(entry.EpisodeId, out var list))
+                    if (!historyByEpisode.TryGetValue(entry.GameId, out var list))
                     {
                         list = new List<GameHistory>();
-                        historyByEpisode[entry.EpisodeId] = list;
+                        historyByEpisode[entry.GameId] = list;
                     }
 
                     list.Add(entry);

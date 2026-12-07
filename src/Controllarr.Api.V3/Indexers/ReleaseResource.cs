@@ -136,9 +136,9 @@ namespace Sonarr.Api.V3.Indexers
                 EpisodeNumbers = parsedEpisodeInfo.EpisodeNumbers ?? Array.Empty<int>(),
                 AbsoluteEpisodeNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers ?? Array.Empty<int>(),
                 MappedSeriesId = remoteEpisode.Series?.Id,
-                MappedSeasonNumber = episodes.FirstOrDefault()?.SeasonNumber,
-                MappedEpisodeNumbers = episodes.Select(v => v.EpisodeNumber).ToArray(),
-                MappedAbsoluteEpisodeNumbers = episodes.Where(v => v.AbsoluteEpisodeNumber.HasValue).Select(v => v.AbsoluteEpisodeNumber.Value).ToArray(),
+                MappedSeasonNumber = episodes.FirstOrDefault()?.RegionNumber,
+                MappedEpisodeNumbers = episodes.Select(v => v.GameNumber).ToArray(),
+                MappedAbsoluteEpisodeNumbers = episodes.Where(v => v.AbsoluteGameNumber.HasValue).Select(v => v.AbsoluteGameNumber.Value).ToArray(),
                 MappedEpisodeInfo = episodes.Select(v => new ReleaseEpisodeResource(v)),
                 Approved = model.Approved,
                 TemporarilyRejected = model.TemporarilyRejected,
@@ -225,9 +225,9 @@ namespace Sonarr.Api.V3.Indexers
         public ReleaseEpisodeResource(Game episode)
         {
             Id = episode.Id;
-            SeasonNumber = episode.SeasonNumber;
-            EpisodeNumber = episode.EpisodeNumber;
-            AbsoluteEpisodeNumber = episode.AbsoluteEpisodeNumber;
+            SeasonNumber = episode.RegionNumber;
+            EpisodeNumber = episode.GameNumber;
+            AbsoluteEpisodeNumber = episode.AbsoluteGameNumber;
             Title = episode.Title;
         }
     }

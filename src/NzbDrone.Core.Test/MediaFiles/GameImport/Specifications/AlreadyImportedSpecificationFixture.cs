@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                                      .Build();
 
             _episode = Builder<Game>.CreateNew()
-                .With(e => e.SeasonNumber = 1)
+                .With(e => e.RegionNumber = 1)
                 .With(e => e.AirDateUtc = DateTime.UtcNow)
                 .Build();
 
@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_accept_if_episode_does_not_have_file()
         {
-            _episode.EpisodeFileId = 0;
+            _episode.RomFileId = 0;
 
             Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeTrue();
         }
@@ -73,7 +73,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var history = Builder<GameHistory>.CreateListOfSize(1)
                 .All()
-                .With(h => h.EpisodeId = _episode.Id)
+                .With(h => h.GameId = _episode.Id)
                 .With(h => h.EventType = GameHistoryEventType.Grabbed)
                 .Build()
                 .ToList();
@@ -88,7 +88,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var history = Builder<GameHistory>.CreateListOfSize(3)
                 .All()
-                .With(h => h.EpisodeId = _episode.Id)
+                .With(h => h.GameId = _episode.Id)
                 .TheFirst(1)
                 .With(h => h.EventType = GameHistoryEventType.Grabbed)
                 .With(h => h.Date = DateTime.UtcNow)
@@ -111,7 +111,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             var history = Builder<GameHistory>.CreateListOfSize(2)
                 .All()
-                .With(h => h.EpisodeId = _episode.Id)
+                .With(h => h.GameId = _episode.Id)
                 .TheFirst(1)
                 .With(h => h.EventType = GameHistoryEventType.DownloadFolderImported)
                 .With(h => h.Date = DateTime.UtcNow.AddDays(-1))

@@ -91,7 +91,7 @@ namespace Sonarr.Api.V5.Games
                 .Select(platform =>
                 {
                     var files = (_mediaFileService.GetFilesBySeries(platform.Id) ?? new List<RomFile>())
-                        .Where(f => f.SeasonNumber != NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.RegionBios &&
+                        .Where(f => f.RegionNumber != NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.RegionBios &&
                                     !NzbDrone.Core.Games.RegionHelper.IsBios(f.RelativePath))
                         .ToList();
                     return new SdCardLibraryPlatformResource
@@ -160,8 +160,8 @@ namespace Sonarr.Api.V5.Games
                 var files = _mediaFileService.GetFilesBySeries(platformId);
                 var gamesByFileId = _episodeService != null
                     ? _episodeService.GetEpisodeBySeries(platformId)
-                        .Where(g => g.EpisodeFileId > 0)
-                        .GroupBy(g => g.EpisodeFileId)
+                        .Where(g => g.RomFileId > 0)
+                        .GroupBy(g => g.RomFileId)
                         .ToDictionary(g => g.Key, g => g.First().Title)
                     : new Dictionary<int, string>();
 
@@ -173,7 +173,7 @@ namespace Sonarr.Api.V5.Games
                         ? title
                         : Path.GetFileNameWithoutExtension(file.RelativePath);
 
-                    var isBios = file.SeasonNumber == NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.RegionBios ||
+                    var isBios = file.RegionNumber == NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.RegionBios ||
                                  NzbDrone.Core.Games.RegionHelper.IsBios(file.RelativePath, gameTitle);
 
                     if (isBios && !request.IncludeBios)
@@ -210,7 +210,7 @@ namespace Sonarr.Api.V5.Games
                     {
                         SourceFilePath = sourcePath,
                         PlatformFolder = platform.TitleSlug ?? platform.Title,
-                        RegionFolder = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetRegionDisplayName(file.SeasonNumber),
+                        RegionFolder = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetRegionDisplayName(file.RegionNumber),
                         GameTitle = gameTitle
                     });
                 }

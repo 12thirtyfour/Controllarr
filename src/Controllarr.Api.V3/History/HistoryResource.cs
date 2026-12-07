@@ -48,8 +48,8 @@ namespace Sonarr.Api.V3.History
             {
                 Id = model.Id,
 
-                EpisodeId = model.EpisodeId,
-                SeriesId = model.SeriesId,
+                EpisodeId = model.GameId,
+                SeriesId = model.PlatformId,
                 SourceTitle = model.SourceTitle,
                 Languages = model.Languages,
                 Quality = model.Quality,

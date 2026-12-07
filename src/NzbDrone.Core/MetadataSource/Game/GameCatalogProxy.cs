@@ -573,11 +573,11 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return new Platforms.Game
             {
-                SeriesId = seriesId,
+                PlatformId = seriesId,
                 TvdbId = game.TvdbId,
-                SeasonNumber = game.RegionNumber,
-                EpisodeNumber = game.GameNumber,
-                AbsoluteEpisodeNumber = game.AbsoluteGameNumber > 0 ? game.AbsoluteGameNumber : game.GameNumber,
+                RegionNumber = game.RegionNumber,
+                GameNumber = game.GameNumber,
+                AbsoluteGameNumber = game.AbsoluteGameNumber > 0 ? game.AbsoluteGameNumber : game.GameNumber,
                 Title = game.Title,
                 FinaleType = !string.IsNullOrWhiteSpace(game.RevisionTag) ? game.RevisionTag : "Retail (v1.0)",
                 Overview = game.Overview,
@@ -1242,7 +1242,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 episodes.Add(CreateEpisodeForGame(game, 0, isMonitored));
             }
 
-            var presentSeasonNumbers = episodes.Select(e => e.SeasonNumber).Distinct().ToHashSet();
+            var presentSeasonNumbers = episodes.Select(e => e.RegionNumber).Distinct().ToHashSet();
             series.Seasons = series.Seasons.Where(s => presentSeasonNumbers.Contains(s.SeasonNumber)).ToList();
 
             return new Tuple<Platform, List<Platforms.Game>>(series, episodes);
@@ -6050,7 +6050,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 SeriesType = SeriesTypes.Standard,
                 Runtime = 0,
                 Monitored = true,
-                SeasonFolder = true,
+                RegionFolder = true,
                 PreferredArchiveFormat = "auto",
                 OriginalLanguage = Language.English,
                 Genres = new List<string> { "Platform", platform.Manufacturer },
@@ -6094,7 +6094,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 SeriesType = SeriesTypes.Standard,
                 Runtime = 0,
                 Monitored = true,
-                SeasonFolder = true,
+                RegionFolder = true,
                 PreferredArchiveFormat = "auto",
                 OriginalLanguage = Language.English,
                 Genres = new List<string> { "Game", game.PlatformShortName, game.RegionName, game.VerificationSource },

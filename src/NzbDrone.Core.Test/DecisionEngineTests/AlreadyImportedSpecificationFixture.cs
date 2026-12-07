@@ -36,9 +36,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                         new Game
                                         {
                                             Id = FIRST_EPISODE_ID,
-                                            SeasonNumber = 12,
-                                            EpisodeNumber = 3,
-                                            EpisodeFileId = 1
+                                            RegionNumber = 12,
+                                            GameNumber = 3,
+                                            RomFileId = 1
                                         }
                                     };
 
@@ -98,7 +98,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_be_accepted_if_episode_does_not_have_a_file()
         {
-            _remoteEpisode.Episodes.First().EpisodeFileId = 0;
+            _remoteEpisode.Episodes.First().RomFileId = 0;
 
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
         }

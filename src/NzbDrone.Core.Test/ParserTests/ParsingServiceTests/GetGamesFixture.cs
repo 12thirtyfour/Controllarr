@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
             _singleEpisodeSearchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = _series,
-                EpisodeNumber = _episodes.First().EpisodeNumber,
-                SeasonNumber = _episodes.First().SeasonNumber,
+                EpisodeNumber = _episodes.First().GameNumber,
+                SeasonNumber = _episodes.First().RegionNumber,
                 Episodes = _episodes
             };
 
@@ -233,7 +233,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_fallback_to_findEpisode_when_search_criteria_match_fails()
         {
-            _episodes.First().EpisodeNumber = 10;
+            _episodes.First().GameNumber = 10;
 
             Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId, _singleEpisodeSearchCriteria);
 
@@ -426,8 +426,8 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindEpisodeByTitle(_series.TvdbId, 0, _parsedEpisodeInfo.ReleaseTitle))
                   .Returns(
                       Builder<Game>.CreateNew()
-                                      .With(e => e.SeasonNumber = 0)
-                                      .With(e => e.EpisodeNumber = 1)
+                                      .With(e => e.RegionNumber = 0)
+                                      .With(e => e.GameNumber = 1)
                                       .Build());
 
             Subject.Map(_parsedEpisodeInfo, _series.TvdbId, _series.TvRageId, _series.ImdbId);

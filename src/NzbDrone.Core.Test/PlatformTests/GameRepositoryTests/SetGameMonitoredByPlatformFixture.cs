@@ -30,10 +30,10 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         {
             var episode = Builder<Game>.CreateNew()
                                           .With(e => e.Id = 0)
-                                          .With(e => e.SeriesId = _series.Id)
-                                          .With(e => e.SeasonNumber = seasonNumber)
-                                          .With(e => e.EpisodeNumber = episodeNumber)
-                                          .With(e => e.EpisodeFileId = hasFile ? 1 : 0)
+                                          .With(e => e.PlatformId = _series.Id)
+                                          .With(e => e.RegionNumber = seasonNumber)
+                                          .With(e => e.GameNumber = episodeNumber)
+                                          .With(e => e.RomFileId = hasFile ? 1 : 0)
                                           .With(e => e.AirDateUtc = airDateUtc)
                                           .With(e => e.Monitored = monitored)
                                           .Build();

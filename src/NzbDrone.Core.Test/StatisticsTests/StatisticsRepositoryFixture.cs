@@ -52,12 +52,12 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
     private void GivenEpisode(int seriesId, bool monitored = true, DateTime? airDateUtc = null, int episodeFileId = 0, int seasonNumber = 1)
     {
         var episode = Builder<Game>.CreateNew()
-                                      .With(e => e.SeriesId = seriesId)
-                                      .With(e => e.SeasonNumber = seasonNumber)
-                                      .With(e => e.EpisodeNumber = _nextEpisodeNumber++)
+                                      .With(e => e.PlatformId = seriesId)
+                                      .With(e => e.RegionNumber = seasonNumber)
+                                      .With(e => e.GameNumber = _nextEpisodeNumber++)
                                       .With(e => e.Monitored = monitored)
                                       .With(e => e.AirDateUtc = airDateUtc)
-                                      .With(e => e.EpisodeFileId = episodeFileId)
+                                      .With(e => e.RomFileId = episodeFileId)
                                       .BuildNew();
 
         Db.Insert(episode);
@@ -66,7 +66,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
     private void GivenEpisodeFile(int seriesId, long size, Quality quality = null)
     {
         var episodeFile = Builder<RomFile>.CreateNew()
-                                              .With(f => f.SeriesId = seriesId)
+                                              .With(f => f.PlatformId = seriesId)
                                               .With(f => f.RelativePath = $"Season 1\\Episode {_nextEpisodeFileNumber++}.mkv")
                                               .With(f => f.Size = size)
                                               .With(f => f.Quality = new QualityModel(quality ?? Quality.UnverifiedRaw))

@@ -63,14 +63,14 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
         if (includeSeries || includeEpisodeFile || includeImages)
         {
-            var series = episode.Series ?? _seriesService.GetSeries(episode.SeriesId);
+            var series = episode.Series ?? _seriesService.GetSeries(episode.PlatformId);
 
             if (includeSeries)
             {
                 resource.Series = series.ToResource();
             }
 
-            if (includeEpisodeFile && episode.EpisodeFileId != 0)
+            if (includeEpisodeFile && episode.RomFileId != 0)
             {
                 resource.RomFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
             }
@@ -96,7 +96,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
                 var episode = episodes[i];
                 var resource = result[i];
 
-                var series = episode.Series ?? seriesDict.GetValueOrDefault(episodes[i].SeriesId) ?? _seriesService.GetSeries(episodes[i].SeriesId);
+                var series = episode.Series ?? seriesDict.GetValueOrDefault(episodes[i].PlatformId) ?? _seriesService.GetSeries(episodes[i].PlatformId);
                 seriesDict[series.Id] = series;
 
                 if (includeSeries)
@@ -104,7 +104,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
                     resource.Series = series.ToResource();
                 }
 
-                if (includeEpisodeFile && episode.EpisodeFileId != 0)
+                if (includeEpisodeFile && episode.RomFileId != 0)
                 {
                     resource.RomFile = episode.EpisodeFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
                 }

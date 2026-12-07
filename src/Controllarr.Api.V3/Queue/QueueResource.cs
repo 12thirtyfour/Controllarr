@@ -75,7 +75,7 @@ namespace Sonarr.Api.V3.Queue
                 Id = model.Id,
                 SeriesId = model.Series?.Id,
                 EpisodeId = model.Episode?.Id,
-                SeasonNumber = model.Episode?.SeasonNumber,
+                SeasonNumber = model.Episode?.RegionNumber,
                 Series = includeSeries && model.Series != null ? model.Series.ToResource() : null,
                 Episode = includeEpisode && model.Episode != null ? model.Episode.ToResource() : null,
                 Languages = model.Languages,

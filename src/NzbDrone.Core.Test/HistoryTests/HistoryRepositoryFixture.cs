@@ -51,14 +51,14 @@ namespace NzbDrone.Core.Test.HistoryTests
             var historyBluray = Builder<GameHistory>.CreateNew()
                 .With(c => c.Languages = new List<Language> { Language.English })
                 .With(c => c.Quality = new QualityModel(Quality.NoIntroVerified))
-                .With(c => c.SeriesId = 12)
+                .With(c => c.PlatformId = 12)
                 .With(c => c.EventType = GameHistoryEventType.Grabbed)
                 .BuildNew();
 
             var historyDvd = Builder<GameHistory>.CreateNew()
                 .With(c => c.Languages = new List<Language> { Language.English })
                 .With(c => c.Quality = new QualityModel(Quality.TranslationPatch))
-                .With(c => c.SeriesId = 12)
+                .With(c => c.PlatformId = 12)
                 .With(c => c.EventType = GameHistoryEventType.Grabbed)
              .BuildNew();
 
@@ -75,9 +75,9 @@ namespace NzbDrone.Core.Test.HistoryTests
         {
             var items = Builder<GameHistory>.CreateListOfSize(5)
                 .TheFirst(1)
-                .With(c => c.SeriesId = _series2.Id)
+                .With(c => c.PlatformId = _series2.Id)
                 .TheRest()
-                .With(c => c.SeriesId = _series1.Id)
+                .With(c => c.PlatformId = _series1.Id)
                 .All()
                 .With(c => c.Id = 0)
                 .With(c => c.Quality = new QualityModel(Quality.NoIntroVerified))
@@ -90,8 +90,8 @@ namespace NzbDrone.Core.Test.HistoryTests
             Subject.DeleteForSeries(new List<int> { _series1.Id });
 
             var dbItems = Subject.All();
-            var removedItems = dbItems.Where(h => h.SeriesId == _series1.Id);
-            var nonRemovedItems = dbItems.Where(h => h.SeriesId == _series2.Id);
+            var removedItems = dbItems.Where(h => h.PlatformId == _series1.Id);
+            var nonRemovedItems = dbItems.Where(h => h.PlatformId == _series2.Id);
 
             removedItems.Should().HaveCount(0);
             nonRemovedItems.Should().HaveCount(1);

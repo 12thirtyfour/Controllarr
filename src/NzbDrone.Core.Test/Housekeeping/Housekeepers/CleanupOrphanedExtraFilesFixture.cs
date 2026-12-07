@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.Insert(episodeFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                    .With(m => m.EpisodeFileId = episodeFile.Id)
+                                                    .With(m => m.RomFileId = episodeFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -49,8 +49,8 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.Insert(episodeFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                    .With(m => m.SeriesId = series.Id)
-                                                    .With(m => m.EpisodeFileId = episodeFile.Id)
+                                                    .With(m => m.PlatformId = series.Id)
+                                                    .With(m => m.RomFileId = episodeFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -67,8 +67,8 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.Insert(series);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                    .With(m => m.SeriesId = series.Id)
-                                                    .With(m => m.EpisodeFileId = 10)
+                                                    .With(m => m.PlatformId = series.Id)
+                                                    .With(m => m.RomFileId = 10)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -91,8 +91,8 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.Insert(episodeFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                    .With(m => m.SeriesId = series.Id)
-                                                    .With(m => m.EpisodeFileId = episodeFile.Id)
+                                                    .With(m => m.PlatformId = series.Id)
+                                                    .With(m => m.RomFileId = episodeFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -109,8 +109,8 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
             Db.Insert(series);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                 .With(m => m.SeriesId = series.Id)
-                                                 .With(m => m.EpisodeFileId = 0)
+                                                 .With(m => m.PlatformId = series.Id)
+                                                 .With(m => m.RomFileId = 0)
                                                  .BuildNew();
 
             Db.Insert(extraFile);

@@ -84,7 +84,7 @@ public class HistoryController : Controller
 
         if (gameId.HasValue)
         {
-            pagingSpec.FilterExpressions.Add(h => h.EpisodeId == gameId);
+            pagingSpec.FilterExpressions.Add(h => h.GameId == gameId);
         }
 
         if (downloadId.IsNotNullOrWhiteSpace())
@@ -94,7 +94,7 @@ public class HistoryController : Controller
 
         if (seriesIds != null && seriesIds.Any())
         {
-            pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.SeriesId));
+            pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.PlatformId));
         }
 
         var includeSeries = includeSubresources.Contains(HistorySubresource.Series);
@@ -150,7 +150,7 @@ public class HistoryController : Controller
     public Ok<List<HistoryResource>> GetGameHistory(int gameId, GameHistoryEventType? eventType = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
     {
         var episode = _episodeService.GetEpisode(gameId);
-        var series = _seriesService.GetSeries(episode.SeriesId);
+        var series = _seriesService.GetSeries(episode.PlatformId);
         var includeSeries = includeSubresources.Contains(HistorySubresource.Series);
         var includeEpisode = includeSubresources.Contains(HistorySubresource.Game);
 

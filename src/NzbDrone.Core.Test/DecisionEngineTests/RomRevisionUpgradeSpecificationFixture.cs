@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_be_true_when_no_existing_file()
         {
-            _remoteEpisode.Episodes.First().EpisodeFileId = 0;
+            _remoteEpisode.Episodes.First().RomFileId = 0;
 
             _subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
         }

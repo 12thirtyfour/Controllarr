@@ -137,8 +137,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     {
                         ReleaseTitle = downloadClientItem.Title,
                         SeriesTitle = trackedDownload.RemoteEpisode.Series?.Title,
-                        SeasonNumber = trackedDownload.RemoteEpisode.Episodes.First().SeasonNumber,
-                        EpisodeNumbers = trackedDownload.RemoteEpisode.Episodes.Select(e => e.EpisodeNumber).ToArray(),
+                        SeasonNumber = trackedDownload.RemoteEpisode.Episodes.First().RegionNumber,
+                        EpisodeNumbers = trackedDownload.RemoteEpisode.Episodes.Select(e => e.GameNumber).ToArray(),
                         Quality = trackedDownload.RemoteEpisode.ParsedEpisodeInfo?.Quality ?? new Qualities.QualityModel(Qualities.Quality.Unknown),
                         Languages = trackedDownload.RemoteEpisode.Languages
                     };
@@ -342,7 +342,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
         private void NarrowToSingleRegion(LocalEpisode localEpisode)
         {
-            var distinctRegions = localEpisode.Episodes.Select(e => e.SeasonNumber).Distinct().ToList();
+            var distinctRegions = localEpisode.Episodes.Select(e => e.RegionNumber).Distinct().ToList();
             if (distinctRegions.Count <= 1)
             {
                 return;
@@ -363,7 +363,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 if (explicitRegions.Any())
                 {
                     selectedRegion = explicitRegions.First();
-                    localEpisode.Episodes = localEpisode.Episodes.Where(e => e.SeasonNumber == selectedRegion).ToList();
+                    localEpisode.Episodes = localEpisode.Episodes.Where(e => e.RegionNumber == selectedRegion).ToList();
                     _logger.Debug("Narrowed multi-region matches ({0}) for {1} to region {2}", string.Join(", ", distinctRegions), localEpisode.Path, selectedRegion);
                     return;
                 }
@@ -376,7 +376,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             else
             {
                 selectedRegion = localEpisode.Episodes
-                    .GroupBy(e => e.SeasonNumber)
+                    .GroupBy(e => e.RegionNumber)
                     .OrderByDescending(g => g.Any(e => e.Monitored))
                     .ThenByDescending(g => g.Key > 0)
                     .ThenBy(g => g.Key)
@@ -384,7 +384,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     .Key;
             }
 
-            localEpisode.Episodes = localEpisode.Episodes.Where(e => e.SeasonNumber == selectedRegion).ToList();
+            localEpisode.Episodes = localEpisode.Episodes.Where(e => e.RegionNumber == selectedRegion).ToList();
             _logger.Debug("Narrowed multi-region matches ({0}) for {1} to region {2}", string.Join(", ", distinctRegions), localEpisode.Path, selectedRegion);
         }
     }

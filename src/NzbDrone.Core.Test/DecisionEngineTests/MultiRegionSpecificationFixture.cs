@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 },
                 Episodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
-                                           .With(s => s.SeriesId = series.Id)
+                                           .With(s => s.PlatformId = series.Id)
                                            .BuildList(),
                 Series = series,
                 Release = new ReleaseInfo

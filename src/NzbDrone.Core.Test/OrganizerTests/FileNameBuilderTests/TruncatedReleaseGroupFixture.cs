@@ -40,8 +40,8 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                         {
                             Builder<Game>.CreateNew()
                                             .With(e => e.Title = "Episode Title 1")
-                                            .With(e => e.SeasonNumber = 1)
-                                            .With(e => e.EpisodeNumber = 1)
+                                            .With(e => e.RegionNumber = 1)
+                                            .With(e => e.GameNumber = 1)
                                             .Build()
                         };
 

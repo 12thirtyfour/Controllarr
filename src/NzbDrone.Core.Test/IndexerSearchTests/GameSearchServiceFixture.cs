@@ -41,8 +41,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_bulk_missing_games_item_by_item()
         {
-            var game1 = new Game { Id = 101, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var game2 = new Game { Id = 102, SeriesId = SeriesId, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0 };
+            var game1 = new Game { Id = 101, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 102, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0 };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(s => s.GetEpisodeBySeries(SeriesId))
@@ -84,8 +84,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var hackGame = new Game
             {
                 Id = 601,
-                SeriesId = SeriesId,
-                SeasonNumber = GameCatalogProxy.RegionRomHacks,
+                PlatformId = SeriesId,
+                RegionNumber = GameCatalogProxy.RegionRomHacks,
                 Title = "Pokemon Orange Islands (Hack)"
             };
 
@@ -122,8 +122,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var hackGame = new Game
             {
                 Id = 602,
-                SeriesId = SeriesId,
-                SeasonNumber = GameCatalogProxy.RegionRomHacks,
+                PlatformId = SeriesId,
+                RegionNumber = GameCatalogProxy.RegionRomHacks,
                 Title = "Pokemon Glazed (Hack)"
             };
 
@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_skip_missing_search_for_games_when_platform_collection_is_in_queue()
         {
             var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
-            var missingGame = new Game { Id = 701, SeriesId = SeriesId, SeasonNumber = 1, Title = "Super Metroid", Monitored = true };
+            var missingGame = new Game { Id = 701, PlatformId = SeriesId, RegionNumber = 1, Title = "Super Metroid", Monitored = true };
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(e => e.GetEpisodeBySeries(SeriesId))

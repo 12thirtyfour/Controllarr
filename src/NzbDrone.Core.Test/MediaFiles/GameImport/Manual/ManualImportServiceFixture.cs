@@ -55,7 +55,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             Directory.CreateDirectory(libraryPath);
 
             var platform = new Platform { Id = 1, Title = "Philips CD-i", TitleSlug = "cdi", Path = libraryPath };
-            var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "The Apprentice", SeriesId = 1 };
+            var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "The Apprentice", PlatformId = 1 };
 
             Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
             Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                     importedPaths.Add(decisions[0].LocalEpisode.Path);
                     return new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).cue" })
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 1, RegionNumber = 1, RelativePath = "Game (USA).cue" })
                     };
                 });
 
@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
 
             var ps1Compressed = new Platform { Id = 1, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "auto" };
             var ps1Uncompressed = new Platform { Id = 2, Title = "Sony PlayStation", TitleSlug = "psx", Path = libraryPath, PreferredArchiveFormat = "none" };
-            var game = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
+            var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Game", PlatformId = 1 };
 
             RomFileMovingService.ShouldPostProcessInPlace(existingCuePath, ps1Compressed).Should().BeTrue();
             RomFileMovingService.ShouldPostProcessInPlace(Path.Combine(_tempDir, "Game (USA).7z"), ps1Compressed).Should().BeTrue();
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                     importedDecisions.AddRange(decisions);
                     return new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).chd" })
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 1, RegionNumber = 1, RelativePath = "Game (USA).chd" })
                     };
                 });
 
@@ -194,8 +194,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             Directory.CreateDirectory(libraryPath);
 
             var platform = new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = libraryPath };
-            var game1 = new Game { Id = 10, SeasonNumber = 1, EpisodeNumber = 1, Title = "Game", SeriesId = 1 };
-            var game2 = new Game { Id = 11, SeasonNumber = 1, EpisodeNumber = 2, Title = "Game Bonus", SeriesId = 1 };
+            var game1 = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Game", PlatformId = 1 };
+            var game2 = new Game { Id = 11, RegionNumber = 1, GameNumber = 2, Title = "Game Bonus", PlatformId = 1 };
 
             var trackedDownload = new TrackedDownload
             {
@@ -227,7 +227,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                 .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((decisions, _, _, _) =>
                     new List<ImportResult>
                     {
-                        new ImportResult(decisions[0], new RomFile { SeriesId = 1, SeasonNumber = 1, RelativePath = "Game (USA).sfc" })
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 1, RegionNumber = 1, RelativePath = "Game (USA).sfc" })
                     });
 
             var command = new ManualImportCommand

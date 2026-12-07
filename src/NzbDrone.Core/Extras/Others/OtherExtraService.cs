@@ -67,7 +67,7 @@ namespace NzbDrone.Core.Extras.Others
         public override IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles)
         {
             var extraFiles = _otherExtraFileService.GetFilesBySeries(series.Id);
-            var extraFilesByEpisodeFileId = extraFiles.ToLookup(m => m.EpisodeFileId);
+            var extraFilesByEpisodeFileId = extraFiles.ToLookup(m => m.RomFileId);
             var movedFiles = new List<OtherExtraFile>();
 
             foreach (var episodeFile in episodeFiles)

@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Platforms
             {
                 var existingTranslation = existing.FirstOrDefault(e => e.Language == translation.Language);
 
-                translation.SeriesId = seriesId;
+                translation.PlatformId = seriesId;
 
                 if (existingTranslation == null)
                 {

@@ -185,15 +185,15 @@ namespace NzbDrone.Core.Organizer
 
             var pattern = namingConfig.StandardGameFormat;
 
-            episodes = episodes.OrderBy(e => e.SeasonNumber).ThenBy(e => e.EpisodeNumber).ToList();
+            episodes = episodes.OrderBy(e => e.RegionNumber).ThenBy(e => e.GameNumber).ToList();
 
-            if (series.SeriesType == SeriesTypes.Daily && episodes.First().SeasonNumber > 0)
+            if (series.SeriesType == SeriesTypes.Daily && episodes.First().RegionNumber > 0)
             {
                 pattern = namingConfig.DailyGameFormat;
             }
 
             if (series.SeriesType == SeriesTypes.Anime &&
-                (episodes.All(e => e.AbsoluteEpisodeNumber.HasValue) ||
+                (episodes.All(e => e.AbsoluteGameNumber.HasValue) ||
                 !RequiresAbsoluteEpisodeNumber()))
             {
                 pattern = namingConfig.AnimeGameFormat;
@@ -223,7 +223,7 @@ namespace NzbDrone.Core.Organizer
 
                 AddSeriesTokens(tokenHandlers, series, series.Title);
                 AddIdTokens(tokenHandlers, series);
-                AddSeasonTitleToken(tokenHandlers, series.Seasons?.FirstOrDefault(s => s.SeasonNumber == episodes.First().SeasonNumber)?.Title, episodes.First().SeasonNumber);
+                AddSeasonTitleToken(tokenHandlers, series.Seasons?.FirstOrDefault(s => s.SeasonNumber == episodes.First().RegionNumber)?.Title, episodes.First().RegionNumber);
                 AddEpisodeTokens(tokenHandlers, episodes, series);
                 AddEpisodeTitlePlaceholderTokens(tokenHandlers);
                 AddEpisodeFileTokens(tokenHandlers, episodeFile, !patternHasEpisodeIdentifier || episodeFile.Id == 0);
@@ -296,7 +296,7 @@ namespace NzbDrone.Core.Organizer
         {
             Ensure.That(extension, () => extension).IsNotNullOrWhiteSpace();
 
-            var seasonPath = BuildSeasonPath(series, episodes.First().SeasonNumber);
+            var seasonPath = BuildSeasonPath(series, episodes.First().RegionNumber);
             var firstEpisode = episodes.First();
 
             var remainingPathLength = LongPathSupport.MaxFilePathLength - seasonPath.GetByteCount() - 1;
@@ -319,7 +319,7 @@ namespace NzbDrone.Core.Organizer
         {
             var path = series.Path;
 
-            if (series.SeasonFolder)
+            if (series.RegionFolder)
             {
                 var seasonFolder = GetSeasonFolder(series, seasonNumber);
 
@@ -658,7 +658,7 @@ namespace NzbDrone.Core.Organizer
                 pattern = namingConfig.DailyGameFormat;
             }
 
-            if (series.SeriesType == SeriesTypes.Anime && episodes.All(e => e.AbsoluteEpisodeNumber.HasValue))
+            if (series.SeriesType == SeriesTypes.Anime && episodes.All(e => e.AbsoluteGameNumber.HasValue))
             {
                 pattern = namingConfig.AnimeGameFormat;
             }
@@ -798,15 +798,15 @@ namespace NzbDrone.Core.Organizer
                 tokenHandlers[token] = m => seasonEpisodePattern;
             }
 
-            AddSeasonNumberToken(tokenHandlers, episodes.First().SeasonNumber);
+            AddSeasonNumberToken(tokenHandlers, episodes.First().RegionNumber);
 
             if (episodes.Count > 1)
             {
-                tokenHandlers["{Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat) + "-" + episodes.Last().EpisodeNumber.ToString(m.CustomFormat);
+                tokenHandlers["{Episode}"] = m => episodes.First().GameNumber.ToString(m.CustomFormat) + "-" + episodes.Last().GameNumber.ToString(m.CustomFormat);
             }
             else
             {
-                tokenHandlers["{Episode}"] = m => episodes.First().EpisodeNumber.ToString(m.CustomFormat);
+                tokenHandlers["{Episode}"] = m => episodes.First().GameNumber.ToString(m.CustomFormat);
             }
 
             return pattern;
@@ -819,7 +819,7 @@ namespace NzbDrone.Core.Organizer
             var index = 1;
             foreach (var absoluteGameFormat in absoluteGameFormats)
             {
-                if (series.SeriesType != SeriesTypes.Anime || episodes.Any(e => !e.AbsoluteEpisodeNumber.HasValue))
+                if (series.SeriesType != SeriesTypes.Anime || episodes.Any(e => !e.AbsoluteGameNumber.HasValue))
                 {
                     pattern = pattern.Replace(absoluteGameFormat.AbsoluteEpisodePattern, "");
                     continue;
@@ -993,7 +993,7 @@ namespace NzbDrone.Core.Organizer
                 return langMatch.Groups[1].Value.ToLowerInvariant();
             }
 
-            if (episode?.SeasonNumber == 3 || title.Contains("(Japan", StringComparison.OrdinalIgnoreCase))
+            if (episode?.RegionNumber == 3 || title.Contains("(Japan", StringComparison.OrdinalIgnoreCase))
             {
                 return "ja";
             }
@@ -1342,10 +1342,10 @@ namespace NzbDrone.Core.Organizer
             {
                 var patternToReplace = i == 0 ? basePattern : formatPattern;
 
-                pattern += EpisodeRegex.Replace(patternToReplace, match => ReplaceNumberToken(match.Groups["episode"].Value, episodes[i].EpisodeNumber));
+                pattern += EpisodeRegex.Replace(patternToReplace, match => ReplaceNumberToken(match.Groups["episode"].Value, episodes[i].GameNumber));
             }
 
-            return ReplaceSeasonTokens(pattern, episodes.First().SeasonNumber);
+            return ReplaceSeasonTokens(pattern, episodes.First().RegionNumber);
         }
 
         private string FormatAbsoluteNumberTokens(string basePattern, string formatPattern, List<Game> episodes)
@@ -1356,10 +1356,10 @@ namespace NzbDrone.Core.Organizer
             {
                 var patternToReplace = i == 0 ? basePattern : formatPattern;
 
-                pattern += AbsoluteEpisodeRegex.Replace(patternToReplace, match => ReplaceNumberToken(match.Groups["absolute"].Value, episodes[i].AbsoluteEpisodeNumber.Value));
+                pattern += AbsoluteEpisodeRegex.Replace(patternToReplace, match => ReplaceNumberToken(match.Groups["absolute"].Value, episodes[i].AbsoluteGameNumber.Value));
             }
 
-            return ReplaceSeasonTokens(pattern, episodes.First().SeasonNumber);
+            return ReplaceSeasonTokens(pattern, episodes.First().RegionNumber);
         }
 
         private string FormatRangeNumberTokens(string seasonEpisodePattern, string formatPattern, List<Game> episodes)

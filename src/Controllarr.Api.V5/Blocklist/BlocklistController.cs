@@ -43,7 +43,7 @@ public class BlocklistController : Controller
 
         if (seriesIds?.Any() == true)
         {
-            pagingSpec.FilterExpressions.Add(b => seriesIds.Contains(b.SeriesId));
+            pagingSpec.FilterExpressions.Add(b => seriesIds.Contains(b.PlatformId));
         }
 
         if (protocols?.Any() == true)

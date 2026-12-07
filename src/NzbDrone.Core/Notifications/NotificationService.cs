@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Notifications
                 return $"{series.Title} [{qualityString}]";
             }
 
-            var regionName = RegionHelper.GetRegionName(episodes.First().SeasonNumber);
+            var regionName = RegionHelper.GetRegionName(episodes.First().RegionNumber);
             var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()));
 
             if (gameTitles.IsNullOrWhiteSpace())
@@ -216,7 +216,7 @@ namespace NzbDrone.Core.Notifications
             var downloadMessage = new ImportCompleteMessage
             {
                 Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
-                    ? GetFullRegionMessage(series, episodes.First().SeasonNumber, parsedEpisodeInfo.Quality)
+                    ? GetFullRegionMessage(series, episodes.First().RegionNumber, parsedEpisodeInfo.Quality)
                     : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
                 Series = series,
                 Episodes = episodes,
@@ -267,7 +267,7 @@ namespace NzbDrone.Core.Notifications
             var downloadMessage = new ImportCompleteMessage
             {
                 Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
-                    ? GetFullRegionMessage(series, episodes.First().SeasonNumber, parsedEpisodeInfo.Quality)
+                    ? GetFullRegionMessage(series, episodes.First().RegionNumber, parsedEpisodeInfo.Quality)
                     : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
                 Series = series,
                 Episodes = episodes,

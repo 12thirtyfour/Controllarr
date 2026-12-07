@@ -369,7 +369,7 @@ namespace NzbDrone.Core.Platforms
             {
                 foreach (var item in allEpisodes)
                 {
-                    item.Monitored = monitoredSeasonSet.Contains(item.SeasonNumber);
+                    item.Monitored = monitoredSeasonSet.Contains(item.RegionNumber);
                 }
 
                 _episodeService.UpdateEpisodes(allEpisodes);
@@ -379,7 +379,7 @@ namespace NzbDrone.Core.Platforms
 
             foreach (var ep in allEpisodes)
             {
-                if (!monitoredSeasonSet.Contains(ep.SeasonNumber))
+                if (!monitoredSeasonSet.Contains(ep.RegionNumber))
                 {
                     ep.Monitored = false;
                 }
@@ -387,11 +387,11 @@ namespace NzbDrone.Core.Platforms
 
             var groups = series.CollectionStrategy == CollectionStrategy.OneGameOneRom
                 ? allEpisodes
-                    .Where(e => monitoredSeasonSet.Contains(e.SeasonNumber))
+                    .Where(e => monitoredSeasonSet.Contains(e.RegionNumber))
                     .GroupBy(e => ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant())
                 : allEpisodes
-                    .Where(e => monitoredSeasonSet.Contains(e.SeasonNumber))
-                    .GroupBy(e => $"{e.SeasonNumber}:{ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant()}");
+                    .Where(e => monitoredSeasonSet.Contains(e.RegionNumber))
+                    .GroupBy(e => $"{e.RegionNumber}:{ExtractBaseTitle(e.Title, e.FinaleType).ToLowerInvariant()}");
 
             foreach (var group in groups)
             {
@@ -416,10 +416,10 @@ namespace NzbDrone.Core.Platforms
                     if (series.CollectionStrategy == CollectionStrategy.OneGameOneRom)
                     {
                         var bestRegion = candidates
-                            .Select(c => c.SeasonNumber)
+                            .Select(c => c.RegionNumber)
                             .OrderBy(GameCatalogProxy.GetRegionPriority)
                             .FirstOrDefault();
-                        regionCandidates = candidates.Where(c => c.SeasonNumber == bestRegion).ToList();
+                        regionCandidates = candidates.Where(c => c.RegionNumber == bestRegion).ToList();
                     }
 
                     var versionGroups = regionCandidates
@@ -560,7 +560,7 @@ namespace NzbDrone.Core.Platforms
                 return;
             }
 
-            foreach (var group in games.Where(g => g != null && g.SeriesId > 0).GroupBy(g => g.SeriesId))
+            foreach (var group in games.Where(g => g != null && g.PlatformId > 0).GroupBy(g => g.PlatformId))
             {
                 var series = _seriesRepository.Get(group.Key);
                 if (series == null)
@@ -575,7 +575,7 @@ namespace NzbDrone.Core.Platforms
                     updated = true;
                 }
 
-                var seasonNumbers = group.Select(g => g.SeasonNumber).Distinct().ToHashSet();
+                var seasonNumbers = group.Select(g => g.RegionNumber).Distinct().ToHashSet();
                 if (series.Seasons != null)
                 {
                     foreach (var season in series.Seasons)

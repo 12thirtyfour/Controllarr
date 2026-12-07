@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _episodes = Builder<Game>.CreateListOfSize(2)
                                         .All()
-                                        .With(e => e.EpisodeFileId = 1)
+                                        .With(e => e.RomFileId = 1)
                                         .BuildList();
         }
 
@@ -62,11 +62,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                            .BuildList();
 
             Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodesByFileId(episodes.First().EpisodeFileId))
+                  .Setup(s => s.GetEpisodesByFileId(episodes.First().RomFileId))
                   .Returns(new List<Game> { episodes.First() });
 
             Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodesByFileId(episodes.Last().EpisodeFileId))
+                  .Setup(s => s.GetEpisodesByFileId(episodes.Last().RomFileId))
                   .Returns(new List<Game> { episodes.Last() });
 
             Subject.IsSatisfiedBy(episodes).Should().BeTrue();

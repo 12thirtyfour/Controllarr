@@ -768,7 +768,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     Title = "Nintendo Game Boy",
                     TitleSlug = "gb",
                     Path = gbDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
@@ -778,7 +778,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     Title = "Nintendo Game Boy Color",
                     TitleSlug = "gbc",
                     Path = gbcDir,
-                    SeasonFolder = true,
+                    RegionFolder = true,
                     PreferredArchiveFormat = "none"
                 };
 
@@ -795,7 +795,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     {
                         new NzbDrone.Core.MediaFiles.RomFile
                         {
-                            SeriesId = 201,
+                            PlatformId = 201,
                             RelativePath = "US/Tetris.gb",
                             ReleaseHash = dupHashes["SHA-1"]
                         }

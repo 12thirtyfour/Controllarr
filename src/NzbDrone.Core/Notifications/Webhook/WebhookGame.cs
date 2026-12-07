@@ -12,10 +12,10 @@ namespace NzbDrone.Core.Notifications.Webhook
         public WebhookGame(Game game)
         {
             Id = game.Id;
-            PlatformId = game.SeriesId;
-            RegionNumber = game.SeasonNumber;
-            Region = RegionHelper.GetRegionName(game.SeasonNumber);
-            GameNumber = game.EpisodeNumber;
+            PlatformId = game.PlatformId;
+            RegionNumber = game.RegionNumber;
+            Region = RegionHelper.GetRegionName(game.RegionNumber);
+            GameNumber = game.GameNumber;
             Title = game.Title;
             Overview = game.Overview;
         }

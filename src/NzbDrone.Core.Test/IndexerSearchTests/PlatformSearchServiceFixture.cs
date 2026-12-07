@@ -62,8 +62,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                                   new Region { SeasonNumber = 1, Monitored = true }
                               };
 
-            var gameSeason0 = new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 0, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var gameSeason1 = new Game { Id = 20, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
+            var gameSeason0 = new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 0, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var gameSeason1 = new Game { Id = 20, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
 
             _episodes.AddRange(new[] { gameSeason0, gameSeason1 });
 
@@ -84,8 +84,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 new Region { SeasonNumber = 1, Monitored = true }
             };
 
-            var missingGame = new Game { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var existingGame = new Game { Id = 2, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 1 };
+            var missingGame = new Game { Id = 1, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var existingGame = new Game { Id = 2, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 1 };
 
             _episodes.AddRange(new[] { missingGame, existingGame });
 
@@ -110,9 +110,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                                   new Region { SeasonNumber = 2, Monitored = true }
                               };
 
-            var gameSeason3 = new Game { Id = 30, SeriesId = _series.Id, SeasonNumber = 3, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var gameSeason1 = new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
-            var gameSeason2 = new Game { Id = 20, SeriesId = _series.Id, SeasonNumber = 2, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 };
+            var gameSeason3 = new Game { Id = 30, PlatformId = _series.Id, RegionNumber = 3, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var gameSeason1 = new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var gameSeason2 = new Game { Id = 20, PlatformId = _series.Id, RegionNumber = 2, GameNumber = 1, Monitored = true, RomFileId = 0 };
 
             _episodes.AddRange(new[] { gameSeason3, gameSeason1, gameSeason2 });
 
@@ -130,7 +130,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_skip_single_rom_search_when_collection_first_grabs_release()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            _episodes.Add(new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 });
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
             var collectionDecision = new DownloadDecision(null);
 
@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_fall_back_to_single_rom_search_when_collection_first_grabs_nothing()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            _episodes.Add(new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 });
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
             Mocker.GetMock<ISearchForReleases>()
                   .Setup(s => s.PlatformCollectionSearch(_series.Id, false, false))
@@ -176,7 +176,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _series.Title = "PlayStation 2";
             _series.TitleSlug = "ps2";
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            _episodes.Add(new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 });
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = true });
 
@@ -205,9 +205,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_stop_searching_remaining_games_when_shutdown_is_requested()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            var ep1 = new Game { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" };
-            var ep2 = new Game { Id = 2, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0, Title = "Game 2" };
-            var ep3 = new Game { Id = 3, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 3, Monitored = true, EpisodeFileId = 0, Title = "Game 3" };
+            var ep1 = new Game { Id = 1, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "Game 1" };
+            var ep2 = new Game { Id = 2, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Game 2" };
+            var ep3 = new Game { Id = 3, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 3, Monitored = true, RomFileId = 0, Title = "Game 3" };
             _episodes.AddRange(new[] { ep1, ep2, ep3 });
 
             Mocker.GetMock<ISearchForReleases>()
@@ -232,8 +232,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_stop_searching_remaining_games_when_container_is_disposed()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            var ep1 = new Game { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" };
-            var ep2 = new Game { Id = 2, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0, Title = "Game 2" };
+            var ep1 = new Game { Id = 1, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "Game 1" };
+            var ep2 = new Game { Id = 2, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Game 2" };
             _episodes.AddRange(new[] { ep1, ep2 });
 
             Mocker.GetMock<ISearchForReleases>()
@@ -250,7 +250,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_skip_platform_search_when_multi_game_collection_is_already_queued()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            _episodes.Add(new Game { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" });
+            _episodes.Add(new Game { Id = 1, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "Game 1" });
 
             Mocker.GetMock<NzbDrone.Core.Queue.IQueueService>()
                   .Setup(q => q.GetQueue())
@@ -279,8 +279,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void should_skip_subsequent_episode_when_earlier_grab_already_covers_it()
         {
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            var ep1 = new Game { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" };
-            var ep2 = new Game { Id = 2, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0, Title = "Game 2" };
+            var ep1 = new Game { Id = 1, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "Game 1" };
+            var ep2 = new Game { Id = 2, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Game 2" };
             _episodes.AddRange(new[] { ep1, ep2 });
 
             var packDecision = new DownloadDecision(new NzbDrone.Core.Parser.Model.RemoteEpisode
@@ -312,11 +312,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
             for (var i = 1; i <= 18; i++)
             {
-                _episodes.Add(new Game { Id = i, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = i, Monitored = true, EpisodeFileId = i });
+                _episodes.Add(new Game { Id = i, PlatformId = _series.Id, RegionNumber = 1, GameNumber = i, Monitored = true, RomFileId = i });
             }
 
-            var missing1 = new Game { Id = 19, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 19, Monitored = true, EpisodeFileId = 0, Title = "Missing 1" };
-            var missing2 = new Game { Id = 20, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 20, Monitored = true, EpisodeFileId = 0, Title = "Missing 2" };
+            var missing1 = new Game { Id = 19, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 19, Monitored = true, RomFileId = 0, Title = "Missing 1" };
+            var missing2 = new Game { Id = 20, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 20, Monitored = true, RomFileId = 0, Title = "Missing 2" };
             _episodes.AddRange(new[] { missing1, missing2 });
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = true });
@@ -335,7 +335,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _series.Title = "Sega CD";
             _series.TitleSlug = "segacd";
             _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
-            _episodes.Add(new Game { Id = 10, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0 });
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
             var collectionDecision = new DownloadDecision(null);
 

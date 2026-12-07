@@ -52,7 +52,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
     protected override EpisodeFileResource GetResourceById(int id)
     {
         var episodeFile = _mediaFileService.Get(id);
-        var series = _seriesService.GetSeries(episodeFile.SeriesId);
+        var series = _seriesService.GetSeries(episodeFile.PlatformId);
 
         var resource = episodeFile.ToResource(series, _upgradableSpecification, _formatCalculator);
 
@@ -84,7 +84,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
         {
             var episodeFiles = _mediaFileService.Get(romFileIds);
 
-            return TypedResults.Ok(episodeFiles.GroupBy(e => e.SeriesId)
+            return TypedResults.Ok(episodeFiles.GroupBy(e => e.PlatformId)
                                .SelectMany(f =>
                                {
                                    var series = _seriesService.GetSeries(f.Key);
@@ -125,7 +125,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
             throw new NzbDroneClientException(HttpStatusCode.NotFound, "Episode file not found");
         }
 
-        var series = _seriesService.GetSeries(episodeFile.SeriesId);
+        var series = _seriesService.GetSeries(episodeFile.PlatformId);
 
         _mediaFileDeletionService.DeleteEpisodeFile(series, episodeFile);
 
@@ -147,7 +147,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
             return TypedResults.NoContent();
         }
 
-        foreach (var group in episodeFiles.GroupBy(f => f.SeriesId))
+        foreach (var group in episodeFiles.GroupBy(f => f.PlatformId))
         {
             var series = _seriesService.GetSeries(group.Key);
 
@@ -215,7 +215,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 
         _mediaFileService.Update(episodeFiles);
 
-        var updated = episodeFiles.GroupBy(f => f.SeriesId)
+        var updated = episodeFiles.GroupBy(f => f.PlatformId)
                                   .SelectMany(group =>
                                   {
                                       var series = _seriesService.GetSeries(group.Key);

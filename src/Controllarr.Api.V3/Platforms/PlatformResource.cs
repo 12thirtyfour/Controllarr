@@ -150,7 +150,7 @@ namespace Sonarr.Api.V3.Platforms
                        PendingPath = model.PendingPath,
                        QualityProfileId = model.QualityProfileId,
 
-                       SeasonFolder = model.SeasonFolder,
+                       SeasonFolder = model.RegionFolder,
                        Monitored = model.Monitored,
                        MonitorNewItems = model.MonitorNewItems,
                        CollectionStrategy = model.CollectionStrategy,
@@ -229,7 +229,7 @@ namespace Sonarr.Api.V3.Platforms
                        Path = resource.Path,
                        QualityProfileId = resource.QualityProfileId,
 
-                       SeasonFolder = resource.SeasonFolder,
+                       RegionFolder = resource.SeasonFolder,
                        Monitored = resource.Monitored,
                        MonitorNewItems = resource.MonitorNewItems,
                        CollectionStrategy = resource.CollectionStrategy,

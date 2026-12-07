@@ -47,7 +47,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
         private void GivenFilesAreNotAttachedToEpisode()
         {
-            _episodes.ForEach(e => e.EpisodeFileId = 0);
+            _episodes.ForEach(e => e.RomFileId = 0);
 
             Mocker.GetMock<IEpisodeService>()
                   .Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, new List<string>());
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.Is<Game>(e => e.EpisodeFileId == 0)), Times.Exactly(10));
+            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.Is<Game>(e => e.RomFileId == 0)), Times.Exactly(10));
         }
 
         [Test]
@@ -136,9 +136,9 @@ namespace NzbDrone.Core.Test.MediaFiles
             var jpnFile = new RomFile { Id = 3, RelativePath = Path.Combine("Japan", "Mother 2.zip") };
             var episodeFiles = new List<RomFile> { usFile, eurFile, jpnFile };
 
-            _episodes[0].EpisodeFileId = 1;
-            _episodes[1].EpisodeFileId = 2;
-            _episodes[2].EpisodeFileId = 3;
+            _episodes[0].RomFileId = 1;
+            _episodes[1].RomFileId = 2;
+            _episodes[2].RomFileId = 3;
 
             GivenEpisodeFiles(episodeFiles);
 

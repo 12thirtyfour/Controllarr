@@ -199,7 +199,7 @@ namespace NzbDrone.Core.Extras.Metadata
             {
                 foreach (var episodeFile in episodeFiles)
                 {
-                    var metadataFilesForConsumer = GetMetadataFilesForConsumer(consumer, metadataFiles).Where(m => m.EpisodeFileId == episodeFile.Id).ToList();
+                    var metadataFilesForConsumer = GetMetadataFilesForConsumer(consumer, metadataFiles).Where(m => m.RomFileId == episodeFile.Id).ToList();
 
                     foreach (var metadataFile in metadataFilesForConsumer)
                     {
@@ -257,7 +257,7 @@ namespace NzbDrone.Core.Extras.Metadata
             var metadata = GetMetadataFile(series, existingMetadataFiles, e => e.Type == MetadataType.SeriesMetadata) ??
                                new MetadataFile
                                {
-                                   SeriesId = series.Id,
+                                   PlatformId = series.Id,
                                    Consumer = consumer.GetType().Name,
                                    Type = MetadataType.SeriesMetadata
                                };
@@ -300,7 +300,7 @@ namespace NzbDrone.Core.Extras.Metadata
             _otherExtraFileRenamer.RenameOtherExtraFile(series, fullPath);
 
             var existingMetadata = GetMetadataFile(series, existingMetadataFiles, c => c.Type == MetadataType.EpisodeMetadata &&
-                                                                                  c.EpisodeFileId == episodeFile.Id);
+                                                                                  c.RomFileId == episodeFile.Id);
 
             if (existingMetadata != null)
             {
@@ -317,9 +317,9 @@ namespace NzbDrone.Core.Extras.Metadata
             var metadata = existingMetadata ??
                            new MetadataFile
                            {
-                               SeriesId = series.Id,
-                               SeasonNumber = episodeFile.SeasonNumber,
-                               EpisodeFileId = episodeFile.Id,
+                               PlatformId = series.Id,
+                               RegionNumber = episodeFile.RegionNumber,
+                               RomFileId = episodeFile.Id,
                                Consumer = consumer.GetType().Name,
                                Type = MetadataType.EpisodeMetadata,
                                RelativePath = episodeMetadata.RelativePath,
@@ -359,7 +359,7 @@ namespace NzbDrone.Core.Extras.Metadata
                                                                               c.RelativePath == image.RelativePath) ??
                                new MetadataFile
                                {
-                                   SeriesId = series.Id,
+                                   PlatformId = series.Id,
                                    Consumer = consumer.GetType().Name,
                                    Type = MetadataType.SeriesImage,
                                    RelativePath = image.RelativePath,
@@ -393,12 +393,12 @@ namespace NzbDrone.Core.Extras.Metadata
                     _otherExtraFileRenamer.RenameOtherExtraFile(series, fullPath);
 
                     var metadata = GetMetadataFile(series, existingMetadataFiles, c => c.Type == MetadataType.SeasonImage &&
-                                                                                  c.SeasonNumber == season.SeasonNumber &&
+                                                                                  c.RegionNumber == season.SeasonNumber &&
                                                                                   c.RelativePath == image.RelativePath) ??
                                 new MetadataFile
                                 {
-                                    SeriesId = series.Id,
-                                    SeasonNumber = season.SeasonNumber,
+                                    PlatformId = series.Id,
+                                    RegionNumber = season.SeasonNumber,
                                     Consumer = consumer.GetType().Name,
                                     Type = MetadataType.SeasonImage,
                                     RelativePath = image.RelativePath,
@@ -431,7 +431,7 @@ namespace NzbDrone.Core.Extras.Metadata
                 _otherExtraFileRenamer.RenameOtherExtraFile(series, fullPath);
 
                 var existingMetadata = GetMetadataFile(series, existingMetadataFiles, c => c.Type == MetadataType.EpisodeImage &&
-                                                                                      c.EpisodeFileId == episodeFile.Id);
+                                                                                      c.RomFileId == episodeFile.Id);
 
                 if (existingMetadata != null)
                 {
@@ -448,9 +448,9 @@ namespace NzbDrone.Core.Extras.Metadata
                 var metadata = existingMetadata ??
                                new MetadataFile
                                {
-                                   SeriesId = series.Id,
-                                   SeasonNumber = episodeFile.SeasonNumber,
-                                   EpisodeFileId = episodeFile.Id,
+                                   PlatformId = series.Id,
+                                   RegionNumber = episodeFile.RegionNumber,
+                                   RomFileId = episodeFile.Id,
                                    Consumer = consumer.GetType().Name,
                                    Type = MetadataType.EpisodeImage,
                                    RelativePath = image.RelativePath,

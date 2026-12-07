@@ -1091,7 +1091,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            if (hadLegacyFolder && series.SeasonFolder && series.Seasons != null)
+            if (hadLegacyFolder && series.RegionFolder && series.Seasons != null)
             {
                 foreach (var season in series.Seasons.Where(s => s.Monitored))
                 {

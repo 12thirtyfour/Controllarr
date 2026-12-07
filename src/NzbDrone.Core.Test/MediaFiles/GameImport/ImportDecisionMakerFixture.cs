@@ -260,8 +260,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         {
             GivenSpecifications(_pass1);
 
-            var eurGame = new Game { Id = 10, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
-            var otherGame = new Game { Id = 11, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var eurGame = new Game { Id = 10, RegionNumber = 2, GameNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Game { Id = 11, RegionNumber = 4, GameNumber = 1, Title = "Arcade Pool", Monitored = true };
 
             Mocker.GetMock<IAggregationService>()
                   .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))
@@ -288,8 +288,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
         {
             GivenSpecifications(_pass1);
 
-            var eurGame = new Game { Id = 20, SeasonNumber = 2, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = true };
-            var otherGame = new Game { Id = 21, SeasonNumber = 4, EpisodeNumber = 1, Title = "Arcade Pool", Monitored = false };
+            var eurGame = new Game { Id = 20, RegionNumber = 2, GameNumber = 1, Title = "Arcade Pool", Monitored = true };
+            var otherGame = new Game { Id = 21, RegionNumber = 4, GameNumber = 1, Title = "Arcade Pool", Monitored = false };
 
             Mocker.GetMock<IAggregationService>()
                   .Setup(c => c.Augment(It.IsAny<LocalEpisode>(), It.IsAny<DownloadClientItem>()))

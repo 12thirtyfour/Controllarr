@@ -81,7 +81,7 @@ namespace Sonarr.Api.V3.History
 
             if (episodeId.HasValue)
             {
-                pagingSpec.FilterExpressions.Add(h => h.EpisodeId == episodeId);
+                pagingSpec.FilterExpressions.Add(h => h.GameId == episodeId);
             }
 
             if (downloadId.IsNotNullOrWhiteSpace())
@@ -91,7 +91,7 @@ namespace Sonarr.Api.V3.History
 
             if (seriesIds != null && seriesIds.Any())
             {
-                pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.SeriesId));
+                pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.PlatformId));
             }
 
             return pagingSpec.ApplyToPage(h => _historyService.Paged(pagingSpec, languages, quality), h => MapToResource(h, includeSeries, includeEpisode));

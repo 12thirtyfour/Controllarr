@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
         {
             var blocklist = Builder<Blocklist>.CreateNew()
                 .With(h => h.Languages = new List<Language> { Language.English })
-                .With(h => h.EpisodeIds = new List<int>())
+                .With(h => h.GameIds = new List<int>())
                 .With(h => h.Quality = new QualityModel())
                 .BuildNew();
 
@@ -37,9 +37,9 @@ namespace NzbDrone.Core.Test.Housekeeping.Housekeepers
 
             var blocklist = Builder<Blocklist>.CreateNew()
                 .With(h => h.Languages = new List<Language> { Language.English })
-                .With(h => h.EpisodeIds = new List<int>())
+                .With(h => h.GameIds = new List<int>())
                 .With(h => h.Quality = new QualityModel())
-                .With(b => b.SeriesId = series.Id)
+                .With(b => b.PlatformId = series.Id)
                 .BuildNew();
 
             Db.Insert(blocklist);

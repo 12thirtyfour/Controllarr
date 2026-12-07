@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Test.Blocklisting
             Subject.Handle(_event);
 
             Mocker.GetMock<IBlocklistRepository>()
-                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.EpisodeIds == _event.EpisodeIds)), Times.Once());
+                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.EpisodeIds)), Times.Once());
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace NzbDrone.Core.Test.Blocklisting
             _event.Data.Remove("protocol");
 
             Mocker.GetMock<IBlocklistRepository>()
-                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.EpisodeIds == _event.EpisodeIds)), Times.Once());
+                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.EpisodeIds)), Times.Once());
         }
 
         [Test]
@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             var blocklisted = new Blocklist
             {
-                SeriesId = 10,
+                PlatformId = 10,
                 SourceTitle = "Super Mario Bros. 2 (Japan).fds",
                 Indexer = "Internet Archive",
                 Protocol = DownloadProtocol.Http,
@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             var blocklisted = new Blocklist
             {
-                SeriesId = 10,
+                PlatformId = 10,
                 SourceTitle = "Super Mario Bros. 2 (Japan).fds",
                 Indexer = "Internet Archive",
                 Protocol = DownloadProtocol.Http,
@@ -121,7 +121,7 @@ namespace NzbDrone.Core.Test.Blocklisting
         {
             var blocklisted = new Blocklist
             {
-                SeriesId = 10,
+                PlatformId = 10,
                 SourceTitle = "Super.Mario.Bros.2.JPN.FDS-GROUP",
                 Indexer = "NZBgeek",
                 Protocol = DownloadProtocol.Usenet,

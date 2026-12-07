@@ -52,34 +52,34 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var monitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.Id = 0)
-                                           .With(e => e.SeriesId = _monitoredSeries.Id)
-                                           .With(e => e.EpisodeFileId = 0)
+                                           .With(e => e.PlatformId = _monitoredSeries.Id)
+                                           .With(e => e.RomFileId = 0)
                                            .With(e => e.AirDateUtc = DateTime.Now.AddDays(-5))
                                            .With(e => e.Monitored = true)
                                            .TheFirst(1)
                                            .With(e => e.Monitored = false)
                                            .TheLast(1)
-                                           .With(e => e.SeasonNumber = 0)
+                                           .With(e => e.RegionNumber = 0)
                                            .Build();
 
             var unmonitoredSeriesEpisodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
                                            .With(e => e.Id = 0)
-                                           .With(e => e.SeriesId = _unmonitoredSeries.Id)
-                                           .With(e => e.EpisodeFileId = 0)
+                                           .With(e => e.PlatformId = _unmonitoredSeries.Id)
+                                           .With(e => e.RomFileId = 0)
                                            .With(e => e.AirDateUtc = DateTime.Now.AddDays(-5))
                                            .With(e => e.Monitored = true)
                                            .TheFirst(1)
                                            .With(e => e.Monitored = false)
                                            .TheLast(1)
-                                           .With(e => e.SeasonNumber = 0)
+                                           .With(e => e.RegionNumber = 0)
                                            .Build();
 
             var unairedEpisodes           = Builder<Game>.CreateListOfSize(1)
                                            .All()
                                            .With(e => e.Id = 0)
-                                           .With(e => e.SeriesId = _monitoredSeries.Id)
-                                           .With(e => e.EpisodeFileId = 0)
+                                           .With(e => e.PlatformId = _monitoredSeries.Id)
+                                           .With(e => e.RomFileId = 0)
                                            .With(e => e.AirDateUtc = DateTime.Now.AddDays(5))
                                            .With(e => e.Monitored = true)
                                            .Build();
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             var episodes = Subject.EpisodesWithoutFiles(_pagingSpec, false);
 
-            episodes.Records.Should().NotContain(e => e.SeriesId == _unmonitoredSeries.Id);
+            episodes.Records.Should().NotContain(e => e.PlatformId == _unmonitoredSeries.Id);
         }
 
         [Test]
@@ -142,8 +142,8 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
         {
             var onAirEpisode = Builder<Game>.CreateNew()
                                                .With(e => e.Id = 0)
-                                               .With(e => e.SeriesId = _monitoredSeries.Id)
-                                               .With(e => e.EpisodeFileId = 0)
+                                               .With(e => e.PlatformId = _monitoredSeries.Id)
+                                               .With(e => e.RomFileId = 0)
                                                .With(e => e.AirDateUtc = DateTime.Now.AddMinutes(-15))
                                                .With(e => e.Monitored = true)
                                                .Build();
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
             var episodes = Subject.EpisodesWithoutFiles(_pagingSpec, false, new HashSet<int> { 10 });
 
             episodes.Records.Should().NotBeEmpty();
-            episodes.Records.Should().OnlyContain(e => e.SeriesId == _monitoredSeries.Id);
+            episodes.Records.Should().OnlyContain(e => e.PlatformId == _monitoredSeries.Id);
         }
 
         [Test]
@@ -174,7 +174,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             var episodes = Subject.EpisodesWithoutFiles(_pagingSpec, false, new HashSet<int> { 30 });
 
-            episodes.Records.Should().OnlyContain(e => e.SeriesId == _unmonitoredSeries.Id);
+            episodes.Records.Should().OnlyContain(e => e.PlatformId == _unmonitoredSeries.Id);
         }
 
         [Test]

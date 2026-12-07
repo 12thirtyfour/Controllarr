@@ -34,8 +34,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             _firstFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
             _secondFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)), DateAdded = DateTime.Now };
 
-            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
-            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, EpisodeFileId = 1 }, new Game { EpisodeFile = _secondFile, EpisodeFileId = 1 }, new Game { EpisodeFile = null } };
+            var singleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
+            var doubleEpisodeList = new List<Game> { new Game { EpisodeFile = _firstFile, RomFileId = 1 }, new Game { EpisodeFile = _secondFile, RomFileId = 1 }, new Game { EpisodeFile = null } };
 
             var fakeSeries = Builder<Platform>.CreateNew()
                          .With(c => c.QualityProfile = new QualityProfile { Cutoff = Quality.NoIntroVerified.Id })

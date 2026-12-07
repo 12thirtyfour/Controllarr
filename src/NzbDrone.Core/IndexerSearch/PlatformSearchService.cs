@@ -90,7 +90,7 @@ namespace NzbDrone.Core.IndexerSearch
                     return false;
                 }
 
-                if (monitoredSeasons.Count > 0 && !monitoredSeasons.Contains(e.SeasonNumber))
+                if (monitoredSeasons.Count > 0 && !monitoredSeasons.Contains(e.RegionNumber))
                 {
                     return false;
                 }
@@ -102,8 +102,8 @@ namespace NzbDrone.Core.IndexerSearch
 
                 return true;
             })
-            .OrderBy(e => e.SeasonNumber)
-            .ThenBy(e => e.EpisodeNumber)
+            .OrderBy(e => e.RegionNumber)
+            .ThenBy(e => e.GameNumber)
             .ToList();
 
             if (episodes.Count == 0)
@@ -118,7 +118,7 @@ namespace NzbDrone.Core.IndexerSearch
             {
                 var monitoredCount = allEpisodes.Count(e =>
                     e.Monitored &&
-                    (monitoredSeasons.Count == 0 || monitoredSeasons.Contains(e.SeasonNumber)));
+                    (monitoredSeasons.Count == 0 || monitoredSeasons.Contains(e.RegionNumber)));
 
                 var meetsCollectionThreshold = episodes.Count >= 15 ||
                                                (monitoredCount > 0 && (double)episodes.Count / monitoredCount >= 0.25);
@@ -156,8 +156,8 @@ namespace NzbDrone.Core.IndexerSearch
                 try
                 {
                     if (_romHackAutomationService != null &&
-                        (episode.SeasonNumber == GameCatalogProxy.RegionRomHacks ||
-                         episode.SeasonNumber == GameCatalogProxy.RegionTranslations))
+                        (episode.RegionNumber == GameCatalogProxy.RegionRomHacks ||
+                         episode.RegionNumber == GameCatalogProxy.RegionTranslations))
                     {
                         var patchOutcome = _romHackAutomationService.TryAcquirePatchForGame(series, episode);
                         if (patchOutcome != null && patchOutcome.Success)

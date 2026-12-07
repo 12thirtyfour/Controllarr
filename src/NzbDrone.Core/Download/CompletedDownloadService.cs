@@ -141,7 +141,7 @@ namespace NzbDrone.Core.Download
             {
                 if (historyItem != null)
                 {
-                    series = _seriesService.GetSeries(historyItem.SeriesId);
+                    series = _seriesService.GetSeries(historyItem.PlatformId);
                 }
 
                 if (series == null)
@@ -415,7 +415,7 @@ namespace NzbDrone.Core.Download
                 }
 
                 var episodes = _episodeService.GetEpisodes(trackedDownload.RemoteEpisode.Episodes.Select(e => e.Id));
-                var files = _mediaFileService.GetFiles(episodes.Select(e => e.EpisodeFileId).Where(i => i > 0).Distinct());
+                var files = _mediaFileService.GetFiles(episodes.Select(e => e.RomFileId).Where(i => i > 0).Distinct());
 
                 trackedDownload.State = TrackedDownloadState.Imported;
                 _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, trackedDownload.RemoteEpisode.Series.Id, files, releaseInfo));

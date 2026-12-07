@@ -29,8 +29,8 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             _episodeFiles = Builder<RomFile>.CreateListOfSize(2)
                                                 .All()
-                                                .With(e => e.SeriesId = _series.Id)
-                                                .With(e => e.SeasonNumber = 1)
+                                                .With(e => e.PlatformId = _series.Id)
+                                                .With(e => e.RegionNumber = 1)
                                                 .Build()
                                                 .ToList();
 
@@ -168,8 +168,8 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var episodeFile = new RomFile
                 {
                     Id = 1,
-                    SeriesId = _series.Id,
-                    SeasonNumber = 1,
+                    PlatformId = _series.Id,
+                    RegionNumber = 1,
                     RelativePath = Path.Combine("OldRegion", "OldGame", "Game.chd")
                 };
 

@@ -41,7 +41,7 @@ namespace Sonarr.Api.V3.ImportLists
             resource.QualityProfileId = definition.QualityProfileId;
             resource.SeriesType = definition.SeriesType;
             resource.Language = definition.Language;
-            resource.SeasonFolder = definition.SeasonFolder;
+            resource.SeasonFolder = definition.RegionFolder;
             resource.ListType = definition.ListType;
             resource.ListOrder = (int)definition.ListType;
             resource.MinRefreshInterval = definition.MinRefreshInterval;
@@ -67,7 +67,7 @@ namespace Sonarr.Api.V3.ImportLists
             definition.QualityProfileId = resource.QualityProfileId;
             definition.SeriesType = resource.SeriesType;
             definition.Language = resource.Language ?? Language.English;
-            definition.SeasonFolder = resource.SeasonFolder;
+            definition.RegionFolder = resource.SeasonFolder;
             definition.ListType = resource.ListType;
             definition.MinRefreshInterval = resource.MinRefreshInterval;
             definition.TagExisting = resource.TagExisting;

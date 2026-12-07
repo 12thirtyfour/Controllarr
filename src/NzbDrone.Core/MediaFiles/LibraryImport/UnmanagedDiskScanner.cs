@@ -600,12 +600,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                                 if (highConfidence)
                                 {
-                                    item.SeasonNumber = episode.SeasonNumber;
+                                    item.SeasonNumber = episode.RegionNumber;
                                     item.Episodes = new List<Game> { episode };
                                 }
                                 else
                                 {
-                                    item.SeasonNumber ??= episode.SeasonNumber;
+                                    item.SeasonNumber ??= episode.RegionNumber;
                                     if (item.Episodes == null || item.Episodes.Count == 0)
                                     {
                                         item.Episodes = new List<Game> { episode };
@@ -753,8 +753,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                             if (localEpisode.FileEpisodeInfo != null && isDatVerified && episode != null)
                             {
-                                localEpisode.FileEpisodeInfo.SeasonNumber = episode.SeasonNumber;
-                                localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { episode.EpisodeNumber };
+                                localEpisode.FileEpisodeInfo.SeasonNumber = episode.RegionNumber;
+                                localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { episode.GameNumber };
                             }
 
                             localEpisode.RomHashVerified = isDatVerified;
@@ -817,8 +817,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     if (localEpisode.FileEpisodeInfo != null && isDatVerified && processed.Episodes != null && processed.Episodes.Count > 0)
                     {
                         var firstEp = processed.Episodes[0];
-                        localEpisode.FileEpisodeInfo.SeasonNumber = firstEp.SeasonNumber;
-                        localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { firstEp.EpisodeNumber };
+                        localEpisode.FileEpisodeInfo.SeasonNumber = firstEp.RegionNumber;
+                        localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { firstEp.GameNumber };
                     }
                 }
             }
@@ -1077,7 +1077,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         Name = hasDatIdentity && episode != null ? episode.Title : Path.GetFileNameWithoutExtension(primaryEntry.Name),
                         Size = new FileInfo(filePath).Length,
                         Series = series,
-                        SeasonNumber = episode?.SeasonNumber,
+                        SeasonNumber = episode?.RegionNumber,
                         Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                         Hashes = hashes,
                         IsHighConfidenceMatch = highConfidence
@@ -1104,7 +1104,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                             Name = hasDatIdentity && episode != null ? episode.Title : Path.GetFileNameWithoutExtension(entryName),
                             Size = entry.Length,
                             Series = series,
-                            SeasonNumber = episode?.SeasonNumber,
+                            SeasonNumber = episode?.RegionNumber,
                             Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                             Hashes = hashes,
                             IsHighConfidenceMatch = highConfidence
@@ -1206,7 +1206,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 Name = matchedEpisode?.Title ?? parsedInfo?.GameTitle ?? Path.GetFileNameWithoutExtension(effectiveRomName),
                 Size = effectiveSize,
                 Series = matchedSeries,
-                SeasonNumber = matchedEpisode?.SeasonNumber,
+                SeasonNumber = matchedEpisode?.RegionNumber,
                 Episodes = matchedEpisode != null ? new List<Game> { matchedEpisode } : new List<Game>(),
                 Hashes = hashes,
                 IsHighConfidenceMatch = isHighConfidence,
@@ -1341,7 +1341,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
             if (matchedSeries == null && matchedEpisode != null)
             {
-                matchedSeries = _seriesService?.GetAllSeries().FirstOrDefault(s => s.Id == matchedEpisode.SeriesId);
+                matchedSeries = _seriesService?.GetAllSeries().FirstOrDefault(s => s.Id == matchedEpisode.PlatformId);
             }
 
             var isHighConfidence = matchedDatEntry != null;
@@ -1610,7 +1610,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                 // When a checksum matched a DAT entry, match on authoritative title, region, and version first.
                 var regionMatches = games.Where(g => g.Title != null &&
-                    g.SeasonNumber == seasonNum &&
+                    g.RegionNumber == seasonNum &&
                     (candidateTitles.Contains(g.Title) ||
                      cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
 
@@ -1646,7 +1646,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
 
                     var fuzzyMatched = games.FirstOrDefault(g => g.Title != null &&
-                        g.SeasonNumber == seasonNum &&
+                        g.RegionNumber == seasonNum &&
                         cleanCandidates.Any(c => !string.IsNullOrWhiteSpace(c) && c.Length >= 4 &&
                             (string.Equals(g.Title.CleanSeriesTitle(), c, StringComparison.OrdinalIgnoreCase) ||
                              (Math.Abs(g.Title.CleanSeriesTitle().Length - c.Length) <= 3 &&
@@ -1662,8 +1662,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
 
                     var nextEpNum = games
-                        .Where(e => e.SeasonNumber == seasonNum)
-                        .Select(e => e.EpisodeNumber)
+                        .Where(e => e.RegionNumber == seasonNum)
+                        .Select(e => e.GameNumber)
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
@@ -1671,11 +1671,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     var newEpisode = new Game
                     {
-                        SeriesId = series.Id,
+                        PlatformId = series.Id,
                         TvdbId = deterministicTvdbId,
-                        SeasonNumber = seasonNum,
-                        EpisodeNumber = nextEpNum,
-                        AbsoluteEpisodeNumber = nextEpNum,
+                        RegionNumber = seasonNum,
+                        GameNumber = nextEpNum,
+                        AbsoluteGameNumber = nextEpNum,
                         Title = bestTitle,
                         FinaleType = targetVersion,
                         Monitored = true,

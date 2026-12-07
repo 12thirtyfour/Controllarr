@@ -37,13 +37,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
-                .With(s => s.SeasonNumber = seasonNumber)
-                .With(s => s.EpisodeNumber = 5)
+                .With(s => s.RegionNumber = seasonNumber)
+                .With(s => s.GameNumber = 5)
                 .Build().ToList();
             var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "30 Rock")
                 .With(s => s.Path = @"C:\Test\30 Rock".AsOsAgnostic())
-                .With(s => s.SeasonFolder = useSeasonFolder)
+                .With(s => s.RegionFolder = useSeasonFolder)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
             var fakeEpisodeFile = Builder<RomFile>.CreateNew()
@@ -66,13 +66,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
-                .With(s => s.SeasonNumber = seasonNumber)
-                .With(s => s.EpisodeNumber = 5)
+                .With(s => s.RegionNumber = seasonNumber)
+                .With(s => s.GameNumber = 5)
                 .Build().ToList();
             var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "NCIS: Los Angeles")
                 .With(s => s.Path = @"C:\Test\NCIS - Los Angeles".AsOsAgnostic())
-                .With(s => s.SeasonFolder = true)
+                .With(s => s.RegionFolder = true)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
             var fakeEpisodeFile = Builder<RomFile>.CreateNew()
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 .With(s => s.Title = "Sony PlayStation")
                 .With(s => s.TitleSlug = "ps1")
                 .With(s => s.Path = @"C:\Games\PlayStation".AsOsAgnostic())
-                .With(s => s.SeasonFolder = true)
+                .With(s => s.RegionFolder = true)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
 
@@ -103,8 +103,8 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var singleDiscEpisode = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Castlevania - Symphony of the Night (USA)")
-                .With(s => s.SeasonNumber = 1)
-                .With(s => s.EpisodeNumber = 1)
+                .With(s => s.RegionNumber = 1)
+                .With(s => s.GameNumber = 1)
                 .Build().ToList();
 
             var singleDiscFile = Builder<RomFile>.CreateNew().Build();
@@ -114,8 +114,8 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var multiDiscEpisode = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Final Fantasy VII (USA) (Disc 1)")
-                .With(s => s.SeasonNumber = 1)
-                .With(s => s.EpisodeNumber = 1)
+                .With(s => s.RegionNumber = 1)
+                .With(s => s.GameNumber = 1)
                 .Build().ToList();
 
             var multiDiscFile = Builder<RomFile>.CreateNew().Build();

@@ -37,8 +37,8 @@ namespace NzbDrone.Core.Test.PlatformTests.GameRepositoryTests
 
             var episode = Builder<Game>.CreateListOfSize(2)
                                         .All()
-                                        .With(e => e.SeriesId = _series.Id)
-                                        .With(e => e.EpisodeFileId = episodeFile.Id)
+                                        .With(e => e.PlatformId = _series.Id)
+                                        .With(e => e.RomFileId = episodeFile.Id)
                                         .BuildListOfNew();
 
             Db.InsertMany(episode);

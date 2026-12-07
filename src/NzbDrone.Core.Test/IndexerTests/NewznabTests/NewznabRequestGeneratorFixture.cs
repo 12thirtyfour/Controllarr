@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             _singleEpisodeSearchCriteria.SceneTitles = new List<string>();
             _singleEpisodeSearchCriteria.Episodes = new List<NzbDrone.Core.Platforms.Game>
             {
-                new NzbDrone.Core.Platforms.Game { Title = "Super Mario World", SeasonNumber = 1, EpisodeNumber = 1 }
+                new NzbDrone.Core.Platforms.Game { Title = "Super Mario World", RegionNumber = 1, GameNumber = 1 }
             };
 
             var results = Subject.GetSearchRequests(_singleEpisodeSearchCriteria);
@@ -248,7 +248,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
                 Series = new NzbDrone.Core.Platforms.Platform { Title = "Nintendo 3DS", TitleSlug = "3ds", TvdbId = 1045 },
                 Episodes = new List<NzbDrone.Core.Platforms.Game>
                 {
-                    new NzbDrone.Core.Platforms.Game { Title = "Pokemon Ultra Sun", SeasonNumber = 1, EpisodeNumber = 4 }
+                    new NzbDrone.Core.Platforms.Game { Title = "Pokemon Ultra Sun", RegionNumber = 1, GameNumber = 4 }
                 },
                 SeasonNumber = 1,
                 EpisodeNumber = 4
@@ -298,7 +298,7 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
                 Series = new NzbDrone.Core.Platforms.Platform { Title = "Nintendo DS", TitleSlug = "nds", TvdbId = 1044 },
                 Episodes = new List<NzbDrone.Core.Platforms.Game>
                 {
-                    new NzbDrone.Core.Platforms.Game { Title = "Pokemon: Diamond Version", SeasonNumber = 1, EpisodeNumber = 100 }
+                    new NzbDrone.Core.Platforms.Game { Title = "Pokemon: Diamond Version", RegionNumber = 1, GameNumber = 100 }
                 },
                 SeasonNumber = 1,
                 EpisodeNumber = 100

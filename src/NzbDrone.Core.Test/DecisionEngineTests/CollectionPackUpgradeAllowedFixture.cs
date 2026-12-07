@@ -53,8 +53,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Episodes = new List<Game>
                 {
-                    new Game { EpisodeFileId = 1, EpisodeFile = existingFile },
-                    new Game { EpisodeFileId = 0, EpisodeFile = null }
+                    new Game { RomFileId = 1, EpisodeFile = existingFile },
+                    new Game { RomFileId = 0, EpisodeFile = null }
                 },
                 CustomFormats = new List<CustomFormat>()
             };
