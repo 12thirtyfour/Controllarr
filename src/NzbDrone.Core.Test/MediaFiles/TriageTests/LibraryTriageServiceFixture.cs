@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Core.Dat;
+using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Triage;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.MediaFiles.TriageTests
+{
+    [TestFixture]
+    public class LibraryTriageServiceFixture : CoreTest<LibraryTriageService>
+    {
+        private string _tempDir;
+        private string _gbDir;
+        private string _gbcDir;
+        private string _appDataDir;
+        private Platform _gbPlatform;
+        private Platform _gbcPlatform;
+
+        [SetUp]
+        public void Setup()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), "controllarr_triage_test_" + Guid.NewGuid().ToString("N"));
+            _gbDir = Path.Combine(_tempDir, "gb");
+            _gbcDir = Path.Combine(_tempDir, "gbc");
+            _appDataDir = Path.Combine(_tempDir, "appdata");
+            Directory.CreateDirectory(_gbDir);
+            Directory.CreateDirectory(_gbcDir);
+            Directory.CreateDirectory(_appDataDir);
+
+            _gbPlatform = new Platform { Id = 1, Title = "Nintendo Game Boy", TitleSlug = "gb", Path = _gbDir };
+            _gbcPlatform = new Platform { Id = 2, Title = "Nintendo Game Boy Color", TitleSlug = "gbc", Path = _gbcDir };
+
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetSeries(1))
+                .Returns(_gbPlatform);
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetSeries(2))
+                .Returns(_gbcPlatform);
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Platform> { _gbPlatform, _gbcPlatform });
+
+            Mocker.GetMock<IAppFolderInfo>()
+                .Setup(a => a.AppDataFolder)
+                .Returns(_appDataDir);
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(It.IsAny<int>()))
+                .Returns(new List<RomFile>());
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.FolderExists(It.IsAny<string>()))
+                .Returns((string p) => Directory.Exists(p));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.FileExists(It.IsAny<string>()))
+                .Returns((string p) => File.Exists(p));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.GetFiles(It.IsAny<string>(), true))
+                .Returns((string p, bool _) => Directory.GetFiles(p, "*", SearchOption.AllDirectories));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.GetFileSize(It.IsAny<string>()))
+                .Returns((string p) => new FileInfo(p).Length);
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.OpenReadStream(It.IsAny<string>()))
+                .Returns((string p) => File.OpenRead(p));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.CreateFolder(It.IsAny<string>()))
+                .Callback((string p) => Directory.CreateDirectory(p));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .Callback((string src, string dst, bool _) => File.Move(src, dst));
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.DeleteFile(It.IsAny<string>()))
+                .Callback((string p) => File.Delete(p));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, true);
+            }
+        }
+
+        [Test]
+        public void should_classify_duplicate_misfiled_unverified_and_corrupt_files()
+        {
+            var unverifiedPath = Path.Combine(_gbDir, "Unknown Hack.gb");
+            File.WriteAllBytes(unverifiedPath, Encoding.UTF8.GetBytes("UNVERIFIED_ROM_DATA_123"));
+
+            var dupPath1 = Path.Combine(_gbDir, "Clone A.gb");
+            var dupPath2 = Path.Combine(_gbDir, "Clone B.gb");
+            var dupBytes = Encoding.UTF8.GetBytes("DUPLICATE_ROM_PAYLOAD_999");
+            File.WriteAllBytes(dupPath1, dupBytes);
+            File.WriteAllBytes(dupPath2, dupBytes);
+
+            var misfiledPath = Path.Combine(_gbDir, "Pokemon Crystal.gbc");
+            var misfiledBytes = Encoding.UTF8.GetBytes("MISFILED_GBC_ROM");
+            File.WriteAllBytes(misfiledPath, misfiledBytes);
+
+            var corruptZipPath = Path.Combine(_gbDir, "Broken.zip");
+            File.WriteAllBytes(corruptZipPath, Encoding.UTF8.GetBytes("NOT_A_VALID_ZIP_ARCHIVE"));
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null))
+                .Returns((string crc, string sha1, string _, string __) =>
+                {
+                    if (crc != null && Path.GetFileName(misfiledPath) == "Pokemon Crystal.gbc")
+                    {
+                        // Match only the hash of misfiledBytes by checking against a known precomputed check
+                        var expectedSha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(misfiledBytes)).ToLowerInvariant();
+                        if (string.Equals(sha1, expectedSha1, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new DatEntryWithPlatform
+                            {
+                                PlatformSlug = "gbc",
+                                DatEntry = new DatEntry { GameName = "Pokemon - Crystal Version (USA)" }
+                            };
+                        }
+                    }
+
+                    return null;
+                });
+
+            var result = Subject.ScanPlatform(1);
+
+            result.TotalUnmappedCount.Should().Be(5);
+            result.CorruptCount.Should().Be(1);
+            result.DuplicateCount.Should().Be(1);
+            result.MisfiledCount.Should().Be(1);
+            result.UnverifiedCount.Should().Be(2);
+
+            var misfiledItem = result.Items.Find(i => i.FilePath == misfiledPath);
+            misfiledItem.Should().NotBeNull();
+            misfiledItem.Category.Should().Be(LibraryTriageCategory.Misfiled);
+            misfiledItem.SuggestedPlatformId.Should().Be(2);
+            misfiledItem.SuggestedPlatformSlug.Should().Be("gbc");
+
+            var dupItem = result.Items.Find(i => i.Category == LibraryTriageCategory.Duplicate);
+            dupItem.Should().NotBeNull();
+            result.ReclaimableBytes.Should().Be(dupBytes.Length + new FileInfo(corruptZipPath).Length);
+        }
+
+        [Test]
+        public void should_skip_non_rom_subdirectories_and_tracked_files()
+        {
+            var trackedPath = Path.Combine(_gbDir, "Tetris.zip");
+            using (var archive = ZipFile.Open(trackedPath, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("Tetris.gb");
+                using var s = entry.Open();
+                s.Write(Encoding.UTF8.GetBytes("TETRIS_ROM"));
+            }
+
+            var mediaDir = Path.Combine(_gbDir, "media", "box2d");
+            Directory.CreateDirectory(mediaDir);
+            File.WriteAllBytes(Path.Combine(mediaDir, "Tetris.png"), new byte[] { 1, 2, 3 });
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(1))
+                .Returns(new List<RomFile> { new RomFile { Id = 10, PlatformId = 1, Path = trackedPath, RelativePath = "Tetris.zip" } });
+
+            var result = Subject.ScanPlatform(1);
+
+            result.TotalUnmappedCount.Should().Be(0);
+            result.Items.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_move_misfiled_files_and_ignore_and_delete_safely()
+        {
+            var misfiledPath = Path.Combine(_gbDir, "GameColor.gbc");
+            File.WriteAllBytes(misfiledPath, Encoding.UTF8.GetBytes("GBC_BYTES"));
+
+            var unverifiedPath = Path.Combine(_gbDir, "Hack.gb");
+            File.WriteAllBytes(unverifiedPath, Encoding.UTF8.GetBytes("HACK_BYTES"));
+
+            var outsidePath = Path.Combine(_tempDir, "outside.gb");
+            File.WriteAllBytes(outsidePath, Encoding.UTF8.GetBytes("OUTSIDE"));
+
+            var moveResult = Subject.MoveFilesToPlatform(1, 2, new List<string> { misfiledPath, outsidePath });
+            moveResult.ProcessedCount.Should().Be(1);
+            moveResult.SkippedCount.Should().Be(1);
+            File.Exists(misfiledPath).Should().BeFalse();
+            File.Exists(Path.Combine(_gbcDir, "GameColor.gbc")).Should().BeTrue();
+            File.Exists(outsidePath).Should().BeTrue();
+
+            var ignoreResult = Subject.SetIgnored(1, new List<string> { unverifiedPath }, true);
+            ignoreResult.ProcessedCount.Should().Be(1);
+
+            var scanExcluded = Subject.ScanPlatform(1, includeIgnored: false);
+            scanExcluded.IgnoredCount.Should().Be(1);
+            scanExcluded.TotalUnmappedCount.Should().Be(0);
+
+            var scanIncluded = Subject.ScanPlatform(1, includeIgnored: true);
+            scanIncluded.TotalUnmappedCount.Should().Be(1);
+            scanIncluded.Items[0].IsIgnored.Should().BeTrue();
+
+            var deleteResult = Subject.DeleteFiles(1, new List<string> { unverifiedPath, outsidePath });
+            deleteResult.ProcessedCount.Should().Be(1);
+            deleteResult.SkippedCount.Should().Be(1);
+            File.Exists(unverifiedPath).Should().BeFalse();
+            File.Exists(outsidePath).Should().BeTrue();
+        }
+    }
+}

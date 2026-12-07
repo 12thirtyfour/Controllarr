@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## [Unreleased] - 2026-12-07
 
 ### Added
+- **Unified Library Triage Drawer (`LibraryTriageService.cs`, `LibraryTriageController.cs`, `LibraryTriageDrawer.tsx`, `PlatformDetails.tsx`)**:
+  - Added `LibraryTriageService` and `LibraryTriageController` (`/api/v3` & `/api/v5/platforms/{platformId}/triage*`) to scan unmapped files in a platform directory, compute CRC32/SHA-1/CHD-SHA1 hashes (reusing `FileHashCacheStore`), and classify files as `Misfiled` (cross-platform DAT hash match), `Duplicate`, `Corrupt` (unreadable/truncated `.zip`/`.chd`), or `Unverified`.
+  - Added bulk and per-file triage actions (**Move to Platform**, **Move All Misfiled**, **Delete**, **Delete All Duplicates**, and persistent **Ignore / Unignore** via `triage_ignored_paths.json`) with path-traversal and tracked-`RomFile` safety guards.
+  - Added the **Library Triage** toolbar button and `LibraryTriageDrawer` modal to `PlatformDetails` with summary counts, reclaimable-space metrics, category filter tabs, search, hash chips, and quick action controls.
 - **Preservation Database Expansion — Phases B & C (`GameCatalogProxy.cs`, `THIRD_PARTY_NOTICES.md`)**:
   - **MAME Software Lists (Consoles, Add-ons & Handhelds Only)**: Added `GetMameSoftwareListUrl` and `ParseMameSoftwareListXmlContent` to ingest `mamedev/mame/hash/*.xml` for `satellaview`, `sufamiturbo`, `n64dd`, `ereader`, `pico`, `supergrafx`, `gamecom`, `supervision`, `megaduck`, `gamate`, `gameandwatch`, and `neogeo` (AES/MVS sole exception under the strict no-arcade policy), persisting CRC32/SHA-1 `DatEntry` records.
   - **Digital Storefront Catalogs**: Added `NoPayStation` `.tsv` ingestion (`PSV_GAMES.tsv`, `PS3_GAMES.tsv`, `PSP_GAMES.tsv`, `PSX_GAMES.tsv`, `PS2_GAMES.tsv` with SHA-256 verification hashes), `Switch TitleDB` (`blawar/titledb` `US.en.json`), and `3DS TitleDB` (`hax0kartik/3dsdb` `list_US.json`) to `GameCatalogProxy`.

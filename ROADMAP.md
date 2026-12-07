@@ -28,10 +28,3 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
    * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
 2. **Stable Production Release (`v1.0.0`)**:
    * Merge validated RC state from `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
-
----
-
-## Post-1.0 Backlog
-
-1. **Unified Library Triage, Duplicate & Misfiled ROM Sweeper**:
-   * Per-platform triage drawer and dry-run "Scan & Clean Unmapped Files" tool surfacing unmatched/unverified ROMs (with computed CRC32/SHA-1 hashes), redundant duplicate ROMs, and misfiled sibling-platform ROMs (e.g., GBC in GB, Atari 2600 in 7800, SG-1000 in ColecoVision) with quick actions (Move to Platform, Delete, Ignore).

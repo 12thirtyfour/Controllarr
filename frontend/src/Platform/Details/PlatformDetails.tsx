@@ -77,6 +77,7 @@ import { isPlatformRetroAchievementsSupported } from './gameAchievementsHelper';
 import SeriesAlternateTitles from './PlatformAlternateTitles';
 import PlatformBiosSection from './PlatformBiosSection';
 import PlatformDetailsLinks from './PlatformDetailsLinks';
+import LibraryTriageDrawer from './LibraryTriageDrawer';
 import PlatformDetailsPath from './PlatformDetailsPath';
 import PlatformDetailsProvider from './PlatformDetailsProvider';
 import PlatformDetailsSeason from './PlatformDetailsRegion';
@@ -371,6 +372,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   const [isPlatformHistoryModalOpen, setIsPlatformHistoryModalOpen] =
     useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isLibraryTriageOpen, setIsLibraryTriageOpen] = useState(false);
   const [isRetroAchievementsModalOpen, setIsRetroAchievementsModalOpen] =
     useState(false);
   const [isMonitorOptionsModalOpen, setIsMonitorOptionsModalOpen] =
@@ -406,6 +408,14 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
   const handleManageGamesPress = useCallback(() => {
     setIsManageGamesOpen(true);
+  }, []);
+
+  const handleLibraryTriagePress = useCallback(() => {
+    setIsLibraryTriageOpen(true);
+  }, []);
+
+  const handleLibraryTriageClose = useCallback(() => {
+    setIsLibraryTriageOpen(false);
   }, []);
 
   const handleManageGamesModalClose = useCallback(() => {
@@ -798,6 +808,15 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             label={translate('ManageGames')}
             iconName={icons.EPISODE_FILE}
             onPress={handleManageGamesPress}
+          />
+
+          <ToolbarItem
+            id="library-triage"
+            priority={1}
+            groupId="left-b"
+            label="Library Triage"
+            iconName={icons.WARNING}
+            onPress={handleLibraryTriagePress}
           />
 
           <ToolbarItem
@@ -1275,6 +1294,13 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
           <SdCardExportModal
             isOpen={isExportModalOpen}
             onModalClose={handleExportModalClose}
+          />
+
+          <LibraryTriageDrawer
+            isOpen={isLibraryTriageOpen}
+            platformId={seriesId}
+            platformTitle={title}
+            onModalClose={handleLibraryTriageClose}
           />
 
           <RetroAchievementsShowcaseModal
