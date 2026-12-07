@@ -355,6 +355,24 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
     public class InternetArchiveParser : IParseIndexerResponse
     {
+        private const int MaxParsedManifestCacheEntries = 32;
+        private static readonly TimeSpan ParsedManifestCacheTtl = TimeSpan.FromMinutes(30);
+        private static readonly ConcurrentDictionary<string, (DateTime ExpiresAtUtc, List<InternetArchiveFileItem> Files)> ParsedManifestCache =
+            new ConcurrentDictionary<string, (DateTime, List<InternetArchiveFileItem>)>(StringComparer.Ordinal);
+
+        internal static void ClearParsedManifestCache()
+        {
+            ParsedManifestCache.Clear();
+        }
+
+        private static string BuildManifestCacheKey(string archiveId, string content)
+        {
+            var len = content.Length;
+            var head = len > 256 ? content[..256] : content;
+            var tail = len > 256 ? content[^256..] : string.Empty;
+            return $"{archiveId}|{len}|{StringComparer.Ordinal.GetHashCode(head)}|{StringComparer.Ordinal.GetHashCode(tail)}";
+        }
+
         private static readonly Regex MetadataIdentifierRegex = new Regex(@"/metadata/(?<id>[^/?#]+)/files", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly HashSet<string> IgnoredArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -538,22 +556,60 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     searchTerm = Uri.UnescapeDataString(endIdx >= 0 ? searchSub[..endIdx] : searchSub);
                 }
 
-                InternetArchiveMetadataResponse metadataResponse;
-                try
+                List<InternetArchiveFileItem> manifestFiles = null;
+                var cacheKey = !string.IsNullOrEmpty(indexerResponse.Content)
+                    ? BuildManifestCacheKey(archiveId, indexerResponse.Content)
+                    : null;
+                var now = DateTime.UtcNow;
+
+                if (cacheKey != null &&
+                    ParsedManifestCache.TryGetValue(cacheKey, out var cachedManifest) &&
+                    cachedManifest.ExpiresAtUtc > now)
                 {
-                    metadataResponse = JsonConvert.DeserializeObject<InternetArchiveMetadataResponse>(indexerResponse.Content);
+                    manifestFiles = cachedManifest.Files;
                 }
-                catch (Exception ex)
+                else
                 {
-                    throw new IndexerException(indexerResponse, "Failed to parse metadata JSON response from Internet Archive", ex);
+                    InternetArchiveMetadataResponse metadataResponse;
+                    try
+                    {
+                        metadataResponse = JsonConvert.DeserializeObject<InternetArchiveMetadataResponse>(indexerResponse.Content);
+                    }
+                    catch (Exception ex)
+                    {
+                        throw new IndexerException(indexerResponse, "Failed to parse metadata JSON response from Internet Archive", ex);
+                    }
+
+                    manifestFiles = metadataResponse?.Result;
+                    if (cacheKey != null && manifestFiles != null)
+                    {
+                        if (ParsedManifestCache.Count >= MaxParsedManifestCacheEntries)
+                        {
+                            foreach (var key in ParsedManifestCache.Where(kv => kv.Value.ExpiresAtUtc <= now).Select(kv => kv.Key).ToList())
+                            {
+                                ParsedManifestCache.TryRemove(key, out _);
+                            }
+
+                            if (ParsedManifestCache.Count >= MaxParsedManifestCacheEntries)
+                            {
+                                var oldestKey = ParsedManifestCache.OrderBy(kv => kv.Value.ExpiresAtUtc).Select(kv => kv.Key).FirstOrDefault();
+                                if (oldestKey != null)
+                                {
+                                    ParsedManifestCache.TryRemove(oldestKey, out _);
+                                }
+                            }
+                        }
+
+                        ParsedManifestCache[cacheKey] = (now.Add(ParsedManifestCacheTtl), manifestFiles);
+                    }
                 }
 
-                if (metadataResponse?.Result == null)
+                if (manifestFiles == null)
                 {
                     return results;
                 }
 
-                foreach (var file in metadataResponse.Result)
+                foreach (var file in manifestFiles)
                 {
                     if (string.IsNullOrWhiteSpace(file.Name))
                     {

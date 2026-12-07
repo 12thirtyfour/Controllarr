@@ -202,6 +202,7 @@ namespace NzbDrone.Core.MediaFiles
             var discCompressionAttempted = false;
             var originalRomFilePath = romFilePath;
             string tempStagingDir = null;
+            string tempUnwrapDir = null;
 
             if (localGame is not null && _scriptImportDecider.TryImport(romFilePath, destinationFilePath, localGame, romFile, mode) is var scriptImportDecision && scriptImportDecision != ScriptImportDecision.DeferMove)
             {
@@ -224,7 +225,7 @@ namespace NzbDrone.Core.MediaFiles
                     var transferSourcePath = romFilePath;
                     var transferMode = mode;
 
-                    if (TryStagePreMoveChanges(romFilePath, ref destinationFilePath, romFile, platform, out var stagedPath, out tempStagingDir, out discCompressionAttempted, localGame))
+                    if (TryStagePreMoveChanges(romFilePath, ref destinationFilePath, romFile, platform, out var stagedPath, out tempStagingDir, out tempUnwrapDir, out discCompressionAttempted, localGame))
                     {
                         transferSourcePath = stagedPath;
                         transferMode = TransferMode.Move;
@@ -299,12 +300,24 @@ namespace NzbDrone.Core.MediaFiles
                             _logger.Debug(ex, "Unable to clean up temporary staging directory {0}", tempStagingDir);
                         }
                     }
+
+                    if (!string.IsNullOrWhiteSpace(tempUnwrapDir) && Directory.Exists(tempUnwrapDir))
+                    {
+                        try
+                        {
+                            Directory.Delete(tempUnwrapDir, true);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Debug(ex, "Unable to clean up temporary unwrap directory {0}", tempUnwrapDir);
+                        }
+                    }
                 }
             }
 
             _sidecarSaveService?.RenameAdjacentSaves(originalRomFilePath, destinationFilePath, sidecarMode);
 
-            PostProcessRomFile(ref destinationFilePath, romFile, platform, discCompressionAttempted, localGame);
+            PostProcessRomFile(ref destinationFilePath, romFile, platform, discCompressionAttempted, localGame, stagedPreprocessed);
 
             _updateRomFileService.ChangeFileDateForFile(romFile, platform, games);
 
@@ -416,11 +429,13 @@ namespace NzbDrone.Core.MediaFiles
             Series platform,
             out string stagedPath,
             out string tempStagingDir,
+            out string tempUnwrapDir,
             out bool discCompressionAttempted,
             LocalEpisode localGame = null)
         {
             stagedPath = null;
             tempStagingDir = null;
+            tempUnwrapDir = null;
             discCompressionAttempted = false;
 
             if (string.IsNullOrWhiteSpace(sourceFilePath) || !File.Exists(sourceFilePath))
@@ -437,11 +452,10 @@ namespace NzbDrone.Core.MediaFiles
                     ShouldUnwrapArchiveBeforeMove(sourceFilePath, ext, shouldCompress, platform))
                 {
                     _importActivityService?.SetCurrentActivity("Extracting...");
-                    tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
-                    var unwrapDir = Path.Combine(tempStagingDir, "unwrapped");
-                    Directory.CreateDirectory(unwrapDir);
+                    tempUnwrapDir = Path.Combine(Path.GetTempPath(), "controllarr_unwrap_" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(tempUnwrapDir);
 
-                    if (ArchiveRepackService.TryUnwrapGameFromArchive(sourceFilePath, unwrapDir, out var unwrappedRomPath, out var unwrappedCompanionTracks))
+                    if (ArchiveRepackService.TryUnwrapGameFromArchive(sourceFilePath, tempUnwrapDir, out var unwrappedRomPath, out var unwrappedCompanionTracks))
                     {
                         var innerExt = Path.GetExtension(unwrappedRomPath)?.ToLowerInvariant() ?? string.Empty;
                         if (DiscSheetHelper.IsDiscSheetExtension(innerExt))
@@ -454,6 +468,7 @@ namespace NzbDrone.Core.MediaFiles
                             IsZipCompressibleRom(innerExt, platform, unwrappedRomPath))
                         {
                             _importActivityService?.SetCurrentActivity("Compressing...");
+                            tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
                             var stagedZipPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), ".zip"));
                             var entryName = Path.ChangeExtension(Path.GetFileName(destinationFilePath), innerExt);
 
@@ -850,7 +865,7 @@ namespace NzbDrone.Core.MediaFiles
             return false;
         }
 
-        private void PostProcessRomFile(ref string destinationFilePath, EpisodeFile romFile, Series platform, bool discCompressionAttempted = false, LocalEpisode localGame = null)
+        private void PostProcessRomFile(ref string destinationFilePath, EpisodeFile romFile, Series platform, bool discCompressionAttempted = false, LocalEpisode localGame = null, bool stagedPreprocessed = false)
         {
             if (string.IsNullOrWhiteSpace(destinationFilePath))
             {
@@ -972,7 +987,7 @@ namespace NzbDrone.Core.MediaFiles
                             }
                         }
                     }
-                    else if (shouldCompress && ext == ".zip" && _archiveRepackService != null)
+                    else if (shouldCompress && ext == ".zip" && !stagedPreprocessed && _archiveRepackService != null)
                     {
                         _importActivityService?.SetCurrentActivity("Compressing...");
                         _archiveRepackService.SyncSingleRomEntryName(destinationFilePath);

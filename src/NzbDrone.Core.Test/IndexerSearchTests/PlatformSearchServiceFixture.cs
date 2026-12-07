@@ -274,5 +274,36 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(It.IsAny<Episode>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
+
+        [Test]
+        public void should_skip_subsequent_episode_when_earlier_grab_already_covers_it()
+        {
+            _series.Seasons = new List<Season> { new Season { SeasonNumber = 1, Monitored = true } };
+            var ep1 = new Episode { Id = 1, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 1, Monitored = true, EpisodeFileId = 0, Title = "Game 1" };
+            var ep2 = new Episode { Id = 2, SeriesId = _series.Id, SeasonNumber = 1, EpisodeNumber = 2, Monitored = true, EpisodeFileId = 0, Title = "Game 2" };
+            _episodes.AddRange(new[] { ep1, ep2 });
+
+            var packDecision = new DownloadDecision(new NzbDrone.Core.Parser.Model.RemoteEpisode
+            {
+                Series = _series,
+                Episodes = new List<Episode> { ep1, ep2 }
+            });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Setup(s => s.EpisodeSearch(ep1, false, false))
+                  .ReturnsAsync(new List<DownloadDecision> { packDecision });
+
+            Mocker.GetMock<NzbDrone.Core.Download.IProcessDownloadDecisions>()
+                  .Setup(p => p.ProcessDecisions(It.IsAny<List<DownloadDecision>>()))
+                  .ReturnsAsync(new NzbDrone.Core.Download.ProcessedDecisions(
+                      new List<DownloadDecision> { packDecision },
+                      new List<DownloadDecision>(),
+                      new List<DownloadDecision>()));
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
+
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
+        }
     }
 }

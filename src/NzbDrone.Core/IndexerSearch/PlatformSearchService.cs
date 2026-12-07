@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
@@ -46,6 +47,11 @@ namespace NzbDrone.Core.IndexerSearch
         }
 
         public void Execute(PlatformSearchCommand message)
+        {
+            ExecuteAsync(message).GetAwaiter().GetResult();
+        }
+
+        private async Task ExecuteAsync(PlatformSearchCommand message)
         {
             var series = _seriesService.GetSeries(message.SeriesId);
             var downloadedCount = 0;
@@ -109,12 +115,19 @@ namespace NzbDrone.Core.IndexerSearch
 
             _logger.ProgressInfo("Searching for {0} monitored games on {1}...", episodes.Count, series.Title);
 
+            var grabbedEpisodeIds = new HashSet<int>();
+
             foreach (var episode in episodes)
             {
                 if (_shutdownRequested)
                 {
                     _logger.Info("Stopping platform search for {0} due to application shutdown.", series.Title);
                     break;
+                }
+
+                if (grabbedEpisodeIds.Contains(episode.Id))
+                {
+                    continue;
                 }
 
                 try
@@ -127,13 +140,27 @@ namespace NzbDrone.Core.IndexerSearch
                         if (patchOutcome != null && patchOutcome.Success)
                         {
                             downloadedCount++;
+                            grabbedEpisodeIds.Add(episode.Id);
                             continue;
                         }
                     }
 
-                    var decisions = _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false).GetAwaiter().GetResult();
-                    var processDecisions = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
+                    var decisions = await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false);
+                    var processDecisions = await _processDownloadDecisions.ProcessDecisions(decisions);
                     downloadedCount += processDecisions.Grabbed.Count;
+
+                    foreach (var grabbedDecision in processDecisions.Grabbed)
+                    {
+                        if (grabbedDecision?.RemoteEpisode?.Episodes == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (var grabbedEpisode in grabbedDecision.RemoteEpisode.Episodes)
+                        {
+                            grabbedEpisodeIds.Add(grabbedEpisode.Id);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {

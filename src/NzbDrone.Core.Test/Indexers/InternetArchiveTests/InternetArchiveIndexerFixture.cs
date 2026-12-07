@@ -23,6 +23,8 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
         [SetUp]
         public void Setup()
         {
+            InternetArchiveIndexer.ClearMetadataCache();
+            InternetArchiveParser.ClearParsedManifestCache();
             Subject.Definition = new IndexerDefinition
             {
                 Name = "InternetArchive",
@@ -964,6 +966,52 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             releases.Should().ContainSingle();
             releases[0].Title.Should().Be("Burai - Hachigyoku no Yuushi Densetsu (Japan).chd");
+        }
+
+        [Test]
+        public async Task should_cache_metadata_files_manifest_across_single_game_searches()
+        {
+            Subject.Definition = new IndexerDefinition
+            {
+                Id = 99,
+                Name = "InternetArchive",
+                Settings = new InternetArchiveIndexerSettings
+                {
+                    BaseUrl = "https://archive.org",
+                    PrimaryArchiveUrls = new[] { "https://archive.org/details/snes_no_intro_cache_test" }
+                }
+            };
+
+            var metadataJson = @"{
+                ""result"": [
+                    { ""name"": ""Super Mario World (USA).sfc"", ""size"": ""524288"", ""format"": ""Unknown"" },
+                    { ""name"": ""Chrono Trigger (USA).sfc"", ""size"": ""4194304"", ""format"": ""Unknown"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/snes_no_intro_cache_test/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), metadataJson));
+
+            var snes = new Series { Id = 1, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
+
+            var first = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = snes,
+                Episodes = new List<Episode> { new Episode { Id = 1, Title = "Super Mario World" } }
+            });
+
+            var second = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = snes,
+                Episodes = new List<Episode> { new Episode { Id = 2, Title = "Chrono Trigger" } }
+            });
+
+            first.Should().ContainSingle(r => r.Title == "Super Mario World (USA).sfc");
+            second.Should().ContainSingle(r => r.Title == "Chrono Trigger (USA).sfc");
+
+            Mocker.GetMock<IHttpClient>()
+                .Verify(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/snes_no_intro_cache_test/files"))), Times.Once());
         }
     }
 }

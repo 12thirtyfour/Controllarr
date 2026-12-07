@@ -627,5 +627,75 @@ namespace NzbDrone.Core.Test.DatTests
             pruned.Should().Be(1);
             Subject.GetAllDatFiles().Should().NotContain(f => f.Category == "GameTDB");
         }
+
+        [Test]
+        public void Should_deduplicate_and_merge_across_multiple_dats_in_single_insert_batch()
+        {
+            var noIntroDat = new DatFile
+            {
+                Name = "Super Nintendo Entertainment System (No-Intro)",
+                Description = "snes",
+                Category = "No-Intro"
+            };
+
+            var smdbDat = new DatFile
+            {
+                Name = "Super Nintendo Entertainment System (HTGDB SMDB)",
+                Description = "snes",
+                Category = "HTGDB SMDB"
+            };
+
+            var batch = new List<(DatFile, List<DatEntry>)>
+            {
+                (
+                    noIntroDat,
+                    new List<DatEntry>
+                    {
+                        new DatEntry
+                        {
+                            GameName = "Super Mario World (USA)",
+                            RomName = "Super Mario World (USA).sfc",
+                            Size = 524288,
+                            Crc32 = "B19ED489",
+                            Md5 = "CDB36225DD1E7C4F22CDE6924DD79669",
+                            Sha1 = "6B47BB75D16514B6A476AA0C73A683A2A4C18765"
+                        }
+                    }),
+                (
+                    smdbDat,
+                    new List<DatEntry>
+                    {
+                        new DatEntry
+                        {
+                            GameName = "Super Mario World (USA)",
+                            RomName = "Super Mario World (USA).sfc",
+                            SmdbPath = "1 US/Super Mario World (USA).sfc",
+                            Sha256 = "AABBCCDD11223344AABBCCDD11223344AABBCCDD11223344AABBCCDD11223344",
+                            Sha1 = "6b47bb75d16514b6a476aa0c73a683a2a4c18765"
+                        },
+                        new DatEntry
+                        {
+                            GameName = "Batch Exclusive (USA)",
+                            RomName = "Batch Exclusive (USA).sfc",
+                            Sha1 = "0000111122223333444455556666777788889999"
+                        }
+                    })
+            };
+
+            var resultFiles = Subject.InsertBatch(batch);
+
+            resultFiles.Should().HaveCount(2);
+            var snesEntries = Subject.GetEntriesForPlatform("snes", "Super Nintendo Entertainment System");
+            snesEntries.Should().HaveCount(2);
+
+            var mario = snesEntries.Find(e => e.GameName == "Super Mario World (USA)");
+            mario.Should().NotBeNull();
+            mario.Crc32.Should().Be("b19ed489");
+            mario.Sha256.Should().Be("aabbccdd11223344aabbccdd11223344aabbccdd11223344aabbccdd11223344");
+            mario.SmdbPath.Should().Be("1 US/Super Mario World (USA).sfc");
+
+            Mocker.GetMock<NzbDrone.Core.Messaging.Events.IEventAggregator>()
+                .Verify(v => v.PublishEvent(Moq.It.IsAny<NzbDrone.Core.Dat.Events.DatDatabaseUpdatedEvent>()), Moq.Times.Once());
+        }
     }
 }

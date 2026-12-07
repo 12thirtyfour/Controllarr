@@ -24,75 +24,110 @@ namespace NzbDrone.Core.Dat
 
         public DatFile Insert(DatFile datFile, List<DatEntry> datEntries)
         {
+            if (datFile == null)
+            {
+                return null;
+            }
+
+            InsertBatch(new[] { (datFile, datEntries) });
+            return datFile;
+        }
+
+        public List<DatFile> InsertBatch(IReadOnlyList<(DatFile DatFile, List<DatEntry> Entries)> batch)
+        {
+            var results = new List<DatFile>();
+            if (batch == null || batch.Count == 0)
+            {
+                return results;
+            }
+
+            var validItems = batch.Where(item => item.DatFile != null).ToList();
+            if (validItems.Count == 0)
+            {
+                return results;
+            }
+
             using (var connection = _database.OpenConnection())
             using (var transaction = connection.BeginTransaction())
             {
                 var learnedChdByHash = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                if (!string.IsNullOrWhiteSpace(datFile.Name))
-                {
-                    var lowerName = datFile.Name.Trim().ToLowerInvariant();
-                    var existingIds = connection.Query<int>(
-                        @"SELECT ""Id"" FROM ""DatFiles"" WHERE LOWER(""Name"") = @lowerName",
-                        new { lowerName },
-                        transaction).ToList();
+                var allSiblingDatFileIds = new HashSet<int>();
 
-                    foreach (var existingId in existingIds)
+                foreach (var (datFile, _) in validItems)
+                {
+                    if (!string.IsNullOrWhiteSpace(datFile.Name))
                     {
-                        var existingChdEntries = connection.Query<DatEntry>(
-                            @"SELECT ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"" FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId AND ""ChdSha1"" IS NOT NULL",
-                            new { existingId },
+                        var lowerName = datFile.Name.Trim().ToLowerInvariant();
+                        var existingIds = connection.Query<int>(
+                            @"SELECT ""Id"" FROM ""DatFiles"" WHERE LOWER(""Name"") = @lowerName",
+                            new { lowerName },
                             transaction).ToList();
 
-                        foreach (var prev in existingChdEntries)
+                        foreach (var existingId in existingIds)
                         {
-                            var normChd = DatEntryHashHelper.NormalizeHash(prev.ChdSha1);
-                            if (normChd == null)
+                            var existingChdEntries = connection.Query<DatEntry>(
+                                @"SELECT ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"" FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId AND ""ChdSha1"" IS NOT NULL",
+                                new { existingId },
+                                transaction).ToList();
+
+                            foreach (var prev in existingChdEntries)
                             {
-                                continue;
+                                var normChd = DatEntryHashHelper.NormalizeHash(prev.ChdSha1);
+                                if (normChd == null)
+                                {
+                                    continue;
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(prev.Sha256))
+                                {
+                                    learnedChdByHash.TryAdd("sha256:" + prev.Sha256.Trim().ToLowerInvariant(), normChd);
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(prev.Sha1))
+                                {
+                                    learnedChdByHash.TryAdd("sha1:" + prev.Sha1.Trim().ToLowerInvariant(), normChd);
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(prev.Md5))
+                                {
+                                    learnedChdByHash.TryAdd("md5:" + prev.Md5.Trim().ToLowerInvariant(), normChd);
+                                }
+
+                                if (!string.IsNullOrWhiteSpace(prev.Crc32))
+                                {
+                                    learnedChdByHash.TryAdd("crc:" + prev.Crc32.Trim().ToLowerInvariant(), normChd);
+                                }
                             }
 
-                            if (!string.IsNullOrWhiteSpace(prev.Sha256))
-                            {
-                                learnedChdByHash.TryAdd("sha256:" + prev.Sha256.Trim().ToLowerInvariant(), normChd);
-                            }
-
-                            if (!string.IsNullOrWhiteSpace(prev.Sha1))
-                            {
-                                learnedChdByHash.TryAdd("sha1:" + prev.Sha1.Trim().ToLowerInvariant(), normChd);
-                            }
-
-                            if (!string.IsNullOrWhiteSpace(prev.Md5))
-                            {
-                                learnedChdByHash.TryAdd("md5:" + prev.Md5.Trim().ToLowerInvariant(), normChd);
-                            }
-
-                            if (!string.IsNullOrWhiteSpace(prev.Crc32))
-                            {
-                                learnedChdByHash.TryAdd("crc:" + prev.Crc32.Trim().ToLowerInvariant(), normChd);
-                            }
+                            connection.Execute(
+                                @"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId",
+                                new { existingId },
+                                transaction);
+                            connection.Execute(
+                                @"DELETE FROM ""DatFiles"" WHERE ""Id"" = @existingId",
+                                new { existingId },
+                                transaction);
                         }
-
-                        connection.Execute(
-                            @"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" = @existingId",
-                            new { existingId },
-                            transaction);
-                        connection.Execute(
-                            @"DELETE FROM ""DatFiles"" WHERE ""Id"" = @existingId",
-                            new { existingId },
-                            transaction);
                     }
                 }
 
-                var siblingDatFileIds = GetSiblingPlatformDatFileIds(connection, transaction, datFile);
+                foreach (var (datFile, _) in validItems)
+                {
+                    foreach (var siblingId in GetSiblingPlatformDatFileIds(connection, transaction, datFile))
+                    {
+                        allSiblingDatFileIds.Add(siblingId);
+                    }
+                }
+
                 var hashIndex = new Dictionary<string, DatEntry>(StringComparer.OrdinalIgnoreCase);
                 var entriesToUpdate = new HashSet<DatEntry>();
                 var duplicateIdsToDelete = new List<int>();
 
-                if (siblingDatFileIds.Count > 0)
+                if (allSiblingDatFileIds.Count > 0)
                 {
-                    var siblingIdList = string.Join(",", siblingDatFileIds);
+                    var siblingIdList = string.Join(",", allSiblingDatFileIds);
                     var existingSiblingEntries = connection.Query<DatEntry>(
-                        $@"SELECT * FROM ""DatEntries"" WHERE ""DatFileId"" IN ({siblingIdList}) ORDER BY ""Id""",
+                        $@"SELECT ""Id"", ""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"" FROM ""DatEntries"" WHERE ""DatFileId"" IN ({siblingIdList}) ORDER BY ""Id""",
                         transaction: transaction).ToList();
 
                     foreach (var siblingEntry in existingSiblingEntries)
@@ -114,63 +149,73 @@ namespace NzbDrone.Core.Dat
                     }
                 }
 
-                var entriesToInsert = new List<DatEntry>();
-                if (datEntries != null)
+                var batchedInserts = new List<(DatFile DatFile, List<DatEntry> EntriesToInsert)>(validItems.Count);
+                var totalInsertedCount = 0;
+
+                foreach (var (datFile, datEntries) in validItems)
                 {
-                    foreach (var entry in datEntries)
+                    var entriesToInsert = new List<DatEntry>();
+                    if (datEntries != null)
                     {
-                        if (entry == null ||
-                            GameCatalogProxy.IsExcludedReleaseEdition(entry.GameName, entry.RomName, entry.SmdbPath))
+                        foreach (var entry in datEntries)
                         {
-                            continue;
+                            if (entry == null ||
+                                GameCatalogProxy.IsExcludedReleaseEdition(entry.GameName, entry.RomName, entry.SmdbPath))
+                            {
+                                continue;
+                            }
+
+                            DatEntryHashHelper.NormalizeEntryHashes(entry);
+                            if (string.IsNullOrWhiteSpace(entry.ChdSha1) && learnedChdByHash.Count > 0)
+                            {
+                                if (!string.IsNullOrWhiteSpace(entry.Sha256) && learnedChdByHash.TryGetValue("sha256:" + entry.Sha256, out var learned256))
+                                {
+                                    entry.ChdSha1 = learned256;
+                                }
+                                else if (!string.IsNullOrWhiteSpace(entry.Sha1) && learnedChdByHash.TryGetValue("sha1:" + entry.Sha1, out var learned1))
+                                {
+                                    entry.ChdSha1 = learned1;
+                                }
+                                else if (!string.IsNullOrWhiteSpace(entry.Md5) && learnedChdByHash.TryGetValue("md5:" + entry.Md5, out var learned5))
+                                {
+                                    entry.ChdSha1 = learned5;
+                                }
+                                else if (!string.IsNullOrWhiteSpace(entry.Crc32) && learnedChdByHash.TryGetValue("crc:" + entry.Crc32, out var learnedCrc))
+                                {
+                                    entry.ChdSha1 = learnedCrc;
+                                }
+                            }
+
+                            if (!DatEntryHashHelper.HasAnyHash(entry))
+                            {
+                                continue;
+                            }
+
+                            if (DatEntryHashHelper.TryFindMatchingEntry(hashIndex, entry, out var existing))
+                            {
+                                if (DatEntryHashHelper.MergeDatEntry(existing, entry, hashIndex) && existing.Id > 0)
+                                {
+                                    entriesToUpdate.Add(existing);
+                                }
+
+                                continue;
+                            }
+
+                            entriesToInsert.Add(entry);
+                            DatEntryHashHelper.IndexEntryHashes(hashIndex, entry);
                         }
-
-                        DatEntryHashHelper.NormalizeEntryHashes(entry);
-                        if (string.IsNullOrWhiteSpace(entry.ChdSha1) && learnedChdByHash.Count > 0)
-                        {
-                            if (!string.IsNullOrWhiteSpace(entry.Sha256) && learnedChdByHash.TryGetValue("sha256:" + entry.Sha256, out var learned256))
-                            {
-                                entry.ChdSha1 = learned256;
-                            }
-                            else if (!string.IsNullOrWhiteSpace(entry.Sha1) && learnedChdByHash.TryGetValue("sha1:" + entry.Sha1, out var learned1))
-                            {
-                                entry.ChdSha1 = learned1;
-                            }
-                            else if (!string.IsNullOrWhiteSpace(entry.Md5) && learnedChdByHash.TryGetValue("md5:" + entry.Md5, out var learned5))
-                            {
-                                entry.ChdSha1 = learned5;
-                            }
-                            else if (!string.IsNullOrWhiteSpace(entry.Crc32) && learnedChdByHash.TryGetValue("crc:" + entry.Crc32, out var learnedCrc))
-                            {
-                                entry.ChdSha1 = learnedCrc;
-                            }
-                        }
-
-                        if (!DatEntryHashHelper.HasAnyHash(entry))
-                        {
-                            continue;
-                        }
-
-                        if (DatEntryHashHelper.TryFindMatchingEntry(hashIndex, entry, out var existing))
-                        {
-                            if (DatEntryHashHelper.MergeDatEntry(existing, entry, hashIndex) && existing.Id > 0)
-                            {
-                                entriesToUpdate.Add(existing);
-                            }
-
-                            continue;
-                        }
-
-                        entriesToInsert.Add(entry);
-                        DatEntryHashHelper.IndexEntryHashes(hashIndex, entry);
                     }
+
+                    batchedInserts.Add((datFile, entriesToInsert));
+                    totalInsertedCount += entriesToInsert.Count;
+                    results.Add(datFile);
                 }
 
                 if (duplicateIdsToDelete.Count > 0)
                 {
-                    foreach (var batch in duplicateIdsToDelete.Chunk(500))
+                    foreach (var deleteBatch in duplicateIdsToDelete.Chunk(500))
                     {
-                        var batchIdList = string.Join(",", batch);
+                        var batchIdList = string.Join(",", deleteBatch);
                         connection.Execute(
                             $@"DELETE FROM ""DatEntries"" WHERE ""Id"" IN ({batchIdList})",
                             transaction: transaction);
@@ -197,7 +242,8 @@ namespace NzbDrone.Core.Dat
                     connection.Execute(updateSql, entriesToUpdate.ToList(), transaction);
                 }
 
-                if (entriesToInsert.Count > 0)
+                var primaryEventFile = validItems[^1].DatFile;
+                if (totalInsertedCount > 0)
                 {
                     var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
                         ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
@@ -207,30 +253,39 @@ namespace NzbDrone.Core.Dat
                             VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt);
                             SELECT last_insert_rowid();";
 
-                    var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
-                    datFile.Id = datFileId;
-
-                    foreach (var entry in entriesToInsert)
-                    {
-                        entry.DatFileId = datFileId;
-                    }
-
                     var datEntrySql = @"
                         INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"")
                         VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @ChdSha1, @SmdbPath, @Region, @Status);";
 
-                    connection.Execute(datEntrySql, entriesToInsert, transaction);
+                    foreach (var (datFile, entriesToInsert) in batchedInserts)
+                    {
+                        if (entriesToInsert.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
+                        datFile.Id = datFileId;
+                        primaryEventFile = datFile;
+
+                        foreach (var entry in entriesToInsert)
+                        {
+                            entry.DatFileId = datFileId;
+                        }
+
+                        connection.Execute(datEntrySql, entriesToInsert, transaction);
+                    }
                 }
 
-                var syncedEntryCount = entriesToInsert.Count + entriesToUpdate.Count;
+                var syncedEntryCount = totalInsertedCount + entriesToUpdate.Count;
                 transaction.Commit();
                 if (syncedEntryCount > 0)
                 {
-                    _eventAggregator?.PublishEvent(new DatDatabaseUpdatedEvent(datFile, syncedEntryCount));
+                    _eventAggregator?.PublishEvent(new DatDatabaseUpdatedEvent(primaryEventFile, syncedEntryCount));
                 }
             }
 
-            return datFile;
+            return results;
         }
 
         public int PruneEmptyDatFiles()
