@@ -39,6 +39,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Excluded games on platforms with an active multi-game collection pack (`FullSeason`, `IsFullSetArchive`, or `> 50` episodes) in the queue from triggering redundant individual indexer searches in `PlatformSearchService`, `MissingGameSearchCommand`, and `CutoffUnmetGameSearchCommand`.
 - **Tilde-Flanked Category Tag Stripping (`RomParser`, `GameCatalogProxy`)**:
   - Extracted `~...~` tags (e.g. `~Homebrew~`, `~Prototype~`, `~Hack~`, `~Demo~`) into `ParsedRomInfo.DumpTags` and stripped them from parsed game titles while preserving category, region, and `BetaProto` quality classification (leaving single `~` separators like `NGM-011 ~ NGH-011` intact).
+- **RetroAchievements DAT Sync Freshness Guard (`RetroAchievementsService`)**:
+  - Added a 24-hour freshness check in `SyncPlatformVerifiedHashesToDatCache` so an already-current RetroAchievements DAT catalog is not re-inserted on every platform refresh, preventing redundant `DatDatabaseUpdatedEvent` double-refresh loops.
 
 ## [Unreleased] - 2026-12-05
 

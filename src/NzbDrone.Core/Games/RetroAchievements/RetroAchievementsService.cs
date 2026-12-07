@@ -725,6 +725,18 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 return 0;
             }
 
+            var systemLabel = !string.IsNullOrWhiteSpace(platformName) ? platformName : platformSlug;
+            var catalogName = $"{systemLabel} (RetroAchievements)";
+
+            var existingDat = cache.GetAllDatFiles()?.FirstOrDefault(d =>
+                string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(d.Category, "RetroAchievements", StringComparison.OrdinalIgnoreCase));
+
+            if (existingDat != null && (DateTime.UtcNow - existingDat.CreatedAt) < TimeSpan.FromHours(24))
+            {
+                return 0;
+            }
+
             var games = FetchConsoleGameList(creds.WebApiKey, consoleId, platformName ?? platformSlug);
             if (games == null || games.Count == 0)
             {
@@ -773,11 +785,10 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 return 0;
             }
 
-            var systemLabel = !string.IsNullOrWhiteSpace(platformName) ? platformName : platformSlug;
             cache.Insert(
                 new DatFile
                 {
-                    Name = $"{systemLabel} (RetroAchievements)",
+                    Name = catalogName,
                     Description = platformSlug.ToLowerInvariant(),
                     Category = "RetroAchievements",
                     Version = "API_GetGameList",

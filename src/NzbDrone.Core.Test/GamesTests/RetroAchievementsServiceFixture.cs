@@ -152,6 +152,13 @@ namespace NzbDrone.Core.Test.GamesTests
                 insertedEntries[0].Md5.Should().Be("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
                 insertedEntries[1].Md5.Should().Be("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
                 insertedEntries[0].Region.Should().Be("RetroAchievements");
+
+                // When the DAT entry is already fresh (<24h), skip re-inserting to avoid redundant refresh loops
+                datCacheMock.Setup(c => c.GetAllDatFiles()).Returns(new List<NzbDrone.Core.Dat.DatFile> { insertedFile });
+                datCacheMock.Invocations.Clear();
+
+                service.SyncPlatformVerifiedHashesToDatCache("snes", "Super Nintendo Entertainment System").Should().Be(0);
+                datCacheMock.Verify(c => c.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()), Moq.Times.Never());
             }
             finally
             {
