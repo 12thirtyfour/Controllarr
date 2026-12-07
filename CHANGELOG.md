@@ -25,6 +25,11 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## [Unreleased] - 2026-12-07
 
+### Changed
+- **Authentic Console Artwork & Dark/Light Themes (`frontend`, `THIRD_PARTY_NOTICES.md`)**:
+  - Replaced the 6 placeholder console PNGs (`playdate.png`, `pokitto.png`, `pico8.png`, `tic80.png`, `uzebox.png`, `wasm4.png`) with `512x512` transparent hardware/icon assets sourced from Wikimedia Commons (`Louiemantia` CC BY-SA 4.0, `Drummyfish` CC0, `VectorVoyager` CC0, `Nesbox`/`SergioFLS` MIT) and Libretro RetroArch Assets (`xmb/systematic`, CC BY 4.0).
+  - Added matching Dark and Light UI themes (`themes.css`, `UISettings.tsx`, `useUiSettings.ts`, `useTheme.ts`) for **Panic Playdate**, **PICO-8**, **TIC-80**, **Pokitto**, **Uzebox**, and **WASM-4**.
+
 ### Fixed
 - **Already-Imported & Sidecar-Only `importBlocked` Queue Loop (`CompletedDownloadService`)**:
   - Updated `VerifyImport` so downloads whose ROMs were already imported (or imported alongside only skippable sidecars such as optional `.ips` patches or `UnverifiedRomHash` / `GameAlreadyImported` / `DuplicateLibraryHash` rejections) auto-complete and clear from the queue instead of getting stuck in `importBlocked`.

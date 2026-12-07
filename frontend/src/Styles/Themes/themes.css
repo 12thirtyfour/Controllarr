@@ -247,8 +247,11 @@
 [data-theme=pcfx],
 [data-theme=picno],
 [data-theme=pico],
+[data-theme=pico8],
+[data-theme=playdate],
 [data-theme=pocketchallengev2],
 [data-theme=pokemonmini],
+[data-theme=pokitto],
 [data-theme=ps1],
 [data-theme=ps2],
 [data-theme=ps3],
@@ -274,11 +277,14 @@
 [data-theme=switcheshop],
 [data-theme=tg16],
 [data-theme=tgcd],
+[data-theme=tic80],
+[data-theme=uzebox],
 [data-theme=vb],
 [data-theme=vc4000],
 [data-theme=vectrex],
 [data-theme=videopacplus],
 [data-theme=vsmile],
+[data-theme=wasm4],
 [data-theme=wiiu],
 [data-theme=wiiueshop],
 [data-theme=wiiware],
@@ -3556,6 +3562,198 @@
   --primaryHoverBorderColor: #67e8f9;
 }
 
+[data-theme=playdate],
+[data-theme=playdate-dark] {
+  /* Panic Playdate: matte charcoal-slate shell, signature goldenrod yellow & crank amber */
+  --paper: #161510;
+  --pageBackground: #161510;
+  --paperWarm: #201e16;
+  --paperCard: #2b281d;
+  --hairline: #433e2d;
+  --hairlineStrong: #5f573f;
+  --pageHeaderBackgroundColor: #0e0d0a;
+  --sidebarBackgroundColor: #12110c;
+  --sidebarActiveBackgroundColor: #574500;
+  --toolbarBackgroundColor: #1b1913;
+  --accent: #ffc500;
+  --accentDeep: #d4a100;
+  --accentGlow: #ffda47;
+  --primaryColor: #ffc500;
+  --selectedColor: #ffc500;
+  --controllarrBlue: #ffc500;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #ffc500;
+  --themeAlternateBlue: #d4a100;
+  --linkColor: #ffda47;
+  --linkHoverColor: #ffe680;
+  --inputFocusBorderColor: #ffc500;
+  --defaultHoverBorderColor: #ffc500;
+  --primaryBackgroundColor: #ca9800;
+  --primaryBorderColor: #ffc500;
+  --primaryHoverBackgroundColor: #e6ae00;
+  --primaryHoverBorderColor: #ffda47;
+}
+
+[data-theme=pico8],
+[data-theme=pico8-dark] {
+  /* PICO-8: midnight indigo cart shell, vibrant 16-color crimson & warm peach */
+  --paper: #12182b;
+  --pageBackground: #12182b;
+  --paperWarm: #19223d;
+  --paperCard: #212c4e;
+  --hairline: #314170;
+  --hairlineStrong: #455996;
+  --pageHeaderBackgroundColor: #0b0f1c;
+  --sidebarBackgroundColor: #0e1324;
+  --sidebarActiveBackgroundColor: #5b0c28;
+  --toolbarBackgroundColor: #151c33;
+  --accent: #ff004d;
+  --accentDeep: #c9003c;
+  --accentGlow: #ff4d82;
+  --primaryColor: #ff004d;
+  --selectedColor: #ff004d;
+  --controllarrBlue: #ff004d;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #ff004d;
+  --themeAlternateBlue: #29adff;
+  --linkColor: #29adff;
+  --linkHoverColor: #73c8ff;
+  --inputFocusBorderColor: #ff004d;
+  --defaultHoverBorderColor: #ff004d;
+  --primaryBackgroundColor: #c9003c;
+  --primaryBorderColor: #ff004d;
+  --primaryHoverBackgroundColor: #e60045;
+  --primaryHoverBorderColor: #ff4d82;
+}
+
+[data-theme=tic80],
+[data-theme=tic80-dark] {
+  /* TIC-80: deep fantasy-computer slate, Sweetie-16 emerald green */
+  --paper: #131522;
+  --pageBackground: #131522;
+  --paperWarm: #1b1e30;
+  --paperCard: #24283f;
+  --hairline: #363c5e;
+  --hairlineStrong: #4c5482;
+  --pageHeaderBackgroundColor: #0c0d16;
+  --sidebarBackgroundColor: #0f111c;
+  --sidebarActiveBackgroundColor: #184f2c;
+  --toolbarBackgroundColor: #161828;
+  --accent: #38b764;
+  --accentDeep: #258547;
+  --accentGlow: #5fd688;
+  --primaryColor: #38b764;
+  --selectedColor: #38b764;
+  --controllarrBlue: #38b764;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #38b764;
+  --themeAlternateBlue: #258547;
+  --linkColor: #5fd688;
+  --linkHoverColor: #8ce3aa;
+  --inputFocusBorderColor: #38b764;
+  --defaultHoverBorderColor: #38b764;
+  --primaryBackgroundColor: #258547;
+  --primaryBorderColor: #38b764;
+  --primaryHoverBackgroundColor: #2f9e55;
+  --primaryHoverBorderColor: #5fd688;
+}
+
+[data-theme=pokitto],
+[data-theme=pokitto-dark] {
+  /* Pokitto: deep Nordic teal chassis, warm tactile amber */
+  --paper: #0f1c24;
+  --pageBackground: #0f1c24;
+  --paperWarm: #162833;
+  --paperCard: #1e3544;
+  --hairline: #2d4e63;
+  --hairlineStrong: #3e6985;
+  --pageHeaderBackgroundColor: #091217;
+  --sidebarBackgroundColor: #0c171e;
+  --sidebarActiveBackgroundColor: #52341b;
+  --toolbarBackgroundColor: #13222c;
+  --accent: #f4a261;
+  --accentDeep: #d97f38;
+  --accentGlow: #f8bc8c;
+  --primaryColor: #f4a261;
+  --selectedColor: #f4a261;
+  --controllarrBlue: #f4a261;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #f4a261;
+  --themeAlternateBlue: #38bdf8;
+  --linkColor: #f8bc8c;
+  --linkHoverColor: #fbd3b3;
+  --inputFocusBorderColor: #f4a261;
+  --defaultHoverBorderColor: #f4a261;
+  --primaryBackgroundColor: #c96f28;
+  --primaryBorderColor: #f4a261;
+  --primaryHoverBackgroundColor: #e08236;
+  --primaryHoverBorderColor: #f8bc8c;
+}
+
+[data-theme=uzebox],
+[data-theme=uzebox-dark] {
+  /* Uzebox: dark AVR PCB charcoal, Belogic crimson red */
+  --paper: #161722;
+  --pageBackground: #161722;
+  --paperWarm: #1f2030;
+  --paperCard: #292a3f;
+  --hairline: #3e405e;
+  --hairlineStrong: #565980;
+  --pageHeaderBackgroundColor: #0e0f17;
+  --sidebarBackgroundColor: #12131c;
+  --sidebarActiveBackgroundColor: #5c1020;
+  --toolbarBackgroundColor: #1a1b28;
+  --accent: #ef233c;
+  --accentDeep: #c4142a;
+  --accentGlow: #f55b6d;
+  --primaryColor: #ef233c;
+  --selectedColor: #ef233c;
+  --controllarrBlue: #ef233c;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #ef233c;
+  --themeAlternateBlue: #c4142a;
+  --linkColor: #f55b6d;
+  --linkHoverColor: #f98a97;
+  --inputFocusBorderColor: #ef233c;
+  --defaultHoverBorderColor: #ef233c;
+  --primaryBackgroundColor: #c4142a;
+  --primaryBorderColor: #ef233c;
+  --primaryHoverBackgroundColor: #db1a32;
+  --primaryHoverBorderColor: #f55b6d;
+}
+
+[data-theme=wasm4],
+[data-theme=wasm4-dark] {
+  /* WASM-4: dark 4-color fantasy-console pine, crisp phosphor mint */
+  --paper: #0e1914;
+  --pageBackground: #0e1914;
+  --paperWarm: #15261e;
+  --paperCard: #1d3429;
+  --hairline: #2c4e3d;
+  --hairlineStrong: #3e6e56;
+  --pageHeaderBackgroundColor: #08100d;
+  --sidebarBackgroundColor: #0b1511;
+  --sidebarActiveBackgroundColor: #264d36;
+  --toolbarBackgroundColor: #112019;
+  --accent: #86c06c;
+  --accentDeep: #5e9646;
+  --accentGlow: #a7d691;
+  --primaryColor: #86c06c;
+  --selectedColor: #86c06c;
+  --controllarrBlue: #86c06c;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #86c06c;
+  --themeAlternateBlue: #5e9646;
+  --linkColor: #a7d691;
+  --linkHoverColor: #c7e8b7;
+  --inputFocusBorderColor: #86c06c;
+  --defaultHoverBorderColor: #86c06c;
+  --primaryBackgroundColor: #4f803a;
+  --primaryBorderColor: #86c06c;
+  --primaryHoverBackgroundColor: #619c48;
+  --primaryHoverBorderColor: #a7d691;
+}
+
 [data-theme=gameandwatch],
 [data-theme=gameandwatch-dark] {
   /* Nintendo Game & Watch: espresso-maroon shell, brushed gold-brass & crimson */
@@ -6216,6 +6414,180 @@
   --primaryBorderColor: #0891b2;
   --primaryHoverBackgroundColor: #0e7490;
   --primaryHoverBorderColor: #0e7490;
+}
+
+[data-theme=playdate-light] {
+  --paper: #fcfaf2;
+  --pageBackground: #fcfaf2;
+  --paperWarm: #f4eed9;
+  --paperCard: #fff;
+  --hairline: #e4dbb9;
+  --hairlineStrong: #cdbe8a;
+  --pageHeaderBackgroundColor: #211e14;
+  --sidebarBackgroundColor: #19160e;
+  --sidebarActiveBackgroundColor: #8f6b00;
+  --toolbarBackgroundColor: #f4eed9;
+  --accent: #b88600;
+  --accentDeep: #8f6800;
+  --accentGlow: #b88600;
+  --selectedColor: #b88600;
+  --controllarrBlue: #b88600;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #b88600;
+  --themeAlternateBlue: #8f6800;
+  --linkColor: #8f6800;
+  --linkHoverColor: #b88600;
+  --inputFocusBorderColor: #b88600;
+  --defaultHoverBorderColor: #b88600;
+  --primaryBackgroundColor: #b88600;
+  --primaryBorderColor: #b88600;
+  --primaryHoverBackgroundColor: #8f6800;
+  --primaryHoverBorderColor: #8f6800;
+}
+
+[data-theme=pico8-light] {
+  --paper: #f6f4f8;
+  --pageBackground: #f6f4f8;
+  --paperWarm: #eae5ef;
+  --paperCard: #fff;
+  --hairline: #d4cadf;
+  --hairlineStrong: #b7a6c9;
+  --pageHeaderBackgroundColor: #1d2b53;
+  --sidebarBackgroundColor: #15203f;
+  --sidebarActiveBackgroundColor: #9e0030;
+  --toolbarBackgroundColor: #eae5ef;
+  --accent: #d90042;
+  --accentDeep: #a80033;
+  --accentGlow: #d90042;
+  --selectedColor: #d90042;
+  --controllarrBlue: #d90042;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #d90042;
+  --themeAlternateBlue: #1d2b53;
+  --linkColor: #a80033;
+  --linkHoverColor: #d90042;
+  --inputFocusBorderColor: #d90042;
+  --defaultHoverBorderColor: #d90042;
+  --primaryBackgroundColor: #d90042;
+  --primaryBorderColor: #d90042;
+  --primaryHoverBackgroundColor: #a80033;
+  --primaryHoverBorderColor: #a80033;
+}
+
+[data-theme=tic80-light] {
+  --paper: #f2f7f4;
+  --pageBackground: #f2f7f4;
+  --paperWarm: #e3eee7;
+  --paperCard: #fff;
+  --hairline: #c7dcd0;
+  --hairlineStrong: #a1c5b0;
+  --pageHeaderBackgroundColor: #1a1c2c;
+  --sidebarBackgroundColor: #131522;
+  --sidebarActiveBackgroundColor: #227841;
+  --toolbarBackgroundColor: #e3eee7;
+  --accent: #258547;
+  --accentDeep: #1b6636;
+  --accentGlow: #258547;
+  --selectedColor: #258547;
+  --controllarrBlue: #258547;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #258547;
+  --themeAlternateBlue: #1b6636;
+  --linkColor: #1b6636;
+  --linkHoverColor: #258547;
+  --inputFocusBorderColor: #258547;
+  --defaultHoverBorderColor: #258547;
+  --primaryBackgroundColor: #258547;
+  --primaryBorderColor: #258547;
+  --primaryHoverBackgroundColor: #1b6636;
+  --primaryHoverBorderColor: #1b6636;
+}
+
+[data-theme=pokitto-light] {
+  --paper: #f3f7f9;
+  --pageBackground: #f3f7f9;
+  --paperWarm: #e3edf2;
+  --paperCard: #fff;
+  --hairline: #c5d9e3;
+  --hairlineStrong: #9ec0d1;
+  --pageHeaderBackgroundColor: #183a4f;
+  --sidebarBackgroundColor: #112b3b;
+  --sidebarActiveBackgroundColor: #9e541a;
+  --toolbarBackgroundColor: #e3edf2;
+  --accent: #c4681f;
+  --accentDeep: #9e5114;
+  --accentGlow: #c4681f;
+  --selectedColor: #c4681f;
+  --controllarrBlue: #c4681f;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #c4681f;
+  --themeAlternateBlue: #183a4f;
+  --linkColor: #9e5114;
+  --linkHoverColor: #c4681f;
+  --inputFocusBorderColor: #c4681f;
+  --defaultHoverBorderColor: #c4681f;
+  --primaryBackgroundColor: #c4681f;
+  --primaryBorderColor: #c4681f;
+  --primaryHoverBackgroundColor: #9e5114;
+  --primaryHoverBorderColor: #9e5114;
+}
+
+[data-theme=uzebox-light] {
+  --paper: #f7f4f6;
+  --pageBackground: #f7f4f6;
+  --paperWarm: #ede5e9;
+  --paperCard: #fff;
+  --hairline: #dbc9d2;
+  --hairlineStrong: #c2a4b3;
+  --pageHeaderBackgroundColor: #232436;
+  --sidebarBackgroundColor: #191a28;
+  --sidebarActiveBackgroundColor: #9e1223;
+  --toolbarBackgroundColor: #ede5e9;
+  --accent: #c8192e;
+  --accentDeep: #9e1223;
+  --accentGlow: #c8192e;
+  --selectedColor: #c8192e;
+  --controllarrBlue: #c8192e;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #c8192e;
+  --themeAlternateBlue: #9e1223;
+  --linkColor: #9e1223;
+  --linkHoverColor: #c8192e;
+  --inputFocusBorderColor: #c8192e;
+  --defaultHoverBorderColor: #c8192e;
+  --primaryBackgroundColor: #c8192e;
+  --primaryBorderColor: #c8192e;
+  --primaryHoverBackgroundColor: #9e1223;
+  --primaryHoverBorderColor: #9e1223;
+}
+
+[data-theme=wasm4-light] {
+  --paper: #f2f7f2;
+  --pageBackground: #f2f7f2;
+  --paperWarm: #e3eee3;
+  --paperCard: #fff;
+  --hairline: #c7dcc7;
+  --hairlineStrong: #a1c5a1;
+  --pageHeaderBackgroundColor: #1c3d2e;
+  --sidebarBackgroundColor: #142c21;
+  --sidebarActiveBackgroundColor: #306850;
+  --toolbarBackgroundColor: #e3eee3;
+  --accent: #306850;
+  --accentDeep: #234f3c;
+  --accentGlow: #306850;
+  --selectedColor: #306850;
+  --controllarrBlue: #306850;
+  --sonarrBlue: var(--controllarrBlue);
+  --themeBlue: #306850;
+  --themeAlternateBlue: #234f3c;
+  --linkColor: #234f3c;
+  --linkHoverColor: #306850;
+  --inputFocusBorderColor: #306850;
+  --defaultHoverBorderColor: #306850;
+  --primaryBackgroundColor: #306850;
+  --primaryBorderColor: #306850;
+  --primaryHoverBackgroundColor: #234f3c;
+  --primaryHoverBorderColor: #234f3c;
 }
 
 [data-theme=gameandwatch-light] {
