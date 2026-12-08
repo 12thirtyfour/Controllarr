@@ -14,11 +14,13 @@ using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
+using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
@@ -52,6 +54,8 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
         private readonly IBiosService _biosService;
+        private readonly IEpisodeService _episodeService;
+        private readonly IManageCommandQueue _commandQueueManager;
 
         public DiskScanService(IDiskProvider diskProvider,
                                IMakeImportDecision importDecisionMaker,
@@ -64,7 +68,9 @@ namespace NzbDrone.Core.MediaFiles
                                IUpdateMediaInfo updateMediaInfoService,
                                IEventAggregator eventAggregator,
                                Logger logger,
-                               IBiosService biosService = null)
+                               IBiosService biosService = null,
+                               IEpisodeService episodeService = null,
+                               IManageCommandQueue commandQueueManager = null)
         {
             _diskProvider = diskProvider;
             _importDecisionMaker = importDecisionMaker;
@@ -78,6 +84,8 @@ namespace NzbDrone.Core.MediaFiles
             _eventAggregator = eventAggregator;
             _logger = logger;
             _biosService = biosService;
+            _episodeService = episodeService;
+            _commandQueueManager = commandQueueManager;
         }
 
         private static readonly ConcurrentDictionary<int, byte> ActiveScans = new();
@@ -267,6 +275,7 @@ namespace NzbDrone.Core.MediaFiles
             var decisions = _importDecisionMaker.GetImportDecisions(unmappedFiles, series, false);
             decisionsStopwatch.Stop();
             _logger.Trace("Import decisions complete for: {0} [{1}]", series, decisionsStopwatch.Elapsed);
+            HandleCorruptArchives(series, decisions);
             _importApprovedEpisodes.Import(decisions, false);
             NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.FlushFileHashCache();
 
@@ -335,6 +344,102 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             CompletedScanning(series, possibleExtraFiles);
+        }
+
+        private void HandleCorruptArchives(Platform series, List<ImportDecision> decisions)
+        {
+            if (series == null || decisions == null || decisions.Count == 0)
+            {
+                return;
+            }
+
+            var corruptDecisions = decisions
+                .Where(d => d?.LocalEpisode?.IsCorruptArchive == true && !string.IsNullOrWhiteSpace(d.LocalEpisode.Path))
+                .ToList();
+
+            if (corruptDecisions.Count == 0)
+            {
+                return;
+            }
+
+            List<Game> platformGames = null;
+            var gameIdsToRedownload = new HashSet<int>();
+            var deletedPaths = new List<string>();
+
+            foreach (var decision in corruptDecisions)
+            {
+                var corruptPath = decision.LocalEpisode.Path;
+                if (string.IsNullOrWhiteSpace(series.Path) || !series.Path.IsParentPath(corruptPath))
+                {
+                    continue;
+                }
+
+                if (_diskProvider.FileExists(corruptPath))
+                {
+                    try
+                    {
+                        _diskProvider.DeleteFile(corruptPath);
+                        deletedPaths.Add(corruptPath);
+                        _logger.Warn("Deleted corrupt ROM archive '{0}' from {1}.", corruptPath, series.Title);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        _logger.Warn(ex, "Unable to delete corrupt ROM archive '{0}' from {1}.", corruptPath, series.Title);
+                        continue;
+                    }
+                }
+
+                decisions.Remove(decision);
+
+                var matchedGames = decision.LocalEpisode.Episodes?
+                    .Where(g => g != null && g.Monitored && g.RomFileId == 0 && g.Id > 0)
+                    .ToList();
+
+                if ((matchedGames == null || matchedGames.Count == 0) && _episodeService != null && series.Id > 0)
+                {
+                    platformGames ??= _episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>();
+                    var fileStem = Path.GetFileNameWithoutExtension(corruptPath);
+                    var baseStem = StripTrailingParentheticals(fileStem);
+
+                    matchedGames = platformGames
+                        .Where(g => g.Monitored && g.RomFileId == 0 && g.Id > 0 &&
+                                    (string.Equals(g.Title, fileStem, StringComparison.OrdinalIgnoreCase) ||
+                                     (!string.IsNullOrWhiteSpace(baseStem) &&
+                                      (string.Equals(g.Title, baseStem, StringComparison.OrdinalIgnoreCase) ||
+                                       string.Equals(StripTrailingParentheticals(g.Title), baseStem, StringComparison.OrdinalIgnoreCase)))))
+                        .ToList();
+                }
+
+                if (matchedGames != null)
+                {
+                    foreach (var game in matchedGames)
+                    {
+                        gameIdsToRedownload.Add(game.Id);
+                    }
+                }
+            }
+
+            if (deletedPaths.Count > 0)
+            {
+                FileHashCacheStore.Remove(deletedPaths);
+            }
+
+            if (gameIdsToRedownload.Count > 0 && _commandQueueManager != null)
+            {
+                var ids = gameIdsToRedownload.ToList();
+                _commandQueueManager.Push(new GameSearchCommand(ids));
+                _logger.Info("Queued replacement download search for {0} game(s) after removing corrupt archive(s) in {1}.", ids.Count, series.Title);
+            }
+        }
+
+        private static string StripTrailingParentheticals(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return string.Empty;
+            }
+
+            return Regex.Replace(title, @"\s*(?:\([^)]*\)|\[[^\]]*\])+\s*$", string.Empty).Trim();
         }
 
         private void CleanMediaFiles(Platform series, List<string> mediaFileList)

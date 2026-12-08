@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-08
 
 ### Added
+- **Automatic Corrupt ROM Archive Recovery (`LocalGame.cs`, `UnmanagedDiskScanner`, `DiskScanService.cs`)**:
+  - Flagged corrupt archives (`InvalidDataException`, `EndOfStreamException`, `ArchiveException`, or corrupt zip header/central directory errors) via `LocalGame.IsCorruptArchive` without caching broken entries in `IFileHashCacheService`.
+  - Updated `DiskScanService.HandleCorruptArchives` to safely delete corrupt archives inside the platform folder, evict stale hash cache entries, and automatically queue a `GameSearchCommand` for matching monitored missing games, verified by `CorruptArchiveRecoveryFixture`.
 - **Automated Frontend Testing (`vitest.config.ts`, `package.json`, `frontend/src/test/setup.ts`)**:
   - Configured Vitest (`jsdom` environment, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`) with `yarn test` and `yarn test:watch` scripts.
   - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.

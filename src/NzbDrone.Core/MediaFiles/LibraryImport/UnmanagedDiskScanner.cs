@@ -417,6 +417,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 var processed = ProcessSingleFile(localEpisode.Path, Path.GetDirectoryName(localEpisode.Path), validExtensions, localEpisode.Series, allowCreateEpisode: false);
                 if (processed != null)
                 {
+                    if (processed.Hashes != null && processed.Hashes.ContainsKey("CORRUPT_ARCHIVE"))
+                    {
+                        localEpisode.IsCorruptArchive = true;
+                        return;
+                    }
+
                     localEpisode.RomHashes = processed.Hashes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                     if (string.IsNullOrWhiteSpace(localEpisode.ReleaseHash))
                     {

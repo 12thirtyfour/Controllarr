@@ -47,6 +47,7 @@ namespace NzbDrone.Core.Parser.Model
         public List<string> PossibleExtraFiles { get; set; }
         public SubtitleTitleInfo SubtitleInfo { get; set; }
         public bool RomHashVerified { get; set; }
+        public bool IsCorruptArchive { get; set; }
         public Dictionary<string, string> RomHashes { get; set; } = new Dictionary<string, string>();
 
         public int SeasonNumber

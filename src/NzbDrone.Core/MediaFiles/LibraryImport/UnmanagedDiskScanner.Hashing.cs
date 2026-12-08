@@ -122,7 +122,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 }
             }
 
-            if (fileLength >= 0 && hashes.Count > 0)
+            if (fileLength >= 0 && hashes.Count > 0 && !hashes.ContainsKey("CORRUPT_ARCHIVE"))
             {
                 effectiveFileHashCache.Set(filePath, fileLength, lastWriteTicks, computeSha256, hashes);
             }
@@ -154,8 +154,45 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
             catch (Exception ex)
             {
-                logger?.Error(ex, $"Failed to inspect archive hashes for {filePath}");
+                if (IsCorruptArchiveException(ex))
+                {
+                    hashes["CORRUPT_ARCHIVE"] = ex.Message;
+                    logger?.Warn(ex, "Detected corrupt archive {0}: {1}", filePath, ex.Message);
+                }
+                else
+                {
+                    logger?.Error(ex, $"Failed to inspect archive hashes for {filePath}");
+                }
             }
+        }
+
+        private static bool IsCorruptArchiveException(Exception ex)
+        {
+            if (ex == null || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            if (ex is InvalidDataException ||
+                ex is EndOfStreamException ||
+                ex is SharpCompress.Common.ArchiveException)
+            {
+                return true;
+            }
+
+            if (ex is IOException &&
+                !string.IsNullOrWhiteSpace(ex.Message) &&
+                (ex.Message.Contains("Zip Header", StringComparison.OrdinalIgnoreCase) ||
+                 ex.Message.Contains("Central Directory", StringComparison.OrdinalIgnoreCase) ||
+                 ex.Message.Contains("compressed stream", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+
+            return !string.IsNullOrWhiteSpace(ex.Message) &&
+                   (ex.Message.Contains("Failed to locate the Zip Header", StringComparison.OrdinalIgnoreCase) ||
+                    ex.Message.Contains("End of Central Directory", StringComparison.OrdinalIgnoreCase) ||
+                    ex.Message.Contains("Cannot determine compressed stream type", StringComparison.OrdinalIgnoreCase));
         }
 
         private static void ComputeZipArchiveHashes(
