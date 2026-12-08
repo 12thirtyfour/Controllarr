@@ -42,6 +42,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.
 
 ### Changed
+- **Grouped Version & Magazine/Demo Disc Ordering (`platformRegionGrouping.ts`, `PlatformDetailsRegion.tsx`, `platformRegionGrouping.test.ts`)**:
+  - Updated grouped entry sorting in `PlatformDetailsRegion` via `compareGroupedRegionEntries` and `getGroupedEntryBucket` so the most recent retail revisions, magazine issues, and demo discs always appear at the top (down to `v1.0` / `Issue 1`), followed by **Demos** (`Demo`, `Sample`, `Preview`, `Trial`), then **Betas**, and **Prototypes** at the bottom.
+  - Added volume-aware (`Vol.`) and chronological date fallback scoring (`YYYY-MM-DD`, `YYYY-MM`, `MM-YYYY`, `YYYY-nen M-gatsugou`, `Month/Season Year`) in `getRevisionScore`.
 - **Activity Queue Internet Archive Reorder Controls (`Queue.tsx`, `Queue.module.css`)**:
   - Moved the **Move to Top**, **Move Up**, **Move Down**, and **Move to Bottom** reorder buttons out of the global Activity Queue toolbar and into the **Internet Archive Queue** section header so they clearly apply only to Internet Archive downloads.
 - **Internet Archive Search, Ranking, and Download Improvements (`InternetArchiveIndexer.cs`, `InternetArchiveParser.cs`, `InternetArchiveRequestGenerator.cs`, `DownloadDecisionComparer.cs`, `InternetArchive.cs`, `ReleaseInfo.cs`)**:

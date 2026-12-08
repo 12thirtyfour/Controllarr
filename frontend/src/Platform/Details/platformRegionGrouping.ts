@@ -1,23 +1,58 @@
 import Game from 'Game/Game';
 
-export function isPreReleaseLabel(label: string, title?: string, overview?: string) {
-  if (
-    /\b(proto|prototype|beta|demo|sample|preview|trial)\b/i.test(label || '')
-  ) {
+function hasPreReleaseToken(
+  tokens: string,
+  label: string,
+  title?: string,
+  overview?: string
+): boolean {
+  const labelRegex = new RegExp(`\\b(${tokens})\\b`, 'i');
+  if (labelRegex.test(label || '')) {
     return true;
   }
 
-  if (
-    /[([]\s*(?:proto|prototype|beta|demo|sample|preview|trial)\b[^)\]]*[\])]/i.test(
-      title || ''
-    ) ||
-    /\b(demo|beta|proto|prototype)\s*$/i.test(title || '')
-  ) {
+  const titleTagRegex = new RegExp(
+    `[([]\\s*(?:${tokens})\\b[^)\\]]*[\\])]`,
+    'i'
+  );
+  const titleEndRegex = new RegExp(`\\b(?:${tokens})\\s*$`, 'i');
+  if (titleTagRegex.test(title || '') || titleEndRegex.test(title || '')) {
     return true;
   }
 
-  return /\(\s*(?:proto|prototype|beta|demo|sample|preview|trial)\b[^)]*\)/i.test(
-    overview || ''
+  const overviewRegex = new RegExp(`\\(\\s*(?:${tokens})\\b[^)]*\\)`, 'i');
+  return overviewRegex.test(overview || '');
+}
+
+export function isProtoOrBetaLabel(
+  label: string,
+  title?: string,
+  overview?: string
+): boolean {
+  return hasPreReleaseToken('proto|prototype|beta', label, title, overview);
+}
+
+export function isDemoLabel(
+  label: string,
+  title?: string,
+  overview?: string
+): boolean {
+  return hasPreReleaseToken(
+    'demo|sample|preview|trial',
+    label,
+    title,
+    overview
+  );
+}
+
+export function isPreReleaseLabel(
+  label: string,
+  title?: string,
+  overview?: string
+) {
+  return (
+    isProtoOrBetaLabel(label, title, overview) ||
+    isDemoLabel(label, title, overview)
   );
 }
 
@@ -59,16 +94,20 @@ export function getRevisionScore(label: string): number {
   }
 
   const issueMatch = stripped.match(
-    /^issue\s+#?(?<num>\d+)(?:\.(?<subnum>\d+))?/i
+    /^issue\s+#?(?<num>\d+)(?:\.(?<subnum>\d+))?\b(?!-\d|[-\s]?nen)/i
   );
 
   if (issueMatch?.groups?.num) {
-    const num = parseInt(issueMatch.groups.num);
+    const volMatch = stripped.match(/\bVol\.?\s*(?<vol>\d+)\b/i);
+    const volWeight = volMatch?.groups?.vol
+      ? parseInt(volMatch.groups.vol, 10) * 1_000_000
+      : 0;
+    const num = parseInt(issueMatch.groups.num, 10);
     const subnum = issueMatch.groups.subnum
-      ? parseInt(issueMatch.groups.subnum)
+      ? parseInt(issueMatch.groups.subnum, 10)
       : 0;
 
-    return 1_000_000 + num * 10_000 + subnum * 100;
+    return 1_000_000 + volWeight + num * 10_000 + subnum * 100;
   }
 
   const verMatch = stripped.match(
@@ -139,7 +178,161 @@ export function getRevisionScore(label: string): number {
     return 999_900 - altNum;
   }
 
+  const dateScore = parseDateScore(stripped);
+
+  if (dateScore !== null) {
+    return dateScore;
+  }
+
   return 1_000_000;
+}
+
+const MONTH_OR_SEASON_MAP: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  spring: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  summer: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  fall: 9,
+  autumn: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+  winter: 12,
+};
+
+function parseDateScore(text: string): number | null {
+  const isoMatch = text.match(
+    /\b(?<year>(?:19|20)\d{2})[-.\s](?<month>\d{1,2})(?:[-.\s](?<day>\d{1,2}))?\b/
+  );
+
+  if (isoMatch?.groups?.year && isoMatch?.groups?.month) {
+    const year = parseInt(isoMatch.groups.year, 10);
+    const month = parseInt(isoMatch.groups.month, 10);
+    const day = isoMatch.groups.day ? parseInt(isoMatch.groups.day, 10) : 0;
+
+    if (month >= 1 && month <= 12) {
+      return year * 10_000 + month * 100 + day;
+    }
+  }
+
+  const mmYyyyMatch = text.match(
+    /\b(?<month>\d{1,2})[-.](?<year>(?:19|20)\d{2})\b/
+  );
+
+  if (mmYyyyMatch?.groups?.month && mmYyyyMatch?.groups?.year) {
+    const year = parseInt(mmYyyyMatch.groups.year, 10);
+    const month = parseInt(mmYyyyMatch.groups.month, 10);
+
+    if (month >= 1 && month <= 12) {
+      return year * 10_000 + month * 100;
+    }
+  }
+
+  const nenMatch = text.match(
+    /\b(?<year>(?:19|20)\d{2})[-\s]?nen(?:\s*(?<month>\d{1,2})[-\s]*gatsugou)?/i
+  );
+
+  if (nenMatch?.groups?.year) {
+    const year = parseInt(nenMatch.groups.year, 10);
+    const month = nenMatch.groups.month
+      ? parseInt(nenMatch.groups.month, 10)
+      : 0;
+
+    return year * 10_000 + month * 100;
+  }
+
+  const namedMonthMatch = text.match(
+    /\b(?<month>Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Sept|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|Spring|Summer|Fall|Autumn|Winter)(?:\s*[-/]?\s*'?(?<year>\d{2,4}))\b/i
+  );
+
+  if (namedMonthMatch?.groups?.month && namedMonthMatch?.groups?.year) {
+    const month =
+      MONTH_OR_SEASON_MAP[namedMonthMatch.groups.month.toLowerCase()] ?? 0;
+    const rawYear = parseInt(namedMonthMatch.groups.year, 10);
+    const year =
+      namedMonthMatch.groups.year.length === 2
+        ? rawYear >= 70
+          ? 1900 + rawYear
+          : 2000 + rawYear
+        : rawYear;
+
+    if (month > 0 && year >= 1970) {
+      return year * 10_000 + month * 100;
+    }
+  }
+
+  return null;
+}
+
+export function getGroupedEntryBucket(
+  entry: { item: Game; versionLabel: string },
+  isMagazineRegion: boolean
+): number {
+  const { versionLabel, item } = entry;
+
+  if (!isMagazineRegion) {
+    if (isProtoOrBetaLabel(versionLabel, item.title, item.overview)) {
+      const combined = `${versionLabel || ''} ${item.title || ''} ${item.overview || ''}`;
+      return /\bproto(?:type)?\b/i.test(combined) ? 5 : 4;
+    }
+
+    if (isDemoLabel(versionLabel, item.title, item.overview)) {
+      return 3;
+    }
+  }
+
+  if (isUpdateLabel(versionLabel, item.title)) {
+    return 2;
+  }
+
+  if (isEncryptedLabel(versionLabel)) {
+    return 1;
+  }
+
+  return 0;
+}
+
+export function compareGroupedRegionEntries(
+  a: { item: Game; versionLabel: string },
+  b: { item: Game; versionLabel: string },
+  isMagazineRegion: boolean
+): number {
+  const aBucket = getGroupedEntryBucket(a, isMagazineRegion);
+  const bBucket = getGroupedEntryBucket(b, isMagazineRegion);
+
+  if (aBucket !== bBucket) {
+    return aBucket - bBucket;
+  }
+
+  const aVer = parseCleanVersion(a.versionLabel);
+  const bVer = parseCleanVersion(b.versionLabel);
+
+  if (aVer !== bVer) {
+    return compareVersions(bVer, aVer);
+  }
+
+  const aDisc = parseDiscNumber(a.versionLabel, a.item.title);
+  const bDisc = parseDiscNumber(b.versionLabel, b.item.title);
+  return aDisc - bDisc;
 }
 
 export function compareVersions(a: string, b: string): number {

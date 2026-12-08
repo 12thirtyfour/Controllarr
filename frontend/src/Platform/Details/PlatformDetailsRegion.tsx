@@ -55,6 +55,7 @@ import RegionProgressLabel from './RegionProgressLabel';
 import styles from './PlatformDetailsRegion.module.css';
 
 import {
+  compareGroupedRegionEntries,
   compareVersions,
   extractOverviewParens,
   getSeasonStatistics,
@@ -256,54 +257,11 @@ function PlatformDetailsRegion({
         }
       });
 
-      // Sort unencrypted retail base releases first, then encrypted retail, then updates/DLC, then pre-releases (Demo/Beta/Proto/Sample)
-      const getEntryBucket = (entry: (typeof uniqueEntries)[number]) => {
-        if (
-          seasonNumber !== 8 &&
-          isPreReleaseLabel(
-            entry.versionLabel,
-            entry.item.title,
-            entry.item.overview
-          )
-        ) {
-          return 3;
-        }
-
-        if (isUpdateLabel(entry.versionLabel, entry.item.title)) {
-          return 2;
-        }
-
-        if (isEncryptedLabel(entry.versionLabel)) {
-          return 1;
-        }
-
-        return 0;
-      };
-
-      const sortAscending =
-        seasonNumber === 8 || (!isCompletionist && preferOriginalRelease);
-
-      const entries = [...uniqueEntries].sort((a, b) => {
-        const aBucket = getEntryBucket(a);
-        const bBucket = getEntryBucket(b);
-
-        if (aBucket !== bBucket) {
-          return aBucket - bBucket;
-        }
-
-        const aVer = parseCleanVersion(a.versionLabel);
-        const bVer = parseCleanVersion(b.versionLabel);
-
-        if (aVer !== bVer) {
-          return sortAscending
-            ? compareVersions(aVer, bVer)
-            : compareVersions(bVer, aVer);
-        }
-
-        const aDisc = parseDiscNumber(a.versionLabel, a.item.title);
-        const bDisc = parseDiscNumber(b.versionLabel, b.item.title);
-        return aDisc - bDisc;
-      });
+      // Most recent retail releases/issues first, then encrypted retail, updates/DLC, demos, betas, and protos at the bottom
+      const isMagazineRegion = seasonNumber === 8;
+      const entries = [...uniqueEntries].sort((a, b) =>
+        compareGroupedRegionEntries(a, b, isMagazineRegion)
+      );
 
       const retailEntries =
         seasonNumber === 8
