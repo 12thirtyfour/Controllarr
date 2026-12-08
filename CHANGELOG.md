@@ -61,6 +61,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Caught `Win32Exception` in `DiscCompressionService.TryStartAndCapture` when `dolphin-tool` (or another disc CLI) is unavailable on `PATH`, logging a single `Warn` per missing executable and returning `false` so `RomFileMovingService` falls back cleanly without per-import errors.
   - Added `dolphin-tool` as a primary apt candidate ahead of `dolphin-emu` in `Dockerfile`.
 
+### Removed
+- **Orphaned Legacy Files (`AuthenticationRequiredModal.tsx`, `AuthenticationRequiredModalContent.tsx`, `GameSearchGroup.cs`)**:
+  - Removed the superseded first-run auth modal files (replaced by `SetupWizardModal`) and the unreferenced `GameSearchGroup` class.
+
 ## 2026-12-07
 
 ### Added
