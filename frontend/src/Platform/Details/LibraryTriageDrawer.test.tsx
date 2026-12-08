@@ -47,7 +47,7 @@ vi.mock('Helpers/Hooks/useApiQuery', () => ({
           relativePath: 'dup.sfc',
           fileName: 'dup.sfc',
           size: 2048,
-          category: 'Duplicate',
+          category: 'duplicate',
           reason: 'Matches existing tracked ROM',
           isIgnored: false,
         },
@@ -56,7 +56,7 @@ vi.mock('Helpers/Hooks/useApiQuery', () => ({
           relativePath: 'misfiled.zip',
           fileName: 'misfiled.zip',
           size: 4096,
-          category: 'Misfiled',
+          category: 'misfiled',
           reason: 'Matches Neo Geo DAT',
           isIgnored: false,
           suggestedPlatformId: 2,
@@ -102,5 +102,25 @@ describe('LibraryTriageDrawer', () => {
 
     expect(screen.queryByText('dup.sfc')).not.toBeInTheDocument();
     expect(screen.getByText('misfiled.zip')).toBeInTheDocument();
+  });
+
+  it('deletes duplicates when API returns lowercase category enums', () => {
+    render(
+      <LibraryTriageDrawer
+        isOpen={true}
+        platformId={1}
+        platformTitle="Super Nintendo"
+        onModalClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Delete All Duplicates/i })
+    );
+
+    expect(mockDelete).toHaveBeenCalledWith(
+      { filePaths: ['/roms/snes/dup.sfc'] },
+      expect.any(Object)
+    );
   });
 });

@@ -15,7 +15,7 @@
   padding: 10px 12px;
   border: 1px solid var(--borderColor);
   border-radius: 6px;
-  background-color: var(--inputBackgroundColor, rgba(0, 0, 0, 0.15));
+  background-color: var(--paperCard, var(--cardBackgroundColor));
 }
 
 .summaryValue {
@@ -97,6 +97,7 @@
   padding: 8px 10px;
   border: 1px solid var(--borderColor);
   border-radius: 6px;
+  background-color: var(--paperCard, var(--cardBackgroundColor));
 }
 
 .bulkLeft {
@@ -128,6 +129,7 @@
   padding: 10px 12px;
   border: 1px solid var(--borderColor);
   border-radius: 6px;
+  background-color: var(--paperCard, var(--cardBackgroundColor));
 }
 
 .itemMain {

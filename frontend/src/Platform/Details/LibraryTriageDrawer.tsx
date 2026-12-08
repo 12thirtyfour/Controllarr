@@ -21,6 +21,10 @@ export type LibraryTriageCategory =
   | 'Duplicate'
   | 'Misfiled'
   | 'Corrupt'
+  | 'unverified'
+  | 'duplicate'
+  | 'misfiled'
+  | 'corrupt'
   | number;
 
 export interface LibraryTriageItem {
@@ -70,13 +74,16 @@ type CategoryKey = 'all' | 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' |
 function normalizeCategory(
   category: LibraryTriageCategory
 ): 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' {
-  if (category === 1 || category === 'Duplicate') {
+  const normalized =
+    typeof category === 'string' ? category.trim().toLowerCase() : category;
+
+  if (normalized === 1 || normalized === 'duplicate') {
     return 'Duplicate';
   }
-  if (category === 2 || category === 'Misfiled') {
+  if (normalized === 2 || normalized === 'misfiled') {
     return 'Misfiled';
   }
-  if (category === 3 || category === 'Corrupt') {
+  if (normalized === 3 || normalized === 'corrupt') {
     return 'Corrupt';
   }
   return 'Unverified';
@@ -346,7 +353,7 @@ function LibraryTriageDrawer({
   return (
     <Modal isOpen={isOpen} size={sizes.EXTRA_LARGE} onModalClose={onModalClose}>
       {isOpen ? (
-        <ModalContent className={styles.drawerContent} onModalClose={onModalClose}>
+        <ModalContent onModalClose={onModalClose}>
           <ModalHeader>Library Triage — {platformTitle}</ModalHeader>
 
           <ModalBody>

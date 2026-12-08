@@ -234,6 +234,10 @@ namespace NzbDrone.Core.Platforms
             {
                 _diskScanService.Scan(series);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception e)
             {
                 _logger.Error(e, "Couldn't rescan platform {0}", series);

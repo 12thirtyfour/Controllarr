@@ -53,6 +53,11 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **Library Triage Duplicate Deletion & Modal Contrast (`LibraryTriageDrawer.tsx`, `LibraryTriageDrawer.module.css`)**:
+  - Updated `normalizeCategory` in `LibraryTriageDrawer` to match case-insensitive API enum values (`duplicate`, `misfiled`, `corrupt`, `unverified`) so **Delete All Duplicates** and category filter tabs work with camelCase JSON serialization.
+  - Restored default `ModalContent` background styling (`--modalBackgroundColor`) and applied solid `--paperCard` backgrounds on triage summary/bulk/item cards to eliminate background bleed-through.
+- **RefreshPlatformService Cancellation Handling (`RefreshPlatformService.cs`)**:
+  - Propagated `OperationCanceledException` instead of logging it as a per-platform rescan error when cancelling a `RefreshPlatformCommand`.
 - **ClrMamePro Quoted Hash Parsing for `TIC-80` (`GameCatalogProxy.cs`, `DatParserService.cs`)**:
   - Updated `DatCrcRegex`, `DatMd5Regex`, `DatSha1Regex`, and `DatSha256Regex` to accept double-quoted ClrMamePro hash values and updated `DatParserService` to parse `size`, `crc`, `md5`, `sha1`, `sha256`, and `status` with `ExtractClrField` so `libretro-database/dat/TIC-80.dat` populates all games cleanly.
 - **Internet Archive 15-Minute RSS Sync Churn (`InternetArchiveIndexer.cs`, `IndexerFactory.cs`)**:
