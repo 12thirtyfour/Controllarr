@@ -1,3 +1,23 @@
 .queueSection + .queueSection {
   margin-top: 28px;
 }
+
+.iaSectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.iaSectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.iaActionIcon {
+  margin-right: 6px;
+}

@@ -42,6 +42,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.
 
 ### Changed
+- **Activity Queue Internet Archive Reorder Controls (`Queue.tsx`, `Queue.module.css`)**:
+  - Moved the **Move to Top**, **Move Up**, **Move Down**, and **Move to Bottom** reorder buttons out of the global Activity Queue toolbar and into the **Internet Archive Queue** section header so they clearly apply only to Internet Archive downloads.
 - **Internet Archive Search, Ranking, and Download Improvements (`InternetArchiveIndexer.cs`, `InternetArchiveParser.cs`, `InternetArchiveRequestGenerator.cs`, `DownloadDecisionComparer.cs`, `InternetArchive.cs`, `ReleaseInfo.cs`)**:
   - **Pre-Download DAT Hash Boost**: Matched uncompressed, non-collection Internet Archive manifest entries (`crc32`/`sha1`/`md5` from `/metadata/{id}/files`) against `IDatCacheService` to set `ReleaseInfo.IsDatVerifiedHash` as a positive ranking boost in `DownloadDecisionComparer` (compressed archive outer hashes and collection packages are excluded, and unmatched entries are never rejected pre-download).
   - **Direct File Resolution for Single-Game `/compress/` Hits**: Inspected `/metadata/{id}/files` for top single-game `advancedsearch.php` `/compress/` hits in `InternetArchiveIndexer.FetchPage` and rewrote matching entries to direct `/download/{id}/{file}` URLs.

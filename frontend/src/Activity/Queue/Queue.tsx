@@ -10,6 +10,8 @@ import { SelectProvider, useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
+import Icon from 'Components/Icon';
+import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import FilterMenu from 'Components/Menu/FilterMenu';
 import PageContent from 'Components/Page/PageContent';
@@ -28,7 +30,7 @@ import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import TablePager from 'Components/Table/TablePager';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import useGames from 'Game/useGames';
-import { align, icons, kinds } from 'Helpers/Props';
+import { align, icons, kinds, sizes } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import { CheckInputChanged } from 'typings/inputs';
@@ -175,10 +177,10 @@ function QueueContent() {
   }, [iaRecords]);
 
   const selectedReorderableIds = useMemo(() => {
-    return allRecords
+    return iaRecords
       .filter((item) => selectedIdSet.has(item.id) && item.canReorder)
       .map((item) => item.id);
-  }, [allRecords, selectedIdSet]);
+  }, [iaRecords, selectedIdSet]);
 
   const canReorderSelected =
     selectedIds.length > 0 &&
@@ -453,10 +455,68 @@ function QueueContent() {
 
             {hasIaRecords ? (
               <div className={styles.queueSection}>
-                <SectionHeading
-                  title={translate('InternetArchiveQueue')}
-                  description={translate('InternetArchiveQueueDescription')}
-                />
+                <div className={styles.iaSectionHeader}>
+                  <SectionHeading
+                    title={translate('InternetArchiveQueue')}
+                    description={translate('InternetArchiveQueueDescription')}
+                  />
+
+                  {hasIaReorderableItems ? (
+                    <div className={styles.iaSectionActions}>
+                      <Button
+                        kind={kinds.DEFAULT}
+                        size={sizes.SMALL}
+                        isDisabled={disableReorderSelected}
+                        onPress={handleMoveTopSelectedPress}
+                      >
+                        <Icon
+                          className={styles.iaActionIcon}
+                          name={icons.MOVE_TOP}
+                        />
+                        {translate('MoveToTop')}
+                      </Button>
+
+                      <Button
+                        kind={kinds.DEFAULT}
+                        size={sizes.SMALL}
+                        isDisabled={disableReorderSelected}
+                        onPress={handleMoveUpSelectedPress}
+                      >
+                        <Icon
+                          className={styles.iaActionIcon}
+                          name={icons.MOVE_UP}
+                        />
+                        {translate('MoveUp')}
+                      </Button>
+
+                      <Button
+                        kind={kinds.DEFAULT}
+                        size={sizes.SMALL}
+                        isDisabled={disableReorderSelected}
+                        onPress={handleMoveDownSelectedPress}
+                      >
+                        <Icon
+                          className={styles.iaActionIcon}
+                          name={icons.MOVE_DOWN}
+                        />
+                        {translate('MoveDown')}
+                      </Button>
+
+                      <Button
+                        kind={kinds.DEFAULT}
+                        size={sizes.SMALL}
+                        isDisabled={disableReorderSelected}
+                        onPress={handleMoveBottomSelectedPress}
+                      >
+                        <Icon
+                          className={styles.iaActionIcon}
+                          name={icons.MOVE_BOTTOM}
+                        />
+                        {translate('MoveToBottom')}
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
 
                 <Table
                   selectAll={true}
@@ -561,54 +621,6 @@ function QueueContent() {
           isDisabled={disableImportSelected}
           onPress={handleImportSelectedPress}
         />
-
-        {hasIaReorderableItems ? (
-          <>
-            <OverflowDivider groupId="left-c">
-              <PageToolbarSeparator />
-            </OverflowDivider>
-
-            <ToolbarItem
-              id="move-top-selected"
-              priority={2}
-              groupId="left-d"
-              label={translate('MoveToTop')}
-              iconName={icons.MOVE_TOP}
-              isDisabled={disableReorderSelected}
-              onPress={handleMoveTopSelectedPress}
-            />
-
-            <ToolbarItem
-              id="move-up-selected"
-              priority={2}
-              groupId="left-d"
-              label={translate('MoveUp')}
-              iconName={icons.MOVE_UP}
-              isDisabled={disableReorderSelected}
-              onPress={handleMoveUpSelectedPress}
-            />
-
-            <ToolbarItem
-              id="move-down-selected"
-              priority={2}
-              groupId="left-d"
-              label={translate('MoveDown')}
-              iconName={icons.MOVE_DOWN}
-              isDisabled={disableReorderSelected}
-              onPress={handleMoveDownSelectedPress}
-            />
-
-            <ToolbarItem
-              id="move-bottom-selected"
-              priority={2}
-              groupId="left-d"
-              label={translate('MoveToBottom')}
-              iconName={icons.MOVE_BOTTOM}
-              isDisabled={disableReorderSelected}
-              onPress={handleMoveBottomSelectedPress}
-            />
-          </>
-        ) : null}
 
         <PageToolbarSpacer />
 
