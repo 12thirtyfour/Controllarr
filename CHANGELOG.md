@@ -53,6 +53,8 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **Console Artwork Polish (`loopy.png`, `tic80.png`, `uzebox.png`, `wasm4.png`)**:
+  - Removed trapped white background pockets inside the controller cable loops of `loopy.png` and replaced the flat placeholder artwork for `tic80.png`, `uzebox.png`, and `wasm4.png` with transparent 512x512 studio console photographs.
 - **Library Triage Duplicate Deletion & Modal Contrast (`LibraryTriageDrawer.tsx`, `LibraryTriageDrawer.module.css`)**:
   - Updated `normalizeCategory` in `LibraryTriageDrawer` to match case-insensitive API enum values (`duplicate`, `misfiled`, `corrupt`, `unverified`) so **Delete All Duplicates** and category filter tabs work with camelCase JSON serialization.
   - Restored default `ModalContent` background styling (`--modalBackgroundColor`) and applied solid `--paperCard` backgrounds on triage summary/bulk/item cards to eliminate background bleed-through.
