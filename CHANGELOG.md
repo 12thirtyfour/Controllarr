@@ -42,6 +42,9 @@ All notable changes to **Controllarr** are documented in this file.
   - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.
 
 ### Changed
+- **Backend Dependency & Libretro Tooling Updates (`Dockerfile`, `Directory.Build.props`, `Controllarr.Common.csproj`, `Controllarr.Core.csproj`, `Controllarr.Core.Test.csproj`)**:
+  - Updated `libretro/virtualjaguar-libretro` (`jagcd-tools-linux-x64.zip` / `chdman`) in `Dockerfile` from `v3.13.1` to `v3.15.0`.
+  - Updated minor/patch backend NuGet packages: `Dapper` (`2.1.100`), `SharpCompress` (`0.50.12`), `SourceGear.sqlite3` (`3.55.0`), `System.Data.SQLite` (`2.0.5`), `MegaApiClient` (`1.11.0`), `Openur.FFprobeStatic` (`9.1.0.534`), `Microsoft.NET.Test.Sdk` (`18.13.0`), `NUnit3TestAdapter` (`6.4.0`), `coverlet.collector` (`10.1.1`), and `GitHubActionsTestLogger` (`3.0.6`).
 - **Grouped Version & Magazine/Demo Disc Ordering (`platformRegionGrouping.ts`, `PlatformDetailsRegion.tsx`, `platformRegionGrouping.test.ts`)**:
   - Updated grouped entry sorting in `PlatformDetailsRegion` via `compareGroupedRegionEntries` and `getGroupedEntryBucket` so the most recent retail revisions, magazine issues, and demo discs always appear at the top (down to `v1.0` / `Issue 1`), followed by **Demos** (`Demo`, `Sample`, `Preview`, `Trial`), then **Betas**, and **Prototypes** at the bottom.
   - Added volume-aware (`Vol.`) and chronological date fallback scoring (`YYYY-MM-DD`, `YYYY-MM`, `MM-YYYY`, `YYYY-nen M-gatsugou`, `Month/Season Year`) in `getRevisionScore`.
