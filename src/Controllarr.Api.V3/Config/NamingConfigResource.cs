@@ -1,6 +1,6 @@
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
 
-namespace Sonarr.Api.V3.Config
+namespace Controllarr.Api.V3.Config
 {
     public class NamingConfigResource : RestResource
     {

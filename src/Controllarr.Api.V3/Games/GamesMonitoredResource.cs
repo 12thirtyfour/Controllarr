@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Sonarr.Api.V3.Games
+namespace Controllarr.Api.V3.Games
 {
     public class GamesMonitoredResource
     {

@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
         private string _libraryDir;
         private string _virtualDir;
         private Mock<IAppFolderInfo> _appFolderInfo;
-        private Mock<ISeriesService> _seriesService;
+        private Mock<IPlatformService> _seriesService;
         private VirtualLibraryService _subject;
 
         [SetUp]
@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
             _appFolderInfo = new Mock<IAppFolderInfo>();
             _appFolderInfo.Setup(x => x.AppDataFolder).Returns(_appDataDir);
 
-            _seriesService = new Mock<ISeriesService>();
+            _seriesService = new Mock<IPlatformService>();
             _subject = new VirtualLibraryService(
                 _appFolderInfo.Object,
                 _seriesService.Object,

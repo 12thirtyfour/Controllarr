@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                                 v => v.RuleFor(s => s.TitleSlug).SetValidator(Subject)
                             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeries())
                   .Returns(_series);
         }

@@ -34,7 +34,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private readonly IReadOnlyList<PlatformCatalogEntry> _platforms;
         private readonly Dictionary<string, PlatformCatalogEntry> _bySlug;
-        private readonly Dictionary<int, PlatformCatalogEntry> _byTvdbId;
+        private readonly Dictionary<int, PlatformCatalogEntry> _byCatalogId;
         private readonly Dictionary<string, PlatformCatalogEntry> _byAlias;
         private readonly Dictionary<string, HashSet<string>> _deviceSupportIndex;
 
@@ -42,7 +42,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             _platforms = LoadPlatformsFromEmbeddedResource();
             _bySlug = new Dictionary<string, PlatformCatalogEntry>(StringComparer.OrdinalIgnoreCase);
-            _byTvdbId = new Dictionary<int, PlatformCatalogEntry>();
+            _byCatalogId = new Dictionary<int, PlatformCatalogEntry>();
             _byAlias = new Dictionary<string, PlatformCatalogEntry>(StringComparer.OrdinalIgnoreCase);
             _deviceSupportIndex = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
@@ -54,9 +54,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
 
                 _bySlug[entry.Slug] = entry;
-                if (entry.TvdbId > 0)
+                if (entry.CatalogId > 0)
                 {
-                    _byTvdbId[entry.TvdbId] = entry;
+                    _byCatalogId[entry.CatalogId] = entry;
                 }
 
                 RegisterAlias(_byAlias, entry.Slug, entry);
@@ -108,14 +108,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             return _bySlug.TryGetValue(canonical, out var entry) ? entry : null;
         }
 
-        public PlatformCatalogEntry FindByTvdbId(int tvdbId)
+        public PlatformCatalogEntry FindByCatalogId(int catalogId)
         {
-            if (tvdbId <= 0)
+            if (catalogId <= 0)
             {
                 return null;
             }
 
-            return _byTvdbId.TryGetValue(tvdbId, out var entry) ? entry : null;
+            return _byCatalogId.TryGetValue(catalogId, out var entry) ? entry : null;
         }
 
         public PlatformCatalogEntry FindBySlugOrAlias(string slugOrAlias)

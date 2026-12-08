@@ -24,12 +24,12 @@ namespace NzbDrone.Core.MediaFiles
     {
         private readonly IDiskProvider _diskProvider;
         private readonly IConfigService _configService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
         public UpdateRomFileService(IDiskProvider diskProvider,
                                     IConfigService configService,
-                                    IEpisodeService episodeService,
+                                    IGameService episodeService,
                                     Logger logger)
         {
             _diskProvider = diskProvider;

@@ -1,8 +1,8 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Games.Launcher;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     [V3ApiController("gamelauncher")]
     [V5ApiController("gamelauncher")]

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using FluentValidation.Results;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Api.V3
+namespace Controllarr.Api.V3
 {
     public class ProviderTestAllResult
     {

@@ -1,6 +1,6 @@
 ﻿using FluentValidation.Validators;
 
-namespace Sonarr.Http.Validation
+namespace Controllarr.Http.Validation
 {
     public class RssSyncIntervalValidator : PropertyValidator
     {

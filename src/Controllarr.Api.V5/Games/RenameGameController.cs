@@ -1,11 +1,11 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.MediaFiles;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Games;
+namespace Controllarr.Api.V5.Games;
 
 [V5ApiController("rename")]
 public class RenameGameController : Controller

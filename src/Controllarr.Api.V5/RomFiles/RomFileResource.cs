@@ -1,13 +1,13 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.RomFiles
+namespace Controllarr.Api.V5.RomFiles
 {
     public class RomFileResource : RestResource
     {

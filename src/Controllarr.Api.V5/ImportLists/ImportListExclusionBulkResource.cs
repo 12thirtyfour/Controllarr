@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.ImportLists;
+namespace Controllarr.Api.V5.ImportLists;
 
 public class ImportListExclusionBulkResource
 {

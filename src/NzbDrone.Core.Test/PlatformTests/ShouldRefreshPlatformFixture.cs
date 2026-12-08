@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                                      .With(v => v.Status = SeriesStatusType.Continuing)
                                      .Build();
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(_series.Id))
                   .Returns(Builder<Game>.CreateListOfSize(2)
                                            .All()
@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
         private void GivenRecentlyAired()
         {
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                               .Setup(s => s.GetEpisodeBySeries(_series.Id))
                               .Returns(Builder<Game>.CreateListOfSize(2)
                                                        .TheFirst(1)

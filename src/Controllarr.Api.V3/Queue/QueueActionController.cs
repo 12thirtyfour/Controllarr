@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Pending;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Queue
+namespace Controllarr.Api.V3.Queue
 {
     [V3ApiController("queue")]
     public class QueueActionController : Controller

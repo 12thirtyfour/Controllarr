@@ -1,4 +1,4 @@
-namespace Sonarr.Http.Validation;
+namespace Controllarr.Http.Validation;
 
 public interface ISslCertificateResource
 {

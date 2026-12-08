@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.PlatformPass;
+namespace Controllarr.Api.V5.PlatformPass;
 
 [V5ApiController]
 [Route("api/v5/regionpass")]
@@ -12,10 +12,10 @@ namespace Sonarr.Api.V5.PlatformPass;
 [Route("api/v5/seasonpass")]
 public class PlatformPassController : Controller
 {
-    private readonly ISeriesService _seriesService;
+    private readonly IPlatformService _seriesService;
     private readonly IGameMonitoredService _episodeMonitoredService;
 
-    public PlatformPassController(ISeriesService seriesService, IGameMonitoredService episodeMonitoredService)
+    public PlatformPassController(IPlatformService seriesService, IGameMonitoredService episodeMonitoredService)
     {
         _seriesService = seriesService;
         _episodeMonitoredService = episodeMonitoredService;

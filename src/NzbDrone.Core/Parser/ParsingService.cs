@@ -22,12 +22,12 @@ namespace NzbDrone.Core.Parser
 
     public class ParsingService : IParsingService
     {
-        private readonly IEpisodeService _episodeService;
-        private readonly ISeriesService _seriesService;
+        private readonly IGameService _episodeService;
+        private readonly IPlatformService _seriesService;
         private readonly Logger _logger;
 
-        public ParsingService(IEpisodeService episodeService,
-                              ISeriesService seriesService,
+        public ParsingService(IGameService episodeService,
+                              IPlatformService seriesService,
                               Logger logger)
         {
             _episodeService = episodeService;

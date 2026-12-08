@@ -25,21 +25,21 @@ namespace NzbDrone.Core.IndexerSearch
     {
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IGameCutoffService _episodeCutoffService;
         private readonly IQueueService _queueService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IRomHackAutomationService _romHackAutomationService;
         private readonly Logger _logger;
         private volatile bool _shutdownRequested;
 
         public GameSearchService(ISearchForReleases releaseSearchService,
                                     IProcessDownloadDecisions processDownloadDecisions,
-                                    IEpisodeService episodeService,
+                                    IGameService episodeService,
                                     IGameCutoffService episodeCutoffService,
                                     IQueueService queueService,
                                     Logger logger,
-                                    ISeriesService seriesService = null,
+                                    IPlatformService seriesService = null,
                                     IRomHackAutomationService romHackAutomationService = null)
         {
             _releaseSearchService = releaseSearchService;

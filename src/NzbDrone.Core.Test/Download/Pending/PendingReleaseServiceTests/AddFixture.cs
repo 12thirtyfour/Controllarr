@@ -78,11 +78,11 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Setup(s => s.AllBySeriesId(It.IsAny<int>()))
                   .Returns<int>(i => _heldReleases.Where(v => v.PlatformId == i).ToList());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(It.IsAny<int>()))
                   .Returns(_series);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(It.IsAny<IEnumerable<int>>()))
                   .Returns(new List<Platform> { _series });
 

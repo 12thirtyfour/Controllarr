@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
     {
         private readonly IParsingService _parsingService;
         private readonly IHistoryService _historyService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IDownloadHistoryService _downloadHistoryService;
         private readonly IRemoteGameAggregationService _aggregationService;
         private readonly ICustomFormatCalculationService _formatCalculator;
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.Download.TrackedDownloads
 
         public TrackedDownloadService(IParsingService parsingService,
                                       IHistoryService historyService,
-                                      ISeriesService seriesService,
+                                      IPlatformService seriesService,
                                       IDownloadHistoryService downloadHistoryService,
                                       IRemoteGameAggregationService aggregationService,
                                       ICustomFormatCalculationService formatCalculator,

@@ -1,14 +1,14 @@
 using System;
 using System.Linq;
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Config
+namespace Controllarr.Api.V3.Config
 {
     [V3ApiController("config/mediamanagement")]
     public class MediaManagementConfigController : ConfigController<MediaManagementConfigResource>

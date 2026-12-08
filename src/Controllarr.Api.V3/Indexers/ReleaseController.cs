@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Controllarr.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NLog;
@@ -17,10 +18,9 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Validation;
-using Sonarr.Http;
 using HttpStatusCode = System.Net.HttpStatusCode;
 
-namespace Sonarr.Api.V3.Indexers
+namespace Controllarr.Api.V3.Indexers
 {
     [V3ApiController]
     public class ReleaseController : ReleaseControllerBase
@@ -30,8 +30,8 @@ namespace Sonarr.Api.V3.Indexers
         private readonly IMakeDownloadDecision _downloadDecisionMaker;
         private readonly IPrioritizeDownloadDecision _prioritizeDownloadDecision;
         private readonly IDownloadService _downloadService;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IParsingService _parsingService;
         private readonly Logger _logger;
 
@@ -42,8 +42,8 @@ namespace Sonarr.Api.V3.Indexers
                              IMakeDownloadDecision downloadDecisionMaker,
                              IPrioritizeDownloadDecision prioritizeDownloadDecision,
                              IDownloadService downloadService,
-                             ISeriesService seriesService,
-                             IEpisodeService episodeService,
+                             IPlatformService seriesService,
+                             IGameService episodeService,
                              IParsingService parsingService,
                              ICacheManager cacheManager,
                              IQualityProfileService qualityProfileService,

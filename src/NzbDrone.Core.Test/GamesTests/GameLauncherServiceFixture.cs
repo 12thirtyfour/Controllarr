@@ -302,7 +302,7 @@ namespace NzbDrone.Core.Test.GamesTests
                 File.WriteAllBytes(validRomPath, Encoding.ASCII.GetBytes("SNES_ROM"));
                 File.WriteAllText(secretFilePath, "<Config><ApiKey>secret</ApiKey></Config>");
 
-                var seriesServiceMock = new Mock<ISeriesService>();
+                var seriesServiceMock = new Mock<IPlatformService>();
                 seriesServiceMock.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
                     new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Path = platformDir }
@@ -688,7 +688,7 @@ namespace NzbDrone.Core.Test.GamesTests
                 var outsideRom = Path.Combine(tempDir, "outside.sfc");
                 File.WriteAllBytes(outsideRom, new byte[] { 0x01, 0x02 });
 
-                var seriesService = new Mock<ISeriesService>();
+                var seriesService = new Mock<IPlatformService>();
                 seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
                     new Platform { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }

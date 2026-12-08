@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Languages;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Profiles.Languages
+namespace Controllarr.Api.V3.Profiles.Languages
 {
     [V3ApiController("languageprofile/schema")]
     [Obsolete("Deprecated")]

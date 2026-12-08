@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Tags;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Tags
+namespace Controllarr.Api.V3.Tags
 {
     [V3ApiController("tag/detail")]
     public class TagDetailsController : RestController<TagDetailsResource>

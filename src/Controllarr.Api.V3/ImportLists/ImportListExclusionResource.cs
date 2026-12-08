@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.ImportLists.Exclusions;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.ImportLists
+namespace Controllarr.Api.V3.ImportLists
 {
     public class ImportListExclusionResource : RestResource
     {

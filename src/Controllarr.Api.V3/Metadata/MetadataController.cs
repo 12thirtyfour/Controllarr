@@ -1,10 +1,10 @@
 using System;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Extras.Metadata;
 using NzbDrone.SignalR;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Metadata
+namespace Controllarr.Api.V3.Metadata
 {
     [V3ApiController]
     public class MetadataController : ProviderControllerBase<MetadataResource, MetadataBulkResource, IMetadata, MetadataDefinition>

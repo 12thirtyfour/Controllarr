@@ -1,12 +1,12 @@
 using System.Reflection;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V5.Settings
+namespace Controllarr.Api.V5.Settings
 {
     public abstract class SettingsController<TResource> : RestController<TResource>
         where TResource : RestResource, new()

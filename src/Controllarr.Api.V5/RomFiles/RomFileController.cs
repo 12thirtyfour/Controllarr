@@ -1,4 +1,7 @@
 using System.Net;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -14,12 +17,9 @@ using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
-using BadRequestException = Sonarr.Http.REST.BadRequestException;
+using BadRequestException = Controllarr.Http.REST.BadRequestException;
 
-namespace Sonarr.Api.V5.RomFiles;
+namespace Controllarr.Api.V5.RomFiles;
 
 [V5ApiController]
 [Route("api/v5/romfile")]
@@ -30,14 +30,14 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 {
     private readonly IMediaFileService _mediaFileService;
     private readonly IDeleteMediaFiles _mediaFileDeletionService;
-    private readonly ISeriesService _seriesService;
+    private readonly IPlatformService _seriesService;
     private readonly ICustomFormatCalculationService _formatCalculator;
     private readonly IUpgradableSpecification _upgradableSpecification;
 
     public RomFileController(IBroadcastSignalRMessage signalRBroadcaster,
                          IMediaFileService mediaFileService,
                          IDeleteMediaFiles mediaFileDeletionService,
-                         ISeriesService seriesService,
+                         IPlatformService seriesService,
                          ICustomFormatCalculationService formatCalculator,
                          IUpgradableSpecification upgradableSpecification)
         : base(signalRBroadcaster)

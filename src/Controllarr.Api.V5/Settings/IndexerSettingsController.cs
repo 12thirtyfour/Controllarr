@@ -1,9 +1,9 @@
+using Controllarr.Http;
+using Controllarr.Http.Validation;
 using FluentValidation;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V5.Settings
+namespace Controllarr.Api.V5.Settings
 {
     [V5ApiController("settings/indexer")]
     public class IndexerSettingsController : SettingsController<IndexerSettingsResource>

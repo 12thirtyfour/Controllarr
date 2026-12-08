@@ -1,3 +1,6 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,19 +8,16 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V5.Games;
+namespace Controllarr.Api.V5.Games;
 
 [V5ApiController]
 [Route("api/v5/game")]
 [Route("api/v5/episode")]
 public class GameController : GameControllerWithSignalR
 {
-    public GameController(ISeriesService seriesService,
-                         IEpisodeService episodeService,
+    public GameController(IPlatformService seriesService,
+                         IGameService episodeService,
                          IUpgradableSpecification upgradableSpecification,
                          ICustomFormatCalculationService formatCalculator,
                          IBroadcastSignalRMessage signalRBroadcaster)

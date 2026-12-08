@@ -1,6 +1,6 @@
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
 
-namespace Sonarr.Api.V5.System.Tasks;
+namespace Controllarr.Api.V5.System.Tasks;
 
 public class TaskResource : RestResource
 {

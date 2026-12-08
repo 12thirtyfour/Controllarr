@@ -1,14 +1,14 @@
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.RemotePathMappings;
 using NzbDrone.Core.Validation.Paths;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.RemotePathMappings
+namespace Controllarr.Api.V3.RemotePathMappings
 {
     [V3ApiController]
     public class RemotePathMappingController : RestController<RemotePathMappingResource>

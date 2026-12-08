@@ -1,7 +1,7 @@
 ﻿using System.Net;
-using Sonarr.Http.Exceptions;
+using Controllarr.Http.Exceptions;
 
-namespace Sonarr.Http.REST
+namespace Controllarr.Http.REST
 {
     public class MethodNotAllowedException : ApiException
     {

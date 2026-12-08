@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Http.Frontend
+namespace Controllarr.Http.Frontend
 {
     public interface IViteDevServer
     {

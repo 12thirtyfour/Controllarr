@@ -10,7 +10,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 {
     [TestFixture]
-    public class FindGameByTitleFixture : CoreTest<EpisodeService>
+    public class FindGameByTitleFixture : CoreTest<GameService>
     {
         private List<Game> _episodes;
 

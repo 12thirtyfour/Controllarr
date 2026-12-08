@@ -1,11 +1,11 @@
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFilters;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.CustomFilters
+namespace Controllarr.Api.V3.CustomFilters
 {
     [V3ApiController]
     public class CustomFilterController : RestController<CustomFilterResource>

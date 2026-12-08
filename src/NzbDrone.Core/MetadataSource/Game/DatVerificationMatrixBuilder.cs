@@ -12,7 +12,7 @@ namespace NzbDrone.Core.MetadataSource.Game
     {
         internal static DatVerificationMatrixModel BuildMatrix(
             IDatCacheService datCacheService,
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             IGameCatalogService gameCatalogService)
         {
             var result = new DatVerificationMatrixModel();

@@ -36,11 +36,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             _episodes = new List<Game>();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(It.IsAny<int>()))
                   .Returns(_series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(It.IsAny<int>()))
                   .Returns(_episodes);
 

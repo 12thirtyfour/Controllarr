@@ -24,7 +24,7 @@ namespace NzbDrone.Core.ImportLists
         private readonly IImportListItemService _importListItemService;
         private readonly IFetchAndParseImportList _listFetcherAndParser;
         private readonly ISearchForNewPlatforms _seriesSearchService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IAddPlatformService _addSeriesService;
         private readonly IConfigService _configService;
         private readonly ITaskManager _taskManager;
@@ -36,7 +36,7 @@ namespace NzbDrone.Core.ImportLists
             IImportListItemService importListItemService,
             IFetchAndParseImportList listFetcherAndParser,
             ISearchForNewPlatforms seriesSearchService,
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             IAddPlatformService addSeriesService,
             IConfigService configService,
             ITaskManager taskManager,

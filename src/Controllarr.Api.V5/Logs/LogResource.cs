@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Instrumentation;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Logs
+namespace Controllarr.Api.V5.Logs
 {
     public class LogResource : RestResource
     {

@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             _episode2.PlatformId = 10;
 
             GivenHistoryForEpisodes(_episode2);
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
                 .Returns(new List<Game> { _episode2 });
 

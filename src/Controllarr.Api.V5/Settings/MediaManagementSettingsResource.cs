@@ -1,10 +1,10 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.Qualities;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 public class MediaManagementSettingsResource : RestResource
 {

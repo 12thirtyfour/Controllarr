@@ -1,3 +1,6 @@
+using Controllarr.Api.V5.Games;
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -6,17 +9,14 @@ using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Games;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Api.V5.Wanted;
+namespace Controllarr.Api.V5.Wanted;
 
 [V5ApiController("wanted/missing")]
 public class MissingController : GameControllerWithSignalR
 {
-    public MissingController(IEpisodeService episodeService,
-                         ISeriesService seriesService,
+    public MissingController(IGameService episodeService,
+                         IPlatformService seriesService,
                          IUpgradableSpecification upgradableSpecification,
                          ICustomFormatCalculationService formatCalculator,
                          IBroadcastSignalRMessage signalRBroadcaster)

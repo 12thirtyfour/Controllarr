@@ -1147,7 +1147,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(wiiUPlatform.Slug, wiiUPlatform.Name, wiiUPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(wiiUPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(wiiUPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "Rodea the Sky Soldier");
             tuple.Item2.Should().Contain(e => e.Title == "Gen'ei Ibunroku FE");
@@ -1297,7 +1297,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(jaguarPlatform.Slug, jaguarPlatform.Name, jaguarPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(jaguarPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(jaguarPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "1943" && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
             tuple.Item2.Should().NotContain(e => e.Title == "1943" && e.RegionNumber == GameCatalogProxy.RegionOtherRegions);
@@ -1400,7 +1400,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(vitaPlatform.Slug, vitaPlatform.Name, vitaPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(vitaPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(vitaPlatform.CatalogId, Language.English, null);
 
             var agentCostume = tuple.Item2.FirstOrDefault(e => e.Overview.Contains("AeternoBlade - Agent Costume (USA) (DLC)"));
             agentCostume.Should().NotBeNull();
@@ -1520,7 +1520,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(vitaPlatform.Slug, vitaPlatform.Name, vitaPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(vitaPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(vitaPlatform.CatalogId, Language.English, null);
 
             var atelierDlc = tuple.Item2.FirstOrDefault(e => e.Overview.Contains("Atelier Escha & Logy Plus - Costumes - Happy Wedding & White Knight"));
             atelierDlc.Should().NotBeNull();
@@ -1672,7 +1672,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(gbcPlatform.Slug, gbcPlatform.Name, gbcPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(gbcPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(gbcPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "Shantae" && e.RegionNumber == GameCatalogProxy.RegionUsa);
             tuple.Item2.Should().NotContain(e => e.Title == "Shantae" && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
@@ -1810,7 +1810,7 @@ game (
                     new NzbDrone.Common.Http.HttpHeader(),
                     zipBytes));
 
-            var tuple = Subject.GetSeriesInfo(switchEshopPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(switchEshopPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "Golf Story");
             tuple.Item2.Should().Contain(e => e.Title == "Hollow Knight");
@@ -1897,7 +1897,7 @@ game (
                     return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), string.Empty, System.Net.HttpStatusCode.NotFound);
                 });
 
-            var synced = Subject.SyncPlatformDatCatalogs(nesPlatform.TvdbId, forceRefresh: true);
+            var synced = Subject.SyncPlatformDatCatalogs(nesPlatform.CatalogId, forceRefresh: true);
 
             synced.Should().BeGreaterThan(0);
             requestedUrls.Should().NotContain(u => u.Contains("/metadat/redump/", System.StringComparison.OrdinalIgnoreCase));
@@ -1929,11 +1929,11 @@ game (
                     return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), System.Array.Empty<byte>(), System.Net.HttpStatusCode.NotFound);
                 });
 
-            Subject.SyncPlatformDatCatalogs(switchPlatform.TvdbId, forceRefresh: false);
-            Subject.SyncPlatformDatCatalogs(switchPlatform.TvdbId, forceRefresh: true);
+            Subject.SyncPlatformDatCatalogs(switchPlatform.CatalogId, forceRefresh: false);
+            Subject.SyncPlatformDatCatalogs(switchPlatform.CatalogId, forceRefresh: true);
 
             nswdbFetches.Should().Be(2);
-            var refreshed = Subject.GetSeriesInfo(switchPlatform.TvdbId, Language.English, null);
+            var refreshed = Subject.GetSeriesInfo(switchPlatform.CatalogId, Language.English, null);
             refreshed.Item2.Should().Contain(g => g.Title == "Test Switch Game Two");
         }
 
@@ -1979,23 +1979,23 @@ game (
                 });
 
             Subject.TryGetPlatformEntryBySlug("xbox360digital", out var x360d).Should().BeTrue();
-            Subject.SyncPlatformDatCatalogs(x360d.TvdbId, forceRefresh: true);
+            Subject.SyncPlatformDatCatalogs(x360d.CatalogId, forceRefresh: true);
             requestedUrls.Should().Contain(u => u.Contains("Microsoft%20-%20Xbox%20360%20(Digital).dat"));
             requestedUrls.Should().Contain(u => u.Contains("Games%20on%20Demand).dat"));
 
             requestedUrls.Clear();
             Subject.TryGetPlatformEntryBySlug("neogeocd", out var ngcd).Should().BeTrue();
-            Subject.SyncPlatformDatCatalogs(ngcd.TvdbId, forceRefresh: true);
+            Subject.SyncPlatformDatCatalogs(ngcd.CatalogId, forceRefresh: true);
             requestedUrls.Should().Contain(u => u.Contains("metadat/redump/SNK%20-%20Neo%20Geo%20CD.dat"));
 
             requestedUrls.Clear();
             Subject.TryGetPlatformEntryBySlug("gameandwatch", out var gw).Should().BeTrue();
-            Subject.SyncPlatformDatCatalogs(gw.TvdbId, forceRefresh: true);
+            Subject.SyncPlatformDatCatalogs(gw.CatalogId, forceRefresh: true);
             requestedUrls.Should().Contain(u => u.Contains("dat/Handheld%20Electronic%20Game.dat"));
 
             requestedUrls.Clear();
             Subject.TryGetPlatformEntryBySlug("gx4000", out var gx).Should().BeTrue();
-            Subject.SyncPlatformDatCatalogs(gx.TvdbId, forceRefresh: true);
+            Subject.SyncPlatformDatCatalogs(gx.CatalogId, forceRefresh: true);
             requestedUrls.Should().Contain(u => u.Contains("metadat/tosec/Amstrad%20-%20GX4000.dat"));
         }
 
@@ -2077,7 +2077,7 @@ game (
             foreach (var platform in platforms)
             {
                 var expectedUrl = $"/Content/Images/Consoles/{platform.Slug.ToLowerInvariant()}.png";
-                var info = Subject.GetSeriesInfo(platform.TvdbId, Language.English, "standard");
+                var info = Subject.GetSeriesInfo(platform.CatalogId, Language.English, "standard");
 
                 info.Item1.Images.Should().Contain(i => i.CoverType == NzbDrone.Core.MediaCover.MediaCoverTypes.Poster && i.Url == expectedUrl && i.RemoteUrl == expectedUrl);
                 info.Item1.Images.Should().Contain(i => i.CoverType == NzbDrone.Core.MediaCover.MediaCoverTypes.Banner && i.Url == expectedUrl && i.RemoteUrl == expectedUrl);
@@ -2322,8 +2322,8 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(ndsPlatform.Slug, ndsPlatform.Name, ndsPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            Subject.InvalidatePlatformCache(ndsPlatform.TvdbId);
-            var tuple = Subject.GetSeriesInfo(ndsPlatform.TvdbId, Language.English, null);
+            Subject.InvalidatePlatformCache(ndsPlatform.CatalogId);
+            var tuple = Subject.GetSeriesInfo(ndsPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().Contain(e => e.Title == "Mario Kart DS");
             tuple.Item2.Should().NotContain(e => e.RegionNumber == GameCatalogProxy.RegionBios);
@@ -2445,7 +2445,7 @@ game (
         public void should_deduplicate_overlapping_dat_hashes_and_reject_secondary_tracks()
         {
             Subject.TryGetPlatformEntryBySlug("saturn", out var saturnPlatform).Should().BeTrue();
-            Subject.InvalidatePlatformCache(saturnPlatform.TvdbId);
+            Subject.InvalidatePlatformCache(saturnPlatform.CatalogId);
 
             var redumpDat = new NzbDrone.Core.Dat.DatFile
             {
@@ -2496,7 +2496,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(saturnPlatform.Slug, saturnPlatform.Name, saturnPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(saturnPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(saturnPlatform.CatalogId, Language.English, null);
             var nightsEpisodes = tuple.Item2.Where(e => e.Title.Contains("Nights into Dreams", System.StringComparison.OrdinalIgnoreCase)).ToList();
 
             nightsEpisodes.Should().ContainSingle();
@@ -2506,7 +2506,7 @@ game (
         public void should_deduplicate_nes_smdb_headered_retail_variants_and_isolate_retrobit_and_hack_updates()
         {
             Subject.TryGetPlatformEntryBySlug("nes", out var nesPlatform).Should().BeTrue();
-            Subject.InvalidatePlatformCache(nesPlatform.TvdbId);
+            Subject.InvalidatePlatformCache(nesPlatform.CatalogId);
 
             var noIntroDat = new NzbDrone.Core.Dat.DatFile
             {
@@ -2578,7 +2578,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(nesPlatform.Slug, nesPlatform.Name, nesPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(nesPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(nesPlatform.CatalogId, Language.English, null);
             var episodes = tuple.Item2;
 
             var yardUsa = episodes.Where(e =>
@@ -2627,7 +2627,7 @@ game (
         public void should_exclude_hashless_builtin_games_when_dat_entries_exist_for_platform()
         {
             Subject.TryGetPlatformEntryBySlug("gba", out var gbaPlatform).Should().BeTrue();
-            Subject.InvalidatePlatformCache(gbaPlatform.TvdbId);
+            Subject.InvalidatePlatformCache(gbaPlatform.CatalogId);
 
             var noIntroDat = new NzbDrone.Core.Dat.DatFile
             {
@@ -2656,7 +2656,7 @@ game (
                 .Setup(s => s.GetEntriesForPlatform(gbaPlatform.Slug, gbaPlatform.Name, gbaPlatform.LibretroSystemName))
                 .Returns(datEntries);
 
-            var tuple = Subject.GetSeriesInfo(gbaPlatform.TvdbId, Language.English, null);
+            var tuple = Subject.GetSeriesInfo(gbaPlatform.CatalogId, Language.English, null);
 
             tuple.Item2.Should().ContainSingle(e => e.Title == "Metroid Fusion");
             tuple.Item2.Should().NotContain(e => e.Title.Contains("Pokemon - Emerald Version", System.StringComparison.OrdinalIgnoreCase));

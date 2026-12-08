@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Controllarr.Http.REST.Attributes;
+using Controllarr.Http.Validation;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
@@ -12,10 +14,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using NLog;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.Datastore;
-using Sonarr.Http.REST.Attributes;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Http.REST
+namespace Controllarr.Http.REST
 {
     public abstract class RestController<TResource> : Controller
         where TResource : RestResource, new()

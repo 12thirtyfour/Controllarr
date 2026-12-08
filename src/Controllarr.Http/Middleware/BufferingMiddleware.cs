@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public class BufferingMiddleware
     {

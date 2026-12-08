@@ -19,10 +19,6 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IPlatformService
     {
-    }
-
-    public interface ISeriesService : IPlatformService
-    {
         Platform GetSeries(int seriesId);
         List<Platform> GetSeries(IEnumerable<int> seriesIds);
         Platform AddSeries(Platform newSeries);
@@ -52,11 +48,11 @@ namespace NzbDrone.Core.Platforms
         void UpdateTags(List<Platform> series);
     }
 
-    public class PlatformService : IPlatformService, ISeriesService, IHandle<ApplicationStartedEvent>
+    public class PlatformService : IPlatformService, IHandle<ApplicationStartedEvent>
     {
         private readonly ISeriesRepository _seriesRepository;
         private readonly IEventAggregator _eventAggregator;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IBuildSeriesPaths _seriesPathBuilder;
         private readonly IAutoTaggingService _autoTaggingService;
         private static readonly ConcurrentDictionary<int, bool> DeletedSeriesWithFiles = new();
@@ -66,7 +62,7 @@ namespace NzbDrone.Core.Platforms
 
         public PlatformService(ISeriesRepository seriesRepository,
                              IEventAggregator eventAggregator,
-                             IEpisodeService episodeService,
+                             IGameService episodeService,
                              IBuildSeriesPaths seriesPathBuilder,
                              IAutoTaggingService autoTaggingService,
                              IManageCommandQueue commandQueueManager,
@@ -847,20 +843,6 @@ namespace NzbDrone.Core.Platforms
 
             _seriesRepository.SetFields(series, s => s.Tags);
             _eventAggregator.PublishEvent(new PlatformBulkEditedEvent(series));
-        }
-    }
-
-    public class SeriesService : PlatformService
-    {
-        public SeriesService(ISeriesRepository seriesRepository,
-                             IEventAggregator eventAggregator,
-                             IEpisodeService episodeService,
-                             IBuildSeriesPaths seriesPathBuilder,
-                             IAutoTaggingService autoTaggingService,
-                             IManageCommandQueue commandQueueManager,
-                             Logger logger)
-            : base(seriesRepository, eventAggregator, episodeService, seriesPathBuilder, autoTaggingService, commandQueueManager, logger)
-        {
         }
     }
 }

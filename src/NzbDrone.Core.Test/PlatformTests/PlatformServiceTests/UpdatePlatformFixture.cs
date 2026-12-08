@@ -12,7 +12,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 {
     [TestFixture]
-    public class UpdatePlatformFixture : CoreTest<SeriesService>
+    public class UpdatePlatformFixture : CoreTest<PlatformService>
     {
         private Platform _fakeSeries;
         private Platform _existingSeries;
@@ -58,7 +58,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             Subject.UpdateSeries(_fakeSeries);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
         }
 
@@ -73,10 +73,10 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             Subject.UpdateSeries(_fakeSeries);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, seasonNumber, monitored), Times.Once());
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Once());
         }
 
@@ -119,15 +119,15 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             Subject.UpdateSeries(_fakeSeries);
 
             _fakeSeries.Seasons.All(s => s.Monitored).Should().BeTrue();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 0, true), Times.Once());
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 1, true), Times.Once());
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 2, true), Times.Once());
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 5, true), Times.Once());
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 6, true), Times.Once());
         }
 
@@ -143,7 +143,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 new Game { Id = 20, PlatformId = _fakeSeries.Id, Monitored = true }
             };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
                   .Returns(fakeEpisodes);
 
@@ -153,7 +153,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             _fakeSeries.Seasons.All(s => !s.Monitored).Should().BeTrue();
             fakeEpisodes.All(e => !e.Monitored).Should().BeTrue();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
         }
 
@@ -169,7 +169,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
                   .Returns(fakeEpisodes);
 
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             usaEpV1.Monitored.Should().BeFalse();
             usaEpV2.Monitored.Should().BeTrue();
             eurEp.Monitored.Should().BeFalse();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
         }
 
@@ -196,7 +196,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
                   .Returns(fakeEpisodes);
 
@@ -207,7 +207,7 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             usaEpV1.Monitored.Should().BeTrue();
             usaEpV2.Monitored.Should().BeTrue();
             eurEp.Monitored.Should().BeTrue();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
         }
     }

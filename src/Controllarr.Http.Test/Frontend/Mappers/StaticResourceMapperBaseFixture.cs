@@ -1,12 +1,12 @@
 using System.IO;
+using Controllarr.Http.Frontend.Mappers;
 using FluentAssertions;
 using NLog;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Test.Common;
-using Sonarr.Http.Frontend.Mappers;
 
-namespace Sonarr.Http.Test.Frontend.Mappers
+namespace Controllarr.Http.Test.Frontend.Mappers
 {
     [TestFixture]
     public class StaticResourceMapperBaseFixture : TestBase

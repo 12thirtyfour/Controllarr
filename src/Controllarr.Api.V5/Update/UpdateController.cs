@@ -1,3 +1,4 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,9 +6,8 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Update;
 using NzbDrone.Core.Update.History;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Update
+namespace Controllarr.Api.V5.Update
 {
     [V5ApiController]
     public class UpdateController : Controller

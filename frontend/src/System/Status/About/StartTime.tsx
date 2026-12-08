@@ -1,6 +1,6 @@
-import moment from 'moment-timezone';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
+import { parseDate } from 'Utilities/Date/dateUtils';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatTimeSpan from 'Utilities/Date/formatTimeSpan';
 
@@ -14,8 +14,11 @@ function StartTime(props: StartTimeProps) {
   const [time, setTime] = useState(Date.now());
 
   const { formattedStartTime, uptime } = useMemo(() => {
+    const startMs = parseDate(startTime)?.getTime() ?? 0;
+    const nowMs = parseDate(time)?.getTime() ?? Date.now();
+
     return {
-      uptime: formatTimeSpan(moment(time).diff(startTime)),
+      uptime: formatTimeSpan(Math.max(0, nowMs - startMs)),
       formattedStartTime: formatDateTime(
         startTime,
         longDateFormat,

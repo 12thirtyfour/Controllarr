@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Profiles.Qualities
         private readonly IQualityProfileRepository _qualityProfileRepository;
         private readonly IImportListFactory _importListFactory;
         private readonly ICustomFormatService _formatService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IQualityProfileRankService _rankService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
@@ -41,7 +41,7 @@ namespace NzbDrone.Core.Profiles.Qualities
         public QualityProfileService(IQualityProfileRepository qualityProfileRepository,
                                      IImportListFactory importListFactory,
                                      ICustomFormatService formatService,
-                                     ISeriesService seriesService,
+                                     IPlatformService seriesService,
                                      IQualityProfileRankService rankService,
                                      IEventAggregator eventAggregator,
                                      Logger logger)

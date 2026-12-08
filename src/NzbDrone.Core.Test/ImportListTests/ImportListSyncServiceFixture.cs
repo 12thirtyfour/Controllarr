@@ -87,11 +87,11 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             var mockImportList = new Mock<IImportList>();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int>());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetAllSeries())
                 .Returns(_existingSeries);
 
@@ -155,7 +155,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
         private void WithExistingSeries()
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 1, _list1Series.First().TvdbId } });
         }
@@ -215,13 +215,13 @@ namespace NzbDrone.Core.Test.ImportListTests
 
         private void VerifyRemovedTag(int tagId, params int[] tvdbIds)
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateTags(It.Is<List<Platform>>(x => x.Select(s => s.CatalogId).OrderBy(i => i).SequenceEqual(tvdbIds.OrderBy(i => i)) && x.All(s => !s.Tags.Contains(tagId)))), Times.Once());
         }
 
         private void VerifyNoTagsRemoved()
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateTags(It.Is<List<Platform>>(x => x.Count > 0)), Times.Never());
         }
 
@@ -271,7 +271,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
         private void VerifyDidAddTag(int expectedSeriesCount, int expectedTagId)
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(x => x.Count == expectedSeriesCount && x.All(series => series.Tags.Contains(expectedTagId))), false), Times.Once());
         }
 
@@ -285,10 +285,10 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<List<Platform>>(), false), Times.Never());
         }
 
@@ -301,10 +301,10 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(new List<Platform>(), false), Times.Never());
         }
 
@@ -317,13 +317,13 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Once());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.DeleteSeries(It.IsAny<List<int>>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(new List<Platform>(), false), Times.Once());
         }
 
@@ -337,13 +337,13 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Once());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.DeleteSeries(It.IsAny<List<int>>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == monitored && s.All(m => !m.Monitored)), false), Times.Once());
         }
 
@@ -362,7 +362,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
         }
 
@@ -381,7 +381,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
         }
 
@@ -400,7 +400,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
         }
 
@@ -413,7 +413,7 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Once());
 
             VerifyDidAddTag(_existingSeries.Count, 1);
@@ -428,13 +428,13 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetAllSeries(), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<List<Platform>>(), It.IsAny<bool>()), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Verify(v => v.DeleteSeries(It.IsAny<List<int>>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
 
@@ -627,16 +627,16 @@ namespace NzbDrone.Core.Test.ImportListTests
             WithTvdbId();
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 5, 81189 } });
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.GetSeries(It.IsAny<IEnumerable<int>>()), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<List<Platform>>(), false), Times.Never());
         }
 
@@ -650,17 +650,17 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             var existing = new Platform { Id = 5, CatalogId = 81189 };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 5, 81189 } });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.GetSeries(It.IsAny<IEnumerable<int>>()))
                   .Returns(new List<Platform> { existing });
 
             Subject.Execute(_commandAll);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateTags(It.Is<List<Platform>>(x => x.Count == 1 && x[0].Tags.Contains(1))), Times.Once());
         }
 

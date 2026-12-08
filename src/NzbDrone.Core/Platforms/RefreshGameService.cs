@@ -17,11 +17,11 @@ namespace NzbDrone.Core.Platforms
 
     public class RefreshGameService : IRefreshGameService
     {
-        private readonly IEpisodeService _gameService;
+        private readonly IGameService _gameService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public RefreshGameService(IEpisodeService gameService, IEventAggregator eventAggregator, Logger logger)
+        public RefreshGameService(IGameService gameService, IEventAggregator eventAggregator, Logger logger)
         {
             _gameService = gameService;
             _eventAggregator = eventAggregator;

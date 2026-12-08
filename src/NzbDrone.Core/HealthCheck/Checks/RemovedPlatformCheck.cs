@@ -12,9 +12,9 @@ namespace NzbDrone.Core.HealthCheck.Checks
     [CheckOn(typeof(PlatformRefreshCompleteEvent))]
     public class RemovedPlatformCheck : HealthCheckBase, ICheckOnCondition<PlatformUpdatedEvent>, ICheckOnCondition<PlatformDeletedEvent>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
 
-        public RemovedPlatformCheck(ISeriesService seriesService, ILocalizationService localizationService)
+        public RemovedPlatformCheck(IPlatformService seriesService, ILocalizationService localizationService)
             : base(localizationService)
         {
             _seriesService = seriesService;

@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public class CacheHeaderMiddleware
     {

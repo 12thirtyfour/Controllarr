@@ -2,7 +2,7 @@ using System;
 using Microsoft.AspNetCore.Http;
 using NzbDrone.Common.EnvironmentInfo;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public interface ICacheableSpecification
     {

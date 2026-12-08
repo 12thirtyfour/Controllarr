@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Tags;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Tags;
+namespace Controllarr.Api.V5.Tags;
 
 public class TagDetailsResource : RestResource
 {

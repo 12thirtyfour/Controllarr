@@ -1,7 +1,7 @@
+using Controllarr.Api.V5.Provider;
 using NzbDrone.Core.Extras.Metadata;
-using Sonarr.Api.V5.Provider;
 
-namespace Sonarr.Api.V5.Metadata;
+namespace Controllarr.Api.V5.Metadata;
 
 public class MetadataResource : ProviderResource<MetadataResource>
 {

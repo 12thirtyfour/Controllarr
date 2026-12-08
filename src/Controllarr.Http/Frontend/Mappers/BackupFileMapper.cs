@@ -3,7 +3,7 @@ using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Backup;
 
-namespace Sonarr.Http.Frontend.Mappers
+namespace Controllarr.Http.Frontend.Mappers
 {
     public class BackupFileMapper : StaticResourceMapperBase
     {

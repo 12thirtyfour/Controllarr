@@ -14,7 +14,7 @@ namespace NzbDrone.Core.Test.DatTests
     [TestFixture]
     public class DatDatabaseUpdatedHandlerFixture
     {
-        private Mock<ISeriesService> _seriesServiceMock;
+        private Mock<IPlatformService> _seriesServiceMock;
         private Mock<IGameCatalogService> _gameCatalogServiceMock;
         private Mock<IManageCommandQueue> _commandQueueMock;
         private DatDatabaseUpdatedHandler _subject;
@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.DatTests
         [SetUp]
         public void Setup()
         {
-            _seriesServiceMock = new Mock<ISeriesService>();
+            _seriesServiceMock = new Mock<IPlatformService>();
             _gameCatalogServiceMock = new Mock<IGameCatalogService>();
             _commandQueueMock = new Mock<IManageCommandQueue>();
 

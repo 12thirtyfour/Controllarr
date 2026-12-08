@@ -26,20 +26,20 @@ namespace NzbDrone.Core.MediaFiles
                                             IExecute<RenameFilesCommand>,
                                             IExecute<RenamePlatformCommand>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IMoveRomFiles _episodeFileMover;
         private readonly IEventAggregator _eventAggregator;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IBuildFileNames _filenameBuilder;
         private readonly IDiskProvider _diskProvider;
         private readonly Logger _logger;
 
-        public RenameRomFileService(ISeriesService seriesService,
+        public RenameRomFileService(IPlatformService seriesService,
                                         IMediaFileService mediaFileService,
                                         IMoveRomFiles episodeFileMover,
                                         IEventAggregator eventAggregator,
-                                        IEpisodeService episodeService,
+                                        IGameService episodeService,
                                         IBuildFileNames filenameBuilder,
                                         IDiskProvider diskProvider,
                                         Logger logger)

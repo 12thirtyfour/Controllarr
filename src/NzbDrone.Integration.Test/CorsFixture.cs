@@ -1,7 +1,7 @@
-﻿using FluentAssertions;
+using Controllarr.Http.Extensions;
+using FluentAssertions;
 using NUnit.Framework;
 using RestSharp;
-using Sonarr.Http.Extensions;
 
 namespace NzbDrone.Integration.Test
 {

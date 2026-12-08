@@ -1,7 +1,7 @@
 ﻿using System;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
 
-namespace Sonarr.Api.V3.Logs
+namespace Controllarr.Api.V3.Logs
 {
     public class LogFileResource : RestResource
     {

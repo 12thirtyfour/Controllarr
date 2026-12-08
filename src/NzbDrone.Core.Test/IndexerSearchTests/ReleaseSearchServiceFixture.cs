@@ -45,11 +45,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             _xemEpisodes = new List<Game>();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetSeries(_xemSeries.Id))
                 .Returns(_xemSeries);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(v => v.GetEpisodesBySeason(_xemSeries.Id, It.IsAny<int>()))
                 .Returns<int, int>((i, j) => _xemEpisodes.Where(d => d.RegionNumber == j).ToList());
         }
@@ -164,7 +164,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .With(v => v.Tags = new HashSet<int> { 3 })
                 .Build();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetSeries(_xemSeries.Id))
                 .Returns(_xemSeries);
 
@@ -194,7 +194,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .With(v => v.Tags = new HashSet<int> { 3, 4, 5 })
                 .Build();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetSeries(_xemSeries.Id))
                 .Returns(_xemSeries);
 
@@ -224,7 +224,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 .With(v => v.Tags = new HashSet<int> { 4, 5, 6 })
                 .Build();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetSeries(_xemSeries.Id))
                 .Returns(_xemSeries);
 
@@ -595,11 +595,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 TitleSlug = "n64"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(v => v.GetSeries(10))
                 .Returns(series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(v => v.GetEpisodeBySeries(10))
                 .Returns(new List<Game>());
 

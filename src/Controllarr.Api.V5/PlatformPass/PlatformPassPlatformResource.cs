@@ -1,6 +1,6 @@
-using Sonarr.Api.V5.Platforms;
+using Controllarr.Api.V5.Platforms;
 
-namespace Sonarr.Api.V5.PlatformPass;
+namespace Controllarr.Api.V5.PlatformPass;
 
 public class PlatformPassPlatformResource
 {

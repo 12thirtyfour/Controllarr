@@ -1,5 +1,5 @@
-import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useMemo } from 'react';
+import formatDate from 'Utilities/Date/formatDate';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import Form from 'Components/Form/Form';
@@ -32,7 +32,7 @@ import {
 const createDateFormatOption = (format: string) => ({
   key: format,
   get value() {
-    return moment('2014-03-25').format(format);
+    return formatDate('2014-03-25', format);
   },
   hint: format,
 });

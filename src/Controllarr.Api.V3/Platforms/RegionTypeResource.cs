@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Core.Platforms;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     public class RegionTypeResource
     {

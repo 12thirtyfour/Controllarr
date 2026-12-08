@@ -6,7 +6,7 @@ namespace NzbDrone.Core.MetadataSource.Game
     {
         IReadOnlyList<PlatformCatalogEntry> GetAll();
         PlatformCatalogEntry FindBySlug(string slug);
-        PlatformCatalogEntry FindByTvdbId(int tvdbId);
+        PlatformCatalogEntry FindByCatalogId(int catalogId);
         PlatformCatalogEntry FindBySlugOrAlias(string slugOrAlias);
         bool IsDeviceSupported(string deviceKey, string canonicalSlug);
         string GetMisterCore(string slug, string fallback = null);

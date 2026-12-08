@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using Newtonsoft.Json;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Indexers;
+namespace Controllarr.Api.V5.Indexers;
 
 public class IndexerFlagResource : RestResource
 {

@@ -7,9 +7,9 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 {
     public class SameGamesSpecification
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
 
-        public SameGamesSpecification(IEpisodeService episodeService)
+        public SameGamesSpecification(IGameService episodeService)
         {
             _episodeService = episodeService;
         }

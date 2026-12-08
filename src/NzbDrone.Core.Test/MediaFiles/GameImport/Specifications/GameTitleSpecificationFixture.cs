@@ -111,7 +111,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.GameTitleRequired)
                   .Returns(GameTitleRequiredType.BulkSeasonReleases);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(Builder<Game>.CreateListOfSize(5).BuildList());
 
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.GameTitleRequired)
                   .Returns(GameTitleRequiredType.BulkSeasonReleases);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()
@@ -144,7 +144,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.GameTitleRequired)
                   .Returns(GameTitleRequiredType.BulkSeasonReleases);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()
@@ -163,7 +163,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                   .Setup(s => s.GameTitleRequired)
                   .Returns(GameTitleRequiredType.BulkSeasonReleases);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(Builder<Game>.CreateListOfSize(5)
                                            .All()

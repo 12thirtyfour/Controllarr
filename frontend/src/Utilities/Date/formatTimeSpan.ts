@@ -1,18 +1,18 @@
-import moment, { DurationInputArg1 } from 'moment-timezone';
 import formatUnit from 'Utilities/Number/formatUnit';
 import padNumber from 'Utilities/Number/padNumber';
+import { DurationInput, parseDurationMs } from './dateUtils';
 
-function formatTimeSpan(timeSpan: DurationInputArg1) {
-  if (!timeSpan) {
+function formatTimeSpan(timeSpan: DurationInput) {
+  if (!timeSpan && timeSpan !== 0) {
     return '';
   }
 
-  const duration = moment.duration(timeSpan);
-
-  const days = Math.floor(duration.asDays());
-  const hours = padNumber(duration.get('hours'), 2);
-  const minutes = padNumber(duration.get('minutes'), 2);
-  const seconds = padNumber(duration.get('seconds'), 2);
+  const totalMs = Math.max(0, parseDurationMs(timeSpan));
+  const totalSeconds = Math.floor(totalMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = padNumber(Math.floor((totalSeconds % 86400) / 3600), 2);
+  const minutes = padNumber(Math.floor((totalSeconds % 3600) / 60), 2);
+  const seconds = padNumber(totalSeconds % 60, 2);
 
   const time = `${hours}:${minutes}:${seconds}`;
 

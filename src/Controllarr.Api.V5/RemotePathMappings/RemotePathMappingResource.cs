@@ -1,7 +1,7 @@
-﻿using NzbDrone.Core.RemotePathMappings;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
+using NzbDrone.Core.RemotePathMappings;
 
-namespace Sonarr.Api.V5.RemotePathMappings;
+namespace Controllarr.Api.V5.RemotePathMappings;
 
 public class RemotePathMappingResource : RestResource
 {

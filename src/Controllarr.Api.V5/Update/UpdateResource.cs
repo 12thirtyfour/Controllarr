@@ -1,7 +1,7 @@
-﻿using NzbDrone.Core.Update;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
+using NzbDrone.Core.Update;
 
-namespace Sonarr.Api.V5.Update
+namespace Controllarr.Api.V5.Update
 {
     public class UpdateResource : RestResource
     {

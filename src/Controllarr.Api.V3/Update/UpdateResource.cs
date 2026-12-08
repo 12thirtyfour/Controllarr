@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Update;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Update
+namespace Controllarr.Api.V3.Update
 {
     public class UpdateResource : RestResource
     {

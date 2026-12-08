@@ -1,8 +1,8 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.MediaFiles.Patching;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     [V3ApiController("romhack")]
     [V5ApiController("romhack")]

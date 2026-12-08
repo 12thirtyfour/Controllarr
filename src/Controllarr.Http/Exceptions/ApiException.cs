@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Net;
 
-namespace Sonarr.Http.Exceptions
+namespace Controllarr.Http.Exceptions
 {
     public abstract class ApiException : Exception
     {

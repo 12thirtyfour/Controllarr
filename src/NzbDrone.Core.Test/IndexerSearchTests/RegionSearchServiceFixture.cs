@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var existingGame = new Game { Id = 3, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 3, Monitored = true, RomFileId = 10 };
             var unmonitoredGame = new Game { Id = 4, PlatformId = SeriesId, RegionNumber = RegionNumber, GameNumber = 4, Monitored = false, RomFileId = 0 };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(SeriesId, RegionNumber))
                   .Returns(new List<Game> { missingGame1, missingGame2, existingGame, unmonitoredGame });
 
@@ -64,11 +64,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var patchedHack = new Game { Id = 11, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, GameNumber = 1, Monitored = true, RomFileId = 0, Title = "SMW Return (Hack)" };
             var fallbackHack = new Game { Id = 12, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, GameNumber = 2, Monitored = true, RomFileId = 0, Title = "Unknown Hack (Hack)" };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(SeriesId))
                   .Returns(series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesBySeason(SeriesId, GameCatalogProxy.RegionRomHacks))
                   .Returns(new List<Game> { patchedHack, fallbackHack });
 

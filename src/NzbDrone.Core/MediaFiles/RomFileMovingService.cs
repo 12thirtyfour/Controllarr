@@ -55,7 +55,7 @@ namespace NzbDrone.Core.MediaFiles
 
         private static readonly ConcurrentDictionary<string, object> DestinationDirectoryLocks = new(StringComparer.OrdinalIgnoreCase);
 
-        private readonly IEpisodeService _gameService;
+        private readonly IGameService _gameService;
         private readonly IUpdateRomFileService _updateRomFileService;
         private readonly IBuildFileNames _buildFileNames;
         private readonly IDiskTransferService _diskTransferService;
@@ -73,7 +73,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IFileHashCacheService _fileHashCacheService;
         private readonly IChdCacheService _chdCacheService;
 
-        public RomFileMovingService(IEpisodeService gameService,
+        public RomFileMovingService(IGameService gameService,
                                 IUpdateRomFileService updateRomFileService,
                                 IBuildFileNames buildFileNames,
                                 IDiskTransferService diskTransferService,

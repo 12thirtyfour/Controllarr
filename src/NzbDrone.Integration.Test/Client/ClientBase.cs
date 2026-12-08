@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using FluentAssertions;
 using NLog;
 using NzbDrone.Common.Serializer;
 using RestSharp;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
 namespace NzbDrone.Integration.Test.Client
 {

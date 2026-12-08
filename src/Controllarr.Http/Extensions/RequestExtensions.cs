@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Datastore;
 
-namespace Sonarr.Http.Extensions
+namespace Controllarr.Http.Extensions
 {
     public static class RequestExtensions
     {

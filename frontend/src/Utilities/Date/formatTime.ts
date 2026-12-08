@@ -1,7 +1,7 @@
-import moment, { MomentInput } from 'moment-timezone';
+import { DateInput, formatWithPattern, parseDate } from './dateUtils';
 
 function formatTime(
-  date: MomentInput,
+  date: DateInput,
   timeFormat: string,
   { includeMinuteZero = false, includeSeconds = false } = {}
 ) {
@@ -9,17 +9,20 @@ function formatTime(
     return '';
   }
 
-  const time = moment(date);
+  const time = parseDate(date);
+  if (!time) {
+    return '';
+  }
 
   if (includeSeconds) {
     timeFormat = timeFormat.replace(/\(?:mm\)?/, ':mm:ss');
-  } else if (includeMinuteZero || time.minute() !== 0) {
+  } else if (includeMinuteZero || time.getMinutes() !== 0) {
     timeFormat = timeFormat.replace('(:mm)', ':mm');
   } else {
     timeFormat = timeFormat.replace('(:mm)', '');
   }
 
-  return time.format(timeFormat);
+  return formatWithPattern(time, timeFormat);
 }
 
 export default formatTime;

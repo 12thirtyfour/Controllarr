@@ -1,7 +1,7 @@
+using Controllarr.Api.V5.Provider;
 using NzbDrone.Core.Download;
-using Sonarr.Api.V5.Provider;
 
-namespace Sonarr.Api.V5.DownloadClient;
+namespace Controllarr.Api.V5.DownloadClient;
 
 public class DownloadClientBulkResource : ProviderBulkResource<DownloadClientBulkResource>
 {

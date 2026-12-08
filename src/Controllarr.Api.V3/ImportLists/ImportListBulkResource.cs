@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NzbDrone.Core.ImportLists;
 
-namespace Sonarr.Api.V3.ImportLists
+namespace Controllarr.Api.V3.ImportLists
 {
     public class ImportListBulkResource : ProviderBulkResource<ImportListBulkResource>
     {

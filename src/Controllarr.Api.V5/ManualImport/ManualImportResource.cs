@@ -1,3 +1,7 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Games;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Crypto;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Languages;
@@ -5,12 +9,8 @@ using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Games;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.ManualImport;
+namespace Controllarr.Api.V5.ManualImport;
 
 public class ManualImportResource : RestResource
 {

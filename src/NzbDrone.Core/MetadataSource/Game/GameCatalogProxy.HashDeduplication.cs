@@ -255,7 +255,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             foreach (var candidate in DynamicGames.Values)
             {
                 if (candidate != null &&
-                    candidate.PlatformTvdbId == platformTvdbId &&
+                    candidate.PlatformCatalogId == platformTvdbId &&
                     HasMatchingHash(sha256, sha1, md5, crc32, candidate))
                 {
                     entry = candidate;
@@ -531,14 +531,14 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return new GameCatalogEntry
             {
-                TvdbId = source.TvdbId,
+                CatalogId = source.CatalogId,
                 Title = source.Title,
                 BaseTitle = source.BaseTitle,
                 RevisionTag = source.RevisionTag,
                 IsLatestRevision = source.IsLatestRevision,
                 IsInitialRelease = source.IsInitialRelease,
                 NoIntroName = source.NoIntroName,
-                PlatformTvdbId = source.PlatformTvdbId,
+                PlatformCatalogId = source.PlatformCatalogId,
                 PlatformSlug = source.PlatformSlug,
                 PlatformName = source.PlatformName,
                 PlatformShortName = source.PlatformShortName,
@@ -643,14 +643,14 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             return new GameCatalogEntry
             {
-                TvdbId = tvdbId,
+                CatalogId = tvdbId,
                 Title = baseTitle,
                 BaseTitle = baseTitle,
                 RevisionTag = revisionTag,
                 IsLatestRevision = !isPreRelease && !isEncrypted,
                 IsInitialRelease = !isPreRelease && !isEncrypted && revisionTag == "Retail (v1.0)",
                 NoIntroName = noIntroName,
-                PlatformTvdbId = platform.TvdbId,
+                PlatformCatalogId = platform.CatalogId,
                 PlatformSlug = platform.Slug,
                 PlatformName = platform.Name,
                 PlatformShortName = platform.ShortName,

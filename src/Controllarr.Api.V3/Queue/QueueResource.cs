@@ -1,18 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Queue;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http.REST;
 
 #pragma warning disable CS0612
-namespace Sonarr.Api.V3.Queue
+namespace Controllarr.Api.V3.Queue
 {
     public class QueueResource : RestResource
     {

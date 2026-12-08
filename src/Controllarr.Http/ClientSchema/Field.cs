@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NzbDrone.Core.Annotations;
 
-namespace Sonarr.Http.ClientSchema
+namespace Controllarr.Http.ClientSchema
 {
     public class Field
     {

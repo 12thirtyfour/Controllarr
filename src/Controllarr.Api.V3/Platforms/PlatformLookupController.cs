@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
@@ -8,10 +10,8 @@ using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.PlatformStats;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     [V3ApiController("series/lookup")]
     [Route("api/v3/platform/lookup")]
@@ -70,7 +70,7 @@ namespace Sonarr.Api.V3.Platforms
                 {
                     var platformSeries = new NzbDrone.Core.Platforms.Platform
                     {
-                        CatalogId = gameEntry.PlatformTvdbId,
+                        CatalogId = gameEntry.PlatformCatalogId,
                         Title = gameEntry.PlatformName,
                         Year = gameEntry.ReleaseYear
                     };

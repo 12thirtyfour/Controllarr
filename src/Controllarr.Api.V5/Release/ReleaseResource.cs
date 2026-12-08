@@ -1,12 +1,12 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Release;
+namespace Controllarr.Api.V5.Release;
 
 public class ReleaseResource : RestResource
 {

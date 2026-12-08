@@ -1,19 +1,19 @@
 using System.Linq;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.PlatformPass
+namespace Controllarr.Api.V3.PlatformPass
 {
     [V3ApiController]
     [Route("api/v3/platformpass")]
     [Route("api/v3/seasonpass")]
     public class PlatformPassController : Controller
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IGameMonitoredService _episodeMonitoredService;
 
-        public PlatformPassController(ISeriesService seriesService, IGameMonitoredService episodeMonitoredService)
+        public PlatformPassController(IPlatformService seriesService, IGameMonitoredService episodeMonitoredService)
         {
             _seriesService = seriesService;
             _episodeMonitoredService = episodeMonitoredService;

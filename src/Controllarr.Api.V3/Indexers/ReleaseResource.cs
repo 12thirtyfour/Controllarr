@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Indexers
+namespace Controllarr.Api.V3.Indexers
 {
     public class ReleaseResource : RestResource
     {

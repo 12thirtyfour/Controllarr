@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 .Setup(s => s.GetAll())
                 .Returns(new List<PlatformDefinition>());
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(s => s.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
@@ -81,7 +81,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = jaguarCdPath
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { jaguarSeries, jaguarCdSeries });
 
@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = ddPath
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { n64Series, ddSeries });
 
@@ -177,7 +177,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = jaguarCdPath
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { jaguarCdSeries });
 
@@ -269,11 +269,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 FinaleType = "Retail (v1.0)"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { tgcdSeries });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(30))
                 .Returns(new List<Game> { gameEpisode });
 
@@ -307,7 +307,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = Path.Combine(_tempRoot, "Library", "NEC TurboGrafx-16")
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { tg16Series });
 
@@ -345,11 +345,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Title = "Robinson's Requiem"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { jaguarCdSeries });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(50))
                 .Returns(new List<Game> { realEpisode });
 
@@ -364,7 +364,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             localEpisode.Episodes.Should().BeEmpty();
             localEpisode.RomHashVerified.Should().BeFalse();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Verify(e => e.InsertMany(It.IsAny<List<Game>>()), Times.Never());
         }
 
@@ -411,11 +411,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Sha1 = expectedSha1
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { jaguarCdSeries });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(50))
                 .Returns(new List<Game> { realEpisode });
 
@@ -434,7 +434,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
 
             localEpisode.RomHashVerified.Should().BeTrue();
             localEpisode.Episodes.Should().ContainSingle(e => e.Id == 501);
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Verify(e => e.InsertMany(It.IsAny<List<Game>>()), Times.Never());
         }
         [Test]
@@ -454,11 +454,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Path = nesPath
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { nesSeries });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(55))
                 .Returns(new List<Game>
                 {
@@ -522,11 +522,11 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Sha256 = expectedSha256
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { switchSeries });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(88))
                 .Returns(new List<Game> { usEpisode });
 
@@ -563,7 +563,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             scanned.Should().ContainSingle();
             scanned[0].IsDatHashVerified.Should().BeTrue();
             scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Verify(e => e.InsertMany(It.Is<List<Game>>(l => l.Count == 1 && l[0].RegionNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
         }
 
@@ -639,10 +639,10 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Sha256 = expectedSha256
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { neogeoSeries });
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(90))
                 .Returns(new List<Game> { game });
             Mocker.GetMock<IDatCacheService>()
@@ -699,7 +699,7 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                     }
                 });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { genesisSeries });
 
@@ -787,10 +787,10 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 Sha256 = expectedSha256
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { genesisSeries });
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(93))
                 .Returns(new List<Game> { game });
             Mocker.GetMock<IDatCacheService>()

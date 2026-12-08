@@ -11,7 +11,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 {
     [TestFixture]
-    public class GetGamesByIdsFixture : CoreTest<EpisodeService>
+    public class GetGamesByIdsFixture : CoreTest<GameService>
     {
         [Test]
         public void should_deduplicate_ids_when_fetching_games()

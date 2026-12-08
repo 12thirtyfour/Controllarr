@@ -6,7 +6,7 @@ using NLog;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Instrumentation;
 
-namespace Sonarr.Http.Validation;
+namespace Controllarr.Http.Validation;
 
 public class CertificateValidator : PropertyValidator
 {

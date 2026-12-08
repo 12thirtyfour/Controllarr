@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.HealthCheck;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Health
+namespace Controllarr.Api.V3.Health
 {
     public class HealthResource : RestResource
     {

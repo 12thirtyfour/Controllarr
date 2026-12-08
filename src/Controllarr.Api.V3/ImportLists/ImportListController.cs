@@ -1,11 +1,11 @@
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.ImportLists
+namespace Controllarr.Api.V3.ImportLists
 {
     [V3ApiController]
     public class ImportListController : ProviderControllerBase<ImportListResource, ImportListBulkResource, IImportList, ImportListDefinition>

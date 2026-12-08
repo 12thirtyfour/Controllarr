@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Logs;
+namespace Controllarr.Api.V5.Logs;
 
 [V5ApiController("log/file")]
 public class LogFileController : LogFileControllerBase

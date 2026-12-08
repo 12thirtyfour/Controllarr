@@ -1,23 +1,23 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.Games
+namespace Controllarr.Api.V3.Games
 {
     [V3ApiController]
     [Route("api/v3/game")]
     [Route("api/v3/episode")]
     public class GameController : GameControllerWithSignalR
     {
-        public GameController(ISeriesService seriesService,
-                             IEpisodeService episodeService,
+        public GameController(IPlatformService seriesService,
+                             IGameService episodeService,
                              IUpgradableSpecification upgradableSpecification,
                              ICustomFormatCalculationService formatCalculator,
                              IBroadcastSignalRMessage signalRBroadcaster)

@@ -1,8 +1,8 @@
 using System.Linq;
+using Controllarr.Api.V3.Platforms;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V3.Platforms;
 
 namespace NzbDrone.Integration.Test.ApiTests
 {

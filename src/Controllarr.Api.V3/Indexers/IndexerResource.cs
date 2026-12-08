@@ -1,6 +1,6 @@
 using NzbDrone.Core.Indexers;
 
-namespace Sonarr.Api.V3.Indexers
+namespace Controllarr.Api.V3.Indexers
 {
     public class IndexerResource : ProviderResource<IndexerResource>
     {

@@ -1,12 +1,12 @@
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 [V5ApiController("settings/mediamanagement")]
 public class MediaManagementSettingsController : SettingsController<MediaManagementSettingsResource>

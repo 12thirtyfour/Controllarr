@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -17,11 +19,9 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Validation;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 using HttpStatusCode = System.Net.HttpStatusCode;
 
-namespace Sonarr.Api.V5.Release;
+namespace Controllarr.Api.V5.Release;
 
 [V5ApiController]
 public class ReleaseController : RestController<ReleaseResource>
@@ -31,8 +31,8 @@ public class ReleaseController : RestController<ReleaseResource>
     private readonly IMakeDownloadDecision _downloadDecisionMaker;
     private readonly IPrioritizeDownloadDecision _prioritizeDownloadDecision;
     private readonly IDownloadService _downloadService;
-    private readonly ISeriesService _seriesService;
-    private readonly IEpisodeService _episodeService;
+    private readonly IPlatformService _seriesService;
+    private readonly IGameService _episodeService;
     private readonly IParsingService _parsingService;
     private readonly IHistoryService _historyService;
     private readonly Logger _logger;
@@ -45,8 +45,8 @@ public class ReleaseController : RestController<ReleaseResource>
                          IMakeDownloadDecision downloadDecisionMaker,
                          IPrioritizeDownloadDecision prioritizeDownloadDecision,
                          IDownloadService downloadService,
-                         ISeriesService seriesService,
-                         IEpisodeService episodeService,
+                         IPlatformService seriesService,
+                         IGameService episodeService,
                          IParsingService parsingService,
                          IHistoryService historyService,
                          ICacheManager cacheManager,

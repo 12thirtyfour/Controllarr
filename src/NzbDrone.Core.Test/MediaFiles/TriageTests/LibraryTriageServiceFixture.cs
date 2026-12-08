@@ -40,13 +40,13 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             _gbPlatform = new Platform { Id = 1, Title = "Nintendo Game Boy", TitleSlug = "gb", Path = _gbDir };
             _gbcPlatform = new Platform { Id = 2, Title = "Nintendo Game Boy Color", TitleSlug = "gbc", Path = _gbcDir };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(1))
                 .Returns(_gbPlatform);
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(2))
                 .Returns(_gbcPlatform);
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { _gbPlatform, _gbcPlatform });
 

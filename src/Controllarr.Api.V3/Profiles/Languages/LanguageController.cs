@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Languages;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Profiles.Languages
+namespace Controllarr.Api.V3.Profiles.Languages
 {
     [V3ApiController]
     public class LanguageController : RestController<LanguageResource>

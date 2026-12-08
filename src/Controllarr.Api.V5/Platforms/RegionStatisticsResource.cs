@@ -2,7 +2,7 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.PlatformStats;
 using NzbDrone.Core.Qualities;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 public class RegionStatisticsResource
 {

@@ -50,8 +50,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private static readonly VcdiffInstructionPair[] DefaultVcdiffCodeTable = BuildDefaultVcdiffCodeTable();
 
         private readonly IDiskProvider _diskProvider;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDatCacheService _datCacheService;
         private readonly Lazy<IDownloadedGamesImportService> _downloadedGamesImportService;
@@ -59,8 +59,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
         public RomPatchingService(
             IDiskProvider diskProvider = null,
-            ISeriesService seriesService = null,
-            IEpisodeService episodeService = null,
+            IPlatformService seriesService = null,
+            IGameService episodeService = null,
             IMediaFileService mediaFileService = null,
             IDatCacheService datCacheService = null,
             Lazy<IDownloadedGamesImportService> downloadedGamesImportService = null,

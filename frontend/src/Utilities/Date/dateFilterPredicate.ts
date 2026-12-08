@@ -1,24 +1,30 @@
-import moment, { MomentInput } from 'moment-timezone';
 import { FilterType } from 'Helpers/Props/filterTypes';
 import isAfter from 'Utilities/Date/isAfter';
 import isBefore from 'Utilities/Date/isBefore';
+import { DateInput, parseDate } from './dateUtils';
 
 export default function (
-  itemValue: MomentInput,
+  itemValue: DateInput,
   filterValue: string | { time: string; value: number },
   type: FilterType
 ) {
-  if (!itemValue) {
+  const parsedItem = parseDate(itemValue);
+  if (!parsedItem) {
     return false;
   }
 
   if (typeof filterValue === 'string') {
+    const parsedFilter = parseDate(filterValue);
+    if (!parsedFilter) {
+      return false;
+    }
+
     if (type === 'lessThan') {
-      return moment(itemValue).isSame(filterValue);
+      return parsedItem.getTime() === parsedFilter.getTime();
     }
 
     if (type === 'greaterThan') {
-      return moment(itemValue).isAfter(filterValue);
+      return parsedItem.getTime() > parsedFilter.getTime();
     }
 
     return false;
@@ -26,24 +32,26 @@ export default function (
 
   if (type === 'inLast') {
     return (
-      isAfter(itemValue, { [filterValue.time]: filterValue.value * -1 }) &&
-      isBefore(itemValue)
+      isAfter(parsedItem, { [filterValue.time]: filterValue.value * -1 }) &&
+      isBefore(parsedItem)
     );
   }
 
   if (type === 'notInLast') {
-    return isBefore(itemValue, { [filterValue.time]: filterValue.value * -1 });
+    return isBefore(parsedItem, {
+      [filterValue.time]: filterValue.value * -1,
+    });
   }
 
   if (type === 'inNext') {
     return (
-      isAfter(itemValue) &&
-      isBefore(itemValue, { [filterValue.time]: filterValue.value })
+      isAfter(parsedItem) &&
+      isBefore(parsedItem, { [filterValue.time]: filterValue.value })
     );
   }
 
   if (type === 'notInNext') {
-    return isAfter(itemValue, { [filterValue.time]: filterValue.value });
+    return isAfter(parsedItem, { [filterValue.time]: filterValue.value });
   }
 
   return false;

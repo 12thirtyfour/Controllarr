@@ -1,5 +1,6 @@
-import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatRelativeFromNow, parseDate } from 'Utilities/Date/dateUtils';
+import formatShortTimeSpan from 'Utilities/Date/formatShortTimeSpan';
 import {
   useCancelCommand,
   useCommand,
@@ -60,15 +61,16 @@ function ScheduledTaskRow({
     (command.status === 'queued' || command.status === 'started')
   );
   const isDisabled = interval === 0;
-  const executeNow = !isDisabled && moment().isAfter(nextExecution);
+  const nextExecDate = parseDate(nextExecution);
+  const executeNow =
+    !isDisabled && !!nextExecDate && Date.now() > nextExecDate.getTime();
   const hasNextExecutionTime = !isDisabled && !executeNow;
-  const hasLastStartTime = moment(lastStartTime).isAfter('2010-01-01');
+  const lastStartDate = parseDate(lastStartTime);
+  const minEpoch = parseDate('2010-01-01')!.getTime();
+  const hasLastStartTime = !!lastStartDate && lastStartDate.getTime() > minEpoch;
 
   const duration = useMemo(() => {
-    return moment
-      .duration(interval, 'minutes')
-      .humanize()
-      .replace(/^an?(?=\s)/, '1');
+    return formatShortTimeSpan(interval * 60 * 1000);
   }, [interval]);
 
   const { lastExecutionTime, nextExecutionTime } = useMemo(() => {
@@ -76,8 +78,8 @@ function ScheduledTaskRow({
 
     if (showRelativeDates && time) {
       return {
-        lastExecutionTime: moment(lastExecution).fromNow(),
-        nextExecutionTime: isDisabled ? '-' : moment(nextExecution).fromNow(),
+        lastExecutionTime: formatRelativeFromNow(lastExecution),
+        nextExecutionTime: isDisabled ? '-' : formatRelativeFromNow(nextExecution),
       };
     }
 

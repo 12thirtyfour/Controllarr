@@ -4,7 +4,7 @@ using FluentValidation;
 using FluentValidation.Validators;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Api.V3.Profiles.Quality
+namespace Controllarr.Api.V3.Profiles.Quality
 {
     public static class QualityItemsValidator
     {

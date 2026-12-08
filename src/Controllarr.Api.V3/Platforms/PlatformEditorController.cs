@@ -1,21 +1,21 @@
 using System.Collections.Generic;
+using Controllarr.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     [V3ApiController("series/editor")]
     [Route("api/v3/platform/editor")]
     [Route("api/v3/series/editor")]
     public class PlatformEditorController : Controller
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly SeriesEditorValidator _seriesEditorValidator;
 
-        public PlatformEditorController(ISeriesService seriesService, SeriesEditorValidator seriesEditorValidator)
+        public PlatformEditorController(IPlatformService seriesService, SeriesEditorValidator seriesEditorValidator)
         {
             _seriesService = seriesService;
             _seriesEditorValidator = seriesEditorValidator;

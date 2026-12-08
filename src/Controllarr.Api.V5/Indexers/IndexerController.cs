@@ -1,11 +1,11 @@
+using Controllarr.Api.V5.Provider;
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Validation;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Provider;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Indexers;
+namespace Controllarr.Api.V5.Indexers;
 
 [V5ApiController]
 public class IndexerController : ProviderControllerBase<IndexerResource, IndexerBulkResource, IIndexer, IndexerDefinition>

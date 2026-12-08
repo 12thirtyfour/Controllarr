@@ -20,8 +20,8 @@ namespace NzbDrone.Core.IndexerSearch
     public class PlatformSearchService : IExecute<PlatformSearchCommand>,
                                          IHandle<ApplicationShutdownRequested>
     {
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
         private readonly IRomHackAutomationService _romHackAutomationService;
@@ -29,8 +29,8 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly Logger _logger;
         private volatile bool _shutdownRequested;
 
-        public PlatformSearchService(ISeriesService seriesService,
-                                   IEpisodeService episodeService,
+        public PlatformSearchService(IPlatformService seriesService,
+                                   IGameService episodeService,
                                    ISearchForReleases releaseSearchService,
                                    IProcessDownloadDecisions processDownloadDecisions,
                                    Logger logger,

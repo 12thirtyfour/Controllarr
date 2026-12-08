@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import loadMomentLocale from './loadMomentLocale';
+import { setDateLocale } from 'Utilities/Date/dateUtils';
 
 interface LanguageResponse {
   identifier: string;
@@ -28,7 +28,8 @@ export const useInitializeLanguage = () => {
 
   useEffect(() => {
     if (isFetched) {
-      loadMomentLocale(data?.identifier).then(() => setIsInitialized(true));
+      setDateLocale(data?.identifier);
+      setIsInitialized(true);
     }
   }, [data, isFetched]);
 

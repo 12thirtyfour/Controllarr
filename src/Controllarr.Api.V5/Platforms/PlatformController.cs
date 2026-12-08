@@ -1,3 +1,6 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,11 +26,8 @@ using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController]
 [Route("api/v5/platform")]
@@ -42,7 +42,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
                             IHandle<PlatformBulkEditedEvent>,
                             IHandle<MediaCoversUpdatedEvent>
 {
-    private readonly ISeriesService _seriesService;
+    private readonly IPlatformService _seriesService;
     private readonly IAddPlatformService _addSeriesService;
     private readonly ISeriesStatisticsService _seriesStatisticsService;
     private readonly IPlatformTranslationService _seriesTranslationService;
@@ -58,7 +58,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     private static readonly Dictionary<bool, (DateTime ExpiresUtc, List<SeriesResource> Resources)> AllSeriesCache = new();
 
     public PlatformController(IBroadcastSignalRMessage signalRBroadcaster,
-                        ISeriesService seriesService,
+                        IPlatformService seriesService,
                         IAddPlatformService addSeriesService,
                         ISeriesStatisticsService seriesStatisticsService,
                         IPlatformTranslationService seriesTranslationService,

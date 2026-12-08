@@ -1,11 +1,11 @@
 using System;
+using Controllarr.Http.Frontend;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Test.Common;
-using Sonarr.Http.Frontend;
 
-namespace Sonarr.Http.Test.Frontend
+namespace Controllarr.Http.Test.Frontend
 {
     [TestFixture]
     public class ViteDevServerFixture : TestBase

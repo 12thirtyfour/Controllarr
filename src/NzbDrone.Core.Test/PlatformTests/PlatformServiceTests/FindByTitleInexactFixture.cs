@@ -8,7 +8,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 {
     [TestFixture]
-    public class FindByTitleInexactFixture : CoreTest<SeriesService>
+    public class FindByTitleInexactFixture : CoreTest<PlatformService>
     {
         [Test]
         public void should_not_return_parent_platform_for_addon_release_title()

@@ -1,7 +1,7 @@
+using Controllarr.Http;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Config
+namespace Controllarr.Api.V3.Config
 {
     [V3ApiController("config/downloadclient")]
     public class DownloadClientConfigController : ConfigController<DownloadClientConfigResource>

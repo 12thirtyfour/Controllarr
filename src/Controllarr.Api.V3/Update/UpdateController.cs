@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Update;
 using NzbDrone.Core.Update.History;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Update
+namespace Controllarr.Api.V3.Update
 {
     [V3ApiController]
     public class UpdateController : Controller

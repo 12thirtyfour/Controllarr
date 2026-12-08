@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Backup;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.System.Backup;
+namespace Controllarr.Api.V5.System.Backup;
 
 public class BackupResource : RestResource
 {

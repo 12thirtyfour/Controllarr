@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using Controllarr.Api.V5.Queue;
 using FluentAssertions;
 using NUnit.Framework;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Queue;
 
 namespace NzbDrone.Api.Test.v5.Queue
 {

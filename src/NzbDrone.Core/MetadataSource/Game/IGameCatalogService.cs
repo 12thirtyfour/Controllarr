@@ -26,7 +26,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
     public class PlatformCatalogEntry
     {
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public string Name { get; set; }
         public string ShortName { get; set; }
         public string Slug { get; set; }
@@ -49,14 +49,14 @@ namespace NzbDrone.Core.MetadataSource.Game
 
     public class GameCatalogEntry
     {
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public string Title { get; set; }
         public string BaseTitle { get; set; }
         public string RevisionTag { get; set; }
         public bool IsLatestRevision { get; set; }
         public bool IsInitialRelease { get; set; }
         public string NoIntroName { get; set; }
-        public int PlatformTvdbId { get; set; }
+        public int PlatformCatalogId { get; set; }
         public string PlatformSlug { get; set; }
         public string PlatformName { get; set; }
         public string PlatformShortName { get; set; }

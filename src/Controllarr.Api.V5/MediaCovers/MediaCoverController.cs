@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -6,9 +7,8 @@ using Microsoft.AspNetCore.StaticFiles;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.MediaCovers;
+namespace Controllarr.Api.V5.MediaCovers;
 
 [V5ApiController]
 public class MediaCoverController : Controller

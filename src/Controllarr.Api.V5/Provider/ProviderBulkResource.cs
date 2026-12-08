@@ -1,6 +1,6 @@
 using NzbDrone.Core.ThingiProvider;
 
-namespace Sonarr.Api.V5.Provider
+namespace Controllarr.Api.V5.Provider
 {
     public class ProviderBulkResource<T>
     {

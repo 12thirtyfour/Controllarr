@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.MediaFiles.MediaInfo;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.RomFiles
+namespace Controllarr.Api.V5.RomFiles
 {
     public class MediaInfoResource : RestResource
     {

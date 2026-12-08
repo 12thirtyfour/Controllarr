@@ -4,7 +4,7 @@ using NzbDrone.Core.Parser;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 public class PlatformEditorValidator : AbstractValidator<NzbDrone.Core.Platforms.Platform>
 {

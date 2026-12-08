@@ -140,7 +140,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             GivenValidSeries();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.SeriesPathExists(It.IsAny<string>()))
                   .Returns(true);
 
@@ -556,7 +556,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             try
             {
                 var platform = _trackedDownload.RemoteEpisode.Series;
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetAllSeries())
                     .Returns(new List<Platform> { platform });
 
@@ -1229,7 +1229,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 var platform = _trackedDownload.RemoteEpisode.Series;
                 platform.Path = Path.Combine(Path.GetTempPath(), "nes_lib");
 
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetAllSeries())
                     .Returns(new List<Platform> { platform });
 

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace Sonarr.Api.V3.Queue
+namespace Controllarr.Api.V3.Queue
 {
     public class QueueBulkResource
     {

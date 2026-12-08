@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
@@ -10,10 +12,8 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Release;
+namespace Controllarr.Api.V5.Release;
 
 [V5ApiController("release/push")]
 public class ReleasePushController : RestController<ReleasePushResource>

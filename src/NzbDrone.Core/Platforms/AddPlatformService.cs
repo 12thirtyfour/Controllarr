@@ -36,8 +36,8 @@ namespace NzbDrone.Core.Platforms
 
     public class AddPlatformService : IAddPlatformService, IExecute<ImportPlatformFilesCommand>
     {
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IProvidePlatformInfo _seriesInfo;
         private readonly IGameMetadataProxy _gameMetadataProxy;
         private readonly IGameCatalogService _gameCatalogService;
@@ -52,8 +52,8 @@ namespace NzbDrone.Core.Platforms
         private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
 
-        public AddPlatformService(ISeriesService seriesService,
-                                IEpisodeService episodeService,
+        public AddPlatformService(IPlatformService seriesService,
+                                IGameService episodeService,
                                 IProvidePlatformInfo seriesInfo,
                                 IGameMetadataProxy gameMetadataProxy,
                                 IGameCatalogService gameCatalogService,
@@ -201,8 +201,8 @@ namespace NzbDrone.Core.Platforms
                     if (_gameCatalogService != null &&
                         _gameCatalogService.TryGetGameEntry(s.CatalogId, out var gameEntry))
                     {
-                        _gameCatalogService.RegisterGameSelection(gameEntry.TvdbId);
-                        s.CatalogId = gameEntry.PlatformTvdbId;
+                        _gameCatalogService.RegisterGameSelection(gameEntry.CatalogId);
+                        s.CatalogId = gameEntry.PlatformCatalogId;
                         s.Title = gameEntry.PlatformName;
                         s.TitleSlug = gameEntry.PlatformSlug;
                         s.Path = null;
@@ -417,9 +417,9 @@ namespace NzbDrone.Core.Platforms
 
         private Platform AddGameOrParentPlatform(Platform newSeries, GameCatalogEntry gameEntry)
         {
-            _gameCatalogService.RegisterGameSelection(gameEntry.TvdbId);
+            _gameCatalogService.RegisterGameSelection(gameEntry.CatalogId);
 
-            var existingPlatform = _seriesService.FindByTvdbId(gameEntry.PlatformTvdbId) ??
+            var existingPlatform = _seriesService.FindByTvdbId(gameEntry.PlatformCatalogId) ??
                                    _seriesService.FindByTitle(gameEntry.PlatformName);
 
             if (existingPlatform != null)
@@ -428,7 +428,7 @@ namespace NzbDrone.Core.Platforms
 
                 var existingEpisodes = _episodeService?.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Game>();
                 var matchingEpisode = existingEpisodes.FirstOrDefault(e =>
-                    e.CatalogId == gameEntry.TvdbId ||
+                    e.CatalogId == gameEntry.CatalogId ||
                     string.Equals(e.Title, gameEntry.Title, StringComparison.OrdinalIgnoreCase));
 
                 if (matchingEpisode != null)
@@ -463,7 +463,7 @@ namespace NzbDrone.Core.Platforms
                 }
 
                 _seriesService.UpdateSeries(existingPlatform, false);
-                _gameCatalogService.ClearPendingPlatformSelections(gameEntry.PlatformTvdbId);
+                _gameCatalogService.ClearPendingPlatformSelections(gameEntry.PlatformCatalogId);
 
                 return existingPlatform;
             }
@@ -489,7 +489,7 @@ namespace NzbDrone.Core.Platforms
                 }
             }
 
-            newSeries.CatalogId = gameEntry.PlatformTvdbId;
+            newSeries.CatalogId = gameEntry.PlatformCatalogId;
             newSeries.Title = gameEntry.PlatformName;
             newSeries.TitleSlug = gameEntry.PlatformSlug;
             newSeries.Path = null;

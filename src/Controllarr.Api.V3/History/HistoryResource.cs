@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.History
+namespace Controllarr.Api.V3.History
 {
     public class HistoryResource : RestResource
     {

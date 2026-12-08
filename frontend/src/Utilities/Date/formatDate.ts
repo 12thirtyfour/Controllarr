@@ -1,11 +1,11 @@
-import moment, { MomentInput } from 'moment-timezone';
+import { DateInput, formatWithPattern } from './dateUtils';
 
-function formatDate(date: MomentInput, dateFormat: string) {
+function formatDate(date: DateInput, dateFormat: string) {
   if (!date) {
     return '';
   }
 
-  return moment(date).format(dateFormat);
+  return formatWithPattern(date, dateFormat);
 }
 
 export default formatDate;

@@ -143,7 +143,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     var preferredVersionItems = versionGroups.Last();
                     foreach (var game in preferredVersionItems)
                     {
-                        monitoredIds.Add(game.TvdbId);
+                        monitoredIds.Add(game.CatalogId);
                     }
                 }
 

@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             all.Should().OnlyContain(p =>
                 !string.IsNullOrWhiteSpace(p.Slug) &&
                 !string.IsNullOrWhiteSpace(p.Name) &&
-                p.TvdbId > 0 &&
+                p.CatalogId > 0 &&
                 p.Extensions != null &&
                 p.Extensions.Count > 0);
         }

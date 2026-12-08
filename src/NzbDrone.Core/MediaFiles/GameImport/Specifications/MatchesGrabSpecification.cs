@@ -12,10 +12,10 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 {
     public class MatchesGrabSpecification : IImportDecisionEngineSpecification
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
-        public MatchesGrabSpecification(IEpisodeService episodeService, Logger logger)
+        public MatchesGrabSpecification(IGameService episodeService, Logger logger)
         {
             _episodeService = episodeService;
             _logger = logger;

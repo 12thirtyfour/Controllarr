@@ -1,9 +1,9 @@
+using Controllarr.Http.ClientSchema;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Reflection;
 using NzbDrone.Core.ThingiProvider;
-using Sonarr.Http.ClientSchema;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Provider
+namespace Controllarr.Api.V5.Provider
 {
     public class ProviderResource<T> : RestResource
     {

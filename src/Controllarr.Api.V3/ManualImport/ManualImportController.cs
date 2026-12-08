@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.ManualImport
+namespace Controllarr.Api.V3.ManualImport
 {
     [V3ApiController]
     public class ManualImportController : Controller

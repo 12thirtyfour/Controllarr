@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles.MediaInfo;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.RomFiles
+namespace Controllarr.Api.V3.RomFiles
 {
     public class MediaInfoResource : RestResource
     {

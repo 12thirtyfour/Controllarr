@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
 
-namespace Sonarr.Api.V3.Localization
+namespace Controllarr.Api.V3.Localization
 {
     public class LocalizationResourceSerializer : JsonConverter<Dictionary<string, string>>
     {

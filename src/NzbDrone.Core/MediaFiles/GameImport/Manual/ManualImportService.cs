@@ -42,8 +42,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
         private readonly IParsingService _parsingService;
         private readonly IDiskScanService _diskScanService;
         private readonly IMakeImportDecision _importDecisionMaker;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IImportApprovedGames _importApprovedGames;
         private readonly IAggregationService _aggregationService;
         private readonly ITrackedDownloadService _trackedDownloadService;
@@ -62,8 +62,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                                    IParsingService parsingService,
                                    IDiskScanService diskScanService,
                                    IMakeImportDecision importDecisionMaker,
-                                   ISeriesService seriesService,
-                                   IEpisodeService episodeService,
+                                   IPlatformService seriesService,
+                                   IGameService episodeService,
                                    IAggregationService aggregationService,
                                    IImportApprovedGames importApprovedGames,
                                    ITrackedDownloadService trackedDownloadService,

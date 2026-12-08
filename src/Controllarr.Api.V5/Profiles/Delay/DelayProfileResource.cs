@@ -1,8 +1,8 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Profiles.Delay;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Profiles.Delay;
+namespace Controllarr.Api.V5.Profiles.Delay;
 
 public class DelayProfileResource : RestResource
 {

@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.Tags;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.Profiles.Release
+namespace Controllarr.Api.V3.Profiles.Release
 {
     [V3ApiController]
     public class ReleaseProfileController : RestController<ReleaseProfileResource>

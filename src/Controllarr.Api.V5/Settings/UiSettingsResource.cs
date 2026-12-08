@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 public class UiSettingsResource : RestResource
 {

@@ -2,13 +2,13 @@ using System;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Http.ErrorManagement;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using NLog;
 using NzbDrone.Common.Extensions;
-using Sonarr.Http.ErrorManagement;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public class LoggingMiddleware
     {

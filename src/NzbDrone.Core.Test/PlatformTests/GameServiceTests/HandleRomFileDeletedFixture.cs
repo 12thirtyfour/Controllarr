@@ -14,7 +14,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.PlatformTests.GameServiceTests
 {
     [TestFixture]
-    public class HandleRomFileDeletedFixture : CoreTest<EpisodeService>
+    public class HandleRomFileDeletedFixture : CoreTest<GameService>
     {
         private Platform _series;
         private RomFile _episodeFile;

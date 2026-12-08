@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +12,8 @@ using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.PlatformStats;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController("series/lookup")]
 [Route("api/v5/platform/lookup")]
@@ -79,7 +79,7 @@ public class PlatformLookupController : Controller
             {
                 var platformSeries = new NzbDrone.Core.Platforms.Platform
                 {
-                    CatalogId = gameEntry.PlatformTvdbId,
+                    CatalogId = gameEntry.PlatformCatalogId,
                     Title = gameEntry.PlatformName,
                     Year = gameEntry.ReleaseYear
                 };

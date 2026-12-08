@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public class UrlBaseMiddleware
     {

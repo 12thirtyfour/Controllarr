@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
@@ -9,12 +13,8 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Platforms;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Api.V3.History
+namespace Controllarr.Api.V3.History
 {
     [V3ApiController]
     public class HistoryController : Controller
@@ -23,13 +23,13 @@ namespace Sonarr.Api.V3.History
         private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly IUpgradableSpecification _upgradableSpecification;
         private readonly IFailedDownloadService _failedDownloadService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
 
         public HistoryController(IHistoryService historyService,
                              ICustomFormatCalculationService formatCalculator,
                              IUpgradableSpecification upgradableSpecification,
                              IFailedDownloadService failedDownloadService,
-                             ISeriesService seriesService)
+                             IPlatformService seriesService)
         {
             _historyService = historyService;
             _formatCalculator = formatCalculator;

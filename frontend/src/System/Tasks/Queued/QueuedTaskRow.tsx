@@ -1,5 +1,5 @@
-import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { formatRelativeFromNow } from 'Utilities/Date/dateUtils';
 import { CommandBody } from 'Commands/Command';
 import { useCancelCommand } from 'Commands/useCommands';
 import Icon, { IconProps } from 'Components/Icon';
@@ -76,9 +76,9 @@ function getFormattedDates(
 ) {
   if (showRelativeDates) {
     return {
-      queuedAt: moment(queued).fromNow(),
-      startedAt: started ? moment(started).fromNow() : '-',
-      endedAt: ended ? moment(ended).fromNow() : '-',
+      queuedAt: formatRelativeFromNow(queued),
+      startedAt: started ? formatRelativeFromNow(started) : '-',
+      endedAt: ended ? formatRelativeFromNow(ended) : '-',
     };
   }
 

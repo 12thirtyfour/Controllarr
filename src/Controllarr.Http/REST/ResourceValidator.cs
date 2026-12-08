@@ -2,11 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using Controllarr.Http.ClientSchema;
 using FluentValidation;
 using FluentValidation.Internal;
-using Sonarr.Http.ClientSchema;
 
-namespace Sonarr.Http.REST
+namespace Controllarr.Http.REST
 {
     public class ResourceValidator<TResource> : AbstractValidator<TResource>
     {

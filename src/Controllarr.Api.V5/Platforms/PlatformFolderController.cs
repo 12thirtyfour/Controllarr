@@ -1,3 +1,4 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,20 +6,19 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController("series")]
 [Route("api/v5/platform")]
 [Route("api/v5/series")]
 public class PlatformFolderController : Controller
 {
-    private readonly ISeriesService _seriesService;
+    private readonly IPlatformService _seriesService;
     private readonly IPlatformTranslationService _seriesTranslationService;
     private readonly IBuildFileNames _fileNameBuilder;
 
-    public PlatformFolderController(ISeriesService seriesService, IPlatformTranslationService seriesTranslationService, IBuildFileNames fileNameBuilder)
+    public PlatformFolderController(IPlatformService seriesService, IPlatformTranslationService seriesTranslationService, IBuildFileNames fileNameBuilder)
     {
         _seriesService = seriesService;
         _seriesTranslationService = seriesTranslationService;

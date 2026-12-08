@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.ImportLists.Exclusions;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.ImportLists;
+namespace Controllarr.Api.V5.ImportLists;
 
 public class ImportListExclusionResource : RestResource
 {

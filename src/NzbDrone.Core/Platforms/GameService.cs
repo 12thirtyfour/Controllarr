@@ -14,10 +14,6 @@ namespace NzbDrone.Core.Platforms
 {
     public interface IGameService
     {
-    }
-
-    public interface IEpisodeService : IGameService
-    {
         Game GetEpisode(int id);
         List<Game> GetEpisodes(IEnumerable<int> ids);
         Game FindEpisode(int seriesId, int seasonNumber, int episodeNumber);
@@ -46,7 +42,7 @@ namespace NzbDrone.Core.Platforms
         List<int> SetEpisodeMonitoredBySeries(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason);
     }
 
-    public class GameService : IGameService, IEpisodeService,
+    public class GameService : IGameService,
                                   IHandle<RomFileDeletedEvent>,
                                   IHandle<RomFileAddedEvent>,
                                   IHandleAsync<PlatformDeletedEvent>,
@@ -371,14 +367,6 @@ namespace NzbDrone.Core.Platforms
 
                 _cache.Remove(message.Series.Id.ToString());
             }
-        }
-    }
-
-    public class EpisodeService : GameService
-    {
-        public EpisodeService(IEpisodeRepository episodeRepository, IConfigService configService, ICacheManager cacheManager, Logger logger)
-            : base(episodeRepository, configService, cacheManager, logger)
-        {
         }
     }
 }

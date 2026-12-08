@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
 
-namespace Sonarr.Api.V3.Games
+namespace Controllarr.Api.V3.Games
 {
     public class RenameGameResource : RestResource
     {

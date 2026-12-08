@@ -27,7 +27,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return new List<GameCatalogEntry>();
             }
 
-            var cacheKey = $"{platform.TvdbId}:{(int)encryptionPreference}";
+            var cacheKey = $"{platform.CatalogId}:{(int)encryptionPreference}";
             if (!forceRefresh && SyncedPlatformGamesCache.TryGetValue(cacheKey, out var cached))
             {
                 return cached;
@@ -244,7 +244,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                     foreach (var entry in syncedList)
                     {
-                        DynamicGames[entry.TvdbId] = entry;
+                        DynamicGames[entry.CatalogId] = entry;
                     }
 
                     SyncedPlatformGamesCache[cacheKey] = syncedList;
@@ -256,7 +256,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         {
                             foreach (var evictedEntry in evicted)
                             {
-                                DynamicGames.TryRemove(evictedEntry.TvdbId, out _);
+                                DynamicGames.TryRemove(evictedEntry.CatalogId, out _);
                             }
                         }
                     }

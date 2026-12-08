@@ -1,13 +1,13 @@
+using Controllarr.Api.V5.Provider;
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Provider;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.ImportLists;
+namespace Controllarr.Api.V5.ImportLists;
 
 [V5ApiController]
 public class ImportListController : ProviderControllerBase<ImportListResource, ImportListBulkResource, IImportList, ImportListDefinition>

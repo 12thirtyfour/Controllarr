@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using NzbDrone.Core.PlatformStats;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     public class RegionStatisticsResource
     {

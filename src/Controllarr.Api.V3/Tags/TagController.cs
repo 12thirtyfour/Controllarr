@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.AutoTagging;
@@ -7,11 +10,8 @@ using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Tags;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.Tags
+namespace Controllarr.Api.V3.Tags
 {
     [V3ApiController]
     public class TagController : RestControllerWithSignalR<TagResource, Tag>,

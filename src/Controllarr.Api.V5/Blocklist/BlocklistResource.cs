@@ -1,12 +1,12 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Blocklist;
+namespace Controllarr.Api.V5.Blocklist;
 
 public class BlocklistResource : RestResource
 {

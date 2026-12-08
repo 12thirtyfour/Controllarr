@@ -18,8 +18,8 @@ namespace NzbDrone.Core.Test.LibraryImportTests
     [TestFixture]
     public class UnmanagedDiskScannerFixture : CoreTest<UnmanagedDiskScanner>
     {
-        private Mock<ISeriesService> _seriesService;
-        private Mock<IEpisodeService> _episodeService;
+        private Mock<IPlatformService> _seriesService;
+        private Mock<IGameService> _episodeService;
         private string _tempPath;
 
         [SetUp]
@@ -29,8 +29,8 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             {
                 new PlatformDefinition { RomFileExtensions = new List<string> { ".smc", ".sfc", ".nes" } }
             });
-            _seriesService = Mocker.GetMock<ISeriesService>();
-            _episodeService = Mocker.GetMock<IEpisodeService>();
+            _seriesService = Mocker.GetMock<IPlatformService>();
+            _episodeService = Mocker.GetMock<IGameService>();
 
             var datCache = Mocker.GetMock<IDatCacheService>();
             datCache.Setup(c => c.FindByCrc32(It.IsAny<string>())).Returns(new DatEntry());

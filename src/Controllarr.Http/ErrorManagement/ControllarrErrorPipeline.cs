@@ -2,6 +2,7 @@ using System;
 using System.Data.SQLite;
 using System.Net;
 using System.Threading.Tasks;
+using Controllarr.Http.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -10,9 +11,8 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Exceptions;
-using Sonarr.Http.Exceptions;
 
-namespace Sonarr.Http.ErrorManagement
+namespace Controllarr.Http.ErrorManagement
 {
     public class ControllarrErrorPipeline
     {

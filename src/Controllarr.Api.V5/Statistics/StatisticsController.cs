@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Statistics;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Statistics;
+namespace Controllarr.Api.V5.Statistics;
 
 [V5ApiController("statistics")]
 public class StatisticsController : Controller

@@ -44,7 +44,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var game1 = new Game { Id = 101, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
             var game2 = new Game { Id = 102, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0 };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(SeriesId))
                   .Returns(new List<Game> { game1, game2 });
 
@@ -89,11 +89,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 Title = "Pokemon Orange Islands (Hack)"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(SeriesId))
                   .Returns(series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisode(601))
                   .Returns(hackGame);
 
@@ -127,11 +127,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                 Title = "Pokemon Glazed (Hack)"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(SeriesId))
                   .Returns(series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisode(602))
                   .Returns(hackGame);
 
@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
             var missingGame = new Game { Id = 701, PlatformId = SeriesId, RegionNumber = 1, Title = "Super Metroid", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisodeBySeries(SeriesId))
                   .Returns(new List<Game> { missingGame });
 

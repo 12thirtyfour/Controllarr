@@ -72,7 +72,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Setup(s => s.ProvideImportItem(It.IsAny<DownloadClientItem>(), It.IsAny<DownloadClientItem>()))
                   .Returns<DownloadClientItem, DownloadClientItem>((i, p) => i);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
                 .Returns(new List<Game>());
         }
@@ -370,7 +370,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                                new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Droned.S01E01.mkv", Episodes = _trackedDownload.RemoteEpisode.Episodes }))
                            });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(v => v.GetSeries(It.IsAny<int>()))
                   .Returns(BuildRemoteEpisode().Series);
 
@@ -726,7 +726,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             _trackedDownload.RemoteEpisode.Episodes = new List<Game> { importedEp };
             _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(_trackedDownload.RemoteEpisode.Series.Id))
                   .Returns(new List<Game> { importedEp, remainingMissing });
 

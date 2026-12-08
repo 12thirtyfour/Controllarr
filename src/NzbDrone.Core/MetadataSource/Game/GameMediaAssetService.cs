@@ -60,8 +60,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled);
 
         private readonly IConfigService _configService;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDiskProvider _diskProvider;
         private readonly IAppFolderInfo _appFolderInfo;
@@ -81,8 +81,8 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         public GameMediaAssetService(
             IConfigService configService,
-            ISeriesService seriesService = null,
-            IEpisodeService episodeService = null,
+            IPlatformService seriesService = null,
+            IGameService episodeService = null,
             IMediaFileService mediaFileService = null,
             IDiskProvider diskProvider = null,
             IAppFolderInfo appFolderInfo = null,
@@ -659,7 +659,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
 
                 var inserted = _datCacheService.Insert(datFile, entries);
-                _gameCatalogService?.InvalidatePlatformCache(matchedPlatform?.TvdbId);
+                _gameCatalogService?.InvalidatePlatformCache(matchedPlatform?.CatalogId);
 
                 return new DatImportResultModel
                 {
@@ -796,7 +796,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 var catalogPlatforms = GameCatalogProxy.GetBuiltInPlatforms();
                 var catalogEntry = (platform.CatalogId > 0
-                        ? catalogPlatforms.FirstOrDefault(p => p.TvdbId == platform.CatalogId)
+                        ? catalogPlatforms.FirstOrDefault(p => p.CatalogId == platform.CatalogId)
                         : null)
                     ?? (!string.IsNullOrWhiteSpace(platform.TitleSlug)
                         ? catalogPlatforms.FirstOrDefault(p => string.Equals(p.Slug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase))

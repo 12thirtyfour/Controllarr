@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,10 +7,8 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
 using NzbDrone.Core.Qualities;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.ManualImport;
+namespace Controllarr.Api.V5.ManualImport;
 
 [V5ApiController]
 public class ManualImportController : Controller

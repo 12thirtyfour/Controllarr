@@ -12,13 +12,13 @@ namespace NzbDrone.Core.Dat
 {
     public class DatDatabaseUpdatedHandler : IHandle<DatDatabaseUpdatedEvent>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
 
         public DatDatabaseUpdatedHandler(
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             IGameCatalogService gameCatalogService,
             IManageCommandQueue commandQueueManager,
             Logger logger)
@@ -63,7 +63,7 @@ namespace NzbDrone.Core.Dat
                 if (_gameCatalogService != null &&
                     _gameCatalogService.InferPlatformForText($"{datName} {datSlug}") is var inferred &&
                     inferred != null &&
-                    (inferred.TvdbId == s.CatalogId || string.Equals(inferred.Slug, s.TitleSlug, StringComparison.OrdinalIgnoreCase)))
+                    (inferred.CatalogId == s.CatalogId || string.Equals(inferred.Slug, s.TitleSlug, StringComparison.OrdinalIgnoreCase)))
                 {
                     return true;
                 }

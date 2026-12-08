@@ -1,9 +1,9 @@
+using Controllarr.Http.Validation;
 using FluentAssertions;
 using FluentValidation;
 using FluentValidation.TestHelper;
 using NUnit.Framework;
 using NzbDrone.Test.Common;
-using Sonarr.Http.Validation;
 
 namespace NzbDrone.Api.Test.Http.Validation;
 

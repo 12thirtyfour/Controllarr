@@ -1,8 +1,8 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.MediaFiles.Triage;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Platforms
+namespace Controllarr.Api.V5.Platforms
 {
     [V3ApiController("platforms/{platformId:int}/triage")]
     [V5ApiController("platforms/{platformId:int}/triage")]

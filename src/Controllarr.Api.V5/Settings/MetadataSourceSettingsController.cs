@@ -1,9 +1,9 @@
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Languages;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 [V5ApiController("settings/metadata")]
 public class MetadataSourceSettingsController : SettingsController<MetadataSourceSettingsResource>

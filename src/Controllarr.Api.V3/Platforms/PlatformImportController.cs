@@ -1,9 +1,9 @@
 using System.Collections.Generic;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     [V3ApiController("series/import")]
     [Route("api/v3/platform/import")]

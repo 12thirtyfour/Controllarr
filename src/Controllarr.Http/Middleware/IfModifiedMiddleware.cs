@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Http.Middleware
+namespace Controllarr.Http.Middleware
 {
     public class IfModifiedMiddleware
     {

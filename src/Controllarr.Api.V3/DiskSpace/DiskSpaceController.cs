@@ -1,9 +1,9 @@
 using System.Collections.Generic;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.DiskSpace;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.DiskSpace
+namespace Controllarr.Api.V3.DiskSpace
 {
     [V3ApiController("diskspace")]
     public class DiskSpaceController : Controller

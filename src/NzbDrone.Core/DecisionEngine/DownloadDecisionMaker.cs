@@ -40,7 +40,7 @@ namespace NzbDrone.Core.DecisionEngine
         private readonly IParsingService _parsingService;
         private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly IRemoteGameAggregationService _aggregationService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
         public DownloadDecisionMaker(IEnumerable<IDownloadDecisionEngineSpecification> specifications,
@@ -48,7 +48,7 @@ namespace NzbDrone.Core.DecisionEngine
                                      ICustomFormatCalculationService formatService,
                                      IRemoteGameAggregationService aggregationService,
                                      Logger logger,
-                                     IEpisodeService episodeService = null)
+                                     IGameService episodeService = null)
         {
             _orderedSpecificationGroups = specifications
                 .GroupBy(v => v.Priority)

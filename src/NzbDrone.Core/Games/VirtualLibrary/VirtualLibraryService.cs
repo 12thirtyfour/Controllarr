@@ -62,13 +62,13 @@ namespace NzbDrone.Core.Games.VirtualLibrary
         };
 
         private readonly IAppFolderInfo _appFolderInfo;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly Logger _logger;
         private readonly object _lock = new object();
 
         public VirtualLibraryService(
             IAppFolderInfo appFolderInfo,
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             Logger logger)
         {
             _appFolderInfo = appFolderInfo;

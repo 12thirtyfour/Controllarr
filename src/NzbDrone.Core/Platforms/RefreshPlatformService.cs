@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Platforms
     {
         private readonly IProvidePlatformInfo _seriesInfo;
         private readonly NzbDrone.Core.MetadataSource.Game.IGameMetadataProxy _gameMetadataProxy;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IPlatformTranslationService _seriesTranslationService;
         private readonly IRefreshGameService _refreshEpisodeService;
         private readonly IEventAggregator _eventAggregator;
@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Platforms
 
         public RefreshPlatformService(IProvidePlatformInfo seriesInfo,
                                     NzbDrone.Core.MetadataSource.Game.IGameMetadataProxy gameMetadataProxy,
-                                    ISeriesService seriesService,
+                                    IPlatformService seriesService,
                                     IPlatformTranslationService seriesTranslationService,
                                     IRefreshGameService refreshEpisodeService,
                                     IEventAggregator eventAggregator,

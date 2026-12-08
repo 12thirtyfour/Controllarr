@@ -1,3 +1,8 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Games;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Api.V5.Release;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,13 +10,8 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Parser;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Games;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Api.V5.Release;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Parse;
+namespace Controllarr.Api.V5.Parse;
 
 [V5ApiController]
 public class ParseController : Controller

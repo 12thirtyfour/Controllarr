@@ -1,7 +1,7 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Profiles.Releases;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Profiles.Release;
+namespace Controllarr.Api.V5.Profiles.Release;
 
 public class ReleaseProfileResource : RestResource
 {

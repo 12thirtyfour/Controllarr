@@ -8,9 +8,9 @@ namespace NzbDrone.Core.Validation.Paths
 {
     public class PlatformPathValidator : PropertyValidator
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
 
-        public PlatformPathValidator(ISeriesService seriesService)
+        public PlatformPathValidator(IPlatformService seriesService)
         {
             _seriesService = seriesService;
         }
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Validation.Paths
 
     public class SeriesPathValidator : PlatformPathValidator
     {
-        public SeriesPathValidator(ISeriesService seriesService)
+        public SeriesPathValidator(IPlatformService seriesService)
             : base(seriesService)
         {
         }

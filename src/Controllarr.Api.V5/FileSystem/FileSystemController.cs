@@ -1,12 +1,12 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.FileSystem;
+namespace Controllarr.Api.V5.FileSystem;
 
 [V5ApiController]
 public class FileSystemController : Controller

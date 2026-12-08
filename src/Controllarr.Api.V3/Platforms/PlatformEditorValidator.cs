@@ -3,7 +3,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     public class PlatformEditorValidator : AbstractValidator<NzbDrone.Core.Platforms.Platform>
     {

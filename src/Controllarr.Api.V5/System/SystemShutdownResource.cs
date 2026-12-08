@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.System;
+namespace Controllarr.Api.V5.System;
 
 public class SystemShutdownResource
 {

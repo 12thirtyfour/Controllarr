@@ -1,7 +1,7 @@
-﻿using NzbDrone.Core.Qualities;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
+using NzbDrone.Core.Qualities;
 
-namespace Sonarr.Api.V5.Qualities;
+namespace Controllarr.Api.V5.Qualities;
 
 public class QualityDefinitionResource : RestResource
 {

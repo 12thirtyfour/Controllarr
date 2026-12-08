@@ -1,15 +1,15 @@
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.RootFolders
+namespace Controllarr.Api.V3.RootFolders
 {
     [V3ApiController]
     public class RootFolderController : RestControllerWithSignalR<RootFolderResource, RootFolder>

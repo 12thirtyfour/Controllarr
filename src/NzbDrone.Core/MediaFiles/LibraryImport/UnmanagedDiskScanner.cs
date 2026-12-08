@@ -62,8 +62,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         public static void FlushFileHashCache() => FileHashCacheStore.Flush();
 
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IPlatformCatalogService _platformCatalogService;
         private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
@@ -74,8 +74,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         private readonly IChdCacheService _chdCacheService;
 
         public UnmanagedDiskScanner(
-            ISeriesService seriesService,
-            IEpisodeService episodeService,
+            IPlatformService seriesService,
+            IGameService episodeService,
             IPlatformCatalogService platformCatalogService,
             IDatCacheService datCacheService,
             Logger logger,
@@ -1188,7 +1188,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     if (_gameCatalogService.TryFindGameByHash(series.CatalogId, lookupSha256, lookupSha1, lookupMd5, lookupCrc, out var catalogMatch) &&
                         catalogMatch != null)
                     {
-                        var hashMatchedEpisode = games.FirstOrDefault(g => g.CatalogId > 0 && g.CatalogId == catalogMatch.TvdbId);
+                        var hashMatchedEpisode = games.FirstOrDefault(g => g.CatalogId > 0 && g.CatalogId == catalogMatch.CatalogId);
                         if (hashMatchedEpisode != null)
                         {
                             return hashMatchedEpisode;

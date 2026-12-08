@@ -1,19 +1,19 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Platforms;
+namespace Controllarr.Api.V3.Platforms;
 
 [V3ApiController("series")]
 [Route("api/v3/platform")]
 [Route("api/v3/series")]
 public class PlatformFolderController : Controller
 {
-    private readonly ISeriesService _seriesService;
+    private readonly IPlatformService _seriesService;
     private readonly IBuildFileNames _fileNameBuilder;
 
-    public PlatformFolderController(ISeriesService seriesService, IBuildFileNames fileNameBuilder)
+    public PlatformFolderController(IPlatformService seriesService, IBuildFileNames fileNameBuilder)
     {
         _seriesService = seriesService;
         _fileNameBuilder = fileNameBuilder;

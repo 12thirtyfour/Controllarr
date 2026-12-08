@@ -8,7 +8,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Messaging.Events;
 
-namespace Sonarr.Http.Authentication
+namespace Controllarr.Http.Authentication
 {
     public class OidcOptionsChangeTokenSource : IOptionsChangeTokenSource<OpenIdConnectOptions>, IHandle<ConfigFileSavedEvent>
     {

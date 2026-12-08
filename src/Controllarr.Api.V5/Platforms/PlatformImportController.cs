@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Platforms
+namespace Controllarr.Api.V5.Platforms
 {
     [V5ApiController("series/import")]
     [Route("api/v5/platform/import")]

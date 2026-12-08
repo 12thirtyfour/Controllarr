@@ -19,13 +19,13 @@ namespace NzbDrone.Core.Platforms
     public class GameRefreshedService : IGameRefreshedService, IHandle<GameInfoRefreshedEvent>
     {
         private readonly IManageCommandQueue _commandQueueManager;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
         private readonly ICached<List<int>> _searchCache;
 
         public GameRefreshedService(ICacheManager cacheManager,
                                    IManageCommandQueue commandQueueManager,
-                                   IEpisodeService episodeService,
+                                   IGameService episodeService,
                                    Logger logger)
         {
             _commandQueueManager = commandQueueManager;

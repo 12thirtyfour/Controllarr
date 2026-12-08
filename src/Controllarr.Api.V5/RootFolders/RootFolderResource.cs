@@ -1,8 +1,8 @@
-﻿using NzbDrone.Common.Extensions;
+using Controllarr.Http.REST;
+using NzbDrone.Common.Extensions;
 using NzbDrone.Core.RootFolders;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.RootFolders;
+namespace Controllarr.Api.V5.RootFolders;
 
 public class RootFolderResource : RestResource
 {

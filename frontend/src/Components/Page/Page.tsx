@@ -1,5 +1,5 @@
-import moment from 'moment-timezone';
 import React, { useCallback, useEffect, useState } from 'react';
+import { setDefaultTimeZone } from 'Utilities/Date/dateUtils';
 import { saveDimensions, useAppValue } from 'App/appStore';
 import AppUpdatedModal from 'App/AppUpdatedModal';
 import ConnectionLostModal from 'App/ConnectionLostModal';
@@ -66,7 +66,7 @@ function Page({ children }: PageProps) {
 
   useEffect(() => {
     try {
-      moment.tz.setDefault(timeZone);
+      setDefaultTimeZone(timeZone);
     } catch (error) {
       console.error(
         `Error converting to timezone ${timeZone}. Using system timezone.`,

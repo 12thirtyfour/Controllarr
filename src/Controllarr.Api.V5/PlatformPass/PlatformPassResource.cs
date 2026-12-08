@@ -1,6 +1,6 @@
 using NzbDrone.Core.Platforms;
 
-namespace Sonarr.Api.V5.PlatformPass;
+namespace Controllarr.Api.V5.PlatformPass;
 
 public class PlatformPassResource
 {

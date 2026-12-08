@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Profiles;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Profiles.Quality
+namespace Controllarr.Api.V3.Profiles.Quality
 {
     public class QualityProfileResource : RestResource
     {

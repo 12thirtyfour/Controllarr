@@ -3,7 +3,7 @@ using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Platforms;
 
-namespace Sonarr.Api.V3.ImportLists
+namespace Controllarr.Api.V3.ImportLists
 {
     public class ImportListResource : ProviderResource<ImportListResource>
     {

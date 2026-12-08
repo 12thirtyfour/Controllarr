@@ -1,12 +1,12 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFilters;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V5.CustomFilters;
+namespace Controllarr.Api.V5.CustomFilters;
 
 [V5ApiController]
 public class CustomFilterController : RestController<CustomFilterResource>

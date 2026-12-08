@@ -46,7 +46,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IMakeImportDecision _importDecisionMaker;
         private readonly IImportApprovedGames _importApprovedEpisodes;
         private readonly IConfigService _configService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IMediaFileTableCleanupService _mediaFileTableCleanupService;
         private readonly IRootFolderService _rootFolderService;
@@ -54,14 +54,14 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
         private readonly IBiosService _biosService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IManageCommandQueue _commandQueueManager;
 
         public DiskScanService(IDiskProvider diskProvider,
                                IMakeImportDecision importDecisionMaker,
                                IImportApprovedGames importApprovedEpisodes,
                                IConfigService configService,
-                               ISeriesService seriesService,
+                               IPlatformService seriesService,
                                IMediaFileService mediaFileService,
                                IMediaFileTableCleanupService mediaFileTableCleanupService,
                                IRootFolderService rootFolderService,
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.MediaFiles
                                IEventAggregator eventAggregator,
                                Logger logger,
                                IBiosService biosService = null,
-                               IEpisodeService episodeService = null,
+                               IGameService episodeService = null,
                                IManageCommandQueue commandQueueManager = null)
         {
             _diskProvider = diskProvider;

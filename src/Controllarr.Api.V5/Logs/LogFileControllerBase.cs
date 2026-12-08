@@ -5,7 +5,7 @@ using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Configuration;
 
-namespace Sonarr.Api.V5.Logs;
+namespace Controllarr.Api.V5.Logs;
 
 public abstract class LogFileControllerBase : Controller
 {

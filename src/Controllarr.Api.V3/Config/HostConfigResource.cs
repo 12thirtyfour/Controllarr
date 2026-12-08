@@ -1,12 +1,12 @@
+using Controllarr.Http.REST;
+using Controllarr.Http.Validation;
 using NzbDrone.Common.Http.Proxy;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Security;
 using NzbDrone.Core.Update;
-using Sonarr.Http.REST;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V3.Config
+namespace Controllarr.Api.V3.Config
 {
     public class HostConfigResource : RestResource, ISslCertificateResource
     {

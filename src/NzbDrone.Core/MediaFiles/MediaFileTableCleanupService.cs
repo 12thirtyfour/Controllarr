@@ -17,11 +17,11 @@ namespace NzbDrone.Core.MediaFiles
     public class MediaFileTableCleanupService : IMediaFileTableCleanupService
     {
         private readonly IMediaFileService _mediaFileService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
         public MediaFileTableCleanupService(IMediaFileService mediaFileService,
-                                            IEpisodeService episodeService,
+                                            IGameService episodeService,
                                             Logger logger)
         {
             _mediaFileService = mediaFileService;

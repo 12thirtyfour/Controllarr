@@ -16,7 +16,7 @@ using NzbDrone.Test.Common;
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 {
     [TestFixture]
-    public class UpdateMultiplePlatformsFixture : CoreTest<SeriesService>
+    public class UpdateMultiplePlatformsFixture : CoreTest<PlatformService>
     {
         private List<Platform> _series;
 

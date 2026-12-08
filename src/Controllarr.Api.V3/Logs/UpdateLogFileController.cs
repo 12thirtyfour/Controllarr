@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Controllarr.Http;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Logs
+namespace Controllarr.Api.V3.Logs
 {
     [V3ApiController("log/file/update")]
     public class UpdateLogFileController : LogFileControllerBase

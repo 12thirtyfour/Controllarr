@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
+using Controllarr.Http.ClientSchema;
+using Controllarr.Http.REST;
 using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.AutoTagging.Specifications;
-using Sonarr.Http.ClientSchema;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.AutoTagging;
+namespace Controllarr.Api.V5.AutoTagging;
 
 public class AutoTaggingResource : RestResource
 {

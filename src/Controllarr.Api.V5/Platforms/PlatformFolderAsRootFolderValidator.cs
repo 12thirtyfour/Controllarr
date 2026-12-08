@@ -2,7 +2,7 @@ using FluentValidation.Validators;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Organizer;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 public class PlatformFolderAsRootFolderValidator : PropertyValidator
 {

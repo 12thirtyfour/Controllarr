@@ -1,12 +1,12 @@
 using System.Text.Json.Serialization;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http.REST;
 using Swashbuckle.AspNetCore.Annotations;
 
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 public class PlatformResource : RestResource
 {

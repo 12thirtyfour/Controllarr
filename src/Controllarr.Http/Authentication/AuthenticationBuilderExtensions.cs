@@ -19,7 +19,7 @@ using NzbDrone.Common.Http.Dispatchers;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
 
-namespace Sonarr.Http.Authentication
+namespace Controllarr.Http.Authentication
 {
     public static class AuthenticationBuilderExtensions
     {

@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using NzbDrone.Common.Disk;
@@ -8,10 +10,8 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Update;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
-using Sonarr.Http;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 [V5ApiController("settings/general")]
 public class GeneralSettingsController : SettingsController<GeneralSettingsResource>

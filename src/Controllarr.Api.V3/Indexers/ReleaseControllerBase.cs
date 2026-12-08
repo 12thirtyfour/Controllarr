@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Indexers
+namespace Controllarr.Api.V3.Indexers
 {
     public abstract class ReleaseControllerBase : RestController<ReleaseResource>
     {

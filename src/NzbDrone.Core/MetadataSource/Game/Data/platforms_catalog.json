@@ -1,6 +1,6 @@
 [
   {
-    "TvdbId": 1001,
+    "CatalogId": 1001,
     "Name": "Nintendo Entertainment System",
     "ShortName": "NES",
     "Slug": "nes",
@@ -49,7 +49,7 @@
     }
   },
   {
-    "TvdbId": 1002,
+    "CatalogId": 1002,
     "Name": "Nintendo Famicom Disk System",
     "ShortName": "FDS",
     "Slug": "fds",
@@ -95,7 +95,7 @@
     }
   },
   {
-    "TvdbId": 1003,
+    "CatalogId": 1003,
     "Name": "Super Nintendo Entertainment System",
     "ShortName": "SNES",
     "Slug": "snes",
@@ -146,7 +146,7 @@
     }
   },
   {
-    "TvdbId": 1004,
+    "CatalogId": 1004,
     "Name": "Nintendo Satellaview",
     "ShortName": "BS-X",
     "Slug": "satellaview",
@@ -192,7 +192,7 @@
     }
   },
   {
-    "TvdbId": 1005,
+    "CatalogId": 1005,
     "Name": "Nintendo 64",
     "ShortName": "N64",
     "Slug": "n64",
@@ -236,7 +236,7 @@
     }
   },
   {
-    "TvdbId": 1006,
+    "CatalogId": 1006,
     "Name": "Nintendo 64DD",
     "ShortName": "64DD",
     "Slug": "64dd",
@@ -276,7 +276,7 @@
     }
   },
   {
-    "TvdbId": 1007,
+    "CatalogId": 1007,
     "Name": "Nintendo GameCube",
     "ShortName": "GCN",
     "Slug": "gamecube",
@@ -318,7 +318,7 @@
     }
   },
   {
-    "TvdbId": 1008,
+    "CatalogId": 1008,
     "Name": "Nintendo Wii",
     "ShortName": "Wii",
     "Slug": "wii",
@@ -355,7 +355,7 @@
     }
   },
   {
-    "TvdbId": 1009,
+    "CatalogId": 1009,
     "Name": "Nintendo Game Boy",
     "ShortName": "GB",
     "Slug": "gb",
@@ -403,7 +403,7 @@
     }
   },
   {
-    "TvdbId": 1010,
+    "CatalogId": 1010,
     "Name": "Nintendo Game Boy Color",
     "ShortName": "GBC",
     "Slug": "gbc",
@@ -451,7 +451,7 @@
     }
   },
   {
-    "TvdbId": 1011,
+    "CatalogId": 1011,
     "Name": "Nintendo Game Boy Advance",
     "ShortName": "GBA",
     "Slug": "gba",
@@ -499,7 +499,7 @@
     }
   },
   {
-    "TvdbId": 1012,
+    "CatalogId": 1012,
     "Name": "Nintendo DS",
     "ShortName": "NDS",
     "Slug": "nds",
@@ -543,7 +543,7 @@
     }
   },
   {
-    "TvdbId": 1013,
+    "CatalogId": 1013,
     "Name": "Nintendo 3DS",
     "ShortName": "3DS",
     "Slug": "3ds",
@@ -582,7 +582,7 @@
     }
   },
   {
-    "TvdbId": 1014,
+    "CatalogId": 1014,
     "Name": "Nintendo Switch",
     "ShortName": "Switch",
     "Slug": "switch",
@@ -620,7 +620,7 @@
     }
   },
   {
-    "TvdbId": 1015,
+    "CatalogId": 1015,
     "Name": "Sega Genesis",
     "ShortName": "Genesis",
     "Slug": "genesis",
@@ -670,7 +670,7 @@
     }
   },
   {
-    "TvdbId": 1016,
+    "CatalogId": 1016,
     "Name": "Sega CD",
     "ShortName": "Sega CD",
     "Slug": "segacd",
@@ -717,7 +717,7 @@
     }
   },
   {
-    "TvdbId": 1017,
+    "CatalogId": 1017,
     "Name": "Sega 32X",
     "ShortName": "32X",
     "Slug": "32x",
@@ -761,7 +761,7 @@
     }
   },
   {
-    "TvdbId": 1018,
+    "CatalogId": 1018,
     "Name": "Sega Saturn",
     "ShortName": "Saturn",
     "Slug": "saturn",
@@ -804,7 +804,7 @@
     }
   },
   {
-    "TvdbId": 1019,
+    "CatalogId": 1019,
     "Name": "Sega Dreamcast",
     "ShortName": "Dreamcast",
     "Slug": "dreamcast",
@@ -846,7 +846,7 @@
     }
   },
   {
-    "TvdbId": 1020,
+    "CatalogId": 1020,
     "Name": "NEC TurboGrafx-16",
     "ShortName": "TG16",
     "Slug": "tg16",
@@ -895,7 +895,7 @@
     }
   },
   {
-    "TvdbId": 1021,
+    "CatalogId": 1021,
     "Name": "NEC TurboGrafx-CD",
     "ShortName": "TG-CD",
     "Slug": "tgcd",
@@ -941,7 +941,7 @@
     }
   },
   {
-    "TvdbId": 1022,
+    "CatalogId": 1022,
     "Name": "Sony PlayStation",
     "ShortName": "PS1",
     "Slug": "ps1",
@@ -989,7 +989,7 @@
     }
   },
   {
-    "TvdbId": 1023,
+    "CatalogId": 1023,
     "Name": "Sony PlayStation 2",
     "ShortName": "PS2",
     "Slug": "ps2",
@@ -1027,7 +1027,7 @@
     }
   },
   {
-    "TvdbId": 1024,
+    "CatalogId": 1024,
     "Name": "Sony PlayStation Portable",
     "ShortName": "PSP",
     "Slug": "psp",
@@ -1067,7 +1067,7 @@
     }
   },
   {
-    "TvdbId": 1025,
+    "CatalogId": 1025,
     "Name": "Atari Jaguar CD",
     "ShortName": "Jaguar CD",
     "Slug": "jaguarcd",
@@ -1107,7 +1107,7 @@
     }
   },
   {
-    "TvdbId": 1026,
+    "CatalogId": 1026,
     "Name": "Nintendo Wii U",
     "ShortName": "Wii U",
     "Slug": "wiiu",
@@ -1145,7 +1145,7 @@
     }
   },
   {
-    "TvdbId": 1027,
+    "CatalogId": 1027,
     "Name": "Nintendo Virtual Boy",
     "ShortName": "VB",
     "Slug": "vb",
@@ -1187,7 +1187,7 @@
     }
   },
   {
-    "TvdbId": 1028,
+    "CatalogId": 1028,
     "Name": "Sega Master System",
     "ShortName": "SMS",
     "Slug": "sms",
@@ -1234,7 +1234,7 @@
     }
   },
   {
-    "TvdbId": 1029,
+    "CatalogId": 1029,
     "Name": "Sega Game Gear",
     "ShortName": "GG",
     "Slug": "gg",
@@ -1280,7 +1280,7 @@
     }
   },
   {
-    "TvdbId": 1030,
+    "CatalogId": 1030,
     "Name": "Sony PlayStation 3",
     "ShortName": "PS3",
     "Slug": "ps3",
@@ -1316,7 +1316,7 @@
     }
   },
   {
-    "TvdbId": 1031,
+    "CatalogId": 1031,
     "Name": "Sony PlayStation Vita",
     "ShortName": "PS Vita",
     "Slug": "psvita",
@@ -1353,7 +1353,7 @@
     }
   },
   {
-    "TvdbId": 1032,
+    "CatalogId": 1032,
     "Name": "Microsoft Xbox",
     "ShortName": "Xbox",
     "Slug": "xbox",
@@ -1389,7 +1389,7 @@
     }
   },
   {
-    "TvdbId": 1033,
+    "CatalogId": 1033,
     "Name": "Microsoft Xbox 360",
     "ShortName": "Xbox 360",
     "Slug": "xbox360",
@@ -1426,7 +1426,7 @@
     }
   },
   {
-    "TvdbId": 1034,
+    "CatalogId": 1034,
     "Name": "Atari 2600",
     "ShortName": "2600",
     "Slug": "atari2600",
@@ -1472,7 +1472,7 @@
     }
   },
   {
-    "TvdbId": 1035,
+    "CatalogId": 1035,
     "Name": "Atari 7800",
     "ShortName": "7800",
     "Slug": "atari7800",
@@ -1517,7 +1517,7 @@
     }
   },
   {
-    "TvdbId": 1036,
+    "CatalogId": 1036,
     "Name": "Atari Lynx",
     "ShortName": "Lynx",
     "Slug": "lynx",
@@ -1560,7 +1560,7 @@
     }
   },
   {
-    "TvdbId": 1037,
+    "CatalogId": 1037,
     "Name": "Atari Jaguar",
     "ShortName": "Jaguar",
     "Slug": "jaguar",
@@ -1601,7 +1601,7 @@
     }
   },
   {
-    "TvdbId": 1038,
+    "CatalogId": 1038,
     "Name": "SNK Neo Geo",
     "ShortName": "Neo Geo",
     "Slug": "neogeo",
@@ -1647,7 +1647,7 @@
     }
   },
   {
-    "TvdbId": 1039,
+    "CatalogId": 1039,
     "Name": "SNK Neo Geo Pocket Color",
     "ShortName": "NGPC",
     "Slug": "ngpc",
@@ -1691,7 +1691,7 @@
     }
   },
   {
-    "TvdbId": 1040,
+    "CatalogId": 1040,
     "Name": "Bandai WonderSwan Color",
     "ShortName": "WSC",
     "Slug": "wonderswan",
@@ -1737,7 +1737,7 @@
     }
   },
   {
-    "TvdbId": 1041,
+    "CatalogId": 1041,
     "Name": "3DO Interactive Multiplayer",
     "ShortName": "3DO",
     "Slug": "3do",
@@ -1779,7 +1779,7 @@
     }
   },
   {
-    "TvdbId": 1042,
+    "CatalogId": 1042,
     "Name": "Atari 5200",
     "ShortName": "5200",
     "Slug": "atari5200",
@@ -1826,7 +1826,7 @@
     }
   },
   {
-    "TvdbId": 1043,
+    "CatalogId": 1043,
     "Name": "ColecoVision",
     "ShortName": "ColecoVision",
     "Slug": "colecovision",
@@ -1873,7 +1873,7 @@
     }
   },
   {
-    "TvdbId": 1044,
+    "CatalogId": 1044,
     "Name": "Mattel Intellivision",
     "ShortName": "Intellivision",
     "Slug": "intellivision",
@@ -1921,7 +1921,7 @@
     }
   },
   {
-    "TvdbId": 1045,
+    "CatalogId": 1045,
     "Name": "GCE Vectrex",
     "ShortName": "Vectrex",
     "Slug": "vectrex",
@@ -1966,7 +1966,7 @@
     }
   },
   {
-    "TvdbId": 1046,
+    "CatalogId": 1046,
     "Name": "NEC PC-FX",
     "ShortName": "PC-FX",
     "Slug": "pcfx",
@@ -2008,7 +2008,7 @@
     }
   },
   {
-    "TvdbId": 1047,
+    "CatalogId": 1047,
     "Name": "Nintendo Pokemon Mini",
     "ShortName": "Pokemon Mini",
     "Slug": "pokemonmini",
@@ -2051,7 +2051,7 @@
     }
   },
   {
-    "TvdbId": 1048,
+    "CatalogId": 1048,
     "Name": "Magnavox Odyssey 2",
     "ShortName": "Odyssey 2",
     "Slug": "odyssey2",
@@ -2099,7 +2099,7 @@
     }
   },
   {
-    "TvdbId": 1049,
+    "CatalogId": 1049,
     "Name": "Fairchild Channel F",
     "ShortName": "Channel F",
     "Slug": "channelf",
@@ -2145,7 +2145,7 @@
     }
   },
   {
-    "TvdbId": 1050,
+    "CatalogId": 1050,
     "Name": "Philips CD-i",
     "ShortName": "CD-i",
     "Slug": "cdi",
@@ -2188,7 +2188,7 @@
     }
   },
   {
-    "TvdbId": 1051,
+    "CatalogId": 1051,
     "Name": "Nintendo WiiWare",
     "ShortName": "WiiWare",
     "Slug": "wiiware",
@@ -2226,7 +2226,7 @@
     }
   },
   {
-    "TvdbId": 1052,
+    "CatalogId": 1052,
     "Name": "Nintendo Wii U eShop",
     "ShortName": "Wii U eShop",
     "Slug": "wiiueshop",
@@ -2267,7 +2267,7 @@
     }
   },
   {
-    "TvdbId": 1053,
+    "CatalogId": 1053,
     "Name": "Nintendo DSi Shop",
     "ShortName": "DSiWare",
     "Slug": "dsiware",
@@ -2311,7 +2311,7 @@
     }
   },
   {
-    "TvdbId": 1054,
+    "CatalogId": 1054,
     "Name": "Nintendo 3DS eShop",
     "ShortName": "3DS eShop",
     "Slug": "3dseshop",
@@ -2351,7 +2351,7 @@
     }
   },
   {
-    "TvdbId": 1055,
+    "CatalogId": 1055,
     "Name": "Nintendo Switch eShop",
     "ShortName": "Switch eShop",
     "Slug": "switcheshop",
@@ -2389,7 +2389,7 @@
     }
   },
   {
-    "TvdbId": 1056,
+    "CatalogId": 1056,
     "Name": "SNK Neo Geo CD",
     "ShortName": "Neo Geo CD",
     "Slug": "neogeocd",
@@ -2437,7 +2437,7 @@
     }
   },
   {
-    "TvdbId": 1057,
+    "CatalogId": 1057,
     "Name": "NEC PC Engine SuperGrafx",
     "ShortName": "SuperGrafx",
     "Slug": "supergrafx",
@@ -2485,7 +2485,7 @@
     }
   },
   {
-    "TvdbId": 1058,
+    "CatalogId": 1058,
     "Name": "Bandai WonderSwan",
     "ShortName": "WS",
     "Slug": "ws",
@@ -2532,7 +2532,7 @@
     }
   },
   {
-    "TvdbId": 1059,
+    "CatalogId": 1059,
     "Name": "SNK Neo Geo Pocket",
     "ShortName": "NGP",
     "Slug": "ngp",
@@ -2578,7 +2578,7 @@
     }
   },
   {
-    "TvdbId": 1060,
+    "CatalogId": 1060,
     "Name": "Sega SG-1000",
     "ShortName": "SG-1000",
     "Slug": "sg1000",
@@ -2628,7 +2628,7 @@
     }
   },
   {
-    "TvdbId": 1061,
+    "CatalogId": 1061,
     "Name": "Commodore Amiga CD32",
     "ShortName": "CD32",
     "Slug": "cd32",
@@ -2673,7 +2673,7 @@
     }
   },
   {
-    "TvdbId": 1062,
+    "CatalogId": 1062,
     "Name": "Sega Pico",
     "ShortName": "Pico",
     "Slug": "pico",
@@ -2718,7 +2718,7 @@
     }
   },
   {
-    "TvdbId": 1063,
+    "CatalogId": 1063,
     "Name": "Sega Advanced Pico Beena",
     "ShortName": "Beena",
     "Slug": "beena",
@@ -2757,7 +2757,7 @@
     }
   },
   {
-    "TvdbId": 1064,
+    "CatalogId": 1064,
     "Name": "Emerson Arcadia 2001",
     "ShortName": "Arcadia 2001",
     "Slug": "arcadia2001",
@@ -2802,7 +2802,7 @@
     }
   },
   {
-    "TvdbId": 1065,
+    "CatalogId": 1065,
     "Name": "Epoch Super Cassette Vision",
     "ShortName": "SCV",
     "Slug": "scv",
@@ -2847,7 +2847,7 @@
     }
   },
   {
-    "TvdbId": 1066,
+    "CatalogId": 1066,
     "Name": "Epoch Cassette Vision",
     "ShortName": "Cassette Vision",
     "Slug": "cassettevision",
@@ -2885,7 +2885,7 @@
     }
   },
   {
-    "TvdbId": 1067,
+    "CatalogId": 1067,
     "Name": "Casio Loopy",
     "ShortName": "Loopy",
     "Slug": "loopy",
@@ -2923,7 +2923,7 @@
     }
   },
   {
-    "TvdbId": 1068,
+    "CatalogId": 1068,
     "Name": "Casio PV-1000",
     "ShortName": "PV-1000",
     "Slug": "pv1000",
@@ -2967,7 +2967,7 @@
     }
   },
   {
-    "TvdbId": 1069,
+    "CatalogId": 1069,
     "Name": "Funtech Super A'Can",
     "ShortName": "Super A'Can",
     "Slug": "superacan",
@@ -3007,7 +3007,7 @@
     }
   },
   {
-    "TvdbId": 1070,
+    "CatalogId": 1070,
     "Name": "Interton VC 4000",
     "ShortName": "VC 4000",
     "Slug": "vc4000",
@@ -3050,7 +3050,7 @@
     }
   },
   {
-    "TvdbId": 1071,
+    "CatalogId": 1071,
     "Name": "RCA Studio II",
     "ShortName": "Studio II",
     "Slug": "studio2",
@@ -3096,7 +3096,7 @@
     }
   },
   {
-    "TvdbId": 1072,
+    "CatalogId": 1072,
     "Name": "Amstrad GX4000",
     "ShortName": "GX4000",
     "Slug": "gx4000",
@@ -3139,7 +3139,7 @@
     }
   },
   {
-    "TvdbId": 1073,
+    "CatalogId": 1073,
     "Name": "Philips Videopac+ G7400",
     "ShortName": "Videopac+",
     "Slug": "videopacplus",
@@ -3187,7 +3187,7 @@
     }
   },
   {
-    "TvdbId": 1074,
+    "CatalogId": 1074,
     "Name": "VTech CreatiVision",
     "ShortName": "CreatiVision",
     "Slug": "creativision",
@@ -3233,7 +3233,7 @@
     }
   },
   {
-    "TvdbId": 1075,
+    "CatalogId": 1075,
     "Name": "VTech V.Smile",
     "ShortName": "V.Smile",
     "Slug": "vsmile",
@@ -3272,7 +3272,7 @@
     }
   },
   {
-    "TvdbId": 1076,
+    "CatalogId": 1076,
     "Name": "Zeebo",
     "ShortName": "Zeebo",
     "Slug": "zeebo",
@@ -3309,7 +3309,7 @@
     }
   },
   {
-    "TvdbId": 1077,
+    "CatalogId": 1077,
     "Name": "Konami Picno",
     "ShortName": "Picno",
     "Slug": "picno",
@@ -3347,7 +3347,7 @@
     }
   },
   {
-    "TvdbId": 1078,
+    "CatalogId": 1078,
     "Name": "Microsoft Xbox 360 Digital",
     "ShortName": "Xbox 360 Digital",
     "Slug": "xbox360digital",
@@ -3388,7 +3388,7 @@
     }
   },
   {
-    "TvdbId": 1079,
+    "CatalogId": 1079,
     "Name": "Sony PlayStation 3 PSN",
     "ShortName": "PS3 PSN",
     "Slug": "ps3psn",
@@ -3427,7 +3427,7 @@
     }
   },
   {
-    "TvdbId": 1080,
+    "CatalogId": 1080,
     "Name": "Sony PlayStation Portable PSN",
     "ShortName": "PSP PSN",
     "Slug": "psppsn",
@@ -3470,7 +3470,7 @@
     }
   },
   {
-    "TvdbId": 1081,
+    "CatalogId": 1081,
     "Name": "Watara Supervision",
     "ShortName": "Supervision",
     "Slug": "supervision",
@@ -3515,7 +3515,7 @@
     }
   },
   {
-    "TvdbId": 1082,
+    "CatalogId": 1082,
     "Name": "Tiger Game.com",
     "ShortName": "Game.com",
     "Slug": "gamecom",
@@ -3554,7 +3554,7 @@
     }
   },
   {
-    "TvdbId": 1083,
+    "CatalogId": 1083,
     "Name": "Entex Adventure Vision",
     "ShortName": "Adventure Vision",
     "Slug": "adventurevision",
@@ -3598,7 +3598,7 @@
     }
   },
   {
-    "TvdbId": 1084,
+    "CatalogId": 1084,
     "Name": "Hartung Game Master",
     "ShortName": "Game Master",
     "Slug": "gamemaster",
@@ -3643,7 +3643,7 @@
     }
   },
   {
-    "TvdbId": 1085,
+    "CatalogId": 1085,
     "Name": "GamePark GP32",
     "ShortName": "GP32",
     "Slug": "gp32",
@@ -3683,7 +3683,7 @@
     }
   },
   {
-    "TvdbId": 1086,
+    "CatalogId": 1086,
     "Name": "Arduboy",
     "ShortName": "Arduboy",
     "Slug": "arduboy",
@@ -3727,7 +3727,7 @@
     }
   },
   {
-    "TvdbId": 1087,
+    "CatalogId": 1087,
     "Name": "Nintendo Game & Watch",
     "ShortName": "Game & Watch",
     "Slug": "gameandwatch",
@@ -3772,7 +3772,7 @@
     }
   },
   {
-    "TvdbId": 1088,
+    "CatalogId": 1088,
     "Name": "LeapFrog Leapster",
     "ShortName": "Leapster",
     "Slug": "leapster",
@@ -3811,7 +3811,7 @@
     }
   },
   {
-    "TvdbId": 1089,
+    "CatalogId": 1089,
     "Name": "Benesse Pocket Challenge V2",
     "ShortName": "Pocket Challenge V2",
     "Slug": "pocketchallengev2",
@@ -3855,7 +3855,7 @@
     }
   },
   {
-    "TvdbId": 1090,
+    "CatalogId": 1090,
     "Name": "Bandai Sufami Turbo",
     "ShortName": "Sufami Turbo",
     "Slug": "sufamiturbo",
@@ -3904,7 +3904,7 @@
     }
   },
   {
-    "TvdbId": 1091,
+    "CatalogId": 1091,
     "Name": "Nintendo e-Reader",
     "ShortName": "e-Reader",
     "Slug": "ereader",
@@ -3952,7 +3952,7 @@
     }
   },
   {
-    "TvdbId": 1092,
+    "CatalogId": 1092,
     "Name": "Panic Playdate",
     "ShortName": "Playdate",
     "Slug": "playdate",
@@ -3989,7 +3989,7 @@
     }
   },
   {
-    "TvdbId": 1093,
+    "CatalogId": 1093,
     "Name": "PICO-8",
     "ShortName": "PICO-8",
     "Slug": "pico8",
@@ -4027,7 +4027,7 @@
     }
   },
   {
-    "TvdbId": 1094,
+    "CatalogId": 1094,
     "Name": "TIC-80",
     "ShortName": "TIC-80",
     "Slug": "tic80",
@@ -4064,7 +4064,7 @@
     }
   },
   {
-    "TvdbId": 1095,
+    "CatalogId": 1095,
     "Name": "Pokitto",
     "ShortName": "Pokitto",
     "Slug": "pokitto",
@@ -4101,7 +4101,7 @@
     }
   },
   {
-    "TvdbId": 1096,
+    "CatalogId": 1096,
     "Name": "Uzebox",
     "ShortName": "Uzebox",
     "Slug": "uzebox",
@@ -4138,7 +4138,7 @@
     }
   },
   {
-    "TvdbId": 1097,
+    "CatalogId": 1097,
     "Name": "WASM-4",
     "ShortName": "WASM-4",
     "Slug": "wasm4",

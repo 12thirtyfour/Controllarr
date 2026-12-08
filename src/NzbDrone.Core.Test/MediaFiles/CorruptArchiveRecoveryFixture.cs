@@ -40,8 +40,8 @@ namespace NzbDrone.Core.Test.MediaFiles
 
                 var hashCache = new FileHashCacheService();
                 var scanner = new UnmanagedDiskScanner(
-                    new Mock<ISeriesService>().Object,
-                    new Mock<IEpisodeService>().Object,
+                    new Mock<IPlatformService>().Object,
+                    new Mock<IGameService>().Object,
                     new PlatformCatalogService(),
                     new Mock<IDatCacheService>().Object,
                     LogManager.GetCurrentClassLogger(),
@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 });
 
             var importApproved = new Mock<IImportApprovedGames>();
-            var episodeService = new Mock<IEpisodeService>();
+            var episodeService = new Mock<IGameService>();
             episodeService.Setup(e => e.GetEpisodeBySeries(7)).Returns(new List<Game> { missingGame });
 
             var commandQueue = new Mock<IManageCommandQueue>();
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 importDecisionMaker.Object,
                 importApproved.Object,
                 new Mock<IConfigService>().Object,
-                new Mock<ISeriesService>().Object,
+                new Mock<IPlatformService>().Object,
                 mediaFileService.Object,
                 new Mock<IMediaFileTableCleanupService>().Object,
                 new Mock<IRootFolderService>().Object,
@@ -194,14 +194,14 @@ namespace NzbDrone.Core.Test.MediaFiles
                 importDecisionMaker.Object,
                 new Mock<IImportApprovedGames>().Object,
                 new Mock<IConfigService>().Object,
-                new Mock<ISeriesService>().Object,
+                new Mock<IPlatformService>().Object,
                 mediaFileService.Object,
                 new Mock<IMediaFileTableCleanupService>().Object,
                 new Mock<IRootFolderService>().Object,
                 new Mock<IUpdateMediaInfo>().Object,
                 new Mock<IEventAggregator>().Object,
                 LogManager.GetCurrentClassLogger(),
-                episodeService: new Mock<IEpisodeService>().Object,
+                episodeService: new Mock<IGameService>().Object,
                 commandQueueManager: commandQueue.Object);
 
             scanner.Scan(series);

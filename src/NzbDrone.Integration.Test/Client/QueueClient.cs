@@ -1,5 +1,5 @@
-﻿using RestSharp;
-using Sonarr.Api.V3.Queue;
+using Controllarr.Api.V3.Queue;
+using RestSharp;
 
 namespace NzbDrone.Integration.Test.Client
 {

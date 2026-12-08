@@ -17,16 +17,16 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
     public class RomPatchingServiceFixture
     {
         private RomPatchingService _subject;
-        private Mock<ISeriesService> _seriesServiceMock;
-        private Mock<IEpisodeService> _episodeServiceMock;
+        private Mock<IPlatformService> _seriesServiceMock;
+        private Mock<IGameService> _episodeServiceMock;
         private Mock<IMediaFileService> _mediaFileServiceMock;
         private Mock<IDatCacheService> _datCacheServiceMock;
 
         [SetUp]
         public void Setup()
         {
-            _seriesServiceMock = new Mock<ISeriesService>();
-            _episodeServiceMock = new Mock<IEpisodeService>();
+            _seriesServiceMock = new Mock<IPlatformService>();
+            _episodeServiceMock = new Mock<IGameService>();
             _mediaFileServiceMock = new Mock<IMediaFileService>();
             _datCacheServiceMock = new Mock<IDatCacheService>();
 

@@ -134,8 +134,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly IHttpClient _httpClient;
         private readonly IRomPatchingService _romPatchingService;
         private readonly IDownloadedGamesImportService _downloadedGamesImportService;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
@@ -143,8 +143,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         public RomHackAutomationService(
             IHttpClient httpClient,
             IRomPatchingService romPatchingService,
-            ISeriesService seriesService,
-            IEpisodeService episodeService,
+            IPlatformService seriesService,
+            IGameService episodeService,
             Logger logger,
             IDownloadedGamesImportService downloadedGamesImportService = null,
             IManageCommandQueue commandQueueManager = null,

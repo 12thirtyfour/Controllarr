@@ -1,13 +1,13 @@
 using System.Collections.Generic;
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
+using Controllarr.Http.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Profiles.Delay;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V3.Profiles.Delay
+namespace Controllarr.Api.V3.Profiles.Delay
 {
     [V3ApiController]
     public class DelayProfileController : RestController<DelayProfileResource>

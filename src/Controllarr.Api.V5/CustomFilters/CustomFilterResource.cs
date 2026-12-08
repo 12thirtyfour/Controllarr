@@ -1,9 +1,9 @@
 using System.Dynamic;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.CustomFilters;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.CustomFilters;
+namespace Controllarr.Api.V5.CustomFilters;
 
 public class CustomFilterResource : RestResource
 {

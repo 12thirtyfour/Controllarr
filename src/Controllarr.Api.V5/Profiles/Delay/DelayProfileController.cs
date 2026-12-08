@@ -1,14 +1,14 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
+using Controllarr.Http.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Profiles.Delay;
-using Sonarr.Http;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V5.Profiles.Delay;
+namespace Controllarr.Api.V5.Profiles.Delay;
 
 [V5ApiController]
 public class DelayProfileController : RestController<DelayProfileResource>

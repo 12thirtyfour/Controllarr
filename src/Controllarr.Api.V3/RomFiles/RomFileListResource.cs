@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
 
-namespace Sonarr.Api.V3.RomFiles
+namespace Controllarr.Api.V3.RomFiles
 {
     public class RomFileListResource
     {

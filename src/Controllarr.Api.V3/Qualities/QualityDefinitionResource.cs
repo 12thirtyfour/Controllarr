@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Qualities;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Qualities
+namespace Controllarr.Api.V3.Qualities
 {
     public class QualityDefinitionResource : RestResource
     {

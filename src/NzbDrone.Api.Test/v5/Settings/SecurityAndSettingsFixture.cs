@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Controllarr.Api.V5.Games;
+using Controllarr.Api.V5.Settings;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +14,8 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles.Export;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Test.Common;
-using Sonarr.Api.V5.Games;
-using Sonarr.Api.V5.Settings;
-using V3MediaCoverController = Sonarr.Api.V3.MediaCovers.MediaCoverController;
-using V5MediaCoverController = Sonarr.Api.V5.MediaCovers.MediaCoverController;
+using V3MediaCoverController = Controllarr.Api.V3.MediaCovers.MediaCoverController;
+using V5MediaCoverController = Controllarr.Api.V5.MediaCovers.MediaCoverController;
 
 namespace NzbDrone.Api.Test.v5.Settings
 {
@@ -84,7 +84,7 @@ namespace NzbDrone.Api.Test.v5.Settings
             try
             {
                 var exporter = new Mock<ISdCardExporterService>();
-                var seriesService = new Mock<ISeriesService>();
+                var seriesService = new Mock<IPlatformService>();
                 seriesService.Setup(s => s.GetAllSeries()).Returns(new List<Platform>
                 {
                     new Platform { Id = 1, Title = "SNES", TitleSlug = "snes", Path = libDir }

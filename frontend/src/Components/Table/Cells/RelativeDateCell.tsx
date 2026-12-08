@@ -1,6 +1,6 @@
-import moment from 'moment';
 import React from 'react';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
+import { formatWithPattern } from 'Utilities/Date/dateUtils';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import getRelativeDate from 'Utilities/Date/getRelativeDate';
 import TableRowCell from './TableRowCell';
@@ -45,9 +45,8 @@ function RelativeDateCell(props: RelativeDateCellProps) {
     }
 
     if (/^\d{4}-\d{2}$/.test(trimmed)) {
-      const parsedMoment = moment(trimmed, 'YYYY-MM');
-      const formattedMonthYear = parsedMoment.format('MMM YYYY');
-      const fullMonthYear = parsedMoment.format('MMMM YYYY');
+      const formattedMonthYear = formatWithPattern(trimmed, 'MMM YYYY');
+      const fullMonthYear = formatWithPattern(trimmed, 'MMMM YYYY');
       return (
         <Component className={className} title={fullMonthYear} {...otherProps}>
           {formattedMonthYear}

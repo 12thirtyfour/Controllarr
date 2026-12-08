@@ -6,10 +6,10 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 {
     public class AcceptableSizeSpecification : IDownloadDecisionEngineSpecification
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
-        public AcceptableSizeSpecification(IEpisodeService episodeService, Logger logger)
+        public AcceptableSizeSpecification(IGameService episodeService, Logger logger)
         {
             _episodeService = episodeService;
             _logger = logger;

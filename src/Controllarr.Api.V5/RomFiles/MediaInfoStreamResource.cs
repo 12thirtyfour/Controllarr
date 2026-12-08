@@ -1,6 +1,6 @@
 using NzbDrone.Core.MediaFiles.MediaInfo;
 
-namespace Sonarr.Api.V5.RomFiles;
+namespace Controllarr.Api.V5.RomFiles;
 
 public abstract class MediaInfoStreamResource
 {

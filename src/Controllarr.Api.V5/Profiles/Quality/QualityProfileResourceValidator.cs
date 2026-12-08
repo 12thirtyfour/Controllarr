@@ -1,7 +1,7 @@
 using FluentValidation;
 using NzbDrone.Core.Qualities;
 
-namespace Sonarr.Api.V5.Profiles.Quality;
+namespace Controllarr.Api.V5.Profiles.Quality;
 
 public class QualityProfileResourceValidator : AbstractValidator<QualityProfileResource>
 {

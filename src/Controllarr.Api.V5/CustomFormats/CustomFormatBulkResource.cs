@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.CustomFormats;
+namespace Controllarr.Api.V5.CustomFormats;
 
 public class CustomFormatBulkResource
 {

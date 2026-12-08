@@ -24,7 +24,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             IConfigService configService,
             IDiskProvider diskProvider,
             IMediaFileService mediaFileService,
-            IEpisodeService episodeService)
+            IGameService episodeService)
         {
             if (platform == null || string.IsNullOrWhiteSpace(platform.Path) || !configService.MetadataGenerateGamelistXml)
             {

@@ -1,14 +1,14 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.MediaCovers
+namespace Controllarr.Api.V3.MediaCovers
 {
     [V3ApiController]
     public class MediaCoverController : Controller

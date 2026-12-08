@@ -1,11 +1,11 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Games;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Api.V5.Release;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Languages;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Games;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Api.V5.Release;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Parse;
+namespace Controllarr.Api.V5.Parse;
 
 public class ParseResource : RestResource
 {

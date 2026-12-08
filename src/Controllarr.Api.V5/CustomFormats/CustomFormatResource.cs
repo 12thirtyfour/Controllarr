@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
+using Controllarr.Http.ClientSchema;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
-using Sonarr.Http.ClientSchema;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.CustomFormats;
+namespace Controllarr.Api.V5.CustomFormats;
 
 public class CustomFormatResource : RestResource
 {

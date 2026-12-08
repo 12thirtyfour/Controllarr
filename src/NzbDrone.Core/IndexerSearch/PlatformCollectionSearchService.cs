@@ -12,19 +12,19 @@ namespace NzbDrone.Core.IndexerSearch
 {
     public class PlatformCollectionSearchService : IExecute<PlatformCollectionSearchCommand>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IQueueService _queueService;
         private readonly Logger _logger;
 
         public PlatformCollectionSearchService(
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             ISearchForReleases releaseSearchService,
             IProcessDownloadDecisions processDownloadDecisions,
             Logger logger,
-            IEpisodeService episodeService = null,
+            IGameService episodeService = null,
             IQueueService queueService = null)
         {
             _seriesService = seriesService;

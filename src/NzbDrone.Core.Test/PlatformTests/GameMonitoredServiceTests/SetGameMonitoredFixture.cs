@@ -35,7 +35,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
 
         private void GivenMonitoredSeasons(params int[] seasonNumbers)
         {
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(seasonNumbers.ToList());
         }
@@ -45,10 +45,10 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         {
             Subject.SetGameMonitoredStatus(_series, null);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<Platform>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Once());
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
         }
 
@@ -57,10 +57,10 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         {
             Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Skip });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.IsAny<Platform>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
 
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
         {
             Subject.SetGameMonitoredStatus(_series, new MonitoringOptions { Monitor = MonitorTypes.Missing });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeries(_series.Id, MonitorTypes.Missing, 1, 2), Times.Once());
         }
 
@@ -124,11 +124,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
             var ep3 = new Game { Id = 103, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { ep1, ep2, ep3 });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -159,11 +159,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
             var ep3 = new Game { Id = 103, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "The Legend of Zelda (USA)", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { ep1, ep2, ep3 });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -192,11 +192,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var ep1 = new Game { Id = 101, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.0)", Monitored = true };
             var ep2 = new Game { Id = 102, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Super Mario Bros. (USA) (v1.1)", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { ep1, ep2 });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -226,11 +226,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var epHomebrew = new Game { Id = 205, PlatformId = catalogSeries.Id, RegionNumber = 5, Title = "Homebrew Game (World)", Monitored = true };
             var epRomHacks = new Game { Id = 206, PlatformId = catalogSeries.Id, RegionNumber = 6, Title = "Rom Hack (World)", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { epPrototypes, epHomebrew, epRomHacks });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -260,11 +260,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var epDisc1 = new Game { Id = 301, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 1", Monitored = false };
             var epDisc2 = new Game { Id = 302, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Sewer Shark", FinaleType = "Disc 2", Monitored = false };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { epDisc1, epDisc2 });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -295,11 +295,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var v2Disc1 = new Game { Id = 403, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 1 • v1.1", Monitored = false };
             var v2Disc2 = new Game { Id = 404, PlatformId = catalogSeries.Id, RegionNumber = 1, Title = "Night Trap", FinaleType = "Disc 2 • v1.1", Monitored = false };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(catalogSeries.Id))
                   .Returns(new List<Game> { v1Disc1, v1Disc2, v2Disc1, v2Disc2 });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -331,11 +331,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
 
             var episodes = new List<Game> { usaV1, usaV2, eurV1 };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(retailSeries.Id))
                   .Returns(episodes);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1, 2 });
 
@@ -344,7 +344,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             usaV1.Monitored.Should().BeFalse();
             usaV2.Monitored.Should().BeTrue();
             eurV1.Monitored.Should().BeFalse();
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(episodes), Times.Once());
         }
 
@@ -370,11 +370,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
 
             var episodes = new List<Game> { baseV1, baseV2, updV1, updV2, dlc };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(retailSeries.Id))
                   .Returns(episodes);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
@@ -386,7 +386,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             updV2.Monitored.Should().BeTrue();
             dlc.Monitored.Should().BeTrue();
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(It.Is<List<Game>>(l => l.SequenceEqual(new[] { baseV1, baseV2, updV2, dlc }))), Times.Once());
         }
 
@@ -410,7 +410,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .SetupGet(c => c.ConsoleRegion)
                   .Returns("EU");
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.DefaultRegion, 2, It.IsAny<int>()))
                   .Returns(new List<int> { 2 });
 
@@ -442,7 +442,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.AllRetail, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1, 2, 3, 4 });
 
@@ -478,7 +478,7 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
                 })
                 .Build();
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.NonRetail, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 0, 5, 6, 7, 8, 9 });
 
@@ -516,11 +516,11 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
             var epEurDownloaded = new Game { Id = 103, PlatformId = platform.Id, RegionNumber = 2, RomFileId = 43, Title = "Downloaded Game (EUR)", Monitored = true };
             var epBooksMissing = new Game { Id = 104, PlatformId = platform.Id, RegionNumber = 8, RomFileId = 0, Title = "Manual (USA)", Monitored = false };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(platform.Id))
                   .Returns(new List<Game> { epUnlicensedMissing, epUsaMissing, epUsaDownloaded, epEurDownloaded, epBooksMissing });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.Missing, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 0, 1, 8 });
 
@@ -551,29 +551,29 @@ namespace NzbDrone.Core.Test.PlatformTests.GameMonitoredServiceTests
 
             var ep = new Game { Id = 200, PlatformId = platform.Id, RegionNumber = 1, RomFileId = 0, Title = "Already Monitored (USA)", Monitored = true };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodeBySeries(platform.Id))
                   .Returns(new List<Game> { ep });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(platform.Id, MonitorTypes.All, It.IsAny<int>(), It.IsAny<int>()))
                   .Returns(new List<int> { 1 });
 
             Subject.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.All });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Verify(v => v.UpdateEpisodes(It.IsAny<List<Game>>()), Times.Never());
         }
 
         private void VerifySeasonMonitored(int seasonNumber)
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Single(n => n.SeasonNumber == seasonNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         private void VerifySeasonNotMonitored(int seasonNumber)
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.UpdateSeries(It.Is<Platform>(s => !s.Seasons.Single(n => n.SeasonNumber == seasonNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
         }
     }

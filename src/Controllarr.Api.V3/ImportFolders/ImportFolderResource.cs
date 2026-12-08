@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.ImportFolders;
 using NzbDrone.Core.RootFolders;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.ImportFolders
+namespace Controllarr.Api.V3.ImportFolders
 {
     public class ImportFolderResource : RestResource
     {

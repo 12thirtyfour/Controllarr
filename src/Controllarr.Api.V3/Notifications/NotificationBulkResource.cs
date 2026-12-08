@@ -1,6 +1,6 @@
 using NzbDrone.Core.Notifications;
 
-namespace Sonarr.Api.V3.Notifications
+namespace Controllarr.Api.V3.Notifications
 {
     public class NotificationBulkResource : ProviderBulkResource<NotificationBulkResource>
     {

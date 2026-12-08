@@ -1,10 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.RootFolders;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.RootFolders
+namespace Controllarr.Api.V3.RootFolders
 {
     public class RootFolderResource : RestResource
     {

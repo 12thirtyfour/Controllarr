@@ -10,7 +10,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         public static string GetPlatformOverview(string slug, int tvdbId = 0)
         {
             var entry = BuiltInPlatforms.FirstOrDefault(p =>
-                (tvdbId > 0 && p.TvdbId == tvdbId) ||
+                (tvdbId > 0 && p.CatalogId == tvdbId) ||
                 (!string.IsNullOrWhiteSpace(slug) && string.Equals(p.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase)));
 
             return entry?.Overview;
@@ -369,7 +369,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var entry = CreateCatalogEntryFromNoIntroName(platform, noIntroName, year, effectiveSource, summary);
                 if (entry != null)
                 {
-                    entry.TvdbId = id++;
+                    entry.CatalogId = id++;
                     games.Add(entry);
                 }
 
@@ -384,7 +384,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                     if (encryptedEntry != null)
                     {
-                        encryptedEntry.TvdbId = id++;
+                        encryptedEntry.CatalogId = id++;
                         games.Add(encryptedEntry);
                     }
                 }

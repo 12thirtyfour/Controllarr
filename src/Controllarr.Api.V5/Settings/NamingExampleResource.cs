@@ -1,6 +1,6 @@
 using NzbDrone.Core.Organizer;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 public class NamingExampleResource
 {

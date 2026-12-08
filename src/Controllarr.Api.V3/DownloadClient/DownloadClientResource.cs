@@ -1,7 +1,7 @@
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Indexers;
 
-namespace Sonarr.Api.V3.DownloadClient
+namespace Controllarr.Api.V3.DownloadClient
 {
     public class DownloadClientResource : ProviderResource<DownloadClientResource>
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
 using Ical.Net;
 using Ical.Net.CalendarComponents;
 using Ical.Net.DataTypes;
@@ -9,18 +10,17 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Tags;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Calendar
+namespace Controllarr.Api.V3.Calendar
 {
     [V3FeedController("calendar")]
     public class CalendarFeedController : Controller
     {
-        private readonly IEpisodeService _episodeService;
-        private readonly ISeriesService _seriesService;
+        private readonly IGameService _episodeService;
+        private readonly IPlatformService _seriesService;
         private readonly ITagService _tagService;
 
-        public CalendarFeedController(IEpisodeService episodeService, ISeriesService seriesService, ITagService tagService)
+        public CalendarFeedController(IGameService episodeService, IPlatformService seriesService, ITagService tagService)
         {
             _episodeService = episodeService;
             _seriesService = seriesService;

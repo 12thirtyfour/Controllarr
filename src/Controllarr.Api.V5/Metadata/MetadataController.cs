@@ -1,11 +1,11 @@
+using Controllarr.Api.V5.Provider;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Extras.Metadata;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Provider;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Metadata;
+namespace Controllarr.Api.V5.Metadata;
 
 [V5ApiController]
 public class MetadataController : ProviderControllerBase<MetadataResource, MetadataBulkResource, IMetadata, MetadataDefinition>

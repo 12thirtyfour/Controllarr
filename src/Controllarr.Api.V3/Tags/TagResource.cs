@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Tags;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Tags
+namespace Controllarr.Api.V3.Tags
 {
     public class TagResource : RestResource
     {

@@ -1,14 +1,14 @@
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Parser;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Parse
+namespace Controllarr.Api.V3.Parse
 {
     [V3ApiController]
     public class ParseController : Controller

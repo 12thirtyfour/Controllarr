@@ -1,11 +1,11 @@
-import moment, { MomentInput } from 'moment-timezone';
 import translate from 'Utilities/String/translate';
+import { DateInput, formatWithPattern, parseDate } from './dateUtils';
 import formatTime from './formatTime';
 import isToday from './isToday';
 import isTomorrow from './isTomorrow';
 import isYesterday from './isYesterday';
 
-function getRelativeDay(date: MomentInput, includeRelativeDate: boolean) {
+function getRelativeDay(date: DateInput, includeRelativeDate: boolean) {
   if (!includeRelativeDate) {
     return '';
   }
@@ -26,23 +26,19 @@ function getRelativeDay(date: MomentInput, includeRelativeDate: boolean) {
 }
 
 function formatDateTime(
-  date: MomentInput,
+  date: DateInput,
   dateFormat: string,
   timeFormat: string,
   { includeSeconds = false, includeRelativeDay = false } = {}
 ) {
-  if (!date) {
-    return '';
-  }
+  const dateTime = parseDate(date);
 
-  const dateTime = moment(date);
-
-  if (!dateTime.isValid() || dateTime.year() < 1970) {
+  if (!dateTime || dateTime.getFullYear() < 1970) {
     return '';
   }
 
   const relativeDay = getRelativeDay(dateTime, includeRelativeDay);
-  const formattedDate = dateTime.format(dateFormat);
+  const formattedDate = formatWithPattern(dateTime, dateFormat);
   const formattedTime = formatTime(dateTime, timeFormat, {
     includeMinuteZero: true,
     includeSeconds,

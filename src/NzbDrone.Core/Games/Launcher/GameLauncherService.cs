@@ -556,8 +556,8 @@ namespace NzbDrone.Core.Games.Launcher
         };
 
         private readonly IAppFolderInfo _appFolderInfo;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly Logger _logger;
         private readonly object _lock = new object();
@@ -565,8 +565,8 @@ namespace NzbDrone.Core.Games.Launcher
 
         public GameLauncherService(
             IAppFolderInfo appFolderInfo = null,
-            ISeriesService seriesService = null,
-            IEpisodeService episodeService = null,
+            IPlatformService seriesService = null,
+            IGameService episodeService = null,
             IMediaFileService mediaFileService = null,
             Logger logger = null)
         {

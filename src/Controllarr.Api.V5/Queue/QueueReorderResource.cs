@@ -1,6 +1,6 @@
 using NzbDrone.Core.Download;
 
-namespace Sonarr.Api.V5.Queue;
+namespace Controllarr.Api.V5.Queue;
 
 public class QueueReorderResource
 {

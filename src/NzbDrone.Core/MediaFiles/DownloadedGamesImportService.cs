@@ -53,7 +53,7 @@ namespace NzbDrone.Core.MediaFiles
 
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskScanService _diskScanService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IParsingService _parsingService;
         private readonly IMakeImportDecision _importDecisionMaker;
         private readonly IImportApprovedGames _importApprovedEpisodes;
@@ -65,14 +65,14 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IBiosService _biosService;
         private readonly IImportActivityService _importActivityService;
         private readonly IDatCacheService _datCacheService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDiscCompressionService _discCompressionService;
         private readonly Logger _logger;
 
         public DownloadedGamesImportService(IDiskProvider diskProvider,
                                                IDiskScanService diskScanService,
-                                               ISeriesService seriesService,
+                                               IPlatformService seriesService,
                                                IParsingService parsingService,
                                                IMakeImportDecision importDecisionMaker,
                                                IImportApprovedGames importApprovedEpisodes,
@@ -85,7 +85,7 @@ namespace NzbDrone.Core.MediaFiles
                                                IBiosService biosService = null,
                                                IImportActivityService importActivityService = null,
                                                IDatCacheService datCacheService = null,
-                                               IEpisodeService episodeService = null,
+                                               IGameService episodeService = null,
                                                IMediaFileService mediaFileService = null,
                                                IDiscCompressionService discCompressionService = null)
         {

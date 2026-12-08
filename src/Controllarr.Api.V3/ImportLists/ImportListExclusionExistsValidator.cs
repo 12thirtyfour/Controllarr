@@ -1,7 +1,7 @@
 using FluentValidation.Validators;
 using NzbDrone.Core.ImportLists.Exclusions;
 
-namespace Sonarr.Api.V3.ImportLists
+namespace Controllarr.Api.V3.ImportLists
 {
     public class ImportListExclusionExistsValidator : PropertyValidator
     {

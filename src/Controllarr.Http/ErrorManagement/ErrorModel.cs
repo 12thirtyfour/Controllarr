@@ -1,10 +1,10 @@
 ﻿using System.Net;
 using System.Threading.Tasks;
+using Controllarr.Http.Exceptions;
 using Microsoft.AspNetCore.Http;
 using NzbDrone.Common.Serializer;
-using Sonarr.Http.Exceptions;
 
-namespace Sonarr.Http.ErrorManagement
+namespace Controllarr.Http.ErrorManagement
 {
     public class ErrorModel
     {

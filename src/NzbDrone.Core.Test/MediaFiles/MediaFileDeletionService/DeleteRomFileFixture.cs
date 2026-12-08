@@ -156,7 +156,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string> { { _series.Id + 1, Path.Combine(_series.Path, "SubPlatform") } });
 
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
@@ -217,7 +217,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         [Test]
         public void should_delete_bios_files_when_executing_delete_platform_files_command()
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(_series.Id))
                   .Returns(_series);
 

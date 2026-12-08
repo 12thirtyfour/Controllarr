@@ -1,5 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Crypto;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Languages;
@@ -7,12 +11,8 @@ using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.ManualImport
+namespace Controllarr.Api.V3.ManualImport
 {
     public class ManualImportResource : RestResource
     {

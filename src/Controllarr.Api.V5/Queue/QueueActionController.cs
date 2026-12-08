@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -5,11 +7,9 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Pending;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Queue;
-using Sonarr.Http;
-using Sonarr.Http.REST;
 using InternetArchiveClient = NzbDrone.Core.Download.Clients.InternetArchive.InternetArchive;
 
-namespace Sonarr.Api.V5.Queue
+namespace Controllarr.Api.V5.Queue
 {
     [V5ApiController("queue")]
     public class QueueActionController : Controller

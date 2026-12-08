@@ -1,3 +1,6 @@
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Api.V5.RomFiles;
+using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore.Events;
@@ -7,24 +10,21 @@ using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Api.V5.RomFiles;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Games;
+namespace Controllarr.Api.V5.Games;
 
 public abstract class GameControllerWithSignalR : RestControllerWithSignalR<EpisodeResource, Game>,
                                                      IHandle<GameGrabbedEvent>,
                                                      IHandle<GameImportedEvent>,
                                                      IHandle<RomFileDeletedEvent>
 {
-    protected readonly IEpisodeService _episodeService;
-    protected readonly ISeriesService _seriesService;
+    protected readonly IGameService _episodeService;
+    protected readonly IPlatformService _seriesService;
     protected readonly IUpgradableSpecification _upgradableSpecification;
     protected readonly ICustomFormatCalculationService _formatCalculator;
 
-    protected GameControllerWithSignalR(IEpisodeService episodeService,
-                                       ISeriesService seriesService,
+    protected GameControllerWithSignalR(IGameService episodeService,
+                                       IPlatformService seriesService,
                                        IUpgradableSpecification upgradableSpecification,
                                        ICustomFormatCalculationService formatCalculator,
                                        IBroadcastSignalRMessage signalRBroadcaster)
@@ -36,8 +36,8 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
         _formatCalculator = formatCalculator;
     }
 
-    protected GameControllerWithSignalR(IEpisodeService episodeService,
-                                       ISeriesService seriesService,
+    protected GameControllerWithSignalR(IGameService episodeService,
+                                       IPlatformService seriesService,
                                        IUpgradableSpecification upgradableSpecification,
                                        ICustomFormatCalculationService formatCalculator,
                                        IBroadcastSignalRMessage signalRBroadcaster,

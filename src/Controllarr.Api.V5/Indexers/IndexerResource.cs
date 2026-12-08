@@ -1,7 +1,7 @@
+using Controllarr.Api.V5.Provider;
 using NzbDrone.Core.Indexers;
-using Sonarr.Api.V5.Provider;
 
-namespace Sonarr.Api.V5.Indexers;
+namespace Controllarr.Api.V5.Indexers;
 
 public class IndexerResource : ProviderResource<IndexerResource>
 {

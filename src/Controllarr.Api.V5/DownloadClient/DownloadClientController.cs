@@ -1,10 +1,10 @@
+using Controllarr.Api.V5.Provider;
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.Download;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Provider;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.DownloadClient;
+namespace Controllarr.Api.V5.DownloadClient;
 
 [V5ApiController]
 public class DownloadClientController : ProviderControllerBase<DownloadClientResource, DownloadClientBulkResource, IDownloadClient, DownloadClientDefinition>

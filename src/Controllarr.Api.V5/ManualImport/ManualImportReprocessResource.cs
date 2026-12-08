@@ -1,11 +1,11 @@
+using Controllarr.Api.V5.CustomFormats;
+using Controllarr.Api.V5.Games;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V5.CustomFormats;
-using Sonarr.Api.V5.Games;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.ManualImport;
+namespace Controllarr.Api.V5.ManualImport;
 
 public class ManualImportReprocessResource : RestResource
 {

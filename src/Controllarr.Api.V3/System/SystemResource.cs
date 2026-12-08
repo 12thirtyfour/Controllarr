@@ -4,7 +4,7 @@ using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Update;
 
-namespace Sonarr.Api.V3.System
+namespace Controllarr.Api.V3.System
 {
     public class SystemResource
     {

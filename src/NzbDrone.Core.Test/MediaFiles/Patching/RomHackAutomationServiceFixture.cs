@@ -89,7 +89,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         public void should_reject_html_webpage_when_acquiring_patch()
         {
             var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(1))
                 .Returns(series);
 
@@ -120,11 +120,11 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         {
             var series = new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes" };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(1))
                 .Returns(series);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(1))
                 .Returns(new List<Game>
                 {
@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         {
             var series = new Platform { Id = 2, Title = "Game Boy Advance", TitleSlug = "gba" };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(2))
                 .Returns(series);
 
@@ -168,7 +168,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 .Setup(d => d.FindByCrc32("dd88761c"))
                 .Returns(new DatEntry { GameName = "Pokemon - FireRed Version (USA, Europe)" });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(2))
                 .Returns(new List<Game>
                 {
@@ -213,7 +213,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 Title = "Pokemon Orange Islands (Hack)"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(3))
                 .Returns(series);
 
@@ -278,7 +278,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 Title = "Bahamut Lagoon [T-En by DeJap]"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(4))
                 .Returns(series);
 
@@ -378,7 +378,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         public void should_not_download_html_when_detail_page_has_no_direct_patch_link()
         {
             var series = new Platform { Id = 5, Title = "Atari 2600", TitleSlug = "atari2600" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(5))
                 .Returns(series);
 
@@ -424,7 +424,7 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         public void should_block_rom_hack_acquire_with_loopback_url_and_base_rom_outside_library()
         {
             var series = new Platform { Id = 8, Title = "SNES", TitleSlug = "snes", Path = "/roms/SNES" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetSeries(8))
                 .Returns(series);
 

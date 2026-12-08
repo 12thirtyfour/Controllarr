@@ -1,6 +1,7 @@
 using System;
 using System.Security.Cryptography;
 using System.Text;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using NLog;
@@ -11,9 +12,8 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Options;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Http.Authentication
+namespace Controllarr.Http.Authentication
 {
     public interface IAuthenticationService
     {

@@ -1,3 +1,5 @@
+using Controllarr.Api.V5.Games;
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -7,10 +9,8 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Tags;
 using NzbDrone.SignalR;
-using Sonarr.Api.V5.Games;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Calendar
+namespace Controllarr.Api.V5.Calendar
 {
     [V5ApiController]
     public class CalendarController : GameControllerWithSignalR
@@ -18,8 +18,8 @@ namespace Sonarr.Api.V5.Calendar
         private readonly ITagService _tagService;
 
         public CalendarController(IBroadcastSignalRMessage signalR,
-                            IEpisodeService episodeService,
-                            ISeriesService seriesService,
+                            IGameService episodeService,
+                            IPlatformService seriesService,
                             IUpgradableSpecification qualityUpgradableSpecification,
                             ITagService tagService,
                             ICustomFormatCalculationService formatCalculator)

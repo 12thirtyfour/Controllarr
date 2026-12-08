@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
         private void GivenEpisodesInFile(List<Game> episodes)
         {
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesByFileId(It.IsAny<int>()))
                   .Returns(episodes);
         }
@@ -61,11 +61,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var episodes = Builder<Game>.CreateListOfSize(2)
                                            .BuildList();
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesByFileId(episodes.First().RomFileId))
                   .Returns(new List<Game> { episodes.First() });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodesByFileId(episodes.Last().RomFileId))
                   .Returns(new List<Game> { episodes.Last() });
 

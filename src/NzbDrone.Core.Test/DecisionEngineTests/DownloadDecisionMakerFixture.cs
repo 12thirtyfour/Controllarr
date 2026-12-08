@@ -698,10 +698,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var nightfire = new Game { Id = 601, PlatformId = 60, RegionNumber = 1, GameNumber = 1, Title = "007 - Nightfire" };
             var monopolyCollection = new Game { Id = 602, PlatformId = 61, RegionNumber = 2, GameNumber = 1, Title = "Monopoly Collection" };
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(60))
                 .Returns(new List<Game> { nightfire });
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                 .Setup(e => e.GetEpisodeBySeries(61))
                 .Returns(new List<Game> { monopolyCollection });
 
@@ -778,10 +778,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var legendOfOasis = new Game { Id = 703, PlatformId = 72, RegionNumber = 1, GameNumber = 1, Title = "Legend of Oasis 4-in-1 Hack" };
             var captainAmerica = new Game { Id = 704, PlatformId = 73, RegionNumber = 2, GameNumber = 1, Title = "Captain America: Super Soldier" };
 
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(70)).Returns(new List<Game> { area51 });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(71)).Returns(new List<Game> { game24 });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(72)).Returns(new List<Game> { legendOfOasis });
-            Mocker.GetMock<IEpisodeService>().Setup(e => e.GetEpisodeBySeries(73)).Returns(new List<Game> { captainAmerica });
+            Mocker.GetMock<IGameService>().Setup(e => e.GetEpisodeBySeries(70)).Returns(new List<Game> { area51 });
+            Mocker.GetMock<IGameService>().Setup(e => e.GetEpisodeBySeries(71)).Returns(new List<Game> { game24 });
+            Mocker.GetMock<IGameService>().Setup(e => e.GetEpisodeBySeries(72)).Returns(new List<Game> { legendOfOasis });
+            Mocker.GetMock<IGameService>().Setup(e => e.GetEpisodeBySeries(73)).Returns(new List<Game> { captainAmerica });
 
             Mocker.GetMock<IParsingService>()
                 .Setup(c => c.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))

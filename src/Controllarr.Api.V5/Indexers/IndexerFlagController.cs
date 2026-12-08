@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Parser.Model;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Indexers;
+namespace Controllarr.Api.V5.Indexers;
 
 [V5ApiController]
 public class IndexerFlagController : Controller

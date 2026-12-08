@@ -30,7 +30,7 @@ namespace NzbDrone.Core.Dat
     {
         private static int _activeDatUpdates;
 
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IBiosService _biosService;
@@ -38,7 +38,7 @@ namespace NzbDrone.Core.Dat
         private readonly Logger _logger;
 
         public DatCatalogUpdateService(
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             IGameCatalogService gameCatalogService,
             IManageCommandQueue commandQueueManager,
             Logger logger,

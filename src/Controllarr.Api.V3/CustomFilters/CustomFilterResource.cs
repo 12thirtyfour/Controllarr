@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Dynamic;
 using System.Linq;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.CustomFilters;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.CustomFilters
+namespace Controllarr.Api.V3.CustomFilters
 {
     public class CustomFilterResource : RestResource
     {

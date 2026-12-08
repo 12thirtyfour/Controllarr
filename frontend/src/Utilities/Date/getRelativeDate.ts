@@ -1,4 +1,3 @@
-import moment from 'moment-timezone';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatTime from 'Utilities/Date/formatTime';
 import isInNextWeek from 'Utilities/Date/isInNextWeek';
@@ -6,6 +5,7 @@ import isToday from 'Utilities/Date/isToday';
 import isTomorrow from 'Utilities/Date/isTomorrow';
 import isYesterday from 'Utilities/Date/isYesterday';
 import translate from 'Utilities/String/translate';
+import { formatWithPattern, parseDate } from './dateUtils';
 
 interface GetRelativeDateOptions {
   date?: string;
@@ -26,7 +26,8 @@ function getRelativeDate({
   timeForToday = false,
   includeTime = false,
 }: GetRelativeDateOptions) {
-  if (!date || moment(date).year() < 1970) {
+  const parsed = parseDate(date);
+  if (!parsed || parsed.getFullYear() < 1970) {
     return '';
   }
 
@@ -36,9 +37,9 @@ function getRelativeDate({
     );
   }
 
-  const isTodayDate = isToday(date);
+  const isTodayDate = isToday(parsed);
   const time = timeFormat
-    ? formatTime(date, timeFormat, {
+    ? formatTime(parsed, timeFormat, {
         includeMinuteZero: true,
         includeSeconds,
       })
@@ -49,10 +50,10 @@ function getRelativeDate({
   }
 
   if (!showRelativeDates) {
-    return moment(date).format(shortDateFormat);
+    return formatWithPattern(parsed, shortDateFormat);
   }
 
-  if (isYesterday(date)) {
+  if (isYesterday(parsed)) {
     return includeTime
       ? translate('YesterdayAt', { time })
       : translate('Yesterday');
@@ -62,23 +63,23 @@ function getRelativeDate({
     return includeTime ? translate('TodayAt', { time }) : translate('Today');
   }
 
-  if (isTomorrow(date)) {
+  if (isTomorrow(parsed)) {
     return includeTime
       ? translate('TomorrowAt', { time })
       : translate('Tomorrow');
   }
 
-  if (isInNextWeek(date)) {
-    const day = getDayOfWeek(moment(date).day());
+  if (isInNextWeek(parsed)) {
+    const day = getDayOfWeek(parsed.getDay());
 
     return includeTime ? translate('DayOfWeekAt', { day, time }) : day;
   }
 
   return includeTime && timeFormat
-    ? formatDateTime(date, shortDateFormat, timeFormat, {
+    ? formatDateTime(parsed, shortDateFormat, timeFormat, {
         includeSeconds,
       })
-    : moment(date).format(shortDateFormat);
+    : formatWithPattern(parsed, shortDateFormat);
 }
 
 export default getRelativeDate;

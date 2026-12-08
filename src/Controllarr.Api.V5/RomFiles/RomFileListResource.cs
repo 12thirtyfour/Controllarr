@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.RomFiles
+namespace Controllarr.Api.V5.RomFiles
 {
     public class RomFileListResource
     {

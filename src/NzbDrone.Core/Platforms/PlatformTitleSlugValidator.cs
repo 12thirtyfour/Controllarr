@@ -6,9 +6,9 @@ namespace NzbDrone.Core.Platforms
 {
     public class PlatformTitleSlugValidator : PropertyValidator
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
 
-        public PlatformTitleSlugValidator(ISeriesService seriesService)
+        public PlatformTitleSlugValidator(IPlatformService seriesService)
         {
             _seriesService = seriesService;
         }
@@ -46,7 +46,7 @@ namespace NzbDrone.Core.Platforms
 
     public class SeriesTitleSlugValidator : PlatformTitleSlugValidator
     {
-        public SeriesTitleSlugValidator(ISeriesService seriesService)
+        public SeriesTitleSlugValidator(IPlatformService seriesService)
             : base(seriesService)
         {
         }

@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.System.Backup;
+namespace Controllarr.Api.V5.System.Backup;
 
 public class BackupRestoreErrorResource
 {

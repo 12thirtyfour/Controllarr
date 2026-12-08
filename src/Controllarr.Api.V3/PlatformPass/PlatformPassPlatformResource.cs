@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using Sonarr.Api.V3.Platforms;
+using Controllarr.Api.V3.Platforms;
 
-namespace Sonarr.Api.V3.PlatformPass
+namespace Controllarr.Api.V3.PlatformPass
 {
     public class PlatformPassPlatformResource
     {

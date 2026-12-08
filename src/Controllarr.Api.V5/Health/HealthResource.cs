@@ -1,7 +1,7 @@
-﻿using NzbDrone.Core.HealthCheck;
-using Sonarr.Http.REST;
+using Controllarr.Http.REST;
+using NzbDrone.Core.HealthCheck;
 
-namespace Sonarr.Api.V5.Health;
+namespace Controllarr.Api.V5.Health;
 
 public class HealthResource : RestResource
 {

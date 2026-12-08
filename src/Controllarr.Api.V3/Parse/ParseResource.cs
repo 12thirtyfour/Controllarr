@@ -1,11 +1,11 @@
 using System.Collections.Generic;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Http.REST;
 using NzbDrone.Core.Languages;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.Parse
+namespace Controllarr.Api.V3.Parse
 {
     public class ParseResource : RestResource
     {

@@ -1,6 +1,6 @@
 using NzbDrone.Core.Languages;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     public class PlatformFolderResource
     {

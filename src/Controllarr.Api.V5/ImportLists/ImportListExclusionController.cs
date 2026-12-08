@@ -1,15 +1,15 @@
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.ImportLists.Exclusions;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V5.ImportLists;
+namespace Controllarr.Api.V5.ImportLists;
 
 [V5ApiController]
 public class ImportListExclusionController : RestController<ImportListExclusionResource>

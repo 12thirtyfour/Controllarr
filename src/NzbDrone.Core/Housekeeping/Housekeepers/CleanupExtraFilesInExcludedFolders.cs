@@ -10,10 +10,10 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
     public class CleanupExtraFilesInExcludedFolders : IHousekeepingTask
     {
         private readonly IExtraFileRepository<OtherExtraFile> _extraFileRepository;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IDiskScanService _diskScanService;
 
-        public CleanupExtraFilesInExcludedFolders(IExtraFileRepository<OtherExtraFile> extraFileRepository, ISeriesService seriesService, IDiskScanService diskScanService)
+        public CleanupExtraFilesInExcludedFolders(IExtraFileRepository<OtherExtraFile> extraFileRepository, IPlatformService seriesService, IDiskScanService diskScanService)
         {
             _extraFileRepository = extraFileRepository;
             _seriesService = seriesService;

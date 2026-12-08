@@ -19,11 +19,11 @@ namespace NzbDrone.Core.PlatformStats
     public class PlatformStatisticsService : ISeriesStatisticsService
     {
         private readonly ISeriesStatisticsRepository _seriesStatisticsRepository;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IQualityProfileService _qualityProfileService;
 
         public PlatformStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository,
-                                       ISeriesService seriesService,
+                                       IPlatformService seriesService,
                                        IQualityProfileService qualityProfileService)
         {
             _seriesStatisticsRepository = seriesStatisticsRepository;
@@ -106,7 +106,7 @@ namespace NzbDrone.Core.PlatformStats
     public class SeriesStatisticsService : PlatformStatisticsService
     {
         public SeriesStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository,
-                                       ISeriesService seriesService,
+                                       IPlatformService seriesService,
                                        IQualityProfileService qualityProfileService)
             : base(seriesStatisticsRepository, seriesService, qualityProfileService)
         {

@@ -1,13 +1,13 @@
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Instrumentation;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
 
-namespace Sonarr.Api.V5.Logs
+namespace Controllarr.Api.V5.Logs
 {
     [V5ApiController]
     public class LogController : Controller

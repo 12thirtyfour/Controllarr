@@ -1,5 +1,6 @@
 using System.Net;
 using System.Threading.Tasks;
+using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -8,7 +9,6 @@ using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.Messaging.Events;
-using Sonarr.Http.Extensions;
 
 namespace NzbDrone.Http.Authentication
 {

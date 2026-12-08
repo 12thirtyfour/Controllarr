@@ -1,4 +1,3 @@
-import moment from 'moment-timezone';
 import { createPersist } from 'Helpers/createPersist';
 import sortByProp from 'Utilities/Array/sortByProp';
 
@@ -42,7 +41,7 @@ export const addRecentFolder = (folder: string) => {
   store.setState((state) => {
     const recentFolder: RecentFolder = {
       folder,
-      lastUsed: moment().toISOString(),
+      lastUsed: new Date().toISOString(),
     };
     const recentFolders = [...state.recentFolders];
     const index = recentFolders.findIndex((r) => r.folder === folder);

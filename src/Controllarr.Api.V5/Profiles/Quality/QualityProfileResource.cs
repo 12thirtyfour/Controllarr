@@ -1,9 +1,9 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Profiles;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Profiles.Quality;
+namespace Controllarr.Api.V5.Profiles.Quality;
 
 public class QualityProfileResource : RestResource
 {

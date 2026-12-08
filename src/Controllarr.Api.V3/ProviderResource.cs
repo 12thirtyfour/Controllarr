@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using Controllarr.Http.ClientSchema;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Reflection;
 using NzbDrone.Core.ThingiProvider;
-using Sonarr.Http.ClientSchema;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3
+namespace Controllarr.Api.V3
 {
     public class ProviderResource<T> : RestResource
     {

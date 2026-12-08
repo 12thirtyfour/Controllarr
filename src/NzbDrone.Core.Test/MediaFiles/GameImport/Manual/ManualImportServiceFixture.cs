@@ -57,8 +57,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             var platform = new Platform { Id = 1, Title = "Philips CD-i", TitleSlug = "cdi", Path = libraryPath };
             var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "The Apprentice", PlatformId = 1 };
 
-            Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
                 .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                 .Returns<LocalGame, DownloadClientItem>((le, dl) => le);
@@ -150,8 +150,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             RomFileMovingService.ShouldPostProcessInPlace(Path.Combine(_tempDir, "Game (USA).7z"), ps1Compressed).Should().BeTrue();
             RomFileMovingService.ShouldPostProcessInPlace(existingCuePath, ps1Uncompressed).Should().BeFalse();
 
-            Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(ps1Compressed);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(ps1Compressed);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
             Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
                 .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                 .Returns<LocalGame, DownloadClientItem>((le, _) => le);
@@ -205,8 +205,8 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                 State = TrackedDownloadState.ImportPending
             };
 
-            Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(1)).Returns(platform);
-            Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game1 });
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game1 });
             Mocker.GetMock<ITrackedDownloadService>().Setup(s => s.Find("ia-dl-1")).Returns(trackedDownload);
             Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
             Mocker.GetMock<IDiskProvider>()

@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V3
+namespace Controllarr.Api.V3
 {
     public enum ApplyTags
     {

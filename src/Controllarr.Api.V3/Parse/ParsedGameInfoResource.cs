@@ -3,7 +3,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 
-namespace Sonarr.Api.V3.Parse
+namespace Controllarr.Api.V3.Parse
 {
     public class ParsedGameInfoResource
     {

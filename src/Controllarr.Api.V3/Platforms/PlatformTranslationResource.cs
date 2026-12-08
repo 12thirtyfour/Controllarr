@@ -3,7 +3,7 @@ using System.Linq;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Platforms;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     public class PlatformTranslationResource
     {

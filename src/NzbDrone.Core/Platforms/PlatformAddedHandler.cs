@@ -18,13 +18,13 @@ namespace NzbDrone.Core.Platforms
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IConfigService _configService;
         private readonly IBiosService _biosService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly Logger _logger;
 
         public PlatformAddedHandler(IManageCommandQueue commandQueueManager,
                                     IConfigService configService = null,
                                     IBiosService biosService = null,
-                                    ISeriesService seriesService = null,
+                                    IPlatformService seriesService = null,
                                     Logger logger = null)
         {
             _commandQueueManager = commandQueueManager;

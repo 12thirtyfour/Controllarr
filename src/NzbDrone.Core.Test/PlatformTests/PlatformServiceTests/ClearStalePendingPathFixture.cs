@@ -15,7 +15,7 @@ using NzbDrone.Test.Common;
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 {
     [TestFixture]
-    public class ClearStalePendingPathFixture : CoreTest<SeriesService>
+    public class ClearStalePendingPathFixture : CoreTest<PlatformService>
     {
         [SetUp]
         public void Setup()

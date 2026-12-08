@@ -13,7 +13,7 @@ using NzbDrone.Test.Common;
 namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 {
     [TestFixture]
-    public class UpdateSinglePlatformFixture : CoreTest<SeriesService>
+    public class UpdateSinglePlatformFixture : CoreTest<PlatformService>
     {
         private Platform _series;
 

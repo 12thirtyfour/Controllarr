@@ -16,10 +16,10 @@ namespace NzbDrone.Core.Platforms
 
     public class ShouldRefreshPlatform : ICheckIfSeriesShouldBeRefreshed
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
-        public ShouldRefreshPlatform(IEpisodeService episodeService, Logger logger)
+        public ShouldRefreshPlatform(IGameService episodeService, Logger logger)
         {
             _episodeService = episodeService;
             _logger = logger;
@@ -83,7 +83,7 @@ namespace NzbDrone.Core.Platforms
 
     public class ShouldRefreshSeries : ShouldRefreshPlatform
     {
-        public ShouldRefreshSeries(IEpisodeService episodeService, Logger logger)
+        public ShouldRefreshSeries(IGameService episodeService, Logger logger)
             : base(episodeService, logger)
         {
         }

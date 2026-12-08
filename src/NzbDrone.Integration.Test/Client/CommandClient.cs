@@ -1,12 +1,12 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading;
+using Controllarr.Http.REST;
 using FluentAssertions;
 using Newtonsoft.Json;
 using NUnit.Framework;
 using NzbDrone.Core.Messaging.Commands;
 using RestSharp;
-using Sonarr.Http.REST;
 
 namespace NzbDrone.Integration.Test.Client
 {

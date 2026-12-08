@@ -34,7 +34,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IDiskProvider _diskProvider;
         private readonly IRecycleBinProvider _recycleBinProvider;
         private readonly IMediaFileService _mediaFileService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IRootFolderService _rootFolderService;
         private readonly IConfigService _configService;
         private readonly ICommandResultReporter _commandResultReporter;
@@ -45,7 +45,7 @@ namespace NzbDrone.Core.MediaFiles
         public MediaFileDeletionService(IDiskProvider diskProvider,
                                         IRecycleBinProvider recycleBinProvider,
                                         IMediaFileService mediaFileService,
-                                        ISeriesService seriesService,
+                                        IPlatformService seriesService,
                                         IRootFolderService rootFolderService,
                                         IConfigService configService,
                                         ICommandResultReporter commandResultReporter,

@@ -1,9 +1,9 @@
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.Download;
 using NzbDrone.SignalR;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.DownloadClient
+namespace Controllarr.Api.V3.DownloadClient
 {
     [V3ApiController]
     public class DownloadClientController : ProviderControllerBase<DownloadClientResource, DownloadClientBulkResource, IDownloadClient, DownloadClientDefinition>

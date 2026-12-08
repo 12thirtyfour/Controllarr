@@ -77,20 +77,20 @@ namespace NzbDrone.Core.Test.PlatformTests
             _updatedEpisodes = new List<Game>();
             _deletedEpisodes = new List<Game>();
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.InsertMany(It.IsAny<List<Game>>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.InsertMany(It.IsAny<List<Game>>()))
                 .Callback<List<Game>>(e => _insertedEpisodes = e);
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.UpdateMany(It.IsAny<List<Game>>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.UpdateMany(It.IsAny<List<Game>>()))
                 .Callback<List<Game>>(e => _updatedEpisodes = e);
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.DeleteMany(It.IsAny<List<Game>>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.DeleteMany(It.IsAny<List<Game>>()))
                 .Callback<List<Game>>(e => _deletedEpisodes = e);
         }
 
         [Test]
         public void should_create_all_when_no_existing_episodes()
         {
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
@@ -105,7 +105,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_skip_update_when_all_existing_episodes_are_unchanged()
         {
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
 
             Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
@@ -122,7 +122,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             var remote = GetEpisodes();
             remote[0].Title = "Super Mario World (Updated)";
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existing);
 
             Subject.RefreshGameInfo(GetSeries(), remote);
@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_delete_all_when_all_existing_episodes_are_gone_from_datasource()
         {
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes());
 
             Subject.RefreshGameInfo(GetSeries(), new List<Game>());
@@ -150,7 +150,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var duplicateEpisodes = GetEpisodes().Skip(5).Take(2).ToList();
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(GetEpisodes().Union(duplicateEpisodes).ToList());
 
             Subject.RefreshGameInfo(GetSeries(), GetEpisodes());
@@ -171,7 +171,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             episodes.ForEach(e => e.Monitored = true);
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(episodes);
 
             Subject.RefreshGameInfo(series, GetEpisodes());
@@ -195,7 +195,7 @@ namespace NzbDrone.Core.Test.PlatformTests
 
             var existingEpisodes = episodes.Skip(4).ToList();
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existingEpisodes);
 
             Subject.RefreshGameInfo(series, episodes);
@@ -214,7 +214,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_remove_duplicate_remote_episodes_before_processing()
         {
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
             var episodes = Builder<Game>.CreateListOfSize(5)
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         [Test]
         public void should_use_tba_for_episode_title_when_null()
         {
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
             var episodes = Builder<Game>.CreateListOfSize(1)
@@ -268,7 +268,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Monitored = true
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game> { existingEpisode });
 
             Subject.RefreshGameInfo(series, episodes);
@@ -298,7 +298,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Monitored = true
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game> { existingEpisode });
 
             Subject.RefreshGameInfo(series, episodes);
@@ -324,7 +324,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 new Game { RegionNumber = 1, GameNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(series, episodes);
@@ -356,7 +356,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 new Game { RegionNumber = 1, GameNumber = 7, Title = "Final Fantasy VII (USA) (Update v1.2)" }
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game>());
 
             Subject.RefreshGameInfo(series, episodes);
@@ -408,7 +408,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 new Game { RegionNumber = 1, GameNumber = 3, Title = "Crash Bandicoot (USA) (v1.2)" }
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(existingEpisodes);
 
             Subject.RefreshGameInfo(series, remoteEpisodes);
@@ -442,7 +442,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 RomFileId = 0
             };
 
-            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                 .Returns(new List<Game> { invalidGame, validGame });
 
             var remoteEpisodes = new List<Game>

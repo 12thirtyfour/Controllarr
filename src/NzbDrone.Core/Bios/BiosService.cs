@@ -40,7 +40,7 @@ namespace NzbDrone.Core.Bios
         private readonly object _biosFileWriteLock = new object();
 
         private readonly Logger _logger;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IRootFolderService _rootFolderService;
         private readonly IHttpClient _httpClient;
         private readonly IAppFolderInfo _appFolderInfo;
@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Bios
 
         public BiosService(
             Logger logger,
-            ISeriesService seriesService = null,
+            IPlatformService seriesService = null,
             IRootFolderService rootFolderService = null,
             IHttpClient httpClient = null,
             IAppFolderInfo appFolderInfo = null,

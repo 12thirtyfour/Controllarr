@@ -1,4 +1,4 @@
-import moment from 'moment-timezone';
+import { getDateLocale } from 'Utilities/Date/dateUtils';
 
 interface FormatUnitOptions {
   maximumFractionDigits?: number;
@@ -10,7 +10,7 @@ function formatUnit(
   unit: 'second' | 'minute' | 'hour' | 'day',
   { maximumFractionDigits = 0, unitDisplay = 'long' }: FormatUnitOptions = {}
 ) {
-  return new Intl.NumberFormat(moment.locale(), {
+  return new Intl.NumberFormat(getDateLocale(), {
     style: 'unit',
     unit,
     unitDisplay,

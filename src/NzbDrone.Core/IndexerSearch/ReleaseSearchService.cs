@@ -27,15 +27,15 @@ namespace NzbDrone.Core.IndexerSearch
     public class ReleaseSearchService : ISearchForReleases
     {
         private readonly IIndexerFactory _indexerFactory;
-        private readonly ISeriesService _seriesService;
-        private readonly IEpisodeService _episodeService;
+        private readonly IPlatformService _seriesService;
+        private readonly IGameService _episodeService;
         private readonly IMakeDownloadDecision _makeDownloadDecision;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly Logger _logger;
 
         public ReleaseSearchService(IIndexerFactory indexerFactory,
-                                ISeriesService seriesService,
-                                IEpisodeService episodeService,
+                                IPlatformService seriesService,
+                                IGameService episodeService,
                                 IMakeDownloadDecision makeDownloadDecision,
                                 Logger logger,
                                 IGameCatalogService gameCatalogService = null)

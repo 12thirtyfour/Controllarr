@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using FluentValidation;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Update;
 using NzbDrone.Core.Validation.Paths;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Settings;
+namespace Controllarr.Api.V5.Settings;
 
 [V5ApiController("settings/update")]
 public class UpdateSettingsController : SettingsController<UpdateSettingsResource>

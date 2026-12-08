@@ -1,21 +1,17 @@
-import moment, { MomentInput } from 'moment-timezone';
 import { FilterDateType } from 'Helpers/Props/filterTypes';
+import { addOffset, DateInput, parseDate } from './dateUtils';
 
 function isAfter(
-  date: MomentInput,
+  date: DateInput,
   offsets: Partial<Record<FilterDateType, number>> = {}
 ) {
-  if (!date) {
+  const parsed = parseDate(date);
+  if (!parsed) {
     return false;
   }
 
-  const offsetTime = moment();
-
-  Object.entries(offsets).forEach(([key, value]) => {
-    offsetTime.add(value, key as FilterDateType);
-  });
-
-  return moment(date).isAfter(offsetTime);
+  const offsetTime = addOffset(new Date(), offsets);
+  return parsed.getTime() > offsetTime.getTime();
 }
 
 export default isAfter;

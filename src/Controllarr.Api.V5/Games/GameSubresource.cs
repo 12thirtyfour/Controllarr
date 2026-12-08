@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.Games;
+namespace Controllarr.Api.V5.Games;
 
 public enum EpisodeSubresource
 {

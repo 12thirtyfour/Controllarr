@@ -4,6 +4,17 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Api.V3.Blocklist;
+using Controllarr.Api.V3.Config;
+using Controllarr.Api.V3.DownloadClient;
+using Controllarr.Api.V3.Games;
+using Controllarr.Api.V3.History;
+using Controllarr.Api.V3.Platforms;
+using Controllarr.Api.V3.Profiles.Quality;
+using Controllarr.Api.V3.RomFiles;
+using Controllarr.Api.V3.RootFolders;
+using Controllarr.Api.V3.System.Tasks;
+using Controllarr.Api.V3.Tags;
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR.Client;
 using NLog;
@@ -18,17 +29,6 @@ using NzbDrone.Integration.Test.Client;
 using NzbDrone.SignalR;
 using NzbDrone.Test.Common.Categories;
 using RestSharp;
-using Sonarr.Api.V3.Blocklist;
-using Sonarr.Api.V3.Config;
-using Sonarr.Api.V3.DownloadClient;
-using Sonarr.Api.V3.Games;
-using Sonarr.Api.V3.History;
-using Sonarr.Api.V3.Platforms;
-using Sonarr.Api.V3.Profiles.Quality;
-using Sonarr.Api.V3.RomFiles;
-using Sonarr.Api.V3.RootFolders;
-using Sonarr.Api.V3.System.Tasks;
-using Sonarr.Api.V3.Tags;
 
 namespace NzbDrone.Integration.Test
 {

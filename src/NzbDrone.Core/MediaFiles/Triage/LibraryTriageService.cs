@@ -67,7 +67,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private static readonly uint[] Crc32Table = BuildCrc32Table();
         private static readonly object IgnoreFileLock = new object();
 
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDatCacheService _datCacheService;
         private readonly IDiskProvider _diskProvider;
@@ -76,7 +76,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IFileHashCacheService _fileHashCacheService;
 
         public LibraryTriageService(
-            ISeriesService seriesService,
+            IPlatformService seriesService,
             IMediaFileService mediaFileService,
             IDatCacheService datCacheService,
             IDiskProvider diskProvider,

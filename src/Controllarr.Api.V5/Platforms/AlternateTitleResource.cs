@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.Platforms;
+namespace Controllarr.Api.V5.Platforms;
 
 public class AlternateTitleResource
 {

@@ -1,4 +1,5 @@
 using System.Net;
+using Controllarr.Http.Authentication;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
@@ -9,9 +10,8 @@ using NzbDrone.Common.Options;
 using NzbDrone.Core.Authentication;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Test.Common;
-using Sonarr.Http.Authentication;
 
-namespace Sonarr.Http.Test.Authentication
+namespace Controllarr.Http.Test.Authentication
 {
     [TestFixture]
     public class AuthenticationServiceFixture : TestBase<AuthenticationService>

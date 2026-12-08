@@ -1,7 +1,7 @@
+using Controllarr.Api.V5.Provider;
 using NzbDrone.Core.Notifications;
-using Sonarr.Api.V5.Provider;
 
-namespace Sonarr.Api.V5.Connections;
+namespace Controllarr.Api.V5.Connections;
 
 public class ConnectionResource : ProviderResource<ConnectionResource>
 {

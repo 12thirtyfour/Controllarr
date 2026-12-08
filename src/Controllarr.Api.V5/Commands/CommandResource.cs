@@ -1,10 +1,10 @@
 using System.Text.Json.Serialization;
+using Controllarr.Http.REST;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Messaging.Commands;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Commands;
+namespace Controllarr.Api.V5.Commands;
 
 public class CommandResource : RestResource
 {

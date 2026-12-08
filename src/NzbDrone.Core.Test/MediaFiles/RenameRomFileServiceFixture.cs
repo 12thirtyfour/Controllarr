@@ -34,7 +34,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                                                 .Build()
                                                 .ToList();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(_series.Id))
                   .Returns(_series);
         }

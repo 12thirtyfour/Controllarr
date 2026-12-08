@@ -1,11 +1,7 @@
-import moment, { MomentInput } from 'moment-timezone';
+import { DateInput, isSameDay } from './dateUtils';
 
-function isToday(date: MomentInput) {
-  if (!date) {
-    return false;
-  }
-
-  return moment(date).isSame(moment(), 'day');
+function isToday(date: DateInput) {
+  return isSameDay(date, new Date());
 }
 
 export default isToday;

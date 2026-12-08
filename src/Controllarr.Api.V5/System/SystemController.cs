@@ -1,3 +1,5 @@
+using Controllarr.Http;
+using Controllarr.Http.Validation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -8,10 +10,8 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Lifecycle;
-using Sonarr.Http;
-using Sonarr.Http.Validation;
 
-namespace Sonarr.Api.V5.System;
+namespace Controllarr.Api.V5.System;
 
 [V5ApiController]
 public class SystemController : Controller

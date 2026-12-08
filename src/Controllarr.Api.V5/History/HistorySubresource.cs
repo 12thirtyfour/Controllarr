@@ -1,4 +1,4 @@
-namespace Sonarr.Api.V5.History;
+namespace Controllarr.Api.V5.History;
 
 public enum HistorySubresource
 {

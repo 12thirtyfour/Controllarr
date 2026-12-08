@@ -1,5 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
+using Controllarr.Http.Extensions;
+using Controllarr.Http.REST;
+using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +23,8 @@ using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.Validation;
 using NzbDrone.Core.Validation.Paths;
 using NzbDrone.SignalR;
-using Sonarr.Http;
-using Sonarr.Http.Extensions;
-using Sonarr.Http.REST;
-using Sonarr.Http.REST.Attributes;
 
-namespace Sonarr.Api.V3.Platforms
+namespace Controllarr.Api.V3.Platforms
 {
     [V3ApiController]
     [Route("api/v3/platform")]
@@ -39,7 +39,7 @@ namespace Sonarr.Api.V3.Platforms
                                 IHandle<PlatformBulkEditedEvent>,
                                 IHandle<MediaCoversUpdatedEvent>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IPlatformTranslationService _seriesTranslationService;
         private readonly IAddPlatformService _addSeriesService;
         private readonly ISeriesStatisticsService _seriesStatisticsService;
@@ -48,7 +48,7 @@ namespace Sonarr.Api.V3.Platforms
         private readonly IDatCacheService _datCacheService;
 
         public PlatformController(IBroadcastSignalRMessage signalRBroadcaster,
-                            ISeriesService seriesService,
+                            IPlatformService seriesService,
                             IPlatformTranslationService seriesTranslationService,
                             IAddPlatformService addSeriesService,
                             ISeriesStatisticsService seriesStatisticsService,

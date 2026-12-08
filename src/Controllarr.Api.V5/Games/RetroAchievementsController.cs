@@ -1,8 +1,8 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Games.RetroAchievements;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     public class RetroAchievementsCredentialsResource
     {

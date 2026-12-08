@@ -46,8 +46,8 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             series.Seasons[1].Monitored.Should().BeFalse();
 
             Mocker.GetMock<ISeriesRepository>().Verify(r => r.Update(series), Times.Once());
-            Mocker.GetMock<IEpisodeService>().Verify(e => e.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
-            Mocker.GetMock<IEpisodeService>().Verify(e => e.SetEpisodeMonitoredBySeason(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<IGameService>().Verify(e => e.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
+            Mocker.GetMock<IGameService>().Verify(e => e.SetEpisodeMonitoredBySeason(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
         }
 
         [Test]

@@ -1,7 +1,7 @@
 using FluentValidation.Results;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Api.V5.Provider
+namespace Controllarr.Api.V5.Provider
 {
     public class ProviderTestAllResult
     {

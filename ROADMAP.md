@@ -12,11 +12,3 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
    * Interactive first-run setup wizard launching on initial boot before handing off to the dashboard (Authentication, Root Folders, Metadata Scrapers, Indexers).
 2. **Stable Production Release (`v1.0.0`)**:
    * Merge validated RC state from `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
-
----
-
-## Post-1.0 Engineering & Architecture Backlog
-
-1. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
-   * Finish post-1.0 internal C# domain renames (`ISeriesService` -> `IPlatformService`, `IEpisodeService` -> `IGameService`, `SeasonNumber` -> `RegionNumber`, `TvdbId` -> `CatalogId`, and remaining `Sonarr.*` namespaces).
-   * Migrate the remaining 22 frontend `moment` / `moment-timezone` imports to `Intl` / `date-fns` in a dedicated frontend cleanup pass.

@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Controllarr.Api.V3.CustomFormats;
+using Controllarr.Http.REST;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
-using Sonarr.Api.V3.CustomFormats;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V3.RomFiles
+namespace Controllarr.Api.V3.RomFiles
 {
     public class RomFileResource : RestResource
     {

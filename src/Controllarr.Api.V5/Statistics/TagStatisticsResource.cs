@@ -1,6 +1,6 @@
 using NzbDrone.Core.Statistics;
 
-namespace Sonarr.Api.V5.Statistics;
+namespace Controllarr.Api.V5.Statistics;
 
 public class TagStatisticsResource
 {

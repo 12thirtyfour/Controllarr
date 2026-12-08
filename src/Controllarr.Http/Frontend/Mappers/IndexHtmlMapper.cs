@@ -10,7 +10,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using StackExchange.Profiling;
 
-namespace Sonarr.Http.Frontend.Mappers
+namespace Controllarr.Http.Frontend.Mappers
 {
     public class IndexHtmlMapper : HtmlMapperBase
     {

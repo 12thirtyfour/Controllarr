@@ -16,19 +16,19 @@ namespace NzbDrone.Core.IndexerSearch
     public class RegionSearchService : IExecute<RegionSearchCommand>,
                                        IHandle<ApplicationShutdownRequested>
     {
-        private readonly IEpisodeService _episodeService;
+        private readonly IGameService _episodeService;
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IRomHackAutomationService _romHackAutomationService;
         private readonly Logger _logger;
         private volatile bool _shutdownRequested;
 
-        public RegionSearchService(IEpisodeService episodeService,
+        public RegionSearchService(IGameService episodeService,
                                    ISearchForReleases releaseSearchService,
                                    IProcessDownloadDecisions processDownloadDecisions,
                                    Logger logger,
-                                   ISeriesService seriesService = null,
+                                   IPlatformService seriesService = null,
                                    IRomHackAutomationService romHackAutomationService = null)
         {
             _episodeService = episodeService;

@@ -166,7 +166,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_return_existing_platform_if_already_added_by_tvdbid()
         {
             var existing = new Platform { Id = 42, Title = "Nintendo 3DS", CatalogId = 1045, TitleSlug = "3ds" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.FindByTvdbId(1045))
                   .Returns(existing);
 
@@ -180,7 +180,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             var result = Subject.AddSeries(newSeries);
 
             result.Should().BeSameAs(existing);
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(s => s.AddSeries(It.IsAny<Platform>()), Times.Never());
         }
 
@@ -188,11 +188,11 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_refresh_existing_platform_and_queue_command_when_importing_list_containing_existing_platform()
         {
             var existing = new Platform { Id = 42, Title = "Nintendo Game Boy", CatalogId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AllSeriesTvdbIds())
                   .Returns(new Dictionary<int, int> { { 42, 1007 } });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.FindByTvdbId(1007))
                   .Returns(existing);
 
@@ -225,7 +225,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 Path = @"C:\Games\Game Boy"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(42))
                   .Returns(platform);
 
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         public void should_return_existing_platform_if_already_added_by_title()
         {
             var existing = new Platform { Id = 99, Title = "Nintendo Entertainment System", CatalogId = 1001, TitleSlug = "nes" };
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.FindByTitle("Nintendo Entertainment System"))
                   .Returns(existing);
 
@@ -257,7 +257,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             var result = Subject.AddSeries(newSeries);
 
             result.Should().BeSameAs(existing);
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Verify(s => s.AddSeries(It.IsAny<Platform>()), Times.Never());
         }
 
@@ -279,7 +279,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(r => r.All())
                   .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = targetRoot } });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
                   .Returns<List<Platform>>(list => list);
 
@@ -315,7 +315,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(r => r.All())
                   .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = targetRoot } });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
                   .Returns<List<Platform>>(list => list);
 
@@ -354,7 +354,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(d => d.FolderExists(targetRoot))
                   .Returns(true);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
                   .Returns<List<Platform>>(list => list);
 
@@ -455,11 +455,11 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Setup(q => q.Push(It.IsAny<ImportPlatformFilesCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()))
                   .Callback<ImportPlatformFilesCommand, CommandPriority, CommandTrigger>((cmd, _, _) => queuedImportCommand = cmd);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(42))
                   .Returns(() => addedPlatform);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<List<Platform>>()))
                   .Callback<List<Platform>>(list =>
                   {
@@ -520,7 +520,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             GivenValidSeries(1005);
             GivenValidPath();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<Platform>()))
                   .Returns<Platform>(s => s);
 
@@ -553,7 +553,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             GivenValidSeries(1005);
             GivenValidPath();
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.AddSeries(It.IsAny<Platform>()))
                   .Returns<Platform>(s => s);
 
@@ -588,7 +588,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     PreferredArchiveFormat = "none"
                 };
 
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetSeries(101))
                     .Returns(platform);
 
@@ -676,7 +676,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     PreferredArchiveFormat = "none"
                 };
 
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetSeries(102))
                     .Returns(platform);
 
@@ -782,10 +782,10 @@ namespace NzbDrone.Core.Test.PlatformTests
                     PreferredArchiveFormat = "none"
                 };
 
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetSeries(201))
                     .Returns(gbSeries);
-                Mocker.GetMock<ISeriesService>()
+                Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetAllSeries())
                     .Returns(new List<Platform> { gbSeries, gbcSeries });
 

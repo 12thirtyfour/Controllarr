@@ -8,7 +8,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Analytics;
 using NzbDrone.Core.Configuration;
 
-namespace Sonarr.Http.Frontend
+namespace Controllarr.Http.Frontend
 {
     [Authorize(Policy = "UI")]
     [ApiController]

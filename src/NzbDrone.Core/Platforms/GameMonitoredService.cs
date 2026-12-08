@@ -15,15 +15,15 @@ namespace NzbDrone.Core.Platforms
 
     public class GameMonitoredService : IGameMonitoredService
     {
-        private readonly ISeriesService _platformService;
-        private readonly IEpisodeService _gameService;
+        private readonly IPlatformService _platformService;
+        private readonly IGameService _gameService;
         private readonly IGameCatalogService _gameCatalogService;
         private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public GameMonitoredService(
-            ISeriesService platformService,
-            IEpisodeService gameService,
+            IPlatformService platformService,
+            IGameService gameService,
             IGameCatalogService gameCatalogService,
             Logger logger,
             IConfigService configService = null)

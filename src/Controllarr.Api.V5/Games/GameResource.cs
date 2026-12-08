@@ -1,12 +1,12 @@
 using System.Text.Json.Serialization;
+using Controllarr.Api.V5.Platforms;
+using Controllarr.Api.V5.RomFiles;
+using Controllarr.Http.REST;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Platforms;
-using Sonarr.Api.V5.Platforms;
-using Sonarr.Api.V5.RomFiles;
-using Sonarr.Http.REST;
 using Swashbuckle.AspNetCore.Annotations;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     public class GameResource : RestResource
     {

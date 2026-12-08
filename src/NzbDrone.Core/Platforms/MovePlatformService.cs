@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Platforms
 {
     public class MovePlatformService : IExecute<MovePlatformCommand>, IExecute<BulkMovePlatformCommand>
     {
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IBuildFileNames _filenameBuilder;
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskTransferService _diskTransferService;
@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Platforms
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public MovePlatformService(ISeriesService seriesService,
+        public MovePlatformService(IPlatformService seriesService,
                                  IBuildFileNames filenameBuilder,
                                  IDiskProvider diskProvider,
                                  IDiskTransferService diskTransferService,

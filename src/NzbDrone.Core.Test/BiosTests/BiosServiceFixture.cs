@@ -664,7 +664,7 @@ namespace NzbDrone.Core.Test.BiosTests
                   .Setup(a => a.AppDataFolder)
                   .Returns(appDataDir);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeries())
                   .Returns(new List<Platform>());
 
@@ -696,7 +696,7 @@ namespace NzbDrone.Core.Test.BiosTests
         [Test]
         public void Should_exclude_arcade_and_computer_platforms_from_bios_catalog()
         {
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetAllSeries())
                   .Returns(new List<Platform>());
 
@@ -711,7 +711,7 @@ namespace NzbDrone.Core.Test.BiosTests
         {
             var platformEntry = new PlatformCatalogEntry
             {
-                TvdbId = 1012,
+                CatalogId = 1012,
                 Name = "Nintendo DS",
                 Slug = "nds",
                 LibretroSystemName = "Nintendo - Nintendo DS"

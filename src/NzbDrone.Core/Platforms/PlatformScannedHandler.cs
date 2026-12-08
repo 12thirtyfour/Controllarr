@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Platforms
                                         IHandle<PlatformScanSkippedEvent>
     {
         private readonly IGameMonitoredService _episodeMonitoredService;
-        private readonly ISeriesService _seriesService;
+        private readonly IPlatformService _seriesService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IGameRefreshedService _episodeRefreshedService;
         private readonly IEventAggregator _eventAggregator;
@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Platforms
         private readonly Logger _logger;
 
         public PlatformScannedHandler(IGameMonitoredService episodeMonitoredService,
-                                    ISeriesService seriesService,
+                                    IPlatformService seriesService,
                                     IManageCommandQueue commandQueueManager,
                                     IGameRefreshedService episodeRefreshedService,
                                     IEventAggregator eventAggregator,

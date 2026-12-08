@@ -1,8 +1,8 @@
+using Controllarr.Http.REST;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
-using Sonarr.Http.REST;
 
-namespace Sonarr.Api.V5.Release;
+namespace Controllarr.Api.V5.Release;
 
 public class ReleasePushResource : RestResource
 {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Http;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
@@ -10,9 +11,8 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Qualities;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V3.Indexers
+namespace Controllarr.Api.V3.Indexers
 {
     [V3ApiController("release/push")]
     public class ReleasePushController : ReleaseControllerBase

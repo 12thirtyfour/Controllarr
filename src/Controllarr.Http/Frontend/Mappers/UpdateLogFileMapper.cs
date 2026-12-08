@@ -4,7 +4,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 
-namespace Sonarr.Http.Frontend.Mappers
+namespace Controllarr.Http.Frontend.Mappers
 {
     public class UpdateLogFileMapper : StaticResourceMapperBase
     {

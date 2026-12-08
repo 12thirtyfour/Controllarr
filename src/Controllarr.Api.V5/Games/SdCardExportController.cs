@@ -1,11 +1,11 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Export;
 using NzbDrone.Core.Platforms;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     public class SdCardExportRequestResource
     {
@@ -52,16 +52,16 @@ namespace Sonarr.Api.V5.Games
     public class SdCardExportController : Controller
     {
         private readonly ISdCardExporterService _sdCardExporterService;
-        private readonly ISeriesService? _seriesService;
+        private readonly IPlatformService? _seriesService;
         private readonly IMediaFileService? _mediaFileService;
-        private readonly IEpisodeService? _episodeService;
+        private readonly IGameService? _episodeService;
         private readonly IBiosService? _biosService;
 
         public SdCardExportController(
             ISdCardExporterService sdCardExporterService,
-            ISeriesService? seriesService = null,
+            IPlatformService? seriesService = null,
             IMediaFileService? mediaFileService = null,
-            IEpisodeService? episodeService = null,
+            IGameService? episodeService = null,
             IBiosService? biosService = null)
         {
             _sdCardExporterService = sdCardExporterService;

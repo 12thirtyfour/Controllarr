@@ -1,9 +1,9 @@
+using Controllarr.Api.V5.Provider;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Platforms;
-using Sonarr.Api.V5.Provider;
 
-namespace Sonarr.Api.V5.ImportLists;
+namespace Controllarr.Api.V5.ImportLists;
 
 public class ImportListResource : ProviderResource<ImportListResource>
 {

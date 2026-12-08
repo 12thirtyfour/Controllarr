@@ -33,7 +33,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Setup(e => e.FileExists(It.Is<string>(c => !c.Contains(DELETED_PATH))))
                   .Returns(true);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                   .Returns(_episodes);
         }
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _episodes.ForEach(e => e.RomFileId = 0);
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
                   .Returns(_episodes);
         }
@@ -69,7 +69,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles));
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
+            Mocker.GetMock<IGameService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
         }
 
         [Test]
@@ -110,7 +110,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, new List<string>());
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.Is<Game>(e => e.RomFileId == 0)), Times.Exactly(10));
+            Mocker.GetMock<IGameService>().Verify(c => c.UpdateEpisode(It.Is<Game>(e => e.RomFileId == 0)), Times.Exactly(10));
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             Subject.Clean(_series, FilesOnDisk(episodeFiles));
 
-            Mocker.GetMock<IEpisodeService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
+            Mocker.GetMock<IGameService>().Verify(c => c.UpdateEpisode(It.IsAny<Game>()), Times.Never());
         }
 
         [Test]

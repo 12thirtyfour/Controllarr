@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
                 var snesEntry = new PlatformCatalogEntry
                 {
-                    TvdbId = 1002,
+                    CatalogId = 1002,
                     Slug = "snes",
                     Name = "Super Nintendo Entertainment System",
                     LibretroSystemName = "Nintendo - Super Nintendo Entertainment System"
@@ -135,14 +135,14 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                       new RomFile { Id = 1, PlatformId = platform.Id, RelativePath = "USA/Chrono Trigger (USA).zip" }
                   });
 
-            Mocker.GetMock<IEpisodeService>()
+            Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisodeBySeries(platform.Id))
                   .Returns(new List<NzbDrone.Core.Platforms.Game>
                   {
                       new NzbDrone.Core.Platforms.Game { Id = 10, RomFileId = 1, Title = "Chrono Trigger" }
                   });
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(platform.Id))
                   .Returns(platform);
 
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                   .Setup(d => d.FolderExists(platform.Path))
                   .Returns(true);
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                   .Setup(s => s.GetSeries(platform.Id))
                   .Returns(platform);
 
@@ -400,7 +400,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
                 var vectrexEntry = new PlatformCatalogEntry
                 {
-                    TvdbId = 1045,
+                    CatalogId = 1045,
                     Slug = "vectrex",
                     Name = "GCE Vectrex",
                     LibretroSystemName = "GCE - Vectrex"
@@ -485,7 +485,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
                 var vectrexEntry = new PlatformCatalogEntry
                 {
-                    TvdbId = 1045,
+                    CatalogId = 1045,
                     Slug = "vectrex",
                     Name = "GCE Vectrex",
                     LibretroSystemName = "GCE - Vectrex"
@@ -618,8 +618,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Title = "Chrono Trigger"
                 };
 
-                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(101)).Returns(game);
-                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(19)).Returns(platform);
+                Mocker.GetMock<IGameService>().Setup(s => s.GetEpisode(101)).Returns(game);
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(19)).Returns(platform);
                 Mocker.GetMock<IMediaFileService>().Setup(s => s.Get(55)).Returns(romFile);
 
                 var metadata = Subject.GetGameMediaMetadata(101);
@@ -704,8 +704,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Title = "Test Game"
                 };
 
-                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(202)).Returns(game);
-                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(20)).Returns(platform);
+                Mocker.GetMock<IGameService>().Setup(s => s.GetEpisode(202)).Returns(game);
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(20)).Returns(platform);
                 Mocker.GetMock<IMediaFileService>().Setup(s => s.Get(66)).Returns(romFile);
 
                 Subject.ResolveGameMediaAssetPath(202, "../secrets").Should().BeNull();
@@ -761,8 +761,8 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     Title = "Super Metroid"
                 };
 
-                Mocker.GetMock<IEpisodeService>().Setup(s => s.GetEpisode(303)).Returns(game);
-                Mocker.GetMock<ISeriesService>().Setup(s => s.GetSeries(21)).Returns(platform);
+                Mocker.GetMock<IGameService>().Setup(s => s.GetEpisode(303)).Returns(game);
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(21)).Returns(platform);
 
                 var metadata = Subject.GetGameMediaMetadata(303);
 
@@ -960,7 +960,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
 
                 var snesEntry = new PlatformCatalogEntry
                 {
-                    TvdbId = 1002,
+                    CatalogId = 1002,
                     Slug = "snes",
                     Name = "Super Nintendo Entertainment System",
                     LibretroSystemName = "Nintendo - Super Nintendo Entertainment System"
@@ -1104,7 +1104,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 TitleSlug = "snes"
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform> { snesPlatform });
 
@@ -1202,7 +1202,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 new NzbDrone.Core.Dat.DatFileEntryStats { DatFileId = 11, TotalEntries = 1, Crc32Count = 1, Md5Count = 1, Sha1Count = 1 }
             };
 
-            Mocker.GetMock<ISeriesService>()
+            Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.GetAllSeries())
                 .Returns(new List<Platform>());
 
@@ -1281,7 +1281,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 Mocker.GetMock<IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(777))
                     .Returns(new List<RomFile> { importedFile });
-                Mocker.GetMock<IEpisodeService>()
+                Mocker.GetMock<IGameService>()
                     .Setup(e => e.GetEpisodeBySeries(777))
                     .Returns(new List<NzbDrone.Core.Platforms.Game> { game });
 

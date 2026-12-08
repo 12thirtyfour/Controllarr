@@ -1,6 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
+using Controllarr.Api.V3.Games;
 using RestSharp;
-using Sonarr.Api.V3.Games;
 
 namespace NzbDrone.Integration.Test.Client
 {

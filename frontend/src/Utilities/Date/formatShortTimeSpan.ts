@@ -1,16 +1,15 @@
-import moment, { DurationInputArg1 } from 'moment-timezone';
 import formatUnit from 'Utilities/Number/formatUnit';
+import { DurationInput, parseDurationMs } from './dateUtils';
 
-function formatShortTimeSpan(timeSpan: DurationInputArg1) {
-  if (!timeSpan) {
+function formatShortTimeSpan(timeSpan: DurationInput) {
+  if (!timeSpan && timeSpan !== 0) {
     return '';
   }
 
-  const duration = moment.duration(timeSpan);
-
-  const hours = Math.floor(duration.asHours());
-  const minutes = Math.floor(duration.asMinutes());
-  const seconds = Math.floor(duration.asSeconds());
+  const totalMs = Math.max(0, parseDurationMs(timeSpan));
+  const seconds = Math.floor(totalMs / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
 
   if (hours > 0) {
     return formatUnit(hours, 'hour');

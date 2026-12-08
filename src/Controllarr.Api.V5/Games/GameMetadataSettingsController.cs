@@ -1,10 +1,10 @@
+using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.MetadataSource.Game;
-using Sonarr.Http;
 
-namespace Sonarr.Api.V5.Games
+namespace Controllarr.Api.V5.Games
 {
     [V3ApiController("gamemetadata")]
     [V5ApiController("gamemetadata")]
