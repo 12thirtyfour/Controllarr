@@ -4,7 +4,7 @@ import { saveDimensions, useAppValue } from 'App/appStore';
 import AppUpdatedModal from 'App/AppUpdatedModal';
 import ConnectionLostModal from 'App/ConnectionLostModal';
 import SignalRListener from 'Components/SignalRListener';
-import AuthenticationRequiredModal from 'FirstRun/AuthenticationRequiredModal';
+import SetupWizardModal from 'FirstRun/SetupWizardModal';
 import useAppPage from 'Helpers/Hooks/useAppPage';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { useSystemStatusData } from 'System/Status/useSystemStatus';
@@ -32,6 +32,19 @@ function Page({ children }: PageProps) {
   const { authentication } = useSystemStatusData();
 
   const authenticationEnabled = authentication !== 'none';
+  const [isFirstRunWizardOpen, setIsFirstRunWizardOpen] = useState(
+    !authenticationEnabled
+  );
+
+  const handleFirstRunWizardClose = useCallback(() => {
+    setIsFirstRunWizardOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!authenticationEnabled) {
+      setIsFirstRunWizardOpen(true);
+    }
+  }, [authenticationEnabled]);
 
   const handleUpdatedModalClose = useCallback(() => {
     setIsUpdatedModalOpen(false);
@@ -108,7 +121,11 @@ function Page({ children }: PageProps) {
 
       <ConnectionLostModal isOpen={isConnectionLostModalOpen} />
 
-      <AuthenticationRequiredModal isOpen={!authenticationEnabled} />
+      <SetupWizardModal
+        isOpen={isFirstRunWizardOpen}
+        isFirstRun={true}
+        onModalClose={handleFirstRunWizardClose}
+      />
     </div>
   );
 }

@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-08
 
 ### Added
+- **First-Run & Re-launchable Setup Wizard (`SetupWizardModal.tsx`, `SetupWizardModalContent.tsx`, `GeneralSettings.tsx`, `Page.tsx`, `UiSettingsResource.cs`, `IConfigService.cs`)**:
+  - Added a 6-step Setup Wizard that automatically launches on first start when authentication is unconfigured and can be re-launched anytime via the **Setup Wizard** toolbar button in **Settings → General**.
+  - Walks through Security & Access (username, password, login type, allowed hosts), Base Library Path (`useRootFolders`), optional Internet Archive S3 Keys (with signup and `https://archive.org/account/s3.php` links), optional Preferred Archives (`PrimaryArchiveUrls` with generic example and Indexer Settings guidance), optional Metadata Scrapers (ScreenScraper, IGDB, TheGamesDB), and a Summary checklist with `SetupWizardCompleted` persistence.
+  - Added Vitest + React Testing Library coverage in `SetupWizardModalContent.test.tsx`.
 - **Automatic Corrupt ROM Archive Recovery (`LocalGame.cs`, `UnmanagedDiskScanner`, `DiskScanService.cs`)**:
   - Flagged corrupt archives (`InvalidDataException`, `EndOfStreamException`, `ArchiveException`, or corrupt zip header/central directory errors) via `LocalGame.IsCorruptArchive` without caching broken entries in `IFileHashCacheService`.
   - Updated `DiskScanService.HandleCorruptArchives` to safely delete corrupt archives inside the platform folder, evict stale hash cache entries, and automatically queue a `GameSearchCommand` for matching monitored missing games, verified by `CorruptArchiveRecoveryFixture`.

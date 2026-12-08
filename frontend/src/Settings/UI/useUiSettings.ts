@@ -127,6 +127,7 @@ export interface UiSettingsModel {
   calendarWeekColumnHeader: string;
   uiLanguage: number;
   consoleRegion: string;
+  setupWizardCompleted?: boolean;
 }
 
 const PATH = '/settings/ui';

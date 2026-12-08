@@ -20,6 +20,7 @@ public class UiSettingsResource : RestResource
     public string? Theme { get; set; }
     public int UiLanguage { get; set; }
     public string? ConsoleRegion { get; set; }
+    public bool SetupWizardCompleted { get; set; }
 }
 
 public static class UiSettingsResourceMapper
@@ -40,7 +41,8 @@ public static class UiSettingsResourceMapper
             EnableColorImpairedMode = model.EnableColorImpairedMode,
             Theme = config.Theme,
             UiLanguage = model.UILanguage,
-            ConsoleRegion = model.ConsoleRegion
+            ConsoleRegion = model.ConsoleRegion,
+            SetupWizardCompleted = model.SetupWizardCompleted
         };
     }
 }

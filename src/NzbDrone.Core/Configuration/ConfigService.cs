@@ -420,6 +420,13 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("AutoDownloadRequiredBios", value); }
         }
 
+        public bool SetupWizardCompleted
+        {
+            get { return GetValueBoolean("SetupWizardCompleted", false); }
+
+            set { SetValue("SetupWizardCompleted", value); }
+        }
+
         public int UILanguage
         {
             get { return GetValueInt("UILanguage", (int)Language.English); }

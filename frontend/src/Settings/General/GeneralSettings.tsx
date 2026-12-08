@@ -7,8 +7,11 @@ import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
+import PageToolbarButton from 'Components/Page/Toolbar/PageToolbarButton';
+import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
+import SetupWizardModal from 'FirstRun/SetupWizardModal';
 import usePrevious from 'Helpers/Hooks/usePrevious';
-import { kinds } from 'Helpers/Props';
+import { icons, kinds } from 'Helpers/Props';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
 import { useIsWindowsService } from 'System/Status/useSystemStatus';
@@ -64,6 +67,7 @@ function GeneralSettings() {
   const [isRestartRequiredModalOpen, setIsRestartRequiredModalOpen] =
     useState(false);
   const [isReloadRequired, setIsReloadRequired] = useState(false);
+  const [isSetupWizardOpen, setIsSetupWizardOpen] = useState(false);
 
   const handleInputChange = useCallback(
     (change: InputChanged) => {
@@ -92,6 +96,14 @@ function GeneralSettings() {
     setIsRestartRequiredModalOpen(false);
   }, []);
 
+  const handleOpenSetupWizard = useCallback(() => {
+    setIsSetupWizardOpen(true);
+  }, []);
+
+  const handleCloseSetupWizard = useCallback(() => {
+    setIsSetupWizardOpen(false);
+  }, []);
+
   useEffect(() => {
     if (!isSaving && wasSaving && !saveError && isRestartRequired.current) {
       isRestartRequired.current = false;
@@ -117,6 +129,16 @@ function GeneralSettings() {
       hasPendingChanges={hasPendingChanges}
       isSaving={isSaving}
       onSavePress={handleSavePress}
+      toolbarChildren={
+        <>
+          <PageToolbarSeparator />
+          <PageToolbarButton
+            label="Setup Wizard"
+            iconName={icons.QUICK}
+            onPress={handleOpenSetupWizard}
+          />
+        </>
+      }
     >
       <PageContentBody>
         <div className={settingsStyles.section}>
@@ -226,6 +248,12 @@ function GeneralSettings() {
         confirmLabel={translate('RestartNow')}
         onConfirm={handleConfirmRestart}
         onCancel={handleCloseRestartRequiredModalOpen}
+      />
+
+      <SetupWizardModal
+        isOpen={isSetupWizardOpen}
+        isFirstRun={false}
+        onModalClose={handleCloseSetupWizard}
       />
     </SettingsPage>
   );

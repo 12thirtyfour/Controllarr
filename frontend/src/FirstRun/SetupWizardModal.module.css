@@ -1,0 +1,156 @@
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--borderColor);
+}
+
+.stepBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--dimTextColor);
+  background-color: var(--cardBackgroundColor);
+}
+
+.stepBadgeActive {
+  border-color: var(--primaryColor);
+  color: var(--primaryColor);
+  font-weight: 600;
+}
+
+.stepBadgeCompleted {
+  border-color: var(--successColor);
+  color: var(--successColor);
+}
+
+.stepNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  background-color: var(--defaultButtonBackgroundColor);
+}
+
+.stepIntro {
+  margin-bottom: 16px;
+  color: var(--textColor);
+  line-height: 1.5;
+}
+
+.fieldGroup {
+  margin-bottom: 14px;
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inlineGrow {
+  flex: 1 1 auto;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--cardBackgroundColor);
+}
+
+.listItemMeta {
+  color: var(--dimTextColor);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.scraperCard {
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--cardBackgroundColor);
+}
+
+.scraperHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.scraperDescription {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dimTextColor);
+}
+
+.scraperGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.summaryList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.summaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--cardBackgroundColor);
+}
+
+.summaryStatusConfigured {
+  color: var(--successColor);
+  font-weight: 600;
+}
+
+.summaryStatusSkipped {
+  color: var(--dimTextColor);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+}
+
+.footerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}

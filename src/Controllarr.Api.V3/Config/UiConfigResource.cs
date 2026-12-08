@@ -20,6 +20,7 @@ namespace Controllarr.Api.V3.Config
         public string Theme { get; set; }
         public int UILanguage { get; set; }
         public string ConsoleRegion { get; set; }
+        public bool SetupWizardCompleted { get; set; }
     }
 
     public static class UiConfigResourceMapper
@@ -40,7 +41,8 @@ namespace Controllarr.Api.V3.Config
                 EnableColorImpairedMode = model.EnableColorImpairedMode,
                 Theme = config.Theme,
                 UILanguage = model.UILanguage,
-                ConsoleRegion = model.ConsoleRegion ?? config.ConsoleRegion ?? "US"
+                ConsoleRegion = model.ConsoleRegion ?? config.ConsoleRegion ?? "US",
+                SetupWizardCompleted = model.SetupWizardCompleted
             };
         }
     }
