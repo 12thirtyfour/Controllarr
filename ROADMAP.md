@@ -17,8 +17,6 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
 
 ## Post-1.0 Engineering & Architecture Backlog
 
-1. **Add Automated Frontend Testing**:
-   * Introduce a lightweight Vitest + React Testing Library setup in `package.json` to cover hooks, formatters, and critical interactive UI flows (`PlatformDetailsRegion`, `InteractiveImportModalContent`, `LibraryTriageDrawer`, First-Run Setup Wizard).
-2. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
+1. **Complete Remaining Backend TV / Sonarr Naming Cleanup**:
    * Finish post-1.0 internal C# domain renames (`ISeriesService` -> `IPlatformService`, `IEpisodeService` -> `IGameService`, `SeasonNumber` -> `RegionNumber`, `TvdbId` -> `CatalogId`, and remaining `Sonarr.*` namespaces).
    * Migrate the remaining 22 frontend `moment` / `moment-timezone` imports to `Intl` / `date-fns` in a dedicated frontend cleanup pass.

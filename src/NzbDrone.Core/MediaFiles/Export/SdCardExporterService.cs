@@ -679,6 +679,8 @@ namespace NzbDrone.Core.MediaFiles.Export
                 return result;
             }
 
+            var seenDestinationPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var item in items.Where(i => i != null && i.SourceFilePath.IsNotNullOrWhiteSpace()))
             {
                 var isBios = item.IsBios;
@@ -722,6 +724,12 @@ namespace NzbDrone.Core.MediaFiles.Export
 
                 var destinationPath = Path.Combine(targetMountPath, plan.RelativeDestinationPath);
                 var destinationFolder = Path.GetDirectoryName(destinationPath);
+
+                if (!seenDestinationPaths.Add(destinationPath))
+                {
+                    _logger.Debug("Skipping duplicate SD export destination path in current batch: {0}", destinationPath);
+                    continue;
+                }
 
                 if (destinationFolder.IsNotNullOrWhiteSpace() && !_diskProvider.FolderExists(destinationFolder))
                 {
@@ -800,6 +808,11 @@ namespace NzbDrone.Core.MediaFiles.Export
 
                                 if (!result.ExportedMediaPaths.Any(p => p.Equals(targetFilePath, StringComparison.OrdinalIgnoreCase)))
                                 {
+                                    if (!overwrite && (_diskProvider.FileExists(targetFilePath) || File.Exists(targetFilePath)))
+                                    {
+                                        continue;
+                                    }
+
                                     if (!_diskProvider.FolderExists(targetMediaFolder))
                                     {
                                         _diskProvider.CreateFolder(targetMediaFolder);
@@ -820,8 +833,11 @@ namespace NzbDrone.Core.MediaFiles.Export
                     var targetGamelist = Path.Combine(targetPlatformDir, "gamelist.xml");
                     if (!result.ExportedMediaPaths.Any(p => p.Equals(targetGamelist, StringComparison.OrdinalIgnoreCase)))
                     {
-                        _diskProvider.CopyFile(sourceGamelist, targetGamelist, overwrite);
-                        result.ExportedMediaPaths.Add(targetGamelist);
+                        if (overwrite || (!_diskProvider.FileExists(targetGamelist) && !File.Exists(targetGamelist)))
+                        {
+                            _diskProvider.CopyFile(sourceGamelist, targetGamelist, overwrite);
+                            result.ExportedMediaPaths.Add(targetGamelist);
+                        }
                     }
                 }
             }
@@ -879,8 +895,14 @@ namespace NzbDrone.Core.MediaFiles.Export
                 case SdCardFormatTransformation.ZipSingleRom:
                     if (File.Exists(item.SourceFilePath))
                     {
-                        if (overwrite && File.Exists(destinationPath))
+                        if (File.Exists(destinationPath))
                         {
+                            if (!overwrite)
+                            {
+                                _logger.Debug("Skipping existing SD export zip (overwrite disabled): {0}", destinationPath);
+                                return false;
+                            }
+
                             File.Delete(destinationPath);
                         }
 

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -85,6 +87,7 @@ namespace NzbDrone.Core.MediaFiles.Disc
 
         private static int _splitBinSupportState = -1;
 
+        private readonly ConcurrentDictionary<string, bool> _missingToolLogged = new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         private readonly IProcessProvider _processProvider;
         private readonly Logger _logger;
 
@@ -172,7 +175,11 @@ namespace NzbDrone.Core.MediaFiles.Disc
             CompressionGate.Wait();
             try
             {
-                var compressResult = _processProvider.StartAndCapture(executable, arguments);
+                if (!TryStartAndCapture(executable, arguments, sourcePath, out var compressResult))
+                {
+                    return false;
+                }
+
                 if (compressResult == null || compressResult.ExitCode != 0)
                 {
                     var errorOutput = FormatProcessOutput(compressResult);
@@ -447,7 +454,11 @@ namespace NzbDrone.Core.MediaFiles.Disc
             var (executable, arguments, outputPath) = BuildDecompressionCommand(sourcePath, targetDirectory, targetFileNameWithoutExtension);
             primaryOutputPath = outputPath;
 
-            var extractResult = _processProvider.StartAndCapture(executable, arguments);
+            if (!TryStartAndCapture(executable, arguments, sourcePath, out var extractResult))
+            {
+                return false;
+            }
+
             if (extractResult == null || extractResult.ExitCode != 0)
             {
                 _logger.Error("Disc extraction ({0}) failed for {1} with exit code {2}", executable, sourcePath, extractResult?.ExitCode);
@@ -455,6 +466,29 @@ namespace NzbDrone.Core.MediaFiles.Disc
             }
 
             return true;
+        }
+
+        private bool TryStartAndCapture(string executable, string arguments, string sourcePath, out ProcessOutput result)
+        {
+            try
+            {
+                result = _processProvider.StartAndCapture(executable, arguments);
+                return true;
+            }
+            catch (Win32Exception ex)
+            {
+                if (_missingToolLogged.TryAdd(executable, true))
+                {
+                    _logger.Warn("Disc compression tool '{0}' is not installed or not on PATH; skipping disc conversion for {1} ({2}).", executable, sourcePath, ex.Message);
+                }
+                else
+                {
+                    _logger.Debug("Disc compression tool '{0}' is unavailable; skipping disc conversion for {1}.", executable, sourcePath);
+                }
+
+                result = null;
+                return false;
+            }
         }
 
         internal static void ResetSplitBinSupportCacheForTests()

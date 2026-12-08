@@ -507,5 +507,77 @@ namespace NzbDrone.Core.Test.MediaFiles.ExportTests
             _diskProvider.Verify(d => d.CopyFile(existingSourcePath, existingDestPath, false), Times.Never);
             _diskProvider.Verify(d => d.CopyFile(newSourcePath, newDestPath, false), Times.Once);
         }
+
+        [Test]
+        public void should_skip_duplicate_destination_paths_and_existing_zip_when_overwrite_is_false()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_sd_dup_{System.Guid.NewGuid():N}");
+            var sourceDirA = Path.Combine(tempRoot, "srcA");
+            var sourceDirB = Path.Combine(tempRoot, "srcB");
+            var mountPath = Path.Combine(tempRoot, "mount");
+            Directory.CreateDirectory(sourceDirA);
+            Directory.CreateDirectory(sourceDirB);
+            Directory.CreateDirectory(mountPath);
+
+            try
+            {
+                var rom1 = Path.Combine(sourceDirA, "Digimon.wsc");
+                var rom2 = Path.Combine(sourceDirB, "Digimon.wsc");
+                File.WriteAllBytes(rom1, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(rom2, new byte[] { 5, 6, 7, 8 });
+
+                _diskProvider.Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+                _diskProvider.Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns((string p) => Directory.Exists(p));
+                _diskProvider.Setup(d => d.CreateFolder(It.IsAny<string>()))
+                    .Callback((string p) => Directory.CreateDirectory(p));
+
+                var items = new List<SdCardExportItem>
+                {
+                    new SdCardExportItem
+                    {
+                        SourceFilePath = rom1,
+                        PlatformFolder = "wsc",
+                        RegionFolder = "Other Regions",
+                        GameTitle = "Digimon - Anode Tamer"
+                    },
+                    new SdCardExportItem
+                    {
+                        SourceFilePath = rom2,
+                        PlatformFolder = "wsc",
+                        RegionFolder = "Other Regions",
+                        GameTitle = "Digimon - Anode Tamer"
+                    }
+                };
+
+                var first = _subject.ExportToSdCard(
+                    SdCardDeviceProfile.MiSTer,
+                    mountPath,
+                    items,
+                    overwrite: false,
+                    useCartridgeCompression: true,
+                    useDiscCompression: false);
+
+                first.ExportedCount.Should().Be(1);
+
+                var second = _subject.ExportToSdCard(
+                    SdCardDeviceProfile.MiSTer,
+                    mountPath,
+                    items,
+                    overwrite: false,
+                    useCartridgeCompression: true,
+                    useDiscCompression: false);
+
+                second.ExportedCount.Should().Be(0);
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

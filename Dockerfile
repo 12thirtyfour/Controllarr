@@ -60,7 +60,7 @@ RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers &&
     find /lib /usr/lib \( -type f -o -type l \) -name '*.so*' -exec basename {} \; | sort -u > /tmp/base_libs.txt && \
     apt-get update && \
     apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates build-essential cmake && \
-    (apt-get install -y --no-install-recommends dolphin-emu || true) && \
+    (apt-get install -y --no-install-recommends dolphin-tool || apt-get install -y --no-install-recommends dolphin-emu || true) && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
       if curl -fsSL --retry 2 "https://github.com/libretro/virtualjaguar-libretro/releases/download/v3.13.1/jagcd-tools-linux-x64.zip" -o /tmp/jagcd-tools.zip && \
          unzip -q -o /tmp/jagcd-tools.zip -d /tmp/jagcd-tools; then \

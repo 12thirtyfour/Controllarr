@@ -23,6 +23,20 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-08
+
+### Added
+- **Automated Frontend Testing (`vitest.config.ts`, `package.json`, `frontend/src/test/setup.ts`)**:
+  - Configured Vitest (`jsdom` environment, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`) with `yarn test` and `yarn test:watch` scripts.
+  - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.
+
+### Fixed
+- **SD Card Export Duplicate & Existing-File Handling (`SdCardExporterService.cs`)**:
+  - Added per-batch destination path deduplication (`seenDestinationPaths`) in `ExportToSdCard` and `overwrite` guards in `ZipSingleRom` and `ExportPlatformMediaAndGamelist` so re-exports or duplicate ROM variants skip cleanly instead of throwing `IOException: The file '...' already exists.`
+- **Graceful Missing `dolphin-tool` Handling (`DiscCompressionService.cs`, `Dockerfile`)**:
+  - Caught `Win32Exception` in `DiscCompressionService.TryStartAndCapture` when `dolphin-tool` (or another disc CLI) is unavailable on `PATH`, logging a single `Warn` per missing executable and returning `false` so `RomFileMovingService` falls back cleanly without per-import errors.
+  - Added `dolphin-tool` as a primary apt candidate ahead of `dolphin-emu` in `Dockerfile`.
+
 ## 2026-12-07
 
 ### Added

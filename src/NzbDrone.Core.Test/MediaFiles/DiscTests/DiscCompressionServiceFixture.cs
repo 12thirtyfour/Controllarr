@@ -513,6 +513,18 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
                 .Verify(p => p.StartAndCapture(It.IsAny<string>(), It.IsAny<string>(), null), Times.Never);
         }
 
+        [Test]
+        public void Should_return_false_cleanly_when_dolphin_tool_is_missing()
+        {
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("dolphin-tool", It.IsAny<string>(), null))
+                .Throws(new System.ComponentModel.Win32Exception("No such file or directory"));
+
+            var success = Subject.CompressDisc("Twilight Princess (USA).iso", "gamecube", out _);
+
+            success.Should().BeFalse();
+        }
+
         private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
         {
             var header = new byte[124];

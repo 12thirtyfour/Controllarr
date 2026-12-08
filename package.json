@@ -13,7 +13,9 @@
     "typecheck": "yarn types:css && tsc --noEmit -p frontend/tsconfig.json",
     "lint": "eslint --config frontend/.eslintrc.cjs --ignore-path frontend/.eslintignore frontend/",
     "lint-fix": "yarn lint --fix",
-    "stylelint": "stylelint \"frontend/**/*.css\" --config frontend/.stylelintrc"
+    "stylelint": "stylelint \"frontend/**/*.css\" --config frontend/.stylelintrc",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "repository": "https://github.com/12thirtyfour/Controllarr",
   "author": "Controllarr Team",
@@ -80,6 +82,10 @@
     "@babel/core": "7.29.7",
     "@babel/eslint-parser": "7.29.9",
     "@csstools/postcss-global-data": "4.0.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
     "@types/lodash": "4.17.27",
     "@types/mousetrap": "1.6.15",
     "@types/qs": "6.15.1",
@@ -102,6 +108,7 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "5.2.0",
     "eslint-plugin-simple-import-sort": "12.1.1",
+    "jsdom": "31.0.1",
     "postcss": "8.5.32",
     "postcss-custom-media": "12.0.3",
     "postcss-mixins": "9.0.4",
@@ -113,7 +120,8 @@
     "typed-css-modules": "0.9.1",
     "typescript-plugin-css-modules": "5.3.0",
     "vite": "8.3.8",
-    "vite-css-modules": "1.16.1"
+    "vite-css-modules": "1.16.1",
+    "vitest": "5.1.2"
   },
   "resolutions": {
     "@types/react": "18.3.31",
