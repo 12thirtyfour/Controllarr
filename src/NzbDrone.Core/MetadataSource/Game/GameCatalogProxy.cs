@@ -71,7 +71,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DatCrcRegex = new Regex(
-            @"crc\s+([0-9a-fA-F]{8})",
+            @"crc\s+""?([0-9a-fA-F]{8})""?",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DatIsBiosRegex = new Regex(
@@ -79,15 +79,15 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DatMd5Regex = new Regex(
-            @"\bmd5\s+([0-9a-fA-F]{32})",
+            @"\bmd5\s+""?([0-9a-fA-F]{32})""?",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DatSha1Regex = new Regex(
-            @"\bsha1\s+([0-9a-fA-F]{40})",
+            @"\bsha1\s+""?([0-9a-fA-F]{40})""?",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DatSha256Regex = new Regex(
-            @"\bsha256\s+([0-9a-fA-F]{64})",
+            @"\bsha256\s+""?([0-9a-fA-F]{64})""?",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex VirtualConsoleTagRegex = new Regex(

@@ -336,12 +336,12 @@ namespace NzbDrone.Core.Dat
                 return;
             }
 
-            var sizeStr = ExtractClrToken(itemBody, "size");
-            var crc = ExtractClrToken(itemBody, "crc");
-            var md5 = ExtractClrToken(itemBody, "md5");
-            var sha1 = ExtractClrToken(itemBody, "sha1");
-            var sha256 = ExtractClrToken(itemBody, "sha256");
-            var status = ExtractClrToken(itemBody, "status");
+            var sizeStr = ExtractClrField(itemBody, "size");
+            var crc = ExtractClrField(itemBody, "crc");
+            var md5 = ExtractClrField(itemBody, "md5");
+            var sha1 = ExtractClrField(itemBody, "sha1");
+            var sha256 = ExtractClrField(itemBody, "sha256");
+            var status = ExtractClrField(itemBody, "status");
 
             var baseRomName = !string.IsNullOrWhiteSpace(romName) ? Path.GetFileNameWithoutExtension(romName) : null;
             var effectiveGameName = !string.IsNullOrWhiteSpace(gameName) ? gameName : baseRomName;

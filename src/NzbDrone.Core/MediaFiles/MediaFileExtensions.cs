@@ -100,10 +100,8 @@ namespace NzbDrone.Core.MediaFiles
             { ".gxb", Quality.Unknown },
             { ".hex", Quality.Unknown },
             { ".arduboy", Quality.Unknown },
-            { ".pdx", Quality.Unknown },
             { ".p8", Quality.Unknown },
             { ".tic", Quality.Unknown },
-            { ".pop", Quality.Unknown },
             { ".uze", Quality.Unknown },
             { ".wasm", Quality.Unknown },
             { ".mgw", Quality.Unknown },
@@ -128,7 +126,7 @@ namespace NzbDrone.Core.MediaFiles
             ".gg", ".pbp", ".cso", ".vpk", ".xbe", ".xex", ".pce", ".sgx", ".neo", ".ngp", ".ngc", ".a26", ".a52",
             ".a78", ".j64", ".jag", ".lnx", ".ws", ".wsc", ".col", ".int", ".vec", ".iso", ".xiso", ".bin", ".img", ".nrg", ".pkg",
             ".wad", ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2", ".pc2", ".raw", ".rom", ".sc", ".sf", ".sf7",
-            ".gam", ".fxe", ".gxb", ".hex", ".arduboy", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm", ".mgw", ".gnw", ".ips", ".bps", ".xdelta", ".vcdiff"
+            ".gam", ".fxe", ".gxb", ".hex", ".arduboy", ".p8", ".tic", ".uze", ".wasm", ".mgw", ".gnw", ".ips", ".bps", ".xdelta", ".vcdiff"
         ],
         StringComparer.OrdinalIgnoreCase);
 
@@ -138,7 +136,7 @@ namespace NzbDrone.Core.MediaFiles
             ".gb", ".gbc", ".gba", ".nds", ".dsi", ".vb", ".sg", ".sms", ".md", ".smd",
             ".gen", ".32x", ".gg", ".pce", ".sgx", ".neo", ".ngp", ".ngc", ".a26", ".a52",
             ".a78", ".j64", ".jag", ".lnx", ".ws", ".wsc", ".col", ".int", ".vec",
-            ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2", ".pc2", ".raw", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm",
+            ".min", ".chf", ".cpr", ".st", ".st2", ".sv", ".tgc", ".o2", ".pc2", ".raw", ".p8", ".tic", ".uze", ".wasm",
             ".rom", ".sc", ".sf", ".sf7", ".gam", ".fxe", ".gxb", ".hex", ".mgw", ".gnw"
         ],
         StringComparer.OrdinalIgnoreCase);

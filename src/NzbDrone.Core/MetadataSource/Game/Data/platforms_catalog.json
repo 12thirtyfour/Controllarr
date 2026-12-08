@@ -3952,43 +3952,6 @@
     }
   },
   {
-    "CatalogId": 1092,
-    "Name": "Panic Playdate",
-    "ShortName": "Playdate",
-    "Slug": "playdate",
-    "Manufacturer": "Panic",
-    "ReleaseYear": 2022,
-    "LibretroSystemName": "",
-    "RepresentativeBoxartName": "",
-    "Overview": "Panic's pocket-sized yellow handheld with a high-contrast 1-bit monochrome screen and signature mechanical crank for indie and seasonal digital games.",
-    "Aliases": [
-      "Playdate",
-      "Panic Playdate"
-    ],
-    "Extensions": [
-      ".pdx",
-      ".zip",
-      ".7z"
-    ],
-    "Hardware": {
-      "MisterCore": "",
-      "MisterRelativePath": "",
-      "AnaloguePocketCore": "",
-      "AnaloguePocketRelativePath": "",
-      "OnionOsCode": "",
-      "EmulationStationSlug": "",
-      "RetroArchSystem": "",
-      "SupportedDevices": [],
-      "BatoceraSlug": "",
-      "EverdriveFolder": ""
-    },
-    "Media": {
-      "IsOpticalRedump": false,
-      "SupportsChd": false,
-      "SupportsRvz": false
-    }
-  },
-  {
     "CatalogId": 1093,
     "Name": "PICO-8",
     "ShortName": "PICO-8",
@@ -4042,43 +4005,6 @@
     ],
     "Extensions": [
       ".tic",
-      ".zip",
-      ".7z"
-    ],
-    "Hardware": {
-      "MisterCore": "",
-      "MisterRelativePath": "",
-      "AnaloguePocketCore": "",
-      "AnaloguePocketRelativePath": "",
-      "OnionOsCode": "",
-      "EmulationStationSlug": "",
-      "RetroArchSystem": "",
-      "SupportedDevices": [],
-      "BatoceraSlug": "",
-      "EverdriveFolder": ""
-    },
-    "Media": {
-      "IsOpticalRedump": false,
-      "SupportsChd": false,
-      "SupportsRvz": false
-    }
-  },
-  {
-    "CatalogId": 1095,
-    "Name": "Pokitto",
-    "ShortName": "Pokitto",
-    "Slug": "pokitto",
-    "Manufacturer": "Pokitto Oy",
-    "ReleaseYear": 2017,
-    "LibretroSystemName": "",
-    "RepresentativeBoxartName": "",
-    "Overview": "Open-source ARM Cortex-M0+ DIY pocket game console featuring color pixel graphics, Python/C++ homebrew cartridges, and hardware GPIO expansion.",
-    "Aliases": [
-      "Pokitto"
-    ],
-    "Extensions": [
-      ".pop",
-      ".bin",
       ".zip",
       ".7z"
     ],

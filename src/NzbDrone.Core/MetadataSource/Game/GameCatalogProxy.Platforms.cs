@@ -225,11 +225,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                 databases.Add("Libretro");
                 return;
             }
-            else if (slug is "playdate" or "pokitto")
-            {
-                databases.Add("Custom DAT");
-                return;
-            }
             else if (PlatformRegistry.Default.IsOpticalRedump(slug))
             {
                 databases.Add("Redump");

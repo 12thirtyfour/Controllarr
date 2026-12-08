@@ -51,6 +51,8 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **ClrMamePro Quoted Hash Parsing for `TIC-80` (`GameCatalogProxy.cs`, `DatParserService.cs`)**:
+  - Updated `DatCrcRegex`, `DatMd5Regex`, `DatSha1Regex`, and `DatSha256Regex` to accept double-quoted ClrMamePro hash values and updated `DatParserService` to parse `size`, `crc`, `md5`, `sha1`, `sha256`, and `status` with `ExtractClrField` so `libretro-database/dat/TIC-80.dat` populates all games cleanly.
 - **Internet Archive 15-Minute RSS Sync Churn (`InternetArchiveIndexer.cs`, `IndexerFactory.cs`)**:
   - Set `InternetArchiveIndexer.SupportsRss => false` and seeded `EnableRss = false` (while enforcing `n.SupportsRss` in `IndexerFactory.RssEnabled`) so static Internet Archive listings are no longer re-polled every 15 minutes during RSS sync.
 - **NKit-Scrubbed Disc Deprioritization (`DownloadDecisionComparer.cs`)**:
@@ -62,6 +64,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Added `dolphin-tool` as a primary apt candidate ahead of `dolphin-emu` in `Dockerfile`.
 
 ### Removed
+- **Databaseless Empty Platforms (`playdate`, `pokitto`)**:
+  - Removed `Panic Playdate` (`playdate`) and `Pokitto` (`pokitto`) from `platforms_catalog.json`, `PlatformCatalogService`, `GameCatalogProxy.Platforms`, `MediaFileExtensions`, frontend themes (`themes.css`, `useTheme.ts`, `UISettings.tsx`, `useUiSettings.ts`), and console images (`playdate.png`, `pokitto.png`).
 - **Orphaned Legacy Files (`AuthenticationRequiredModal.tsx`, `AuthenticationRequiredModalContent.tsx`, `GameSearchGroup.cs`)**:
   - Removed the superseded first-run auth modal files (replaced by `SetupWizardModal`) and the unreferenced `GameSearchGroup` class.
 

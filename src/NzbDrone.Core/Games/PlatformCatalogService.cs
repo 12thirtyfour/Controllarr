@@ -1069,19 +1069,6 @@ namespace NzbDrone.Core.Games
             },
             new PlatformDefinition
             {
-                Name = "Panic Playdate",
-                Slug = "playdate",
-                Manufacturer = "Panic",
-                RegionalConsoleNames = new Dictionary<string, string>
-                {
-                    { "US", "Playdate" },
-                    { "EU", "Playdate" },
-                    { "JP", "Playdate" }
-                },
-                RomFileExtensions = new List<string> { ".pdx" }
-            },
-            new PlatformDefinition
-            {
                 Name = "PICO-8",
                 Slug = "pico8",
                 Manufacturer = "Lexaloffle Games",
@@ -1105,19 +1092,6 @@ namespace NzbDrone.Core.Games
                     { "JP", "TIC-80" }
                 },
                 RomFileExtensions = new List<string> { ".tic" }
-            },
-            new PlatformDefinition
-            {
-                Name = "Pokitto",
-                Slug = "pokitto",
-                Manufacturer = "Pokitto Oy",
-                RegionalConsoleNames = new Dictionary<string, string>
-                {
-                    { "US", "Pokitto" },
-                    { "EU", "Pokitto" },
-                    { "JP", "Pokitto" }
-                },
-                RomFileExtensions = new List<string> { ".pop", ".bin" }
             },
             new PlatformDefinition
             {
@@ -1224,7 +1198,7 @@ namespace NzbDrone.Core.Games
             "neogeo", "neogeocd", "ngp", "ngpc", "ws", "wonderswan", "vb",
             "3do", "cd32", "colecovision", "intellivision", "vectrex", "pcfx", "pokemonmini", "odyssey2", "videopacplus", "channelf", "cdi",
             "arcadia2001", "scv", "cassettevision", "loopy", "pv1000", "superacan", "vc4000", "studio2", "gx4000", "creativision", "vsmile", "zeebo", "picno",
-            "supervision", "gamecom", "adventurevision", "gamemaster", "gp32", "arduboy", "playdate", "pico8", "tic80", "pokitto", "uzebox", "wasm4", "gameandwatch", "leapster", "pocketchallengev2",
+            "supervision", "gamecom", "adventurevision", "gamemaster", "gp32", "arduboy", "pico8", "tic80", "uzebox", "wasm4", "gameandwatch", "leapster", "pocketchallengev2",
             "sufamiturbo", "ereader"
         };
 
@@ -1235,7 +1209,7 @@ namespace NzbDrone.Core.Games
             "jaguar", "neogeo", "ngp", "ngpc", "ws", "wonderswan", "vb", "psvita",
             "colecovision", "intellivision", "vectrex", "pokemonmini", "odyssey2", "videopacplus", "channelf",
             "arcadia2001", "scv", "cassettevision", "loopy", "pv1000", "superacan", "vc4000", "studio2", "gx4000", "creativision", "vsmile", "zeebo", "picno",
-            "supervision", "gamecom", "adventurevision", "gamemaster", "gp32", "arduboy", "playdate", "pico8", "tic80", "pokitto", "uzebox", "wasm4", "gameandwatch", "leapster", "pocketchallengev2"
+            "supervision", "gamecom", "adventurevision", "gamemaster", "gp32", "arduboy", "pico8", "tic80", "uzebox", "wasm4", "gameandwatch", "leapster", "pocketchallengev2"
         };
 
         public static readonly Dictionary<string, HashSet<string>> ExclusiveExtensionsByPlatform = new(StringComparer.OrdinalIgnoreCase)
@@ -1290,10 +1264,8 @@ namespace NzbDrone.Core.Games
             ["gamecom"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".tgc" },
             ["gp32"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".smc", ".fxe", ".gxb" },
             ["arduboy"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".hex", ".arduboy" },
-            ["playdate"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdx" },
             ["pico8"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".p8" },
             ["tic80"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".tic" },
-            ["pokitto"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pop" },
             ["uzebox"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".uze" },
             ["wasm4"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wasm" },
             ["gameandwatch"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".mgw", ".gnw" },
@@ -1408,10 +1380,8 @@ namespace NzbDrone.Core.Games
             ["gamemaster"] = new[] { "gamemaster", "game-master", "game master", "hartung game master" },
             ["gp32"] = new[] { "gp32", "gamepark-gp32", "gamepark gp32" },
             ["arduboy"] = new[] { "arduboy", "arduboy inc - arduboy" },
-            ["playdate"] = new[] { "playdate", "panic-playdate", "panic playdate" },
             ["pico8"] = new[] { "pico8", "pico-8", "lexaloffle pico-8" },
             ["tic80"] = new[] { "tic80", "tic-80", "nesbox tic-80" },
-            ["pokitto"] = new[] { "pokitto", "pokitto oy - pokitto" },
             ["uzebox"] = new[] { "uzebox", "belogic uzebox" },
             ["wasm4"] = new[] { "wasm4", "wasm-4" },
             ["gameandwatch"] = new[] { "gameandwatch", "game-and-watch", "game & watch", "nintendo game & watch", "handheld electronic game" },
@@ -1509,10 +1479,8 @@ namespace NzbDrone.Core.Games
             ["gamemaster"] = "Hartung Game Master",
             ["gp32"] = "GamePark GP32",
             ["arduboy"] = "Arduboy",
-            ["playdate"] = "Panic Playdate",
             ["pico8"] = "PICO-8",
             ["tic80"] = "TIC-80",
-            ["pokitto"] = "Pokitto",
             ["uzebox"] = "Uzebox",
             ["wasm4"] = "WASM-4",
             ["gameandwatch"] = "Nintendo Game & Watch",
@@ -1684,13 +1652,10 @@ namespace NzbDrone.Core.Games
             { "gp32", ".smc" },
             { "GamePark GP32", ".smc" },
             { "arduboy", ".hex" },
-            { "playdate", ".pdx" },
-            { "Panic Playdate", ".pdx" },
             { "pico8", ".p8" },
             { "PICO-8", ".p8" },
             { "tic80", ".tic" },
             { "TIC-80", ".tic" },
-            { "pokitto", ".pop" },
             { "uzebox", ".uze" },
             { "wasm4", ".wasm" },
             { "WASM-4", ".wasm" },

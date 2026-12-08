@@ -10,12 +10,12 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
     public class PlatformRegistryFixture
     {
         [Test]
-        public void should_load_all_97_platforms_with_metadata_and_extensions()
+        public void should_load_all_95_platforms_with_metadata_and_extensions()
         {
             var registry = new PlatformRegistry();
             var all = registry.GetAll();
 
-            all.Should().HaveCount(97);
+            all.Should().HaveCount(95);
             all.Should().OnlyContain(p =>
                 !string.IsNullOrWhiteSpace(p.Slug) &&
                 !string.IsNullOrWhiteSpace(p.Name) &&

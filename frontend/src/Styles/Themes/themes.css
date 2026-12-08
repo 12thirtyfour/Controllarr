@@ -248,10 +248,8 @@
 [data-theme=picno],
 [data-theme=pico],
 [data-theme=pico8],
-[data-theme=playdate],
 [data-theme=pocketchallengev2],
 [data-theme=pokemonmini],
-[data-theme=pokitto],
 [data-theme=ps1],
 [data-theme=ps2],
 [data-theme=ps3],
@@ -3562,38 +3560,6 @@
   --primaryHoverBorderColor: #67e8f9;
 }
 
-[data-theme=playdate],
-[data-theme=playdate-dark] {
-  /* Panic Playdate: matte charcoal-slate shell, signature goldenrod yellow & crank amber */
-  --paper: #161510;
-  --pageBackground: #161510;
-  --paperWarm: #201e16;
-  --paperCard: #2b281d;
-  --hairline: #433e2d;
-  --hairlineStrong: #5f573f;
-  --pageHeaderBackgroundColor: #0e0d0a;
-  --sidebarBackgroundColor: #12110c;
-  --sidebarActiveBackgroundColor: #574500;
-  --toolbarBackgroundColor: #1b1913;
-  --accent: #ffc500;
-  --accentDeep: #d4a100;
-  --accentGlow: #ffda47;
-  --primaryColor: #ffc500;
-  --selectedColor: #ffc500;
-  --controllarrBlue: #ffc500;
-  --sonarrBlue: var(--controllarrBlue);
-  --themeBlue: #ffc500;
-  --themeAlternateBlue: #d4a100;
-  --linkColor: #ffda47;
-  --linkHoverColor: #ffe680;
-  --inputFocusBorderColor: #ffc500;
-  --defaultHoverBorderColor: #ffc500;
-  --primaryBackgroundColor: #ca9800;
-  --primaryBorderColor: #ffc500;
-  --primaryHoverBackgroundColor: #e6ae00;
-  --primaryHoverBorderColor: #ffda47;
-}
-
 [data-theme=pico8],
 [data-theme=pico8-dark] {
   /* PICO-8: midnight indigo cart shell, vibrant 16-color crimson & warm peach */
@@ -3656,38 +3622,6 @@
   --primaryBorderColor: #38b764;
   --primaryHoverBackgroundColor: #2f9e55;
   --primaryHoverBorderColor: #5fd688;
-}
-
-[data-theme=pokitto],
-[data-theme=pokitto-dark] {
-  /* Pokitto: deep Nordic teal chassis, warm tactile amber */
-  --paper: #0f1c24;
-  --pageBackground: #0f1c24;
-  --paperWarm: #162833;
-  --paperCard: #1e3544;
-  --hairline: #2d4e63;
-  --hairlineStrong: #3e6985;
-  --pageHeaderBackgroundColor: #091217;
-  --sidebarBackgroundColor: #0c171e;
-  --sidebarActiveBackgroundColor: #52341b;
-  --toolbarBackgroundColor: #13222c;
-  --accent: #f4a261;
-  --accentDeep: #d97f38;
-  --accentGlow: #f8bc8c;
-  --primaryColor: #f4a261;
-  --selectedColor: #f4a261;
-  --controllarrBlue: #f4a261;
-  --sonarrBlue: var(--controllarrBlue);
-  --themeBlue: #f4a261;
-  --themeAlternateBlue: #38bdf8;
-  --linkColor: #f8bc8c;
-  --linkHoverColor: #fbd3b3;
-  --inputFocusBorderColor: #f4a261;
-  --defaultHoverBorderColor: #f4a261;
-  --primaryBackgroundColor: #c96f28;
-  --primaryBorderColor: #f4a261;
-  --primaryHoverBackgroundColor: #e08236;
-  --primaryHoverBorderColor: #f8bc8c;
 }
 
 [data-theme=uzebox],
@@ -6416,35 +6350,6 @@
   --primaryHoverBorderColor: #0e7490;
 }
 
-[data-theme=playdate-light] {
-  --paper: #fcfaf2;
-  --pageBackground: #fcfaf2;
-  --paperWarm: #f4eed9;
-  --paperCard: #fff;
-  --hairline: #e4dbb9;
-  --hairlineStrong: #cdbe8a;
-  --pageHeaderBackgroundColor: #211e14;
-  --sidebarBackgroundColor: #19160e;
-  --sidebarActiveBackgroundColor: #8f6b00;
-  --toolbarBackgroundColor: #f4eed9;
-  --accent: #b88600;
-  --accentDeep: #8f6800;
-  --accentGlow: #b88600;
-  --selectedColor: #b88600;
-  --controllarrBlue: #b88600;
-  --sonarrBlue: var(--controllarrBlue);
-  --themeBlue: #b88600;
-  --themeAlternateBlue: #8f6800;
-  --linkColor: #8f6800;
-  --linkHoverColor: #b88600;
-  --inputFocusBorderColor: #b88600;
-  --defaultHoverBorderColor: #b88600;
-  --primaryBackgroundColor: #b88600;
-  --primaryBorderColor: #b88600;
-  --primaryHoverBackgroundColor: #8f6800;
-  --primaryHoverBorderColor: #8f6800;
-}
-
 [data-theme=pico8-light] {
   --paper: #f6f4f8;
   --pageBackground: #f6f4f8;
@@ -6501,35 +6406,6 @@
   --primaryBorderColor: #258547;
   --primaryHoverBackgroundColor: #1b6636;
   --primaryHoverBorderColor: #1b6636;
-}
-
-[data-theme=pokitto-light] {
-  --paper: #f3f7f9;
-  --pageBackground: #f3f7f9;
-  --paperWarm: #e3edf2;
-  --paperCard: #fff;
-  --hairline: #c5d9e3;
-  --hairlineStrong: #9ec0d1;
-  --pageHeaderBackgroundColor: #183a4f;
-  --sidebarBackgroundColor: #112b3b;
-  --sidebarActiveBackgroundColor: #9e541a;
-  --toolbarBackgroundColor: #e3edf2;
-  --accent: #c4681f;
-  --accentDeep: #9e5114;
-  --accentGlow: #c4681f;
-  --selectedColor: #c4681f;
-  --controllarrBlue: #c4681f;
-  --sonarrBlue: var(--controllarrBlue);
-  --themeBlue: #c4681f;
-  --themeAlternateBlue: #183a4f;
-  --linkColor: #9e5114;
-  --linkHoverColor: #c4681f;
-  --inputFocusBorderColor: #c4681f;
-  --defaultHoverBorderColor: #c4681f;
-  --primaryBackgroundColor: #c4681f;
-  --primaryBorderColor: #c4681f;
-  --primaryHoverBackgroundColor: #9e5114;
-  --primaryHoverBorderColor: #9e5114;
 }
 
 [data-theme=uzebox-light] {

@@ -850,7 +850,7 @@ game (
         {
             var platforms = Subject.GetAllPlatforms(Language.English);
 
-            platforms.Should().HaveCount(97);
+            platforms.Should().HaveCount(95);
             platforms.Select(p => p.CatalogId).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.Title).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.TitleSlug).Should().OnlyHaveUniqueItems();
@@ -2056,7 +2056,7 @@ game (
         public void should_have_canonical_console_image_and_png_asset_for_every_built_in_platform()
         {
             var platforms = GameCatalogProxy.GetBuiltInPlatforms();
-            platforms.Should().HaveCount(97);
+            platforms.Should().HaveCount(95);
 
             var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             string consoleAssetDir = null;
@@ -3006,10 +3006,8 @@ game (
         {
             var expectedPlatforms = new[]
             {
-                ("playdate", "Panic Playdate", "", ".pdx"),
                 ("pico8", "PICO-8", "PICO-8", ".p8"),
                 ("tic80", "TIC-80", "TIC-80", ".tic"),
-                ("pokitto", "Pokitto", "", ".pop"),
                 ("uzebox", "Uzebox", "Uzebox", ".uze"),
                 ("wasm4", "WASM-4", "WASM-4", ".wasm")
             };
@@ -3022,6 +3020,33 @@ game (
                 platform.Extensions.Should().Contain(expectedExt);
                 NzbDrone.Core.MediaFiles.MediaFileExtensions.RomExtensions.Should().Contain(expectedExt);
             }
+        }
+
+        [Test]
+        public void should_parse_clrmamepro_dat_with_quoted_hashes_for_tic80()
+        {
+            const string tic80Dat = @"clrmamepro (
+	name ""TIC-80""
+	description ""TIC-80""
+	version ""2026.11.01""
+)
+
+game (
+	name ""'Dress up for Love'""
+	description ""'Dress Up For Love'""
+	rom ( name ""'Dress up for Love'.tic"" size ""40908"" md5 ""e573ded787e6367d337c3755982de4f9"" crc ""806e2dc4"" )
+)
+";
+            Subject.TryGetPlatformEntryBySlug("tic80", out var tic80).Should().BeTrue();
+            tic80.LibretroSystemName.Should().Be("TIC-80");
+
+            var datParser = new NzbDrone.Core.Dat.DatParserService();
+            var (_, entries) = datParser.Parse(tic80Dat);
+            entries.Should().ContainSingle();
+            entries[0].GameName.Should().Be("'Dress up for Love'");
+            entries[0].Crc32.Should().Be("806e2dc4");
+            entries[0].Md5.Should().Be("e573ded787e6367d337c3755982de4f9");
+            entries[0].Size.Should().Be(40908);
         }
 
         [Test]
