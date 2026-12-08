@@ -1149,7 +1149,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             return new string(chars).Trim();
         }
 
-        private static async Task<System.Net.Http.HttpResponseMessage> SendWithRedirectsAsync(
+        internal static TimeSpan? RetryDelayOverrideForTests { get; set; }
+
+        internal static async Task<System.Net.Http.HttpResponseMessage> SendWithRedirectsAsync(
             System.Net.Http.HttpClient httpClient,
             string requestUrl,
             string auth)
@@ -1157,40 +1159,89 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             var initialHost = Uri.TryCreate(requestUrl, UriKind.Absolute, out var initialUri)
                 ? initialUri.Host
                 : null;
-            var currentUrl = requestUrl;
+            const int maxTransientRetries = 3;
             const int maxRedirects = 10;
-            for (var i = 0; i < maxRedirects; i++)
+
+            for (var attempt = 0; attempt <= maxTransientRetries; attempt++)
             {
-                using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, currentUrl);
-                if (!string.IsNullOrWhiteSpace(auth) && ShouldSendAuthHeader(currentUrl, initialHost))
-                {
-                    req.Headers.TryAddWithoutValidation("Authorization", auth);
-                }
+                var currentUrl = requestUrl;
+                System.Net.Http.HttpResponseMessage response = null;
 
-                var response = await httpClient.SendAsync(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-                var status = (int)response.StatusCode;
-                if (status is 301 or 302 or 303 or 307 or 308)
+                for (var i = 0; i < maxRedirects; i++)
                 {
-                    var location = response.Headers.Location;
-                    response.Dispose();
-                    if (location == null)
+                    using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, currentUrl);
+                    if (!string.IsNullOrWhiteSpace(auth) && ShouldSendAuthHeader(currentUrl, initialHost))
                     {
-                        throw new System.Net.Http.HttpRequestException("Redirect response did not include a Location header.");
+                        req.Headers.TryAddWithoutValidation("Authorization", auth);
                     }
 
-                    if (!location.IsAbsoluteUri)
+                    response = await httpClient.SendAsync(req, System.Net.Http.HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                    var status = (int)response.StatusCode;
+                    if (status is 301 or 302 or 303 or 307 or 308)
                     {
-                        location = new Uri(new Uri(currentUrl), location);
+                        var location = response.Headers.Location;
+                        response.Dispose();
+                        response = null;
+                        if (location == null)
+                        {
+                            throw new System.Net.Http.HttpRequestException("Redirect response did not include a Location header.");
+                        }
+
+                        if (!location.IsAbsoluteUri)
+                        {
+                            location = new Uri(new Uri(currentUrl), location);
+                        }
+
+                        currentUrl = location.ToString();
+                        continue;
                     }
 
-                    currentUrl = location.ToString();
-                    continue;
+                    if (attempt < maxTransientRetries && status is 429 or 502 or 503 or 504)
+                    {
+                        var delay = ResolveRetryDelay(response, attempt);
+                        response.Dispose();
+                        response = null;
+                        await Task.Delay(delay).ConfigureAwait(false);
+                        break;
+                    }
+
+                    return response;
                 }
 
-                return response;
+                if (response == null && attempt == maxTransientRetries)
+                {
+                    return null;
+                }
             }
 
             return null;
+        }
+
+        private static TimeSpan ResolveRetryDelay(System.Net.Http.HttpResponseMessage response, int attempt)
+        {
+            if (RetryDelayOverrideForTests.HasValue)
+            {
+                return RetryDelayOverrideForTests.Value;
+            }
+
+            var retryAfter = response?.Headers?.RetryAfter;
+            if (retryAfter?.Delta != null)
+            {
+                var delta = retryAfter.Delta.Value;
+                return delta < TimeSpan.FromSeconds(1)
+                    ? TimeSpan.FromSeconds(1)
+                    : (delta > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : delta);
+            }
+
+            if (retryAfter?.Date != null)
+            {
+                var delta = retryAfter.Date.Value - DateTimeOffset.UtcNow;
+                return delta < TimeSpan.FromSeconds(1)
+                    ? TimeSpan.FromSeconds(1)
+                    : (delta > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : delta);
+            }
+
+            return TimeSpan.FromSeconds(Math.Pow(2, attempt + 1));
         }
 
         private static bool ShouldSendAuthHeader(string targetUrl, string initialHost)

@@ -33,6 +33,15 @@ All notable changes to **Controllarr** are documented in this file.
   - Configured Vitest (`jsdom` environment, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`) with `yarn test` and `yarn test:watch` scripts.
   - Added unit, hook, and component test suites covering `formatBytes`, `usePrevious`, `platformDetailsUtils`, `platformRegionGrouping`, `interactiveImportUtils`, `LibraryTriageDrawer`, `PlatformDetailsRegion`, and `InteractiveImportModalContent`.
 
+### Changed
+- **Internet Archive Search, Ranking, and Download Improvements (`InternetArchiveIndexer.cs`, `InternetArchiveParser.cs`, `InternetArchiveRequestGenerator.cs`, `DownloadDecisionComparer.cs`, `InternetArchive.cs`, `ReleaseInfo.cs`)**:
+  - **Pre-Download DAT Hash Boost**: Matched uncompressed, non-collection Internet Archive manifest entries (`crc32`/`sha1`/`md5` from `/metadata/{id}/files`) against `IDatCacheService` to set `ReleaseInfo.IsDatVerifiedHash` as a positive ranking boost in `DownloadDecisionComparer` (compressed archive outer hashes and collection packages are excluded, and unmatched entries are never rejected pre-download).
+  - **Direct File Resolution for Single-Game `/compress/` Hits**: Inspected `/metadata/{id}/files` for top single-game `advancedsearch.php` `/compress/` hits in `InternetArchiveIndexer.FetchPage` and rewrote matching entries to direct `/download/{id}/{file}` URLs.
+  - **Primary Archive Order & Ranking Preference**: Added 1-based `ReleaseInfo.PrimaryArchiveRank` from `PrimaryArchiveUrls` order and `DownloadDecisionComparer.ComparePrimaryArchiveRank` so rank `1` > `2` > ... > `0` is preferred.
+  - **Unified Tier 0 Search Requests**: Placed primary archive manifest lookups, primary collection-scoped searches, and primary platform-scoped global searches together in Tier 0 (with expanded fallback terms in Tier 1) so rejected Primary Archive hits do not block valid global retail hits.
+  - **Popularity Sorting for Global `advancedsearch.php` Queries**: Appended `&sort[]=downloads+desc` when `ignorePrimaryArchives` is `true`.
+  - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
+
 ### Fixed
 - **SD Card Export Duplicate & Existing-File Handling (`SdCardExporterService.cs`)**:
   - Added per-batch destination path deduplication (`seenDestinationPaths`) in `ExportToSdCard` and `overwrite` guards in `ZipSingleRom` and `ExportPlatformMediaAndGamelist` so re-exports or duplicate ROM variants skip cleanly instead of throwing `IOException: The file '...' already exists.`

@@ -51,6 +51,12 @@ namespace NzbDrone.Core.Parser.Model
         public bool RequiresCredentials { get; set; }
         public bool MissingCredentials { get; set; }
 
+        [JsonIgnore]
+        public bool IsDatVerifiedHash { get; set; }
+
+        [JsonIgnore]
+        public int PrimaryArchiveRank { get; set; }
+
         public int Age
         {
             get

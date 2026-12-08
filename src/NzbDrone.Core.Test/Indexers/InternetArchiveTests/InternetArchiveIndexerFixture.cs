@@ -753,10 +753,13 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
 
             var chain = generator.GetSearchRequests(criteria);
 
-            // Non-interactive searches should place direct metadata lookup first, then primary collection, then platform-scoped and global fallbacks in separate tiers
-            chain.Tiers.Should().BeGreaterThanOrEqualTo(4);
+            // Non-interactive searches should place primary archive manifest, primary collection, and primary platform-scoped global search in Tier 0, with expanded fallback terms in Tier 1
+            chain.Tiers.Should().BeGreaterThanOrEqualTo(2);
             var tier0 = chain.GetTier(0).SelectMany(p => p).Select(r => r.Url.FullUri).ToList();
-            tier0.Should().ContainSingle().Which.Should().Contain("/metadata/htgdb-gamepacks/files?search=Pokemon%20Diamond%20Version");
+            tier0.Should().Contain(u => u.Contains("/metadata/htgdb-gamepacks/files?search=Pokemon%20Diamond%20Version"));
+            tier0.Should().Contain(u => u.Contains("/advancedsearch.php") && u.Contains("sort[]=downloads+desc"));
+            var tier1 = chain.GetTier(1).SelectMany(p => p).Select(r => r.Url.FullUri).ToList();
+            tier1.Should().Contain(u => u.Contains("Pokemon%20AND%20Diamond") && !u.Split('#')[0].Contains("Version"));
         }
 
         [Test]

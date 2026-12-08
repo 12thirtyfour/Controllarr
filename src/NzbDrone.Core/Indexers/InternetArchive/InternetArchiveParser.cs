@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Indexers.Exceptions;
 using NzbDrone.Core.MediaFiles.Archive;
@@ -423,14 +424,21 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         private static readonly ConcurrentDictionary<string, Regex> AliasWordBoundaryRegexCache =
             new ConcurrentDictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
 
-        private readonly InternetArchiveIndexerSettings _settings;
+        internal static readonly HashSet<string> CompressedArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".zip", ".7z", ".rar", ".tar", ".gz", ".bz2", ".xz"
+        };
 
-        public InternetArchiveParser(InternetArchiveIndexerSettings settings)
+        private readonly InternetArchiveIndexerSettings _settings;
+        private readonly IDatCacheService _datCacheService;
+
+        public InternetArchiveParser(InternetArchiveIndexerSettings settings, IDatCacheService datCacheService = null)
         {
             _settings = settings;
+            _datCacheService = datCacheService;
         }
 
-        private static bool MatchesSearchTerm(string fileNameOnly, string fullName, string searchTerm)
+        internal static bool MatchesSearchTerm(string fileNameOnly, string fullName, string searchTerm)
         {
             if (string.IsNullOrWhiteSpace(searchTerm))
             {
@@ -609,6 +617,9 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     return results;
                 }
 
+                var manifestPrimaryRankMap = BuildPrimaryArchiveRankMap(_settings);
+                var archiveRank = manifestPrimaryRankMap.TryGetValue(archiveId, out var r) ? r : 0;
+
                 foreach (var file in manifestFiles)
                 {
                     if (string.IsNullOrWhiteSpace(file.Name))
@@ -690,6 +701,12 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     }
 
                     var escapedPath = string.Join("/", file.Name.TrimStart('/').Split('/').Select(Uri.EscapeDataString));
+                    var isCompressedFile = !string.IsNullOrWhiteSpace(ext) && CompressedArchiveExtensions.Contains(ext);
+                    var isDatVerified = _datCacheService != null &&
+                                        !isCollectionSearch &&
+                                        !parsedRomInfo.IsFullSetArchive &&
+                                        !isCompressedFile &&
+                                        MatchesDatCache(_datCacheService, file.Sha1, file.Crc32, file.Md5);
 
                     var releaseInfo = new ReleaseInfo
                     {
@@ -703,7 +720,9 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         RequiresCredentials = requiresCredentials,
                         Origin = file.Name,
                         Container = container,
-                        ParsedRomInfo = parsedRomInfo
+                        ParsedRomInfo = parsedRomInfo,
+                        IsDatVerifiedHash = isDatVerified,
+                        PrimaryArchiveRank = archiveRank
                     };
 
                     results.Add(releaseInfo);
@@ -728,10 +747,8 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 return new List<ReleaseInfo>();
             }
 
-            var primaryArchiveIds = _settings?.PrimaryArchiveUrls?
-                .Select(InternetArchiveIndexerSettings.ExtractIdentifier)
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase) ?? new HashSet<string>();
+            var primaryRankMap = BuildPrimaryArchiveRankMap(_settings);
+            var primaryArchiveIds = primaryRankMap.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var isCollectionSearchQuery = requestUrl.IndexOf("_collection=true", StringComparison.OrdinalIgnoreCase) >= 0;
 
@@ -845,13 +862,87 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     RequiresCredentials = requiresCredentials,
                     Origin = BuildArchiveOrigin(doc),
                     Container = docContainer,
-                    ParsedRomInfo = docRomInfo
+                    ParsedRomInfo = docRomInfo,
+                    PrimaryArchiveRank = ResolvePrimaryArchiveRank(doc, primaryRankMap)
                 };
 
                 results.Add(releaseInfo);
             }
 
             return results;
+        }
+
+        internal static bool MatchesDatCache(IDatCacheService datCacheService, string sha1, string crc32, string md5)
+        {
+            if (datCacheService == null)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(sha1) && datCacheService.FindBySha1(sha1.Trim()) != null)
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(crc32) && datCacheService.FindByCrc32(crc32.Trim()) != null)
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(md5) && datCacheService.FindByMd5(md5.Trim()) != null)
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        private static Dictionary<string, int> BuildPrimaryArchiveRankMap(InternetArchiveIndexerSettings settings)
+        {
+            var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            if (settings?.PrimaryArchiveUrls == null)
+            {
+                return map;
+            }
+
+            var rank = 1;
+            foreach (var raw in settings.PrimaryArchiveUrls)
+            {
+                var id = InternetArchiveIndexerSettings.ExtractIdentifier(raw);
+                if (!string.IsNullOrWhiteSpace(id) && !map.ContainsKey(id))
+                {
+                    map[id] = rank++;
+                }
+            }
+
+            return map;
+        }
+
+        private static int ResolvePrimaryArchiveRank(InternetArchiveDoc doc, Dictionary<string, int> primaryRankMap)
+        {
+            if (doc == null || primaryRankMap == null || primaryRankMap.Count == 0)
+            {
+                return 0;
+            }
+
+            var best = 0;
+            if (!string.IsNullOrWhiteSpace(doc.Identifier) && primaryRankMap.TryGetValue(doc.Identifier, out var idRank))
+            {
+                best = idRank;
+            }
+
+            if (!string.IsNullOrWhiteSpace(doc.Collection))
+            {
+                foreach (var token in doc.Collection.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (primaryRankMap.TryGetValue(token.Trim(), out var colRank) && (best == 0 || colRank < best))
+                    {
+                        best = colRank;
+                    }
+                }
+            }
+
+            return best;
         }
 
         private static bool IsLooseDiscTrackFile(string fileName, string ext, string platformSlug, string platformName)

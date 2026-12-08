@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using NLog;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Dat;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -38,15 +39,19 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         public override IEnumerable<FailDownloads> DefaultFailDownloads =>
             [FailDownloads.Executables, FailDownloads.PotentiallyDangerous, FailDownloads.UserDefinedExtensions];
 
+        private readonly IDatCacheService _datCacheService;
+
         public InternetArchiveIndexer(
             IHttpClient httpClient,
             IIndexerStatusService indexerStatusService,
             IConfigService configService,
             IParsingService parsingService,
             Logger logger,
-            ILocalizationService localizationService)
+            ILocalizationService localizationService,
+            IDatCacheService datCacheService = null)
             : base(httpClient, indexerStatusService, configService, parsingService, logger, localizationService)
         {
+            _datCacheService = datCacheService;
         }
 
         public override IIndexerRequestGenerator GetRequestGenerator()
@@ -56,7 +61,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
         public override IParseIndexerResponse GetParser()
         {
-            return new InternetArchiveParser(Settings);
+            return new InternetArchiveParser(Settings, _datCacheService);
         }
 
         protected override async Task<IndexerResponse> FetchIndexerResponse(IndexerRequest request)
@@ -123,13 +128,14 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
             if (string.IsNullOrWhiteSpace(requestUrl) ||
                 !requestUrl.Contains("/advancedsearch.php", StringComparison.OrdinalIgnoreCase) ||
-                !requestUrl.Contains("_collection=true", StringComparison.OrdinalIgnoreCase) ||
                 releases == null ||
                 releases.Count == 0)
             {
                 return releases;
             }
 
+            var isCollectionSearch = requestUrl.Contains("_collection=true", StringComparison.OrdinalIgnoreCase);
+            var searchTerm = ExtractFragmentParam(requestUrl, "_searchTerm");
             var platformSlug = ExtractFragmentParam(requestUrl, "_platform");
             var platformName = ExtractFragmentParam(requestUrl, "_platformName");
             var baseUrl = Settings?.BaseUrl?.TrimEnd('/') ?? "https://archive.org";
@@ -180,7 +186,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         continue;
                     }
 
-                    var candidateArchives = new List<(InternetArchiveFileItem File, long Size)>();
+                    var candidateArchives = new List<(InternetArchiveFileItem File, long Size, bool IsDatVerified, bool MatchesTerm)>();
                     var hasAnyCompatibleFile = false;
 
                     foreach (var file in files)
@@ -191,6 +197,12 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         }
 
                         var ext = Path.GetExtension(file.Name);
+                        if (file.Name.EndsWith("_jp2.zip", StringComparison.OrdinalIgnoreCase) ||
+                            file.Name.EndsWith("_images.zip", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
                         var compatible = string.IsNullOrWhiteSpace(platformSlug) ||
                                          PlatformCompatibilityValidator.IsCompatible(file.Name, platformSlug, platformName, file.Format, identifier);
 
@@ -203,24 +215,54 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                                         ext.Equals(".7z", StringComparison.OrdinalIgnoreCase) ||
                                         ext.Equals(".rar", StringComparison.OrdinalIgnoreCase);
 
-                        if (compatible && isArchive &&
-                            !file.Name.EndsWith("_jp2.zip", StringComparison.OrdinalIgnoreCase) &&
-                            !file.Name.EndsWith("_images.zip", StringComparison.OrdinalIgnoreCase))
+                        if (isCollectionSearch)
                         {
-                            var fileSize = long.TryParse(file.Size, out var parsedSize) ? parsedSize : 0;
-                            candidateArchives.Add((file, fileSize));
+                            if (compatible && isArchive)
+                            {
+                                var fileSize = long.TryParse(file.Size, out var parsedSize) ? parsedSize : 0;
+                                candidateArchives.Add((file, fileSize, false, true));
+                            }
+
+                            continue;
                         }
+
+                        var isNonRomExt = string.IsNullOrWhiteSpace(ext) ||
+                                          ext.ToLowerInvariant() is ".xml" or ".sqlite" or ".torrent" or ".json" or ".txt" or ".png" or ".jpg" or ".jpeg" or ".pdf" or ".gif" or ".nfo" or ".sfv" or ".md5" or ".sha1" or ".dat" or ".html" or ".htm" or ".log";
+                        if (!compatible || isNonRomExt)
+                        {
+                            continue;
+                        }
+
+                        var fileNameOnly = Path.GetFileName(file.Name);
+                        var matchesTerm = string.IsNullOrWhiteSpace(searchTerm) ||
+                                          InternetArchiveParser.MatchesSearchTerm(fileNameOnly, file.Name, searchTerm);
+                        if (!matchesTerm)
+                        {
+                            continue;
+                        }
+
+                        var singleSize = long.TryParse(file.Size, out var parsedSingleSize) ? parsedSingleSize : 0;
+                        var isCompressed = InternetArchiveParser.CompressedArchiveExtensions.Contains(ext);
+                        var isDatVerified = _datCacheService != null &&
+                                            !isCompressed &&
+                                            InternetArchiveParser.MatchesDatCache(_datCacheService, file.Sha1, file.Crc32, file.Md5);
+
+                        candidateArchives.Add((file, singleSize, isDatVerified, true));
                     }
 
-                    if (!string.IsNullOrWhiteSpace(platformSlug) && !hasAnyCompatibleFile)
+                    if (isCollectionSearch && !string.IsNullOrWhiteSpace(platformSlug) && !hasAnyCompatibleFile)
                     {
                         _logger.Debug("Skipping Internet Archive collection '{0}' ({1}): manifest contains no files compatible with '{2}'.", release.Title, identifier, platformSlug);
                         continue;
                     }
 
-                    var bestArchive = candidateArchives
-                        .OrderByDescending(c => c.Size)
-                        .FirstOrDefault();
+                    var bestArchive = isCollectionSearch
+                        ? candidateArchives.OrderByDescending(c => c.Size).FirstOrDefault()
+                        : candidateArchives
+                            .OrderByDescending(c => c.IsDatVerified)
+                            .ThenByDescending(c => c.Size > 0)
+                            .ThenBy(c => c.Size)
+                            .FirstOrDefault();
 
                     if (bestArchive.File != null)
                     {
@@ -231,7 +273,12 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             release.Size = bestArchive.Size;
                         }
 
-                        _logger.Debug("Resolved Internet Archive collection '{0}' to direct archive '{1}' (bypassing /compress/).", identifier, bestArchive.File.Name);
+                        if (bestArchive.IsDatVerified)
+                        {
+                            release.IsDatVerifiedHash = true;
+                        }
+
+                        _logger.Debug("Resolved Internet Archive item '{0}' to direct file '{1}' (bypassing /compress/).", identifier, bestArchive.File.Name);
                     }
                 }
                 catch (Exception ex)

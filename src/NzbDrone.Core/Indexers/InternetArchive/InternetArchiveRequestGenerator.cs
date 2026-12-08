@@ -184,27 +184,28 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
                 if (!searchCriteria.InteractiveSearch)
                 {
-                    pageableRequests.AddTier();
-
-                    if (!isPlatformCollection && pagedTerms.Count > 1)
+                    if (isPlatformCollection)
                     {
-                        pageableRequests.Add(GetPagedRequests(pagedTerms[0], platformParam, ignorePrimaryArchives: false, isCollectionSearch: false, maxPagesOverride: 1));
                         pageableRequests.AddTier();
 
-                        foreach (var term in pagedTerms.Skip(1))
+                        foreach (var term in pagedTerms)
                         {
-                            pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: false, maxPagesOverride: 1));
+                            pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: true, maxPagesOverride: 1));
                         }
+
+                        pageableRequests.AddTier();
                     }
                     else
                     {
-                        foreach (var term in pagedTerms)
+                        // Keep primary archive collection-scoped search in the same tier as primary manifests
+                        // and primary platform-scoped global search so rejected primary-archive hits do not
+                        // short-circuit valid global matches; ComparePrimaryArchiveRank still ensures primary
+                        // archives win whenever valid.
+                        if (pagedTerms.Count > 0)
                         {
-                            pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: isPlatformCollection, maxPagesOverride: 1));
+                            pageableRequests.Add(GetPagedRequests(pagedTerms[0], platformParam, ignorePrimaryArchives: false, isCollectionSearch: false, maxPagesOverride: 1));
                         }
                     }
-
-                    pageableRequests.AddTier();
                 }
                 else
                 {
@@ -444,7 +445,8 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
             for (var page = 1; page <= totalPages; page++)
             {
-                var url = $"{baseUrl}/advancedsearch.php?q={Uri.EscapeDataString(query)}&fl[]=identifier&fl[]=title&fl[]=mediatype&fl[]=collection&fl[]=subject&fl[]=description&fl[]=date&fl[]=item_size&fl[]=publicdate&fl[]=downloads&fl[]=access-restricted-item&rows={PageSize}&page={page}&output=json{platformParam}";
+                var sortParam = ignorePrimaryArchives ? "&sort[]=downloads+desc" : string.Empty;
+                var url = $"{baseUrl}/advancedsearch.php?q={Uri.EscapeDataString(query)}&fl[]=identifier&fl[]=title&fl[]=mediatype&fl[]=collection&fl[]=subject&fl[]=description&fl[]=date&fl[]=item_size&fl[]=publicdate&fl[]=downloads&fl[]=access-restricted-item{sortParam}&rows={PageSize}&page={page}&output=json{platformParam}";
                 yield return new IndexerRequest(new HttpRequest(url, HttpAccept.Json));
             }
         }

@@ -35,6 +35,8 @@ namespace NzbDrone.Core.DecisionEngine
                 CompareQuality,
                 CompareCustomFormatScore,
                 CompareProtocol,
+                CompareDatHashVerified,
+                ComparePrimaryArchiveRank,
                 CompareEpisodeCount,
                 CompareEpisodeNumber,
                 CompareCollectionPreservationQuality,
@@ -372,6 +374,26 @@ namespace NzbDrone.Core.DecisionEngine
             });
 
             return result;
+        }
+
+        private int CompareDatHashVerified(DownloadDecision x, DownloadDecision y)
+        {
+            if (IsCollectionPackage(x) || IsCollectionPackage(y))
+            {
+                return 0;
+            }
+
+            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+                remoteEpisode.Release?.IsDatVerifiedHash == true ? 1 : 0);
+        }
+
+        private int ComparePrimaryArchiveRank(DownloadDecision x, DownloadDecision y)
+        {
+            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+            {
+                var rank = remoteEpisode.Release?.PrimaryArchiveRank ?? 0;
+                return rank > 0 ? int.MaxValue - rank : 0;
+            });
         }
 
         private int CompareEpisodeCount(DownloadDecision x, DownloadDecision y)
