@@ -54,7 +54,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Fixed
 - **Console Artwork Polish (`loopy.png`, `uzebox.png`, `tic80.png`, `wasm4.png`)**:
-  - Removed trapped white background pockets inside the controller cable loops of `loopy.png`.
+  - Re-rendered `loopy.png` from the 4680×2370 Wikimedia Commons original (`Casio-Loopy-Console-Set.png`) with 2px full-res matte erosion, inward edge-color decontamination, and premultiplied `LANCZOS` supersampling to eliminate the jagged white halo around the controller and cord.
   - Replaced the `uzebox.png` diagram with an authentic Wikimedia Commons Belogic Uzebox hardware photograph (`Uze_open_console_01.jpg`), and kept official project icons for software-only fantasy consoles (`tic80.png`, `wasm4.png`).
 - **Library Triage Duplicate Deletion & Modal Contrast (`LibraryTriageDrawer.tsx`, `LibraryTriageDrawer.module.css`)**:
   - Updated `normalizeCategory` in `LibraryTriageDrawer` to match case-insensitive API enum values (`duplicate`, `misfiled`, `corrupt`, `unverified`) so **Delete All Duplicates** and category filter tabs work with camelCase JSON serialization.
