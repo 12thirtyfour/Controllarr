@@ -607,6 +607,42 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("MetadataGenerateGamelistXml", value); }
         }
 
+        public string ProwlarrUrl
+        {
+            get { return GetValue("ProwlarrUrl", string.Empty); }
+            set { SetValue("ProwlarrUrl", value); }
+        }
+
+        public string ProwlarrApiKey
+        {
+            get { return GetValue("ProwlarrApiKey", string.Empty); }
+            set { SetValue("ProwlarrApiKey", value); }
+        }
+
+        public bool ProwlarrSyncUsenet
+        {
+            get { return GetValueBoolean("ProwlarrSyncUsenet", true); }
+            set { SetValue("ProwlarrSyncUsenet", value); }
+        }
+
+        public bool ProwlarrSyncTorrent
+        {
+            get { return GetValueBoolean("ProwlarrSyncTorrent", true); }
+            set { SetValue("ProwlarrSyncTorrent", value); }
+        }
+
+        public bool ProwlarrOnlyGameCategories
+        {
+            get { return GetValueBoolean("ProwlarrOnlyGameCategories", false); }
+            set { SetValue("ProwlarrOnlyGameCategories", value); }
+        }
+
+        public bool ProwlarrRemoveStaleIndexers
+        {
+            get { return GetValueBoolean("ProwlarrRemoveStaleIndexers", false); }
+            set { SetValue("ProwlarrRemoveStaleIndexers", value); }
+        }
+
         public CertificateValidationType CertificateValidation =>
             GetValueEnum("CertificateValidation", CertificateValidationType.Enabled);
 

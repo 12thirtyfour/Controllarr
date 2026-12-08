@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-08
 
 ### Added
+- **Prowlarr Indexer Sync for Usenet & Torrent (`ProwlarrSyncService.cs`, `ProwlarrController.cs`, `ProwlarrSyncModal.tsx`, `IndexerSettings.tsx`, `Newznab.cs`, `Torznab.cs`)**:
+  - Added `ProwlarrSyncService` and `/api/v3` + `/api/v5/prowlarr` endpoints (`GET/POST /settings`, `POST /test`, `POST /indexers`, `POST /sync`) to connect to Prowlarr (`/api/v1/system/status` and `/api/v1/indexer`), discover Usenet and Torrent indexers, extract console game categories (`1000`–`1180`), and sync them into Controllarr as `Newznab` and `Torznab` indexers with `FilterNonGameCategories = true`.
+  - Added manual **Prowlarr (Usenet)** (`Newznab`) and **Prowlarr (Torrent)** (`Torznab`) presets, persisted Prowlarr settings in `IConfigService`, and added the **Prowlarr Sync** toolbar modal in **Settings → Indexers**.
+  - Added backend (`ProwlarrSyncServiceFixture`) and frontend (`ProwlarrSyncModalContent.test.tsx`) unit tests.
 - **First-Run & Re-launchable Setup Wizard (`SetupWizardModal.tsx`, `SetupWizardModalContent.tsx`, `GeneralSettings.tsx`, `Page.tsx`, `UiSettingsResource.cs`, `IConfigService.cs`)**:
   - Added a 6-step Setup Wizard that automatically launches on first start when authentication is unconfigured and can be re-launched anytime via the **Setup Wizard** toolbar button in **Settings → General**.
   - Walks through Security & Access (username, password, login type, allowed hosts), Base Library Path (`useRootFolders`), optional Internet Archive S3 Keys (with signup and `https://archive.org/account/s3.php` links), optional Preferred Archives (`PrimaryArchiveUrls` with generic example and Indexer Settings guidance), optional Metadata Scrapers (ScreenScraper, IGDB, TheGamesDB), and a Summary checklist with `SetupWizardCompleted` persistence.

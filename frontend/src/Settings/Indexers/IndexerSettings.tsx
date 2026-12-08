@@ -17,6 +17,7 @@ import translate from 'Utilities/String/translate';
 import Indexers from './Indexers/Indexers';
 import ManageIndexersModal from './Indexers/Manage/ManageIndexersModal';
 import IndexerOptions from './Options/IndexerOptions';
+import ProwlarrSyncModal from './Prowlarr/ProwlarrSyncModal';
 import { useTestAllIndexers } from './useIndexers';
 
 function IndexerSettings() {
@@ -33,6 +34,7 @@ function IndexerSettings() {
   const [hasPendingChanges, setHasPendingChanges] = useState(false);
   const [isManageIndexersModalOpen, setIsManageIndexersModalOpen] =
     useState(false);
+  const [isProwlarrModalOpen, setIsProwlarrModalOpen] = useState(false);
 
   const handleSetChildSave = useCallback((saveCallback: SaveCallback) => {
     saveOptions.current = saveCallback;
@@ -52,6 +54,14 @@ function IndexerSettings() {
 
   const handleManageIndexersModalClose = useCallback(() => {
     setIsManageIndexersModalOpen(false);
+  }, []);
+
+  const handleProwlarrPress = useCallback(() => {
+    setIsProwlarrModalOpen(true);
+  }, []);
+
+  const handleProwlarrModalClose = useCallback(() => {
+    setIsProwlarrModalOpen(false);
   }, []);
 
   const handleSavePress = useCallback(() => {
@@ -101,6 +111,15 @@ function IndexerSettings() {
             iconName={icons.MANAGE}
             onPress={handleManageIndexersPress}
           />
+
+          <ToolbarItem
+            id="prowlarr"
+            priority={1}
+            groupId="extras"
+            label="Prowlarr Sync"
+            iconName={icons.REFRESH}
+            onPress={handleProwlarrPress}
+          />
         </>
       }
       onSavePress={handleSavePress}
@@ -139,6 +158,11 @@ function IndexerSettings() {
           <ManageIndexersModal
             isOpen={isManageIndexersModalOpen}
             onModalClose={handleManageIndexersModalClose}
+          />
+
+          <ProwlarrSyncModal
+            isOpen={isProwlarrModalOpen}
+            onModalClose={handleProwlarrModalClose}
           />
         </div>
       </PageContentBody>

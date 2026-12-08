@@ -134,5 +134,13 @@ namespace NzbDrone.Core.Configuration
         bool MetadataManualsPdf { get; set; }
         bool MetadataPublishingMetadata { get; set; }
         bool MetadataGenerateGamelistXml { get; set; }
+
+        // Prowlarr
+        string ProwlarrUrl { get; set; }
+        string ProwlarrApiKey { get; set; }
+        bool ProwlarrSyncUsenet { get; set; }
+        bool ProwlarrSyncTorrent { get; set; }
+        bool ProwlarrOnlyGameCategories { get; set; }
+        bool ProwlarrRemoveStaleIndexers { get; set; }
     }
 }

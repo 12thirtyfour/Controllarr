@@ -10,6 +10,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers.Newznab;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser;
+using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Indexers.Torznab
@@ -47,6 +48,14 @@ namespace NzbDrone.Core.Indexers.Torznab
                 FilterNonGameCategories = Settings?.FilterNonGameCategories ?? true,
                 AllowedCategories = Settings?.Categories != null ? new HashSet<int>(Settings.Categories) : null
             };
+        }
+
+        public override IEnumerable<ProviderDefinition> DefaultDefinitions
+        {
+            get
+            {
+                yield return GetDefinition("Prowlarr (Torrent)", GetSettings("http://localhost:9696/1", apiPath: "/api"));
+            }
         }
 
         private IndexerDefinition GetDefinition(string name, TorznabSettings settings)
