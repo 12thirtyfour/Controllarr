@@ -223,6 +223,38 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             }
         }
 
+        [Test]
+        public void should_not_support_rss_sync_on_internet_archive_indexer()
+        {
+            var indexer = new InternetArchiveIndexer(
+                new Mock<IHttpClient>().Object,
+                new Mock<IIndexerStatusService>().Object,
+                new Mock<IConfigService>().Object,
+                new Mock<NzbDrone.Core.Parser.IParsingService>().Object,
+                LogManager.GetCurrentClassLogger(),
+                new Mock<ILocalizationService>().Object);
+
+            indexer.SupportsRss.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_prefer_clean_disc_dump_over_nkit_iso_in_decision_comparer()
+        {
+            var delayService = new Mock<IDelayProfileService>();
+            delayService.Setup(d => d.BestForTags(It.IsAny<HashSet<int>>()))
+                .Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Http });
+
+            var comparer = new DownloadDecisionComparer(
+                new Mock<IConfigService>().Object,
+                delayService.Object);
+
+            var nkitRelease = MakeDecision("Animal Crossing - City Folk (USA).nkit.iso", DownloadProtocol.Http, false, 0);
+            var cleanRelease = MakeDecision("Animal Crossing - City Folk (USA).rvz", DownloadProtocol.Http, false, 0);
+
+            comparer.Compare(cleanRelease, nkitRelease).Should().BeGreaterThan(0);
+            comparer.Compare(nkitRelease, cleanRelease).Should().BeLessThan(0);
+        }
+
         private static DownloadDecision MakeDecision(string title, DownloadProtocol protocol, bool isDatVerified, int primaryArchiveRank)
         {
             var remote = new RemoteGame

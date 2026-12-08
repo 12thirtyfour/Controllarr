@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
         }
 
         [Test]
-        public async Task should_parse_recent_feed_from_InternetArchive()
+        public void should_parse_recent_feed_from_InternetArchive()
         {
             var jsonResponse = @"{
                 ""responseHeader"": { ""status"": 0, ""QTime"": 10 },
@@ -59,11 +59,10 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                 }
             }";
 
-            Mocker.GetMock<IHttpClient>()
-                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
-                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), jsonResponse));
-
-            var releases = await Subject.FetchRecent();
+            var url = "https://archive.org/advancedsearch.php?q=test";
+            var releases = Subject.GetParser().ParseResponse(new IndexerResponse(
+                new IndexerRequest(url, HttpAccept.Json),
+                new HttpResponse(new HttpRequest(url), new HttpHeader(), jsonResponse)));
 
             releases.Should().HaveCount(1);
             var release = releases.First();
@@ -79,7 +78,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
         }
 
         [Test]
-        public async Task should_mark_requires_credentials_true_when_doc_is_access_restricted()
+        public void should_mark_requires_credentials_true_when_doc_is_access_restricted()
         {
             var jsonResponse = @"{
                 ""response"": {
@@ -96,18 +95,17 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                 }
             }";
 
-            Mocker.GetMock<IHttpClient>()
-                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
-                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), jsonResponse));
-
-            var releases = await Subject.FetchRecent();
+            var url = "https://archive.org/advancedsearch.php?q=test";
+            var releases = Subject.GetParser().ParseResponse(new IndexerResponse(
+                new IndexerRequest(url, HttpAccept.Json),
+                new HttpResponse(new HttpRequest(url), new HttpHeader(), jsonResponse)));
 
             releases.Should().HaveCount(1);
             releases.First().RequiresCredentials.Should().BeTrue();
         }
 
         [Test]
-        public async Task should_mark_requires_credentials_true_when_indexer_setting_is_enabled()
+        public void should_mark_requires_credentials_true_when_indexer_setting_is_enabled()
         {
             var settings = (InternetArchiveIndexerSettings)Subject.Definition.Settings;
             settings.RequireCredentials = true;
@@ -126,11 +124,10 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
                 }
             }";
 
-            Mocker.GetMock<IHttpClient>()
-                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get)))
-                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), jsonResponse));
-
-            var releases = await Subject.FetchRecent();
+            var url = "https://archive.org/advancedsearch.php?q=test";
+            var releases = Subject.GetParser().ParseResponse(new IndexerResponse(
+                new IndexerRequest(url, HttpAccept.Json),
+                new HttpResponse(new HttpRequest(url), new HttpHeader(), jsonResponse)));
 
             releases.Should().HaveCount(1);
             releases.First().RequiresCredentials.Should().BeTrue();

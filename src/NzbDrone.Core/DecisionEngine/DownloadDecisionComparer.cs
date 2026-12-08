@@ -15,6 +15,7 @@ namespace NzbDrone.Core.DecisionEngine
     public class DownloadDecisionComparer : IComparer<DownloadDecision>
     {
         private static readonly Regex CollectionYearRegex = new Regex(@"\b(20(?:1[5-9]|2[0-9]|30))\b", RegexOptions.Compiled);
+        private static readonly Regex NkitRegex = new Regex(@"(\.nkit\.|\bnkit\b|\(nkit\)|\[nkit\])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private readonly IConfigService _configService;
         private readonly IDelayProfileService _delayProfileService;
@@ -37,6 +38,7 @@ namespace NzbDrone.Core.DecisionEngine
                 CompareProtocol,
                 CompareDatHashVerified,
                 ComparePrimaryArchiveRank,
+                CompareNkitScrubbed,
                 CompareEpisodeCount,
                 CompareEpisodeNumber,
                 CompareCollectionPreservationQuality,
@@ -394,6 +396,23 @@ namespace NzbDrone.Core.DecisionEngine
                 var rank = remoteEpisode.Release?.PrimaryArchiveRank ?? 0;
                 return rank > 0 ? int.MaxValue - rank : 0;
             });
+        }
+
+        private int CompareNkitScrubbed(DownloadDecision x, DownloadDecision y)
+        {
+            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+                IsNkitRelease(remoteEpisode?.Release) ? 0 : 1);
+        }
+
+        internal static bool IsNkitRelease(ReleaseInfo release)
+        {
+            if (release == null)
+            {
+                return false;
+            }
+
+            return (!string.IsNullOrWhiteSpace(release.Title) && NkitRegex.IsMatch(release.Title)) ||
+                   (!string.IsNullOrWhiteSpace(release.DownloadUrl) && NkitRegex.IsMatch(release.DownloadUrl));
         }
 
         private int CompareEpisodeCount(DownloadDecision x, DownloadDecision y)

@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Indexers
                             Enable = true,
                             EnableAutomaticSearch = true,
                             EnableInteractiveSearch = true,
-                            EnableRss = true,
+                            EnableRss = false,
                             Protocol = iaIndexer.Protocol,
                             SupportsRss = iaIndexer.SupportsRss,
                             SupportsSearch = iaIndexer.SupportsSearch
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Indexers
 
         public List<IIndexer> RssEnabled(bool filterBlockedIndexers = true)
         {
-            var enabledIndexers = GetAvailableProviders().Where(n => ((IndexerDefinition)n.Definition).EnableRss);
+            var enabledIndexers = GetAvailableProviders().Where(n => n.SupportsRss && ((IndexerDefinition)n.Definition).EnableRss);
 
             if (filterBlockedIndexers)
             {

@@ -51,6 +51,10 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **Internet Archive 15-Minute RSS Sync Churn (`InternetArchiveIndexer.cs`, `IndexerFactory.cs`)**:
+  - Set `InternetArchiveIndexer.SupportsRss => false` and seeded `EnableRss = false` (while enforcing `n.SupportsRss` in `IndexerFactory.RssEnabled`) so static Internet Archive listings are no longer re-polled every 15 minutes during RSS sync.
+- **NKit-Scrubbed Disc Deprioritization (`DownloadDecisionComparer.cs`)**:
+  - Added `CompareNkitScrubbed` so clean `.iso`/`.rvz`/`.gcm`/`.wbfs` releases rank ahead of `.nkit.iso` / `.nkit.gcz` releases that do not match Redump hashes directly.
 - **SD Card Export Duplicate & Existing-File Handling (`SdCardExporterService.cs`)**:
   - Added per-batch destination path deduplication (`seenDestinationPaths`) in `ExportToSdCard` and `overwrite` guards in `ZipSingleRom` and `ExportPlatformMediaAndGamelist` so re-exports or duplicate ROM variants skip cleanly instead of throwing `IOException: The file '...' already exists.`
 - **Graceful Missing `dolphin-tool` Handling (`DiscCompressionService.cs`, `Dockerfile`)**:

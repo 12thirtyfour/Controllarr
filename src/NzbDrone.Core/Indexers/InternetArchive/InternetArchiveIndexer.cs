@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         public override string Name => "InternetArchive";
 
         public override DownloadProtocol Protocol => DownloadProtocol.Http;
-        public override bool SupportsRss => true;
+        public override bool SupportsRss => false;
         public override bool SupportsSearch => true;
         public override TimeSpan RateLimit => TimeSpan.FromMilliseconds(250);
 
