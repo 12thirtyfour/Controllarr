@@ -23,6 +23,13 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-09
+
+### Fixed
+- **Auto-Clear Duplicate & BIOS-Bundled Completed Downloads (`CompletedDownloadService.cs`, `ImportFixture.cs`)**:
+  - Updated `CompletedDownloadService.VerifyImport` and `IsCollectionSkippableRejection` so completed downloads where matched game ROM(s) are skipped as `DuplicateLibraryHash` (already in the library) and any remaining files are bundled BIOS archives (`neogeo.zip`, `pgm.zip`, `qsound.zip`, etc.) complete and clean up automatically instead of stalling in `warning` for manual intervention.
+  - Preserved fail/blocklist behavior for unmatched `DuplicateLibraryHash` rejections and multi-file auto-fail rejections accompanied by bundled BIOS files.
+
 ## 2026-12-08
 
 ### Added

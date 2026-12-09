@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
@@ -250,11 +251,13 @@ namespace NzbDrone.Core.Download
                 }
             }
             else if (importResults.Count > 1 &&
-                     importResults.All(r => r.Result == ImportResultType.Rejected &&
-                                            r.ImportDecision?.Rejections != null &&
-                                            r.ImportDecision.Rejections.Any(rej => IsAutoFailRejectionReason(rej.Reason))))
+                     importResults.All(r => (r.Result == ImportResultType.Rejected &&
+                                             r.ImportDecision?.Rejections != null &&
+                                             r.ImportDecision.Rejections.Any(rej => IsAutoFailRejectionReason(rej.Reason))) ||
+                                            IsBundledBiosCompanionFile(r.ImportDecision?.LocalEpisode?.Path)) &&
+                     importResults.Any(r => !IsBundledBiosCompanionFile(r.ImportDecision?.LocalEpisode?.Path)))
             {
-                var firstRejected = importResults.First();
+                var firstRejected = importResults.First(r => !IsBundledBiosCompanionFile(r.ImportDecision?.LocalEpisode?.Path));
                 if (_rejectedImportService.Process(trackedDownload, firstRejected) &&
                     trackedDownload.State == TrackedDownloadState.FailedPending)
                 {
@@ -336,7 +339,9 @@ namespace NzbDrone.Core.Download
 
                 var hasAlreadyImportedGame = importResults.Any(c =>
                     c.Result != ImportResultType.Imported &&
-                    c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.GameAlreadyImported) == true);
+                    ((c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.GameAlreadyImported) == true) ||
+                     (c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.DuplicateLibraryHash) == true &&
+                      c.ImportDecision?.LocalEpisode?.Episodes?.Any() == true)));
 
                 var allRemainingRejectionsSkippable = importResults
                     .Where(c => c.Result != ImportResultType.Imported)
@@ -427,8 +432,45 @@ namespace NzbDrone.Core.Download
             return false;
         }
 
+        private static readonly HashSet<string> BundledBiosFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "neogeo.zip",
+            "neogeo.7z",
+            "neocdz.zip",
+            "pgm.zip",
+            "qsound.zip",
+            "qsound_hle.zip",
+            "skns.zip",
+            "isgsm.zip",
+            "decocass.zip",
+            "playch10.zip",
+            "nss.zip"
+        };
+
+        private static bool IsBundledBiosCompanionFile(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            var fileName = Path.GetFileName(path);
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                return false;
+            }
+
+            return BundledBiosFileNames.Contains(fileName) ||
+                   Regex.IsMatch(fileName, @"(?:^|[\s._\-\(\[])bios(?:$|[\s._\-\)\]])", RegexOptions.IgnoreCase);
+        }
+
         private static bool IsCollectionSkippableRejection(ImportResult result)
         {
+            if (IsBundledBiosCompanionFile(result?.ImportDecision?.LocalEpisode?.Path))
+            {
+                return true;
+            }
+
             var rejections = result?.ImportDecision?.Rejections;
             if (rejections == null || !rejections.Any())
             {

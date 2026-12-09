@@ -749,6 +749,64 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   Times.Once());
         }
 
+        [Test]
+        public void should_mark_as_imported_when_game_is_duplicate_library_hash_and_only_other_file_is_bundled_bios()
+        {
+            GivenSeriesMatch();
+
+            var game = new Game { Id = 42, Title = "Top Hunter - Roddy & Cathy" };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Game> { game };
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\tophuntr.zip", Episodes = new List<Game> { game } },
+                              new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "ROM hash matches existing library file")),
+                          "ROM hash matches existing library file"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\neogeo.zip" },
+                              new ImportRejection(ImportRejectionReason.NoGames, "Unable to identify BIOS archive")),
+                          "Unable to identify BIOS archive")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertImported();
+        }
+
+        [Test]
+        public void should_not_mark_as_imported_when_duplicate_library_hash_has_no_matched_episodes()
+        {
+            GivenSeriesMatch();
+
+            _trackedDownload.RemoteEpisode.Episodes = new List<Game> { new Game { Id = 43, Title = "Requested Game" } };
+
+            var rejectedResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\othergame.zip" },
+                    new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "Wrong game hash matches existing library file")),
+                "Wrong game hash matches existing library file");
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult> { rejectedResult });
+
+            Mocker.GetMock<IRejectedImportService>()
+                  .Setup(v => v.Process(_trackedDownload, rejectedResult))
+                  .Returns(true);
+
+            Subject.Import(_trackedDownload);
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.IsAny<DownloadCompletedEvent>()), Times.Never());
+            Mocker.GetMock<IRejectedImportService>()
+                  .Verify(v => v.Process(_trackedDownload, rejectedResult), Times.Once());
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()
