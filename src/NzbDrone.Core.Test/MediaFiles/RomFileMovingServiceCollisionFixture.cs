@@ -618,6 +618,34 @@ namespace NzbDrone.Core.Test.MediaFiles
             }
         }
 
+        [Test]
+        public void should_strip_default_and_already_present_tags_from_collision_suffix()
+        {
+            var rockmanDest = Path.Combine(@"C:\Roms\Genesis\JPN".AsOsAgnostic(), "Rockman - Mega World.zip");
+            var rockmanGame = new Game { Id = 1, Title = "Rockman - Mega World", FinaleType = "Retail (v1.0) • Mega Drive Mini, Genesis Mini" };
+            var rockmanResult = RomFileMovingService.ResolveCollisionFreePath(
+                rockmanDest,
+                Path.Combine(@"C:\Downloads".AsOsAgnostic(), "Rockman.zip"),
+                new RomFile { Id = 10 },
+                new List<Game> { rockmanGame },
+                null,
+                p => p == rockmanDest);
+
+            rockmanResult.Should().Be(Path.Combine(@"C:\Roms\Genesis\JPN".AsOsAgnostic(), "Rockman - Mega World (Mega Drive Mini, Genesis Mini).zip"));
+
+            var ghoulsDest = Path.Combine(@"C:\Roms\Genesis\US".AsOsAgnostic(), "Ghouls'n Ghosts (Rev A).zip");
+            var ghoulsGame = new Game { Id = 2, Title = "Ghouls'n Ghosts", FinaleType = "Rev A • Sega Channel" };
+            var ghoulsResult = RomFileMovingService.ResolveCollisionFreePath(
+                ghoulsDest,
+                Path.Combine(@"C:\Downloads".AsOsAgnostic(), "Ghouls.zip"),
+                new RomFile { Id = 11 },
+                new List<Game> { ghoulsGame },
+                null,
+                p => p == ghoulsDest);
+
+            ghoulsResult.Should().Be(Path.Combine(@"C:\Roms\Genesis\US".AsOsAgnostic(), "Ghouls'n Ghosts (Rev A) (Sega Channel).zip"));
+        }
+
         private static void WriteMinimalChdV5File(string path, byte[] dataSha1)
         {
             var header = new byte[124];

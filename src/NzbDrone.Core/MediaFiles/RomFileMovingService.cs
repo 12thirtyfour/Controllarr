@@ -1212,6 +1212,18 @@ namespace NzbDrone.Core.MediaFiles
                 DestinationExists);
         }
 
+        private static readonly HashSet<string> DefaultCollisionVariantLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Retail (v1.0)",
+            "Retail",
+            "Standard",
+            "v1.0",
+            "v1.00",
+            "v1.0.0",
+            "PRG0",
+            "Unknown"
+        };
+
         internal static string ResolveCollisionFreePath(
             string destinationFilePath,
             string sourceFilePath,
@@ -1227,13 +1239,36 @@ namespace NzbDrone.Core.MediaFiles
             var candidates = new List<string>();
 
             var finaleType = games?.FirstOrDefault()?.FinaleType?.Trim();
-            if (!string.IsNullOrWhiteSpace(finaleType) &&
-                !finaleType.Equals("Retail (v1.0)", StringComparison.OrdinalIgnoreCase) &&
-                !finaleType.Equals("Retail", StringComparison.OrdinalIgnoreCase) &&
-                !finaleType.Equals("Standard", StringComparison.OrdinalIgnoreCase) &&
-                !finaleType.Equals("v1.0", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(finaleType))
             {
-                candidates.Add(finaleType.Trim('(', ')', ' '));
+                var seenFinaleParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var filteredParts = new List<string>();
+                foreach (var rawPart in finaleType.Split('\u2022', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var part = rawPart.Trim();
+                    if (part.StartsWith("(", StringComparison.Ordinal) && part.EndsWith(")", StringComparison.Ordinal))
+                    {
+                        part = part.Substring(1, part.Length - 2).Trim();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(part) ||
+                        DefaultCollisionVariantLabels.Contains(part) ||
+                        fileNameWithoutExt.Contains($"({part})", StringComparison.OrdinalIgnoreCase) ||
+                        fileNameWithoutExt.Contains($"[{part}]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (seenFinaleParts.Add(part))
+                    {
+                        filteredParts.Add(part);
+                    }
+                }
+
+                if (filteredParts.Count > 0)
+                {
+                    candidates.Add(string.Join(" - ", filteredParts));
+                }
             }
 
             if (localGame?.RomHashes != null &&
