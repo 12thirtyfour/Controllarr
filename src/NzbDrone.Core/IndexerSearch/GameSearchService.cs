@@ -150,7 +150,21 @@ namespace NzbDrone.Core.IndexerSearch
             var patchOutcome = _romHackAutomationService.TryAcquirePatchForGame(series, episode);
             if (patchOutcome != null && patchOutcome.Success)
             {
-                _logger.ProgressInfo("Acquired and applied {0} patch for '{1}': {2}", patchOutcome.PatchFormat ?? "ROM", episode.Title, patchOutcome.Message);
+                if (!string.IsNullOrWhiteSpace(patchOutcome.PatchSource) || !string.IsNullOrWhiteSpace(patchOutcome.PatchDownloadUrl))
+                {
+                    _logger.ProgressInfo(
+                        "Acquired and applied {0} patch for '{1}' from {2} ({3}): {4}",
+                        patchOutcome.PatchFormat ?? "ROM",
+                        episode.Title,
+                        patchOutcome.PatchSource ?? "Community Patch",
+                        patchOutcome.PatchDownloadUrl ?? string.Empty,
+                        patchOutcome.Message);
+                }
+                else
+                {
+                    _logger.ProgressInfo("Acquired and applied {0} patch for '{1}': {2}", patchOutcome.PatchFormat ?? "ROM", episode.Title, patchOutcome.Message);
+                }
+
                 return true;
             }
 

@@ -9,6 +9,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.History;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Patching;
@@ -450,6 +451,60 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
 
             escapeResult.Success.Should().BeFalse();
             escapeResult.Message.Should().Contain("BaseRomPath");
+        }
+
+        [Test]
+        public void should_record_history_entry_when_patch_is_acquired_and_applied()
+        {
+            var series = new Platform { Id = 9, Title = "Nintendo 64", TitleSlug = "n64", Path = Path.GetTempPath() };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(9))
+                .Returns(series);
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.DownloadFile("https://romhackplaza.org/files/cruisn_hack.bps", It.IsAny<string>()))
+                .Callback<string, string>((_, path) =>
+                {
+                    File.WriteAllBytes(path, Encoding.ASCII.GetBytes("BPS1TEST"));
+                });
+
+            Mocker.GetMock<IRomPatchingService>()
+                .Setup(p => p.ApplyPatchToLibrary(It.IsAny<RomPatchRequestModel>()))
+                .Returns(new RomPatchResultModel
+                {
+                    Success = true,
+                    Format = "BPS",
+                    BaseRomName = "Cruis'n World.zip",
+                    OutputRomPath = "ROM Hacks/Cruis'n World.zip",
+                    EpisodeId = 901,
+                    EpisodeFileId = 9901
+                });
+
+            var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
+            {
+                SeriesId = 9,
+                TargetEpisodeId = 901,
+                Title = "Cruis'n World",
+                DownloadUrl = "https://romhackplaza.org/files/cruisn_hack.bps",
+                PatchSource = "Romhack Plaza"
+            });
+
+            result.Success.Should().BeTrue();
+            result.PatchSource.Should().Be("Romhack Plaza");
+
+            Mocker.GetMock<IHistoryRepository>().Verify(
+                h => h.Insert(It.Is<GameHistory>(entry =>
+                    entry.EventType == GameHistoryEventType.DownloadFolderImported &&
+                    entry.PlatformId == 9 &&
+                    entry.GameId == 901 &&
+                    entry.SourceTitle == "Cruis'n World (BPS Patch)" &&
+                    entry.Data["Indexer"] == "Romhack Plaza" &&
+                    entry.Data["DownloadClient"] == "Romhack Plaza" &&
+                    entry.Data["DownloadUrl"] == "https://romhackplaza.org/files/cruisn_hack.bps" &&
+                    entry.Data["Protocol"] == "3" &&
+                    entry.Data["FileId"] == "9901")),
+                Times.Once);
         }
     }
 }

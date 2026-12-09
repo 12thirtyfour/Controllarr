@@ -59,6 +59,9 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **Patch Acquisition History Tracking & Source Labeling (`RomHackAutomationService.cs`, `GameSearchService.cs`, `ProtocolLabel.tsx`, `HistoryRow.tsx`)**:
+  - Recorded `DownloadFolderImported` history entries in `RomHackAutomationService.RecordPatchHistory` whenever a community ROM hack or translation patch is acquired and applied (storing `Indexer`, `DownloadClient`, `DownloadUrl`, `Protocol = "3"`, `PatchFormat`, and `BaseRomName`), and included `PatchSource` + `PatchDownloadUrl` in `GameSearchService` logs.
+  - Fixed `ProtocolLabel` and `HistoryRow` so Internet Archive URLs whose path contains `"mega"` (e.g. `megamansmb_nes`, `MegaCD`, `Megami`) are no longer mislabeled as `Mega.nz`, matching `downloadClient`/`indexer` and URL hostnames (`mega.nz`, `romhackplaza.org`, `github.com`) instead.
 - **Console Artwork Polish (`loopy.png`, `uzebox.png`, `tic80.png`, `wasm4.png`)**:
   - Re-rendered `loopy.png` from the 4680×2370 Wikimedia Commons original (`Casio-Loopy-Console-Set.png`) with 2px full-res matte erosion, inward edge-color decontamination, and premultiplied `LANCZOS` supersampling to eliminate the jagged white halo around the controller and cord.
   - Replaced `uzebox.png` with an authentic Wikimedia Commons Belogic Uzebox hardware photograph (`Uze_open_console_01.jpg`), replaced `wasm4.png` with the official **WASM-4** project logo (`wasm4.org/img/logo.svg`), and retained official project logos for `pico8.png` and `tic80.png`.

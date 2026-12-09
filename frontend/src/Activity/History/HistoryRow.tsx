@@ -73,7 +73,11 @@ function getHistoryProtocol(data: HistoryData): DownloadProtocol | null {
 
     if (
       lowerClient.includes('internetarchive') ||
-      lowerClient.includes('mega')
+      lowerClient.includes('internet archive') ||
+      lowerClient.includes('mega') ||
+      lowerClient.includes('romhack') ||
+      lowerClient.includes('github') ||
+      lowerClient.includes('patch')
     ) {
       return 'http';
     }
@@ -186,9 +190,9 @@ function HistoryRow(props: HistoryRowProps) {
           const indexer =
             'indexer' in data && data.indexer ? data.indexer : undefined;
           const downloadUrl =
-            'nzbInfoUrl' in data && data.nzbInfoUrl
-              ? data.nzbInfoUrl
-              : undefined;
+            ('nzbInfoUrl' in data && data.nzbInfoUrl) ||
+            ('downloadUrl' in data && data.downloadUrl) ||
+            undefined;
 
           return (
             <TableRowCell key={name}>

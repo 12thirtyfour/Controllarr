@@ -10,11 +10,15 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.History;
+using NzbDrone.Core.Indexers;
 using NzbDrone.Core.IndexerSearch;
+using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Qualities;
 
 namespace NzbDrone.Core.MediaFiles.Patching
 {
@@ -52,6 +56,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         public string BaseRomSha1 { get; set; }
         public bool IsHomebrew { get; set; }
         public bool SearchMissingBaseRom { get; set; } = true;
+        public string PatchSource { get; set; }
     }
 
     public class RomHackAcquireResult
@@ -138,6 +143,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly IGameService _episodeService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IDatCacheService _datCacheService;
+        private readonly IHistoryRepository _historyRepository;
         private readonly Logger _logger;
 
         public RomHackAutomationService(
@@ -148,7 +154,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             Logger logger,
             IDownloadedGamesImportService downloadedGamesImportService = null,
             IManageCommandQueue commandQueueManager = null,
-            IDatCacheService datCacheService = null)
+            IDatCacheService datCacheService = null,
+            IHistoryRepository historyRepository = null)
         {
             _httpClient = httpClient;
             _romPatchingService = romPatchingService;
@@ -157,6 +164,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             _downloadedGamesImportService = downloadedGamesImportService;
             _commandQueueManager = commandQueueManager;
             _datCacheService = datCacheService;
+            _historyRepository = historyRepository;
             _logger = logger;
         }
 
@@ -254,7 +262,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     BaseRomMd5 = candidate.BaseRomMd5,
                     BaseRomSha1 = candidate.BaseRomSha1,
                     IsHomebrew = false,
-                    SearchMissingBaseRom = false
+                    SearchMissingBaseRom = false,
+                    PatchSource = candidate.SourceName
                 });
 
                 if (attempt.Success)
@@ -468,10 +477,15 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                 if (patchResult != null && patchResult.Success)
                 {
+                    var sourceName = ResolvePatchSourceName(request.PatchSource, effectiveDownloadUrl);
+                    var message = $"Downloaded {patchResult.Format} patch, applied onto '{patchResult.BaseRomName}', and imported '{request.Title}' into {series.Title}.";
+                    RecordPatchHistory(series, request, patchResult, effectiveDownloadUrl, sourceName, message);
+
                     return new RomHackAcquireResult
                     {
                         Success = true,
                         PatchFormat = patchResult.Format,
+                        PatchSource = sourceName,
                         PatchDownloadUrl = effectiveDownloadUrl,
                         BaseRomName = patchResult.BaseRomName,
                         BaseRomCrc32 = patchResult.BaseRomCrc32,
@@ -480,7 +494,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         OutputSha1 = patchResult.OutputSha1,
                         EpisodeId = patchResult.EpisodeId,
                         EpisodeFileId = patchResult.EpisodeFileId,
-                        Message = $"Downloaded {patchResult.Format} patch, applied onto '{patchResult.BaseRomName}', and imported '{request.Title}' into {series.Title}."
+                        Message = message
                     };
                 }
 
@@ -531,6 +545,91 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 {
                     _logger.Debug(ex, "Unable to clean up temporary ROM hack staging directory {0}", tempDir);
                 }
+            }
+        }
+
+        private static string ResolvePatchSourceName(string explicitSource, string downloadUrl)
+        {
+            if (!string.IsNullOrWhiteSpace(explicitSource))
+            {
+                return explicitSource.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(downloadUrl) && Uri.TryCreate(downloadUrl, UriKind.Absolute, out var uri))
+            {
+                var host = uri.Host ?? string.Empty;
+                if (host.EndsWith("romhackplaza.org", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Romhack Plaza";
+                }
+
+                if (host.EndsWith("archive.org", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Internet Archive";
+                }
+
+                if (host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) ||
+                    host.EndsWith("githubusercontent.com", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "GitHub";
+                }
+            }
+
+            return "ROM Patcher";
+        }
+
+        private void RecordPatchHistory(
+            Platform series,
+            RomHackAcquireRequest request,
+            RomPatchResultModel patchResult,
+            string effectiveDownloadUrl,
+            string sourceName,
+            string message)
+        {
+            var gameId = patchResult.EpisodeId ?? request.TargetEpisodeId;
+            if (_historyRepository == null || !gameId.HasValue || gameId.Value <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                var importedPath = !string.IsNullOrWhiteSpace(patchResult.OutputRomPath) && !string.IsNullOrWhiteSpace(series.Path)
+                    ? Path.Combine(series.Path, patchResult.OutputRomPath)
+                    : patchResult.OutputRomPath ?? string.Empty;
+
+                var history = new GameHistory
+                {
+                    EventType = GameHistoryEventType.DownloadFolderImported,
+                    Date = DateTime.UtcNow,
+                    Quality = new QualityModel(Quality.Unknown),
+                    SourceTitle = $"{request.Title} ({patchResult.Format ?? "ROM"} Patch)",
+                    PlatformId = series.Id,
+                    GameId = gameId.Value,
+                    Languages = new List<Language> { Language.English }
+                };
+
+                if (patchResult.EpisodeFileId.HasValue)
+                {
+                    history.Data["FileId"] = patchResult.EpisodeFileId.Value.ToString();
+                }
+
+                history.Data["DroppedPath"] = effectiveDownloadUrl ?? string.Empty;
+                history.Data["ImportedPath"] = importedPath;
+                history.Data["DownloadClient"] = sourceName;
+                history.Data["DownloadClientName"] = sourceName;
+                history.Data["Indexer"] = sourceName;
+                history.Data["DownloadUrl"] = effectiveDownloadUrl ?? string.Empty;
+                history.Data["Protocol"] = ((int)DownloadProtocol.Http).ToString();
+                history.Data["PatchFormat"] = patchResult.Format ?? "ROM";
+                history.Data["BaseRomName"] = patchResult.BaseRomName ?? string.Empty;
+                history.Data["Message"] = message ?? string.Empty;
+
+                _historyRepository.Insert(history);
+            }
+            catch (Exception ex)
+            {
+                _logger?.Debug(ex, "Unable to record history entry for patched ROM '{0}'", request.Title);
             }
         }
 

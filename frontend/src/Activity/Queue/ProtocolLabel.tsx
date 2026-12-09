@@ -24,12 +24,30 @@ function ProtocolLabel({
 
   if (showSourceName) {
     if (protocol === 'http') {
-      const sourceText = `${downloadClient ?? ''} ${indexer ?? ''} ${
-        downloadUrl ?? ''
-      }`.toLowerCase();
-      protocolName = sourceText.includes('mega')
-        ? 'Mega.nz'
-        : 'Internet Archive';
+      const clientOrIndexer = `${downloadClient ?? ''} ${indexer ?? ''}`.trim();
+      const url = downloadUrl ?? '';
+
+      if (/internet\s*archive/i.test(clientOrIndexer)) {
+        protocolName = 'Internet Archive';
+      } else if (/romhack\s*plaza/i.test(clientOrIndexer)) {
+        protocolName = 'Romhack Plaza';
+      } else if (/github/i.test(clientOrIndexer)) {
+        protocolName = 'GitHub';
+      } else if (/rom\s*patcher|patch/i.test(clientOrIndexer)) {
+        protocolName = 'ROM Patcher';
+      } else if (/\bmega(?:\.?nz)?\b/i.test(clientOrIndexer)) {
+        protocolName = 'Mega.nz';
+      } else if (/^https?:\/\/(?:[^/]+\.)?mega\.(?:co\.)?nz(?:\/|$)/i.test(url)) {
+        protocolName = 'Mega.nz';
+      } else if (
+        /^https?:\/\/(?:[^/]+\.)?romhackplaza\.org(?:\/|$)/i.test(url)
+      ) {
+        protocolName = 'Romhack Plaza';
+      } else if (/^https?:\/\/(?:[^/]+\.)?github\.com(?:\/|$)/i.test(url)) {
+        protocolName = 'GitHub';
+      } else {
+        protocolName = 'Internet Archive';
+      }
     } else if (protocol === 'usenet') {
       protocolName = 'Usenet';
     } else if (protocol === 'torrent') {
