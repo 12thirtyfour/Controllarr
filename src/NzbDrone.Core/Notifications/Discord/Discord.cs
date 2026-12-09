@@ -706,7 +706,7 @@ namespace NzbDrone.Core.Notifications.Discord
             }
 
             var regionName = RegionHelper.GetRegionName(episodes.First().RegionNumber);
-            var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()));
+            var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()).Distinct(StringComparer.OrdinalIgnoreCase));
 
             var rawTitle = gameTitles.IsNullOrWhiteSpace()
                 ? $"{series.Title} ({regionName})"

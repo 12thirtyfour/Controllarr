@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-09
 
 ### Fixed
+- **Notification Title Deduplication, Zero-Import Alert Suppression & Pre-Release Search Matching (`NotificationService.cs`, `Discord.cs`, `GameRequestedSpecification.cs`, `NotificationServiceFixture.cs`, `GameRequestedSpecificationFixture.cs`)**:
+  - Deduplicated repeated game titles in `NotificationService` and `Discord` import messages, preferred actually imported `RomFile` game lists over parsed candidate lists, and suppressed `Import Complete` notifications when 0 new ROM files were imported.
+  - Updated `GameRequestedSpecification` to reject plain retail releases (and mismatched numbered `Proto`/`Beta` releases) when a search specifically requests `Proto`/`Prototype`/`Beta` or `Demo`/`Sample`/`Preview`/`Trial` entries, preventing duplicate retail re-grabs across pre-release variants.
 - **Auto-Clear Duplicate & BIOS-Bundled Completed Downloads (`CompletedDownloadService.cs`, `ImportFixture.cs`)**:
   - Updated `CompletedDownloadService.VerifyImport` and `IsCollectionSkippableRejection` so completed downloads where matched game ROM(s) are skipped as `DuplicateLibraryHash` (already in the library) and any remaining files are bundled BIOS archives (`neogeo.zip`, `pgm.zip`, `qsound.zip`, etc.) complete and clean up automatically instead of stalling in `warning` for manual intervention.
   - Preserved fail/blocklist behavior for unmatched `DuplicateLibraryHash` rejections and multi-file auto-fail rejections accompanied by bundled BIOS files.

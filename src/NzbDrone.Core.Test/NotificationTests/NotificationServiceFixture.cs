@@ -326,12 +326,10 @@ namespace NzbDrone.Core.Test.NotificationTests
         }
 
         [Test]
-        public void download_completed_should_fallback_to_platform_path_when_all_episode_files_are_null()
+        public void download_completed_should_not_notify_when_no_rom_files_were_imported()
         {
             var notification = Mocker.GetMock<INotification>();
-            ImportCompleteMessage capturedImportComplete = null;
             notification.Setup(n => n.Definition).Returns(new NotificationDefinition { Id = 1, Name = "TestNotifier", OnImportComplete = true });
-            notification.Setup(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>())).Callback<ImportCompleteMessage>(m => capturedImportComplete = m);
             Mocker.GetMock<INotificationFactory>().Setup(f => f.OnImportCompleteEnabled()).Returns(new List<INotification> { notification.Object });
 
             var trackedDownload = new TrackedDownload
@@ -344,17 +342,58 @@ namespace NzbDrone.Core.Test.NotificationTests
                 },
                 DownloadItem = new DownloadClientItem
                 {
-                    DownloadId = "dl-bios-only",
-                    Title = "BIOS Import",
-                    OutputPath = new NzbDrone.Common.Disk.OsPath(@"C:\Downloads\BIOS")
+                    DownloadId = "dl-duplicate-only",
+                    Title = "Duplicate Import",
+                    OutputPath = new NzbDrone.Common.Disk.OsPath(@"C:\Downloads\Duplicate")
                 }
             };
 
             Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { null }, null));
 
+            notification.Verify(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>()), Times.Never());
+        }
+
+        [Test]
+        public void download_completed_should_deduplicate_repeated_game_titles_across_variants()
+        {
+            var notification = Mocker.GetMock<INotification>();
+            ImportCompleteMessage capturedImportComplete = null;
+            notification.Setup(n => n.Definition).Returns(new NotificationDefinition { Id = 1, Name = "TestNotifier", OnImportComplete = true });
+            notification.Setup(n => n.OnImportComplete(It.IsAny<ImportCompleteMessage>())).Callback<ImportCompleteMessage>(m => capturedImportComplete = m);
+            Mocker.GetMock<INotificationFactory>().Setup(f => f.OnImportCompleteEnabled()).Returns(new List<INotification> { notification.Object });
+
+            var proto1 = new Game { Id = 11, PlatformId = 1, RegionNumber = 1, Title = "F-Zero - GP Legend", FinaleType = "Proto 1" };
+            var proto2 = new Game { Id = 12, PlatformId = 1, RegionNumber = 1, Title = "F-Zero - GP Legend", FinaleType = "Proto 2" };
+            var romFile = new RomFile
+            {
+                Id = 200,
+                Platform = _platform,
+                Games = new List<Game> { proto1, proto2 },
+                RegionNumber = 1,
+                RelativePath = "US/F-Zero - GP Legend.zip",
+                Quality = new QualityModel(Quality.NoIntroVerified)
+            };
+
+            var trackedDownload = new TrackedDownload
+            {
+                RemoteEpisode = new RemoteGame
+                {
+                    Series = _platform,
+                    Episodes = new List<Game> { proto1, proto2 },
+                    ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified) }
+                },
+                DownloadItem = new DownloadClientItem
+                {
+                    DownloadId = "dl-fzero",
+                    Title = "F-Zero: GP Legend - Game Boy Advance",
+                    OutputPath = new NzbDrone.Common.Disk.OsPath(@"C:\Downloads\FZero")
+                }
+            };
+
+            Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { romFile }, null));
+
             capturedImportComplete.Should().NotBeNull();
-            capturedImportComplete.EpisodeFiles.Should().BeEmpty();
-            capturedImportComplete.DestinationPath.Should().Be(_platform.Path);
+            capturedImportComplete.Message.Should().Be($"Super Nintendo Entertainment System (US) - F-Zero - GP Legend [{Quality.NoIntroVerified.Name}]");
         }
     }
 }

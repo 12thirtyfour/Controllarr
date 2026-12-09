@@ -57,7 +57,7 @@ namespace NzbDrone.Core.Notifications
             }
 
             var regionName = RegionHelper.GetRegionName(episodes.First().RegionNumber);
-            var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()));
+            var gameTitles = string.Join(" + ", episodes.Select(e => e.Title).Where(t => t.IsNotNullOrWhiteSpace()).Distinct(StringComparer.OrdinalIgnoreCase));
 
             if (gameTitles.IsNullOrWhiteSpace())
             {
@@ -206,6 +206,18 @@ namespace NzbDrone.Core.Notifications
             var episodes = message.TrackedDownload.RemoteEpisode.Episodes;
             var parsedEpisodeInfo = message.TrackedDownload.RemoteEpisode.ParsedEpisodeInfo;
             var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
+            if (episodeFiles.Count == 0)
+            {
+                _logger.Debug("Skipping Import Complete notification for '{0}' because no new ROM files were imported.", message.TrackedDownload?.DownloadItem?.Title);
+                return;
+            }
+
+            var importedGames = episodeFiles
+                .SelectMany(f => f.Games?.Value ?? Enumerable.Empty<Game>())
+                .Where(g => g != null)
+                .ToList();
+            var effectiveEpisodes = importedGames.Count > 0 ? importedGames : episodes;
+
             var destinationPaths = episodeFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
@@ -215,11 +227,11 @@ namespace NzbDrone.Core.Notifications
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
-                    ? GetFullRegionMessage(series, episodes.First().RegionNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
+                Message = parsedEpisodeInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
+                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedEpisodeInfo.Quality)
+                    : GetMessage(series, effectiveEpisodes, parsedEpisodeInfo?.Quality),
                 Series = series,
-                Episodes = episodes,
+                Episodes = effectiveEpisodes,
                 EpisodeFiles = episodeFiles,
                 DownloadClientInfo = message.TrackedDownload.DownloadItem.DownloadClientInfo,
                 DownloadId = message.TrackedDownload.DownloadItem.DownloadId,
@@ -257,6 +269,18 @@ namespace NzbDrone.Core.Notifications
             var episodes = message.Episodes;
             var parsedEpisodeInfo = message.ParsedEpisodeInfo;
             var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
+            if (episodeFiles.Count == 0)
+            {
+                _logger.Debug("Skipping Import Complete notification for '{0}' because no new ROM files were imported.", message.SourcePath ?? message.Series?.Title);
+                return;
+            }
+
+            var importedGames = episodeFiles
+                .SelectMany(f => f.Games?.Value ?? Enumerable.Empty<Game>())
+                .Where(g => g != null)
+                .ToList();
+            var effectiveEpisodes = importedGames.Count > 0 ? importedGames : episodes;
+
             var destinationPaths = episodeFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
@@ -266,11 +290,11 @@ namespace NzbDrone.Core.Notifications
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo?.FullSeason == true && episodes?.Any() == true
-                    ? GetFullRegionMessage(series, episodes.First().RegionNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, episodes, parsedEpisodeInfo?.Quality),
+                Message = parsedEpisodeInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
+                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedEpisodeInfo.Quality)
+                    : GetMessage(series, effectiveEpisodes, parsedEpisodeInfo?.Quality),
                 Series = series,
-                Episodes = episodes,
+                Episodes = effectiveEpisodes,
                 EpisodeFiles = episodeFiles,
                 SourcePath = message.SourcePath,
                 SourceTitle = parsedEpisodeInfo?.ReleaseTitle,
