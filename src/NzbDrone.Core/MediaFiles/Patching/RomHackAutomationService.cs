@@ -10,8 +10,11 @@ using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.Clients.InternetArchive;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Messaging.Commands;
@@ -144,6 +147,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IDatCacheService _datCacheService;
         private readonly IHistoryRepository _historyRepository;
+        private readonly IIndexerFactory _indexerFactory;
+        private readonly IDownloadClientFactory _downloadClientFactory;
         private readonly Logger _logger;
 
         public RomHackAutomationService(
@@ -155,7 +160,9 @@ namespace NzbDrone.Core.MediaFiles.Patching
             IDownloadedGamesImportService downloadedGamesImportService = null,
             IManageCommandQueue commandQueueManager = null,
             IDatCacheService datCacheService = null,
-            IHistoryRepository historyRepository = null)
+            IHistoryRepository historyRepository = null,
+            IIndexerFactory indexerFactory = null,
+            IDownloadClientFactory downloadClientFactory = null)
         {
             _httpClient = httpClient;
             _romPatchingService = romPatchingService;
@@ -165,6 +172,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             _commandQueueManager = commandQueueManager;
             _datCacheService = datCacheService;
             _historyRepository = historyRepository;
+            _indexerFactory = indexerFactory;
+            _downloadClientFactory = downloadClientFactory;
             _logger = logger;
         }
 
@@ -425,7 +434,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 }
 
                 var localArtifactPath = Path.Combine(tempDir, fileName);
-                _httpClient.DownloadFile(effectiveDownloadUrl, localArtifactPath);
+                DownloadArtifact(effectiveDownloadUrl, localArtifactPath);
 
                 if (File.Exists(localArtifactPath) && LooksLikeHtmlDocument(localArtifactPath))
                 {
@@ -546,6 +555,101 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     _logger.Debug(ex, "Unable to clean up temporary ROM hack staging directory {0}", tempDir);
                 }
             }
+        }
+
+        private static bool IsInternetArchiveUrl(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+            {
+                return false;
+            }
+
+            var host = uri.Host ?? string.Empty;
+            return host.Equals("archive.org", StringComparison.OrdinalIgnoreCase) ||
+                   host.EndsWith(".archive.org", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string GetInternetArchiveAuthHeader()
+        {
+            try
+            {
+                var indexers = _indexerFactory?.All();
+                if (indexers != null)
+                {
+                    foreach (var def in indexers)
+                    {
+                        if (def?.Settings is InternetArchiveIndexerSettings iaSettings &&
+                            !string.IsNullOrWhiteSpace(iaSettings.S3AccessKey) &&
+                            !string.IsNullOrWhiteSpace(iaSettings.S3SecretKey))
+                        {
+                            return $"LOW {iaSettings.S3AccessKey.Trim()}:{iaSettings.S3SecretKey.Trim()}";
+                        }
+                    }
+                }
+
+                var clients = _downloadClientFactory?.All();
+                if (clients != null)
+                {
+                    foreach (var def in clients)
+                    {
+                        if (def?.Settings is InternetArchiveSettings clientSettings &&
+                            !string.IsNullOrWhiteSpace(clientSettings.S3AccessKey) &&
+                            !string.IsNullOrWhiteSpace(clientSettings.S3SecretKey))
+                        {
+                            return $"LOW {clientSettings.S3AccessKey.Trim()}:{clientSettings.S3SecretKey.Trim()}";
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.Trace(ex, "Unable to resolve Internet Archive S3 credentials");
+            }
+
+            return null;
+        }
+
+        private HttpRequest BuildHttpRequest(string url, HttpAccept accept = null)
+        {
+            var request = accept != null ? new HttpRequest(url, accept) : new HttpRequest(url);
+            if (IsInternetArchiveUrl(url))
+            {
+                var s3AuthHeader = GetInternetArchiveAuthHeader();
+                if (!string.IsNullOrWhiteSpace(s3AuthHeader))
+                {
+                    request.Headers["Authorization"] = s3AuthHeader;
+                }
+            }
+
+            return request;
+        }
+
+        private void DownloadArtifact(string url, string destinationPath)
+        {
+            if (IsInternetArchiveUrl(url))
+            {
+                var s3AuthHeader = GetInternetArchiveAuthHeader();
+                if (!string.IsNullOrWhiteSpace(s3AuthHeader))
+                {
+                    var request = new HttpRequest(url)
+                    {
+                        AllowAutoRedirect = true,
+                        RequestTimeout = TimeSpan.FromSeconds(180)
+                    };
+                    request.Headers["Authorization"] = s3AuthHeader;
+
+                    var response = _httpClient.Get(request);
+                    if (response?.ResponseData == null || response.ResponseData.Length == 0)
+                    {
+                        throw new InvalidOperationException($"Empty response received from {url}");
+                    }
+
+                    File.WriteAllBytes(destinationPath, response.ResponseData);
+                    return;
+                }
+            }
+
+            _httpClient.DownloadFile(url, destinationPath);
         }
 
         private static string ResolvePatchSourceName(string explicitSource, string downloadUrl)
@@ -932,7 +1036,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             {
                 var lucene = $"({query}) AND (romhack OR \"rom hack\" OR \"ips patch\" OR \"bps patch\" OR \"rom translation\" OR homebrew) AND mediatype:(software OR data) -mediatype:texts";
                 var url = $"https://archive.org/advancedsearch.php?q={Uri.EscapeDataString(lucene)}&fl[]=identifier,title&rows=15&page=1&output=json";
-                var response = _httpClient.Get(new HttpRequest(url, HttpAccept.Json));
+                var response = _httpClient.Get(BuildHttpRequest(url, HttpAccept.Json));
                 if (response == null || response.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;
@@ -1007,7 +1111,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             try
             {
                 var metadataUrl = $"https://archive.org/metadata/{Uri.EscapeDataString(identifier)}";
-                var metaResponse = _httpClient.Get(new HttpRequest(metadataUrl, HttpAccept.Json));
+                var metaResponse = _httpClient.Get(BuildHttpRequest(metadataUrl, HttpAccept.Json));
                 if (metaResponse == null || metaResponse.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(metaResponse.Content))
                 {
                     return false;

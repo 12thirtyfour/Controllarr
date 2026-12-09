@@ -59,6 +59,8 @@ All notable changes to **Controllarr** are documented in this file.
   - **Bounded HTTP `429`/`502`/`503`/`504` Retry**: Updated `InternetArchive.SendWithRedirectsAsync` with up to 3 retries honoring `Retry-After` headers or exponential backoff.
 
 ### Fixed
+- **Internet Archive S3 Authentication for ROM Hack Patch Acquisition (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`)**:
+  - Updated `RomHackAutomationService` to resolve configured Internet Archive S3 credentials (`IIndexerFactory` / `IDownloadClientFactory`) and attach `Authorization: LOW {accessKey}:{secretKey}` headers when querying `archive.org` metadata or downloading patch/homebrew artifacts from `archive.org` / `*.archive.org`, preventing `401 Unauthorized` errors on login-gated collections.
 - **Patch Acquisition History Tracking & Source Labeling (`RomHackAutomationService.cs`, `GameSearchService.cs`, `ProtocolLabel.tsx`, `HistoryRow.tsx`)**:
   - Recorded `DownloadFolderImported` history entries in `RomHackAutomationService.RecordPatchHistory` whenever a community ROM hack or translation patch is acquired and applied (storing `Indexer`, `DownloadClient`, `DownloadUrl`, `Protocol = "3"`, `PatchFormat`, and `BaseRomName`), and included `PatchSource` + `PatchDownloadUrl` in `GameSearchService` logs.
   - Fixed `ProtocolLabel` and `HistoryRow` so Internet Archive URLs whose path contains `"mega"` (e.g. `megamansmb_nes`, `MegaCD`, `Megami`) are no longer mislabeled as `Mega.nz`, matching `downloadClient`/`indexer` and URL hostnames (`mega.nz`, `romhackplaza.org`, `github.com`) instead.

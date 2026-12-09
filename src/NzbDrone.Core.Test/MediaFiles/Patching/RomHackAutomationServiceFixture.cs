@@ -10,6 +10,8 @@ using NUnit.Framework;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.History;
+using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Patching;
@@ -505,6 +507,68 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                     entry.Data["Protocol"] == "3" &&
                     entry.Data["FileId"] == "9901")),
                 Times.Once);
+        }
+
+        [Test]
+        public void should_use_internet_archive_s3_credentials_when_downloading_archive_org_patch()
+        {
+            var series = new Platform { Id = 10, Title = "Sega Genesis", TitleSlug = "genesis", Path = Path.GetTempPath() };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(10))
+                .Returns(series);
+
+            Mocker.GetMock<IIndexerFactory>()
+                .Setup(f => f.All())
+                .Returns(new List<IndexerDefinition>
+                {
+                    new IndexerDefinition
+                    {
+                        Implementation = "InternetArchiveIndexer",
+                        Settings = new InternetArchiveIndexerSettings
+                        {
+                            S3AccessKey = "test-access",
+                            S3SecretKey = "test-secret"
+                        }
+                    }
+                });
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r =>
+                    r.Url.FullUri == "https://archive.org/download/test-item/patch.bps" &&
+                    r.Headers["Authorization"] == "LOW test-access:test-secret")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    Encoding.ASCII.GetBytes("BPS1TEST"),
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IRomPatchingService>()
+                .Setup(p => p.ApplyPatchToLibrary(It.IsAny<RomPatchRequestModel>()))
+                .Returns(new RomPatchResultModel
+                {
+                    Success = true,
+                    Format = "BPS",
+                    BaseRomName = "Sonic.zip",
+                    OutputRomPath = "ROM Hacks/Sonic Hack.zip",
+                    EpisodeId = 1001,
+                    EpisodeFileId = 10001
+                });
+
+            var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
+            {
+                SeriesId = 10,
+                TargetEpisodeId = 1001,
+                Title = "Sonic Hack",
+                DownloadUrl = "https://archive.org/download/test-item/patch.bps"
+            });
+
+            result.Success.Should().BeTrue();
+            result.PatchSource.Should().Be("Internet Archive");
+
+            Mocker.GetMock<IHttpClient>().Verify(
+                c => c.DownloadFile(It.IsAny<string>(), It.IsAny<string>()),
+                Times.Never);
         }
     }
 }
