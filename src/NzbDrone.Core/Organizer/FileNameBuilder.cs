@@ -93,7 +93,7 @@ namespace NzbDrone.Core.Organizer
         private static readonly Regex ReservedDeviceNamesRegex = new Regex(@"^(?:aux|com[1-9]|con|lpt[1-9]|nul|prn)\.", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex RomVariantTagRegex = new Regex(
-            @"^(?:Proto(?:type)?(?:\s*\d+)?|Beta(?:\s*\d+)?|Alpha(?:\s*\d+)?|Demo(?:\s*\d+)?|Sample(?:\s*\d+)?|Preview(?:\s*\d+)?|Pre-?release(?:\s*\d+)?|Kiosk(?:\s*\d+)?|Promo(?:\s*\d+)?|Trial(?:\s*\d+)?|Debug(?:\s*\d+)?|Competition(?:\s*\d+)?|WIP(?:\s*\d+)?|Rev\s*[A-Z0-9.]+|v\d+(?:\.\d+)*[a-z]?|Alt(?:\s*\d+)?|Disc\s*[A-Z0-9]+|Disk\s*[A-Z0-9]+|Side\s*[A-Z0-9]+|Issue\s*#?\d+.*|Update(?:\s+v?\d+.*)?|DLC(?:\s+.*)?|Encrypted|Virtual\s+Console|Re-Release|Unl)$",
+            @"^(?:Proto(?:type)?(?:\s*\d+)?|Beta(?:\s*\d+)?|Alpha(?:\s*\d+)?|Demo(?:\s*\d+)?|Sample(?:\s*\d+)?|Preview(?:\s*\d+)?|Pre-?release(?:\s*\d+)?|Kiosk(?:\s*\d+)?|Promo(?:\s*\d+)?|Trial(?:\s*\d+)?|Debug(?:\s*\d+)?|Competition(?:\s*\d+)?|WIP(?:\s*\d+)?|Rev\.?\s*[A-Z0-9.]+|v\d+(?:\.\d+)*[a-z]?|PRG\d+|Alt(?:\s*\d+)?|Disc\s*[A-Z0-9]+|Disk\s*[A-Z0-9]+|Side\s*[A-Z0-9]+|Issue\s*#?\d+.*|Update(?:\s+v?\d+.*)?|Title\s+Update.*|TU\s*#?\d+.*|DLC(?:\s+.*)?|Encrypted|Decrypted|Virtual\s+Console|Re-Release|Unl|Unlicensed|Aftermarket|Homebrew|Pirate|PAL|NTSC|\d{4}-\d{2}(?:-\d{2})?|.*\b(?:Hack|Translation|Patched|Patch|Fix|Mode|Mod|Edition|Remix|Improvement|Colorization|Uncensored|Redux|Restored|Plus)\b.*|T-[A-Z]{2}\b.*)$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex DiscVariantTagRegex = new Regex(
@@ -928,6 +928,21 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Dump Tags}"] = m => ResolveDumpTags(firstEpisode.Title);
         }
 
+        private static readonly HashSet<string> DefaultVariantLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Retail (v1.0)",
+            "Retail",
+            "Standard",
+            "v1.0",
+            "v1.00",
+            "v1.0.0",
+            "PRG0",
+            "Unknown",
+            "Utility",
+            "ROM Hack",
+            "Hack"
+        };
+
         private static List<string> ExtractVariantTagsFromFinaleType(string finaleType)
         {
             if (string.IsNullOrWhiteSpace(finaleType))
@@ -941,12 +956,7 @@ namespace NzbDrone.Core.Organizer
             foreach (var rawPart in finaleType.Split('•', StringSplitOptions.RemoveEmptyEntries))
             {
                 var part = rawPart.Trim().Trim('(', ')', ' ');
-                if (string.IsNullOrWhiteSpace(part) ||
-                    part.Equals("Retail (v1.0)", StringComparison.OrdinalIgnoreCase) ||
-                    part.Equals("Retail", StringComparison.OrdinalIgnoreCase) ||
-                    part.Equals("Standard", StringComparison.OrdinalIgnoreCase) ||
-                    part.Equals("v1.0", StringComparison.OrdinalIgnoreCase) ||
-                    part.Equals("v1.00", StringComparison.OrdinalIgnoreCase))
+                if (string.IsNullOrWhiteSpace(part) || DefaultVariantLabels.Contains(part))
                 {
                     continue;
                 }

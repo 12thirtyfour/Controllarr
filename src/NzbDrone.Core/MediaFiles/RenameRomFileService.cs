@@ -98,6 +98,7 @@ namespace NzbDrone.Core.MediaFiles
         private IEnumerable<RenameRomFilePreview> GetPreviews(Platform series, List<Game> episodes, List<RomFile> files)
         {
             var episodesByFileId = episodes.ToLookup(e => e.RomFileId);
+            var candidates = new List<(RomFile File, List<Game> EpisodesInFile, string ExistingPath, string BaseNewPath)>();
 
             foreach (var file in files)
             {
@@ -110,22 +111,51 @@ namespace NzbDrone.Core.MediaFiles
                     continue;
                 }
 
-                var seasonNumber = episodesInFile.First().RegionNumber;
-                var newPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, Path.GetExtension(episodeFilePath));
+                var baseNewPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, Path.GetExtension(episodeFilePath));
+                candidates.Add((file, episodesInFile, episodeFilePath, baseNewPath));
+            }
 
-                if (!episodeFilePath.PathEquals(newPath, StringComparison.Ordinal))
+            // Files already sitting at their exact un-suffixed base path claim it first so disambiguated variants are not flagged for collision.
+            var orderedCandidates = candidates
+                .OrderByDescending(c => c.ExistingPath.PathEquals(c.BaseNewPath, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(c => c.File.Id)
+                .ToList();
+
+            var plannedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var previews = new List<RenameRomFilePreview>();
+
+            foreach (var candidate in orderedCandidates)
+            {
+                var newPath = candidate.BaseNewPath;
+                if (plannedPaths.Contains(newPath))
                 {
-                    yield return new RenameRomFilePreview
+                    newPath = RomFileMovingService.ResolveCollisionFreePath(
+                        candidate.BaseNewPath,
+                        candidate.ExistingPath,
+                        candidate.File,
+                        candidate.EpisodesInFile,
+                        null,
+                        p => plannedPaths.Contains(p));
+                }
+
+                plannedPaths.Add(newPath);
+
+                if (!candidate.ExistingPath.PathEquals(newPath, StringComparison.Ordinal))
+                {
+                    var seasonNumber = candidate.EpisodesInFile.First().RegionNumber;
+                    previews.Add(new RenameRomFilePreview
                     {
                         SeriesId = series.Id,
                         SeasonNumber = seasonNumber,
-                        EpisodeNumbers = episodesInFile.Select(e => e.GameNumber).ToList(),
-                        EpisodeFileId = file.Id,
-                        ExistingPath = file.RelativePath,
+                        EpisodeNumbers = candidate.EpisodesInFile.Select(e => e.GameNumber).ToList(),
+                        EpisodeFileId = candidate.File.Id,
+                        ExistingPath = candidate.File.RelativePath,
                         NewPath = series.Path.GetRelativePath(newPath)
-                    };
+                    });
                 }
             }
+
+            return previews;
         }
 
         private List<RenamedRomFile> RenameFiles(List<RomFile> episodeFiles, Platform series)

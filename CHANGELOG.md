@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-09
 
 ### Fixed
+- **Consistent Variant/Version Naming Across Import & Library Rename (`FileNameBuilder.cs`, `RenameRomFileService.cs`, `RomFileMovingService.cs`)**:
+  - Updated `FileNameBuilder.ExtractVariantTagsFromFinaleType` to include all non-default variant/hack/date/utility `FinaleType` tags (omitting only generic defaults like `Retail (v1.0)`, `v1.0`, `PRG0`, `Unknown`, `Utility`, `ROM Hack`, `Hack`) so variants are always disambiguated up front on both import and rename.
+  - Extracted `RomFileMovingService.ResolveCollisionFreePath` and updated `RenameRomFileService.GetPreviews` to apply the same collision-free path disambiguation so already-disambiguated variants are no longer flagged as mismatched in the library Rename preview.
 - **Notification Title Deduplication, Zero-Import Alert Suppression & Pre-Release Search Matching (`NotificationService.cs`, `Discord.cs`, `GameRequestedSpecification.cs`, `NotificationServiceFixture.cs`, `GameRequestedSpecificationFixture.cs`)**:
   - Deduplicated repeated game titles in `NotificationService` and `Discord` import messages, preferred actually imported `RomFile` game lists over parsed candidate lists, and suppressed `Import Complete` notifications when 0 new ROM files were imported.
   - Updated `GameRequestedSpecification` to reject plain retail releases (and mismatched numbered `Proto`/`Beta` releases) when a search specifically requests `Proto`/`Prototype`/`Beta` or `Demo`/`Sample`/`Preview`/`Trial` entries, preventing duplicate retail re-grabs across pre-release variants.

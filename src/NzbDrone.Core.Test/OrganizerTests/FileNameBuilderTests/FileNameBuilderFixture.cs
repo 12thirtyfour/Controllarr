@@ -1122,6 +1122,32 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
                 .Should().Be("Road Rash (USA) (Proto)");
         }
 
+        [Test]
+        public void should_include_non_default_hack_date_and_utility_finale_tags_without_generic_defaults()
+        {
+            _namingConfig.StandardGameFormat = "{Game Title}";
+
+            _episode1.Title = "Ultra Pac-Man";
+            _episode1.FinaleType = "Ferrell's Hack";
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Ultra Pac-Man (Ferrell's Hack)");
+
+            _episode1.Title = "Xari Arena";
+            _episode1.FinaleType = "Proto • 1983-08-30";
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Xari Arena (Proto) (1983-08-30)");
+
+            _episode1.Title = "Sprite Test";
+            _episode1.FinaleType = "Utility • 320A Mode";
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Sprite Test (320A Mode)");
+
+            _episode1.Title = "Super Mario World";
+            _episode1.FinaleType = "Retail (v1.0) • Unknown";
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+                .Should().Be("Super Mario World");
+        }
+
         private void GivenMediaInfoModel(string videoCodec = "h264",
                                          string audioCodec = "dts",
                                          int audioChannels = 6,

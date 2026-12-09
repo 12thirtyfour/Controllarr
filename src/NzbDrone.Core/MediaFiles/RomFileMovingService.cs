@@ -1203,6 +1203,23 @@ namespace NzbDrone.Core.MediaFiles
             List<Game> games,
             LocalGame localGame)
         {
+            return ResolveCollisionFreePath(
+                destinationFilePath,
+                sourceFilePath,
+                romFile,
+                games,
+                localGame,
+                DestinationExists);
+        }
+
+        internal static string ResolveCollisionFreePath(
+            string destinationFilePath,
+            string sourceFilePath,
+            RomFile romFile,
+            List<Game> games,
+            LocalGame localGame,
+            Func<string, bool> destinationExists)
+        {
             var directory = Path.GetDirectoryName(destinationFilePath) ?? string.Empty;
             var fileNameWithoutExt = Path.GetFileNameWithoutExtension(destinationFilePath);
             var extension = Path.GetExtension(destinationFilePath);
@@ -1281,7 +1298,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
 
                 var candidatePath = Path.Combine(directory, $"{fileNameWithoutExt} ({cleanTag}){extension}");
-                if (candidatePath.PathEquals(sourceFilePath) || !DestinationExists(candidatePath))
+                if (candidatePath.PathEquals(sourceFilePath) || !destinationExists(candidatePath))
                 {
                     return candidatePath;
                 }
@@ -1290,7 +1307,7 @@ namespace NzbDrone.Core.MediaFiles
             for (var index = 2; index <= 1000; index++)
             {
                 var numberedPath = Path.Combine(directory, $"{fileNameWithoutExt} ({index}){extension}");
-                if (numberedPath.PathEquals(sourceFilePath) || !DestinationExists(numberedPath))
+                if (numberedPath.PathEquals(sourceFilePath) || !destinationExists(numberedPath))
                 {
                     return numberedPath;
                 }

@@ -11,6 +11,7 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
 
@@ -201,6 +202,66 @@ namespace NzbDrone.Core.Test.MediaFiles
                     Directory.Delete(seriesDir, true);
                 }
             }
+        }
+
+        [Test]
+        public void should_not_propose_colliding_rename_for_already_disambiguated_variants()
+        {
+            _series.Path = Path.Combine(Path.GetTempPath(), "ControllarrRenameTest");
+
+            var file1 = new RomFile { Id = 1, PlatformId = _series.Id, RegionNumber = 9, RelativePath = Path.Combine("ROM Hacks", "Ultra Pac-Man.zip") };
+            var file2 = new RomFile { Id = 2, PlatformId = _series.Id, RegionNumber = 9, RelativePath = Path.Combine("ROM Hacks", "Ultra Pac-Man (Ferrell's Hack).zip") };
+
+            var game1 = new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 9, GameNumber = 1, RomFileId = 1, Title = "Ultra Pac-Man", FinaleType = "Retail (v1.0)" };
+            var game2 = new Game { Id = 11, PlatformId = _series.Id, RegionNumber = 9, GameNumber = 2, RomFileId = 2, Title = "Ultra Pac-Man", FinaleType = "Ferrell's Hack" };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                  .Returns(new List<Game> { game1, game2 });
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(s => s.GetFilesBySeries(_series.Id))
+                  .Returns(new List<RomFile> { file1, file2 });
+
+            var basePath = Path.Combine(_series.Path, "ROM Hacks", "Ultra Pac-Man.zip");
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null, null))
+                  .Returns(basePath);
+
+            var previews = Subject.GetRenamePreviews(_series.Id);
+
+            previews.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_propose_disambiguated_rename_when_two_files_would_collide()
+        {
+            _series.Path = Path.Combine(Path.GetTempPath(), "ControllarrRenameTest");
+
+            var file1 = new RomFile { Id = 1, PlatformId = _series.Id, RegionNumber = 9, RelativePath = Path.Combine("ROM Hacks", "Ultra Pac-Man.zip") };
+            var file2 = new RomFile { Id = 2, PlatformId = _series.Id, RegionNumber = 9, RelativePath = Path.Combine("ROM Hacks", "Subfolder", "Ultra Pac-Man.zip") };
+
+            var game1 = new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 9, GameNumber = 1, RomFileId = 1, Title = "Ultra Pac-Man", FinaleType = "Retail (v1.0)" };
+            var game2 = new Game { Id = 11, PlatformId = _series.Id, RegionNumber = 9, GameNumber = 2, RomFileId = 2, Title = "Ultra Pac-Man", FinaleType = "Fast Hack" };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                  .Returns(new List<Game> { game1, game2 });
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(s => s.GetFilesBySeries(_series.Id))
+                  .Returns(new List<RomFile> { file1, file2 });
+
+            var basePath = Path.Combine(_series.Path, "ROM Hacks", "Ultra Pac-Man.zip");
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null, null))
+                  .Returns(basePath);
+
+            var previews = Subject.GetRenamePreviews(_series.Id);
+
+            previews.Should().ContainSingle();
+            previews[0].EpisodeFileId.Should().Be(2);
+            previews[0].NewPath.Should().Be(Path.Combine("ROM Hacks", "Ultra Pac-Man (Fast Hack).zip"));
         }
     }
 }
