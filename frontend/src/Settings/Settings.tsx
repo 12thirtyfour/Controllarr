@@ -66,7 +66,7 @@ function buildSections(): SectionEntry[] {
       iconName: icons.CLIPBOARD,
       title: translate('Metadata'),
       summary:
-        'Configure metadata scrapers, priority cascading, artwork checkboxes, rate limits, and local DAT/SMDB verification catalogs',
+        'Configure metadata scrapers, priority cascading, artwork checkboxes, rate limits, and local DAT/HTGDB verification catalogs',
     },
     {
       to: '/settings/connect',

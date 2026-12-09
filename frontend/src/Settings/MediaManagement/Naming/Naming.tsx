@@ -55,7 +55,7 @@ const DATABASE_NAMING_TEMPLATES: DatabaseNamingTemplate[] = [
   },
   {
     key: 'smokemonster',
-    label: 'SmokeMonster / EverDrive (SMDB)',
+    label: 'HTGDB / EverDrive',
     format: '{Platform}/{Region}/{Game FirstLetter}/{Game Title}',
     hint: 'Nintendo Entertainment System/USA/S/Super Mario Bros. (USA) (Rev 1).nes',
   },

@@ -167,7 +167,7 @@ function MetadataSettings() {
         },
         onError: () => {
           setDatImportStatus(
-            'Unable to parse or import the specified DAT/SMDB file. Verify the path and format (.dat XML/ClrMamePro or .txt/.smdb).'
+            'Unable to parse or import the specified DAT/HTGDB file. Verify the path and format (.dat XML/ClrMamePro or .txt).'
           );
         },
       },
@@ -180,7 +180,7 @@ function MetadataSettings() {
       mutationOptions: {
         onSuccess: (result) => {
           setDatImportStatus(
-            `Synced online No-Intro / Redump / TOSEC / SmokeMonster SMDB catalogs across ${result.platformsSynced} library platform(s) (${result.totalEntriesSynced} verified ROM entries refreshed).`
+            `Synced online No-Intro / Redump / TOSEC / HTGDB catalogs across ${result.platformsSynced} library platform(s) (${result.totalEntriesSynced} verified ROM entries refreshed).`
           );
           refetchMatrix();
         },
@@ -478,7 +478,7 @@ function MetadataSettings() {
 
             <FieldSet
               legend="Cross-Referenced ROM & Verification Databases (Always Active)"
-              caption="No-Intro, Redump, TOSEC, and SmokeMonster HTGDB/SMDB databases are maintained separately for easy updates and automatically cross-referenced to populate platform libraries without duplicates and verify ROM hashes (CRC32, MD5, SHA-1, SHA-256) on download and manual import."
+              caption="No-Intro, Redump, TOSEC, and HTGDB databases are maintained separately for easy updates and automatically cross-referenced to populate platform libraries without duplicates and verify ROM hashes (CRC32, MD5, SHA-1, SHA-256) on download and manual import."
             >
               {datImportStatus ? (
                 <Alert kind={kinds.INFO}>{datImportStatus}</Alert>
@@ -498,14 +498,14 @@ function MetadataSettings() {
                     TOSEC
                   </Label>{' '}
                   <Label kind={kinds.SUCCESS} size={sizes.SMALL}>
-                    SmokeMonster HTGDB / SMDB
+                    HTGDB
                   </Label>
                 </div>
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Upload Local DAT or SMDB Update</FormLabel>
-                <FormInputHelpText text="Select a .dat, .xml, .txt, or .smdb file to add or update that specific catalog in the cross-referenced database" />
+                <FormLabel>Upload Local DAT or HTGDB Update</FormLabel>
+                <FormInputHelpText text="Select a .dat, .xml, or .txt HTGDB/DAT file to add or update that specific catalog in the cross-referenced database" />
                 <input
                   type="file"
                   accept=".dat,.xml,.txt,.smdb"
@@ -515,8 +515,8 @@ function MetadataSettings() {
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Or Import DAT / SMDB from Server Path</FormLabel>
-                <FormInputHelpText text="Full server path to a local No-Intro, Redump, TOSEC (.dat / .xml) or SmokeMonster (.txt / .smdb) file" />
+                <FormLabel>Or Import DAT / HTGDB from Server Path</FormLabel>
+                <FormInputHelpText text="Full server path to a local No-Intro, Redump, TOSEC (.dat / .xml) or HTGDB (.txt) file" />
                 <FormInput
                   type={inputTypes.TEXT}
                   name="datServerPath"
@@ -541,7 +541,7 @@ function MetadataSettings() {
                   >
                     {isSyncingOnlineDats
                       ? 'Syncing Online Catalogs...'
-                      : 'Sync Online DAT & SMDB Catalogs Now (Daily Scheduled)'}
+                      : 'Sync Online DAT & HTGDB Catalogs Now (Daily Scheduled)'}
                   </Button>
                 </div>
               </FormRow>
@@ -553,7 +553,7 @@ function MetadataSettings() {
                       Cached Verification Databases Matrix
                     </div>
                     <div className={styles.matrixSubtitle}>
-                      Per-platform coverage across DAT / SMDB sources and exact
+                      Per-platform coverage across DAT / HTGDB sources and exact
                       cryptographic checksum algorithms used during ROM
                       verification. Click any platform row to inspect cached
                       files and ROM checksum values.
@@ -577,13 +577,13 @@ function MetadataSettings() {
 
                       <div className={styles.kpiCard}>
                         <span className={styles.kpiLabel}>
-                          Cached DAT / SMDB Files
+                          Cached DAT / HTGDB Files
                         </span>
                         <span className={styles.kpiValue}>
                           {verificationMatrix.totalDatabases}
                         </span>
                         <span className={styles.kpiMeta}>
-                          No-Intro · Redump · SMDB · TOSEC
+                          No-Intro · Redump · HTGDB · TOSEC
                         </span>
                       </div>
 
@@ -667,7 +667,7 @@ function MetadataSettings() {
                               <th>Platform / ROM Entries</th>
                               <th className={styles.groupDivider}>No-Intro</th>
                               <th>Redump</th>
-                              <th>SMDB</th>
+                              <th>HTGDB</th>
                               <th>TOSEC</th>
                               <th>Other</th>
                               <th className={styles.groupDivider}>CRC32</th>
@@ -801,7 +801,7 @@ function MetadataSettings() {
                                       {row.hasSmdb ? (
                                         <span
                                           className={styles.checkActive}
-                                          title="SmokeMonster HTGDB / SMDB active"
+                                          title="HTGDB active"
                                         >
                                           ✓
                                         </span>
@@ -898,10 +898,10 @@ function MetadataSettings() {
                                               <div
                                                 className={styles.matrixSubtitle}
                                               >
-                                                No cached DAT or SMDB files for
+                                                No cached DAT or HTGDB files for
                                                 this platform yet. Click Sync
-                                                Online DAT &amp; SMDB Catalogs
-                                                or upload a DAT/SMDB file above.
+                                                Online DAT &amp; HTGDB Catalogs
+                                                or upload a DAT/HTGDB file above.
                                               </div>
                                             )}
                                           </div>
@@ -1123,7 +1123,7 @@ function MetadataSettings() {
                     ) : (
                       <Alert kind={kinds.INFO}>
                         No verification databases match your current filter.
-                        Sync online catalogs or import a DAT/SMDB file above.
+                        Sync online catalogs or import a DAT/HTGDB file above.
                       </Alert>
                     )}
                   </>

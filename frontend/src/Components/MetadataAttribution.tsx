@@ -20,7 +20,7 @@ export default function MetadataAttribution({
   );
 
   let attributionText = translate('PlatformVerificationSummary', {
-    databases: 'No-Intro / Redump / SMDB',
+    databases: 'No-Intro / Redump / HTGDB',
     methods: 'CRC32, MD5, SHA-1, SHA-256',
   });
 

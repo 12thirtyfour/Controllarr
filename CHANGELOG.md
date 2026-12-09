@@ -25,6 +25,10 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-09
 
+### Changed
+- **Frontend `SMDB` → `HTGDB` Vocabulary Update (`MetadataAttribution.tsx`, `Naming.tsx`, `MetadataSettings.tsx`, `Settings.tsx`)**:
+  - Updated all user-facing frontend labels, summaries, table headers, and import help text from retired `SMDB` / `SmokeMonster SMDB` terminology to `HTGDB`, while preserving API DTO field names (`enableHtgdbSmdb`, `hasSmdb`) and `.smdb` upload input compatibility.
+
 ### Fixed
 - **Consistent Variant/Version Naming Across Import & Library Rename (`FileNameBuilder.cs`, `RenameRomFileService.cs`, `RomFileMovingService.cs`)**:
   - Updated `FileNameBuilder.ExtractVariantTagsFromFinaleType` to include all non-default variant/hack/date/utility `FinaleType` tags (omitting only generic defaults like `Retail (v1.0)`, `v1.0`, `PRG0`, `Unknown`, `Utility`, `ROM Hack`, `Hack`) so variants are always disambiguated up front on both import and rename.
