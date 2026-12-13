@@ -27,6 +27,9 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Queue Import Blocking & Unmonitored Match Clarity**:
+    - Updated `CompletedDownloadService` to auto-fail and blocklist multi-file downloads with 0 imported games when they contain only empty-archive (`ArchiveFile`) or other auto-fail rejections, instead of holding them for manual import.
+    - Updated `DownloadedGamesImportService` and `QueueRow.tsx` so `UnmonitoredDatMatch` holds remain in the queue with an explicit `"Unmonitored Match"` status pill and a clear explanation of why the ROM is held and how to keep or discard it.
   - **Full Quality / Quality Profile / Cutoff Removal**:
     - Removed `QualityAllowedByProfileSpecification`, `UpgradeAllowedSpecification`, `GameCutoffService`, `CutoffUnmetGameSearchCommand`, V3/V5 `CutoffController`, and V3/V5 `QualityDefinitionController` (along with associated tests and `PlatformScannedHandler` cutoff-search dispatch), while keeping internal `QualityProfile` / `QualityDefinition` DB migration models intact for schema compatibility.
     - Removed all Quality, Quality Profile, and Cutoff Unmet UI components (`Wanted/CutoffUnmet`, `InteractiveImport/Quality`, `GameQuality`, `RomFileQuality`, `QualityProfileSelectInput`, Quality/QualityProfile filter builders, and Quality columns/modals/badges across `GameStatus`, `GameSummary`, `GameHistory`, `PlatformHistory`, `InteractiveImport`, `OverrideMatch`, `ParseResult`, `EditPlatformModalContent`, `EditImportListModalContent`, `usePlatform`, `useHistory`, `useQueue`, `useStatistics`, and `useMissing`).

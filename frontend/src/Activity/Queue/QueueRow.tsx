@@ -372,15 +372,33 @@ function QueueRow(props: QueueRowProps) {
 
         if (name === 'activityStatus') {
           let activityLabel = status || '-';
+          let activityTitle = activityLabel;
 
           if (importingActivity) {
             activityLabel = importingActivity;
+            activityTitle = importingActivity;
           } else if (trackedDownloadState === 'importing') {
             activityLabel = translate('Importing');
+            activityTitle = activityLabel;
           } else if (trackedDownloadState === 'importPending') {
             activityLabel = 'Import Pending';
+            activityTitle = activityLabel;
           } else if (trackedDownloadState === 'importBlocked') {
-            activityLabel = 'Import Blocked';
+            const unmonitoredHoldMessage = statusMessages
+              ?.flatMap((sm) => [sm.title, ...(sm.messages || [])])
+              .find(
+                (msg) =>
+                  !!msg &&
+                  (/held for review/i.test(msg) || /unmonitored/i.test(msg))
+              );
+
+            if (unmonitoredHoldMessage) {
+              activityLabel = 'Unmonitored Match';
+              activityTitle = unmonitoredHoldMessage;
+            } else {
+              activityLabel = 'Import Blocked';
+              activityTitle = activityLabel;
+            }
           } else if (trackedDownloadState === 'failedPending') {
             activityLabel = 'Failed Pending';
           } else if (trackedDownloadState === 'failed') {
@@ -435,7 +453,7 @@ function QueueRow(props: QueueRowProps) {
           }
 
           return (
-            <TableRowCell key={name} title={activityLabel}>
+            <TableRowCell key={name} title={activityTitle}>
               {content}
             </TableRowCell>
           );

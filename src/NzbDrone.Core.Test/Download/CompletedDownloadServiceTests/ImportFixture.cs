@@ -807,6 +807,62 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Verify(v => v.Process(_trackedDownload, rejectedResult), Times.Once());
         }
 
+        [Test]
+        public void should_auto_fail_multi_file_download_with_empty_archive_and_no_imported_games()
+        {
+            var emptyArchiveResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\GTA2 - Deutsche Texte.7z" },
+                    new ImportRejection(ImportRejectionReason.ArchiveFile, "Extracted archive 'GTA2 - Deutsche Texte.7z' did not contain any valid importable ROM files")),
+                "Extracted archive 'GTA2 - Deutsche Texte.7z' did not contain any valid importable ROM files");
+
+            var nonRejectedResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\readme.txt" }),
+                "Skipped");
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult> { emptyArchiveResult, nonRejectedResult });
+
+            Mocker.GetMock<IRejectedImportService>()
+                  .Setup(v => v.Process(_trackedDownload, emptyArchiveResult))
+                  .Callback<TrackedDownload, ImportResult>((td, _) => td.Fail())
+                  .Returns(true);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.FailedPending);
+            Mocker.GetMock<IRejectedImportService>()
+                  .Verify(v => v.Process(_trackedDownload, emptyArchiveResult), Times.Once());
+        }
+
+        [Test]
+        public void should_hold_multi_file_download_when_unmonitored_dat_match_is_present()
+        {
+            var unmonitoredMatchResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\Cave Story (USA).md" },
+                    new ImportRejection(ImportRejectionReason.UnmonitoredDatMatch, "Held for review (unmonitored ROM)")),
+                "Held for review (unmonitored ROM)");
+
+            var unverifiedResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\readme.txt" },
+                    new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified")),
+                "Unverified");
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult> { unmonitoredMatchResult, unverifiedResult });
+
+            Subject.Import(_trackedDownload);
+
+            AssertNotImported();
+            Mocker.GetMock<IRejectedImportService>()
+                  .Verify(v => v.Process(It.IsAny<TrackedDownload>(), It.IsAny<ImportResult>()), Times.Never());
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()

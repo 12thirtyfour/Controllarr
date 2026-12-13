@@ -1132,12 +1132,12 @@ namespace NzbDrone.Core.MediaFiles
                 if (isSamePlatform)
                 {
                     holdMessage = matchedEpisode != null && !matchedEpisode.Monitored
-                        ? $"Matches unmonitored ROM '{matchedLabel}' on '{targetSeries.Title}'. Held for manual verification."
-                        : $"Matched DAT entry '{matchedLabel}' on '{targetSeries.Title}', but could not match an active monitored ROM in your library. Held for manual verification.";
+                        ? $"Held for review (unmonitored ROM): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but this version is unmonitored in your library. Use Manual Import to keep it, or remove from queue to discard."
+                        : $"Held for review (unmonitored DAT match): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but does not match an active monitored game in your library. Use Manual Import to keep it, or remove from queue to discard.";
                 }
                 else
                 {
-                    holdMessage = $"Does not match target platform '{targetSeries?.Title}', but matches unmonitored ROM '{matchedLabel}' ({platformLabel}). Held for manual verification.";
+                    holdMessage = $"Held for review (different platform / unmonitored): Downloaded for '{targetSeries?.Title}', but file is a valid DAT-verified ROM for unmonitored game '{matchedLabel}' ({platformLabel}). Use Manual Import to keep it, or remove from queue to discard.";
                 }
 
                 _logger.Warn("No Wasted Downloads: {0}", holdMessage);

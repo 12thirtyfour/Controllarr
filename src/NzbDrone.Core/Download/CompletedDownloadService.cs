@@ -270,12 +270,12 @@ namespace NzbDrone.Core.Download
                          rej.Reason == ImportRejectionReason.UnmonitoredDatMatch ||
                          rej.Reason == ImportRejectionReason.MultiRegion) == true))
             {
-                var unverifiedResult = importResults.FirstOrDefault(r =>
+                var autoFailResult = importResults.FirstOrDefault(r =>
                     r.Result == ImportResultType.Rejected &&
-                    r.ImportDecision?.Rejections?.Any(rej => rej.Reason == ImportRejectionReason.UnverifiedRomHash) == true);
+                    r.ImportDecision?.Rejections?.Any(rej => IsAutoFailRejectionReason(rej.Reason)) == true);
 
-                if (unverifiedResult != null &&
-                    _rejectedImportService.Process(trackedDownload, unverifiedResult) &&
+                if (autoFailResult != null &&
+                    _rejectedImportService.Process(trackedDownload, autoFailResult) &&
                     trackedDownload.State == TrackedDownloadState.FailedPending)
                 {
                     return;
