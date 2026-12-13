@@ -27,7 +27,7 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added
 - **Automated Library Integrity / Bit-Rot Verification Task (`LibraryIntegrityCheckCommand.cs`, `LibraryIntegrityService.cs`, `LibraryIntegrityCheck.cs`, `TaskManager.cs`, `LibraryIntegrityServiceFixture.cs`)**:
-  - Added a weekly `LibraryIntegrityCheckCommand` scheduled task (also runnable on-demand) that re-hashes library ROM files directly from disk (including single-entry `.zip` archives) against stored `ReleaseHash` values and verifies `.chd` containers via `chdman verify`, surfacing corrupted or missing files in System Health (`LibraryIntegrityCheck`).
+  - Added a monthly `LibraryIntegrityCheckCommand` scheduled task (also runnable on-demand) that re-hashes library ROM files directly from disk (including single-entry `.zip` archives) against stored `ReleaseHash` values and verifies `.chd` containers via `chdman verify`, surfacing corrupted or missing files in System Health (`LibraryIntegrityCheck`).
 - **Optional GitHub Personal Access Token (`IConfigService.cs`, `ConfigService.cs`, `MediaManagementConfigResource.cs`, `RomHackAutomationService.cs`, `CollectionSettings.tsx`)**:
   - Added an optional `GitHubToken` setting (and `CONTROLLARR_GITHUB_TOKEN` env fallback) in Collection Settings to raise GitHub API rate limits when searching for ROM hacks and homebrew.
 - **Automated DAT Health Audit (`GameCatalogProxyFixture.cs`)**:

@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Jobs
 
                     new ScheduledTask
                     {
-                        Interval = 7 * 24 * 60,
+                        Interval = 30 * 24 * 60,
                         TypeName = typeof(LibraryIntegrityCheckCommand).FullName,
                         Priority = CommandPriority.Low
                     }
