@@ -89,6 +89,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
     public class RomHackAutomationService : IRomHackAutomationService
     {
+        private const long MaxAutoPatchDownloadBytes = 50L * 1024 * 1024;
+
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
         private static readonly HashSet<string> PatchAndArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -243,6 +245,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             var candidates = SearchCommunitySources(cleanQuery, series.TitleSlug, includeHomebrew: false)
                 .Where(c => !c.IsHomebrew)
                 .Where(c => c.HasDirectDownload && c.RelevanceScore >= 40)
+                .Where(c => !c.FileSize.HasValue || c.FileSize.Value <= MaxAutoPatchDownloadBytes)
                 .Take(3)
                 .ToList();
 
@@ -1078,10 +1081,12 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                     if (!addedDirect && itemScore >= 40)
                     {
+                        var normalizedTargetPlatform = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformSlug);
                         results.Add(new RomHackSearchResult
                         {
                             Title = title,
                             PlatformSlug = platformSlug,
+                            PlatformHint = ExtractPlatformHint($"{id} {title}", normalizedTargetPlatform),
                             BaseGameTitle = query,
                             SourceName = "Internet Archive (ROMhacking/Community)",
                             DownloadUrl = $"https://archive.org/download/{id}",
@@ -1159,10 +1164,12 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                             if (!addedDirect && itemScore >= 40)
                             {
+                                var normalizedTargetPlatform = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformSlug);
                                 results.Add(new RomHackSearchResult
                                 {
                                     Title = title,
                                     PlatformSlug = platformSlug,
+                                    PlatformHint = ExtractPlatformHint($"{id} {title}", normalizedTargetPlatform),
                                     BaseGameTitle = query,
                                     SourceName = "ROMhacking.net (Archive)",
                                     DownloadUrl = $"https://archive.org/download/{id}",
@@ -1263,6 +1270,11 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         }
                     }
 
+                    if (size.HasValue && size.Value > MaxAutoPatchDownloadBytes)
+                    {
+                        continue;
+                    }
+
                     var format = ext.TrimStart('.').ToUpperInvariant();
                     var score = ComputeRelevanceScore(query, $"{itemTitle} {Path.GetFileNameWithoutExtension(name)}");
                     candidates.Add((name, format, size, score));
@@ -1280,6 +1292,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     return false;
                 }
 
+                var normalizedTargetPlatform = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformSlug);
                 foreach (var file in selected)
                 {
                     var encodedPath = string.Join("/", file.Name.Split('/').Select(Uri.EscapeDataString));
@@ -1289,6 +1302,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     {
                         Title = string.IsNullOrWhiteSpace(displayName) ? itemTitle : displayName,
                         PlatformSlug = platformSlug,
+                        PlatformHint = ExtractPlatformHint($"{identifier} {itemTitle} {file.Name}", normalizedTargetPlatform),
                         BaseGameTitle = query,
                         SourceName = sourceName,
                         DownloadUrl = $"https://archive.org/download/{identifier}/{encodedPath}",
@@ -1709,6 +1723,28 @@ namespace NzbDrone.Core.MediaFiles.Patching
             }
 
             return null;
+        }
+
+        private static string ExtractPlatformHint(string text, string normalizedTargetPlatform)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return null;
+            }
+
+            var detected = PlatformCompatibilityValidator.DetectPlatforms(text);
+            if (detected == null || detected.Count == 0)
+            {
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(normalizedTargetPlatform) &&
+                detected.Any(d => PlatformCompatibilityValidator.IsPlatformMatch(d, normalizedTargetPlatform)))
+            {
+                return normalizedTargetPlatform;
+            }
+
+            return detected.FirstOrDefault();
         }
 
         private static bool IsPlatformCompatible(string targetSlug, string hint)

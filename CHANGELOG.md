@@ -26,6 +26,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-13
 
 ### Fixed
+- **ROM Hack Patch Size Cap & Cross-Platform Archive Filtering (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`)**:
+  - Enforced a 50 MB maximum download size (`MaxAutoPatchDownloadBytes`) for automated community patch candidates and populated `PlatformHint` from Internet Archive item titles and file paths via `PlatformCompatibilityValidator.DetectPlatforms`, preventing oversized or cross-platform mod packs (e.g. GameCube `.zip` archives during Atari 2600 searches) from stalling searches.
 - **TaskManager Startup Cache Null Guard (`TaskManager.cs`, `TaskManagerFixture.cs`)**:
   - Null-guarded `_cache.Find(...)` in `TaskManager.Handle(CommandExecutedEvent)` and `TaskManager.HandleAsync(ConfigSavedEvent)` to prevent `NullReferenceException` when a command finishes before the scheduled task cache is initialized.
 - **Bandai Sufami Turbo No-Intro DAT Feed (`GameCatalogProxy.CatalogSync.cs`)**:

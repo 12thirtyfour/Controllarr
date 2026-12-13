@@ -132,6 +132,42 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         }
 
         [Test]
+        public void should_reject_oversized_and_cross_platform_archive_patch_candidates()
+        {
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("archive.org/advancedsearch.php"))))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"response\":{\"docs\":[{\"identifier\":\"spongebob-movie-game-mods-2018-2022\",\"title\":\"SpongeBob Movie Game Mods\"},{\"identifier\":\"atari2600-spongebob-patch\",\"title\":\"Atari 2600 SpongeBob Patch\"}]}}",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri == "https://archive.org/metadata/spongebob-movie-game-mods-2018-2022")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"files\":[{\"name\":\"SpongeBob Movie Mods (GameCube)/Full Game Mods/EyePie - Movie Mashup.zip\",\"size\":\"1048576\"},{\"name\":\"Huge Mod Pack.zip\",\"size\":\"209715200\"}]}",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri == "https://archive.org/metadata/atari2600-spongebob-patch")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"files\":[{\"name\":\"SpongeBob PixelPants.ips\",\"size\":\"4096\"}]}",
+                    HttpStatusCode.OK));
+
+            var results = Subject.SearchCommunitySources("SpongeBob", "atari2600", includeHomebrew: false);
+
+            results.Should().NotContain(r => r.DownloadUrl.Contains("GameCube"));
+            results.Should().NotContain(r => r.DownloadUrl.Contains("Huge%20Mod%20Pack"));
+            results.Should().Contain(r =>
+                r.PatchFormat == "IPS" &&
+                r.DownloadUrl == "https://archive.org/download/atari2600-spongebob-patch/SpongeBob%20PixelPants.ips");
+        }
+
+        [Test]
         public void should_reject_html_webpage_when_acquiring_patch()
         {
             var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };
