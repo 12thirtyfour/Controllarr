@@ -1076,6 +1076,21 @@ namespace NzbDrone.Core.MediaFiles
                         string.Equals(CleanTitleForMatch(g.Title), normalizedTargetName, StringComparison.OrdinalIgnoreCase));
                 }
 
+                if (matchedPlatform != null && matchedEpisode != null && matchedEpisode.HasFile)
+                {
+                    var alreadyHaveMessage = $"Matches '{matchedEpisode.Title}' ({matchedPlatform.Title}), which is already imported in your library; failing and blocklisting download.";
+                    _logger.Info("No Wasted Downloads: File '{0}' {1}", fileInfo.Name, alreadyHaveMessage);
+
+                    return new List<ImportResult>
+                    {
+                        new ImportResult(
+                            new ImportDecision(
+                                new LocalGame { Path = fileInfo.FullName },
+                                new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, alreadyHaveMessage)),
+                            alreadyHaveMessage)
+                    };
+                }
+
                 if (matchedPlatform != null && matchedEpisode != null && matchedPlatform.Monitored && matchedEpisode.Monitored)
                 {
                     _logger.Info(

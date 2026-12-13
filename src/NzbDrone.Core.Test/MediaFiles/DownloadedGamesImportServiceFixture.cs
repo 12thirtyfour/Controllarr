@@ -11,8 +11,10 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.Parser;
@@ -603,6 +605,168 @@ namespace NzbDrone.Core.Test.MediaFiles
                 result.Count.Should().Be(1);
                 result.First().Result.Should().Be(ImportResultType.Rejected);
                 result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.DuplicateLibraryHash);
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
+        [Test]
+        public void should_fail_as_duplicate_when_unmonitored_dat_match_already_has_file()
+        {
+            GivenValidSeries();
+
+            var tempFile = Path.Combine(Path.GetTempPath(), $"controllarr_unmon_hasfile_{Guid.NewGuid():N}.a26");
+            File.WriteAllBytes(tempFile, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+            try
+            {
+                var platform = new Platform
+                {
+                    Id = 10,
+                    Title = "Atari 2600",
+                    TitleSlug = "atari2600",
+                    Monitored = true
+                };
+
+                var matchedGame = new Game
+                {
+                    Id = 55,
+                    PlatformId = 10,
+                    Title = "Donkey Kong Arcade",
+                    Monitored = false,
+                    RomFileId = 99
+                };
+
+                Mocker.GetMock<IPlatformService>()
+                    .Setup(s => s.GetAllSeries())
+                    .Returns(new List<Platform> { platform });
+
+                Mocker.GetMock<IGameService>()
+                    .Setup(s => s.GetEpisodeBySeries(10))
+                    .Returns(new List<Game> { matchedGame });
+
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FolderExists(tempFile)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists(tempFile)).Returns(true);
+
+                Mocker.GetMock<IDatCacheService>()
+                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new DatEntryWithPlatform
+                    {
+                        DatEntry = new DatEntry { GameName = "Donkey Kong Arcade", RomName = "Donkey Kong Arcade.a26" },
+                        DatFile = new DatFile { Name = "Atari - 2600" },
+                        PlatformSlug = "atari2600"
+                    });
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, _trackedDownload.DownloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame
+                            {
+                                Path = tempFile,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string> { { "SHA-1", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" } }
+                            },
+                            new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "ROM hash not found in DAT"))
+                    });
+
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, _trackedDownload.DownloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var result = Subject.ProcessPath(tempFile, ImportMode.Auto, platform, _trackedDownload.DownloadItem);
+
+                result.Should().ContainSingle();
+                result.First().Result.Should().Be(ImportResultType.Rejected);
+                result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.DuplicateLibraryHash);
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
+
+        [Test]
+        public void should_hold_as_unmonitored_dat_match_when_game_is_missing_file()
+        {
+            GivenValidSeries();
+
+            var tempFile = Path.Combine(Path.GetTempPath(), $"controllarr_unmon_missing_{Guid.NewGuid():N}.a26");
+            File.WriteAllBytes(tempFile, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+            try
+            {
+                var platform = new Platform
+                {
+                    Id = 10,
+                    Title = "Atari 2600",
+                    TitleSlug = "atari2600",
+                    Monitored = true
+                };
+
+                var matchedGame = new Game
+                {
+                    Id = 56,
+                    PlatformId = 10,
+                    Title = "Donkey Kong Arcade",
+                    Monitored = false,
+                    RomFileId = 0
+                };
+
+                Mocker.GetMock<IPlatformService>()
+                    .Setup(s => s.GetAllSeries())
+                    .Returns(new List<Platform> { platform });
+
+                Mocker.GetMock<IGameService>()
+                    .Setup(s => s.GetEpisodeBySeries(10))
+                    .Returns(new List<Game> { matchedGame });
+
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FolderExists(tempFile)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists(tempFile)).Returns(true);
+
+                Mocker.GetMock<IDatCacheService>()
+                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new DatEntryWithPlatform
+                    {
+                        DatEntry = new DatEntry { GameName = "Donkey Kong Arcade", RomName = "Donkey Kong Arcade.a26" },
+                        DatFile = new DatFile { Name = "Atari - 2600" },
+                        PlatformSlug = "atari2600"
+                    });
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, _trackedDownload.DownloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame
+                            {
+                                Path = tempFile,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string> { { "SHA-1", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" } }
+                            },
+                            new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "ROM hash not found in DAT"))
+                    });
+
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, _trackedDownload.DownloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, newDl, item, mode) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var result = Subject.ProcessPath(tempFile, ImportMode.Auto, platform, _trackedDownload.DownloadItem);
+
+                result.Should().ContainSingle();
+                result.First().Result.Should().Be(ImportResultType.Rejected);
+                result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.UnmonitoredDatMatch);
             }
             finally
             {

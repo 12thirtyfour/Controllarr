@@ -26,6 +26,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-13
 
 ### Fixed
+- **Skip Manual-Review Hold for Already-Imported Unmonitored DAT Matches (`DownloadedGamesImportService.cs`, `DownloadedGamesImportServiceFixture.cs`)**:
+  - Updated the "No Wasted Downloads" cross-match path in `DownloadedGamesImportService` so unmonitored DAT matches whose target game already has an imported file (`matchedEpisode.HasFile`) return `DuplicateLibraryHash` (auto-failing and blocklisting) instead of `UnmonitoredDatMatch` (holding in the queue for manual review). Unmonitored DAT matches that are genuinely missing from the library continue to be held for review.
 - **IPS Bounds Check & Non-BPS Auto-Patch Title Guard (`RomPatchingService.cs`, `RomHackAutomationService.cs`, `RomPatchingServiceFixture.cs`, `RomHackAutomationServiceFixture.cs`)**:
   - Added `IsIpsPatchBoundsCompatibleWithSource` in `RomPatchingService` to reject auto-matched `.ips` patches whose offsets start past the base ROM's length or expand it more than 4× (e.g. an SNES `.ips` patch applied onto a 16 KB Atari 2600 ROM).
   - Added `IsSafeAutoPatchTitleMatch` in `RomHackAutomationService` so non-BPS candidates without a source CRC32 are rejected when the candidate title has excessive unmatched game-title tokens (e.g. `Super Baseball Simulator 1.000 Unrestricted Batting Stances` for `Super Baseball`).
