@@ -23,9 +23,6 @@ const BiosSettings = lazy(() => import('Settings/Bios/BiosSettings'));
 const CollectionSettings = lazy(
   () => import('Settings/Collection/CollectionSettings')
 );
-const CustomFormatSettingsPage = lazy(
-  () => import('Settings/CustomFormats/CustomFormatSettingsPage')
-);
 const DownloadClientSettings = lazy(
   () => import('Settings/DownloadClients/DownloadClientSettings')
 );
@@ -47,7 +44,6 @@ const NotificationSettings = lazy(
   () => import('Settings/Notifications/NotificationSettings')
 );
 const Profiles = lazy(() => import('Settings/Profiles/Profiles'));
-const Quality = lazy(() => import('Settings/Quality/Quality'));
 const RetroAchievementsSettings = lazy(
   () => import('Settings/RetroAchievements/RetroAchievementsSettings')
 );
@@ -178,13 +174,6 @@ export function appRouteElements() {
       />
 
       <Route path="/settings/libretro" element={<LibretroSettings />} />
-
-      <Route path="/settings/quality" element={<Quality />} />
-
-      <Route
-        path="/settings/customformats"
-        element={<CustomFormatSettingsPage />}
-      />
 
       <Route
         path="/settings/bios"

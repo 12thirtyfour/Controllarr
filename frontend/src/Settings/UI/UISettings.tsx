@@ -37,28 +37,6 @@ const createDateFormatOption = (format: string) => ({
   hint: format,
 });
 
-export const firstDayOfWeekOptions: EnhancedSelectInputValue<number>[] = [
-  {
-    key: 0,
-    get value() {
-      return translate('Sunday');
-    },
-  },
-  {
-    key: 1,
-    get value() {
-      return translate('Monday');
-    },
-  },
-];
-
-export const weekColumnOptions: EnhancedSelectInputValue<string>[] = [
-  createDateFormatOption('ddd M/D'),
-  createDateFormatOption('ddd MM/DD'),
-  createDateFormatOption('ddd D/M'),
-  createDateFormatOption('ddd DD/MM'),
-];
-
 const shortDateFormatOptions: EnhancedSelectInputValue<string>[] = [
   createDateFormatOption('MMM D YYYY'),
   createDateFormatOption('DD MMM YYYY'),

@@ -27,22 +27,6 @@ import {
   useManageMediaManagementSettings,
 } from './useMediaManagementSettings';
 
-const gameTitleRequiredOptions: EnhancedSelectInputValue<string>[] = [
-  {
-    key: 'always',
-    get value() {
-      return translate('Always');
-    },
-  },
-
-  {
-    key: 'never',
-    get value() {
-      return translate('Never');
-    },
-  },
-];
-
 const rescanAfterRefreshOptions: EnhancedSelectInputValue<string>[] = [
   {
     key: 'always',
@@ -60,48 +44,6 @@ const rescanAfterRefreshOptions: EnhancedSelectInputValue<string>[] = [
     key: 'never',
     get value() {
       return translate('Never');
-    },
-  },
-];
-
-const downloadPropersAndRepacksOptions: EnhancedSelectInputValue<string>[] = [
-  {
-    key: 'preferAndUpgrade',
-    get value() {
-      return translate('PreferAndUpgrade');
-    },
-  },
-  {
-    key: 'doNotUpgrade',
-    get value() {
-      return translate('DoNotUpgradeAutomatically');
-    },
-  },
-  {
-    key: 'doNotPrefer',
-    get value() {
-      return translate('DoNotPrefer');
-    },
-  },
-];
-
-const fileDateOptions: EnhancedSelectInputValue<string>[] = [
-  {
-    key: 'none',
-    get value() {
-      return translate('None');
-    },
-  },
-  {
-    key: 'localAirDate',
-    get value() {
-      return translate('LocalAirDate');
-    },
-  },
-  {
-    key: 'utcAirDate',
-    get value() {
-      return translate('UtcAirDate');
     },
   },
 ];
@@ -241,24 +183,6 @@ function MediaManagement() {
                   legend={translate('Importing')}
                   caption={translate('ImportingCaption')}
                 >
-                  <FormRow
-                    advancedSettings={showAdvancedSettings}
-                    isAdvanced={true}
-                    size={sizes.SMALL}
-                  >
-                    <FormLabel>{translate('GameTitleRequired')}</FormLabel>
-                    <FormInputHelpText
-                      text={translate('GameTitleRequiredHelpText')}
-                    />
-                    <FormInput
-                      type={inputTypes.SELECT}
-                      name="gameTitleRequired"
-                      values={gameTitleRequiredOptions}
-                      onChange={handleInputChange}
-                      {...settings.gameTitleRequired}
-                    />
-                  </FormRow>
-
                   <FormRow
                     advancedSettings={showAdvancedSettings}
                     isAdvanced={true}
@@ -451,26 +375,6 @@ function MediaManagement() {
                 <FormRow
                   advancedSettings={showAdvancedSettings}
                   isAdvanced={true}
-                  size={sizes.MEDIUM}
-                >
-                  <FormLabel>
-                    {translate('DownloadPropersAndRepacks')}
-                  </FormLabel>
-                  <FormInputHelpText
-                    text={translate('DownloadPropersAndRepacksHelpText')}
-                  />
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="downloadPropersAndRepacks"
-                    values={downloadPropersAndRepacksOptions}
-                    onChange={handleInputChange}
-                    {...settings.downloadPropersAndRepacks}
-                  />
-                </FormRow>
-
-                <FormRow
-                  advancedSettings={showAdvancedSettings}
-                  isAdvanced={true}
                 >
                   <FormLabel>
                     {translate('RescanSeriesFolderAfterRefresh')}
@@ -484,23 +388,6 @@ function MediaManagement() {
                     values={rescanAfterRefreshOptions}
                     onChange={handleInputChange}
                     {...settings.rescanAfterRefresh}
-                  />
-                </FormRow>
-
-                <FormRow
-                  advancedSettings={showAdvancedSettings}
-                  isAdvanced={true}
-                >
-                  <FormLabel>{translate('ChangeFileDate')}</FormLabel>
-                  <FormInputHelpText
-                    text={translate('ChangeFileDateHelpText')}
-                  />
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="fileDate"
-                    values={fileDateOptions}
-                    onChange={handleInputChange}
-                    {...settings.fileDate}
                   />
                 </FormRow>
 

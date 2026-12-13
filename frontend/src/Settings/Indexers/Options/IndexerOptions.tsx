@@ -8,7 +8,6 @@ import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import { inputTypes, kinds } from 'Helpers/Props';
-import { useShowAdvancedSettings } from 'Settings/advancedSettingsStore';
 import { InputChanged } from 'typings/inputs';
 import {
   OnChildStateChange,
@@ -37,8 +36,6 @@ function IndexerOptions({
     saveSettings,
     updateSetting,
   } = useManageIndexerSettings();
-
-  const showAdvancedSettings = useShowAdvancedSettings();
 
   const handleInputChange = useCallback(
     ({ name, value }: InputChanged) => {
@@ -95,40 +92,6 @@ function IndexerOptions({
               unit="days"
               onChange={handleInputChange}
               {...settings.retention}
-            />
-          </FormRow>
-
-          <FormRow>
-            <FormLabel>{translate('MaximumSize')}</FormLabel>
-            <FormInputHelpText text={translate('MaximumSizeHelpText')} />
-            <FormInput
-              type={inputTypes.NUMBER}
-              name="maximumSize"
-              min={0}
-              unit="MB"
-              onChange={handleInputChange}
-              {...settings.maximumSize}
-            />
-          </FormRow>
-
-          <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
-            <FormLabel>{translate('RssSyncInterval')}</FormLabel>
-            <FormInputHelpText
-              text={translate('RssSyncIntervalHelpText')}
-              link="https://github.com/12thirtyfour/Controllarr/wiki/Troubleshooting-and-FAQ#how-does-controllarr-find-games"
-            />
-            <FormInputHelpText
-              text={translate('RssSyncIntervalHelpTextWarning')}
-              isWarning={true}
-            />
-            <FormInput
-              type={inputTypes.NUMBER}
-              name="rssSyncInterval"
-              min={0}
-              max={120}
-              unit="minutes"
-              onChange={handleInputChange}
-              {...settings.rssSyncInterval}
             />
           </FormRow>
         </Form>

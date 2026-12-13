@@ -25,6 +25,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-12
 
+### Changed
+- **Settings Audit & TV Holdover Cleanup (`MediaManagement.tsx`, `Naming.tsx`, `IndexerOptions.tsx`, `GeneralSettings.tsx`, `UISettings.tsx`, `AppRoutes.tsx`, `en.json`)**:
+  - Removed obsolete TV/Sonarr settings from Media Management (`Game Title Required`, `Propers and Repacks`, `Change File Date`) and Indexer Options (`Maximum Size`, `RSS Sync Interval`), and removed `AnalyticSettings` from General Settings.
+  - Removed orphaned `/settings/quality` and `/settings/customformats` routes from `AppRoutes.tsx` and dead calendar option arrays from `UISettings.tsx`.
+  - Clarified HTGDB naming template labels in `Naming.tsx` and updated `en.json` localization strings (`Create Empty Platform Folders`, `Rescan Platform Folder after Refresh`, gaming `Import Extra Files` examples, Trakt-free Import Lists summary, and General Settings summary).
+
 ### Added
 - **ROMHacking.net Archive Community Patch Source (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`, `THIRD_PARTY_NOTICES.md`)**:
   - Added `QueryRomhackingNetArchive` to `RomHackAutomationService.SearchCommunitySources` to search official Internet Archive ROMHacking.net archive mirrors (`romhacking.net-20240801`, `romhacking.net-homebrew-dump`, `nes-romhacking.net-homebrew`, `fds-romhacking.net-homebrew`) strictly for community ROM hacks, translations, homebrew, and utilities (never retail games), attributed as `ROMHacking.net (Archive)`.
