@@ -1848,20 +1848,54 @@ namespace NzbDrone.Core.MediaFiles.Patching
             }
 
             return Regex.Split(input.ToLowerInvariant(), @"[^a-z0-9]+")
-                .Where(t => t.Length >= 2 && !StopWords.Contains(t))
+                .Where(t => (t.Length >= 2 || (t.Length == 1 && char.IsDigit(t[0]))) && !StopWords.Contains(t))
                 .Distinct()
                 .ToList();
         }
 
+        internal static bool HasRequiredSequelTokens(string query, string candidateTitle)
+        {
+            if (string.IsNullOrWhiteSpace(query) || string.IsNullOrWhiteSpace(candidateTitle))
+            {
+                return true;
+            }
+
+            var cleanedQuery = Regex.Replace(query, @"\bv\d+(?:\.\d+)*\b", " ", RegexOptions.IgnoreCase);
+            var querySequelNumbers = Regex.Matches(cleanedQuery, @"\b\d{1,2}\b")
+                .Select(m => m.Value)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+
+            if (querySequelNumbers.Count == 0)
+            {
+                return true;
+            }
+
+            var cleanedCandidate = Regex.Replace(candidateTitle, @"\bv\d+(?:\.\d+)*\b", " ", RegexOptions.IgnoreCase);
+            cleanedCandidate = Regex.Replace(cleanedCandidate, @"\b(?:19|20)\d{2}\b", " ");
+            var candidateNumbers = Regex.Matches(cleanedCandidate, @"\b\d{1,2}\b")
+                .Select(m => m.Value)
+                .ToHashSet(StringComparer.Ordinal);
+
+            return querySequelNumbers.All(candidateNumbers.Contains);
+        }
+
         internal static bool IsSafeAutoPatchTitleMatch(string query, string candidateTitle, string patchFormat, string baseRomCrc32)
         {
+            if (!HasRequiredSequelTokens(query, candidateTitle))
+            {
+                return false;
+            }
+
             if (string.Equals(patchFormat, "BPS", StringComparison.OrdinalIgnoreCase) ||
                 !string.IsNullOrWhiteSpace(baseRomCrc32))
             {
                 return true;
             }
 
-            var queryTokens = Tokenize(query);
+            var queryTokens = Tokenize(query)
+                .Where(t => !Regex.IsMatch(t, @"^v?\d+$"))
+                .ToList();
             var candidateTokens = Tokenize(candidateTitle)
                 .Where(t => !Regex.IsMatch(t, @"^v?\d+$"))
                 .ToList();
@@ -1884,7 +1918,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
         private static int ComputeRelevanceScore(string query, string candidateText)
         {
-            if (string.IsNullOrWhiteSpace(query) || string.IsNullOrWhiteSpace(candidateText))
+            if (string.IsNullOrWhiteSpace(query) || string.IsNullOrWhiteSpace(candidateText) ||
+                !HasRequiredSequelTokens(query, candidateText))
             {
                 return 0;
             }

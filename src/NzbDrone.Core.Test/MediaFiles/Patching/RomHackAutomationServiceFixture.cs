@@ -242,6 +242,28 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         }
 
         [Test]
+        public void should_reject_sequel_mismatch_for_bps_and_ips_patches()
+        {
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Boktai 3",
+                "Boktai - The Sun is in Your Hand (E) Undub v1.1",
+                "BPS",
+                null).Should().BeFalse();
+
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Boktai 2",
+                "Boktai 2 - Solar Boy Django (E) Undub v1.1",
+                "BPS",
+                null).Should().BeTrue();
+
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Boktai",
+                "Boktai - The Sun is in Your Hand (E) Undub v1.1",
+                "BPS",
+                null).Should().BeTrue();
+        }
+
+        [Test]
         public void should_reject_html_webpage_when_acquiring_patch()
         {
             var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };

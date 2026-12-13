@@ -38,6 +38,8 @@ All notable changes to **Controllarr** are documented in this file.
   - Deleted unused `Settings/Quality/`, `Settings/General/AnalyticSettings.tsx`, and orphaned `Settings/CustomFormats/` UI page/modal files (preserving `useCustomFormats.ts` for shared `CustomFormat` types).
 
 ### Fixed
+- **Sequel Number Matching in `RomHackAutomationService` (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`)**:
+  - Updated `Tokenize` to preserve single-digit numeric tokens and added `HasRequiredSequelTokens` to `IsSafeAutoPatchTitleMatch` and `ComputeRelevanceScore` so sequel entries (e.g. `Boktai 3`) cannot match patches for earlier installments (e.g. `Boktai 1`).
 - **API v5 `/api/v5/platform/{id}` Route Collision (`PlatformController.cs`)**:
   - Removed the duplicate `[Route("api/v5/platform")]` attribute from `PlatformController` (already provided by `[V5ApiController]`), resolving `500 AmbiguousMatchException` on `GET /api/v5/platform/{id}`.
 - **GitHub Rate-Limit Cooldown, Empty-Archive `LocalGame` Tracking & `ManualImport` Missing-File Guard (`RomHackAutomationService.cs`, `DownloadedGamesImportService.cs`, `ManualImportService.cs`)**:
