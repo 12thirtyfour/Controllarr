@@ -90,7 +90,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             delayProfileService.Setup(d => d.BestForTags(It.IsAny<HashSet<int>>()))
                 .Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Unknown });
 
-            var comparer = new DownloadDecisionComparer(new Mock<IConfigService>().Object, delayProfileService.Object);
+            var comparer = new DownloadDecisionComparer(delayProfileService.Object);
 
             var verifiedRank2 = MakeDecision("Game A", DownloadProtocol.Http, isDatVerified: true, primaryArchiveRank: 2);
             var unverifiedRank1 = MakeDecision("Game B", DownloadProtocol.Http, isDatVerified: false, primaryArchiveRank: 1);
@@ -244,9 +244,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             delayService.Setup(d => d.BestForTags(It.IsAny<HashSet<int>>()))
                 .Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Http });
 
-            var comparer = new DownloadDecisionComparer(
-                new Mock<IConfigService>().Object,
-                delayService.Object);
+            var comparer = new DownloadDecisionComparer(delayService.Object);
 
             var nkitRelease = MakeDecision("Animal Crossing - City Folk (USA).nkit.iso", DownloadProtocol.Http, false, 0);
             var cleanRelease = MakeDecision("Animal Crossing - City Folk (USA).rvz", DownloadProtocol.Http, false, 0);

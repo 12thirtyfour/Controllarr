@@ -2,25 +2,21 @@ import { QueryKey, useQueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import { PagedQueryResponse } from 'Helpers/Hooks/usePagedApiQuery';
-import { CalendarItem } from 'typings/Calendar';
 import Game from './Game';
 
 export type GameEntity =
-  | 'calendar'
   | 'games'
   | 'interactiveImport.games'
   | 'wanted.cutoffUnmet'
   | 'wanted.missing';
 
 interface GameQueryKeyStore {
-  calendar: QueryKey | null;
   games: QueryKey | null;
   cutoffUnmet: QueryKey | null;
   missing: QueryKey | null;
 }
 
 const gameQueryKeyStore = create<GameQueryKeyStore>(() => ({
-  calendar: null,
   games: null,
   cutoffUnmet: null,
   missing: null,
@@ -28,8 +24,6 @@ const gameQueryKeyStore = create<GameQueryKeyStore>(() => ({
 
 export const getQueryKey = (gameEntity: GameEntity) => {
   switch (gameEntity) {
-    case 'calendar':
-      return gameQueryKeyStore.getState().calendar;
     case 'games':
       return gameQueryKeyStore.getState().games;
     case 'wanted.cutoffUnmet':
@@ -46,9 +40,6 @@ export const setGameQueryKey = (
   queryKey: QueryKey | null
 ) => {
   switch (gameEntity) {
-    case 'calendar':
-      gameQueryKeyStore.setState({ calendar: queryKey });
-      break;
     case 'games':
       gameQueryKeyStore.setState({ games: queryKey });
       break;
@@ -66,14 +57,6 @@ export const setGameQueryKey = (
 const useGame = (gameId: number | undefined, gameEntity: GameEntity) => {
   const queryClient = useQueryClient();
   const queryKey = getQueryKey(gameEntity);
-
-  if (gameEntity === 'calendar') {
-    return queryKey
-      ? queryClient
-          .getQueryData<CalendarItem[]>(queryKey)
-          ?.find((e) => e.id === gameId)
-      : undefined;
-  }
 
   if (gameEntity === 'games') {
     return queryKey
@@ -106,7 +89,7 @@ export const useToggleGamesMonitored = (queryKey: QueryKey) => {
     unknown,
     ToggleGamesMonitored
   >({
-    path: '/episode/monitor',
+    path: '/game/monitor',
     method: 'PUT',
     mutationOptions: {
       onSuccess: (_data, variables) => {

@@ -390,7 +390,7 @@ const DEFAULT_SERIES: Series[] = [];
 
 const usePlatform = () => {
   const { data, ...result } = useApiQuery<Series[]>({
-    path: '/series',
+    path: '/platform',
     queryOptions: {
       staleTime: 5 * 60 * 1000,
       gcTime: Infinity,
@@ -576,15 +576,15 @@ export const useSaveSeries = (moveFiles?: boolean) => {
     Series,
     SaveSeriesRequest
   >({
-    path: '/series',
+    path: '/platform',
     queryParams: {
       moveFiles,
     },
     method: 'PUT',
     mutationOptions: {
       onSuccess: (updatedSeries) => {
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -643,7 +643,7 @@ export const useDeletePlatform = (
     method: 'DELETE',
     mutationOptions: {
       onSuccess: () => {
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -666,12 +666,12 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
   const series = useSingleSeries(seriesId);
 
   const { mutate, isPending, error } = useApiMutation<Series, Partial<Series>>({
-    path: '/series',
+    path: '/platform',
     method: 'PUT',
     mutationOptions: {
       onSuccess: (updatedSeries) => {
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -681,8 +681,8 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
           );
         });
 
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.invalidateQueries({ queryKey: ['/series'] });
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.invalidateQueries({ queryKey: ['/platform'] });
         queryClient.invalidateQueries({ queryKey: ['/wanted'] });
       },
     },
@@ -692,7 +692,7 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
       const targetSeries =
         series ??
         queryClient
-          .getQueryData<Series[]>(['/series'])
+          .getQueryData<Series[]>(['/platform'])
           ?.find((s) => s.id === seriesId);
 
       const updatedSeasons = targetSeries?.seasons?.map((s) => ({
@@ -727,8 +727,8 @@ export const useToggleSeasonMonitored = (seriesId: number) => {
     method: 'PUT',
     mutationOptions: {
       onSuccess: (updatedSeries) => {
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -758,8 +758,8 @@ export const useToggleSeasonMonitored = (seriesId: number) => {
           });
         });
 
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.invalidateQueries({ queryKey: ['/series'] });
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.invalidateQueries({ queryKey: ['/platform'] });
         queryClient.invalidateQueries({ queryKey: ['/wanted'] });
       },
     },
@@ -786,12 +786,12 @@ export const useUpdateSeriesMonitor = (shouldFetchGamesAfterUpdate = false) => {
         if (shouldFetchGamesAfterUpdate) {
           variables.series.forEach((s) => {
             queryClient.invalidateQueries({
-              queryKey: ['/episode', { seriesId: s.id }],
+              queryKey: ['/game', { seriesId: s.id }],
             });
           });
         }
 
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -843,12 +843,12 @@ export const useSaveSeriesEditor = () => {
     Series[],
     SaveSeriesEditorPayload
   >({
-    path: '/series/editor',
+    path: '/platform/editor',
     method: 'PUT',
     mutationOptions: {
       onSuccess: (updatedSeries) => {
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
@@ -891,13 +891,13 @@ export const useBulkDeletePlatform = () => {
     void,
     BulkDeletePlatformPayload
   >({
-    path: '/series/editor',
+    path: '/platform/editor',
     method: 'DELETE',
     mutationOptions: {
       onSuccess: (_, variables) => {
         const seriesIds = new Set(variables.seriesIds);
 
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }

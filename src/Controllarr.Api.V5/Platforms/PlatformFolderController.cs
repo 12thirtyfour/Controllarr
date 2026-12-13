@@ -9,9 +9,7 @@ using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms;
 
-[V5ApiController("series")]
-[Route("api/v5/platform")]
-[Route("api/v5/series")]
+[V5ApiController("platform")]
 public class PlatformFolderController : Controller
 {
     private readonly IPlatformService _seriesService;

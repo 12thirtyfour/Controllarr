@@ -32,7 +32,7 @@ const useGames = (params: GameFilter) => {
   const setQueryKey = !('isSelection' in params);
 
   const { isPlaceholderData, queryKey, ...result } = useApiQuery<Game[]>({
-    path: '/episode',
+    path: '/game',
     queryParams:
       'isSelection' in params
         ? {

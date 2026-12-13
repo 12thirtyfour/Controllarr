@@ -15,9 +15,7 @@ using NzbDrone.Core.PlatformStats;
 
 namespace Controllarr.Api.V5.Platforms;
 
-[V5ApiController("series/lookup")]
-[Route("api/v5/platform/lookup")]
-[Route("api/v5/series/lookup")]
+[V5ApiController("platform/lookup")]
 public class PlatformLookupController : Controller
 {
     private readonly ISearchForNewPlatforms _searchProxy;

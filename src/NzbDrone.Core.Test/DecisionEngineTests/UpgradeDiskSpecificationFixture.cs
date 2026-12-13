@@ -403,43 +403,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_false_if_quality_profile_does_not_allow_upgrades_but_format_cutoff_is_above_current_score_and_is_revision_upgrade()
-        {
-            var customFormat = new CustomFormat("My Format", new ReleaseTitleSpecification { Value = ".*" }) { Id = 1 };
-
-            Mocker.GetMock<IConfigService>()
-                .SetupGet(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotPrefer);
-
-            GivenProfile(new QualityProfile
-            {
-                Cutoff = Quality.BetaProto.Id,
-                MinFormatScore = 0,
-                CutoffFormatScore = 10000,
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("My Format"),
-                UpgradeAllowed = false
-            });
-
-            _parseResultSingle.Series.QualityProfile.Value.FormatItems = new List<ProfileFormatItem>
-            {
-                new ProfileFormatItem
-                {
-                    Format = customFormat,
-                    Score = 50
-                }
-            };
-
-            GivenFileQuality(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)));
-            GivenNewQuality(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 2)));
-
-            GivenOldCustomFormats(new List<CustomFormat>());
-            GivenNewCustomFormats(new List<CustomFormat> { customFormat });
-
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
-        }
-
-        [Test]
         public void should_reject_season_pack_when_mode_is_all_and_not_all_are_upgradable()
         {
             GivenProfile(new QualityProfile

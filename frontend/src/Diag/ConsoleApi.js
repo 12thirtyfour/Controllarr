@@ -81,7 +81,7 @@ class ResourceApi {
 
 class ConsoleApi {
   constructor() {
-    this.series = new ResourceApi(this, '/series');
+    this.series = new ResourceApi(this, '/platform');
   }
 
   resource(url) {

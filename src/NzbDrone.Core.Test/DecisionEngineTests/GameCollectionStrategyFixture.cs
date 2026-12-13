@@ -27,13 +27,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            var configServiceMock = new Mock<IConfigService>();
-            configServiceMock.Setup(c => c.DownloadPropersAndRepacks).Returns(ProperDownloadTypes.PreferAndUpgrade);
-
             _delayProfileServiceMock = new Mock<IDelayProfileService>();
             _delayProfileServiceMock.Setup(c => c.BestForTags(It.IsAny<HashSet<int>>())).Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Usenet });
 
-            _comparer = new DownloadDecisionComparer(configServiceMock.Object, _delayProfileServiceMock.Object);
+            _comparer = new DownloadDecisionComparer(_delayProfileServiceMock.Object);
 
             var profile = new QualityProfile
             {
@@ -122,9 +119,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prioritize_retail_over_prerelease_and_sort_winner_first_in_prioritization_service()
         {
-            var configServiceMock = new Mock<IConfigService>();
-            configServiceMock.Setup(c => c.DownloadPropersAndRepacks).Returns(ProperDownloadTypes.PreferAndUpgrade);
-            var prioritizationService = new DownloadDecisionPriorizationService(configServiceMock.Object, _delayProfileServiceMock.Object);
+            var prioritizationService = new DownloadDecisionPriorizationService(_delayProfileServiceMock.Object);
 
             var series = new Platform
             {

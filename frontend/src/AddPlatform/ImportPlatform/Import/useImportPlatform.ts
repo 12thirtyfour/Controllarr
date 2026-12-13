@@ -17,13 +17,13 @@ export const useImportPlatform = () => {
     defaults.rootFolderPath || targetRootFolders[0]?.path || '';
 
   const { isPending, error, mutate } = useApiMutation<Series[], Series[]>({
-    path: '/series/import',
+    path: '/platform/import',
     method: 'POST',
     mutationOptions: {
       onSuccess: (data, newSeries) => {
         queryClient.invalidateQueries({ queryKey: ['/importfolder'] });
         queryClient.invalidateQueries({ queryKey: ['/rootFolder'] });
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries) => {
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return data;
           }

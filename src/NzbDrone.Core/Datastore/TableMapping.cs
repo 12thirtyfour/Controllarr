@@ -13,8 +13,6 @@ using NzbDrone.Core.Datastore.Converters;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.History;
 using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Extras.Metadata;
-using NzbDrone.Core.Extras.Metadata.Files;
 using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.History;
 using NzbDrone.Core.ImportFolders;
@@ -111,10 +109,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(i => i.SupportsOnApplicationUpdate)
                   .Ignore(i => i.SupportsOnManualInteractionRequired);
 
-            Mapper.Entity<MetadataDefinition>("Metadata").RegisterModel()
-                  .Ignore(x => x.ImplementationName)
-                  .Ignore(d => d.Tags);
-
             Mapper.Entity<DownloadClientDefinition>("DownloadClients").RegisterModel()
                   .Ignore(x => x.ImplementationName)
                   .Ignore(d => d.Protocol);
@@ -165,7 +159,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(c => c.RegionFolderFormat)
                   .Ignore(c => c.UnlicensedFolderFormat);
             Mapper.Entity<Blocklist>("Blocklist").RegisterModel();
-            Mapper.Entity<MetadataFile>("MetadataFiles").RegisterModel();
             Mapper.Entity<OtherExtraFile>("ExtraFiles").RegisterModel();
 
             Mapper.Entity<PendingRelease>("PendingReleases").RegisterModel()

@@ -1,15 +1,12 @@
 using Controllarr.Http.REST;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.GameImport;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.Config
 {
     public class MediaManagementConfigResource : RestResource
     {
         private bool _autoUnmonitorPreviouslyDownloadedEpisodes;
-        private GameTitleRequiredType _episodeTitleRequired;
 
         public bool AutoUnmonitorPreviouslyDownloadedEpisodes
         {
@@ -27,13 +24,9 @@ namespace Controllarr.Api.V3.Config
 
         public int RecycleBinCleanupDays { get; set; }
 
-        public ProperDownloadTypes DownloadPropersAndRepacks { get; set; }
-
         public bool CreateEmptySeriesFolders { get; set; }
 
         public bool DeleteEmptyFolders { get; set; }
-
-        public FileDateType FileDate { get; set; }
 
         public RescanAfterRefreshType RescanAfterRefresh { get; set; }
 
@@ -42,18 +35,6 @@ namespace Controllarr.Api.V3.Config
         public string ChmodFolder { get; set; }
 
         public string ChownGroup { get; set; }
-
-        public GameTitleRequiredType EpisodeTitleRequired
-        {
-            get => _episodeTitleRequired;
-            set => _episodeTitleRequired = value;
-        }
-
-        public GameTitleRequiredType GameTitleRequired
-        {
-            get => _episodeTitleRequired;
-            set => _episodeTitleRequired = value;
-        }
 
         public bool SkipFreeSpaceCheckWhenGrabbing { get; set; }
 
@@ -92,18 +73,14 @@ namespace Controllarr.Api.V3.Config
                 AutoUnmonitorPreviouslyDownloadedGames = model.AutoUnmonitorPreviouslyDownloadedGames,
                 RecycleBin = model.RecycleBin,
                 RecycleBinCleanupDays = model.RecycleBinCleanupDays,
-                DownloadPropersAndRepacks = model.DownloadPropersAndRepacks,
                 CreateEmptySeriesFolders = model.CreateEmptySeriesFolders,
                 DeleteEmptyFolders = model.DeleteEmptyFolders,
-                FileDate = model.FileDate,
                 RescanAfterRefresh = model.RescanAfterRefresh,
 
                 SetPermissionsLinux = model.SetPermissionsLinux,
                 ChmodFolder = model.ChmodFolder,
                 ChownGroup = model.ChownGroup,
 
-                EpisodeTitleRequired = model.GameTitleRequired,
-                GameTitleRequired = model.GameTitleRequired,
                 SkipFreeSpaceCheckWhenImporting = model.SkipFreeSpaceCheckWhenImporting,
                 SkipFreeSpaceCheckWhenGrabbing = model.SkipFreeSpaceCheckWhenGrabbing,
                 MinimumFreeSpaceWhenImporting = model.MinimumFreeSpaceWhenImporting,

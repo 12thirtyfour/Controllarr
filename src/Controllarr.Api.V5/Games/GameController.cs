@@ -12,8 +12,6 @@ using NzbDrone.SignalR;
 namespace Controllarr.Api.V5.Games;
 
 [V5ApiController]
-[Route("api/v5/game")]
-[Route("api/v5/episode")]
 public class GameController : GameControllerWithSignalR
 {
     public GameController(IPlatformService seriesService,

@@ -183,36 +183,10 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             GivenFiles(new List<string>
                        {
-                           Path.Combine(_series.Path, "Behind the Scenes", "file1.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Deleted Scenes", "file2.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Featurettes", "file3.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Interviews", "file4.nes").AsOsAgnostic(),
+                           Path.Combine(_series.Path, "Extras", "file1.nes").AsOsAgnostic(),
                            Path.Combine(_series.Path, "Samples", "file5.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Scenes", "file6.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Shorts", "file7.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Trailers", "file8.nes").AsOsAgnostic(),
                            Path.Combine(_series.Path, "Other", "file9.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Series Title S01E01 (1080p BluRay x265 10bit Tigole).nes").AsOsAgnostic(),
-                       });
-
-            Subject.Scan(_series);
-
-            Mocker.GetMock<IMakeImportDecision>()
-                  .Verify(v => v.GetImportDecisions(It.Is<List<string>>(l => l.Count == 1), _series, false), Times.Once());
-        }
-
-        [Test]
-        public void should_not_scan_featurettes_subfolders()
-        {
-            GivenSeriesFolder();
-
-            GivenFiles(new List<string>
-                       {
-                           Path.Combine(_series.Path, "Featurettes", "An Epic Reborn.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Featurettes", "Deleted & Alternate Scenes.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Featurettes", "En Garde - Multi-Angle Dailies.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Featurettes", "Layer-By-Layer - Sound Design - Multiple Audio.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Series Title S01E01 (1080p BluRay x265 10bit Tigole).nes").AsOsAgnostic(),
+                           Path.Combine(_series.Path, "Super Mario Bros. (USA).nes").AsOsAgnostic(),
                        });
 
             Subject.Scan(_series);
@@ -435,8 +409,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
 
             GivenFiles(new List<string>
                        {
-                           Path.Combine(_series.Path, "Series Title S01E01.nes").AsOsAgnostic(),
-                           Path.Combine(_series.Path, "Deleted Scenes-deleted.nes").AsOsAgnostic(),
+                           Path.Combine(_series.Path, "Super Mario Bros. (USA).nes").AsOsAgnostic(),
                            Path.Combine(_series.Path, "The World of Pandora-other.nes").AsOsAgnostic()
                        });
 

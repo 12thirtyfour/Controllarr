@@ -8,7 +8,6 @@ using NLog;
 using NzbDrone.Common.Cloud;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
-using NzbDrone.Core.Analytics;
 using NzbDrone.Core.Datastore;
 
 namespace NzbDrone.Core.Update
@@ -26,19 +25,16 @@ namespace NzbDrone.Core.Update
         private readonly IHttpClient _httpClient;
         private readonly IHttpRequestBuilderFactory _requestBuilder;
         private readonly IPlatformInfo _platformInfo;
-        private readonly IAnalyticsService _analyticsService;
         private readonly IMainDatabase _mainDatabase;
         private readonly Logger _logger;
 
         public UpdatePackageProvider(IHttpClient httpClient,
                                      ISonarrCloudRequestBuilder requestBuilder,
-                                     IAnalyticsService analyticsService,
                                      IPlatformInfo platformInfo,
                                      IMainDatabase mainDatabase,
                                      Logger logger)
         {
             _platformInfo = platformInfo;
-            _analyticsService = analyticsService;
             _requestBuilder = requestBuilder?.Releases ?? new SonarrCloudRequestBuilder().Releases;
             _httpClient = httpClient;
             _mainDatabase = mainDatabase;

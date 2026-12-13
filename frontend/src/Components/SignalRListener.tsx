@@ -95,7 +95,7 @@ function SignalRListener() {
 
     // Repopulate the page (if a repopulator is set) to ensure things
     // are in sync after reconnecting.
-    queryClient.invalidateQueries({ queryKey: ['/series'] });
+    queryClient.invalidateQueries({ queryKey: ['/platform'] });
     queryClient.invalidateQueries({ queryKey: ['/command'] });
 
     repopulatePage();
@@ -117,15 +117,6 @@ function SignalRListener() {
 
     if (version < 5) {
       return;
-    }
-
-    if (name === 'calendar') {
-      if (body.action === 'updated') {
-        const updatedItem = body.resource as Game;
-        updateQueryClientItem(queryClient, ['/calendar'], updatedItem, true);
-
-        return;
-      }
     }
 
     if (name === 'command') {
@@ -162,28 +153,28 @@ function SignalRListener() {
       return;
     }
 
-    if (name === 'episode') {
+    if (name === 'episode' || name === 'game') {
       if (body.action === 'updated') {
         const updatedItem = body.resource as Game;
 
-        updateQueryClientItem(queryClient, ['/episode'], updatedItem, false);
+        updateQueryClientItem(queryClient, ['/game'], updatedItem, false);
       }
 
       return;
     }
 
-    if (name === 'episodefile') {
+    if (name === 'episodefile' || name === 'romfile') {
       if (body.action === 'updated') {
         const updatedItem = body.resource as RomFile;
 
-        updateQueryClientItem(queryClient, ['/episodeFile'], updatedItem, true);
+        updateQueryClientItem(queryClient, ['/romfile'], updatedItem, true);
 
         // Repopulate the page to handle recently imported file
         repopulatePage('romFileUpdated');
       } else if (body.action === 'deleted') {
         const id = body.resource.id;
 
-        removeQueryClientItem(queryClient, ['/episodeFile'], id);
+        removeQueryClientItem(queryClient, ['/romfile'], id);
         repopulatePage('romFileDeleted');
       }
 
@@ -269,22 +260,22 @@ function SignalRListener() {
       return;
     }
 
-    if (name === 'series') {
+    if (name === 'series' || name === 'platform') {
       if (body.action === 'updated') {
         const updatedItem = body.resource as Series & {
           episodesChanged?: boolean;
           gamesChanged?: boolean;
         };
 
-        updateQueryClientItem(queryClient, ['/series'], updatedItem, true);
+        updateQueryClientItem(queryClient, ['/platform'], updatedItem, true);
 
         if (updatedItem.episodesChanged || updatedItem.gamesChanged) {
-          scheduleInvalidateQueries.current(['/episode']);
+          scheduleInvalidateQueries.current(['/game']);
         }
 
         repopulatePage('seriesUpdated');
       } else if (body.action === 'deleted') {
-        removeQueryClientItem(queryClient, ['/series'], body.resource.id);
+        removeQueryClientItem(queryClient, ['/platform'], body.resource.id);
       }
 
       return;

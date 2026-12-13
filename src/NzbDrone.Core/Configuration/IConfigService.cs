@@ -2,8 +2,6 @@ using System.Collections.Generic;
 using NzbDrone.Common.Http.Proxy;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.GameImport;
-using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Security;
 
 namespace NzbDrone.Core.Configuration
@@ -28,10 +26,8 @@ namespace NzbDrone.Core.Configuration
         bool AutoUnmonitorPreviouslyDownloadedGames { get; set; }
         string RecycleBin { get; set; }
         int RecycleBinCleanupDays { get; set; }
-        ProperDownloadTypes DownloadPropersAndRepacks { get; set; }
         bool CreateEmptySeriesFolders { get; set; }
         bool DeleteEmptyFolders { get; set; }
-        FileDateType FileDate { get; set; }
         bool SkipFreeSpaceCheckWhenGrabbing { get; set; }
         bool SkipFreeSpaceCheckWhenImporting { get; set; }
         int MinimumFreeSpaceWhenImporting { get; set; }
@@ -41,7 +37,6 @@ namespace NzbDrone.Core.Configuration
         bool ImportExtraFiles { get; set; }
         string ExtraFileExtensions { get; set; }
         RescanAfterRefreshType RescanAfterRefresh { get; set; }
-        GameTitleRequiredType GameTitleRequired { get; set; }
         string UserRejectedExtensions { get; set; }
 
         // Season Pack Upgrade (Media Management)
@@ -61,7 +56,6 @@ namespace NzbDrone.Core.Configuration
         // Indexers
         int Retention { get; set; }
         int RssSyncInterval { get; set; }
-        int MaximumSize { get; set; }
         int MinimumAge { get; set; }
 
         ListSyncLevelType ListSyncLevel { get; set; }
@@ -83,10 +77,6 @@ namespace NzbDrone.Core.Configuration
         bool SetupWizardCompleted { get; set; }
         int UILanguage { get; set; }
         int PreferredMetadataLanguage { get; set; }
-
-        // Internal
-        bool CleanupMetadataImages { get; set; }
-        string PlexClientIdentifier { get; }
 
         // Forms Auth
         string RijndaelPassphrase { get; }

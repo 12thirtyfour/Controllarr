@@ -451,14 +451,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_false_if_same_quality_non_proper_in_queue_and_download_propers_is_do_not_upgrade()
+        public void should_return_true_if_same_quality_non_proper_in_queue()
         {
             _remoteEpisode.ParsedEpisodeInfo.Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(2));
             _series.QualityProfile.Value.Cutoff = _remoteEpisode.ParsedEpisodeInfo.Quality.Quality.Id;
-
-            Mocker.GetMock<IConfigService>()
-                .Setup(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotUpgrade);
 
             var remoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
@@ -474,7 +470,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
         }
 
         [Test]

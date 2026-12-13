@@ -516,12 +516,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_prefer_proper_over_score_when_download_propers_is_prefer_and_upgrade()
+        public void should_prefer_proper_over_score()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.PreferAndUpgrade);
-
             var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1)), Language.English);
             var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(2)), Language.English);
 
@@ -534,74 +530,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
             qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(2);
-        }
-
-        [Test]
-        public void should_prefer_proper_over_score_when_download_propers_is_do_not_upgrade()
-        {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotUpgrade);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1)), Language.English);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(2)), Language.English);
-
-            remoteEpisode1.CustomFormatScore = 10;
-            remoteEpisode2.CustomFormatScore = 0;
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(2);
-        }
-
-        [Test]
-        public void should_prefer_score_over_proper_when_download_propers_is_do_not_prefer()
-        {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1)), Language.English);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(2)), Language.English);
-
-            remoteEpisode1.CustomFormatScore = 10;
-            remoteEpisode2.CustomFormatScore = 0;
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(1);
-            qualifiedReports.First().RemoteEpisode.CustomFormatScore.Should().Be(10);
-        }
-
-        [Test]
-        public void should_prefer_score_over_real_when_download_propers_is_do_not_prefer()
-        {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1, 0)), Language.English);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1, 1)), Language.English);
-
-            remoteEpisode1.CustomFormatScore = 10;
-            remoteEpisode2.CustomFormatScore = 0;
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(1);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Real.Should().Be(0);
-            qualifiedReports.First().RemoteEpisode.CustomFormatScore.Should().Be(10);
         }
 
         [Test]

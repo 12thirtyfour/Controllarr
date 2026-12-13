@@ -7,7 +7,6 @@ namespace Controllarr.Api.V3.Config
     {
         public int MinimumAge { get; set; }
         public int Retention { get; set; }
-        public int MaximumSize { get; set; }
         public int RssSyncInterval { get; set; }
     }
 
@@ -19,7 +18,6 @@ namespace Controllarr.Api.V3.Config
             {
                 MinimumAge = model.MinimumAge,
                 Retention = model.Retention,
-                MaximumSize = model.MaximumSize,
                 RssSyncInterval = model.RssSyncInterval
             };
         }

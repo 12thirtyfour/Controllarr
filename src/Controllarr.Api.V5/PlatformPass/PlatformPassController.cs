@@ -8,8 +8,6 @@ namespace Controllarr.Api.V5.PlatformPass;
 
 [V5ApiController]
 [Route("api/v5/regionpass")]
-[Route("api/v5/platformpass")]
-[Route("api/v5/seasonpass")]
 public class PlatformPassController : Controller
 {
     private readonly IPlatformService _seriesService;

@@ -203,7 +203,7 @@ function GameSummary({
 
   useEffect(() => {
     if (romFileId && !path) {
-      queryClient.invalidateQueries({ queryKey: ['/episodeFile'] });
+      queryClient.invalidateQueries({ queryKey: ['/romfile'] });
     }
   }, [romFileId, path, queryClient]);
 

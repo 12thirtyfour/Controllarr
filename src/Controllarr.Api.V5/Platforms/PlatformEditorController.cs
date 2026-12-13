@@ -8,9 +8,7 @@ using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms;
 
-[V5ApiController("series/editor")]
-[Route("api/v5/platform/editor")]
-[Route("api/v5/series/editor")]
+[V5ApiController("platform/editor")]
 public class PlatformEditorController : Controller
 {
     private readonly IPlatformService _seriesService;

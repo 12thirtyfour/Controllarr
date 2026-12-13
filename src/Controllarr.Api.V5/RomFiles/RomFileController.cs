@@ -22,8 +22,6 @@ using BadRequestException = Controllarr.Http.REST.BadRequestException;
 namespace Controllarr.Api.V5.RomFiles;
 
 [V5ApiController]
-[Route("api/v5/romfile")]
-[Route("api/v5/episodefile")]
 public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, RomFile>,
                              IHandle<RomFileAddedEvent>,
                              IHandle<RomFileDeletedEvent>

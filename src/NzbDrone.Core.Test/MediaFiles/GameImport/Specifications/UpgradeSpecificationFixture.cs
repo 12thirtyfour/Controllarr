@@ -240,10 +240,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_false_if_not_a_revision_upgrade_and_prefers_propers()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.PreferAndUpgrade);
-
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                                                      .All()
                                                      .With(e => e.RomFileId = 1)
@@ -262,10 +258,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_is_a_preferred_word_downgrade_and_language_downgrade_and_a_quality_upgrade()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                   .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
@@ -296,10 +288,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_is_a_preferred_word_downgrade_but_a_language_upgrade()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                   .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
@@ -328,56 +316,8 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         }
 
         [Test]
-        public void should_return_true_if_not_a_revision_upgrade_and_does_not_prefer_propers()
-        {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                                                     .All()
-                                                     .With(e => e.RomFileId = 1)
-                                                     .With(e => e.RomFile = new LazyLoaded<RomFile>(
-                                                         new RomFile
-                                                         {
-                                                             Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 2))
-                                                         }))
-                                                     .Build()
-                                                     .ToList();
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_when_comparing_to_a_lower_quality_proper()
-        {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                                                     .All()
-                                                     .With(e => e.RomFileId = 1)
-                                                     .With(e => e.RomFile = new LazyLoaded<RomFile>(
-                                                         new RomFile
-                                                         {
-                                                             Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2))
-                                                         }))
-                                                     .Build()
-                                                     .ToList();
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
         public void should_return_true_if_it_is_a_preferred_word_upgrade()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                   .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
@@ -407,10 +347,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_has_an_equal_preferred_word_score()
         {
-            Mocker.GetMock<IConfigService>()
-                  .Setup(s => s.DownloadPropersAndRepacks)
-                  .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                   .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
                   .Returns(new List<CustomFormat>());
@@ -467,10 +403,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             })
                 .ToList();
 
-            Mocker.GetMock<IConfigService>()
-                .Setup(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                 .Setup(s => s.ParseCustomFormat(episodeFile))
                 .Returns(episodeFileCustomFormats);
@@ -505,10 +437,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     Score = 50
                 })
                 .ToList();
-
-            Mocker.GetMock<IConfigService>()
-                .Setup(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
                 .Setup(s => s.ParseCustomFormat(episodeFile))
@@ -545,10 +473,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 })
                 .ToList();
 
-            Mocker.GetMock<IConfigService>()
-                .Setup(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotPrefer);
-
             Mocker.GetMock<ICustomFormatCalculationService>()
                 .Setup(s => s.ParseCustomFormat(episodeFile))
                 .Returns(episodeFileCustomFormats);
@@ -583,10 +507,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                     Score = 50
                 })
                 .ToList();
-
-            Mocker.GetMock<IConfigService>()
-                .Setup(s => s.DownloadPropersAndRepacks)
-                .Returns(ProperDownloadTypes.DoNotPrefer);
 
             Mocker.GetMock<ICustomFormatCalculationService>()
                 .Setup(s => s.ParseCustomFormat(episodeFile))

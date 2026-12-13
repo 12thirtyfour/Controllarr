@@ -56,7 +56,6 @@ namespace NzbDrone.Core.MediaFiles
         private static readonly ConcurrentDictionary<string, object> DestinationDirectoryLocks = new(StringComparer.OrdinalIgnoreCase);
 
         private readonly IGameService _gameService;
-        private readonly IUpdateRomFileService _updateRomFileService;
         private readonly IBuildFileNames _buildFileNames;
         private readonly IDiskTransferService _diskTransferService;
         private readonly IDiskProvider _diskProvider;
@@ -74,7 +73,6 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IChdCacheService _chdCacheService;
 
         public RomFileMovingService(IGameService gameService,
-                                IUpdateRomFileService updateRomFileService,
                                 IBuildFileNames buildFileNames,
                                 IDiskTransferService diskTransferService,
                                 IDiskProvider diskProvider,
@@ -92,7 +90,6 @@ namespace NzbDrone.Core.MediaFiles
                                 IChdCacheService chdCacheService = null)
         {
             _gameService = gameService;
-            _updateRomFileService = updateRomFileService;
             _buildFileNames = buildFileNames;
             _diskTransferService = diskTransferService;
             _diskProvider = diskProvider;
@@ -326,8 +323,6 @@ namespace NzbDrone.Core.MediaFiles
             _sidecarSaveService?.RenameAdjacentSaves(originalRomFilePath, destinationFilePath, sidecarMode);
 
             PostProcessRomFile(ref destinationFilePath, romFile, platform, discCompressionAttempted, localGame, stagedPreprocessed);
-
-            _updateRomFileService.ChangeFileDateForFile(romFile, platform, games);
 
             try
             {

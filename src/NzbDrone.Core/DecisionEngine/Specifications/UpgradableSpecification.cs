@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using NLog;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
@@ -19,12 +18,10 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
     public class UpgradableSpecification : IUpgradableSpecification
     {
-        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
-        public UpgradableSpecification(IConfigService configService, Logger logger)
+        public UpgradableSpecification(Logger logger)
         {
-            _configService = configService;
             _logger = logger;
         }
 
@@ -37,7 +34,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             var qualityComparer = new QualityModelComparer(qualityProfile);
             var qualityCompare = qualityComparer.Compare(newQuality?.Quality, currentQuality.Quality);
-            var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
 
             if (qualityCompare > 0 && QualityCutoffNotMet(qualityProfile, currentQuality, newQuality))
             {
@@ -53,10 +49,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
             var qualityRevisionCompare = newQuality?.Revision.CompareTo(currentQuality.Revision) ?? 0;
 
-            // Accept unless the user doesn't want to prefer propers, optionally they can
-            // use preferred words to prefer propers/repacks over non-propers/repacks.
-            if (downloadPropersAndRepacks != ProperDownloadTypes.DoNotPrefer &&
-                qualityRevisionCompare > 0)
+            if (qualityRevisionCompare > 0)
             {
                 _logger.Debug("New item has a better quality revision, skipping. Existing: {0}. New: {1}", currentQuality, newQuality);
                 return UpgradeableRejectReason.None;
@@ -69,9 +62,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                 return UpgradeableRejectReason.UpgradesNotAllowed;
             }
 
-            // Reject unless the user does not prefer propers/repacks and it's a revision downgrade.
-            if (downloadPropersAndRepacks != ProperDownloadTypes.DoNotPrefer &&
-                qualityRevisionCompare < 0)
+            if (qualityRevisionCompare < 0)
             {
                 _logger.Debug("Existing item has a better quality revision, skipping. Existing: {0}. New: {1}", currentQuality, newQuality);
                 return UpgradeableRejectReason.BetterRevision;

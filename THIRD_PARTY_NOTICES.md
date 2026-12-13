@@ -109,7 +109,6 @@ Controllarr parses online and user-supplied DAT/SMDB catalogs and communicates w
 - **Npgsql** — [PostgreSQL License](https://github.com/npgsql/npgsql/blob/main/LICENSE)
 - **Polly** — [BSD-3-Clause License](https://github.com/App-vNext/Polly/blob/main/LICENSE) (Resilience and transient fault-handling policies)
 - **MailKit** — [MIT License](https://github.com/jstedfast/MailKit/blob/master/License.md) (SMTP notification delivery)
-- **Ical.Net** — [MIT License](https://github.com/ical-org/ical.net/blob/main/license.md) (`Controllarr.ics` release schedule feed generation)
 - **Newtonsoft.Json** — [MIT License](https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md) (JSON serialization)
 - **Swashbuckle.AspNetCore** — [MIT License](https://github.com/domaindrivendev/Swashbuckle.AspNetCore/blob/master/LICENSE) (OpenAPI v3/v5 specification generation)
 - **NLog** — [BSD-3-Clause License](https://github.com/NLog/NLog/blob/master/LICENSE.txt) (Structured logging)

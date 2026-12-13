@@ -18,7 +18,7 @@ export type RomFileFilter = PlatformRomFiles | RomFileIds;
 
 const useRomFiles = (params: RomFileFilter) => {
   const result = useApiQuery<RomFile[]>({
-    path: '/episodeFile',
+    path: '/romfile',
     queryParams: { ...params },
     queryOptions: {
       enabled:
@@ -44,7 +44,7 @@ export const useDeleteRomFile = (id: number, gameEntity: GameEntity) => {
     method: 'DELETE',
     mutationOptions: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['/episodeFile'] });
+        queryClient.invalidateQueries({ queryKey: ['/romfile'] });
         queryClient.invalidateQueries({
           queryKey: [getQueryKey(gameEntity)],
         });
@@ -63,12 +63,12 @@ export const useDeleteRomFiles = () => {
   const queryClient = useQueryClient();
 
   const { mutate, error, isPending } = useApiMutation<unknown, RomFileIds>({
-    path: '/episodeFile/bulk',
+    path: '/romfile/bulk',
     method: 'DELETE',
     mutationOptions: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['/episodeFile'] });
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
+        queryClient.invalidateQueries({ queryKey: ['/romfile'] });
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
       },
     },
   });
@@ -87,11 +87,11 @@ export const useUpdateRomFiles = () => {
     unknown,
     Partial<RomFile>[]
   >({
-    path: '/episodeFile/bulk',
+    path: '/romfile/bulk',
     method: 'PUT',
     mutationOptions: {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ['/episodeFile'] });
+        queryClient.invalidateQueries({ queryKey: ['/romfile'] });
       },
     },
   });

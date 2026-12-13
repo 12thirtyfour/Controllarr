@@ -38,7 +38,7 @@ export const useLookupSeries = (
   isEnabled = true
 ) => {
   const result = useApiQuery<AddPlatform[]>({
-    path: '/series/lookup',
+    path: '/platform/lookup',
     queryParams: {
       term: query,
       language: language.id,
@@ -63,15 +63,15 @@ export const useAddPlatform = (onSuccess?: () => void) => {
     Series,
     AddPlatformPayload
   >({
-    path: '/series',
+    path: '/platform',
     method: 'POST',
     mutationOptions: {
       onSuccess: (newSeries) => {
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) =>
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries = []) =>
           addOrUpdateQueryClientItem(oldSeries, newSeries, 'id')
         );
-        queryClient.invalidateQueries({ queryKey: ['/series'] });
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
+        queryClient.invalidateQueries({ queryKey: ['/platform'] });
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
         onSuccess?.();
       },
     },
@@ -114,11 +114,11 @@ export const useAddAllPlatforms = (onSuccess?: () => void) => {
     Series[],
     AddAllPlatformsPayload
   >({
-    path: '/series/addall',
+    path: '/platform/addall',
     method: 'POST',
     mutationOptions: {
       onSuccess: (addedSeries) => {
-        queryClient.setQueryData<Series[]>(['/series'], (oldSeries = []) => {
+        queryClient.setQueryData<Series[]>(['/platform'], (oldSeries = []) => {
           let next = oldSeries;
 
           for (const item of addedSeries ?? []) {
@@ -127,8 +127,8 @@ export const useAddAllPlatforms = (onSuccess?: () => void) => {
 
           return next;
         });
-        queryClient.invalidateQueries({ queryKey: ['/series'] });
-        queryClient.invalidateQueries({ queryKey: ['/episode'] });
+        queryClient.invalidateQueries({ queryKey: ['/platform'] });
+        queryClient.invalidateQueries({ queryKey: ['/game'] });
         onSuccess?.();
       },
     },

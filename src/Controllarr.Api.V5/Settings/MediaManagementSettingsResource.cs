@@ -1,8 +1,6 @@
 using Controllarr.Http.REST;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.GameImport;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V5.Settings;
 
@@ -14,13 +12,9 @@ public class MediaManagementSettingsResource : RestResource
 
     public int? RecycleBinCleanupDays { get; set; }
 
-    public ProperDownloadTypes DownloadPropersAndRepacks { get; set; }
-
     public bool CreateEmptySeriesFolders { get; set; }
 
     public bool DeleteEmptyFolders { get; set; }
-
-    public FileDateType FileDate { get; set; }
 
     public RescanAfterRefreshType RescanAfterRefresh { get; set; }
 
@@ -29,8 +23,6 @@ public class MediaManagementSettingsResource : RestResource
     public string? ChmodFolder { get; set; }
 
     public string? ChownGroup { get; set; }
-
-    public GameTitleRequiredType GameTitleRequired { get; set; }
 
     public bool SkipFreeSpaceCheckWhenGrabbing { get; set; }
 
@@ -74,17 +66,14 @@ public static class MediaManagementConfigResourceMapper
             AutoUnmonitorPreviouslyDownloadedGames = model.AutoUnmonitorPreviouslyDownloadedGames,
             RecycleBin = model.RecycleBin,
             RecycleBinCleanupDays = model.RecycleBinCleanupDays,
-            DownloadPropersAndRepacks = model.DownloadPropersAndRepacks,
             CreateEmptySeriesFolders = model.CreateEmptySeriesFolders,
             DeleteEmptyFolders = model.DeleteEmptyFolders,
-            FileDate = model.FileDate,
             RescanAfterRefresh = model.RescanAfterRefresh,
 
             SetPermissionsLinux = model.SetPermissionsLinux,
             ChmodFolder = model.ChmodFolder,
             ChownGroup = model.ChownGroup,
 
-            GameTitleRequired = model.GameTitleRequired,
             SkipFreeSpaceCheckWhenImporting = model.SkipFreeSpaceCheckWhenImporting,
             SkipFreeSpaceCheckWhenGrabbing = model.SkipFreeSpaceCheckWhenGrabbing,
             MinimumFreeSpaceWhenImporting = model.MinimumFreeSpaceWhenImporting,

@@ -77,10 +77,6 @@ export function appRouteElements() {
 
       <Route path="/platforms" element={<PlatformIndex />} />
       <Route path="/platforms/:titleSlug" element={<PlatformDetailsPage />} />
-      <Route
-        path="/series"
-        element={<Navigate to="/platforms" replace={true} />}
-      />
 
       <Route path="/add/new" element={<AddNewPlatform />} />
 
@@ -95,18 +91,6 @@ export function appRouteElements() {
       <Route path="/export-sd" element={<ExportToSdPage />} />
 
       <Route path="/webplayer" element={<WebPlayerPage />} />
-
-      <Route
-        path="/serieseditor"
-        element={<Navigate to="/platforms" replace={true} />}
-      />
-
-      <Route
-        path="/seasonpass"
-        element={<Navigate to="/platforms" replace={true} />}
-      />
-
-      <Route path="/series/:titleSlug" element={<PlatformDetailsPage />} />
 
       <Route path="/statistics" element={<Statistics />} />
 

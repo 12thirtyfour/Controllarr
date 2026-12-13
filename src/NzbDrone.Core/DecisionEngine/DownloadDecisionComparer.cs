@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Delay;
-using NzbDrone.Core.Qualities;
 
 namespace NzbDrone.Core.DecisionEngine
 {
@@ -17,15 +15,13 @@ namespace NzbDrone.Core.DecisionEngine
         private static readonly Regex CollectionYearRegex = new Regex(@"\b(20(?:1[5-9]|2[0-9]|30))\b", RegexOptions.Compiled);
         private static readonly Regex NkitRegex = new Regex(@"(\.nkit\.|\bnkit\b|\(nkit\)|\[nkit\])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private readonly IConfigService _configService;
         private readonly IDelayProfileService _delayProfileService;
 
         public delegate int CompareDelegate(DownloadDecision x, DownloadDecision y);
         public delegate int CompareDelegate<TSubject, TValue>(DownloadDecision x, DownloadDecision y);
 
-        public DownloadDecisionComparer(IConfigService configService, IDelayProfileService delayProfileService)
+        public DownloadDecisionComparer(IDelayProfileService delayProfileService)
         {
-            _configService = configService;
             _delayProfileService = delayProfileService;
         }
 
@@ -299,11 +295,6 @@ namespace NzbDrone.Core.DecisionEngine
             if (xProfile?.Items != null && xProfile.Items.Count > 0 &&
                 yProfile?.Items != null && yProfile.Items.Count > 0)
             {
-                if (_configService.DownloadPropersAndRepacks == ProperDownloadTypes.DoNotPrefer)
-                {
-                    return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Series.QualityProfile.Value.GetIndex(remoteEpisode.ParsedEpisodeInfo.Quality.Quality));
-                }
-
                 return CompareAll(
                     CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Series.QualityProfile.Value.GetIndex(remoteEpisode.ParsedEpisodeInfo.Quality.Quality)),
                     CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.ParsedEpisodeInfo.Quality.Revision));
@@ -333,11 +324,6 @@ namespace NzbDrone.Core.DecisionEngine
             if (xId != yId)
             {
                 return xId.CompareTo(yId);
-            }
-
-            if (_configService.DownloadPropersAndRepacks == ProperDownloadTypes.DoNotPrefer)
-            {
-                return 0;
             }
 
             return xQuality.Revision.CompareTo(yQuality.Revision);

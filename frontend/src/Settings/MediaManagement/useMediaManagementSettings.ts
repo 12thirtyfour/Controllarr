@@ -8,7 +8,6 @@ import {
 export interface MediaManagementSettingsModel {
   createEmptySeriesFolders: boolean;
   deleteEmptyFolders: boolean;
-  gameTitleRequired: string;
   skipFreeSpaceCheckWhenGrabbing: boolean;
   skipFreeSpaceCheckWhenImporting: boolean;
   minimumFreeSpaceWhenImporting: number;
@@ -19,12 +18,10 @@ export interface MediaManagementSettingsModel {
   extraFileExtensions: string;
   userRejectedExtensions: string;
   autoUnmonitorPreviouslyDownloadedGames: boolean;
-  downloadPropersAndRepacks: string;
   rescanAfterRefresh: string;
   setPermissionsLinux: boolean;
   chmodFolder: string;
   chownGroup: string;
-  fileDate: string;
   recycleBin: string;
   recycleBinCleanupDays: number;
   allowFingerprinting: string;

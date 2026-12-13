@@ -9,9 +9,7 @@ using NzbDrone.Core.Configuration.Events;
 using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Security;
 
 namespace NzbDrone.Core.Configuration
@@ -116,24 +114,11 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("RssSyncInterval", value); }
         }
 
-        public int MaximumSize
-        {
-            get { return GetValueInt("MaximumSize", 0); }
-            set { SetValue("MaximumSize", value); }
-        }
-
         public int MinimumAge
         {
             get { return GetValueInt("MinimumAge", 0); }
 
             set { SetValue("MinimumAge", value); }
-        }
-
-        public ProperDownloadTypes DownloadPropersAndRepacks
-        {
-            get { return GetValueEnum("DownloadPropersAndRepacks", ProperDownloadTypes.PreferAndUpgrade); }
-
-            set { SetValue("DownloadPropersAndRepacks", value); }
         }
 
         public bool EnableCompletedDownloadHandling
@@ -176,13 +161,6 @@ namespace NzbDrone.Core.Configuration
             get { return GetValueBoolean("DeleteEmptyFolders", false); }
 
             set { SetValue("DeleteEmptyFolders", value); }
-        }
-
-        public FileDateType FileDate
-        {
-            get { return GetValueEnum("FileDate", FileDateType.None); }
-
-            set { SetValue("FileDate", value); }
         }
 
         public string DownloadClientWorkingFolders
@@ -259,13 +237,6 @@ namespace NzbDrone.Core.Configuration
             get { return GetValueEnum("RescanAfterRefresh", RescanAfterRefreshType.Always); }
 
             set { SetValue("RescanAfterRefresh", value); }
-        }
-
-        public GameTitleRequiredType GameTitleRequired
-        {
-            get { return GetValueEnum("GameTitleRequired", GameTitleRequiredType.Always); }
-
-            set { SetValue("GameTitleRequired", value); }
         }
 
         public string UserRejectedExtensions
@@ -433,15 +404,6 @@ namespace NzbDrone.Core.Configuration
 
             set { SetValue("PreferredMetadataLanguage", value); }
         }
-
-        public bool CleanupMetadataImages
-        {
-            get { return GetValueBoolean("CleanupMetadataImages", true); }
-
-            set { SetValue("CleanupMetadataImages", value); }
-        }
-
-        public string PlexClientIdentifier => GetValue("PlexClientIdentifier", Guid.NewGuid().ToString(), true);
 
         public string RijndaelPassphrase => GetValue("RijndaelPassphrase", Guid.NewGuid().ToString(), true);
 

@@ -27,19 +27,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             new object[] { Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, UpgradeableRejectReason.CustomFormatScore }
         };
 
-        private void GivenAutoDownloadPropers(ProperDownloadTypes type)
-        {
-            Mocker.GetMock<IConfigService>()
-                  .SetupGet(s => s.DownloadPropersAndRepacks)
-                  .Returns(type);
-        }
-
         [Test]
         [TestCaseSource(nameof(IsUpgradeTestCases))]
         public void IsUpgradeTest(Quality current, int currentVersion, Quality newQuality, int newVersion, Quality cutoff, UpgradeableRejectReason expected)
         {
-            GivenAutoDownloadPropers(ProperDownloadTypes.PreferAndUpgrade);
-
             var profile = new QualityProfile
             {
                 UpgradeAllowed = true,
@@ -56,10 +47,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_true_if_proper_and_download_propers_is_do_not_download()
+        public void should_return_true_if_proper()
         {
-            GivenAutoDownloadPropers(ProperDownloadTypes.DoNotUpgrade);
-
             var profile = new QualityProfile
             {
                 Items = Qualities.QualityFixture.GetDefaultQualities(),
@@ -72,25 +61,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                        new QualityModel(Quality.TranslationPatch, new Revision(version: 2)),
                        new List<CustomFormat>())
                     .Should().Be(UpgradeableRejectReason.None);
-        }
-
-        [Test]
-        public void should_return_false_if_proper_and_autoDownloadPropers_is_do_not_prefer()
-        {
-            GivenAutoDownloadPropers(ProperDownloadTypes.DoNotPrefer);
-
-            var profile = new QualityProfile
-            {
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-            };
-
-            Subject.IsUpgradable(
-                       profile,
-                       new QualityModel(Quality.TranslationPatch, new Revision(version: 1)),
-                       new List<CustomFormat>(),
-                       new QualityModel(Quality.TranslationPatch, new Revision(version: 2)),
-                       new List<CustomFormat>())
-                   .Should().Be(UpgradeableRejectReason.UpgradesNotAllowed);
         }
 
         [Test]

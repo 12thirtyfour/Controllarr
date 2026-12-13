@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser.Model;
@@ -12,22 +11,18 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 {
     public class UpgradeSpecification : IImportDecisionEngineSpecification
     {
-        private readonly IConfigService _configService;
         private readonly ICustomFormatCalculationService _formatService;
         private readonly Logger _logger;
 
-        public UpgradeSpecification(IConfigService configService,
-                                    ICustomFormatCalculationService formatService,
+        public UpgradeSpecification(ICustomFormatCalculationService formatService,
                                     Logger logger)
         {
-            _configService = configService;
             _formatService = formatService;
             _logger = logger;
         }
 
         public ImportSpecDecision IsSatisfiedBy(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
-            var downloadPropersAndRepacks = _configService.DownloadPropersAndRepacks;
             var qualityProfile = localEpisode.Series.QualityProfile.Value;
             var qualityComparer = new QualityModelComparer(qualityProfile);
 
@@ -52,7 +47,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 // Same quality, propers/repacks are preferred and it is not a revision update. Reject revision downgrade.
 
                 if (qualityCompare == 0 &&
-                    downloadPropersAndRepacks != ProperDownloadTypes.DoNotPrefer &&
                     localEpisode.Quality.Revision.CompareTo(episodeFile.Quality.Revision) < 0)
                 {
                     _logger.Debug("This file isn't a quality revision upgrade for all games. Skipping {0}", localEpisode.Path);

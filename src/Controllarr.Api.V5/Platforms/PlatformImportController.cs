@@ -6,9 +6,7 @@ using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms
 {
-    [V5ApiController("series/import")]
-    [Route("api/v5/platform/import")]
-    [Route("api/v5/series/import")]
+    [V5ApiController("platform/import")]
     public class PlatformImportController : Controller
     {
         private readonly IAddPlatformService _addSeriesService;
