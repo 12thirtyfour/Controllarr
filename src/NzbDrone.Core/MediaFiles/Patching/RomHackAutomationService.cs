@@ -246,6 +246,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 .Where(c => !c.IsHomebrew)
                 .Where(c => c.HasDirectDownload && c.RelevanceScore >= 40)
                 .Where(c => !c.FileSize.HasValue || c.FileSize.Value <= MaxAutoPatchDownloadBytes)
+                .Where(c => IsSafeAutoPatchTitleMatch(cleanQuery, c.Title, c.PatchFormat, c.BaseRomCrc32))
                 .Take(3)
                 .ToList();
 
@@ -1818,6 +1819,35 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 .Where(t => t.Length >= 2 && !StopWords.Contains(t))
                 .Distinct()
                 .ToList();
+        }
+
+        internal static bool IsSafeAutoPatchTitleMatch(string query, string candidateTitle, string patchFormat, string baseRomCrc32)
+        {
+            if (string.Equals(patchFormat, "BPS", StringComparison.OrdinalIgnoreCase) ||
+                !string.IsNullOrWhiteSpace(baseRomCrc32))
+            {
+                return true;
+            }
+
+            var queryTokens = Tokenize(query);
+            var candidateTokens = Tokenize(candidateTitle)
+                .Where(t => !Regex.IsMatch(t, @"^v?\d+$"))
+                .ToList();
+
+            if (queryTokens.Count == 0 || candidateTokens.Count == 0)
+            {
+                return true;
+            }
+
+            var querySet = queryTokens.ToHashSet();
+            var matchedCount = queryTokens.Count(t => candidateTokens.Contains(t));
+            if (matchedCount < queryTokens.Count)
+            {
+                return false;
+            }
+
+            var extraTokens = candidateTokens.Count(t => !querySet.Contains(t));
+            return extraTokens <= Math.Max(3, queryTokens.Count * 2);
         }
 
         private static int ComputeRelevanceScore(string query, string candidateText)

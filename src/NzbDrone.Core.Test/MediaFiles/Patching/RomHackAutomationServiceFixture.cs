@@ -168,6 +168,28 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         }
 
         [Test]
+        public void should_guard_non_bps_auto_patch_title_precision()
+        {
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Super Baseball",
+                "HAP_Super_Baseball_Simulator_1.000_Unrestricted_Batting_Stances_v1.0",
+                "ZIP",
+                null).Should().BeFalse();
+
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Super Mario World",
+                "Super Mario World Return",
+                "IPS",
+                null).Should().BeTrue();
+
+            RomHackAutomationService.IsSafeAutoPatchTitleMatch(
+                "Super Baseball",
+                "HAP_Super_Baseball_Simulator_1.000_Unrestricted_Batting_Stances_v1.0",
+                "BPS",
+                null).Should().BeTrue();
+        }
+
+        [Test]
         public void should_reject_html_webpage_when_acquiring_patch()
         {
             var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };

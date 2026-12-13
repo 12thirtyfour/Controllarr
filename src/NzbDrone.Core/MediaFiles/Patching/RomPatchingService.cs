@@ -382,6 +382,19 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     };
                 }
 
+                if (format == RomPatchFormat.Ips &&
+                    string.IsNullOrWhiteSpace(request.BaseRomPath) &&
+                    !IsIpsPatchBoundsCompatibleWithSource(baseBytes, patchBytes, out var boundsReason))
+                {
+                    return new RomPatchResultModel
+                    {
+                        Success = false,
+                        Format = "IPS",
+                        PlatformTitle = series?.Title,
+                        Message = boundsReason
+                    };
+                }
+
                 var baseCrc32Hex = ComputeCrc32Uint(baseBytes, 0, baseBytes.Length).ToString("x8");
                 var baseRomVerified = _datCacheService != null && _datCacheService.FindByCrc32(baseCrc32Hex) != null;
 
@@ -511,6 +524,101 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     Message = $"Patch application failed: {ex.Message}"
                 };
             }
+        }
+
+        internal static bool IsIpsPatchBoundsCompatibleWithSource(byte[] sourceBytes, byte[] patchBytes, out string reason)
+        {
+            reason = null;
+            if (sourceBytes == null || sourceBytes.Length < 1024 || patchBytes == null || patchBytes.Length < 8)
+            {
+                return true;
+            }
+
+            if (patchBytes[0] != (byte)'P' ||
+                patchBytes[1] != (byte)'A' ||
+                patchBytes[2] != (byte)'T' ||
+                patchBytes[3] != (byte)'C' ||
+                patchBytes[4] != (byte)'H')
+            {
+                return true;
+            }
+
+            var pos = 5;
+            var hasRecord = false;
+            var minOffset = long.MaxValue;
+            long maxEndOffset = 0;
+
+            while (pos + 3 <= patchBytes.Length)
+            {
+                if (patchBytes[pos] == (byte)'E' &&
+                    patchBytes[pos + 1] == (byte)'O' &&
+                    patchBytes[pos + 2] == (byte)'F')
+                {
+                    break;
+                }
+
+                if (pos + 5 > patchBytes.Length)
+                {
+                    return true;
+                }
+
+                var offset = (patchBytes[pos] << 16) | (patchBytes[pos + 1] << 8) | patchBytes[pos + 2];
+                var size = (patchBytes[pos + 3] << 8) | patchBytes[pos + 4];
+                pos += 5;
+
+                long endOffset;
+                if (size == 0)
+                {
+                    if (pos + 3 > patchBytes.Length)
+                    {
+                        return true;
+                    }
+
+                    var rleCount = (patchBytes[pos] << 8) | patchBytes[pos + 1];
+                    pos += 3;
+                    endOffset = offset + rleCount;
+                }
+                else
+                {
+                    if (pos + size > patchBytes.Length)
+                    {
+                        return true;
+                    }
+
+                    pos += size;
+                    endOffset = offset + size;
+                }
+
+                hasRecord = true;
+                if (offset < minOffset)
+                {
+                    minOffset = offset;
+                }
+
+                if (endOffset > maxEndOffset)
+                {
+                    maxEndOffset = endOffset;
+                }
+            }
+
+            if (!hasRecord)
+            {
+                return true;
+            }
+
+            if (minOffset >= sourceBytes.Length)
+            {
+                reason = $"IPS patch starts at offset 0x{minOffset:X} past the end of the {sourceBytes.Length} byte base ROM; rejecting likely wrong-game/wrong-platform patch.";
+                return false;
+            }
+
+            if (maxEndOffset > sourceBytes.Length * 4L)
+            {
+                reason = $"IPS patch expands {sourceBytes.Length} byte base ROM to {maxEndOffset} bytes (>4x); rejecting likely wrong-game/wrong-platform patch.";
+                return false;
+            }
+
+            return true;
         }
 
         private static byte[] ApplyIpsPatch(byte[] sourceBytes, byte[] patchBytes)

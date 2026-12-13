@@ -26,6 +26,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-13
 
 ### Fixed
+- **IPS Bounds Check & Non-BPS Auto-Patch Title Guard (`RomPatchingService.cs`, `RomHackAutomationService.cs`, `RomPatchingServiceFixture.cs`, `RomHackAutomationServiceFixture.cs`)**:
+  - Added `IsIpsPatchBoundsCompatibleWithSource` in `RomPatchingService` to reject auto-matched `.ips` patches whose offsets start past the base ROM's length or expand it more than 4× (e.g. an SNES `.ips` patch applied onto a 16 KB Atari 2600 ROM).
+  - Added `IsSafeAutoPatchTitleMatch` in `RomHackAutomationService` so non-BPS candidates without a source CRC32 are rejected when the candidate title has excessive unmatched game-title tokens (e.g. `Super Baseball Simulator 1.000 Unrestricted Batting Stances` for `Super Baseball`).
 - **ROM Hack Patch Size Cap & Cross-Platform Archive Filtering (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`)**:
   - Enforced a 50 MB maximum download size (`MaxAutoPatchDownloadBytes`) for automated community patch candidates and populated `PlatformHint` from Internet Archive item titles and file paths via `PlatformCompatibilityValidator.DetectPlatforms`, preventing oversized or cross-platform mod packs (e.g. GameCube `.zip` archives during Atari 2600 searches) from stalling searches.
 - **TaskManager Startup Cache Null Guard (`TaskManager.cs`, `TaskManagerFixture.cs`)**:

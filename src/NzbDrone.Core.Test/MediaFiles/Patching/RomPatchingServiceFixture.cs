@@ -65,6 +65,36 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         }
 
         [Test]
+        public void should_reject_out_of_bounds_ips_patch_for_small_base_rom()
+        {
+            var atari2600Source = new byte[16384];
+
+            using var outOfBoundsMs = new MemoryStream();
+            outOfBoundsMs.Write(Encoding.ASCII.GetBytes("PATCH"));
+
+            // Offset 0x080000 (SNES HiROM/LoROM offset, far beyond 16 KB Atari 2600 ROM)
+            outOfBoundsMs.Write(new byte[] { 0x08, 0x00, 0x00, 0x00, 0x04, 0x01, 0x02, 0x03, 0x04 });
+            outOfBoundsMs.Write(Encoding.ASCII.GetBytes("EOF"));
+
+            RomPatchingService.IsIpsPatchBoundsCompatibleWithSource(
+                atari2600Source,
+                outOfBoundsMs.ToArray(),
+                out var reason).Should().BeFalse();
+            reason.Should().Contain("0x80000");
+
+            using var inBoundsMs = new MemoryStream();
+            inBoundsMs.Write(Encoding.ASCII.GetBytes("PATCH"));
+            inBoundsMs.Write(new byte[] { 0x00, 0x01, 0x00, 0x00, 0x02, 0xAA, 0xBB });
+            inBoundsMs.Write(Encoding.ASCII.GetBytes("EOF"));
+
+            RomPatchingService.IsIpsPatchBoundsCompatibleWithSource(
+                atari2600Source,
+                inBoundsMs.ToArray(),
+                out var okReason).Should().BeTrue();
+            okReason.Should().BeNull();
+        }
+
+        [Test]
         public void should_apply_bps_patch_and_verify_source_target_and_patch_crc32()
         {
             var source = Encoding.ASCII.GetBytes("SUPER_MARIO_BROS_RETAIL_10");
