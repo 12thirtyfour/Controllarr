@@ -45,6 +45,11 @@ All notable changes to **Controllarr** are documented in this file.
   - Removed dead TV database IDs (`TvMazeId`, `TvRageId`, `ImdbId`, `FindByTvRageId`, `FindByImdbId`, `SearchForNewSeriesByImdbId`, `SearchForNewSeriesByTmdbId`, `NormalizeImdbId`) from `PlatformService`, `PlatformRepository`, `GameCatalogProxy`, `NewznabRssParser`, `TorznabRssParser`, `FileListParser`, `FileNameBuilder`, `ParsingService`, `HistoryService`, V3/V5 API resources, and frontend `SelectPlatformModalContent` / `SelectPlatformRow` / `Platform.ts` / `useReleases.ts` / `History.ts`.
   - Replaced `Sonarr_*` script import environment variables in `ScriptImportDecider.cs` with direct `Controllarr_*` gaming variables, renamed `sonarr_backup_restore` to `controllarr_backup_restore` in V3/V5 `BackupController`, and removed legacy `SONARR_VITE_DEV_SERVER` / `SONARR__LOG__CONSOLEFORMAT` fallbacks.
 
+### Fixed
+- **Unit Test Alignment (`DiscArchiveMoveFixture.cs`, `VirtualLibraryServiceFixture.cs`)**:
+  - Updated `should_group_only_matching_multidisc_titles_for_m3u_playlist_in_flat_region_folder` to assert the real `.m3u` file written by `M3uPlaylistHelper` instead of the retired `IDiscCompressionService.GenerateM3uPlaylist` mock.
+  - Updated `should_have_zero_path_or_ancestor_collisions_across_all_platforms` platform count assertion from `97` to `>= 95` to match the current built-in platform catalog.
+
 ### Added
 - **Retail-First Region Search Priority (`GameSearchService.cs`, `GameSearchServiceFixture.cs`)**:
   - Updated `GameSearchService.SearchForBulkEpisodes` to prioritize Retail regions (`US`/`EUR`/`JPN`/`Other Regions`) first, followed by `Translations`, `Unlicensed` / `Aftermarket & Homebrew`, and finally `ROM Hacks` / `Utilities` / `Books, Magazines, and Samplers` (preserving oldest-searched-first fairness within each tier).

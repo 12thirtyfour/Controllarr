@@ -366,24 +366,22 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
                 .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
                 .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(usaRegionDir, "D (USA) (Disc 2)" + ext));
 
-            var generatedPlaylists = new List<(string[] Paths, string M3uPath)>();
-            Mocker.GetMock<IDiscCompressionService>()
-                .Setup(s => s.GenerateM3uPlaylist(It.IsAny<IEnumerable<string>>(), It.IsAny<string>()))
-                .Callback<IEnumerable<string>, string>((paths, m3uPath) => generatedPlaylists.Add((paths.ToArray(), m3uPath)));
-
             var game = new Game { Id = 9, RegionNumber = 1, GameNumber = 2, Title = "D" };
             var localGame = new LocalGame { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
             var romFile = new RomFile { Path = srcDisc2Chd, RelativePath = "D_USA_Disc2.chd" };
 
             Subject.MoveEpisodeFile(romFile, localGame);
 
-            generatedPlaylists.Should().ContainSingle();
-            generatedPlaylists[0].M3uPath.Should().Be(Path.Combine(usaRegionDir, "D (USA).m3u"));
-            generatedPlaylists[0].Paths.Select(Path.GetFileName).Should().BeEquivalentTo(new[]
-            {
-                "D (USA) (Disc 1).chd",
-                "D (USA) (Disc 2).chd"
-            });
+            var expectedM3uPath = Path.Combine(usaRegionDir, "D (USA).m3u");
+            File.Exists(expectedM3uPath).Should().BeTrue();
+            File.ReadAllLines(expectedM3uPath)
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .Should().BeEquivalentTo(new[]
+                {
+                    "D (USA) (Disc 1).chd",
+                    "D (USA) (Disc 2).chd"
+                });
+            File.Exists(Path.Combine(usaRegionDir, "Gex (USA).m3u")).Should().BeFalse();
         }
 
         [Test]
