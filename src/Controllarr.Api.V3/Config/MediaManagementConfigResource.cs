@@ -80,6 +80,8 @@ namespace Controllarr.Api.V3.Config
         public double SeasonPackUpgradeThreshold { get; set; }
 
         public bool AutoDownloadRequiredBios { get; set; }
+
+        public string GitHubToken { get; set; }
     }
 
     public static class MediaManagementConfigResourceMapper
@@ -116,7 +118,8 @@ namespace Controllarr.Api.V3.Config
                 UserRejectedExtensions = model.UserRejectedExtensions,
                 SeasonPackUpgrade = model.SeasonPackUpgrade,
                 SeasonPackUpgradeThreshold = model.SeasonPackUpgradeThreshold,
-                AutoDownloadRequiredBios = model.AutoDownloadRequiredBios
+                AutoDownloadRequiredBios = model.AutoDownloadRequiredBios,
+                GitHubToken = model.GitHubToken
             };
         }
     }

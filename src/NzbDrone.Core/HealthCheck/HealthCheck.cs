@@ -82,6 +82,7 @@ namespace NzbDrone.Core.HealthCheck
         IndexerSearchNoInteractive,
         IndexerStatusAllUnavailable,
         IndexerStatusUnavailable,
+        LibraryIntegrityIssues,
         MinimumApiKeyLength,
         MountSeries,
         NotificationStatusAll,

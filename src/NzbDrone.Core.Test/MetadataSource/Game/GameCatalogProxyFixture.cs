@@ -3204,5 +3204,34 @@ game (
             GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(enFrDeEntry, esItEntry).Should().BeFalse();
             GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(esItEntry, enFrDeEntry).Should().BeFalse();
         }
+
+        [Test]
+        public void every_catalog_platform_should_resolve_at_least_one_dat_or_catalog_source()
+        {
+            var customCatalogSlugs = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
+            {
+                "switch",
+                "switcheshop",
+                "arduboy",
+                "pico8",
+                "tic80",
+                "uzebox",
+                "wasm4"
+            };
+
+            foreach (var slug in NzbDrone.Core.Games.PlatformCatalogService.KnownPlatformSlugs)
+            {
+                var platformName = NzbDrone.Core.Games.PlatformCatalogService.CanonicalPlatformNames.GetValueOrDefault(slug, slug);
+                var info = GameCatalogProxy.GetPlatformVerificationInfo(0, slug, platformName);
+                var hasDatFeed = info?.Databases != null && info.Databases.Count > 0;
+                var hasMame = !string.IsNullOrWhiteSpace(GameCatalogProxy.GetMameSoftwareListUrl(slug));
+                var hasHtgdb = !string.IsNullOrWhiteSpace(GameCatalogProxy.GetHtgdbSmdbUrl(slug));
+                var isCustomCatalog = customCatalogSlugs.Contains(slug);
+
+                (hasDatFeed || hasMame || hasHtgdb || isCustomCatalog)
+                    .Should()
+                    .BeTrue($"platform '{platformName}' ({slug}) should resolve at least one DAT or catalog verification source");
+            }
+        }
     }
 }

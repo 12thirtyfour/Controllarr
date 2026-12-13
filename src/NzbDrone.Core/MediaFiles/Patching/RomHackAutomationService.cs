@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Clients.InternetArchive;
@@ -154,6 +155,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly IHistoryRepository _historyRepository;
         private readonly IIndexerFactory _indexerFactory;
         private readonly IDownloadClientFactory _downloadClientFactory;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public RomHackAutomationService(
@@ -167,7 +169,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             IDatCacheService datCacheService = null,
             IHistoryRepository historyRepository = null,
             IIndexerFactory indexerFactory = null,
-            IDownloadClientFactory downloadClientFactory = null)
+            IDownloadClientFactory downloadClientFactory = null,
+            IConfigService configService = null)
         {
             _httpClient = httpClient;
             _romPatchingService = romPatchingService;
@@ -179,6 +182,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             _historyRepository = historyRepository;
             _indexerFactory = indexerFactory;
             _downloadClientFactory = downloadClientFactory;
+            _configService = configService;
             _logger = logger;
         }
 
@@ -1347,6 +1351,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     SuppressHttpError = true
                 };
                 request.Headers.Add("User-Agent", "Controllarr");
+                AttachGitHubAuthHeader(request);
 
                 var response = _httpClient.Get(request);
                 RecordGitHubRateLimitIfNeeded(response);
@@ -1382,6 +1387,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         SuppressHttpError = true
                     };
                     relRequest.Headers.Add("User-Agent", "Controllarr");
+                    AttachGitHubAuthHeader(relRequest);
 
                     var relResponse = _httpClient.Get(relRequest);
                     RecordGitHubRateLimitIfNeeded(relResponse);
@@ -1464,6 +1470,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     SuppressHttpError = true
                 };
                 request.Headers.Add("User-Agent", "Controllarr");
+                AttachGitHubAuthHeader(request);
 
                 var response = _httpClient.Get(request);
                 RecordGitHubRateLimitIfNeeded(response);
@@ -1906,6 +1913,25 @@ namespace NzbDrone.Core.MediaFiles.Patching
             lock (GitHubRateLimitLock)
             {
                 _gitHubRateLimitedUntilUtc = DateTime.MinValue;
+            }
+        }
+
+        private void AttachGitHubAuthHeader(HttpRequest request)
+        {
+            if (request == null)
+            {
+                return;
+            }
+
+            var token = _configService?.GitHubToken;
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                token = Environment.GetEnvironmentVariable("CONTROLLARR_GITHUB_TOKEN");
+            }
+
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                request.Headers.Add("Authorization", $"Bearer {token.Trim()}");
             }
         }
 

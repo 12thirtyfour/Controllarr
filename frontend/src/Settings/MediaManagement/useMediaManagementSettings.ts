@@ -32,6 +32,7 @@ export interface MediaManagementSettingsModel {
   seasonPackUpgrade: string;
   seasonPackUpgradeThreshold: number;
   autoDownloadRequiredBios: boolean;
+  gitHubToken?: string;
 }
 
 const PATH = '/settings/mediamanagement';

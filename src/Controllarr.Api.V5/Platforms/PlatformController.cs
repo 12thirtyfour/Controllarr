@@ -30,7 +30,6 @@ using NzbDrone.SignalR;
 namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController]
-[Route("api/v5/platform")]
 [Route("api/v5/series")]
 public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Platform>,
                             IHandle<GameImportedEvent>,

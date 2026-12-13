@@ -25,7 +25,21 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-13
 
+### Added
+- **Automated Library Integrity / Bit-Rot Verification Task (`LibraryIntegrityCheckCommand.cs`, `LibraryIntegrityService.cs`, `LibraryIntegrityCheck.cs`, `TaskManager.cs`, `LibraryIntegrityServiceFixture.cs`)**:
+  - Added a weekly `LibraryIntegrityCheckCommand` scheduled task (also runnable on-demand) that re-hashes library ROM files directly from disk (including single-entry `.zip` archives) against stored `ReleaseHash` values and verifies `.chd` containers via `chdman verify`, surfacing corrupted or missing files in System Health (`LibraryIntegrityCheck`).
+- **Optional GitHub Personal Access Token (`IConfigService.cs`, `ConfigService.cs`, `MediaManagementConfigResource.cs`, `RomHackAutomationService.cs`, `CollectionSettings.tsx`)**:
+  - Added an optional `GitHubToken` setting (and `CONTROLLARR_GITHUB_TOKEN` env fallback) in Collection Settings to raise GitHub API rate limits when searching for ROM hacks and homebrew.
+- **Automated DAT Health Audit (`GameCatalogProxyFixture.cs`)**:
+  - Added `every_catalog_platform_should_resolve_at_least_one_dat_or_catalog_source` to verify every platform in `PlatformCatalogService.AllPlatforms` resolves at least one DAT/catalog verification source.
+
+### Changed
+- **Removed Orphaned Frontend Settings Components (`frontend/src/Settings/`)**:
+  - Deleted unused `Settings/Quality/`, `Settings/General/AnalyticSettings.tsx`, and orphaned `Settings/CustomFormats/` UI page/modal files (preserving `useCustomFormats.ts` for shared `CustomFormat` types).
+
 ### Fixed
+- **API v5 `/api/v5/platform/{id}` Route Collision (`PlatformController.cs`)**:
+  - Removed the duplicate `[Route("api/v5/platform")]` attribute from `PlatformController` (already provided by `[V5ApiController]`), resolving `500 AmbiguousMatchException` on `GET /api/v5/platform/{id}`.
 - **GitHub Rate-Limit Cooldown, Empty-Archive `LocalGame` Tracking & `ManualImport` Missing-File Guard (`RomHackAutomationService.cs`, `DownloadedGamesImportService.cs`, `ManualImportService.cs`)**:
   - Added a rate-limit cooldown (`X-RateLimit-Reset` or 15-minute fallback) on GitHub `403`/`429` responses and `SuppressHttpError` on `/search/repositories` and `/releases/latest` probes in `RomHackAutomationService` to stop rate-limit error/404 log storms during `MissingGameSearch`.
   - Populated `LocalGame { Path = archiveFile.FullName }` on empty-archive `ImportRejectionReason.ArchiveFile` results in `DownloadedGamesImportService.ProcessExtractedArchiveFile`.

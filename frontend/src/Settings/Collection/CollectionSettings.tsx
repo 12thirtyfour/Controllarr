@@ -84,6 +84,13 @@ function CollectionSettings() {
     [updateSetting]
   );
 
+  const handleGitHubTokenChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      updateSetting('gitHubToken', value ?? '');
+    },
+    [updateSetting]
+  );
+
   const handleDefaultLibraryStyleChange = useCallback(
     ({ value }: InputChanged<string>) => {
       if (value === 'completionist') {
@@ -307,6 +314,18 @@ function CollectionSettings() {
                   name="autoDownloadRequiredBios"
                   value={Boolean(mediaSettings.autoDownloadRequiredBios?.value)}
                   onChange={handleAutoDownloadRequiredBiosChange}
+                />
+              </FormRow>
+
+              <FormRow size={sizes.MEDIUM}>
+                <FormLabel>GitHub Personal Access Token (Optional)</FormLabel>
+                <FormInputHelpText text="Optional token (no scopes required for public repos) to raise GitHub API rate limits when searching for ROM hacks and homebrew" />
+                <FormInput
+                  type={inputTypes.PASSWORD}
+                  name="gitHubToken"
+                  value={mediaSettings.gitHubToken?.value ?? ''}
+                  placeholder="ghp_... or github_pat_..."
+                  onChange={handleGitHubTokenChange}
                 />
               </FormRow>
             </Form>

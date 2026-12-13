@@ -619,6 +619,12 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("ProwlarrApiKey", value); }
         }
 
+        public string GitHubToken
+        {
+            get { return GetValue("GitHubToken", string.Empty); }
+            set { SetValue("GitHubToken", value); }
+        }
+
         public bool ProwlarrSyncUsenet
         {
             get { return GetValueBoolean("ProwlarrSyncUsenet", true); }

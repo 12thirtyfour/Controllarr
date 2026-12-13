@@ -358,7 +358,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return (null, null);
         }
 
-        private static List<(string Url, string SourceLabel)> BuildDatFeedsForPlatform(
+        internal static List<(string Url, string SourceLabel)> BuildDatFeedsForPlatform(
             PlatformCatalogEntry platform,
             string escapedSystem,
             Games.EncryptionPreference encryptionPreference)

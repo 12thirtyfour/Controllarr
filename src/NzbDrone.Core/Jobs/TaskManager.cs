@@ -131,6 +131,13 @@ namespace NzbDrone.Core.Jobs
                     {
                         Interval = GetRssSyncInterval(),
                         TypeName = typeof(RssSyncCommand).FullName
+                    },
+
+                    new ScheduledTask
+                    {
+                        Interval = 7 * 24 * 60,
+                        TypeName = typeof(LibraryIntegrityCheckCommand).FullName,
+                        Priority = CommandPriority.Low
                     }
                 };
 

@@ -8,6 +8,7 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Indexers;
@@ -216,6 +217,28 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
 
             callsAfterFirstSearch.Should().Be(1);
             githubCalls.Should().Be(1);
+        }
+
+        [Test]
+        public void should_attach_github_bearer_token_when_configured()
+        {
+            Mocker.GetMock<IConfigService>()
+                .SetupGet(c => c.GitHubToken)
+                .Returns("ghp_test_token_123");
+
+            string capturedAuth = null;
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("api.github.com"))))
+                .Callback<HttpRequest>(r => capturedAuth = r.Headers.GetSingleValue("Authorization"))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"items\":[]}",
+                    HttpStatusCode.OK));
+
+            Subject.SearchCommunitySources("Super Mario World", "snes", includeHomebrew: true);
+
+            capturedAuth.Should().Be("Bearer ghp_test_token_123");
         }
 
         [Test]
