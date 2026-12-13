@@ -188,9 +188,30 @@ function QueueContent() {
 
   const [isConfirmRemoveModalOpen, setIsConfirmRemoveModalOpen] =
     useState(false);
+  const [removeTargetIds, setRemoveTargetIds] = useState<number[] | null>(null);
 
   const [isInteractiveImportDownloadIds, setIsInteractiveImportDownloadIds] =
     useState<string[]>(() => []);
+
+  const attentionItems = useMemo(() => {
+    return allRecords.filter(
+      (item) =>
+        item.trackedDownloadState === 'importBlocked' ||
+        item.trackedDownloadStatus === 'warning' ||
+        item.trackedDownloadStatus === 'error' ||
+        item.status === 'failed'
+    );
+  }, [allRecords]);
+
+  const attentionImportableDownloadIds = useMemo(() => {
+    return Array.from(
+      new Set(
+        attentionItems
+          .filter((item) => item.status === 'completed' && !!item.downloadId)
+          .map((item) => item.downloadId!)
+      )
+    );
+  }, [attentionItems]);
 
   const isLoading = standardQueue.isLoading || iaQueue.isLoading;
   const isRefreshing =
@@ -299,17 +320,46 @@ function QueueContent() {
 
   const handleRemoveSelectedPress = useCallback(() => {
     shouldBlockRefresh.current = true;
+    setRemoveTargetIds(null);
     setIsConfirmRemoveModalOpen(true);
   }, [setIsConfirmRemoveModalOpen]);
 
+  const handleSelectAttentionPress = useCallback(() => {
+    setItemStates(
+      attentionItems.map((item) => ({
+        id: item.id,
+        isSelected: true,
+      }))
+    );
+  }, [attentionItems, setItemStates]);
+
+  const handleImportAttentionPress = useCallback(() => {
+    shouldBlockRefresh.current = true;
+    setIsInteractiveImportDownloadIds(attentionImportableDownloadIds);
+  }, [attentionImportableDownloadIds]);
+
+  const handleRemoveAttentionPress = useCallback(() => {
+    if (!attentionItems.length) {
+      return;
+    }
+
+    shouldBlockRefresh.current = true;
+    setRemoveTargetIds(attentionItems.map((item) => item.id));
+    setIsConfirmRemoveModalOpen(true);
+  }, [attentionItems]);
+
+  const effectiveRemoveIds = removeTargetIds ?? selectedIds;
+
   const handleRemoveSelectedConfirmed = useCallback(() => {
     shouldBlockRefresh.current = false;
-    removeQueueItems({ ids: selectedIds });
+    removeQueueItems({ ids: effectiveRemoveIds });
+    setRemoveTargetIds(null);
     setIsConfirmRemoveModalOpen(false);
-  }, [selectedIds, removeQueueItems]);
+  }, [effectiveRemoveIds, removeQueueItems]);
 
   const handleConfirmRemoveModalClose = useCallback(() => {
     shouldBlockRefresh.current = false;
+    setRemoveTargetIds(null);
     setIsConfirmRemoveModalOpen(false);
   }, []);
 
@@ -411,6 +461,52 @@ function QueueContent() {
 
         {isAllPopulated && !hasError && hasAnyRecords ? (
           <div>
+            {attentionItems.length > 0 ? (
+              <div className={styles.attentionBanner}>
+                <div className={styles.attentionSummary}>
+                  <Icon
+                    className={styles.attentionIcon}
+                    name={icons.WARNING}
+                    kind={kinds.WARNING}
+                  />
+                  <span>
+                    {attentionItems.length === 1
+                      ? '1 queue item needs attention (blocked, warning, or failed)'
+                      : `${attentionItems.length} queue items need attention (blocked, warning, or failed)`}
+                  </span>
+                </div>
+
+                <div className={styles.attentionActions}>
+                  <Button
+                    kind={kinds.DEFAULT}
+                    size={sizes.SMALL}
+                    onPress={handleSelectAttentionPress}
+                  >
+                    Select Attention Items
+                  </Button>
+
+                  {attentionImportableDownloadIds.length > 0 ? (
+                    <Button
+                      kind={kinds.PRIMARY}
+                      size={sizes.SMALL}
+                      onPress={handleImportAttentionPress}
+                    >
+                      Manual Import Blocked
+                    </Button>
+                  ) : null}
+
+                  <Button
+                    kind={kinds.DANGER}
+                    size={sizes.SMALL}
+                    isDisabled={isRemoving}
+                    onPress={handleRemoveAttentionPress}
+                  >
+                    Remove All Attention Items
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             {hasStandardRecords ? (
               <div className={styles.queueSection}>
                 <SectionHeading title={translate('TorrentsAndUsenetQueue')} />
@@ -649,10 +745,10 @@ function QueueContent() {
 
       <RemoveQueueItemModal
         isOpen={isConfirmRemoveModalOpen}
-        selectedCount={selectedCount}
+        selectedCount={effectiveRemoveIds.length}
         canChangeCategory={
           isConfirmRemoveModalOpen &&
-          selectedIds.every((id: number) => {
+          effectiveRemoveIds.every((id: number) => {
             const item = allRecords.find((i) => i.id === id);
 
             return !!(item && item.downloadClientHasPostImportCategory);
@@ -660,7 +756,7 @@ function QueueContent() {
         }
         canIgnore={
           isConfirmRemoveModalOpen &&
-          selectedIds.every((id: number) => {
+          effectiveRemoveIds.every((id: number) => {
             const item = allRecords.find((i) => i.id === id);
 
             return !!(item && item.seriesId && item.gameIds.length);
@@ -668,7 +764,7 @@ function QueueContent() {
         }
         isPending={
           isConfirmRemoveModalOpen &&
-          selectedIds.every((id: number) => {
+          effectiveRemoveIds.every((id: number) => {
             const item = allRecords.find((i) => i.id === id);
 
             if (!item) {

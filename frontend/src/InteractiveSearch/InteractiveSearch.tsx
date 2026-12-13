@@ -74,6 +74,12 @@ function InteractiveSearch({
   const { columns } = useReleaseOptions();
 
   const [filter, setFilter] = useState('');
+  const [hideRejected, setHideRejected] = useState(false);
+  const [approvedOnly, setApprovedOnly] = useState(false);
+  const [compressedDiscOnly, setCompressedDiscOnly] = useState(false);
+  const [packFilter, setPackFilter] = useState<'all' | 'packs' | 'singles'>(
+    'all'
+  );
 
   const {
     isFetching,
@@ -85,6 +91,88 @@ function InteractiveSearch({
     sortKey,
     sortDirection,
   } = useReleases(searchPayload, { filter });
+
+  const pillCounts = useMemo(() => {
+    let nonRejected = 0;
+    let approved = 0;
+    let compressedDisc = 0;
+    let packs = 0;
+    let singles = 0;
+
+    for (const item of data) {
+      if (!item.decision.rejected) {
+        nonRejected++;
+      }
+
+      if (item.decision.approved) {
+        approved++;
+      }
+
+      const formatOrTitle = `${item.format ?? ''} ${item.release.title ?? ''}`;
+      if (/\b(chd|rvz)\b/i.test(formatOrTitle)) {
+        compressedDisc++;
+      }
+
+      if (item.parsedInfo.fullSeason) {
+        packs++;
+      } else {
+        singles++;
+      }
+    }
+
+    return { nonRejected, approved, compressedDisc, packs, singles };
+  }, [data]);
+
+  const filteredData = useMemo(() => {
+    if (
+      !hideRejected &&
+      !approvedOnly &&
+      !compressedDiscOnly &&
+      packFilter === 'all'
+    ) {
+      return data;
+    }
+
+    return data.filter((item) => {
+      if (hideRejected && item.decision.rejected) {
+        return false;
+      }
+
+      if (approvedOnly && !item.decision.approved) {
+        return false;
+      }
+
+      if (compressedDiscOnly) {
+        const formatOrTitle = `${item.format ?? ''} ${item.release.title ?? ''}`;
+        if (!/\b(chd|rvz)\b/i.test(formatOrTitle)) {
+          return false;
+        }
+      }
+
+      if (packFilter === 'packs' && !item.parsedInfo.fullSeason) {
+        return false;
+      }
+
+      if (packFilter === 'singles' && item.parsedInfo.fullSeason) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [data, hideRejected, approvedOnly, compressedDiscOnly, packFilter]);
+
+  const hasActivePills =
+    hideRejected ||
+    approvedOnly ||
+    compressedDiscOnly ||
+    packFilter !== 'all';
+
+  const clearQuickPills = useCallback(() => {
+    setHideRejected(false);
+    setApprovedOnly(false);
+    setCompressedDiscOnly(false);
+    setPackFilter('all');
+  }, []);
 
   const listRef = useRef<VariableSizeList<RowItemData>>(null);
   const listOuterRef = useRef<HTMLDivElement>(null);
@@ -107,7 +195,7 @@ function InteractiveSearch({
 
   useLayoutEffect(() => {
     listRef.current?.resetAfterIndex(0);
-  }, [data]);
+  }, [filteredData]);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -156,8 +244,8 @@ function InteractiveSearch({
   }, [scrollerRef]);
 
   const itemData = useMemo<RowItemData>(
-    () => ({ items: data, searchPayload, setRowHeight }),
-    [data, searchPayload, setRowHeight]
+    () => ({ items: filteredData, searchPayload, setRowHeight }),
+    [filteredData, searchPayload, setRowHeight]
   );
 
   const onFilterChange = useCallback(({ value }: InputChanged<string>) => {
@@ -208,6 +296,81 @@ function InteractiveSearch({
         />
       </div>
 
+      {!isFetching && totalItems > 0 ? (
+        <div className={styles.quickFiltersBar}>
+          <button
+            type="button"
+            className={`${styles.quickFilterPill} ${
+              hideRejected ? styles.quickFilterPillActive : ''
+            }`}
+            onClick={() => setHideRejected((v) => !v)}
+          >
+            Hide Rejected ({pillCounts.nonRejected})
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.quickFilterPill} ${
+              approvedOnly ? styles.quickFilterPillActive : ''
+            }`}
+            onClick={() => setApprovedOnly((v) => !v)}
+          >
+            Approved ({pillCounts.approved})
+          </button>
+
+          {pillCounts.compressedDisc > 0 || compressedDiscOnly ? (
+            <button
+              type="button"
+              className={`${styles.quickFilterPill} ${
+                compressedDiscOnly ? styles.quickFilterPillActive : ''
+              }`}
+              onClick={() => setCompressedDiscOnly((v) => !v)}
+            >
+              CHD / RVZ ({pillCounts.compressedDisc})
+            </button>
+          ) : null}
+
+          <button
+            type="button"
+            className={`${styles.quickFilterPill} ${
+              packFilter === 'packs' ? styles.quickFilterPillActive : ''
+            }`}
+            onClick={() =>
+              setPackFilter((v) => (v === 'packs' ? 'all' : 'packs'))
+            }
+          >
+            Collections ({pillCounts.packs})
+          </button>
+
+          <button
+            type="button"
+            className={`${styles.quickFilterPill} ${
+              packFilter === 'singles' ? styles.quickFilterPillActive : ''
+            }`}
+            onClick={() =>
+              setPackFilter((v) => (v === 'singles' ? 'all' : 'singles'))
+            }
+          >
+            Single Games ({pillCounts.singles})
+          </button>
+
+          {hasActivePills ? (
+            <>
+              <button
+                type="button"
+                className={styles.clearQuickFiltersButton}
+                onClick={clearQuickPills}
+              >
+                Clear filters
+              </button>
+              <span className={styles.quickFilterCount}>
+                Showing {filteredData.length} of {data.length}
+              </span>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
       {isFetching ? <LoadingIndicator /> : null}
 
       {!isFetching && error ? (
@@ -229,13 +392,13 @@ function InteractiveSearch({
         <Alert kind={kinds.INFO}>{translate('NoResultsFound')}</Alert>
       ) : null}
 
-      {!!totalItems && !isFetching && !data.length ? (
+      {!!totalItems && !isFetching && !filteredData.length ? (
         <Alert kind={kinds.WARNING}>
           {translate('AllResultsAreHiddenByTheAppliedFilter')}
         </Alert>
       ) : null}
 
-      {!isFetching && !!data.length ? (
+      {!isFetching && !!filteredData.length ? (
         <div className={styles.tableContainer}>
           <div ref={measureRef} className={styles.table}>
             <InteractiveSearchTableHeader
@@ -251,7 +414,7 @@ function InteractiveSearch({
               style={{ width: '100%', height: '100%', overflow: 'visible' }}
               width={bounds.width}
               height={viewportHeight}
-              itemCount={data.length}
+              itemCount={filteredData.length}
               itemSize={getRowHeight}
               estimatedItemSize={ESTIMATED_ROW_HEIGHT}
               itemData={itemData}
@@ -263,7 +426,7 @@ function InteractiveSearch({
         </div>
       ) : null}
 
-      {!isFetching && totalItems !== data.length && !!data.length ? (
+      {!isFetching && totalItems !== filteredData.length && !!filteredData.length ? (
         <div className={styles.filteredMessage}>
           {translate('SomeResultsAreHiddenByTheAppliedFilter')}
         </div>

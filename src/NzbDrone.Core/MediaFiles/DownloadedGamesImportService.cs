@@ -352,7 +352,7 @@ namespace NzbDrone.Core.MediaFiles
                 remainingVideoFiles.Add(candidateFile);
             }
 
-            _importActivityService?.SetCurrentActivity("Verifying...");
+            _importActivityService?.SetCurrentActivity("Verifying Hash...");
             var decisions = _importDecisionMaker.GetImportDecisions(remainingVideoFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, true);
             if (decisions != null && decisions.Count > 0)
             {

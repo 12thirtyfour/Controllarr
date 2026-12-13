@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import ProtocolLabel from 'Activity/Queue/ProtocolLabel';
 import { useSelect } from 'App/Select/SelectContext';
+import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import IconButton from 'Components/Link/IconButton';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
 import ProgressBar from 'Components/ProgressBar';
@@ -403,9 +405,38 @@ function QueueRow(props: QueueRowProps) {
             activityLabel = 'Warning';
           }
 
+          let content: React.ReactNode = activityLabel;
+
+          if (importingActivity || trackedDownloadState === 'importing') {
+            content = (
+              <Label kind={kinds.PRIMARY}>
+                <Icon
+                  className={styles.activitySpinner}
+                  name={icons.SPINNER}
+                  isSpinning={true}
+                  size={11}
+                />
+                {activityLabel}
+              </Label>
+            );
+          } else if (
+            trackedDownloadStatus === 'error' ||
+            status === 'failed' ||
+            trackedDownloadState === 'failed' ||
+            trackedDownloadState === 'failedPending'
+          ) {
+            content = <Label kind={kinds.DANGER}>{activityLabel}</Label>;
+          } else if (
+            trackedDownloadState === 'importBlocked' ||
+            trackedDownloadStatus === 'warning' ||
+            status === 'warning'
+          ) {
+            content = <Label kind={kinds.WARNING}>{activityLabel}</Label>;
+          }
+
           return (
             <TableRowCell key={name} title={activityLabel}>
-              {activityLabel}
+              {content}
             </TableRowCell>
           );
         }

@@ -6,13 +6,21 @@ import useQueueStatus from './useQueueStatus';
 function QueueStatus() {
   const { errors, warnings, count } = useQueueStatus();
 
+  const countLabel =
+    count === 1 ? translate('QueueItem') : translate('QueueItems', { count });
+
+  let title = countLabel;
+
+  if (errors) {
+    title = `${countLabel} — errors detected`;
+  } else if (warnings) {
+    title = `${countLabel} — warnings / manual import required`;
+  }
+
   return (
     <PageSidebarStatus
-      aria-label={
-        count === 1
-          ? translate('QueueItem')
-          : translate('QueueItems', { count })
-      }
+      aria-label={countLabel}
+      title={title}
       count={count}
       errors={errors}
       warnings={warnings}

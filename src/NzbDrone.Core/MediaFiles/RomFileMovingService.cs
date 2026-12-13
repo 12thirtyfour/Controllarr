@@ -470,7 +470,7 @@ namespace NzbDrone.Core.MediaFiles
                             unwrappedCompanionTracks.Count == 0 &&
                             IsZipCompressibleRom(innerExt, platform, unwrappedRomPath))
                         {
-                            _importActivityService?.SetCurrentActivity("Compressing...");
+                            _importActivityService?.SetCurrentActivity("Compressing to ZIP...");
                             tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
                             var stagedZipPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), ".zip"));
                             var entryName = Path.ChangeExtension(Path.GetFileName(destinationFilePath), innerExt);
@@ -507,7 +507,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 if (IsZipCompressibleRom(ext, platform, sourceFilePath))
                 {
-                    _importActivityService?.SetCurrentActivity("Compressing...");
+                    _importActivityService?.SetCurrentActivity("Compressing to ZIP...");
                     tempStagingDir = CreateStagingDirectory(destinationFilePath, platform);
 
                     var stagedZipPath = Path.Combine(tempStagingDir, Path.ChangeExtension(Path.GetFileName(destinationFilePath), ".zip"));
@@ -650,7 +650,6 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
-            _importActivityService?.SetCurrentActivity("Compressing...");
             var platformSlug = platform?.TitleSlug ?? platform?.Title ?? string.Empty;
             if (sourcePath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase))
             {
@@ -662,6 +661,8 @@ namespace NzbDrone.Core.MediaFiles
             {
                 return false;
             }
+
+            _importActivityService?.SetCurrentActivity($"Compressing to {GetDiscFormatLabel(predictedFormat)}...");
 
             var targetExt = predictedOutput != null && predictedOutput.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
                 ? ".xiso.iso"
@@ -994,7 +995,7 @@ namespace NzbDrone.Core.MediaFiles
                     }
                     else if (shouldCompress && ext == ".zip" && !stagedPreprocessed && _archiveRepackService != null)
                     {
-                        _importActivityService?.SetCurrentActivity("Compressing...");
+                        _importActivityService?.SetCurrentActivity("Repacking ZIP...");
                         _archiveRepackService.SyncSingleRomEntryName(destinationFilePath);
                         _archiveRepackService.RepackArchive(destinationFilePath);
                         romFile.Size = new FileInfo(destinationFilePath).Length;
@@ -1002,7 +1003,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
                 else if (shouldCompress && File.Exists(destinationFilePath) && IsZipCompressibleRom(ext, platform, destinationFilePath))
                 {
-                    _importActivityService?.SetCurrentActivity("Compressing...");
+                    _importActivityService?.SetCurrentActivity("Compressing to ZIP...");
                     if (ArchiveRepackService.TryCompressFileToZipInPlace(destinationFilePath, out var zipPath, _logger))
                     {
                         UpdateRomFileDestination(romFile, platform, ref destinationFilePath, zipPath);
@@ -1016,7 +1017,7 @@ namespace NzbDrone.Core.MediaFiles
                     var (_, _, predictedFormat, _) = _discCompressionService.BuildCompressionCommand(destinationFilePath, platformSlug);
                     if (predictedFormat != DiscCompressionFormat.Unsupported)
                     {
-                        _importActivityService?.SetCurrentActivity("Compressing...");
+                        _importActivityService?.SetCurrentActivity($"Compressing to {GetDiscFormatLabel(predictedFormat)}...");
                         var originalSourcePath = destinationFilePath;
                         if (_discCompressionService.CompressDisc(originalSourcePath, platformSlug, out var compressedDiscPath) &&
                             !string.IsNullOrWhiteSpace(compressedDiscPath) &&
@@ -1400,6 +1401,17 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             _mediaFileAttributeService.SetFolderPermissions(directoryName);
+        }
+
+        private static string GetDiscFormatLabel(DiscCompressionFormat format)
+        {
+            return format switch
+            {
+                DiscCompressionFormat.ChdCd or DiscCompressionFormat.ChdDvd => "CHD",
+                DiscCompressionFormat.Rvz => "RVZ",
+                DiscCompressionFormat.Xiso => "XISO",
+                _ => "Disc"
+            };
         }
     }
 }

@@ -25,6 +25,13 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-13
 
+### Added & Improved
+- **UX & Performance Improvements**:
+  - **Live Stage-by-Stage Import & Compression Progress in Queue**: Updated `DownloadedGamesImportService` and `RomFileMovingService` to emit specific stage labels (`Verifying Hash...`, `Repacking ZIP...`, `Compressing to ZIP...`, `Compressing to CHD...`, `Compressing to RVZ...`, `Compressing to XISO...`) and rendered live inline spinner/status pills in `QueueRow.tsx` for active imports, warnings, and errors.
+  - **Queue "Needs Attention" Banner & Sidebar Badge Tooltip**: Added a summary banner in `Queue.tsx` when blocked, warning, or failed items are present with one-click **Select Attention Items**, **Manual Import Blocked**, and **Remove All Attention Items** actions, plus descriptive hover tooltips on the sidebar `QueueStatus` badge.
+  - **SQLite Optimization Housekeeper**: Added `OptimizeSqliteDatabase` (`PRAGMA optimize;` and `PRAGMA wal_checkpoint(TRUNCATE);` on SQLite databases) to keep query latency fast as libraries grow.
+  - **Interactive Search Quick Filter Pills**: Added one-click toggle pills (`Hide Rejected`, `Approved`, `CHD / RVZ`, `Collections`, `Single Games`, and `Clear filters`) with live counts in `InteractiveSearch.tsx`.
+
 ### Removed & Changed
 - **TV Vocabulary & Legacy Holdover Cleanup**:
   - Removed 68 dead TV localization keys from `en.json` (`Calendar*`, `ICal*`, `DownloadPropersAndRepacks*`, `Proper`, `Repack`, `Daily*`, `Finale*`, `Premiere*`, `ImdbId`, `ImportListsImdb*`, `AirsTbaOn`, `Tba`, `EpisodeTitleRequiredHelpText`, `GameTitleRequiredHelpText`, `SelectSeason`, `SelectSeries`, `TvdbId*`, `SearchByTvdbId`) and updated active keys (`IndexerSettingsCategoriesHelpText`, `CatalogId`, `CatalogIdExcludeHelpText`, `SearchByCatalogId`, `SelectPlatform`, `SelectRegion`).

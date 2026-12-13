@@ -21,3 +21,34 @@
 .iaActionIcon {
   margin-right: 6px;
 }
+
+.attentionBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--warningColor);
+  border-radius: 4px;
+  background-color: var(--alertWarningBackgroundColor);
+}
+
+.attentionSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.attentionIcon {
+  flex-shrink: 0;
+}
+
+.attentionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

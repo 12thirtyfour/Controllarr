@@ -21,6 +21,54 @@
   margin-top: 10px;
 }
 
+.quickFiltersBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.quickFilterPill {
+  padding: 4px 10px;
+  border: 1px solid var(--borderColor);
+  border-radius: 14px;
+  background-color: var(--inputBackgroundColor);
+  color: var(--textColor);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.quickFilterPill:hover {
+  border-color: var(--primaryColor);
+}
+
+.quickFilterPillActive {
+  border-color: var(--primaryColor);
+  background-color: var(--primaryColor);
+  color: var(--white);
+}
+
+.clearQuickFiltersButton {
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: var(--linkColor);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.clearQuickFiltersButton:hover {
+  text-decoration: underline;
+}
+
+.quickFilterCount {
+  margin-left: auto;
+  color: var(--dimTextColor);
+  font-size: 12px;
+}
+
 @media (--breakpointLarge) {
   .tableContainer {
     overflow-x: auto;
