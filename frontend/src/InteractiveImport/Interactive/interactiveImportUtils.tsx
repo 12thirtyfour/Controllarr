@@ -116,19 +116,31 @@ export const importModeOptions: SelectInputOption[] = [
   },
 ];
 
-export const DISC_SHEET_EXTENSIONS = new Set(['.cue', '.gdi', '.ccd', '.mds']);
+export const DISC_SHEET_EXTENSIONS = new Set([
+  '.cue',
+  '.gdi',
+  '.ccd',
+  '.mds',
+  '.toc',
+]);
 export const DISC_COMPANION_EXTENSIONS = new Set([
   '.bin',
   '.img',
   '.iso',
   '.raw',
   '.wav',
+  '.mp3',
+  '.ogg',
+  '.flac',
+  '.ape',
   '.sub',
   '.mdf',
   '.mds',
   '.cue',
   '.gdi',
   '.ccd',
+  '.toc',
+  '.cdi',
 ]);
 
 export function getFileExtensionLower(filePath: string): string {

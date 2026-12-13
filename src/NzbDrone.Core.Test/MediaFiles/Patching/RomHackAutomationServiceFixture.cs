@@ -89,6 +89,49 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
         }
 
         [Test]
+        public void should_search_romhacking_net_archive_and_attribute_source()
+        {
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("archive.org/advancedsearch.php") && r.Url.FullUri.Contains("rhdn"))))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"response\":{\"docs\":[{\"identifier\":\"romhacking.net-translations\",\"title\":\"ROMHacking.net Translations Pack\"}]}}",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri == "https://archive.org/metadata/romhacking.net-translations")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"files\":[{\"name\":\"Mother 3 English Translation.bps\",\"size\":\"8192\"}]}",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri == "https://archive.org/metadata/romhacking.net-homebrew-dump")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"files\":[{\"name\":\"Mother 3 Homebrew Demo.zip\",\"size\":\"4096\"}]}",
+                    HttpStatusCode.OK));
+
+            var results = Subject.SearchCommunitySources("Mother 3", "gba", includeHomebrew: true);
+
+            results.Should().Contain(r =>
+                r.SourceName == "ROMhacking.net (Archive)" &&
+                r.PatchFormat == "BPS" &&
+                r.HasDirectDownload &&
+                r.DownloadUrl == "https://archive.org/download/romhacking.net-translations/Mother%203%20English%20Translation.bps" &&
+                !r.IsHomebrew);
+
+            results.Should().Contain(r =>
+                r.SourceName == "ROMhacking.net (Archive)" &&
+                r.IsHomebrew &&
+                r.HasDirectDownload &&
+                r.DownloadUrl == "https://archive.org/download/romhacking.net-homebrew-dump/Mother%203%20Homebrew%20Demo.zip");
+        }
+
+        [Test]
         public void should_reject_html_webpage_when_acquiring_patch()
         {
             var series = new Platform { Id = 1, Title = "Game Boy Advance", TitleSlug = "gba" };

@@ -25,7 +25,19 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-12
 
+### Added
+- **ROMHacking.net Archive Community Patch Source (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`, `THIRD_PARTY_NOTICES.md`)**:
+  - Added `QueryRomhackingNetArchive` to `RomHackAutomationService.SearchCommunitySources` to search official Internet Archive ROMHacking.net archive mirrors (`romhacking.net-20240801`, `romhacking.net-homebrew-dump`, `nes-romhacking.net-homebrew`, `fds-romhacking.net-homebrew`) strictly for community ROM hacks, translations, homebrew, and utilities (never retail games), attributed as `ROMHacking.net (Archive)`.
+
 ### Fixed
+- **Interactive Import Multi-Track `.bin`/`.cue` Validation (`InteractiveImportModalContent.tsx`, `interactiveImportUtils.tsx`, `interactiveImportUtils.test.ts`)**:
+  - Fixed `InteractiveImportModalContent` evaluating `areCompanionDiscFiles` inside the per-file loop before all selected files for a game were collected (which falsely rejected multi-track `.bin` + `.cue` sets when `.bin` tracks preceded the `.cue` sheet).
+  - Added `.toc` to `DISC_SHEET_EXTENSIONS` and `.toc`, `.mp3`, `.ogg`, `.flac`, `.ape`, `.cdi` to `DISC_COMPANION_EXTENSIONS`.
+- **Platform Index Table View Options & Styling (`platformOptionsStore.ts`, `PlatformIndexTableHeader.tsx`, `PlatformIndexTableHeader.module.css`, `PlatformIndexRow.tsx`, `PlatformIndexRow.module.css`)**:
+  - Audited table view columns, removed remaining TV/non-gaming holdovers (`seriesType`, `originalLanguage`, `genres`, `ratings`, `releaseGroups`, `releaseTypes`, `monitorNewItems`, `language`, `seasonType`), and bumped the options store key to `platform_options_v3`.
+  - Added missing `.collectionStrategy` header/cell styling and cell renderer, added `.headerCell` fallback in `PlatformIndexTableHeader`, removed the duplicate progress bar from `gameCount`, fixed `averageSizePerGame` to divide by `romFileCount`, and suppressed `0` in `year`.
+- **Platform Details Toolbar (`PlatformDetails.tsx`)**:
+  - Removed the redundant `Export to SD Card` toolbar button and `SdCardExportModal` from the platform library view so SD Card Export lives exclusively in the side navigation menu (`/export`).
 - **MAME Software List Hash URLs (`GameCatalogProxy.CatalogSync.cs`, `GameCatalogProxyFixture.cs`)**:
   - Updated `GetMameSoftwareListUrl` to match upstream `mamedev/mame/hash/` filenames (`satellaview` → `snes_bspack.xml`, `sufamiturbo` → `snes_strom.xml`) and removed the non-existent `gnw.xml` mapping for `gameandwatch` (which is covered by Libretro `Handheld Electronic Game.dat`), eliminating HTTP 404 catalog sync warnings.
 - **Stale Game ID & Mid-Scan File-Disappearance Guards (`GameSearchService.cs`, `LibraryTriageService.cs`)**:

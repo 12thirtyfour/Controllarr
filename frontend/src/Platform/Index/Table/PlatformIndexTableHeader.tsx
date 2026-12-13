@@ -111,7 +111,7 @@ function PlatformIndexTableHeader(props: PlatformIndexTableHeaderProps) {
             className={classNames(
               // eslint-disable-next-line @typescript-eslint/ban-ts-comment
               // @ts-ignore
-              styles[name],
+              styles[name] || styles.headerCell,
               name === 'sortTitle' && showBanners && styles.banner,
               name === 'sortTitle' &&
                 showBanners &&

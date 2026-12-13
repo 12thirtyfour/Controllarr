@@ -25,8 +25,33 @@ describe('interactiveImportUtils', () => {
 
     expect(
       areCompanionDiscFiles([
+        '/roms/ps1/Game (Track 1).bin',
+        '/roms/ps1/Game (Track 2).bin',
+        '/roms/ps1/Game (Track 3).bin',
+        '/roms/ps1/Game.cue',
+      ])
+    ).toBe(true);
+
+    expect(
+      areCompanionDiscFiles([
+        '/roms/dc/Game.gdi',
+        '/roms/dc/track01.bin',
+        '/roms/dc/track02.raw',
+        '/roms/dc/track03.bin',
+      ])
+    ).toBe(true);
+
+    expect(
+      areCompanionDiscFiles([
         '/roms/ps1/Game.bin',
         '/roms/ps1/Other.bin',
+      ])
+    ).toBe(false);
+
+    expect(
+      areCompanionDiscFiles([
+        '/roms/nes/Game (Rev 1).nes',
+        '/roms/nes/Game (Rev 2).nes',
       ])
     ).toBe(false);
 

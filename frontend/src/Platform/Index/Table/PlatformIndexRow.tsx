@@ -3,7 +3,6 @@ import React, { useCallback, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useExecuteCommand } from 'Commands/useCommands';
-import HeartRating from 'Components/HeartRating';
 import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
@@ -12,7 +11,6 @@ import RelativeDateCell from 'Components/Table/Cells/RelativeDateCell';
 import VirtualTableRowCell from 'Components/Table/Cells/VirtualTableRowCell';
 import VirtualTableSelectCell from 'Components/Table/Cells/VirtualTableSelectCell';
 import Column from 'Components/Table/Column';
-import getReleaseTypeName from 'Game/getReleaseTypeName';
 import { icons } from 'Helpers/Props';
 import DeletePlatformModal from 'Platform/Delete/DeletePlatformModal';
 import EditPlatformModal from 'Platform/Edit/EditPlatformModal';
@@ -23,14 +21,29 @@ import { usePlatformTableOptions } from 'Platform/platformOptionsStore';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
 import { SelectStateInputProps } from 'typings/props';
 import formatBytes from 'Utilities/Number/formatBytes';
-import titleCase from 'Utilities/String/titleCase';
 import translate from 'Utilities/String/translate';
 import PlatformIndexProgressBar from '../ProgressBar/PlatformIndexProgressBar';
 import usePlatformIndexItem from '../usePlatformIndexItem';
 import hasGrowableColumns from './hasGrowableColumns';
 import PlatformStatusCell from './PlatformStatusCell';
-import SeasonsCell from './RegionsCell';
 import styles from './PlatformIndexRow.module.css';
+
+function formatCollectionStrategy(value: string | number | undefined): string {
+  if (value === undefined || value === null || value === '') {
+    return '';
+  }
+
+  const normalized = String(value).toLowerCase();
+  if (normalized === '0' || normalized === '1g1r' || normalized === 'onegamerom' || normalized === 'onegameonerom') {
+    return '1G1R';
+  }
+
+  if (normalized === '1' || normalized === 'preservationist') {
+    return 'Preservationist';
+  }
+
+  return String(value);
+}
 
 interface PlatformIndexRowProps {
   seriesId: number;
@@ -111,7 +124,6 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
   const {
     title,
     monitored,
-    monitorNewItems,
     status,
     path,
     titleSlug,
@@ -119,26 +131,16 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
     added,
     statistics = {} as Statistics,
     images,
-    seriesType,
-    originalLanguage,
+    collectionStrategy,
     year,
-    language,
-    seasonType,
-    seasonTypes,
-    genres = [],
-    ratings,
-    seasons = [],
     tags = [],
   } = series;
 
   const {
-    seasonCount = 0,
     gameCount = 0,
     romFileCount = 0,
     totalGameCount = 0,
     sizeOnDisk = 0,
-    releaseGroups = [],
-    releaseTypes = [],
     romFileQualities = [],
   } = statistics;
 
@@ -206,18 +208,10 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
           );
         }
 
-        if (name === 'seriesType') {
+        if (name === 'collectionStrategy') {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
-              {titleCase(seriesType)}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'originalLanguage') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {originalLanguage.name}
+              {formatCollectionStrategy(collectionStrategy)}
             </VirtualTableRowCell>
           );
         }
@@ -231,19 +225,6 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
               className={styles[name]}
               date={added}
               component={VirtualTableRowCell}
-            />
-          );
-        }
-
-        if (name === 'seasonCount') {
-          return (
-            <SeasonsCell
-              key={name}
-              className={styles[name]}
-              seriesId={seriesId}
-              seasonCount={seasonCount}
-              seasons={seasons}
-              isSelectMode={isSelectMode}
             />
           );
         }
@@ -267,27 +248,11 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
         }
 
         if (name === 'gameCount') {
-          const isComplete =
-            totalGameCount > 0 && romFileCount >= totalGameCount;
-          const fillPercent =
-            totalGameCount > 0
-              ? Math.min(100, (romFileCount / totalGameCount) * 100)
-              : 0;
-
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
               <span>
                 {romFileCount} / {gameCount} / {totalGameCount}
               </span>
-              <div className={styles.gameBar}>
-                <div
-                  className={classNames(
-                    styles.gameBarFill,
-                    isComplete && styles.gameBarFillComplete
-                  )}
-                  style={{ width: `${fillPercent}%` }}
-                />
-              </div>
             </VirtualTableRowCell>
           );
         }
@@ -295,7 +260,7 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
         if (name === 'year') {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
-              {year}
+              {year > 0 ? year : null}
             </VirtualTableRowCell>
           );
         }
@@ -325,62 +290,11 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
 
         if (name === 'averageSizePerGame') {
           const averageSize =
-            totalGameCount > 0 ? sizeOnDisk / totalGameCount : 0;
+            romFileCount > 0 ? sizeOnDisk / romFileCount : 0;
 
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
-              {averageSize ? formatBytes(averageSize) : null}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'genres') {
-          const joinedGenres = genres.join(', ');
-
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              <span title={joinedGenres}>{joinedGenres}</span>
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'ratings') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              <HeartRating rating={ratings.value} votes={ratings.votes} />
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'releaseGroups') {
-          const joinedReleaseGroups = releaseGroups.join(', ');
-          const truncatedReleaseGroups =
-            releaseGroups.length > 3
-              ? `${releaseGroups.slice(0, 3).join(', ')}...`
-              : joinedReleaseGroups;
-
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              <span title={joinedReleaseGroups}>{truncatedReleaseGroups}</span>
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'releaseTypes') {
-          const joinedReleaseTypes = releaseTypes
-            .map(getReleaseTypeName)
-            .join(', ');
-          const truncatedReleaseTypes =
-            releaseTypes.length > 3
-              ? `${releaseTypes
-                  .slice(0, 3)
-                  .map(getReleaseTypeName)
-                  .join(', ')}...`
-              : joinedReleaseTypes;
-
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              <span title={joinedReleaseTypes}>{truncatedReleaseTypes}</span>
+              {averageSize > 0 ? formatBytes(averageSize) : null}
             </VirtualTableRowCell>
           );
         }
@@ -408,33 +322,6 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
               <PlatformTagList tags={tags} />
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'monitorNewItems') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {monitorNewItems === 'all'
-                ? translate('RegionsMonitoredAll')
-                : translate('RegionsMonitoredNone')}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'language') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {language.name}
-            </VirtualTableRowCell>
-          );
-        }
-
-        if (name === 'seasonType') {
-          return (
-            <VirtualTableRowCell key={name} className={styles[name]}>
-              {seasonTypes.find((s) => s.type === seasonType)?.name ??
-                seasonType}
             </VirtualTableRowCell>
           );
         }

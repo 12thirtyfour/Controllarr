@@ -187,6 +187,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             results.AddRange(QueryRomhackPlaza(query, platformSlug));
             results.AddRange(QueryInternetArchivePatches(query, platformSlug));
+            results.AddRange(QueryRomhackingNetArchive(query, platformSlug, includeHomebrew));
             results.AddRange(QueryGitHubPatches(query, platformSlug));
 
             if (includeHomebrew)
@@ -1101,12 +1102,123 @@ namespace NzbDrone.Core.MediaFiles.Patching
             return results;
         }
 
+        private List<RomHackSearchResult> QueryRomhackingNetArchive(string query, string platformSlug, bool includeHomebrew)
+        {
+            var results = new List<RomHackSearchResult>();
+            try
+            {
+                // ROMHacking.net entered read-only archive mode in Aug 2024 and blocks automated HTTP requests (403).
+                // Query the public Internet Archive RHDN mirrors strictly for hacks, translations, homebrew, and utilities (never retail).
+                var lucene = $"({query}) AND (title:(\"romhacking.net\" OR \"romhacking\" OR \"rhdn\") OR identifier:(romhacking*)) AND (hack OR translation OR patch OR homebrew OR utility OR utilities) AND mediatype:(software OR data) -mediatype:texts";
+                var url = $"https://archive.org/advancedsearch.php?q={Uri.EscapeDataString(lucene)}&fl[]=identifier,title&rows=10&page=1&output=json";
+                var response = _httpClient.Get(BuildHttpRequest(url, HttpAccept.Json));
+                if (response != null && response.StatusCode == HttpStatusCode.OK && !string.IsNullOrWhiteSpace(response.Content))
+                {
+                    using var doc = JsonDocument.Parse(response.Content);
+                    if (doc.RootElement.TryGetProperty("response", out var resp) &&
+                        resp.TryGetProperty("docs", out var docs))
+                    {
+                        var items = new List<(string Id, string Title, int Score)>();
+                        foreach (var item in docs.EnumerateArray())
+                        {
+                            var id = item.TryGetProperty("identifier", out var idProp) ? idProp.GetString() : null;
+                            var title = item.TryGetProperty("title", out var titleProp) ? titleProp.GetString() : id;
+                            if (string.IsNullOrWhiteSpace(id) ||
+                                id.StartsWith("isbn_", StringComparison.OrdinalIgnoreCase) ||
+                                id.StartsWith("cia-readingroom", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            var combined = $"{id} {title}";
+                            if (!combined.Contains("romhacking", StringComparison.OrdinalIgnoreCase) &&
+                                !combined.Contains("rhdn", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            items.Add((id, title ?? id, ComputeRelevanceScore(query, title ?? id)));
+                        }
+
+                        var orderedItems = items.OrderByDescending(i => i.Score).ToList();
+                        for (var idx = 0; idx < orderedItems.Count; idx++)
+                        {
+                            var (id, title, itemScore) = orderedItems[idx];
+                            var addedDirect = false;
+
+                            if (idx < 4)
+                            {
+                                addedDirect = TryAppendArchivePatchFiles(
+                                    id,
+                                    title,
+                                    query,
+                                    platformSlug,
+                                    results,
+                                    sourceName: "ROMhacking.net (Archive)");
+                            }
+
+                            if (!addedDirect && itemScore >= 40)
+                            {
+                                results.Add(new RomHackSearchResult
+                                {
+                                    Title = title,
+                                    PlatformSlug = platformSlug,
+                                    BaseGameTitle = query,
+                                    SourceName = "ROMhacking.net (Archive)",
+                                    DownloadUrl = $"https://archive.org/download/{id}",
+                                    PageUrl = $"https://archive.org/details/{id}",
+                                    PatchFormat = "Archive",
+                                    HasDirectDownload = false,
+                                    RelevanceScore = itemScore,
+                                    IsHomebrew = title.Contains("homebrew", StringComparison.OrdinalIgnoreCase)
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (includeHomebrew)
+                {
+                    var normalizedPlatform = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformSlug);
+                    var homebrewArchives = new List<string> { "romhacking.net-homebrew-dump" };
+                    if (string.Equals(normalizedPlatform, "nes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        homebrewArchives.Add("nes-romhacking.net-homebrew");
+                    }
+                    else if (string.Equals(normalizedPlatform, "fds", StringComparison.OrdinalIgnoreCase))
+                    {
+                        homebrewArchives.Add("fds-romhacking.net-homebrew");
+                    }
+
+                    foreach (var archiveId in homebrewArchives)
+                    {
+                        TryAppendArchivePatchFiles(
+                            archiveId,
+                            "ROMHacking.net Homebrew Archive",
+                            query,
+                            platformSlug,
+                            results,
+                            sourceName: "ROMhacking.net (Archive)",
+                            forceHomebrew: true);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "ROMHacking.net archive query failed for '{0}'", query);
+            }
+
+            return results;
+        }
+
         private bool TryAppendArchivePatchFiles(
             string identifier,
             string itemTitle,
             string query,
             string platformSlug,
-            List<RomHackSearchResult> results)
+            List<RomHackSearchResult> results,
+            string sourceName = "Internet Archive (ROMhacking/Community)",
+            bool forceHomebrew = false)
         {
             try
             {
@@ -1178,14 +1290,14 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         Title = string.IsNullOrWhiteSpace(displayName) ? itemTitle : displayName,
                         PlatformSlug = platformSlug,
                         BaseGameTitle = query,
-                        SourceName = "Internet Archive (ROMhacking/Community)",
+                        SourceName = sourceName,
                         DownloadUrl = $"https://archive.org/download/{identifier}/{encodedPath}",
                         PageUrl = $"https://archive.org/details/{identifier}",
                         PatchFormat = file.Format,
                         HasDirectDownload = true,
                         FileSize = file.Size,
                         RelevanceScore = file.Score,
-                        IsHomebrew = itemTitle.Contains("homebrew", StringComparison.OrdinalIgnoreCase)
+                        IsHomebrew = forceHomebrew || itemTitle.Contains("homebrew", StringComparison.OrdinalIgnoreCase)
                     });
                 }
 

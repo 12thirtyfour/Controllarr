@@ -415,17 +415,9 @@ function InteractiveImportModalContentInner(
           return;
         }
 
-        if (!hasDuplicateGames) {
-          for (const game of games) {
-            const existingPaths = selectedPathsByGameId.get(game.id) ?? [];
-            const nextPaths = [...existingPaths, item.path];
-            selectedPathsByGameId.set(game.id, nextPaths);
-
-            if (nextPaths.length > 1 && !areCompanionDiscFiles(nextPaths)) {
-              hasDuplicateGames = true;
-              return;
-            }
-          }
+        for (const game of games) {
+          const existingPaths = selectedPathsByGameId.get(game.id) ?? [];
+          selectedPathsByGameId.set(game.id, [...existingPaths, item.path]);
         }
 
         setInteractiveImportErrorMessage(null);
@@ -462,6 +454,13 @@ function InteractiveImportModalContentInner(
         });
       }
     });
+
+    for (const paths of selectedPathsByGameId.values()) {
+      if (paths.length > 1 && !areCompanionDiscFiles(paths)) {
+        hasDuplicateGames = true;
+        break;
+      }
+    }
 
     if (hasDuplicateGames) {
       setInteractiveImportErrorMessage(

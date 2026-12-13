@@ -42,7 +42,7 @@ export interface SeriesOptions {
 }
 
 const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
-  createOptionsStore<SeriesOptions>('platform_options_v2', () => {
+  createOptionsStore<SeriesOptions>('platform_options_v3', () => {
     return {
       selectedFilterKey: 'all',
       sortKey: 'sortTitle',
@@ -96,20 +96,8 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isModifiable: 'disabled',
         },
         {
-          name: 'seriesType',
-          label: () => translate('Type'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
           name: 'collectionStrategy',
           label: () => translate('Collection Strategy'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'originalLanguage',
-          label: () => translate('OriginalLanguage'),
           isSortable: true,
           isVisible: false,
         },
@@ -156,30 +144,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
           isVisible: false,
         },
         {
-          name: 'genres',
-          label: () => translate('Genres'),
-          isSortable: false,
-          isVisible: false,
-        },
-        {
-          name: 'ratings',
-          label: () => translate('Rating'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'releaseGroups',
-          label: () => translate('ReleaseGroups'),
-          isSortable: false,
-          isVisible: false,
-        },
-        {
-          name: 'releaseTypes',
-          label: () => translate('ReleaseTypes'),
-          isSortable: false,
-          isVisible: false,
-        },
-        {
           name: 'romFileQualities',
           label: () => translate('RomFileQualities'),
           isSortable: false,
@@ -188,24 +152,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         {
           name: 'tags',
           label: () => translate('Tags'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'monitorNewItems',
-          label: () => translate('MonitorNewSeasons'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'language',
-          label: () => translate('Language'),
-          isSortable: true,
-          isVisible: false,
-        },
-        {
-          name: 'seasonType',
-          label: () => translate('PlatformType'),
           isSortable: true,
           isVisible: false,
         },

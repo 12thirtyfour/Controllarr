@@ -51,7 +51,6 @@ import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import OrganizePreviewModal from 'Organize/OrganizePreviewModal';
 import DeletePlatformModal from 'Platform/Delete/DeletePlatformModal';
 import EditPlatformModal from 'Platform/Edit/EditPlatformModal';
-import SdCardExportModal from 'Platform/Export/SdCardExportModal';
 import PlatformHistoryModal from 'Platform/History/PlatformHistoryModal';
 import MonitoringOptionsModal from 'Platform/MonitoringOptions/MonitoringOptionsModal';
 import { Statistics } from 'Platform/Platform';
@@ -266,7 +265,6 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   }, []);
   const [isPlatformHistoryModalOpen, setIsPlatformHistoryModalOpen] =
     useState(false);
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isLibraryTriageOpen, setIsLibraryTriageOpen] = useState(false);
   const [isRetroAchievementsModalOpen, setIsRetroAchievementsModalOpen] =
     useState(false);
@@ -340,14 +338,6 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
   const handlePlatformHistoryModalClose = useCallback(() => {
     setIsPlatformHistoryModalOpen(false);
-  }, []);
-
-  const handleExportPress = useCallback(() => {
-    setIsExportModalOpen(true);
-  }, []);
-
-  const handleExportModalClose = useCallback(() => {
-    setIsExportModalOpen(false);
   }, []);
 
   const handleRetroAchievementsPress = useCallback(() => {
@@ -712,16 +702,6 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             label="Library Triage"
             iconName={icons.WARNING}
             onPress={handleLibraryTriagePress}
-          />
-
-          <ToolbarItem
-            id="export-sd-card"
-            priority={1}
-            groupId="left-b"
-            label="Export to SD Card"
-            iconName={icons.EXPORT}
-            isDisabled={!hasRomFiles}
-            onPress={handleExportPress}
           />
 
           <ToolbarItem
@@ -1184,11 +1164,6 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             isOpen={isMonitorOptionsModalOpen}
             seriesId={seriesId}
             onModalClose={handleMonitorOptionsClose}
-          />
-
-          <SdCardExportModal
-            isOpen={isExportModalOpen}
-            onModalClose={handleExportModalClose}
           />
 
           <LibraryTriageDrawer

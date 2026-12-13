@@ -17,10 +17,10 @@
   flex: 4 0 110px;
 }
 
-.seriesType {
+.collectionStrategy {
   composes: cell;
 
-  flex: 0 0 100px;
+  flex: 0 0 150px;
 }
 
 .banner {
@@ -73,55 +73,19 @@
   font-size: 11px;
 }
 
-.network {
-  composes: cell;
-
-  flex: 2 0 90px;
-  color: var(--inkMuted);
-}
-
-.originalCountry,
-.originalLanguage,
-.qualityProfileId {
-  composes: cell;
-
-  flex: 1 0 125px;
-}
-
-.releaseGroups,
-.releaseTypes,
-.nextAiring,
-.previousAiring,
-.added,
-.genres {
+.added {
   composes: cell;
 
   flex: 0 0 180px;
 }
 
-.episodeFileQualities,
 .romFileQualities {
   composes: cell;
 
   flex: 0 0 220px;
 }
 
-.seasonCount,
-.certification {
-  composes: cell;
-
-  flex: 0 0 100px;
-}
-
-.seasonFolder {
-  composes: cell;
-
-  flex: 0 0 150px;
-}
-
-.episodeProgress,
-.gameProgress,
-.latestSeason {
+.gameProgress {
   composes: cell;
 
   display: flex;
@@ -130,38 +94,10 @@
   flex-direction: column;
 }
 
-.episodeCount,
 .gameCount {
   composes: cell;
 
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   flex: 0 0 130px;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.episodeBar,
-.gameBar {
-  overflow: hidden;
-  width: 72px;
-  height: 3px;
-  border-radius: 4px;
-  background-color: var(--progressBarBackgroundColor);
-}
-
-.episodeBarFill,
-.gameBarFill {
-  height: 100%;
-  border-radius: 4px;
-  background-color: var(--accent);
-  transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.episodeBarFillComplete,
-.gameBarFillComplete {
-  background-color: var(--successColor);
 }
 
 .year {
@@ -186,48 +122,16 @@
   flex: 0 0 120px;
 }
 
-.averageSizePerEpisode,
 .averageSizePerGame {
   composes: cell;
 
   flex: 0 0 160px;
 }
 
-.ratings {
-  composes: cell;
-
-  flex: 0 0 80px;
-}
-
 .tags {
   composes: cell;
 
   flex: 1 0 60px;
-}
-
-.useSceneNumbering {
-  composes: cell;
-
-  flex: 0 0 145px;
-}
-
-.monitorNewItems {
-  composes: cell;
-
-  flex: 0 0 175px;
-}
-
-.language {
-  composes: cell;
-
-  flex: 0 0 130px;
-}
-
-.seasonType,
-.regionType {
-  composes: cell;
-
-  flex: 0 0 110px;
 }
 
 .actions {
@@ -256,15 +160,4 @@
   font-weight: 500;
   font-size: 11px;
   line-height: 1;
-}
-
-.nextAiringMono {
-  color: var(--inkMuted);
-  letter-spacing: 0.02em;
-  font-size: 11px;
-  font-family: var(--monoSpaceFontFamily);
-}
-
-.nextAiringEmpty {
-  color: var(--inkFaint);
 }

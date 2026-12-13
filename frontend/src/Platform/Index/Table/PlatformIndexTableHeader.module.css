@@ -1,3 +1,7 @@
+.headerCell {
+  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
+}
+
 .status {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
@@ -18,66 +22,30 @@
   flex-grow: 1;
 }
 
-.seriesType {
+.collectionStrategy {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
-  flex: 0 0 100px;
+  flex: 0 0 150px;
 }
 
-.network {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 2 0 90px;
-}
-
-.originalCountry,
-.originalLanguage,
-.qualityProfileId {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 1 0 125px;
-}
-
-.releaseGroups,
-.releaseTypes,
-.nextAiring,
-.previousAiring,
-.added,
-.genres {
+.added {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 180px;
 }
 
-.episodeFileQualities,
 .romFileQualities {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 220px;
 }
 
-.seasonCount,
-.certification {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 100px;
-}
-
-.seasonFolder {
+.gameProgress {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 150px;
 }
 
-.episodeProgress,
-.gameProgress,
-.latestSeason {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 150px;
-}
-
-.episodeCount,
 .gameCount {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
@@ -102,43 +70,16 @@
   flex: 0 0 120px;
 }
 
-.averageSizePerEpisode,
 .averageSizePerGame {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 160px;
 }
 
-.ratings {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 80px;
-}
-
 .tags {
   composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 1 0 60px;
-}
-
-
-.monitorNewItems {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 175px;
-}
-
-.language {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 130px;
-}
-
-.seasonType,
-.regionType {
-  composes: headerCell from 'Components/Table/VirtualTableHeaderCell.module.css';
-
-  flex: 0 0 110px;
 }
 
 .actions {
