@@ -26,6 +26,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-12
 
 ### Changed
+- **Platform Progress Bar (`PlatformIndexProgressBar.tsx`)**:
+  - Restored the `Games` progress bar text to `imported / monitored` (`romFileCount / gameCount`), since the `Game Count` column already displays all three counts (`imported / monitored / total`).
 - **Settings Audit & TV Holdover Cleanup (`MediaManagement.tsx`, `Naming.tsx`, `IndexerOptions.tsx`, `GeneralSettings.tsx`, `UISettings.tsx`, `AppRoutes.tsx`, `en.json`)**:
   - Removed obsolete TV/Sonarr settings from Media Management (`Game Title Required`, `Propers and Repacks`, `Change File Date`) and Indexer Options (`Maximum Size`, `RSS Sync Interval`), and removed `AnalyticSettings` from General Settings.
   - Removed orphaned `/settings/quality` and `/settings/customformats` routes from `AppRoutes.tsx` and dead calendar option arrays from `UISettings.tsx`.

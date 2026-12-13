@@ -51,8 +51,8 @@ function PlatformIndexProgressBar(props: PlatformIndexProgressBarProps) {
   const newDownloads = queueDetails.count - queueDetails.gamesWithFiles;
   const progress = gameCount ? (romFileCount / gameCount) * 100 : 100;
   const text = newDownloads
-    ? `${romFileCount} + ${newDownloads} / ${gameCount} / ${totalGameCount}`
-    : `${romFileCount} / ${gameCount} / ${totalGameCount}`;
+    ? `${romFileCount} + ${newDownloads} / ${gameCount}`
+    : `${romFileCount} / ${gameCount}`;
 
   return (
     <ProgressBar
