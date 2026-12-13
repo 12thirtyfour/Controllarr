@@ -61,9 +61,6 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IManageCommandQueue>()
                   .Verify(s => s.Push(It.IsAny<MissingGameSearchCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
 
-            Mocker.GetMock<IManageCommandQueue>()
-                  .Verify(s => s.Push(It.IsAny<CutoffUnmetGameSearchCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never());
-
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent(It.IsAny<PlatformAddCompletedEvent>()), Times.Once());
         }

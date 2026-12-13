@@ -38,11 +38,6 @@ const columns: Column[] = [
     isVisible: true,
   },
   {
-    name: 'format',
-    label: () => translate('Format'),
-    isVisible: true,
-  },
-  {
     name: 'customFormats',
     label: () => translate('CustomFormats'),
     isSortable: false,

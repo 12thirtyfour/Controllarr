@@ -13,7 +13,6 @@ export type SelectType =
   | 'platform'
   | 'region'
   | 'game'
-  | 'quality'
   | 'language'
   | 'indexerFlags'
   | 'releaseType';
@@ -44,12 +43,6 @@ export const COLUMNS = [
   {
     name: 'games',
     label: () => translate('Games'),
-    isVisible: true,
-  },
-  {
-    name: 'quality',
-    label: () => translate('Quality'),
-    isSortable: true,
     isVisible: true,
   },
   {

@@ -3,11 +3,9 @@ import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting } from 'Commands/useCommands';
 import { Season } from 'Platform/Platform';
 import { useSingleSeries } from 'Platform/usePlatform';
-import usePlatformQualityProfile from 'Platform/usePlatformQualityProfile';
 
 export function usePlatformIndexItem(seriesId: number) {
   const series = useSingleSeries(seriesId);
-  const qualityProfile = usePlatformQualityProfile(series);
 
   const isRefreshingSeries = useCommandExecuting(CommandNames.RefreshPlatform, {
     seriesIds: [seriesId],
@@ -24,7 +22,6 @@ export function usePlatformIndexItem(seriesId: number) {
 
   return {
     series,
-    qualityProfile,
     latestSeason,
     isRefreshingSeries,
     isSearchingSeries,

@@ -6,7 +6,6 @@ import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
-import GameQuality from 'Game/GameQuality';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons, kinds } from 'Helpers/Props';
 import { RomFile } from 'RomFile/RomFile';
@@ -21,10 +20,8 @@ interface RomFileRowProps
     | 'path'
     | 'size'
     | 'languages'
-    | 'quality'
     | 'customFormats'
     | 'customFormatScore'
-    | 'qualityCutoffNotMet'
   > {
   columns: Column[];
   onDeleteRomFile(): void;
@@ -35,10 +32,8 @@ function RomFileRow(props: RomFileRowProps) {
     path,
     size,
     languages,
-    quality,
     customFormats,
     customFormatScore,
-    qualityCutoffNotMet,
     columns,
     onDeleteRomFile,
   } = props;
@@ -74,17 +69,6 @@ function RomFileRow(props: RomFileRowProps) {
           return (
             <TableRowCell key={name} className={styles.languages}>
               <GameLanguages languages={languages} />
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'format' || name === 'quality') {
-          return (
-            <TableRowCell key={name} className={styles.quality}>
-              <GameQuality
-                quality={quality}
-                isCutoffNotMet={qualityCutoffNotMet}
-              />
             </TableRowCell>
           );
         }

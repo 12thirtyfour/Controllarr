@@ -79,12 +79,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Statistics>[] = [
     valueType: filterBuilderValueTypes.BOOL,
   },
   {
-    name: 'qualityProfileId',
-    label: () => translate('QualityProfile'),
-    type: 'exact',
-    valueType: filterBuilderValueTypes.QUALITY_PROFILE,
-  },
-  {
     name: 'seriesType',
     label: () => translate('PlatformType'),
     type: 'exact',

@@ -255,13 +255,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
   },
 
   {
-    name: 'qualityProfileId',
-    label: () => translate('QualityProfile'),
-    type: filterBuilderTypes.EXACT,
-    valueType: filterBuilderValueTypes.QUALITY_PROFILE,
-  },
-
-  {
     name: 'added',
     label: () => translate('Added'),
     type: filterBuilderTypes.DATE,
@@ -348,12 +341,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
     label: () => translate('ReleaseTypes'),
     type: filterBuilderTypes.ARRAY,
     valueType: filterBuilderValueTypes.RELEASE_TYPES,
-  },
-  {
-    name: 'romFileQualities',
-    label: () => translate('RomFileQualities'),
-    type: filterBuilderTypes.ARRAY,
-    valueType: filterBuilderValueTypes.QUALITY,
   },
   {
     name: 'ratings',

@@ -22,8 +22,6 @@ import PlatformFilterBuilderRowValue from './PlatformFilterBuilderRowValue';
 import PlatformStatusFilterBuilderRowValue from './PlatformStatusFilterBuilderRowValue';
 import PlatformTypeFilterBuilderRowValue from './PlatformTypeFilterBuilderRowValue';
 import ProtocolFilterBuilderRowValue from './ProtocolFilterBuilderRowValue';
-import QualityFilterBuilderRowValue from './QualityFilterBuilderRowValue';
-import QualityProfileFilterBuilderRowValue from './QualityProfileFilterBuilderRowValue';
 import QueueStatusFilterBuilderRowValue from './QueueStatusFilterBuilderRowValue';
 import ReleaseTypeFilterBuilderRowValue from './ReleaseTypeFilterBuilderRowValue';
 import TagFilterBuilderRowValue from './TagFilterBuilderRowValue';
@@ -101,12 +99,6 @@ function getRowValueConnector<T>(
 
     case filterBuilderValueTypes.PROTOCOL:
       return ProtocolFilterBuilderRowValue;
-
-    case filterBuilderValueTypes.QUALITY:
-      return QualityFilterBuilderRowValue;
-
-    case filterBuilderValueTypes.QUALITY_PROFILE:
-      return QualityProfileFilterBuilderRowValue;
 
     case filterBuilderValueTypes.QUEUE_STATUS:
       return QueueStatusFilterBuilderRowValue;

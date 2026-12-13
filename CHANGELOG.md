@@ -27,6 +27,9 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Full Quality / Quality Profile / Cutoff Removal**:
+    - Removed `QualityAllowedByProfileSpecification`, `UpgradeAllowedSpecification`, `GameCutoffService`, `CutoffUnmetGameSearchCommand`, V3/V5 `CutoffController`, and V3/V5 `QualityDefinitionController` (along with associated tests and `PlatformScannedHandler` cutoff-search dispatch), while keeping internal `QualityProfile` / `QualityDefinition` DB migration models intact for schema compatibility.
+    - Removed all Quality, Quality Profile, and Cutoff Unmet UI components (`Wanted/CutoffUnmet`, `InteractiveImport/Quality`, `GameQuality`, `RomFileQuality`, `QualityProfileSelectInput`, Quality/QualityProfile filter builders, and Quality columns/modals/badges across `GameStatus`, `GameSummary`, `GameHistory`, `PlatformHistory`, `InteractiveImport`, `OverrideMatch`, `ParseResult`, `EditPlatformModalContent`, `EditImportListModalContent`, `usePlatform`, `useHistory`, `useQueue`, `useStatistics`, and `useMissing`).
   - **No Quality Upgrades or Re-Searching for Already-Imported Games**:
     - Updated `UpgradeDiskSpecification` so already-imported hash-verified ROMs (and region/collection packs with 0 missing games) are never re-downloaded for TV-style quality upgrades, while packs filling missing games continue to be accepted.
     - Updated `GameSearchService` to skip already-imported (`HasFile`) games in `GameSearchCommand` and `SearchForBulkEpisodes`, and turned `CutoffUnmetGameSearchCommand` into a no-op.

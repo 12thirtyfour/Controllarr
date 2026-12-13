@@ -3,6 +3,7 @@ import FormInput from 'Components/Form/FormInput';
 import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
+import { InputType } from 'Helpers/Props/inputTypes';
 import { FieldSelectOption } from 'typings/Field';
 import { InputChanged } from 'typings/inputs';
 import { Failure } from 'typings/pending';
@@ -121,7 +122,7 @@ function ProviderFieldFormGroup<T>({
       />
       <FormInputHelpText text={helpTextWarning} isWarning={true} />
       <FormInput
-        type={type}
+        type={type as InputType}
         name={name}
         placeholder={placeholder}
         // @ts-expect-error - this isn't available on all types

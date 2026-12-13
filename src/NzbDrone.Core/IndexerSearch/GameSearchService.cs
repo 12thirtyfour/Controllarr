@@ -20,13 +20,11 @@ namespace NzbDrone.Core.IndexerSearch
 {
     public class GameSearchService : IExecute<GameSearchCommand>,
                                         IExecute<MissingGameSearchCommand>,
-                                        IExecute<CutoffUnmetGameSearchCommand>,
                                         IHandle<ApplicationShutdownRequested>
     {
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
         private readonly IGameService _episodeService;
-        private readonly IGameCutoffService _episodeCutoffService;
         private readonly IQueueService _queueService;
         private readonly IPlatformService _seriesService;
         private readonly IRomHackAutomationService _romHackAutomationService;
@@ -36,7 +34,6 @@ namespace NzbDrone.Core.IndexerSearch
         public GameSearchService(ISearchForReleases releaseSearchService,
                                     IProcessDownloadDecisions processDownloadDecisions,
                                     IGameService episodeService,
-                                    IGameCutoffService episodeCutoffService,
                                     IQueueService queueService,
                                     Logger logger,
                                     IPlatformService seriesService = null,
@@ -45,7 +42,6 @@ namespace NzbDrone.Core.IndexerSearch
             _releaseSearchService = releaseSearchService;
             _processDownloadDecisions = processDownloadDecisions;
             _episodeService = episodeService;
-            _episodeCutoffService = episodeCutoffService;
             _queueService = queueService;
             _seriesService = seriesService;
             _romHackAutomationService = romHackAutomationService;
@@ -282,11 +278,6 @@ namespace NzbDrone.Core.IndexerSearch
             var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
 
             SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
-        }
-
-        public void Execute(CutoffUnmetGameSearchCommand message)
-        {
-            _logger.ProgressInfo("Skipping cutoff unmet search; hash-verified ROMs do not perform quality upgrades on already-imported games.");
         }
 
         public void Handle(ApplicationShutdownRequested message)

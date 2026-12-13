@@ -37,7 +37,6 @@ function ParseResult(props: ParseResultProps) {
     isMultiSeason,
     isPartialSeason,
     airDate,
-    quality,
   } = parsedGameInfo;
 
   const finalLanguages = languages ?? parsedGameInfo.languages;
@@ -132,31 +131,6 @@ function ParseResult(props: ParseResultProps) {
             <ParseResultItem
               title={translate('PartialRegion')}
               data={isPartialSeason ? translate('True') : translate('False')}
-            />
-          </div>
-        </div>
-      </FieldSet>
-
-      <FieldSet legend={translate('Quality')}>
-        <div className={styles.container}>
-          <div className={styles.column}>
-            <ParseResultItem
-              title={translate('Quality')}
-              data={quality.quality.name}
-            />
-          </div>
-
-          <div className={styles.column}>
-            <ParseResultItem
-              title={translate('Version')}
-              data={
-                quality.revision.version > 1 ? quality.revision.version : '-'
-              }
-            />
-
-            <ParseResultItem
-              title={translate('Real')}
-              data={quality.revision.real ? translate('True') : '-'}
             />
           </div>
         </div>

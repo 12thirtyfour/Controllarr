@@ -42,7 +42,6 @@ const useInteractiveImport = (params: InteractiveImportParams) => {
   const { data: sortedItems } = useMemo(() => {
     const sortPredicates = {
       platform: (item: InteractiveImport) => item.series?.title || '',
-      quality: (item: InteractiveImport) => item.quality?.quality?.name || '',
       languages: (item: InteractiveImport) =>
         item.languages?.map((l) => l.name).join(', ') || '',
     };

@@ -11,7 +11,6 @@ import Popover from 'Components/Tooltip/Popover';
 import Game from 'Game/Game';
 import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
-import GameQuality from 'Game/GameQuality';
 import getReleaseTypeName from 'Game/getReleaseTypeName';
 import IndexerFlags from 'Game/IndexerFlags';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
@@ -21,7 +20,6 @@ import SelectIndexerFlagsModal from 'InteractiveImport/IndexerFlags/SelectIndexe
 import InteractiveImport from 'InteractiveImport/InteractiveImport';
 import SelectLanguageModal from 'InteractiveImport/Language/SelectLanguageModal';
 import SelectPlatformModal from 'InteractiveImport/Platform/SelectPlatformModal';
-import SelectQualityModal from 'InteractiveImport/Quality/SelectQualityModal';
 import SelectRegionModal from 'InteractiveImport/Region/SelectRegionModal';
 import ReleaseType from 'InteractiveImport/ReleaseType';
 import SelectReleaseTypeModal from 'InteractiveImport/ReleaseType/SelectReleaseTypeModal';
@@ -43,7 +41,6 @@ type SelectType =
   | 'platform'
   | 'region'
   | 'game'
-  | 'quality'
   | 'language'
   | 'indexerFlags'
   | 'releaseType';
@@ -263,27 +260,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     ]
   );
 
-  const onSelectQualityPress = useCallback(() => {
-    setSelectModalOpen('quality');
-  }, [setSelectModalOpen]);
-
-  const onQualitySelect = useCallback(
-    (quality: QualityModel) => {
-      updateInteractiveImportItem(id, { quality });
-      onReprocessItems([id]);
-
-      setSelectModalOpen(null);
-      selectRowAfterChange();
-    },
-    [
-      id,
-      updateInteractiveImportItem,
-      onReprocessItems,
-      setSelectModalOpen,
-      selectRowAfterChange,
-    ]
-  );
-
   const onSelectLanguagePress = useCallback(() => {
     setSelectModalOpen('language');
   }, [setSelectModalOpen]);
@@ -359,7 +335,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     isSelected && !!series && requiresSeasonNumber && !isReprocessing;
   const showGamesPlaceholder =
     isSelected && Number.isInteger(seasonNumber) && !games.length;
-  const showQualityPlaceholder = isSelected && !quality;
   const showLanguagePlaceholder = isSelected && !languages;
   const showIndexerFlagsPlaceholder = isSelected && !indexerFlags;
 
@@ -423,18 +398,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
           <InteractiveImportRowCellPlaceholder />
         ) : (
           gameInfo
-        )}
-      </TableRowCellButton>
-
-      <TableRowCellButton
-        className={styles.quality}
-        title={translate('ClickToChangeQuality')}
-        onPress={onSelectQualityPress}
-      >
-        {showQualityPlaceholder && <InteractiveImportRowCellPlaceholder />}
-
-        {!showQualityPlaceholder && !!quality && (
-          <GameQuality className={styles.label} quality={quality} />
         )}
       </TableRowCellButton>
 
@@ -541,16 +504,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
         selectedDetails={relativePath}
         modalTitle={modalTitle}
         onGamesSelect={onGamesSelect}
-        onModalClose={onSelectModalClose}
-      />
-
-      <SelectQualityModal
-        isOpen={selectModalOpen === 'quality'}
-        qualityId={quality ? quality.quality.id : 0}
-        proper={quality ? quality.revision.version > 1 : false}
-        real={quality ? quality.revision.real > 0 : false}
-        modalTitle={modalTitle}
-        onQualitySelect={onQualitySelect}
         onModalClose={onSelectModalClose}
       />
 

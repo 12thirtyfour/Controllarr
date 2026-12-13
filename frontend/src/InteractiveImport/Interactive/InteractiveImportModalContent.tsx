@@ -37,7 +37,6 @@ import {
 } from 'InteractiveImport/interactiveImportOptionsStore';
 import SelectLanguageModal from 'InteractiveImport/Language/SelectLanguageModal';
 import SelectPlatformModal from 'InteractiveImport/Platform/SelectPlatformModal';
-import SelectQualityModal from 'InteractiveImport/Quality/SelectQualityModal';
 import SelectRegionModal from 'InteractiveImport/Region/SelectRegionModal';
 import ReleaseType from 'InteractiveImport/ReleaseType';
 import SelectReleaseTypeModal from 'InteractiveImport/ReleaseType/SelectReleaseTypeModal';
@@ -48,7 +47,6 @@ import useInteractiveImport, {
 } from 'InteractiveImport/useInteractiveImport';
 import Language from 'Language/Language';
 import Series from 'Platform/Platform';
-import { QualityModel } from 'Quality/Quality';
 import { RomFile } from 'RomFile/RomFile';
 import { useDeleteRomFiles, useUpdateRomFiles } from 'RomFile/useRomFiles';
 import { SortCallback } from 'typings/callbacks';
@@ -229,10 +227,6 @@ function InteractiveImportModalContentInner(
         key: 'game',
         value: translate('SelectGames'),
         disabled: gameSelectDisabled,
-      },
-      {
-        key: 'quality',
-        value: translate('SelectQuality'),
       },
       {
         key: 'language',
@@ -632,21 +626,6 @@ function InteractiveImportModalContentInner(
     ]
   );
 
-  const handleQualitySelect = useCallback(
-    (quality: QualityModel) => {
-      updateInteractiveImportItems(selectedIds, { quality });
-
-      handleReprocessItems(selectedIds);
-      setSelectModalOpen(null);
-    },
-    [
-      selectedIds,
-      updateInteractiveImportItems,
-      setSelectModalOpen,
-      handleReprocessItems,
-    ]
-  );
-
   const handleIndexerFlagsSelect = useCallback(
     (indexerFlags: number) => {
       updateInteractiveImportItems(selectedIds, { indexerFlags });
@@ -869,16 +848,6 @@ function InteractiveImportModalContentInner(
         languageIds={[0]}
         modalTitle={modalTitle}
         onLanguagesSelect={handleLanguagesSelect}
-        onModalClose={handleSelectModalClose}
-      />
-
-      <SelectQualityModal
-        isOpen={selectModalOpen === 'quality'}
-        qualityId={0}
-        proper={false}
-        real={false}
-        modalTitle={modalTitle}
-        onQualitySelect={handleQualitySelect}
         onModalClose={handleSelectModalClose}
       />
 

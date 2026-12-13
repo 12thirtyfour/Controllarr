@@ -48,12 +48,6 @@ const COLUMNS: Column[] = [
     isVisible: true,
   },
   {
-    name: 'format',
-    label: () => translate('Format'),
-    isSortable: false,
-    isVisible: true,
-  },
-  {
     name: 'customFormats',
     label: () => translate('Formats'),
     isSortable: false,
@@ -189,8 +183,6 @@ function GameSummary({
     path,
     size,
     languages,
-    quality,
-    qualityCutoffNotMet,
     customFormats,
     customFormatScore,
   } = useRomFile(romFileId) ?? {};
@@ -565,8 +557,6 @@ function GameSummary({
               path={path}
               size={size!}
               languages={languages!}
-              quality={quality!}
-              qualityCutoffNotMet={qualityCutoffNotMet!}
               customFormats={customFormats!}
               customFormatScore={customFormatScore!}
               columns={COLUMNS}

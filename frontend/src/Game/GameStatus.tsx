@@ -2,14 +2,15 @@ import React from 'react';
 import { useQueueItemForGame } from 'Activity/Queue/Details/QueueDetailsProvider';
 import QueueDetails from 'Activity/Queue/QueueDetails';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import ProgressBar from 'Components/ProgressBar';
 import StatusIndicator from 'Components/StatusIndicator';
 import useGame, { GameEntity } from 'Game/useGame';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import { useRomFile } from 'RomFile/RomFileProvider';
 import isBefore from 'Utilities/Date/isBefore';
+import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
-import GameQuality from './GameQuality';
 import styles from './GameStatus.module.css';
 
 interface GameStatusProps {
@@ -71,18 +72,16 @@ function GameStatus({
   }
 
   if (hasRomFile) {
-    const quality = romFile.quality;
-    const isCutoffNotMet = romFile.qualityCutoffNotMet;
     const label = translate('GameDownloaded');
+    const title = romFile.size
+      ? `${label} - ${formatBytes(romFile.size)}`
+      : label;
 
     return (
       <StatusIndicator className={styles.center} label={label}>
-        <GameQuality
-          quality={quality}
-          size={romFile.size}
-          isCutoffNotMet={isCutoffNotMet}
-          title={label}
-        />
+        <Label kind={kinds.SUCCESS} title={title}>
+          {translate('Imported')}
+        </Label>
       </StatusIndicator>
     );
   }

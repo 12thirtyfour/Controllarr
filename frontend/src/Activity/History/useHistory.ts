@@ -99,12 +99,6 @@ export const FILTER_BUILDER: FilterBuilderProp<History>[] = [
     valueType: filterBuilderValueTypes.SERIES,
   },
   {
-    name: 'quality',
-    label: () => translate('Quality'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.QUALITY,
-  },
-  {
     name: 'languages',
     label: () => translate('Languages'),
     type: 'contains',

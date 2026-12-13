@@ -67,12 +67,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Game>[] = [
     valueType: filterBuilderValueTypes.SERIES,
   },
   {
-    name: 'qualityProfileIds',
-    label: () => translate('QualityProfile'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.QUALITY_PROFILE,
-  },
-  {
     name: 'seriesType',
     label: () => translate('PlatformType'),
     type: 'equal',

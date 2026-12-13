@@ -11,10 +11,8 @@ import TableRow from 'Components/Table/TableRow';
 import Popover from 'Components/Tooltip/Popover';
 import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
-import GameQuality from 'Game/GameQuality';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
 import Language from 'Language/Language';
-import { QualityModel } from 'Quality/Quality';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { HistoryData, HistoryEventType } from 'typings/History';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
@@ -45,8 +43,6 @@ interface GameHistoryRowProps {
   eventType: HistoryEventType;
   sourceTitle: string;
   languages: Language[];
-  quality: QualityModel;
-  qualityCutoffNotMet: boolean;
   customFormats: CustomFormat[];
   customFormatScore: number;
   date: string;
@@ -59,8 +55,6 @@ function GameHistoryRow({
   eventType,
   sourceTitle,
   languages,
-  quality,
-  qualityCutoffNotMet,
   customFormats,
   customFormatScore,
   date,
@@ -91,10 +85,6 @@ function GameHistoryRow({
 
       <TableRowCell>
         <GameLanguages languages={languages} />
-      </TableRowCell>
-
-      <TableRowCell>
-        <GameQuality quality={quality} isCutoffNotMet={qualityCutoffNotMet} />
       </TableRowCell>
 
       <TableRowCell>

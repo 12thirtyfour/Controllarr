@@ -54,12 +54,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Queue>[] = [
     valueType: filterBuilderValueTypes.SERIES,
   },
   {
-    name: 'quality',
-    label: () => translate('Quality'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.QUALITY,
-  },
-  {
     name: 'languages',
     label: () => translate('Languages'),
     type: 'contains',

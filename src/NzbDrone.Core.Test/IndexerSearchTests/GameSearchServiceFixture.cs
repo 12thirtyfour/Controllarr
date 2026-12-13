@@ -246,16 +246,5 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(702, It.IsAny<bool>(), false), Times.Once);
         }
-
-        [Test]
-        public void should_skip_cutoff_unmet_game_search_command()
-        {
-            Subject.Execute(new CutoffUnmetGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
-
-            Mocker.GetMock<IGameCutoffService>()
-                  .Verify(v => v.EpisodesWhereCutoffUnmet(It.IsAny<PagingSpec<Game>>(), It.IsAny<HashSet<int>>(), It.IsAny<List<int>>()), Times.Never);
-            Mocker.GetMock<ISearchForReleases>()
-                  .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false), Times.Never);
-        }
     }
 }

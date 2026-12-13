@@ -9,13 +9,11 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import GameLanguages from 'Game/GameLanguages';
-import GameQuality from 'Game/GameQuality';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import SelectGameModal from 'InteractiveImport/Game/SelectGameModal';
 import { SelectedGame } from 'InteractiveImport/Game/SelectGameModalContent';
 import SelectLanguageModal from 'InteractiveImport/Language/SelectLanguageModal';
 import SelectPlatformModal from 'InteractiveImport/Platform/SelectPlatformModal';
-import SelectQualityModal from 'InteractiveImport/Quality/SelectQualityModal';
 import SelectRegionModal from 'InteractiveImport/Region/SelectRegionModal';
 import { ReleaseGame, useGrabRelease } from 'InteractiveSearch/useReleases';
 import Language from 'Language/Language';
@@ -73,7 +71,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
   const [seasonNumber, setSeasonNumber] = useState(props.seasonNumber);
   const [games, setGames] = useState(props.games);
   const [languages, setLanguages] = useState(props.languages);
-  const [quality, setQuality] = useState(props.quality);
+  const [quality] = useState(props.quality);
   const [downloadClientId, setDownloadClientId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectModalOpen, setSelectModalOpen] = useState<SelectType | null>(
@@ -131,18 +129,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       setSelectModalOpen(null);
     },
     [setGames, setSelectModalOpen]
-  );
-
-  const onSelectQualityPress = useCallback(() => {
-    setSelectModalOpen('quality');
-  }, [setSelectModalOpen]);
-
-  const onQualitySelect = useCallback(
-    (quality: QualityModel) => {
-      setQuality(quality);
-      setSelectModalOpen(null);
-    },
-    [setQuality, setSelectModalOpen]
   );
 
   const onSelectLanguagesPress = useCallback(() => {
@@ -269,19 +255,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
 
           <DescriptionListItem
             className={styles.item}
-            title={translate('Quality')}
-            data={
-              <OverrideMatchData
-                value={
-                  <GameQuality className={styles.label} quality={quality} />
-                }
-                onPress={onSelectQualityPress}
-              />
-            }
-          />
-
-          <DescriptionListItem
-            className={styles.item}
             title={translate('Languages')}
             data={
               <OverrideMatchData
@@ -361,16 +334,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
         selectedDetails={title}
         modalTitle={modalTitle}
         onGamesSelect={onGamesSelect}
-        onModalClose={onSelectModalClose}
-      />
-
-      <SelectQualityModal
-        isOpen={selectModalOpen === 'quality'}
-        qualityId={quality ? quality.quality.id : 0}
-        proper={quality ? quality.revision.version > 1 : false}
-        real={quality ? quality.revision.real > 0 : false}
-        modalTitle={modalTitle}
-        onQualitySelect={onQualitySelect}
         onModalClose={onSelectModalClose}
       />
 

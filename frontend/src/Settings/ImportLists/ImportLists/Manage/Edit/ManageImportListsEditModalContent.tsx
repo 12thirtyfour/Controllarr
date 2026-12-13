@@ -170,19 +170,6 @@ function ManageImportListsEditModalContent(
           title={translate('ManageImportListsEditModalContentLibrarySection')}
         >
           <FormRow>
-            <FormLabel>{translate('QualityProfile')}</FormLabel>
-
-            <FormInput
-              type={inputTypes.QUALITY_PROFILE_SELECT}
-              name="qualityProfileId"
-              value={qualityProfileId}
-              includeNoChange={true}
-              includeNoChangeDisabled={false}
-              onChange={onInputChange}
-            />
-          </FormRow>
-
-          <FormRow>
             <FormLabel>{translate('RootFolder')}</FormLabel>
 
             <FormInput
