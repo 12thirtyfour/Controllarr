@@ -291,5 +291,35 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             items[0].Path.Should().EndWith("TestGame (USA).nes");
             File.Exists(outerZipPath).Should().BeTrue();
         }
+
+        [Test]
+        public void should_skip_missing_file_without_throwing_in_manual_import_command()
+        {
+            var missingPath = Path.Combine(_tempDir, "VanishedGame.a78");
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(missingPath)).Returns(false);
+
+            var command = new ManualImportCommand
+            {
+                ImportMode = ImportMode.Move,
+                Files = new List<ManualImportFile>
+                {
+                    new ManualImportFile
+                    {
+                        Path = missingPath,
+                        SeriesId = 1,
+                        GameIds = new List<int> { 10 },
+                        Quality = new QualityModel(Quality.VerifiedGoodDump)
+                    }
+                }
+            };
+
+            Action act = () => Subject.Execute(command);
+
+            act.Should().NotThrow();
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.GetFileSize(missingPath), Times.Never);
+            Mocker.GetMock<IImportApprovedGames>().Verify(
+                i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), It.IsAny<ImportMode>()),
+                Times.Never);
+        }
     }
 }

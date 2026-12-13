@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-13
 
 ### Fixed
+- **GitHub Rate-Limit Cooldown, Empty-Archive `LocalGame` Tracking & `ManualImport` Missing-File Guard (`RomHackAutomationService.cs`, `DownloadedGamesImportService.cs`, `ManualImportService.cs`)**:
+  - Added a rate-limit cooldown (`X-RateLimit-Reset` or 15-minute fallback) on GitHub `403`/`429` responses and `SuppressHttpError` on `/search/repositories` and `/releases/latest` probes in `RomHackAutomationService` to stop rate-limit error/404 log storms during `MissingGameSearch`.
+  - Populated `LocalGame { Path = archiveFile.FullName }` on empty-archive `ImportRejectionReason.ArchiveFile` results in `DownloadedGamesImportService.ProcessExtractedArchiveFile`.
+  - Guarded `ManualImportService.Execute` and `GetItemFileSize` with `_diskProvider.FileExists(...)` so vanished files skip cleanly instead of throwing `FileNotFoundException`.
 - **Skip Manual-Review Hold for Already-Imported Unmonitored DAT Matches (`DownloadedGamesImportService.cs`, `DownloadedGamesImportServiceFixture.cs`)**:
   - Updated the "No Wasted Downloads" cross-match path in `DownloadedGamesImportService` so unmonitored DAT matches whose target game already has an imported file (`matchedEpisode.HasFile`) return `DuplicateLibraryHash` (auto-failing and blocklisting) instead of `UnmonitoredDatMatch` (holding in the queue for manual review). Unmonitored DAT matches that are genuinely missing from the library continue to be held for review.
 - **IPS Bounds Check & Non-BPS Auto-Patch Title Guard (`RomPatchingService.cs`, `RomHackAutomationService.cs`, `RomPatchingServiceFixture.cs`, `RomHackAutomationServiceFixture.cs`)**:

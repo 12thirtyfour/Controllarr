@@ -1720,7 +1720,11 @@ namespace NzbDrone.Core.MediaFiles
                     _logger.Warn(emptyMessage);
                     return new List<ImportResult>
                     {
-                        RejectionResult(ImportRejectionReason.ArchiveFile, emptyMessage)
+                        new ImportResult(
+                            new ImportDecision(
+                                new LocalGame { Path = archiveFile.FullName },
+                                new ImportRejection(ImportRejectionReason.ArchiveFile, emptyMessage)),
+                            emptyMessage)
                     };
                 }
 

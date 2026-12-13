@@ -90,6 +90,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
     public class RomHackAutomationService : IRomHackAutomationService
     {
         private const long MaxAutoPatchDownloadBytes = 50L * 1024 * 1024;
+        private static readonly object GitHubRateLimitLock = new object();
 
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
@@ -140,6 +141,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private static readonly Regex CleanQueryTagRegex = new Regex(
             @"(\([^)]*\)|\[[^\]]*\])",
             RegexOptions.Compiled);
+
+        private static DateTime _gitHubRateLimitedUntilUtc = DateTime.MinValue;
 
         private readonly IHttpClient _httpClient;
         private readonly IRomPatchingService _romPatchingService;
@@ -1328,16 +1331,25 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private List<RomHackSearchResult> QueryGitHubPatches(string query, string platformSlug)
         {
             var results = new List<RomHackSearchResult>();
+            if (IsGitHubRateLimited())
+            {
+                return results;
+            }
+
             try
             {
                 var q = string.IsNullOrWhiteSpace(platformSlug)
                     ? $"\"{query}\" (romhack OR \"rom hack\" OR \"ips patch\" OR \"bps patch\")"
                     : $"\"{query}\" {platformSlug} (romhack OR \"rom hack\" OR ips OR bps)";
                 var url = $"https://api.github.com/search/repositories?q={Uri.EscapeDataString(q)}&per_page=5";
-                var request = new HttpRequest(url, HttpAccept.Json);
+                var request = new HttpRequest(url, HttpAccept.Json)
+                {
+                    SuppressHttpError = true
+                };
                 request.Headers.Add("User-Agent", "Controllarr");
 
                 var response = _httpClient.Get(request);
+                RecordGitHubRateLimitIfNeeded(response);
                 if (response == null || response.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;
@@ -1365,10 +1377,14 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     }
 
                     var releaseUrl = $"https://api.github.com/repos/{fullName}/releases/latest";
-                    var relRequest = new HttpRequest(releaseUrl, HttpAccept.Json);
+                    var relRequest = new HttpRequest(releaseUrl, HttpAccept.Json)
+                    {
+                        SuppressHttpError = true
+                    };
                     relRequest.Headers.Add("User-Agent", "Controllarr");
 
                     var relResponse = _httpClient.Get(relRequest);
+                    RecordGitHubRateLimitIfNeeded(relResponse);
                     if (relResponse == null || relResponse.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(relResponse.Content))
                     {
                         continue;
@@ -1434,14 +1450,23 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private List<RomHackSearchResult> QueryGitHubHomebrew(string query, string platformSlug)
         {
             var results = new List<RomHackSearchResult>();
+            if (IsGitHubRateLimited())
+            {
+                return results;
+            }
+
             try
             {
                 var q = $"{query} homebrew rom";
                 var url = $"https://api.github.com/search/repositories?q={Uri.EscapeDataString(q)}&per_page=10";
-                var request = new HttpRequest(url, HttpAccept.Json);
+                var request = new HttpRequest(url, HttpAccept.Json)
+                {
+                    SuppressHttpError = true
+                };
                 request.Headers.Add("User-Agent", "Controllarr");
 
                 var response = _httpClient.Get(request);
+                RecordGitHubRateLimitIfNeeded(response);
                 if (response == null || response.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;
@@ -1874,6 +1899,52 @@ namespace NzbDrone.Core.MediaFiles.Patching
             var candidateTokens = Tokenize(cLower).ToHashSet();
             var matched = queryTokens.Count(t => candidateTokens.Contains(t));
             return (int)Math.Round(matched * 80.0 / queryTokens.Count);
+        }
+
+        internal static void ResetGitHubRateLimitForTests()
+        {
+            lock (GitHubRateLimitLock)
+            {
+                _gitHubRateLimitedUntilUtc = DateTime.MinValue;
+            }
+        }
+
+        private static bool IsGitHubRateLimited()
+        {
+            lock (GitHubRateLimitLock)
+            {
+                return DateTime.UtcNow < _gitHubRateLimitedUntilUtc;
+            }
+        }
+
+        private void RecordGitHubRateLimitIfNeeded(HttpResponse response)
+        {
+            if (response == null ||
+                (response.StatusCode != HttpStatusCode.Forbidden && (int)response.StatusCode != 429))
+            {
+                return;
+            }
+
+            var resetUtc = DateTime.UtcNow.AddMinutes(15);
+            var resetHeader = response.Headers?.GetSingleValue("X-RateLimit-Reset");
+            if (!string.IsNullOrWhiteSpace(resetHeader) &&
+                long.TryParse(resetHeader, out var unixSeconds))
+            {
+                var parsedReset = DateTimeOffset.FromUnixTimeSeconds(unixSeconds).UtcDateTime;
+                if (parsedReset > DateTime.UtcNow)
+                {
+                    resetUtc = parsedReset;
+                }
+            }
+
+            lock (GitHubRateLimitLock)
+            {
+                if (resetUtc > _gitHubRateLimitedUntilUtc)
+                {
+                    _gitHubRateLimitedUntilUtc = resetUtc;
+                    _logger?.Info("GitHub API rate limit reached (HTTP {0}); pausing GitHub patch/homebrew queries until {1:O}.", (int)response.StatusCode, resetUtc);
+                }
+            }
         }
 
         private static string SanitizeFileName(string name)

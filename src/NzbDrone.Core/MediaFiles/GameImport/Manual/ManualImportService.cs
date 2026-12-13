@@ -649,6 +649,12 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     continue;
                 }
 
+                if (!file.Path.Contains(".zip#") && !_diskProvider.FileExists(file.Path) && !File.Exists(file.Path))
+                {
+                    _logger.Warn("Skipping manual import for '{0}' because the file no longer exists on disk.", file.Path);
+                    continue;
+                }
+
                 var platform = _seriesService.GetSeries(file.SeriesId);
                 if (platform != null)
                 {
@@ -1313,6 +1319,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 File.Exists(path))
             {
                 return DiscSheetHelper.GetEffectiveFileSize(path);
+            }
+
+            if (!_diskProvider.FileExists(path) && !File.Exists(path))
+            {
+                return 0;
             }
 
             return _diskProvider.GetFileSize(path);

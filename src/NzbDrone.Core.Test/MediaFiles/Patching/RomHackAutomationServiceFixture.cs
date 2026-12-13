@@ -25,6 +25,13 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
     [TestFixture]
     public class RomHackAutomationServiceFixture : CoreTest<RomHackAutomationService>
     {
+        [SetUp]
+        [TearDown]
+        public void ResetGitHubRateLimit()
+        {
+            RomHackAutomationService.ResetGitHubRateLimitForTests();
+        }
+
         [Test]
         public void should_search_community_sources_and_parse_results()
         {
@@ -187,6 +194,28 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 "HAP_Super_Baseball_Simulator_1.000_Unrestricted_Batting_Stances_v1.0",
                 "BPS",
                 null).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_pause_github_queries_after_rate_limit_403()
+        {
+            var githubCalls = 0;
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("api.github.com"))))
+                .Callback(() => githubCalls++)
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"message\":\"API rate limit exceeded\"}",
+                    HttpStatusCode.Forbidden));
+
+            Subject.SearchCommunitySources("Ms Pac-Man", "atari7800", includeHomebrew: true);
+            var callsAfterFirstSearch = githubCalls;
+
+            Subject.SearchCommunitySources("Donkey Kong", "atari2600", includeHomebrew: true);
+
+            callsAfterFirstSearch.Should().Be(1);
+            githubCalls.Should().Be(1);
         }
 
         [Test]
