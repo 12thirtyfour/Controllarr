@@ -40,7 +40,7 @@ const columns = [
   },
   {
     name: 'tvdbId',
-    label: () => translate('TvdbId'),
+    label: () => translate('CatalogId'),
     isVisible: true,
   },
 ];
@@ -172,7 +172,7 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{modalTitle} - Select Series</ModalHeader>
+      <ModalHeader>{modalTitle} - {translate('SelectPlatform')}</ModalHeader>
 
       <ModalBody
         className={styles.modalBody}

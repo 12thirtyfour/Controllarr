@@ -39,14 +39,14 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
                 return DownloadSpecDecision.Accept();
             }
 
-            // If indexer has tags, check that at least one of them is present on the series
+            // If indexer has tags, check that at least one of them is present on the platform
             var indexerTags = indexer.Tags;
 
             if (indexerTags.Any() && indexerTags.Intersect(subject.Series.Tags).Empty())
             {
                 _logger.Debug("Indexer {0} has tags. None of these are present on platform {1}. Rejecting", subject.Release.Indexer, subject.Series);
 
-                return DownloadSpecDecision.Reject(DownloadRejectionReason.NoMatchingTag, "Series tags do not match any of the indexer tags");
+                return DownloadSpecDecision.Reject(DownloadRejectionReason.NoMatchingTag, "Platform tags do not match any of the indexer tags");
             }
 
             return DownloadSpecDecision.Accept();

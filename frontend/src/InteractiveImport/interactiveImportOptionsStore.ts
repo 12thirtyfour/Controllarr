@@ -17,13 +17,13 @@ export const COLUMNS = [
     isVisible: true,
   },
   {
-    name: 'series',
+    name: 'platform',
     label: 'Platform',
     isSortable: true,
     isVisible: true,
   },
   {
-    name: 'season',
+    name: 'region',
     label: 'Region',
     isVisible: true,
   },

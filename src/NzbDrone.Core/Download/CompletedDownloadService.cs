@@ -147,7 +147,7 @@ namespace NzbDrone.Core.Download
 
                 if (series == null)
                 {
-                    trackedDownload.Warn("Series title mismatch; automatic import is not possible. Check the download troubleshooting entry on the wiki for common causes.");
+                    trackedDownload.Warn("Platform title mismatch; automatic import is not possible. Check the download troubleshooting entry on the wiki for common causes.");
                     SetStateToImportBlocked(trackedDownload);
 
                     return;
@@ -159,7 +159,7 @@ namespace NzbDrone.Core.Download
                 // Show a warning if the release was matched by ID and the source is not interactive search
                 if (platformMatchType == PlatformMatchType.Id && releaseSource != ReleaseSourceType.InteractiveSearch)
                 {
-                    trackedDownload.Warn("Found matching series via grab history, but release was matched to series by ID. Automatic import is not possible. See the FAQ for details.");
+                    trackedDownload.Warn("Found matching platform via grab history, but release was matched to platform by ID. Automatic import is not possible. See the FAQ for details.");
                     SetStateToImportBlocked(trackedDownload);
 
                     return;
@@ -386,12 +386,12 @@ namespace NzbDrone.Core.Download
                 return true;
             }
 
-            // Double check if all episodes were imported by checking the history if at least one
+            // Double check if all games were imported by checking the history if at least one
             // file was imported. This will allow the decision engine to reject already imported
-            // episode files and still mark the download complete when all files are imported.
+            // ROM files and still mark the download complete when all files are imported.
 
-            // EDGE CASE: This process relies on EpisodeIds being consistent between executions, if a series is updated
-            // and an episode is removed, but later comes back with a different ID then Sonarr will treat it as incomplete.
+            // EDGE CASE: This process relies on GameIds being consistent between executions, if a platform is updated
+            // and a game is removed, but later comes back with a different ID then Controllarr will treat it as incomplete.
             // Since imports should be relatively fast and these types of data changes are infrequent this should be quite
             // safe, but commenting for future benefit.
 

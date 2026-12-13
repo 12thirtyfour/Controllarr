@@ -808,7 +808,7 @@ namespace NzbDrone.Core.MediaFiles
                         {
                             var currentSegments = relativeTarget.Split(Path.DirectorySeparatorChar);
                             if (currentSegments.Length > 1 &&
-                                RegionHelper.LegacySeasonFolderMappings.TryGetValue(currentSegments[0], out var canonicalRegionFolder))
+                                RegionHelper.LegacyRegionFolderMappings.TryGetValue(currentSegments[0], out var canonicalRegionFolder))
                             {
                                 currentSegments[0] = canonicalRegionFolder;
                                 relativeTarget = string.Join(Path.DirectorySeparatorChar, currentSegments);
@@ -1068,7 +1068,7 @@ namespace NzbDrone.Core.MediaFiles
             var hadLegacyFolder = false;
             var migratedPrefixes = new List<(string OldPrefix, string NewPrefix)>();
 
-            foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
+            foreach (var pair in RegionHelper.LegacyRegionFolderMappings)
             {
                 var legacyPath = Path.Combine(series.Path, pair.Key);
                 if (!_diskProvider.FolderExists(legacyPath))
@@ -1136,7 +1136,7 @@ namespace NzbDrone.Core.MediaFiles
                             continue;
                         }
 
-                        foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
+                        foreach (var pair in RegionHelper.LegacyRegionFolderMappings)
                         {
                             if (file.RelativePath.StartsWith(pair.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
                                 file.RelativePath.StartsWith(pair.Key + "/", StringComparison.OrdinalIgnoreCase) ||

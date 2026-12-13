@@ -357,7 +357,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
         isOpen={selectModalOpen === 'game'}
         selectedIds={[guid]}
         seriesId={seriesId}
-        isAnime={series?.seriesType === 'anime'}
         seasonNumber={seasonNumber}
         selectedDetails={title}
         modalTitle={modalTitle}

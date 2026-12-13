@@ -232,7 +232,7 @@ function AddNewPlatform() {
               {translate('CouldNotFindResults', { term })}
             </div>
             <div className={styles.emptyBody}>
-              {translate('SearchByTvdbId')}
+              {translate('SearchByCatalogId')}
             </div>
             <div>
               <Link className={styles.emptyLink} to="/settings/metadatasource">
@@ -248,7 +248,7 @@ function AddNewPlatform() {
               {translate('AddNewPlatformHelpText')}
             </div>
             <div className={styles.emptyBody}>
-              {translate('SearchByTvdbId')}
+              {translate('SearchByCatalogId')}
             </div>
 
             {hasSeries ? null : (

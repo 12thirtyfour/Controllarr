@@ -106,7 +106,7 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
-            foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
+            foreach (var pair in RegionHelper.LegacyRegionFolderMappings)
             {
                 if (!relativePath.StartsWith(pair.Key + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
                     !relativePath.StartsWith(pair.Key + "/", StringComparison.OrdinalIgnoreCase) &&

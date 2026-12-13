@@ -168,10 +168,10 @@ function InteractiveImportModalContentInner(
     const result: Column[] = cloneDeep(COLUMNS);
 
     if (!showSeries) {
-      const seriesColumn = result.find((c) => c.name === 'series');
+      const platformColumn = result.find((c) => c.name === 'platform');
 
-      if (seriesColumn) {
-        seriesColumn.isVisible = false;
+      if (platformColumn) {
+        platformColumn.isVisible = false;
       }
     }
 
@@ -221,8 +221,8 @@ function InteractiveImportModalContentInner(
         disabled: true,
       },
       {
-        key: 'season',
-        value: translate('SelectSeason'),
+        key: 'region',
+        value: translate('SelectRegion'),
         disabled: seasonSelectDisabled,
       },
       {
@@ -250,8 +250,8 @@ function InteractiveImportModalContentInner(
 
     if (allowSeriesChange) {
       options.splice(1, 0, {
-        key: 'series',
-        value: translate('SelectSeries'),
+        key: 'platform',
+        value: translate('SelectPlatform'),
       });
     }
 
@@ -840,14 +840,14 @@ function InteractiveImportModalContentInner(
       </ModalFooter>
 
       <SelectPlatformModal
-        isOpen={selectModalOpen === 'series'}
+        isOpen={selectModalOpen === 'platform'}
         modalTitle={modalTitle}
         onSeriesSelect={handleSeriesSelect}
         onModalClose={handleSelectModalClose}
       />
 
       <SelectRegionModal
-        isOpen={selectModalOpen === 'season'}
+        isOpen={selectModalOpen === 'region'}
         seriesId={selectedItem?.series?.id}
         modalTitle={modalTitle}
         onSeasonSelect={handleSeasonSelect}
@@ -859,7 +859,6 @@ function InteractiveImportModalContentInner(
         selectedIds={orderedSelectedIds}
         seriesId={selectedItem?.series?.id}
         seasonNumber={selectedItem?.seasonNumber}
-        isAnime={selectedItem?.series?.seriesType === 'anime'}
         modalTitle={modalTitle}
         onGamesSelect={handleGamesSelect}
         onModalClose={handleSelectModalClose}

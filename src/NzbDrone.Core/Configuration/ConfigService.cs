@@ -321,13 +321,6 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("FirstDayOfWeek", value); }
         }
 
-        public string CalendarWeekColumnHeader
-        {
-            get { return GetValue("CalendarWeekColumnHeader", "ddd M/D"); }
-
-            set { SetValue("CalendarWeekColumnHeader", value); }
-        }
-
         public string ShortDateFormat
         {
             get { return GetValue("ShortDateFormat", "MMM D YYYY"); }

@@ -115,22 +115,9 @@ namespace NzbDrone.Common.EnvironmentInfo
                     }
                 }
 
-                var oldDbFile = Path.Combine(_appFolderInfo.AppDataFolder, "sonarr.db");
-
                 if (_startupContext.Args.ContainsKey(StartupContext.APPDATA))
                 {
-                    if (_diskProvider.FileExists(_appFolderInfo.GetDatabase()))
-                    {
-                        return;
-                    }
-
-                    if (!_diskProvider.FileExists(oldDbFile))
-                    {
-                        return;
-                    }
-
-                    MoveSqliteDatabase(oldDbFile, _appFolderInfo.GetDatabase());
-                    RemovePidFile();
+                    return;
                 }
 
                 if (_appFolderInfo.LegacyAppDataFolder.IsNullOrWhiteSpace())
@@ -158,12 +145,6 @@ namespace NzbDrone.Common.EnvironmentInfo
 
                 // Transfer other files and folders (with copy so a backup is maintained)
                 _diskTransferService.TransferFolder(_appFolderInfo.LegacyAppDataFolder, _appFolderInfo.AppDataFolder, TransferMode.Copy);
-
-                // Rename the DB file
-                if (_diskProvider.FileExists(oldDbFile))
-                {
-                    MoveSqliteDatabase(oldDbFile, _appFolderInfo.GetDatabase());
-                }
 
                 // Remove Old PID file
                 RemovePidFile();

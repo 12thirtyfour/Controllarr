@@ -5,9 +5,8 @@ namespace Controllarr.Api.V5.Settings;
 
 public class UiSettingsResource : RestResource
 {
-    // Calendar
+    // UI
     public int FirstDayOfWeek { get; set; }
-    public string? CalendarWeekColumnHeader { get; set; }
 
     // Dates
     public string? ShortDateFormat { get; set; }
@@ -30,7 +29,6 @@ public static class UiSettingsResourceMapper
         return new UiSettingsResource
         {
             FirstDayOfWeek = model.FirstDayOfWeek,
-            CalendarWeekColumnHeader = model.CalendarWeekColumnHeader,
 
             ShortDateFormat = model.ShortDateFormat,
             LongDateFormat = model.LongDateFormat,

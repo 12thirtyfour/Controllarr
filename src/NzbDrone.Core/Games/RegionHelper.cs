@@ -8,30 +8,15 @@ namespace NzbDrone.Core.Games
 {
     public static class RegionHelper
     {
-        public static readonly IReadOnlyDictionary<string, string> LegacySeasonFolderMappings =
+        public static readonly IReadOnlyDictionary<string, string> LegacyRegionFolderMappings =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                { "Specials", "Unlicensed" },
-                { "Season 0", "Unlicensed" },
-                { "Season 00", "Unlicensed" },
-                { "Season 1", "US" },
-                { "Season 01", "US" },
                 { "USA", "US" },
-                { "Season 2", "EUR" },
-                { "Season 02", "EUR" },
                 { "Europe", "EUR" },
-                { "Season 3", "JPN" },
-                { "Season 03", "JPN" },
                 { "Japan", "JPN" },
-                { "Season 4", "Other Regions" },
-                { "Season 04", "Other Regions" },
                 { "World", "Other Regions" },
-                { "Season 5", "Aftermarket & Homebrew" },
-                { "Season 05", "Aftermarket & Homebrew" },
                 { "Homebrew", "Aftermarket & Homebrew" },
                 { "Aftermarket", "Aftermarket & Homebrew" },
-                { "Season 6", "ROM Hacks" },
-                { "Season 06", "ROM Hacks" },
                 { "Test & Utilities", "Utilities" },
                 { "Magazines & Books", "Books, Magazines, and Samplers" }
             };

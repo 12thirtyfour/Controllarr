@@ -25,6 +25,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-13
 
+### Removed & Changed
+- **TV Vocabulary & Legacy Holdover Cleanup**:
+  - Removed 68 dead TV localization keys from `en.json` (`Calendar*`, `ICal*`, `DownloadPropersAndRepacks*`, `Proper`, `Repack`, `Daily*`, `Finale*`, `Premiere*`, `ImdbId`, `ImportListsImdb*`, `AirsTbaOn`, `Tba`, `EpisodeTitleRequiredHelpText`, `GameTitleRequiredHelpText`, `SelectSeason`, `SelectSeries`, `TvdbId*`, `SearchByTvdbId`) and updated active keys (`IndexerSettingsCategoriesHelpText`, `CatalogId`, `CatalogIdExcludeHelpText`, `SearchByCatalogId`, `SelectPlatform`, `SelectRegion`).
+  - Cleaned up frontend UI strings and dead TV components: updated `SelectPlatformModalContent.tsx` header to `Select Platform`, replaced `TvdbId` / `SearchByTvdbId` / `Tba` references with gaming equivalents, removed `FinaleType.tsx` / `getFinaleTypeName.ts`, `CALENDAR` entity, `calendarWeekColumnHeader`, `Daily` / `Proper` / `Repack` UI badges/rows in `GameQuality.tsx` and `ParseResult.tsx`, and dead `isAnime` / `'series'` / `'season'` identifiers in `InteractiveImport` and `OverrideMatchModalContent.tsx`.
+  - Updated backend user-facing warnings and rejections in `CompletedDownloadService.cs` and `IndexerTagSpecification.cs` from `Series` to `Platform`, removed `CalendarWeekColumnHeader` from `IConfigService`/`ConfigService`/V3/V5 UI config resources, removed `sonarr.db`/`nzbdrone.db`/`sonarr_backup_` legacy restore/migration holdovers from `BackupService.cs` and `AppFolderFactory.cs`, and renamed `RegionHelper.LegacySeasonFolderMappings` to `LegacyRegionFolderMappings` without TV `"Season "`/`"Specials"` entries.
+
 ### Removed
 - **Complete `ffprobe`, `FFMpegCore`, `MediaInfo`, and Video Sample-Detection Removal**:
   - Removed `Openur.FFMpegCore` and `Openur.FFprobeStatic` NuGet dependencies from `Controllarr.Core.csproj` as well as `ffprobe` permission handling from `Dockerfile`, `InstallUpdateService.cs`, `.github/actions/package/package.sh`, and `.github/actions/test/action.yml`, and removed the `Openur.FFMpegCore / Openur.FFprobeStatic` entry from `THIRD_PARTY_NOTICES.md`.

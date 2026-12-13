@@ -36,7 +36,6 @@ function ParseResult(props: ParseResultProps) {
     fullSeason,
     isMultiSeason,
     isPartialSeason,
-    isDaily,
     airDate,
     quality,
   } = parsedGameInfo;
@@ -109,11 +108,6 @@ function ParseResult(props: ParseResultProps) {
             />
 
             <ParseResultItem
-              title={translate('Daily')}
-              data={isDaily ? 'True' : 'False'}
-            />
-
-            <ParseResultItem
               title={translate('ReleaseDate')}
               data={airDate ?? '-'}
             />
@@ -149,19 +143,6 @@ function ParseResult(props: ParseResultProps) {
             <ParseResultItem
               title={translate('Quality')}
               data={quality.quality.name}
-            />
-            <ParseResultItem
-              title={translate('Proper')}
-              data={
-                quality.revision.version > 1 && !quality.revision.isRepack
-                  ? translate('True')
-                  : '-'
-              }
-            />
-
-            <ParseResultItem
-              title={translate('Repack')}
-              data={quality.revision.isRepack ? translate('True') : '-'}
             />
           </div>
 

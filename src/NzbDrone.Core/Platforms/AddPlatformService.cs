@@ -533,14 +533,12 @@ namespace NzbDrone.Core.Platforms
 
                 if (series.RegionFolder && series.Seasons != null)
                 {
-                    MigrateLegacySeasonFolders(series.Path);
+                    MigrateLegacyRegionFolders(series.Path);
 
                     foreach (var season in series.Seasons.Where(s => s.Monitored))
                     {
                         var regionFolder = _fileNameBuilder?.GetSeasonFolder(series, season.SeasonNumber);
-                        if (string.IsNullOrWhiteSpace(regionFolder) ||
-                            regionFolder.StartsWith("Season ", StringComparison.OrdinalIgnoreCase) ||
-                            regionFolder.Equals("Specials", StringComparison.OrdinalIgnoreCase))
+                        if (string.IsNullOrWhiteSpace(regionFolder))
                         {
                             regionFolder = ResolveCanonicalRegionFolderName(season.SeasonNumber, season.Title);
                         }
@@ -1162,9 +1160,7 @@ namespace NzbDrone.Core.Platforms
                 return GameCatalogProxy.GetRegionFolderName(seasonNumber);
             }
 
-            if (!string.IsNullOrWhiteSpace(seasonTitle) &&
-                !seasonTitle.StartsWith("Season ", StringComparison.OrdinalIgnoreCase) &&
-                !seasonTitle.Equals("Specials", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(seasonTitle))
             {
                 return seasonTitle;
             }
@@ -1172,14 +1168,14 @@ namespace NzbDrone.Core.Platforms
             return "US";
         }
 
-        private void MigrateLegacySeasonFolders(string platformPath)
+        private void MigrateLegacyRegionFolders(string platformPath)
         {
             if (string.IsNullOrWhiteSpace(platformPath) || !_diskProvider.FolderExists(platformPath))
             {
                 return;
             }
 
-            foreach (var pair in RegionHelper.LegacySeasonFolderMappings)
+            foreach (var pair in RegionHelper.LegacyRegionFolderMappings)
             {
                 var legacyPath = Path.Combine(platformPath, pair.Key);
                 if (!_diskProvider.FolderExists(legacyPath))
@@ -1224,7 +1220,7 @@ namespace NzbDrone.Core.Platforms
                 }
                 catch (Exception ex)
                 {
-                    _logger.Debug(ex, "Unable to migrate legacy season folder {0} to {1}", legacyPath, targetPath);
+                    _logger.Debug(ex, "Unable to migrate legacy region folder {0} to {1}", legacyPath, targetPath);
                 }
             }
         }

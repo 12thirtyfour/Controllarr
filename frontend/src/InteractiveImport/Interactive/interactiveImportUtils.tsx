@@ -10,8 +10,8 @@ import InteractiveImportRow from './InteractiveImportRow';
 
 export type SelectType =
   | 'select'
-  | 'series'
-  | 'season'
+  | 'platform'
+  | 'region'
   | 'game'
   | 'quality'
   | 'language'
@@ -31,13 +31,13 @@ export const COLUMNS = [
     isVisible: true,
   },
   {
-    name: 'series',
+    name: 'platform',
     label: () => translate('Platform'),
     isSortable: true,
     isVisible: true,
   },
   {
-    name: 'season',
+    name: 'region',
     label: () => translate('Region'),
     isVisible: true,
   },

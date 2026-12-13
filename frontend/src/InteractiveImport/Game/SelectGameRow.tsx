@@ -12,7 +12,6 @@ interface SelectGameRowProps {
   absoluteGameNumber: number | undefined;
   title: string;
   airDate: string;
-  isAnime: boolean;
   isSelected?: boolean;
 }
 

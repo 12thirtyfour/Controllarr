@@ -88,7 +88,7 @@ function GameStatus({
   }
 
   if (!airDateUtc) {
-    const label = translate('Tba');
+    const label = translate('Unknown');
 
     return (
       <StatusIndicator className={styles.center} label={label} title={label}>

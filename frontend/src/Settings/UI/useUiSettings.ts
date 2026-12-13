@@ -122,7 +122,6 @@ export interface UiSettingsModel {
   timeZone: string;
   firstDayOfWeek: number;
   enableColorImpairedMode: boolean;
-  calendarWeekColumnHeader: string;
   uiLanguage: number;
   consoleRegion: string;
   setupWizardCompleted?: boolean;

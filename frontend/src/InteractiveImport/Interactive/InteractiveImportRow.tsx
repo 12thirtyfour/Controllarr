@@ -40,8 +40,8 @@ import InteractiveImportRowCellPlaceholder from './InteractiveImportRowCellPlace
 import styles from './InteractiveImportRow.module.css';
 
 type SelectType =
-  | 'series'
-  | 'season'
+  | 'platform'
+  | 'region'
   | 'game'
   | 'quality'
   | 'language'
@@ -107,7 +107,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   const { updateInteractiveImportItem } = useUpdateInteractiveImportItem();
 
   const isSeriesColumnVisible = useMemo(
-    () => columns.find((c) => c.name === 'series')?.isVisible ?? false,
+    () => columns.find((c) => c.name === 'platform')?.isVisible ?? false,
     [columns]
   );
   const isIndexerFlagsColumnVisible = useMemo(
@@ -193,7 +193,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   }, [setSelectModalOpen]);
 
   const onSelectSeriesPress = useCallback(() => {
-    setSelectModalOpen('series');
+    setSelectModalOpen('platform');
   }, [setSelectModalOpen]);
 
   const onSeriesSelect = useCallback(
@@ -218,7 +218,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   );
 
   const onSelectSeasonPress = useCallback(() => {
-    setSelectModalOpen('season');
+    setSelectModalOpen('region');
   }, [setSelectModalOpen]);
 
   const onSeasonSelect = useCallback(
@@ -348,7 +348,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   );
 
   const platformTitle = series ? series.title : '';
-  const isAnime = series?.seriesType === 'anime';
 
   const gameInfo = games.map((game) => {
     return <div key={game.id}>{game.title}</div>;
@@ -520,14 +519,14 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
       </TableRowCell>
 
       <SelectPlatformModal
-        isOpen={selectModalOpen === 'series'}
+        isOpen={selectModalOpen === 'platform'}
         modalTitle={modalTitle}
         onSeriesSelect={onSeriesSelect}
         onModalClose={onSelectModalClose}
       />
 
       <SelectRegionModal
-        isOpen={selectModalOpen === 'season'}
+        isOpen={selectModalOpen === 'region'}
         seriesId={series?.id}
         modalTitle={modalTitle}
         onSeasonSelect={onSeasonSelect}
@@ -538,7 +537,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
         isOpen={selectModalOpen === 'game'}
         selectedIds={[id]}
         seriesId={series?.id}
-        isAnime={isAnime}
         seasonNumber={seasonNumber}
         selectedDetails={relativePath}
         modalTitle={modalTitle}

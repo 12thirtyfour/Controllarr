@@ -95,9 +95,9 @@ function EditImportListExclusionModalContent({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('TvdbId')}</FormLabel>
+            <FormLabel>{translate('CatalogId')}</FormLabel>
 
-            <FormInputHelpText text={translate('TvdbIdExcludeHelpText')} />
+            <FormInputHelpText text={translate('CatalogIdExcludeHelpText')} />
 
             <FormInput
               type={inputTypes.NUMBER}

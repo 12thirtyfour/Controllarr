@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import Link from 'Components/Link/Link';
 import GameDetailsModal from 'Game/GameDetailsModal';
 import { GameEntity } from 'Game/useGame';
-import FinaleType from './FinaleType';
 import styles from './GameTitleLink.module.css';
 
 interface GameTitleLinkProps {
@@ -10,12 +9,11 @@ interface GameTitleLinkProps {
   seriesId: number;
   gameEntity: GameEntity;
   gameTitle: string;
-  finaleType?: string;
   showOpenSeriesButton: boolean;
 }
 
 function GameTitleLink(props: GameTitleLinkProps) {
-  const { gameTitle, finaleType, ...otherProps } = props;
+  const { gameTitle, ...otherProps } = props;
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const handleLinkPress = useCallback(() => {
     setIsDetailsModalOpen(true);
@@ -29,8 +27,6 @@ function GameTitleLink(props: GameTitleLinkProps) {
       <Link className={styles.link} title={gameTitle} onPress={handleLinkPress}>
         {gameTitle}
       </Link>
-
-      {finaleType ? <FinaleType finaleType={finaleType} /> : null}
 
       <GameDetailsModal
         isOpen={isDetailsModalOpen}

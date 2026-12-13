@@ -48,7 +48,6 @@ interface SelectGameModalContentProps {
   seriesId?: number;
   seasonNumber?: number;
   selectedDetails?: string;
-  isAnime: boolean;
   modalTitle: string;
   onGamesSelect(selectedGames: SelectedGame[]): unknown;
   onModalClose(): unknown;
@@ -60,7 +59,6 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
     seriesId,
     seasonNumber,
     selectedDetails,
-    isAnime,
     modalTitle,
     onGamesSelect,
     onModalClose,
@@ -213,7 +211,6 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
                       absoluteGameNumber={item.absoluteGameNumber}
                       title={item.title}
                       airDate={item.airDate}
-                      isAnime={isAnime}
                     />
                   ) : null;
                 })}

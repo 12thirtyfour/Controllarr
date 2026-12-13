@@ -8,7 +8,6 @@ interface SelectGameModalProps {
   seriesId?: number;
   seasonNumber?: number;
   selectedDetails?: string;
-  isAnime: boolean;
   modalTitle: string;
   onGamesSelect(selectedGames: SelectedGame[]): void;
   onModalClose(): void;
@@ -21,7 +20,6 @@ function SelectGameModal(props: SelectGameModalProps) {
     seriesId,
     seasonNumber,
     selectedDetails,
-    isAnime,
     modalTitle,
     onGamesSelect,
     onModalClose,
@@ -34,7 +32,6 @@ function SelectGameModal(props: SelectGameModalProps) {
         seriesId={seriesId}
         seasonNumber={seasonNumber}
         selectedDetails={selectedDetails}
-        isAnime={isAnime}
         modalTitle={modalTitle}
         onGamesSelect={onGamesSelect}
         onModalClose={onModalClose}
