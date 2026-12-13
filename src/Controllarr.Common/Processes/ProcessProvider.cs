@@ -278,6 +278,18 @@ namespace NzbDrone.Common.Processes
                                 s => output.Lines.Add(new ProcessOutputLine(ProcessOutputLevel.Standard, s)),
                                 error => output.Lines.Add(new ProcessOutputLine(ProcessOutputLevel.Error, error)));
 
+            if (ShouldThrottleProcessPriority(path))
+            {
+                try
+                {
+                    process.PriorityClass = ProcessPriorityClass.BelowNormal;
+                }
+                catch
+                {
+                    // Ignore if the process already exited or OS denies priority change
+                }
+            }
+
             process.WaitForExit();
             output.ExitCode = process.ExitCode;
 
@@ -402,6 +414,19 @@ namespace NzbDrone.Common.Processes
             }
 
             return processes;
+        }
+
+        private static bool ShouldThrottleProcessPriority(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            var fileName = Path.GetFileNameWithoutExtension(path);
+            return string.Equals(fileName, "chdman", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(fileName, "dolphin-tool", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(fileName, "extract-xiso", StringComparison.OrdinalIgnoreCase);
         }
 
         private (string Path, string Args) GetPathAndArgs(string path, string args)

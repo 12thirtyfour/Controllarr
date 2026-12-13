@@ -27,6 +27,11 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Low-CPU Multitasking & Compression Throttling**:
+    - Raised `CommandExecutor.THREAD_LIMIT` from `3` to `6` so quick UI-triggered tasks don't stall behind background jobs.
+    - Scoped `RequiresDiskAccess` locking in `CommandQueue` by platform ID so disk operations on different platforms (up to 3) run concurrently while same-platform and global disk operations remain serialized.
+    - Added configurable `MaxConcurrentDownloads` (`1–6`, default `2`) to `InternetArchiveSettings` / `InternetArchive` download client.
+    - Throttled `chdman` (`-j` capped to half of `Environment.ProcessorCount`) and set `ProcessPriorityClass.BelowNormal` in `ProcessProvider.StartAndCapture` for `chdman`, `dolphin-tool`, and `extract-xiso` so disc compression never pegs the system CPU.
   - **Live Stage-by-Stage Import & Compression Progress in Queue**: Updated `DownloadedGamesImportService` and `RomFileMovingService` to emit specific stage labels (`Verifying Hash...`, `Repacking ZIP...`, `Compressing to ZIP...`, `Compressing to CHD...`, `Compressing to RVZ...`, `Compressing to XISO...`) and rendered live inline spinner/status pills in `QueueRow.tsx` for active imports, warnings, and errors.
   - **Queue "Needs Attention" Banner & Sidebar Badge Tooltip**: Added a summary banner in `Queue.tsx` when blocked, warning, or failed items are present with one-click **Select Attention Items**, **Manual Import Blocked**, and **Remove All Attention Items** actions, plus descriptive hover tooltips on the sidebar `QueueStatus` badge.
   - **SQLite Optimization Housekeeper**: Added `OptimizeSqliteDatabase` (`PRAGMA optimize;` and `PRAGMA wal_checkpoint(TRUNCATE);` on SQLite databases) to keep query latency fast as libraries grow.

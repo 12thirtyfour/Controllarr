@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Messaging.Commands
     public class CommandExecutor : IHandle<ApplicationStartedEvent>,
                                    IHandle<ApplicationShutdownRequested>
     {
-        private const int THREAD_LIMIT = 3;
+        private const int THREAD_LIMIT = 6;
 
         private readonly Logger _logger;
         private readonly IServiceFactory _serviceFactory;

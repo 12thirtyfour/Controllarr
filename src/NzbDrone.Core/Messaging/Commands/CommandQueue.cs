@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.Platforms.Commands;
 
 namespace NzbDrone.Core.Messaging.Commands
@@ -188,27 +189,43 @@ namespace NzbDrone.Core.Messaging.Commands
                                                   return false;
                                               }
 
-                                              // If an executing command requires disk access don't return a command that
-                                              // requires disk access. A lower priority or later queued task could be returned
-                                              // instead, but that will allow other tasks to execute while waiting for disk access.
+                                              // Allow disk-access commands on different platforms to run concurrently (up to 3),
+                                              // while serializing commands that touch the same platform or global disk paths.
                                               if (startedCommands.Any(x => x.Body.RequiresDiskAccess))
                                               {
-                                                  if (c.Body is ImportPlatformFilesCommand candidateImport &&
-                                                      startedCommands.All(x => !x.Body.RequiresDiskAccess || x.Body is ImportPlatformFilesCommand))
+                                                  if (!c.Body.RequiresDiskAccess)
                                                   {
-                                                      var runningImports = startedCommands
-                                                          .Select(x => x.Body)
-                                                          .OfType<ImportPlatformFilesCommand>()
-                                                          .ToList();
+                                                      return true;
+                                                  }
 
-                                                      if (runningImports.Count < 2 &&
-                                                          runningImports.All(r => r.SeriesId != candidateImport.SeriesId))
+                                                  var runningDiskCommands = startedCommands
+                                                      .Where(x => x.Body.RequiresDiskAccess)
+                                                      .ToList();
+
+                                                  if (runningDiskCommands.Count < 3 &&
+                                                      TryGetScopedPlatformIds(c.Body, out var candidatePlatformIds))
+                                                  {
+                                                      var runningPlatformIds = new HashSet<int>();
+                                                      var allRunningScoped = true;
+
+                                                      foreach (var running in runningDiskCommands)
+                                                      {
+                                                          if (!TryGetScopedPlatformIds(running.Body, out var ids))
+                                                          {
+                                                              allRunningScoped = false;
+                                                              break;
+                                                          }
+
+                                                          runningPlatformIds.UnionWith(ids);
+                                                      }
+
+                                                      if (allRunningScoped && !candidatePlatformIds.Overlaps(runningPlatformIds))
                                                       {
                                                           return true;
                                                       }
                                                   }
 
-                                                  return !c.Body.RequiresDiskAccess;
+                                                  return false;
                                               }
 
                                               // If an executing command is long running then skip any exclusive commands until
@@ -257,6 +274,35 @@ namespace NzbDrone.Core.Messaging.Commands
             }
 
             return rval;
+        }
+
+        private static bool TryGetScopedPlatformIds(Command command, out HashSet<int> platformIds)
+        {
+            platformIds = null;
+
+            switch (command)
+            {
+                case ImportPlatformFilesCommand importPlatform when importPlatform.SeriesId > 0:
+                    platformIds = new HashSet<int> { importPlatform.SeriesId };
+                    return true;
+                case RenameFilesCommand renameFiles when renameFiles.SeriesId > 0:
+                    platformIds = new HashSet<int> { renameFiles.SeriesId };
+                    return true;
+                case MovePlatformCommand movePlatform when movePlatform.SeriesId > 0:
+                    platformIds = new HashSet<int> { movePlatform.SeriesId };
+                    return true;
+                case RenamePlatformCommand renamePlatform when renamePlatform.SeriesIds != null && renamePlatform.SeriesIds.Any():
+                    platformIds = renamePlatform.SeriesIds.Where(id => id > 0).ToHashSet();
+                    return platformIds.Count > 0;
+                case DeletePlatformFilesCommand deletePlatform when deletePlatform.SeriesIds != null && deletePlatform.SeriesIds.Any():
+                    platformIds = deletePlatform.SeriesIds.Where(id => id > 0).ToHashSet();
+                    return platformIds.Count > 0;
+                case BulkMovePlatformCommand bulkMove when bulkMove.Series != null && bulkMove.Series.Any():
+                    platformIds = bulkMove.Series.Select(s => s.SeriesId).Where(id => id > 0).ToHashSet();
+                    return platformIds.Count > 0;
+                default:
+                    return false;
+            }
         }
     }
 }

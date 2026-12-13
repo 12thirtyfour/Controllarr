@@ -53,14 +53,15 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             public Func<Task> ExecuteAsync { get; init; }
         }
 
-        private const int MaxConcurrentDownloads = 2;
+        private const int DefaultMaxConcurrentDownloads = 2;
+        private const int MaxAllowedConcurrentDownloads = 6;
 
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
         private static readonly ConcurrentDictionary<string, InternetArchiveDownloadState> TrackedItems =
             new ConcurrentDictionary<string, InternetArchiveDownloadState>(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly SemaphoreSlim SyncConcurrencySemaphore = new SemaphoreSlim(MaxConcurrentDownloads, MaxConcurrentDownloads);
+        private static readonly SemaphoreSlim SyncConcurrencySemaphore = new SemaphoreSlim(MaxAllowedConcurrentDownloads, MaxAllowedConcurrentDownloads);
 
         private static readonly System.Net.Http.HttpClient SharedHttpClient = CreateSharedHttpClient();
 
@@ -73,6 +74,8 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         private static readonly List<QueuedDownloadJob> PendingQueue = new List<QueuedDownloadJob>();
 
         private static int _activeBackgroundDownloads;
+
+        private static int _configuredMaxConcurrentDownloads = DefaultMaxConcurrentDownloads;
 
         private static volatile bool _initializedFromDisk;
 
@@ -313,7 +316,8 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
             lock (QueueLock)
             {
-                if (_activeBackgroundDownloads < MaxConcurrentDownloads)
+                var maxConcurrent = Math.Clamp(Volatile.Read(ref _configuredMaxConcurrentDownloads), 1, MaxAllowedConcurrentDownloads);
+                if (_activeBackgroundDownloads < maxConcurrent)
                 {
                     _activeBackgroundDownloads++;
                     state.Status = DownloadItemStatus.Downloading;
@@ -350,9 +354,20 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             }
         }
 
+        private int GetMaxConcurrentDownloads()
+        {
+            var configured = Settings?.MaxConcurrentDownloads > 0
+                ? Math.Clamp(Settings.MaxConcurrentDownloads, 1, MaxAllowedConcurrentDownloads)
+                : DefaultMaxConcurrentDownloads;
+
+            Volatile.Write(ref _configuredMaxConcurrentDownloads, configured);
+            return configured;
+        }
+
         private static void StartNextQueuedDownloadsLocked()
         {
-            while (_activeBackgroundDownloads < MaxConcurrentDownloads && PendingQueue.Count > 0)
+            var maxConcurrent = Math.Clamp(Volatile.Read(ref _configuredMaxConcurrentDownloads), 1, MaxAllowedConcurrentDownloads);
+            while (_activeBackgroundDownloads < maxConcurrent && PendingQueue.Count > 0)
             {
                 var nextJob = PendingQueue[0];
                 PendingQueue.RemoveAt(0);
@@ -533,6 +548,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             if (isBackgroundRun)
             {
                 _diskProvider.EnsureFolder(workingFolder);
+                GetMaxConcurrentDownloads();
                 EnqueueBackgroundJob(downloadPath, state, () => StreamDownloadToDiskAsync(url, filename, downloadPath, state));
                 PersistTrackedItems();
                 return downloadPath;

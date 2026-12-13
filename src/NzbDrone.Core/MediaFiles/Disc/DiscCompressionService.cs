@@ -136,17 +136,23 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 return ("dolphin-tool", args, DiscCompressionFormat.Rvz, rvzOutput);
             }
 
+            var chdThreads = GetCompressionThreadLimit();
             var chdOutput = !string.IsNullOrWhiteSpace(explicitOutputPath)
                 ? Path.ChangeExtension(explicitOutputPath, ".chd")
                 : Path.ChangeExtension(sourcePath, ".chd");
             if (DvdPlatforms.Contains(normalizedPlatform))
             {
-                var dvdArgs = $"createdvd -i \"{sourcePath}\" -o \"{chdOutput}\"";
+                var dvdArgs = $"createdvd -j {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
                 return ("chdman", dvdArgs, DiscCompressionFormat.ChdDvd, chdOutput);
             }
 
-            var cdArgs = $"createcd -i \"{sourcePath}\" -o \"{chdOutput}\"";
+            var cdArgs = $"createcd -j {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
             return ("chdman", cdArgs, DiscCompressionFormat.ChdCd, chdOutput);
+        }
+
+        internal static int GetCompressionThreadLimit()
+        {
+            return Math.Max(1, Environment.ProcessorCount / 2);
         }
 
         public bool CompressDisc(string sourcePath, string platformSlug, out string outputPath, string explicitOutputPath = null)

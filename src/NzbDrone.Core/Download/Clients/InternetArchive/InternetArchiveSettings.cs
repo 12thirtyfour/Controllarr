@@ -12,6 +12,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         public InternetArchiveSettingsValidator()
         {
             RuleFor(c => c.DownloadPath).IsValidPath().When(c => !string.IsNullOrWhiteSpace(c.DownloadPath));
+            RuleFor(c => c.MaxConcurrentDownloads).InclusiveBetween(1, 6);
         }
     }
 
@@ -30,6 +31,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         [FieldDefinition(1, Label = "Allow Full Game Packages", Type = FieldType.Checkbox, HelpText = "Allow downloading full game packages and complete sets (.zip / .7z archives) from Internet Archive when games are missing or when searching collections")]
         public bool AllowFullPackages { get; set; } = true;
+
+        [FieldDefinition(2, Label = "Max Concurrent Downloads", Type = FieldType.Number, HelpText = "Maximum simultaneous Internet Archive downloads (1-6). Higher values speed up small ROM sets without significant CPU usage.")]
+        public int MaxConcurrentDownloads { get; set; } = 2;
 
         // Retained for backward-compatibility with serialized database records; connection and S3 credentials are now sourced directly from the Internet Archive Indexer
         public string UrlBase { get; set; }
