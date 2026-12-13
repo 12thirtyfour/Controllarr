@@ -26,6 +26,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-13
 
 ### Added
+- **Retail-First Region Search Priority (`GameSearchService.cs`, `GameSearchServiceFixture.cs`)**:
+  - Updated `GameSearchService.SearchForBulkEpisodes` to prioritize Retail regions (`US`/`EUR`/`JPN`/`Other Regions`) first, followed by `Translations`, `Unlicensed` / `Aftermarket & Homebrew`, and finally `ROM Hacks` / `Utilities` / `Books, Magazines, and Samplers` (preserving oldest-searched-first fairness within each tier).
+- **Multi-Disc `.m3u` Auto-Generation (`M3uPlaylistHelper.cs`, `RomFileMovingService.cs`, `SdCardExporterService.cs`, `VirtualLibraryService.cs`, `M3uPlaylistHelperFixture.cs`)**:
+  - Added shared `M3uPlaylistHelper` generating `.m3u` playlists for multi-disc optical sets (`.chd`, `.rvz`, `.cue`, `.iso`, `.gdi`, `.ccd`, `.mds`, `.pbp`, `.cso`, `.wbfs`) both in the same directory and across sibling per-disc folders, wired into Library Import, SD Card Export, and Virtual Library syncs.
 - **Automated Library Integrity / Bit-Rot Verification Task (`LibraryIntegrityCheckCommand.cs`, `LibraryIntegrityService.cs`, `LibraryIntegrityCheck.cs`, `TaskManager.cs`, `LibraryIntegrityServiceFixture.cs`)**:
   - Added a monthly `LibraryIntegrityCheckCommand` scheduled task (also runnable on-demand) that re-hashes library ROM files directly from disk (including single-entry `.zip` archives) against stored `ReleaseHash` values and verifies `.chd` containers via `chdman verify`, surfacing corrupted or missing files in System Health (`LibraryIntegrityCheck`).
 - **Optional GitHub Personal Access Token (`IConfigService.cs`, `ConfigService.cs`, `MediaManagementConfigResource.cs`, `RomHackAutomationService.cs`, `CollectionSettings.tsx`)**:

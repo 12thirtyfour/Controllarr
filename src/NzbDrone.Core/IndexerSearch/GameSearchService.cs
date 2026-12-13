@@ -52,12 +52,38 @@ namespace NzbDrone.Core.IndexerSearch
             _logger = logger;
         }
 
+        internal static int GetSearchRegionPriority(int regionNumber)
+        {
+            if (regionNumber >= GameCatalogProxy.RegionUsa && regionNumber <= GameCatalogProxy.RegionOtherRegions)
+            {
+                return 0;
+            }
+
+            if (regionNumber == GameCatalogProxy.RegionTranslations)
+            {
+                return 1;
+            }
+
+            if (regionNumber == GameCatalogProxy.RegionUnlicensed ||
+                regionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew)
+            {
+                return 2;
+            }
+
+            return 3;
+        }
+
         private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch)
         {
             _logger.ProgressInfo("Performing search for {0} games", episodes.Count);
             var downloadedCount = 0;
 
-            foreach (var episode in episodes.OrderBy(e => e.LastSearchTime ?? DateTime.MinValue))
+            var orderedEpisodes = episodes
+                .OrderBy(e => GetSearchRegionPriority(e.RegionNumber))
+                .ThenBy(e => e.LastSearchTime ?? DateTime.MinValue)
+                .ThenBy(e => e.RegionNumber);
+
+            foreach (var episode in orderedEpisodes)
             {
                 if (_shutdownRequested)
                 {

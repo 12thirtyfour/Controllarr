@@ -1042,35 +1042,17 @@ namespace NzbDrone.Core.MediaFiles
                 if (_discCompressionService != null && (ext == ".chd" || ext == ".rvz" || ext == ".cue" || ext == ".iso"))
                 {
                     var targetDir = Path.GetDirectoryName(destinationFilePath);
-                    var rawBaseTitle = Path.GetFileNameWithoutExtension(destinationFilePath);
-
-                    if (!string.IsNullOrWhiteSpace(targetDir) &&
-                        Directory.Exists(targetDir) &&
-                        DiscSuffixRegex.IsMatch(rawBaseTitle))
+                    if (!string.IsNullOrWhiteSpace(targetDir) && Directory.Exists(targetDir))
                     {
-                        var strippedBaseTitle = StripDiscSuffix(rawBaseTitle);
-                        if (!string.IsNullOrWhiteSpace(strippedBaseTitle))
+                        M3uPlaylistHelper.EnsureM3uPlaylistsForDirectory(targetDir);
+
+                        var targetDirName = Path.GetFileName(targetDir);
+                        if (M3uPlaylistHelper.HasDiscSuffix(targetDirName))
                         {
-                            var adjacentDiscs = Directory.GetFiles(targetDir)
-                                .Where(f =>
-                                {
-                                    var e = Path.GetExtension(f)?.ToLowerInvariant();
-                                    if (e != ".chd" && e != ".rvz" && e != ".cue" && e != ".iso")
-                                    {
-                                        return false;
-                                    }
-
-                                    var name = Path.GetFileNameWithoutExtension(f);
-                                    return DiscSuffixRegex.IsMatch(name) &&
-                                           string.Equals(StripDiscSuffix(name), strippedBaseTitle, StringComparison.OrdinalIgnoreCase);
-                                })
-                                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                                .ToArray();
-
-                            if (adjacentDiscs.Length > 1)
+                            var parentDir = Directory.GetParent(targetDir)?.FullName;
+                            if (!string.IsNullOrWhiteSpace(parentDir))
                             {
-                                var m3uPath = Path.Combine(targetDir, strippedBaseTitle + ".m3u");
-                                _discCompressionService.GenerateM3uPlaylist(adjacentDiscs, m3uPath);
+                                M3uPlaylistHelper.EnsureM3uPlaylistsForDirectory(parentDir);
                             }
                         }
                     }

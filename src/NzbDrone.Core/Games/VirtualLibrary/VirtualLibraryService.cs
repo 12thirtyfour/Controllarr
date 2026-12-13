@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
@@ -193,6 +194,11 @@ namespace NzbDrone.Core.Games.VirtualLibrary
                     if (TryCreateDirectorySymlinkOrJunction(linkFullPath, platform.Path))
                     {
                         linkedCount++;
+                        if (profile.GroupMultiDiscFolders ||
+                            PlatformCatalogService.IsDiscBasedPlatform(canonicalSlug, platform.Title))
+                        {
+                            M3uPlaylistHelper.EnsureM3uPlaylistsForDirectory(linkFullPath, recursive: true);
+                        }
                     }
                 }
 

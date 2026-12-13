@@ -754,6 +754,39 @@ namespace NzbDrone.Core.MediaFiles.Export
                 }
             }
 
+            var exportedDirs = result.DestinationPaths
+                .Select(Path.GetDirectoryName)
+                .Where(d => d.IsNotNullOrWhiteSpace())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var dir in exportedDirs)
+            {
+                foreach (var m3u in M3uPlaylistHelper.EnsureM3uPlaylistsForDirectory(dir))
+                {
+                    if (!result.ExportedMediaPaths.Contains(m3u, StringComparer.OrdinalIgnoreCase))
+                    {
+                        result.ExportedMediaPaths.Add(m3u);
+                    }
+                }
+
+                var dirName = Path.GetFileName(dir);
+                if (M3uPlaylistHelper.HasDiscSuffix(dirName))
+                {
+                    var parentDir = Path.GetDirectoryName(dir);
+                    if (parentDir.IsNotNullOrWhiteSpace())
+                    {
+                        foreach (var m3u in M3uPlaylistHelper.EnsureM3uPlaylistsForDirectory(parentDir))
+                        {
+                            if (!result.ExportedMediaPaths.Contains(m3u, StringComparer.OrdinalIgnoreCase))
+                            {
+                                result.ExportedMediaPaths.Add(m3u);
+                            }
+                        }
+                    }
+                }
+            }
+
             return result;
         }
 

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Datastore;
@@ -199,6 +201,29 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(v => v.EpisodeSearch(562827, It.IsAny<bool>(), false), Times.Never);
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(562828, It.IsAny<bool>(), false), Times.Once);
+        }
+
+        [Test]
+        public void should_prioritize_retail_regions_before_translations_homebrew_and_rom_hacks()
+        {
+            var searchOrder = new List<int>();
+            var romHack = new Game { Id = 1, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, Monitored = true, RomFileId = 0 };
+            var homebrew = new Game { Id = 2, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionAftermarketAndHomebrew, Monitored = true, RomFileId = 0 };
+            var translation = new Game { Id = 3, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionTranslations, Monitored = true, RomFileId = 0 };
+            var retailUsa = new Game { Id = 4, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Returns(new List<Game> { romHack, homebrew, translation, retailUsa });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
+                  .Callback<Game, bool, bool>((g, _, _) => searchOrder.Add(g.Id))
+                  .ReturnsAsync(new List<DownloadDecision>());
+
+            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+
+            searchOrder.Should().ContainInOrder(4, 3, 2, 1);
         }
     }
 }
