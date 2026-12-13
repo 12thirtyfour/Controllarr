@@ -49,18 +49,13 @@ public class PlatformResource : RestResource
     public bool UseSceneNumbering { get; set; }
     public int Runtime { get; set; }
     public int TvdbId { get; set; }
-    public int TvRageId { get; set; }
-    public int TvMazeId { get; set; }
     public int TmdbId { get; set; }
-    public HashSet<int>? MalIds { get; set; }
-    public HashSet<int>? AniListIds { get; set; }
     public DateTime? FirstAired { get; set; }
     public DateTime? LastAired { get; set; }
     public SeriesTypes SeriesType { get; set; }
     public string? OriginalTitle { get; set; }
     public string? CleanTitle { get; set; }
     public string? CleanOriginalTitle { get; set; }
-    public string? ImdbId { get; set; }
     public string? TitleSlug { get; set; }
     public string? RootFolderPath { get; set; }
     public string? Folder { get; set; }
@@ -168,8 +163,6 @@ public static class PlatformResourceMapper
             PreferEncryptedRoms = model.PreferEncryptedRoms,
             UseSceneNumbering = model.UseSceneNumbering,
             TvdbId = model.CatalogId,
-            MalIds = model.MalIds,
-            AniListIds = model.AniListIds,
             FirstAired = model.FirstReleased,
             LastAired = model.LastReleased,
             SeriesType = model.SeriesType,
@@ -215,8 +208,6 @@ public static class PlatformResourceMapper
             PreferEncryptedRoms = resource.PreferEncryptedRoms || resource.UseSceneNumbering,
             UseSceneNumbering = resource.PreferEncryptedRoms || resource.UseSceneNumbering,
             CatalogId = resource.TvdbId,
-            MalIds = resource.MalIds,
-            AniListIds = resource.AniListIds,
             FirstReleased = resource.FirstAired,
             SeriesType = resource.SeriesType,
             OriginalTitle = resource.OriginalTitle,

@@ -115,7 +115,7 @@ public class BackupController : Controller
             });
         }
 
-        var path = Path.Combine(_appFolderInfo.TempFolder, $"sonarr_backup_restore{extension}");
+        var path = Path.Combine(_appFolderInfo.TempFolder, $"controllarr_backup_restore{extension}");
 
         _diskProvider.SaveStream(file.OpenReadStream(), path);
         _backupService.Restore(path);

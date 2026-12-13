@@ -7,8 +7,6 @@ namespace NzbDrone.Core.MetadataSource
     public interface ISearchForNewPlatforms
     {
         List<Platform> SearchForNewSeries(string title, Language language);
-        List<Platform> SearchForNewSeriesByImdbId(string imdbId, Language language);
-        List<Platform> SearchForNewSeriesByTmdbId(int tmdbId, Language language);
         List<Platform> GetAllPlatforms(Language language);
     }
 }

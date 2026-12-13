@@ -310,16 +310,6 @@ namespace NzbDrone.Core.Parser
                 series = _seriesService.FindByTvdbId(tvdbId);
             }
 
-            if (series == null && tvRageId > 0)
-            {
-                series = _seriesService.FindByTvRageId(tvRageId);
-            }
-
-            if (series == null && imdbId.IsNotNullOrWhiteSpace())
-            {
-                series = _seriesService.FindByImdbId(imdbId);
-            }
-
             if (series == null)
             {
                 _logger.Debug("No matching platform {0}", releaseTitle);
@@ -437,40 +427,6 @@ namespace NzbDrone.Core.Parser
                            .Property("TvdbId", tvdbId)
                            .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
                            .WriteSentryWarn("TvdbIdMatch", tvdbId.ToString(), parsedEpisodeInfo.SeriesTitle)
-                           .Log();
-
-                    matchType = PlatformMatchType.Id;
-                }
-            }
-
-            if (series == null && tvRageId > 0 && tvdbId <= 0)
-            {
-                series = _seriesService.FindByTvRageId(tvRageId);
-
-                if (series != null)
-                {
-                    _logger.ForDebugEvent()
-                           .Message("Found matching series by TVRage ID {0}, an alias may be needed for: {1}", tvRageId, parsedEpisodeInfo.SeriesTitle)
-                           .Property("TvRageId", tvRageId)
-                           .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("TvRageIdMatch", tvRageId.ToString(), parsedEpisodeInfo.SeriesTitle)
-                           .Log();
-
-                    matchType = PlatformMatchType.Id;
-                }
-            }
-
-            if (series == null && imdbId.IsNotNullOrWhiteSpace() && tvdbId <= 0)
-            {
-                series = _seriesService.FindByImdbId(imdbId);
-
-                if (series != null)
-                {
-                    _logger.ForDebugEvent()
-                           .Message("Found matching series by IMDb ID {0}, an alias may be needed for: {1}", imdbId, parsedEpisodeInfo.SeriesTitle)
-                           .Property("ImdbId", imdbId)
-                           .Property("ParsedEpisodeInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("ImdbIdMatch", imdbId, parsedEpisodeInfo.SeriesTitle)
                            .Log();
 
                     matchType = PlatformMatchType.Id;

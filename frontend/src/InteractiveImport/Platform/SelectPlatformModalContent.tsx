@@ -43,11 +43,6 @@ const columns = [
     label: () => translate('TvdbId'),
     isVisible: true,
   },
-  {
-    name: 'imdbId',
-    label: () => translate('ImdbId'),
-    isVisible: true,
-  },
 ];
 
 const bodyPadding = dimensions.pageContentBodyPadding;
@@ -91,7 +86,6 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
         key={series.id}
         title={series.title}
         tvdbId={series.tvdbId}
-        imdbId={series.imdbId}
         year={series.year}
       />
     </VirtualTableRowButton>
@@ -171,8 +165,7 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
       sortedSeries.filter(
         (item) =>
           item.title.toLowerCase().includes(filter.toLowerCase()) ||
-          item.tvdbId.toString().includes(filter) ||
-          item.imdbId?.includes(filter)
+          item.tvdbId.toString().includes(filter)
       ),
     [sortedSeries, filter]
   );

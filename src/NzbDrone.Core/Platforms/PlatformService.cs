@@ -24,8 +24,6 @@ namespace NzbDrone.Core.Platforms
         Platform AddSeries(Platform newSeries);
         List<Platform> AddSeries(List<Platform> newSeries);
         Platform FindByTvdbId(int tvdbId);
-        Platform FindByTvRageId(int tvRageId);
-        Platform FindByImdbId(string imdbId);
         Platform FindByTitle(string title);
         Platform FindByTitle(string title, int year);
         Platform FindByTitleInexact(string title);
@@ -112,16 +110,6 @@ namespace NzbDrone.Core.Platforms
         public Platform FindByTvdbId(int tvdbId)
         {
             return _seriesRepository.FindByTvdbId(tvdbId);
-        }
-
-        public Platform FindByTvRageId(int tvRageId)
-        {
-            return _seriesRepository.FindByTvRageId(tvRageId);
-        }
-
-        public Platform FindByImdbId(string imdbId)
-        {
-            return _seriesRepository.FindByImdbId(imdbId);
         }
 
         public Platform FindByTitle(string title)

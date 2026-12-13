@@ -95,7 +95,6 @@ namespace NzbDrone.Core.Test.IndexerTests.NewznabTests
             releaseInfo.PublishDate.Should().Be(DateTime.Parse("Mon, 15 May 2017 19:15:56 +0000").ToUniversalTime());
             releaseInfo.Size.Should().Be(473987489);
             releaseInfo.TvdbId.Should().Be(0);
-            releaseInfo.TvRageId.Should().Be(0);
         }
 
         [Test]

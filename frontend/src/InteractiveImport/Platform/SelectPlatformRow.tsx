@@ -6,7 +6,6 @@ import styles from './SelectPlatformRow.module.css';
 interface SelectPlatformRowProps {
   title: string;
   tvdbId: number;
-  imdbId?: string;
   year: number;
 }
 
@@ -14,7 +13,6 @@ function SelectPlatformRow({
   title,
   year,
   tvdbId,
-  imdbId,
 }: SelectPlatformRowProps) {
   return (
     <>
@@ -26,10 +24,6 @@ function SelectPlatformRow({
 
       <VirtualTableRowCell className={styles.tvdbId}>
         <Label>{tvdbId}</Label>
-      </VirtualTableRowCell>
-
-      <VirtualTableRowCell className={styles.imdbId}>
-        {imdbId ? <Label>{imdbId}</Label> : null}
       </VirtualTableRowCell>
     </>
   );

@@ -83,7 +83,6 @@ export interface ReleaseInfo {
   title: string;
   format?: string;
   tvdbId: number;
-  tvRageId: number;
   publishDate: string;
   commentUrl: string;
   downloadUrl: string;

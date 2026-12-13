@@ -110,7 +110,7 @@ namespace Controllarr.Api.V3.System.Backup
                 throw new UnsupportedMediaTypeException($"Invalid extension, must be one of: {ValidExtensions.Join(", ")}");
             }
 
-            var path = Path.Combine(_appFolderInfo.TempFolder, $"sonarr_backup_restore{extension}");
+            var path = Path.Combine(_appFolderInfo.TempFolder, $"controllarr_backup_restore{extension}");
 
             _diskProvider.SaveStream(file.OpenReadStream(), path);
             _backupService.Restore(path);

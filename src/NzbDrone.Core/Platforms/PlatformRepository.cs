@@ -17,8 +17,6 @@ namespace NzbDrone.Core.Platforms
         Platform FindByTitle(string cleanTitle, int year);
         List<Platform> FindByTitleInexact(string cleanTitle);
         Platform FindByTvdbId(int tvdbId);
-        Platform FindByTvRageId(int tvRageId);
-        Platform FindByImdbId(string imdbId);
         Platform FindByPath(string path);
         Dictionary<int, int> AllSeriesTvdbIds();
         Dictionary<int, string> AllSeriesPaths();
@@ -72,16 +70,6 @@ namespace NzbDrone.Core.Platforms
         public Platform FindByTvdbId(int tvdbId)
         {
             return Query(s => s.CatalogId == tvdbId).SingleOrDefault();
-        }
-
-        public Platform FindByTvRageId(int tvRageId)
-        {
-            return null;
-        }
-
-        public Platform FindByImdbId(string imdbId)
-        {
-            return null;
         }
 
         public Platform FindByPath(string path)

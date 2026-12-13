@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.ThingiProvider.Events;
@@ -47,7 +46,6 @@ namespace NzbDrone.Core.ImportLists.ImportListItems
                 existingItem.Title = item.Title;
                 existingItem.Year = item.Year;
                 existingItem.TvdbId = item.TvdbId;
-                existingItem.ImdbId = item.ImdbId;
                 existingItem.TmdbId = item.TmdbId;
                 existingItem.MalId = item.MalId;
                 existingItem.AniListId = item.AniListId;
@@ -82,11 +80,6 @@ namespace NzbDrone.Core.ImportLists.ImportListItems
             return existingItems.FirstOrDefault(e =>
             {
                 if (e.TvdbId > 0 && item.TvdbId > 0 && e.TvdbId == item.TvdbId)
-                {
-                    return true;
-                }
-
-                if (e.ImdbId.IsNotNullOrWhiteSpace() && item.ImdbId.IsNotNullOrWhiteSpace() && e.ImdbId == item.ImdbId)
                 {
                     return true;
                 }

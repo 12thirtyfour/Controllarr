@@ -50,8 +50,6 @@ namespace Controllarr.Api.V3.Indexers
         public bool TemporarilyRejected { get; set; }
         public bool Rejected { get; set; }
         public int TvdbId { get; set; }
-        public int TvRageId { get; set; }
-        public string ImdbId { get; set; }
         public IEnumerable<string> Rejections { get; set; }
         public DateTime PublishDate { get; set; }
         public string CommentUrl { get; set; }
@@ -144,8 +142,6 @@ namespace Controllarr.Api.V3.Indexers
                 TemporarilyRejected = model.TemporarilyRejected,
                 Rejected = model.Rejected,
                 TvdbId = releaseInfo.TvdbId,
-                TvRageId = releaseInfo.TvRageId,
-                ImdbId = releaseInfo.ImdbId,
                 Rejections = model.Rejections.Select(r => r.Message).ToList(),
                 PublishDate = releaseInfo.PublishDate,
                 CommentUrl = releaseInfo.CommentUrl,
@@ -202,8 +198,6 @@ namespace Controllarr.Api.V3.Indexers
             model.Indexer = resource.Indexer;
             model.DownloadProtocol = resource.Protocol;
             model.TvdbId = resource.TvdbId;
-            model.TvRageId = resource.TvRageId;
-            model.ImdbId = resource.ImdbId;
             model.PublishDate = resource.PublishDate.ToUniversalTime();
 
             return model;

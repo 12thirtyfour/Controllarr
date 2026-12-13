@@ -154,32 +154,6 @@ namespace NzbDrone.Core.ImportLists
                     continue;
                 }
 
-                // Map by IMDb ID if we have it
-                if (item.TvdbId <= 0 && item.ImdbId.IsNotNullOrWhiteSpace())
-                {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByImdbId(item.ImdbId, importList.Language)
-                        .FirstOrDefault();
-
-                    if (mappedSeries != null)
-                    {
-                        item.TvdbId = mappedSeries.CatalogId;
-                        item.Title = mappedSeries?.Title;
-                    }
-                }
-
-                // Map by TMDb ID if we have it
-                if (item.TvdbId <= 0 && item.TmdbId > 0)
-                {
-                    var mappedSeries = _seriesSearchService.SearchForNewSeriesByTmdbId(item.TmdbId, importList.Language)
-                        .FirstOrDefault();
-
-                    if (mappedSeries != null)
-                    {
-                        item.TvdbId = mappedSeries.CatalogId;
-                        item.Title = mappedSeries?.Title;
-                    }
-                }
-
                 if (item.TvdbId == 0)
                 {
                     _logger.Debug("[{0}] Rejected, unable to find TVDB ID", item.Title);
@@ -375,10 +349,7 @@ namespace NzbDrone.Core.ImportLists
 
         private static bool IsSeriesOnList(Platform series, IEnumerable<ImportListItemInfo> listItems)
         {
-            return listItems.Any(l =>
-                l.TvdbId == series.CatalogId ||
-                series.MalIds.Contains(l.MalId) ||
-                series.AniListIds.Contains(l.AniListId));
+            return listItems.Any(l => l.TvdbId == series.CatalogId);
         }
 
         public void Execute(ImportListSyncCommand message)

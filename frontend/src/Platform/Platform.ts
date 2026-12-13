@@ -86,7 +86,6 @@ interface Platform extends ModelBase {
   lastAired?: string;
   genres: string[];
   images: Image[];
-  imdbId?: string;
   monitored: boolean;
   monitorNewItems: MonitorNewItems;
   collectionStrategy: string | number;
@@ -119,8 +118,6 @@ interface Platform extends ModelBase {
   originalTitle?: string;
   titleSlug: string;
   tvdbId: number;
-  tvMazeId: number;
-  tvRageId: number;
   tmdbId: number;
   useSceneNumbering: boolean;
   seasonType: string;

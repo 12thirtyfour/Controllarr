@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
@@ -121,80 +120,49 @@ namespace NzbDrone.Core.MediaFiles
 
             var environmentVariables = new StringDictionary();
 
-            environmentVariables.Add("Sonarr_SourcePath", sourcePath);
-            environmentVariables.Add("Sonarr_DestinationPath", destinationFilePath);
+            environmentVariables.Add("Controllarr_SourcePath", sourcePath);
+            environmentVariables.Add("Controllarr_DestinationPath", destinationFilePath);
 
-            environmentVariables.Add("Sonarr_InstanceName", _configFileProvider.InstanceName);
-            environmentVariables.Add("Sonarr_ApplicationUrl", _configService.ApplicationUrl);
-            environmentVariables.Add("Sonarr_TransferMode", mode.ToString());
+            environmentVariables.Add("Controllarr_InstanceName", _configFileProvider.InstanceName);
+            environmentVariables.Add("Controllarr_ApplicationUrl", _configService.ApplicationUrl);
+            environmentVariables.Add("Controllarr_TransferMode", mode.ToString());
 
-            environmentVariables.Add("Sonarr_Series_Id", series.Id.ToString());
-            environmentVariables.Add("Sonarr_Series_Title", series.Title);
-            environmentVariables.Add("Sonarr_Series_TitleSlug", series.TitleSlug);
-            environmentVariables.Add("Sonarr_Series_Path", series.Path);
-            environmentVariables.Add("Sonarr_Series_TvdbId", series.CatalogId.ToString());
-            environmentVariables.Add("Sonarr_Series_TvMazeId", "0");
-            environmentVariables.Add("Sonarr_Series_TmdbId", "0");
-            environmentVariables.Add("Sonarr_Series_ImdbId", string.Empty);
-            environmentVariables.Add("Sonarr_Series_Type", series.SeriesType.ToString());
-            environmentVariables.Add("Sonarr_Series_OriginalLanguage", IsoLanguages.Get(series.OriginalLanguage).ThreeLetterCode);
-            environmentVariables.Add("Sonarr_Series_Genres", string.Join("|", series.Genres));
-            environmentVariables.Add("Sonarr_Series_Tags", string.Join("|", _tagRepository.GetTags(series.Tags).Select(t => t.Label)));
+            environmentVariables.Add("Controllarr_Platform_Id", series.Id.ToString());
+            environmentVariables.Add("Controllarr_Platform_Title", series.Title);
+            environmentVariables.Add("Controllarr_Platform_TitleSlug", series.TitleSlug);
+            environmentVariables.Add("Controllarr_Platform_Path", series.Path);
+            environmentVariables.Add("Controllarr_Platform_CatalogId", series.CatalogId.ToString());
+            environmentVariables.Add("Controllarr_Platform_Type", series.SeriesType.ToString());
+            environmentVariables.Add("Controllarr_Platform_OriginalLanguage", IsoLanguages.Get(series.OriginalLanguage).ThreeLetterCode);
+            environmentVariables.Add("Controllarr_Platform_Genres", string.Join("|", series.Genres));
+            environmentVariables.Add("Controllarr_Platform_Tags", string.Join("|", _tagRepository.GetTags(series.Tags).Select(t => t.Label)));
 
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeCount", localEpisode.Episodes.Count.ToString());
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeIds", string.Join(",", localEpisode.Episodes.Select(e => e.Id)));
-            environmentVariables.Add("Sonarr_EpisodeFile_SeasonNumber", localEpisode.SeasonNumber.ToString());
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeNumbers", string.Join(",", localEpisode.Episodes.Select(e => e.GameNumber)));
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeAirDates", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDate)));
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeAirDatesUtc", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDateUtc)));
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeTitles", string.Join("|", localEpisode.Episodes.Select(e => e.Title)));
-            environmentVariables.Add("Sonarr_EpisodeFile_EpisodeOverviews", string.Join("|", localEpisode.Episodes.Select(e => e.Overview)));
-            environmentVariables.Add("Sonarr_EpisodeFile_Quality", localEpisode.Quality.Quality.Name);
-            environmentVariables.Add("Sonarr_EpisodeFile_QualityVersion", localEpisode.Quality.Revision.Version.ToString());
-            environmentVariables.Add("Sonarr_EpisodeFile_ReleaseGroup", localEpisode.ReleaseGroup ?? string.Empty);
-            environmentVariables.Add("Sonarr_EpisodeFile_SceneName", localEpisode.SceneName ?? string.Empty);
+            environmentVariables.Add("Controllarr_RomFile_GameCount", localEpisode.Episodes.Count.ToString());
+            environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", localEpisode.Episodes.Select(e => e.Id)));
+            environmentVariables.Add("Controllarr_RomFile_RegionNumber", localEpisode.SeasonNumber.ToString());
+            environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", localEpisode.Episodes.Select(e => e.GameNumber)));
+            environmentVariables.Add("Controllarr_RomFile_GameReleaseDates", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDate)));
+            environmentVariables.Add("Controllarr_RomFile_GameReleaseDatesUtc", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDateUtc)));
+            environmentVariables.Add("Controllarr_RomFile_GameTitles", string.Join("|", localEpisode.Episodes.Select(e => e.Title)));
+            environmentVariables.Add("Controllarr_RomFile_GameOverviews", string.Join("|", localEpisode.Episodes.Select(e => e.Overview)));
+            environmentVariables.Add("Controllarr_RomFile_Quality", localEpisode.Quality.Quality.Name);
+            environmentVariables.Add("Controllarr_RomFile_QualityVersion", localEpisode.Quality.Revision.Version.ToString());
+            environmentVariables.Add("Controllarr_RomFile_ReleaseGroup", localEpisode.ReleaseGroup ?? string.Empty);
+            environmentVariables.Add("Controllarr_RomFile_SceneName", localEpisode.SceneName ?? string.Empty);
 
-            environmentVariables.Add("Sonarr_Download_Client", downloadClientInfo?.Name ?? string.Empty);
-            environmentVariables.Add("Sonarr_Download_Client_Type", downloadClientInfo?.Type ?? string.Empty);
-            environmentVariables.Add("Sonarr_Download_Id", downloadId ?? string.Empty);
+            environmentVariables.Add("Controllarr_Download_Client", downloadClientInfo?.Name ?? string.Empty);
+            environmentVariables.Add("Controllarr_Download_Client_Type", downloadClientInfo?.Type ?? string.Empty);
+            environmentVariables.Add("Controllarr_Download_Id", downloadId ?? string.Empty);
 
-            environmentVariables.Add("Sonarr_EpisodeFile_CustomFormat", string.Join("|", localEpisode.CustomFormats));
-            environmentVariables.Add("Sonarr_EpisodeFile_CustomFormatScore", localEpisode.CustomFormatScore.ToString());
+            environmentVariables.Add("Controllarr_RomFile_CustomFormat", string.Join("|", localEpisode.CustomFormats));
+            environmentVariables.Add("Controllarr_RomFile_CustomFormatScore", localEpisode.CustomFormatScore.ToString());
 
             if (oldFiles.Any())
             {
-                environmentVariables.Add("Sonarr_DeletedRelativePaths", string.Join("|", oldFiles.Select(e => e.EpisodeFile.RelativePath)));
-                environmentVariables.Add("Sonarr_DeletedPaths", string.Join("|", oldFiles.Select(e => Path.Combine(series.Path, e.EpisodeFile.RelativePath))));
-                environmentVariables.Add("Sonarr_DeletedDateAdded", string.Join("|", oldFiles.Select(e => e.EpisodeFile.DateAdded)));
-                environmentVariables.Add("Sonarr_DeletedRecycleBinPaths", string.Join("|", oldFiles.Select(e => e.RecycleBinPath ?? string.Empty)));
-            }
-
-            var controllarrVariables = new Dictionary<string, string>();
-            foreach (string key in environmentVariables.Keys)
-            {
-                if (key.StartsWith("Sonarr_", StringComparison.OrdinalIgnoreCase))
-                {
-                    var val = environmentVariables[key];
-                    var suffix = key.AsSpan(7);
-                    controllarrVariables[$"Controllarr_{suffix}"] = val;
-
-                    if (suffix.StartsWith("EpisodeFile_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        controllarrVariables[$"Controllarr_RomFile_{suffix.Slice(12)}"] = val;
-                    }
-                    else if (suffix.StartsWith("Series_", StringComparison.OrdinalIgnoreCase))
-                    {
-                        controllarrVariables[$"Controllarr_Platform_{suffix.Slice(7)}"] = val;
-                    }
-                }
-            }
-
-            foreach (var kvp in controllarrVariables)
-            {
-                if (!environmentVariables.ContainsKey(kvp.Key))
-                {
-                    environmentVariables.Add(kvp.Key, kvp.Value);
-                }
+                environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", oldFiles.Select(e => e.EpisodeFile.RelativePath)));
+                environmentVariables.Add("Controllarr_DeletedPaths", string.Join("|", oldFiles.Select(e => Path.Combine(series.Path, e.EpisodeFile.RelativePath))));
+                environmentVariables.Add("Controllarr_DeletedDateAdded", string.Join("|", oldFiles.Select(e => e.EpisodeFile.DateAdded)));
+                environmentVariables.Add("Controllarr_DeletedRecycleBinPaths", string.Join("|", oldFiles.Select(e => e.RecycleBinPath ?? string.Empty)));
             }
 
             _logger.Debug("Executing external script: {0}", _configService.ScriptImportPath);

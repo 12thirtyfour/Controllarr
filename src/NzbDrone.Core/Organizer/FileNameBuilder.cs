@@ -1084,9 +1084,7 @@ namespace NzbDrone.Core.Organizer
 
         private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series)
         {
-            tokenHandlers["{ImdbId}"] = m => string.Empty;
             tokenHandlers["{TvdbId}"] = m => series.CatalogId.ToString();
-            tokenHandlers["{TvMazeId}"] = m => string.Empty;
             tokenHandlers["{TmdbId}"] = m => string.Empty;
         }
 

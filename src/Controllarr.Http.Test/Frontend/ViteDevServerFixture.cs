@@ -10,7 +10,7 @@ namespace Controllarr.Http.Test.Frontend
     [TestFixture]
     public class ViteDevServerFixture : TestBase
     {
-        private const string EnvironmentVariable = "SONARR_VITE_DEV_SERVER";
+        private const string EnvironmentVariable = "CONTROLLARR_VITE_DEV_SERVER";
 
         private string _previousAddress;
 

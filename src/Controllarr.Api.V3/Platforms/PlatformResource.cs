@@ -64,8 +64,6 @@ namespace Controllarr.Api.V3.Platforms
         public bool UseSceneNumbering { get; set; }
         public int Runtime { get; set; }
         public int TvdbId { get; set; }
-        public int TvRageId { get; set; }
-        public int TvMazeId { get; set; }
         public int TmdbId { get; set; }
         public DateTime? FirstAired { get; set; }
         public DateTime? LastAired { get; set; }
@@ -73,7 +71,6 @@ namespace Controllarr.Api.V3.Platforms
         public string CleanTitle { get; set; }
         public string OriginalTitle { get; set; }
         public string CleanOriginalTitle { get; set; }
-        public string ImdbId { get; set; }
         public string TitleSlug { get; set; }
         public string RootFolderPath { get; set; }
         public string Folder { get; set; }

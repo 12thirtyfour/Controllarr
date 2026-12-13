@@ -15,8 +15,6 @@ public class ReleaseInfoResource
     public string? Title { get; set; }
     public string? Format { get; set; }
     public int TvdbId { get; set; }
-    public int TvRageId { get; set; }
-    public string? ImdbId { get; set; }
     public DateTime PublishDate { get; set; }
     public string? CommentUrl { get; set; }
     public string? DownloadUrl { get; set; }
@@ -54,8 +52,6 @@ public static class ReleaseInfoResourceMapper
             Title = releaseInfo.Title,
             Format = format?.ToUpperInvariant(),
             TvdbId = releaseInfo.TvdbId,
-            TvRageId = releaseInfo.TvRageId,
-            ImdbId = releaseInfo.ImdbId,
             PublishDate = releaseInfo.PublishDate,
             CommentUrl = releaseInfo.CommentUrl,
             DownloadUrl = releaseInfo.DownloadUrl,

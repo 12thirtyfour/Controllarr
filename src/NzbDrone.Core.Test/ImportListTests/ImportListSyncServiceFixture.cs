@@ -44,18 +44,12 @@ namespace NzbDrone.Core.Test.ImportListTests
             _existingSeries = Builder<Platform>.CreateListOfSize(3)
                 .TheFirst(1)
                 .With(s => s.CatalogId = 6)
-                .With(s => s.MalIds = new HashSet<int> { 6 })
-                .With(s => s.AniListIds = new HashSet<int> { 6 })
                 .With(s => s.Monitored = true)
                 .TheNext(1)
                 .With(s => s.CatalogId = 7)
-                .With(s => s.MalIds = new HashSet<int> { 7 })
-                .With(s => s.AniListIds = new HashSet<int> { 7 })
                 .With(s => s.Monitored = true)
                 .TheNext(1)
                 .With(s => s.CatalogId = 8)
-                .With(s => s.MalIds = new HashSet<int> { 8 })
-                .With(s => s.AniListIds = new HashSet<int> { 8 })
                 .With(s => s.Monitored = true)
                 .Build().ToList();
 
@@ -99,10 +93,6 @@ namespace NzbDrone.Core.Test.ImportListTests
                   .Setup(v => v.SearchForNewSeries(It.IsAny<string>(), It.IsAny<Language>()))
                   .Returns(new List<Platform>());
 
-            Mocker.GetMock<ISearchForNewPlatforms>()
-                  .Setup(v => v.SearchForNewSeriesByImdbId(It.IsAny<string>(), It.IsAny<Language>()))
-                  .Returns(new List<Platform>());
-
             Mocker.GetMock<IImportListFactory>()
                   .Setup(v => v.All())
                   .Returns(() => _importLists.Select(x => x.Definition as ImportListDefinition).ToList());
@@ -135,22 +125,6 @@ namespace NzbDrone.Core.Test.ImportListTests
         private void WithTvdbId()
         {
             _list1Series.First().TvdbId = 81189;
-        }
-
-        private void WithImdbId()
-        {
-            _list1Series.First().ImdbId = "tt0496424";
-
-            Mocker.GetMock<ISearchForNewPlatforms>()
-                .Setup(s => s.SearchForNewSeriesByImdbId(_list1Series.First().ImdbId, It.IsAny<Language>()))
-                .Returns(
-                    Builder<Platform>
-                        .CreateListOfSize(1)
-                        .All()
-                        .With(s => s.Title = "Breaking Bad")
-                        .With(s => s.CatalogId = 81189)
-                        .Build()
-                        .ToList());
         }
 
         private void WithExistingSeries()
@@ -367,44 +341,6 @@ namespace NzbDrone.Core.Test.ImportListTests
         }
 
         [Test]
-        public void should_not_clean_on_clean_library_if_malid_match()
-        {
-            WithList(1, true);
-            WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
-            var importListItems = WithImportListItems(_existingSeries.Count - 1);
-            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-
-            for (var i = 0; i < importListItems.Count; i++)
-            {
-                importListItems[i].MalId = _existingSeries[i].MalIds.First();
-            }
-
-            Subject.Execute(_commandAll);
-
-            Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
-        }
-
-        [Test]
-        public void should_not_clean_on_clean_library_if_anilistid_match()
-        {
-            WithList(1, true);
-            WithCleanLevel(ListSyncLevelType.KeepAndUnmonitor);
-            var importListItems = WithImportListItems(_existingSeries.Count - 1);
-            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-
-            for (var i = 0; i < importListItems.Count; i++)
-            {
-                importListItems[i].AniListId = _existingSeries[i].AniListIds.First();
-            }
-
-            Subject.Execute(_commandAll);
-
-            Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<List<Platform>>(s => s.Count == 1 && s.All(m => !m.Monitored)), false), Times.Once());
-        }
-
-        [Test]
         public void should_tag_series_on_clean_library_if_config_value_keepAndTag()
         {
             _importListFetch.Series.ForEach(m => m.ImportListId = 1);
@@ -519,23 +455,6 @@ namespace NzbDrone.Core.Test.ImportListTests
 
             Mocker.GetMock<ISearchForNewPlatforms>()
                   .Verify(v => v.SearchForNewSeries(It.IsAny<string>(), It.IsAny<Language>()), Times.Never());
-        }
-
-        [Test]
-        public void should_search_by_imdb_if_series_title_and_series_imdb()
-        {
-            _importListFetch.Series.ForEach(m => m.ImportListId = 1);
-
-            WithList(1, true);
-            WithImdbId();
-
-            Subject.Execute(_commandAll);
-
-            Mocker.GetMock<ISearchForNewPlatforms>()
-                  .Verify(v => v.SearchForNewSeriesByImdbId(It.IsAny<string>(), It.IsAny<Language>()), Times.Once());
-
-            Mocker.GetMock<IAddPlatformService>()
-                .Verify(v => v.AddSeries(It.Is<List<Platform>>(t => t.Count == 1), It.IsAny<bool>()));
         }
 
         [Test]

@@ -772,16 +772,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             return true;
         }
 
-        public List<Platform> SearchForNewSeriesByImdbId(string imdbId, Language language)
-        {
-            return SearchForNewSeries(imdbId, language);
-        }
-
-        public List<Platform> SearchForNewSeriesByTmdbId(int tmdbId, Language language)
-        {
-            return SearchForNewSeries($"tvdb:{tmdbId}", language);
-        }
-
         public List<Platform> GetAllPlatforms(Language language)
         {
             return BuiltInPlatforms.Select(MapPlatformToSeries).ToList();

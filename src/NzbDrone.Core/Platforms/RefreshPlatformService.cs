@@ -110,8 +110,6 @@ namespace NzbDrone.Core.Platforms
             series.Title = seriesInfo.Title;
             series.Year = seriesInfo.Year;
             series.TitleSlug = seriesInfo.TitleSlug;
-            series.MalIds = seriesInfo.MalIds;
-            series.AniListIds = seriesInfo.AniListIds;
             series.Overview = seriesInfo.Overview;
             series.OriginalLanguage = seriesInfo.OriginalLanguage;
             series.Status = seriesInfo.Status;
