@@ -48,8 +48,6 @@ public class MediaManagementSettingsResource : RestResource
 
     public string? ExtraFileExtensions { get; set; }
 
-    public bool EnableMediaInfo { get; set; }
-
     public string? UserRejectedExtensions { get; set; }
 
     public PlatformPackUpgradeType SeasonPackUpgrade { get; set; }
@@ -95,7 +93,6 @@ public static class MediaManagementConfigResourceMapper
             ScriptImportPath = model.ScriptImportPath,
             ImportExtraFiles = model.ImportExtraFiles,
             ExtraFileExtensions = model.ExtraFileExtensions,
-            EnableMediaInfo = model.EnableMediaInfo,
             UserRejectedExtensions = model.UserRejectedExtensions,
             SeasonPackUpgrade = model.SeasonPackUpgrade,
             SeasonPackUpgradeThreshold = model.SeasonPackUpgradeThreshold,

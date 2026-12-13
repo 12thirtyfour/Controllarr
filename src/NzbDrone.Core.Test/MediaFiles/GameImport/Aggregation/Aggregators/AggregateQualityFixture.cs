@@ -43,7 +43,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                           .Returns(new AugmentQualityResult(QualitySource.Prototype, Confidence.Default, 0, Confidence.Default, new Revision(), Confidence.Default));
 
             _releaseNameAugmenter.Setup(s => s.AugmentQuality(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
-                                 .Returns(AugmentQualityResult.SourceOnly(QualitySource.Verified, Confidence.MediaInfo));
+                                 .Returns(AugmentQualityResult.SourceOnly(QualitySource.Verified, Confidence.Tag));
         }
 
         private void GivenAugmenters(params Mock<IAugmentQuality>[] mocks)

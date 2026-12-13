@@ -3,7 +3,6 @@ import ReleaseType from 'InteractiveImport/ReleaseType';
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
-import MediaInfo from 'typings/MediaInfo';
 
 export interface RomFile extends ModelBase {
   seriesId: number;
@@ -20,7 +19,6 @@ export interface RomFile extends ModelBase {
   customFormatScore: number;
   indexerFlags: number;
   releaseType: ReleaseType;
-  mediaInfo: MediaInfo;
   qualityCutoffNotMet: boolean;
 }
 

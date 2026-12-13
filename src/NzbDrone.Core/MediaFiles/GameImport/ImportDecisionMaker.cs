@@ -32,7 +32,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
         private readonly IMediaFileService _mediaFileService;
         private readonly IAggregationService _aggregationService;
         private readonly IDiskProvider _diskProvider;
-        private readonly IDetectSample _detectSample;
         private readonly ITrackedDownloadService _trackedDownloadService;
         private readonly ILocalGameCustomFormatCalculationService _formatCalculator;
         private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
@@ -42,7 +41,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                                    IMediaFileService mediaFileService,
                                    IAggregationService aggregationService,
                                    IDiskProvider diskProvider,
-                                   IDetectSample detectSample,
                                    ITrackedDownloadService trackedDownloadService,
                                    ILocalGameCustomFormatCalculationService formatCalculator,
                                    Logger logger,
@@ -52,7 +50,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             _mediaFileService = mediaFileService;
             _aggregationService = aggregationService;
             _diskProvider = diskProvider;
-            _detectSample = detectSample;
             _trackedDownloadService = trackedDownloadService;
             _formatCalculator = formatCalculator;
             _logger = logger;
@@ -80,9 +77,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
             _logger.Debug("Analyzing {0}/{1} files.", newFiles.Count, videoFiles.Count);
 
-            // If not importing from a scene source (series folder for example), then assume all files are not samples
-            // to avoid using media info on every file needlessly (especially if Analyse Media Files is disabled).
-            var nonSampleVideoFileCount = sceneSource ? GetNonSampleVideoFileCount(newFiles, series, downloadClientItemInfo, folderInfo) : videoFiles.Count;
+            var otherFileCount = sceneSource ? newFiles.Count : videoFiles.Count;
 
             var decisions = new List<ImportDecision>();
 
@@ -102,10 +97,10 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     Path = file,
                     SceneSource = sceneSource,
                     ExistingFile = series.Path.IsParentPath(file),
-                    OtherVideoFiles = nonSampleVideoFileCount > 1
+                    OtherVideoFiles = otherFileCount > 1
                 };
 
-                decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, nonSampleVideoFileCount > 1));
+                decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, otherFileCount > 1));
             }
 
             return decisions;
@@ -265,31 +260,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             }
 
             return null;
-        }
-
-        private int GetNonSampleVideoFileCount(List<string> videoFiles, Platform series, ParsedGameInfo downloadClientItemInfo, ParsedGameInfo folderInfo)
-        {
-            var isPossibleSpecialEpisode = downloadClientItemInfo?.IsPossibleSpecialEpisode ?? false;
-
-            // If we might already have a special, don't try to get it from the folder info.
-            isPossibleSpecialEpisode = isPossibleSpecialEpisode || (folderInfo?.IsPossibleSpecialEpisode ?? false);
-
-            return videoFiles.Count(file =>
-            {
-                if (MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(file)))
-                {
-                    return true;
-                }
-
-                var sample = _detectSample.IsSample(series, file, isPossibleSpecialEpisode);
-
-                if (sample == DetectSampleResult.Sample)
-                {
-                    return false;
-                }
-
-                return true;
-            });
         }
 
         private bool IsPartialSeason(LocalGame localEpisode)

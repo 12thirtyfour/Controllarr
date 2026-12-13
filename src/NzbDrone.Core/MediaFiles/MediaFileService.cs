@@ -20,7 +20,6 @@ namespace NzbDrone.Core.MediaFiles
         List<RomFile> GetFilesBySeriesIds(List<int> seriesIds);
         List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber);
         List<RomFile> GetFiles(IEnumerable<int> ids);
-        List<RomFile> GetFilesWithoutMediaInfo();
         List<string> FilterExistingFiles(List<string> files, Platform series);
         RomFile Get(int id);
         List<RomFile> Get(IEnumerable<int> ids);
@@ -85,11 +84,6 @@ namespace NzbDrone.Core.MediaFiles
         public List<RomFile> GetFiles(IEnumerable<int> ids)
         {
             return _mediaFileRepository.Get(ids).ToList();
-        }
-
-        public List<RomFile> GetFilesWithoutMediaInfo()
-        {
-            return _mediaFileRepository.GetFilesWithoutMediaInfo();
         }
 
         public List<string> FilterExistingFiles(List<string> files, Platform series)

@@ -110,10 +110,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             {
                 quality.ResolutionDetectionSource = QualityDetectionSource.Unknown;
             }
-            else if (resolutionConfidence == Confidence.MediaInfo)
-            {
-                quality.ResolutionDetectionSource = QualityDetectionSource.MediaInfo;
-            }
             else if (resolutionConfidence == Confidence.Fallback)
             {
                 quality.ResolutionDetectionSource = QualityDetectionSource.Extension;

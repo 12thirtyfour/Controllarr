@@ -4,7 +4,6 @@
     {
         Unknown,
         Name,
-        Extension,
-        MediaInfo
+        Extension
     }
 }

@@ -6,7 +6,6 @@ using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
 
@@ -27,7 +26,6 @@ namespace NzbDrone.Core.Parser.Model
         public List<Language> Languages { get; set; } = [];
         public IndexerFlags IndexerFlags { get; set; }
         public ReleaseType ReleaseType { get; set; }
-        public MediaInfoModel MediaInfo { get; set; }
         public bool ExistingFile { get; set; }
         public bool SceneSource { get; set; }
         public string ReleaseGroup { get; set; }
@@ -100,7 +98,6 @@ namespace NzbDrone.Core.Parser.Model
                 PlatformId = Series.Id,
                 Path = Path.CleanFilePath(),
                 Quality = Quality ?? new QualityModel(RomHashVerified ? Qualities.Quality.VerifiedGoodDump : Qualities.Quality.Unknown),
-                MediaInfo = MediaInfo,
                 Platform = Series,
                 RegionNumber = SeasonNumber,
                 Games = Episodes,

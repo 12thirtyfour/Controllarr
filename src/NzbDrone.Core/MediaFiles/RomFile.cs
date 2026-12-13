@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
@@ -25,7 +24,6 @@ namespace NzbDrone.Core.MediaFiles
         public string ChdHash { get; set; }
         public QualityModel Quality { get; set; }
         public IndexerFlags IndexerFlags { get; set; }
-        public MediaInfoModel MediaInfo { get; set; }
         public LazyLoaded<List<Game>> Games { get; set; }
         public LazyLoaded<Platform> Platform { get; set; }
         public List<Language> Languages { get; set; }

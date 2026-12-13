@@ -46,7 +46,6 @@ RUN RID=$([ "$TARGETARCH" = "arm64" ] && echo "linux-arm64" || echo "linux-x64")
     rm -f /app/bin/ServiceInstall.* /app/bin/ServiceUninstall.* /app/bin/Controllarr.Windows.* && \
     cp LICENSE.md /app/bin/ && \
     chmod +x /app/bin/Controllarr && \
-    find /app/bin -name "ffprobe" -exec chmod +x {} \; && \
     chmod -R a+rX /app/bin
 
 # ==============================================================================

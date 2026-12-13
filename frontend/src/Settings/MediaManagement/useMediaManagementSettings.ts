@@ -20,7 +20,6 @@ export interface MediaManagementSettingsModel {
   userRejectedExtensions: string;
   autoUnmonitorPreviouslyDownloadedGames: boolean;
   downloadPropersAndRepacks: string;
-  enableMediaInfo: boolean;
   rescanAfterRefresh: string;
   setPermissionsLinux: boolean;
   chmodFolder: string;

@@ -115,7 +115,6 @@ Controllarr parses online and user-supplied DAT/SMDB catalogs and communicates w
 - **NLog** — [BSD-3-Clause License](https://github.com/NLog/NLog/blob/master/LICENSE.txt) (Structured logging)
 - **DryIoc** — [MIT License](https://github.com/dadhi/DryIoc/blob/master/LICENSE.txt) (Dependency injection container)
 - **Lib.Harmony** — [MIT License](https://github.com/pardeike/Harmony/blob/master/LICENSE) (Runtime patching in `Controllarr.RuntimePatches`)
-- **Openur.FFMpegCore / Openur.FFprobeStatic** — MIT / LGPL-2.1 (Media container probing)
 - **Sentry (`Sentry` / `@sentry/browser`)** — [MIT License](https://github.com/getsentry/sentry-dotnet/blob/main/LICENSE) (Optional error reporting SDK)
 - **MiniProfiler.AspNetCore** — [MIT License](https://github.com/MiniProfiler/dotnet/blob/main/LICENSE.txt) (Optional request profiling)
 - **IPAddressRange** — [MPL-2.0 License](https://github.com/jsakamoto/ipaddressrange/blob/master/LICENSE) (Trusted network CIDR range matching)

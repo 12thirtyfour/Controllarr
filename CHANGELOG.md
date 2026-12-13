@@ -25,6 +25,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-13
 
+### Removed
+- **Complete `ffprobe`, `FFMpegCore`, `MediaInfo`, and Video Sample-Detection Removal**:
+  - Removed `Openur.FFMpegCore` and `Openur.FFprobeStatic` NuGet dependencies from `Controllarr.Core.csproj` as well as `ffprobe` permission handling from `Dockerfile`, `InstallUpdateService.cs`, `.github/actions/package/package.sh`, and `.github/actions/test/action.yml`, and removed the `Openur.FFMpegCore / Openur.FFprobeStatic` entry from `THIRD_PARTY_NOTICES.md`.
+  - Deleted all leftover video/MediaInfo probing, HDR/codec/subtitle stream formatting, and TV sample-detection code (`MediaInfo/*`, `DetectSample*`, `AugmentLanguageFromMediaInfo`, `AugmentQualityFromMediaInfo`, `MediaInfoResource`, `MediaInfoStreamResource`, `EnableMediaInfo`, `StreamingExtensions`, `{MediaInfo ...}` naming tokens, `Sonarr_EpisodeFile_MediaInfo_*` script env vars, and `GetFilesWithoutMediaInfo()`), and cleaned TV/movie extra folder/file patterns in `DiskScanService.cs`.
+  - Removed the frontend `MediaInfo` popover, `MediaInfo.tsx`, `typings/MediaInfo.ts`, `formatBitrate.ts`, `MEDIA_INFO` icon, and `enableMediaInfo` setting type.
+
 ### Added
 - **Retail-First Region Search Priority (`GameSearchService.cs`, `GameSearchServiceFixture.cs`)**:
   - Updated `GameSearchService.SearchForBulkEpisodes` to prioritize Retail regions (`US`/`EUR`/`JPN`/`Other Regions`) first, followed by `Translations`, `Unlicensed` / `Aftermarket & Homebrew`, and finally `ROM Hacks` / `Utilities` / `Books, Magazines, and Samplers` (preserving oldest-searched-first fairness within each tier).

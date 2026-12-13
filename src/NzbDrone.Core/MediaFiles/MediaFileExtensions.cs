@@ -116,8 +116,6 @@ namespace NzbDrone.Core.MediaFiles
 
         public static HashSet<string> DiskExtensions => new([".img", ".iso", ".xiso", ".bin", ".nrg"], StringComparer.OrdinalIgnoreCase);
 
-        public static HashSet<string> StreamingExtensions => new([], StringComparer.OrdinalIgnoreCase);
-
         public static HashSet<string> RomExtensions => new(
         [
             ".zip", ".7z", ".chd", ".rvz", ".ciso", ".gcm", ".wbfs", ".wux", ".wud", ".wua", ".rpx", ".xci", ".nsp", ".nsz",

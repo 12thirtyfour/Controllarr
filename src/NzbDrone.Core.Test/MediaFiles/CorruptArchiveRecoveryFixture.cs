@@ -14,7 +14,6 @@ using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.LibraryImport;
-using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
@@ -129,7 +128,6 @@ namespace NzbDrone.Core.Test.MediaFiles
                 mediaFileService.Object,
                 new Mock<IMediaFileTableCleanupService>().Object,
                 new Mock<IRootFolderService>().Object,
-                new Mock<IUpdateMediaInfo>().Object,
                 new Mock<IEventAggregator>().Object,
                 LogManager.GetCurrentClassLogger(),
                 episodeService: episodeService.Object,
@@ -198,7 +196,6 @@ namespace NzbDrone.Core.Test.MediaFiles
                 mediaFileService.Object,
                 new Mock<IMediaFileTableCleanupService>().Object,
                 new Mock<IRootFolderService>().Object,
-                new Mock<IUpdateMediaInfo>().Object,
                 new Mock<IEventAggregator>().Object,
                 LogManager.GetCurrentClassLogger(),
                 episodeService: new Mock<IGameService>().Object,

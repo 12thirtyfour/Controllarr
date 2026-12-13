@@ -187,7 +187,6 @@ function GameSummary({
 
   const {
     path,
-    mediaInfo,
     size,
     languages,
     quality,
@@ -570,7 +569,6 @@ function GameSummary({
               qualityCutoffNotMet={qualityCutoffNotMet!}
               customFormats={customFormats!}
               customFormatScore={customFormatScore!}
-              mediaInfo={mediaInfo!}
               columns={COLUMNS}
               onDeleteRomFile={handleDeleteRomFile}
             />

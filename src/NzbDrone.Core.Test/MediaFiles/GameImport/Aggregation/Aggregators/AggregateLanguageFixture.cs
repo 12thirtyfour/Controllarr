@@ -45,7 +45,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             var fileNameAugmenter = new Mock<IAugmentLanguage>();
             var folderNameAugmenter = new Mock<IAugmentLanguage>();
             var clientInfoAugmenter = new Mock<IAugmentLanguage>();
-            var mediaInfoAugmenter = new Mock<IAugmentLanguage>();
 
             fileNameAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(fileNameLanguages, Confidence.Filename));
@@ -56,10 +55,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
             clientInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
                    .Returns(new AugmentLanguageResult(clientLanguages, Confidence.DownloadClientItem));
 
-            mediaInfoAugmenter.Setup(s => s.AugmentLanguage(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
-                   .Returns(new AugmentLanguageResult(mediaInfoLanguages, Confidence.MediaInfo));
-
-            var mocks = new List<Mock<IAugmentLanguage>> { fileNameAugmenter, folderNameAugmenter, clientInfoAugmenter, mediaInfoAugmenter };
+            var mocks = new List<Mock<IAugmentLanguage>> { fileNameAugmenter, folderNameAugmenter, clientInfoAugmenter };
 
             Mocker.SetConstant<IEnumerable<IAugmentLanguage>>(mocks.Select(c => c.Object));
         }
@@ -147,17 +143,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Aggregation.Aggregators
                             null);
 
             Subject.Aggregate(_localEpisode, null).Languages.Should().Equal(new List<Language> { Language.French, Language.German });
-        }
-
-        [Test]
-        public void should_use_mediainfo_over_others()
-        {
-            GivenAugmenters(new List<Language> { Language.Unknown },
-                            new List<Language> { Language.French, Language.German },
-                            new List<Language> { Language.Unknown },
-                            new List<Language> { Language.Japanese, Language.English });
-
-            Subject.Aggregate(_localEpisode, null).Languages.Should().Equal(new List<Language> { Language.Japanese, Language.English });
         }
 
         [Test]

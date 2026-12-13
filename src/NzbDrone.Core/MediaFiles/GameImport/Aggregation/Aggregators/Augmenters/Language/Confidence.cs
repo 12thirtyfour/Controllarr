@@ -5,7 +5,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators.Augmenters
         Default,
         Filename,
         Foldername,
-        DownloadClientItem,
-        MediaInfo
+        DownloadClientItem
     }
 }

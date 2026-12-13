@@ -4,10 +4,8 @@ using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators;
-using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
@@ -21,20 +19,14 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
     {
         private readonly IEnumerable<IAggregateLocalGame> _augmenters;
         private readonly IDiskProvider _diskProvider;
-        private readonly IVideoFileInfoReader _videoFileInfoReader;
-        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public AggregationService(IEnumerable<IAggregateLocalGame> augmenters,
                                  IDiskProvider diskProvider,
-                                 IVideoFileInfoReader videoFileInfoReader,
-                                 IConfigService configService,
                                  Logger logger)
         {
             _augmenters = augmenters.OrderBy(a => a.Order).ToList();
             _diskProvider = diskProvider;
-            _videoFileInfoReader = videoFileInfoReader;
-            _configService = configService;
             _logger = logger;
         }
 
@@ -54,11 +46,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
 
             localEpisode.Size = _diskProvider.GetFileSize(localEpisode.Path);
             localEpisode.SceneName = localEpisode.SceneSource ? SceneNameCalculator.GetSceneName(localEpisode) : null;
-
-            if (isMediaFile && !MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(localEpisode.Path)) && (!localEpisode.ExistingFile || _configService.EnableMediaInfo))
-            {
-                localEpisode.MediaInfo = _videoFileInfoReader.GetMediaInfo(localEpisode.Path);
-            }
 
             foreach (var augmenter in _augmenters)
             {

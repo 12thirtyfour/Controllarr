@@ -46,7 +46,6 @@ import {
   FileArchive,
   FileOutput,
   FileQuestion,
-  FileText,
   FileVideo,
   Flag,
   FlaskConical,
@@ -178,7 +177,6 @@ export const KEYBOARD = Keyboard;
 export const LANGUAGE = Languages;
 export const LOGOUT = LogOut;
 export const MANAGE = ListChecks;
-export const MEDIA_INFO = FileText;
 export const MISSING = TriangleAlert;
 export const MONITORED = Bookmark;
 export const MOVE_BOTTOM = ChevronsDown;

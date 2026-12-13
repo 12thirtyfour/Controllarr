@@ -1,21 +1,18 @@
 import React, { useCallback } from 'react';
-import Icon from 'Components/Icon';
 import IconButton from 'Components/Link/IconButton';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
-import Popover from 'Components/Tooltip/Popover';
 import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import GameQuality from 'Game/GameQuality';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
-import { icons, kinds, tooltipPositions } from 'Helpers/Props';
+import { icons, kinds } from 'Helpers/Props';
 import { RomFile } from 'RomFile/RomFile';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
-import MediaInfo from './MediaInfo';
 import styles from './RomFileRow.module.css';
 
 interface RomFileRowProps
@@ -28,7 +25,6 @@ interface RomFileRowProps
     | 'customFormats'
     | 'customFormatScore'
     | 'qualityCutoffNotMet'
-    | 'mediaInfo'
   > {
   columns: Column[];
   onDeleteRomFile(): void;
@@ -43,7 +39,6 @@ function RomFileRow(props: RomFileRowProps) {
     customFormats,
     customFormatScore,
     qualityCutoffNotMet,
-    mediaInfo,
     columns,
     onDeleteRomFile,
   } = props;
@@ -113,15 +108,6 @@ function RomFileRow(props: RomFileRowProps) {
         if (name === 'actions') {
           return (
             <TableRowCell key={name} className={styles.actions}>
-              {mediaInfo ? (
-                <Popover
-                  anchor={<Icon name={icons.MEDIA_INFO} />}
-                  title={translate('MediaInfo')}
-                  body={<MediaInfo {...mediaInfo} />}
-                  position={tooltipPositions.LEFT}
-                />
-              ) : null}
-
               <IconButton
                 title={translate('DeleteGameFromDisk')}
                 aria-label={translate('DeleteGameFromDisk')}

@@ -26,7 +26,6 @@ do
   cp -r $uiFolder $sonarrFolder
   
   echo "Setting permissions"
-  find $sonarrFolder -name "ffprobe" -exec chmod a+x {} \;
   find $sonarrFolder -name "Controllarr" -exec chmod a+x {} \;
   find $sonarrFolder -name "Controllarr.Update" -exec chmod a+x {} \;
 

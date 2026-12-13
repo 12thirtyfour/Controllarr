@@ -4,7 +4,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators.Augmenters
     {
         Fallback,
         Default,
-        Tag,
-        MediaInfo
+        Tag
     }
 }

@@ -9,7 +9,6 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Processes;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.MediaFiles.MediaInfo;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tags;
@@ -24,7 +23,6 @@ namespace NzbDrone.Core.MediaFiles
     public class ImportScriptService : IImportScript
     {
         private readonly IConfigFileProvider _configFileProvider;
-        private readonly IVideoFileInfoReader _videoFileInfoReader;
         private readonly IProcessProvider _processProvider;
         private readonly IConfigService _configService;
         private readonly ITagRepository _tagRepository;
@@ -32,7 +30,6 @@ namespace NzbDrone.Core.MediaFiles
         private readonly Logger _logger;
 
         public ImportScriptService(IProcessProvider processProvider,
-                                   IVideoFileInfoReader videoFileInfoReader,
                                    IConfigService configService,
                                    IConfigFileProvider configFileProvider,
                                    ITagRepository tagRepository,
@@ -40,7 +37,6 @@ namespace NzbDrone.Core.MediaFiles
                                    Logger logger)
         {
             _processProvider = processProvider;
-            _videoFileInfoReader = videoFileInfoReader;
             _configService = configService;
             _configFileProvider = configFileProvider;
             _tagRepository = tagRepository;
@@ -162,31 +158,6 @@ namespace NzbDrone.Core.MediaFiles
             environmentVariables.Add("Sonarr_Download_Client_Type", downloadClientInfo?.Type ?? string.Empty);
             environmentVariables.Add("Sonarr_Download_Id", downloadId ?? string.Empty);
 
-            if (localEpisode.MediaInfo == null)
-            {
-                _logger.Trace("MediaInfo is null for episode file import. This may cause issues with the import script.");
-            }
-            else
-            {
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_AudioChannels",
-                    MediaInfoFormatter.FormatAudioChannels(localEpisode.MediaInfo.PrimaryAudioStream).ToString());
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_AudioCodec",
-                    MediaInfoFormatter.FormatAudioCodec(localEpisode.MediaInfo.PrimaryAudioStream, null));
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_AudioLanguages",
-                    localEpisode.MediaInfo.AudioStreams?.Select(l => l.Language).Distinct().ConcatToString(" / "));
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_Languages",
-                    localEpisode.MediaInfo.AudioStreams?.Select(l => l.Language).ConcatToString(" / "));
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_Height",
-                    localEpisode.MediaInfo.Height.ToString());
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_Width", localEpisode.MediaInfo.Width.ToString());
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_Subtitles",
-                    localEpisode.MediaInfo.SubtitleStreams?.Select(l => l.Language).ConcatToString(" / "));
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_VideoCodec",
-                    MediaInfoFormatter.FormatVideoCodec(localEpisode.MediaInfo, null));
-                environmentVariables.Add("Sonarr_EpisodeFile_MediaInfo_VideoDynamicRangeType",
-                    MediaInfoFormatter.FormatVideoDynamicRangeType(localEpisode.MediaInfo));
-            }
-
             environmentVariables.Add("Sonarr_EpisodeFile_CustomFormat", string.Join("|", localEpisode.CustomFormats));
             environmentVariables.Add("Sonarr_EpisodeFile_CustomFormatScore", localEpisode.CustomFormatScore.ToString());
 
@@ -256,7 +227,6 @@ namespace NzbDrone.Core.MediaFiles
 
             if (scriptImportInfo.Decision == ScriptImportDecision.RenameRequested)
             {
-                episodeFile.MediaInfo = _videoFileInfoReader.GetMediaInfo(mediaFile);
                 episodeFile.Path = null;
             }
 

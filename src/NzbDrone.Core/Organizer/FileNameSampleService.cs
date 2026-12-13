@@ -135,8 +135,7 @@ namespace NzbDrone.Core.Organizer
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Super.Mario.World.USA.sfc",
                 SceneName = "Super.Mario.World.USA",
-                ReleaseGroup = "No-Intro",
-                MediaInfo = null
+                ReleaseGroup = "No-Intro"
             };
 
             _multiEpisodeFile = new RomFile
@@ -144,8 +143,7 @@ namespace NzbDrone.Core.Organizer
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Final.Fantasy.VII.USA.Disc1.chd",
                 SceneName = "Final.Fantasy.VII.USA.Disc1",
-                ReleaseGroup = "Redump",
-                MediaInfo = null
+                ReleaseGroup = "Redump"
             };
 
             _dailyEpisodeFile = new RomFile
@@ -153,8 +151,7 @@ namespace NzbDrone.Core.Organizer
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "The.Legend.of.Zelda.Ocarina.of.Time.USA.Rev.A.z64",
                 SceneName = "The.Legend.of.Zelda.Ocarina.of.Time.USA.Rev.A",
-                ReleaseGroup = "No-Intro",
-                MediaInfo = null
+                ReleaseGroup = "No-Intro"
             };
 
             _animeEpisodeFile = new RomFile
@@ -162,8 +159,7 @@ namespace NzbDrone.Core.Organizer
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Chrono.Trigger.USA.sfc",
                 SceneName = "Chrono.Trigger.USA",
-                ReleaseGroup = "No-Intro",
-                MediaInfo = null
+                ReleaseGroup = "No-Intro"
             };
 
             _animeMultiEpisodeFile = new RomFile
@@ -171,8 +167,7 @@ namespace NzbDrone.Core.Organizer
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
                 RelativePath = "Metal.Gear.Solid.USA.Disc1.chd",
                 SceneName = "Metal.Gear.Solid.USA.Disc1",
-                ReleaseGroup = "Redump",
-                MediaInfo = null
+                ReleaseGroup = "Redump"
             };
         }
 

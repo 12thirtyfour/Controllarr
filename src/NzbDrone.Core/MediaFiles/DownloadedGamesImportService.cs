@@ -57,7 +57,6 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IParsingService _parsingService;
         private readonly IMakeImportDecision _importDecisionMaker;
         private readonly IImportApprovedGames _importApprovedEpisodes;
-        private readonly IDetectSample _detectSample;
         private readonly IRuntimeInfo _runtimeInfo;
         private readonly IConfigService _configService;
         private readonly IRejectedFileExtensionService _rejectedFileExtensionService;
@@ -76,7 +75,6 @@ namespace NzbDrone.Core.MediaFiles
                                                IParsingService parsingService,
                                                IMakeImportDecision importDecisionMaker,
                                                IImportApprovedGames importApprovedEpisodes,
-                                               IDetectSample detectSample,
                                                IRuntimeInfo runtimeInfo,
                                                IConfigService configService,
                                                IRejectedFileExtensionService rejectedFileExtensionService,
@@ -95,7 +93,6 @@ namespace NzbDrone.Core.MediaFiles
             _parsingService = parsingService;
             _importDecisionMaker = importDecisionMaker;
             _importApprovedEpisodes = importApprovedEpisodes;
-            _detectSample = detectSample;
             _runtimeInfo = runtimeInfo;
             _configService = configService;
             _rejectedFileExtensionService = rejectedFileExtensionService;
@@ -190,12 +187,8 @@ namespace NzbDrone.Core.MediaFiles
                         return false;
                     }
 
-                    if (_detectSample.IsSample(series, videoFile, episodeParseResult.IsPossibleSpecialEpisode) !=
-                        DetectSampleResult.Sample)
-                    {
-                        _logger.Warn("Non-sample file detected: [{0}]", videoFile);
-                        return false;
-                    }
+                    _logger.Warn("Unimported ROM file detected: [{0}]", videoFile);
+                    return false;
                 }
 
                 if (rarFiles.Any(f => _diskProvider.GetFileSize(f) > 10.Megabytes()))
@@ -837,7 +830,6 @@ namespace NzbDrone.Core.MediaFiles
                     Languages = orig.Languages,
                     IndexerFlags = orig.IndexerFlags,
                     ReleaseType = orig.ReleaseType,
-                    MediaInfo = orig.MediaInfo,
                     ExistingFile = false,
                     SceneSource = orig.SceneSource,
                     ReleaseGroup = orig.ReleaseGroup,
