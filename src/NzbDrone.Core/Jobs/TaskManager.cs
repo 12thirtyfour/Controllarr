@@ -214,8 +214,11 @@ namespace NzbDrone.Core.Jobs
 
                 var cached = _cache.Find(scheduledTask.TypeName);
 
-                cached.LastExecution = lastExecution;
-                cached.LastStartTime = startTime;
+                if (cached != null)
+                {
+                    cached.LastExecution = lastExecution;
+                    cached.LastStartTime = startTime;
+                }
             }
         }
 
@@ -229,8 +232,17 @@ namespace NzbDrone.Core.Jobs
 
             _scheduledTaskRepository.UpdateMany(new List<ScheduledTask> { rss, backup });
 
-            _cache.Find(rss.TypeName).Interval = rss.Interval;
-            _cache.Find(backup.TypeName).Interval = backup.Interval;
+            var cachedRss = _cache.Find(rss.TypeName);
+            if (cachedRss != null)
+            {
+                cachedRss.Interval = rss.Interval;
+            }
+
+            var cachedBackup = _cache.Find(backup.TypeName);
+            if (cachedBackup != null)
+            {
+                cachedBackup.Interval = backup.Interval;
+            }
         }
     }
 }

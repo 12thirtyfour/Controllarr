@@ -23,6 +23,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-13
+
+### Fixed
+- **TaskManager Startup Cache Null Guard (`TaskManager.cs`, `TaskManagerFixture.cs`)**:
+  - Null-guarded `_cache.Find(...)` in `TaskManager.Handle(CommandExecutedEvent)` and `TaskManager.HandleAsync(ConfigSavedEvent)` to prevent `NullReferenceException` when a command finishes before the scheduled task cache is initialized.
+- **Bandai Sufami Turbo No-Intro DAT Feed (`GameCatalogProxy.CatalogSync.cs`)**:
+  - Added explicit `sufamiturbo` DAT feed mapping in `BuildDatFeedsForPlatform` pointing to Libretro's `Nintendo - Sufami Turbo.dat` (instead of the non-existent `Bandai - Sufami Turbo.dat` 404 URL) so retail Sufami Turbo `.zip` ROMs verify against No-Intro hashes.
+
 ## 2026-12-12
 
 ### Changed

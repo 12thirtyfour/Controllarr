@@ -430,6 +430,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Microsoft%20-%20XBOX%20360%20(Games%20on%20Demand).dat", "No-Intro Xbox 360 Games on Demand"));
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Microsoft%20-%20XBOX%20360%20(Title%20Updates).dat", "No-Intro Xbox 360 Title Updates"));
             }
+            else if (slug == "sufamiturbo")
+            {
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Sufami%20Turbo.dat", "No-Intro"));
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/dat/Nintendo%20-%20Sufami%20Turbo.dat", "Libretro DAT"));
+            }
             else if (slug is "switch" or "switcheshop")
             {
                 // Nintendo Switch and Switch eShop catalogs are sourced from NSWDB and GameTDB (switchtdb.zip)
