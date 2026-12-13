@@ -141,18 +141,18 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_be_upgradable_if_only_episode_is_upgradable()
+        public void should_reject_single_game_when_already_imported_on_disk()
         {
             WithFirstFileUpgradable();
-            _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+            _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
-        public void should_be_upgradable_if_both_episodes_are_upgradable()
+        public void should_reject_multi_game_release_when_games_are_already_imported()
         {
             WithFirstFileUpgradable();
             WithSecondFileUpgradable();
-            _upgradeDisk.IsSatisfiedBy(_parseResultMulti, new()).Accepted.Should().BeTrue();
+            _upgradeDisk.IsSatisfiedBy(_parseResultMulti, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -226,7 +226,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_true_when_new_episode_is_proper_but_existing_is_not()
+        public void should_reject_when_existing_file_is_imported_even_if_proper()
         {
             GivenProfile(new QualityProfile
             {
@@ -237,7 +237,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             GivenFileQuality(new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)));
             GivenNewQuality(new QualityModel(Quality.UnverifiedRaw, new Revision(version: 2)));
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -286,7 +286,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_true_if_cutoff_is_not_met_and_new_quality_is_higher_and_language_is_higher()
+        public void should_reject_when_existing_file_is_imported_even_if_new_quality_is_higher()
         {
             GivenProfile(new QualityProfile
             {
@@ -297,11 +297,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             GivenFileQuality(new QualityModel(Quality.BetaProto, new Revision(version: 2)));
             GivenNewQuality(new QualityModel(Quality.NoIntroVerified, new Revision(version: 2)));
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
-        public void should_return_true_if_cutoff_is_not_met_and_language_is_higher()
+        public void should_reject_when_existing_file_is_imported_even_if_cutoff_is_not_met()
         {
             GivenProfile(new QualityProfile
             {
@@ -311,7 +311,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             });
 
             GivenFileQuality(new QualityModel(Quality.BetaProto, new Revision(version: 2)));
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -338,7 +338,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_true_if_cutoffs_are_met_but_is_a_revision_upgrade()
+        public void should_reject_when_existing_file_is_imported_even_if_revision_differs()
         {
             GivenProfile(new QualityProfile
             {
@@ -350,7 +350,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             GivenFileQuality(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)));
             GivenNewQuality(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 2)));
 
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -472,15 +472,27 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_accept_season_pack_when_mode_is_any_and_at_least_one_upgradable()
+        public void should_accept_region_pack_when_mode_is_any_and_at_least_one_missing()
         {
-            GivenProfile(new QualityProfile
-            {
-                Cutoff = Quality.NoIntroVerified.Id,
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                UpgradeAllowed = true
-            });
+            Mocker.GetMock<IConfigService>()
+                  .SetupGet(s => s.SeasonPackUpgrade)
+                  .Returns(PlatformPackUpgradeType.Any);
 
+            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.Episodes = new List<Game>
+                                         {
+                                             new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 1 },
+                                             new Game { RomFile = null, RomFileId = 0 }
+                                         };
+
+            var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
+
+            result.Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_reject_region_pack_when_all_games_are_already_imported()
+        {
             Mocker.GetMock<IConfigService>()
                   .SetupGet(s => s.SeasonPackUpgrade)
                   .Returns(PlatformPackUpgradeType.Any);
@@ -492,11 +504,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 2 }
                                          };
 
-            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
-
             var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
 
-            result.Accepted.Should().BeTrue();
+            result.Accepted.Should().BeFalse();
+            result.Reason.Should().Be(DownloadRejectionReason.DiskCutoffMet);
         }
 
         [Test]

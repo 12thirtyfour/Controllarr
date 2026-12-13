@@ -75,10 +75,17 @@ namespace NzbDrone.Core.IndexerSearch
 
         private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch)
         {
-            _logger.ProgressInfo("Performing search for {0} games", episodes.Count);
+            var missingEpisodes = episodes.Where(e => !e.HasFile).ToList();
+            if (missingEpisodes.Count == 0)
+            {
+                _logger.ProgressInfo("All {0} requested games are already imported on disk; skipping search.", episodes.Count);
+                return;
+            }
+
+            _logger.ProgressInfo("Performing search for {0} games", missingEpisodes.Count);
             var downloadedCount = 0;
 
-            var orderedEpisodes = episodes
+            var orderedEpisodes = missingEpisodes
                 .OrderBy(e => GetSearchRegionPriority(e.RegionNumber))
                 .ThenBy(e => e.LastSearchTime ?? DateTime.MinValue)
                 .ThenBy(e => e.RegionNumber);
@@ -116,7 +123,7 @@ namespace NzbDrone.Core.IndexerSearch
                 }
             }
 
-            _logger.ProgressInfo("Completed search for {0} games. {1} releases downloaded.", episodes.Count, downloadedCount);
+            _logger.ProgressInfo("Completed search for {0} games. {1} releases downloaded.", missingEpisodes.Count, downloadedCount);
         }
 
         private bool IsMonitored(bool episodeMonitored, bool seriesMonitored)
@@ -137,6 +144,12 @@ namespace NzbDrone.Core.IndexerSearch
                 try
                 {
                     var episode = _episodeService.GetEpisode(episodeId);
+                    if (episode != null && episode.HasFile)
+                    {
+                        _logger.ProgressInfo("Skipping search for '{0}' because it is already imported on disk.", episode.Title);
+                        continue;
+                    }
+
                     if (episode != null && TryAcquireRomHackPatch(episode))
                     {
                         _logger.ProgressInfo("Game search completed via patch-first ROM hack acquisition.");
@@ -273,52 +286,7 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void Execute(CutoffUnmetGameSearchCommand message)
         {
-            var monitored = message.Monitored;
-
-            var pagingSpec = new PagingSpec<Game>
-                             {
-                                 Page = 1,
-                                 PageSize = 100000,
-                                 SortDirection = SortDirection.Ascending,
-                                 SortKey = "Id"
-                             };
-
-            if (message.SeriesId.HasValue)
-            {
-                var seriesId = message.SeriesId.Value;
-                pagingSpec.FilterExpressions.Add(v => v.PlatformId == seriesId);
-            }
-
-            if (monitored)
-            {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == true && v.Platform.Monitored == true);
-            }
-            else
-            {
-                pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
-            }
-
-            if (message.SeriesIds?.Any() == true)
-            {
-                pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.PlatformId));
-            }
-
-            if (message.QualityProfileIds?.Any() == true)
-            {
-                pagingSpec.FilterExpressions.Add(e => message.QualityProfileIds.Contains(e.Platform.QualityProfileId));
-            }
-
-            if (message.SeriesType?.Any() == true)
-            {
-                pagingSpec.FilterExpressions.Add(e => message.SeriesType.Contains(e.Platform.SeriesType));
-            }
-
-            var episodes = _episodeCutoffService.EpisodesWhereCutoffUnmet(pagingSpec, message.SeriesTags, message.Quality).Records.ToList();
-            var queue = GetQueuedEpisodeIds();
-            var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
-            var cutoffUnmet = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
-
-            SearchForBulkEpisodes(cutoffUnmet, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
+            _logger.ProgressInfo("Skipping cutoff unmet search; hash-verified ROMs do not perform quality upgrades on already-imported games.");
         }
 
         public void Handle(ApplicationShutdownRequested message)

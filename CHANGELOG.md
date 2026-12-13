@@ -27,6 +27,10 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **No Quality Upgrades or Re-Searching for Already-Imported Games**:
+    - Updated `UpgradeDiskSpecification` so already-imported hash-verified ROMs (and region/collection packs with 0 missing games) are never re-downloaded for TV-style quality upgrades, while packs filling missing games continue to be accepted.
+    - Updated `GameSearchService` to skip already-imported (`HasFile`) games in `GameSearchCommand` and `SearchForBulkEpisodes`, and turned `CutoffUnmetGameSearchCommand` into a no-op.
+    - Removed the obsolete `/wanted/cutoffunmet` route from `AppRoutes.tsx`.
   - **Low-CPU Multitasking & Compression Throttling**:
     - Raised `CommandExecutor.THREAD_LIMIT` from `3` to `6` so quick UI-triggered tasks don't stall behind background jobs.
     - Scoped `RequiresDiskAccess` locking in `CommandQueue` by platform ID so disk operations on different platforms (up to 3) run concurrently while same-platform and global disk operations remain serialized.

@@ -58,7 +58,6 @@ const UpdateLogFiles = lazy(() => import('System/Logs/Update/UpdateLogFiles'));
 const Status = lazy(() => import('System/Status/Status'));
 const Tasks = lazy(() => import('System/Tasks/Tasks'));
 const Updates = lazy(() => import('System/Updates/Updates'));
-const CutoffUnmet = lazy(() => import('Wanted/CutoffUnmet/CutoffUnmet'));
 const Missing = lazy(() => import('Wanted/Missing/Missing'));
 const WebPlayerPage = lazy(() => import('WebPlayer/WebPlayerPage'));
 
@@ -109,8 +108,6 @@ export function appRouteElements() {
       */}
 
       <Route path="/wanted/missing" element={<Missing />} />
-
-      <Route path="/wanted/cutoffunmet" element={<CutoffUnmet />} />
 
       {/*
         Settings

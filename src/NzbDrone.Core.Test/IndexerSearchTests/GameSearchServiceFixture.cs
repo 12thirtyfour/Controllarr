@@ -225,5 +225,37 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             searchOrder.Should().ContainInOrder(4, 3, 2, 1);
         }
+
+        [Test]
+        public void should_skip_already_imported_game_in_game_search_command()
+        {
+            var importedGame = new Game { Id = 701, PlatformId = SeriesId, Title = "Super Mario Bros.", RomFileId = 42 };
+            var missingGame = new Game { Id = 702, PlatformId = SeriesId, Title = "The Legend of Zelda", RomFileId = 0 };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisode(701))
+                  .Returns(importedGame);
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisode(702))
+                  .Returns(missingGame);
+
+            Subject.Execute(new GameSearchCommand(new List<int> { 701, 702 }) { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(701, It.IsAny<bool>(), false), Times.Never);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(702, It.IsAny<bool>(), false), Times.Once);
+        }
+
+        [Test]
+        public void should_skip_cutoff_unmet_game_search_command()
+        {
+            Subject.Execute(new CutoffUnmetGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<IGameCutoffService>()
+                  .Verify(v => v.EpisodesWhereCutoffUnmet(It.IsAny<PagingSpec<Game>>(), It.IsAny<HashSet<int>>(), It.IsAny<List<int>>()), Times.Never);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false), Times.Never);
+        }
     }
 }
