@@ -23,6 +23,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-12
+
+### Fixed
+- **Cross-DAT v1.0 Retail Deduplication (`GameCatalogProxy.RevisionsAndDlc.cs`, `GameCatalogProxyFixture.cs`)**:
+  - Generalized `ShouldMergeIdenticalRetailHeaderVariant` across different DAT sources (e.g. Redump + TOSEC / HTGDB) so identical `Retail (v1.0)` releases that differ only by language-tag omission (such as Jaguar CD `Blue Lightning (USA)` vs `Blue Lightning (USA) (En,Fr,De)`) merge into a single catalog entry, while keeping distinct re-releases (such as `Battle Morph (USA) (Songbird)`) and differing explicit language editions separate.
+
 ## 2026-12-09
 
 ### Changed

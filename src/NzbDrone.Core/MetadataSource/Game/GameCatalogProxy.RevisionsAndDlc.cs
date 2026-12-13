@@ -865,21 +865,60 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(candidate.VerificationSource) ||
-                !candidate.VerificationSource.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase))
+            var existingSource = existingCanonical.VerificationSource?.Trim() ?? string.Empty;
+            var candidateSource = candidate.VerificationSource?.Trim() ?? string.Empty;
+            var isCrossSource = !string.Equals(existingSource, candidateSource, StringComparison.OrdinalIgnoreCase);
+            if (!isCrossSource && !IsSmdbOrHtgdbSource(existingSource) && !IsSmdbOrHtgdbSource(candidateSource))
             {
                 return false;
             }
 
-            var existingSet = new HashSet<string>(
-                ExtractBracketAndParenTokens(existingCanonical.NoIntroName).Where(t => !IsCatalogNoiseToken(t)),
-                StringComparer.OrdinalIgnoreCase);
+            var existingCoreTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var existingLangTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var token in ExtractBracketAndParenTokens(existingCanonical.NoIntroName))
+            {
+                if (IsCatalogNoiseToken(token))
+                {
+                    continue;
+                }
 
-            var candidateTokens = ExtractBracketAndParenTokens(candidate.NoIntroName)
-                .Where(t => !IsCatalogNoiseToken(t) && !TrailingLanguageTagRegex.IsMatch($"({t})"))
-                .ToList();
+                if (TrailingLanguageTagRegex.IsMatch($"({token})"))
+                {
+                    existingLangTokens.Add(token);
+                }
+                else
+                {
+                    existingCoreTokens.Add(token);
+                }
+            }
 
-            return !candidateTokens.Any(t => !existingSet.Contains(t));
+            var candidateCoreTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var candidateLangTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var token in ExtractBracketAndParenTokens(candidate.NoIntroName))
+            {
+                if (IsCatalogNoiseToken(token))
+                {
+                    continue;
+                }
+
+                if (TrailingLanguageTagRegex.IsMatch($"({token})"))
+                {
+                    candidateLangTokens.Add(token);
+                }
+                else
+                {
+                    candidateCoreTokens.Add(token);
+                }
+            }
+
+            if (!existingCoreTokens.SetEquals(candidateCoreTokens))
+            {
+                return false;
+            }
+
+            return existingLangTokens.Count == 0 ||
+                   candidateLangTokens.Count == 0 ||
+                   existingLangTokens.SetEquals(candidateLangTokens);
         }
 
         internal static void DisambiguateCollidingEntries(

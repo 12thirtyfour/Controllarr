@@ -3133,5 +3133,74 @@ game (
             threeDsResults[0].Title.Should().Be("Kid Icarus: Uprising");
             threeDsResults[0].RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
         }
+
+        [Test]
+        public void should_merge_identical_v1_retail_across_dats_when_only_language_tag_differs()
+        {
+            var tosecEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "TOSEC",
+                NoIntroName = "Blue Lightning (USA)"
+            };
+
+            var redumpEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "Redump",
+                NoIntroName = "Blue Lightning (USA) (En,Fr,De)"
+            };
+
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(tosecEntry, redumpEntry).Should().BeTrue();
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(redumpEntry, tosecEntry).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_not_merge_distinct_rerelease_variant_like_songbird()
+        {
+            var originalEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "Redump",
+                NoIntroName = "Battle Morph (USA)"
+            };
+
+            var songbirdEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionUsa,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "TOSEC",
+                NoIntroName = "Battle Morph (USA) (Songbird)"
+            };
+
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(originalEntry, songbirdEntry).Should().BeFalse();
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(songbirdEntry, originalEntry).Should().BeFalse();
+        }
+
+        [Test]
+        public void should_not_merge_distinct_explicit_language_editions()
+        {
+            var enFrDeEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionEurope,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "Redump",
+                NoIntroName = "Sample Game (Europe) (En,Fr,De)"
+            };
+
+            var esItEntry = new GameCatalogEntry
+            {
+                RegionNumber = GameCatalogProxy.RegionEurope,
+                RevisionTag = "Retail (v1.0)",
+                VerificationSource = "TOSEC",
+                NoIntroName = "Sample Game (Europe) (Es,It)"
+            };
+
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(enFrDeEntry, esItEntry).Should().BeFalse();
+            GameCatalogProxy.ShouldMergeIdenticalRetailHeaderVariant(esItEntry, enFrDeEntry).Should().BeFalse();
+        }
     }
 }
