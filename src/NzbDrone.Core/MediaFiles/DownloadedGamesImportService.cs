@@ -843,7 +843,6 @@ namespace NzbDrone.Core.MediaFiles
                     Release = orig.Release,
                     ShouldImportExtras = orig.ShouldImportExtras,
                     PossibleExtraFiles = orig.PossibleExtraFiles,
-                    SubtitleInfo = orig.SubtitleInfo,
                     RomHashVerified = orig.RomHashVerified,
                     RomHashes = orig.RomHashes
                 };

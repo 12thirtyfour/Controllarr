@@ -1,13 +1,9 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NLog;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.Languages;
-using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.Parser
 {
@@ -30,12 +26,6 @@ namespace NzbDrone.Core.Parser
 
         private static readonly Regex GermanDualLanguageRegex = new(@"(?<!WEB[-_. ]?)\bDL\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex GermanMultiLanguageRegex = new(@"\bML\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        private static readonly Regex SubtitleLanguageRegex = new(".+?([-_. ](?<tags>forced|foreign|default|cc|psdh|sdh))*[-_. ](?<iso_code>[a-z]{2,3})([-_. ](?<tags>forced|foreign|default|cc|psdh|sdh))*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        private static readonly Regex SubtitleLanguageTitleRegex = new(@".+?(\.((?<tags1>forced|foreign|default|cc|psdh|sdh)|(?<iso_code>[a-z]{2,3})))*[-_. ](?<title>[^.]*)(\.((?<tags2>forced|foreign|default|cc|psdh|sdh)|(?<iso_code>[a-z]{2,3})))*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
-        private static readonly Regex SubtitleTitleRegex = new(@"^((?<title>.+) - )?(?<copy>(?<!\d+)\d{1,3}(?!\d+))$", RegexOptions.Compiled);
 
         public static List<Language> ParseLanguages(string title)
         {
@@ -224,126 +214,6 @@ namespace NzbDrone.Core.Parser
             }
 
             return languages.DistinctBy(l => (int)l).ToList();
-        }
-
-        public static Language ParseSubtitleLanguage(string fileName)
-        {
-            try
-            {
-                Logger.Debug("Parsing language from subtitle file: {0}", fileName);
-
-                var simpleFilename = Path.GetFileNameWithoutExtension(fileName);
-                var languageMatch = SubtitleLanguageRegex.Match(simpleFilename);
-
-                if (languageMatch.Success)
-                {
-                    var isoCode = languageMatch.Groups["iso_code"].Value;
-                    var isoLanguage = IsoLanguages.Find(isoCode.ToLower());
-
-                    return isoLanguage?.Language ?? Language.Unknown;
-                }
-
-                foreach (var language in Language.All)
-                {
-                    if (simpleFilename.EndsWith(language.ToString(), StringComparison.OrdinalIgnoreCase))
-                    {
-                        return language;
-                    }
-                }
-
-                Logger.Debug("Unable to parse language from subtitle file: {0}", fileName);
-            }
-            catch (Exception ex)
-            {
-                Logger.Debug(ex, "Failed parsing language from subtitle file: {0}", fileName);
-            }
-
-            return Language.Unknown;
-        }
-
-        public static SubtitleTitleInfo ParseBasicSubtitle(string fileName)
-        {
-            return new SubtitleTitleInfo
-            {
-                TitleFirst = false,
-                LanguageTags = ParseLanguageTags(fileName),
-                Language = ParseSubtitleLanguage(fileName)
-            };
-        }
-
-        public static SubtitleTitleInfo ParseSubtitleLanguageInformation(string fileName)
-        {
-            var simpleFilename = Path.GetFileNameWithoutExtension(fileName);
-            var matchTitle = SubtitleLanguageTitleRegex.Match(simpleFilename);
-
-            if (!matchTitle.Groups["title"].Success || (matchTitle.Groups["iso_code"].Captures.Count is var languageCodeNumber && languageCodeNumber != 1))
-            {
-                Logger.Debug("Could not parse a title from subtitle file: {0}. Falling back to parsing without title.", fileName);
-
-                return ParseBasicSubtitle(fileName);
-            }
-
-            var isoCode = matchTitle.Groups["iso_code"].Value;
-            var isoLanguage = IsoLanguages.Find(isoCode.ToLower());
-
-            var language = isoLanguage?.Language ?? Language.Unknown;
-
-            var languageTags = matchTitle.Groups["tags1"].Captures
-                .Union(matchTitle.Groups["tags2"].Captures)
-                .Cast<Capture>()
-                .Where(tag => !tag.Value.Empty())
-                .Select(tag => tag.Value.ToLower());
-            var rawTitle = matchTitle.Groups["title"].Value;
-
-            var subtitleTitleInfo = new SubtitleTitleInfo
-            {
-                TitleFirst = matchTitle.Groups["tags1"].Captures.Empty(),
-                LanguageTags = languageTags.ToList(),
-                RawTitle = rawTitle,
-                Language = language
-            };
-
-            UpdateTitleAndCopyFromTitle(subtitleTitleInfo);
-
-            return subtitleTitleInfo;
-        }
-
-        public static void UpdateTitleAndCopyFromTitle(SubtitleTitleInfo subtitleTitleInfo)
-        {
-            if (subtitleTitleInfo.RawTitle is null)
-            {
-                subtitleTitleInfo.Title = null;
-                subtitleTitleInfo.Copy = 0;
-            }
-            else if (SubtitleTitleRegex.Match(subtitleTitleInfo.RawTitle) is var match && match.Success)
-            {
-                subtitleTitleInfo.Title = match.Groups["title"].Success ? match.Groups["title"].ToString() : null;
-                subtitleTitleInfo.Copy = int.Parse(match.Groups["copy"].ToString());
-            }
-            else
-            {
-                subtitleTitleInfo.Title = subtitleTitleInfo.RawTitle;
-                subtitleTitleInfo.Copy = 0;
-            }
-        }
-
-        public static List<string> ParseLanguageTags(string fileName)
-        {
-            try
-            {
-                var simpleFilename = Path.GetFileNameWithoutExtension(fileName);
-                var match = SubtitleLanguageRegex.Match(simpleFilename);
-                var languageTags = match.Groups["tags"].Captures
-                    .Where(tag => !tag.Value.Empty())
-                    .Select(tag => tag.Value.ToLower());
-                return languageTags.ToList();
-            }
-            catch (Exception ex)
-            {
-                Logger.Debug(ex, "Failed parsing language tags from subtitle file: {0}", fileName);
-            }
-
-            return new List<string>();
         }
 
         private static List<Language> RegexLanguage(string title)

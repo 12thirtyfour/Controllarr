@@ -46,7 +46,6 @@ import {
   FileArchive,
   FileOutput,
   FileQuestion,
-  FileVideo,
   Flag,
   FlaskConical,
   Folder,
@@ -145,7 +144,7 @@ export const DOWNLOADED = Download;
 export const DOWNLOADING = CloudDownload;
 export const DRIVE = HardDrive;
 export const EDIT = Wrench;
-export const EPISODE_FILE = FileVideo;
+export const EPISODE_FILE = File;
 export const EXPAND = ChevronDown;
 export const EXPAND_INDETERMINATE = ChevronRight;
 export const EXPORT = FileOutput;

@@ -30,6 +30,11 @@ All notable changes to **Controllarr** are documented in this file.
   - Removed `Openur.FFMpegCore` and `Openur.FFprobeStatic` NuGet dependencies from `Controllarr.Core.csproj` as well as `ffprobe` permission handling from `Dockerfile`, `InstallUpdateService.cs`, `.github/actions/package/package.sh`, and `.github/actions/test/action.yml`, and removed the `Openur.FFMpegCore / Openur.FFprobeStatic` entry from `THIRD_PARTY_NOTICES.md`.
   - Deleted all leftover video/MediaInfo probing, HDR/codec/subtitle stream formatting, and TV sample-detection code (`MediaInfo/*`, `DetectSample*`, `AugmentLanguageFromMediaInfo`, `AugmentQualityFromMediaInfo`, `MediaInfoResource`, `MediaInfoStreamResource`, `EnableMediaInfo`, `StreamingExtensions`, `{MediaInfo ...}` naming tokens, `Sonarr_EpisodeFile_MediaInfo_*` script env vars, and `GetFilesWithoutMediaInfo()`), and cleaned TV/movie extra folder/file patterns in `DiskScanService.cs`.
   - Removed the frontend `MediaInfo` popover, `MediaInfo.tsx`, `typings/MediaInfo.ts`, `formatBitrate.ts`, `MEDIA_INFO` icon, and `enableMediaInfo` setting type.
+- **Additional Legacy Video & Media-Server Holdover Cleanup**:
+  - Deleted the `Pneumatic` (XBMC/Kodi `.strm` streaming) download client (`Pneumatic.cs`, `PneumaticSettings.cs`).
+  - Deleted `SubtitleTitleInfo.cs` and removed `LocalGame.SubtitleInfo` along with `LanguageParser` subtitle parsing methods (`ParseSubtitleLanguage`, `ParseBasicSubtitle`, `ParseSubtitleLanguageInformation`, `UpdateTitleAndCopyFromTitle`, `ParseLanguageTags`) and dead helper code in migrations `195`/`198`.
+  - Removed unused `Plex`, `Trakt`, and `Simkl` values from `ImportListType.cs` along with 62 dead `AnalyseVideoFiles*`, `DownloadClientPneumaticSettings*`, `ImportListsSimklSettings*`, `ImportListsTraktSettings*`, and `MetadataPlexSettings*` keys in `en.json`.
+  - Replaced the `FileVideo` icon holdover on `EPISODE_FILE` in `frontend/src/Helpers/Props/icons.ts` with `File`.
 
 ### Added
 - **Retail-First Region Search Priority (`GameSearchService.cs`, `GameSearchServiceFixture.cs`)**:
