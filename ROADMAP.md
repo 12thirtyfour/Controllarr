@@ -8,5 +8,16 @@
 
 Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the following remaining items in priority order:
 
-1. **Stable Production Release (`v1.0.0`)**:
-   * Merge validated RC state from `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
+1. **Disable or Slow Down Legacy `RssSyncCommand` / `ImportListSyncCommand` Polling**:
+   * `RssSyncCommand` still polls indexers every 15 minutes (`ConfigService.RssSyncInterval` defaults to `15`) despite `RSS Sync Interval` being removed from the Settings UI, and `ImportListSyncCommand` runs every 5 minutes. Disable by default (`0`) or lower polling frequency for static ROM libraries.
+2. **Refresh `CHANGELOG.md` Lifecycle Header**:
+   * Update the top note in `CHANGELOG.md` (which still says `"currently in active Alpha"` beneath the `Release Candidate (v1.0.0-rc.4.5)` heading) before cutting `v1.0.0`.
+3. **Stable Production Release (`v1.0.0`)**:
+   * Run the full pre-merge gate (`dotnet build --configuration Release`, `corepack yarn --cwd frontend build`, full non-integration `dotnet test`), merge `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
+
+---
+
+## Post-`v1.0.0` Planned Enhancements
+
+1. **Save-File & Memory-Card Backup Sync**:
+   * Optional companion sync/backup view for `.srm` / `.sav` / `.mcr` save files alongside SD Card Export and Virtual Libraries (MiSTer, OnionOS, Analogue Pocket, Batocera, RetroArch).
