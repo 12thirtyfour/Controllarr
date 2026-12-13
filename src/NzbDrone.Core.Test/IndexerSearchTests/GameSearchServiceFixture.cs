@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Moq;
 using NUnit.Framework;
+using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.IndexerSearch;
@@ -183,6 +184,21 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+        }
+
+        [Test]
+        public void should_skip_deleted_game_id_during_game_search_command()
+        {
+            Mocker.GetMock<IGameService>()
+                  .Setup(e => e.GetEpisode(562827))
+                  .Throws(new ModelNotFoundException(typeof(Game), 562827));
+
+            Subject.Execute(new GameSearchCommand(new List<int> { 562827, 562828 }));
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(562827, It.IsAny<bool>(), false), Times.Never);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(562828, It.IsAny<bool>(), false), Times.Once);
         }
     }
 }

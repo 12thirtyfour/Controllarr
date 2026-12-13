@@ -172,14 +172,23 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     }
                 }
 
-                var item = InspectUnmappedFile(
-                    platform,
-                    fullPath,
-                    relativePath,
-                    isIgnored,
-                    trackedByHash,
-                    unmappedHashSeen,
-                    platformsBySlug);
+                LibraryTriageItem item;
+                try
+                {
+                    item = InspectUnmappedFile(
+                        platform,
+                        fullPath,
+                        relativePath,
+                        isIgnored,
+                        trackedByHash,
+                        unmappedHashSeen,
+                        platformsBySlug);
+                }
+                catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                {
+                    _logger.Debug("Skipping unmapped file '{0}' that disappeared during triage scan: {1}", fullPath, ex.Message);
+                    continue;
+                }
 
                 result.Items.Add(item);
                 result.TotalUnmappedCount++;

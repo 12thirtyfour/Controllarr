@@ -1019,8 +1019,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             return slug?.ToLowerInvariant() switch
             {
-                "satellaview" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/satellaview.xml",
-                "sufamiturbo" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/sufami.xml",
+                "satellaview" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/snes_bspack.xml",
+                "sufamiturbo" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/snes_strom.xml",
                 "n64dd" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/n64dd.xml",
                 "ereader" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gba_ereader.xml",
                 "pico" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/pico.xml",
@@ -1029,7 +1029,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "supervision" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/svision.xml",
                 "megaduck" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/megaduck.xml",
                 "gamate" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gamate.xml",
-                "gameandwatch" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gnw.xml",
                 "neogeo" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/neogeo.xml",
                 _ => null
             };

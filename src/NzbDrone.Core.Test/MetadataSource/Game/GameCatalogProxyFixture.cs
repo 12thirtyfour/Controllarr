@@ -3075,9 +3075,11 @@ game (
         [Test]
         public void should_enforce_no_arcade_allowlist_and_parse_mame_software_list_xml()
         {
-            GameCatalogProxy.GetMameSoftwareListUrl("satellaview").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/satellaview.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("satellaview").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/snes_bspack.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("sufamiturbo").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/snes_strom.xml");
             GameCatalogProxy.GetMameSoftwareListUrl("neogeo").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/neogeo.xml");
             GameCatalogProxy.GetMameSoftwareListUrl("gamecom").Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/gamecom.xml");
+            GameCatalogProxy.GetMameSoftwareListUrl("gameandwatch").Should().BeNull();
             GameCatalogProxy.GetMameSoftwareListUrl("mame").Should().BeNull();
             GameCatalogProxy.GetMameSoftwareListUrl("cps1").Should().BeNull();
 

@@ -213,5 +213,23 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.Exists(unverifiedPath).Should().BeFalse();
             File.Exists(outsidePath).Should().BeTrue();
         }
+
+        [Test]
+        public void should_skip_unmapped_file_that_disappears_mid_scan()
+        {
+            var vanishedPath = Path.Combine(_gbDir, "Vanished.gb");
+            var remainingPath = Path.Combine(_gbDir, "Remaining.gb");
+            File.WriteAllBytes(vanishedPath, Encoding.UTF8.GetBytes("VANISHED"));
+            File.WriteAllBytes(remainingPath, Encoding.UTF8.GetBytes("REMAINING"));
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.GetFileSize(vanishedPath))
+                .Throws(new FileNotFoundException("File doesn't exist", vanishedPath));
+
+            var result = Subject.ScanPlatform(1, includeIgnored: false);
+
+            result.TotalUnmappedCount.Should().Be(1);
+            result.Items.Should().ContainSingle(i => i.FilePath == remainingPath);
+        }
     }
 }

@@ -26,6 +26,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-12
 
 ### Fixed
+- **MAME Software List Hash URLs (`GameCatalogProxy.CatalogSync.cs`, `GameCatalogProxyFixture.cs`)**:
+  - Updated `GetMameSoftwareListUrl` to match upstream `mamedev/mame/hash/` filenames (`satellaview` → `snes_bspack.xml`, `sufamiturbo` → `snes_strom.xml`) and removed the non-existent `gnw.xml` mapping for `gameandwatch` (which is covered by Libretro `Handheld Electronic Game.dat`), eliminating HTTP 404 catalog sync warnings.
+- **Stale Game ID & Mid-Scan File-Disappearance Guards (`GameSearchService.cs`, `LibraryTriageService.cs`)**:
+  - Caught `ModelNotFoundException` in `GameSearchService.Execute(GameSearchCommand)` so queued searches for deleted or merged game IDs skip cleanly instead of failing `CommandExecutor`.
+  - Caught `FileNotFoundException` / `DirectoryNotFoundException` in `LibraryTriageService.ScanPlatform` around `InspectUnmappedFile` so files deleted or moved mid-scan are skipped cleanly instead of aborting `GET /api/v5/platforms/{id}/triage`.
 - **Cross-DAT v1.0 Retail Deduplication (`GameCatalogProxy.RevisionsAndDlc.cs`, `GameCatalogProxyFixture.cs`)**:
   - Generalized `ShouldMergeIdenticalRetailHeaderVariant` across different DAT sources (e.g. Redump + TOSEC / HTGDB) so identical `Retail (v1.0)` releases that differ only by language-tag omission (such as Jaguar CD `Blue Lightning (USA)` vs `Blue Lightning (USA) (En,Fr,De)`) merge into a single catalog entry, while keeping distinct re-releases (such as `Battle Morph (USA) (Songbird)`) and differing explicit language editions separate.
 

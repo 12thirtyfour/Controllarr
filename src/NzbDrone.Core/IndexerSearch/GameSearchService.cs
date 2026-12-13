@@ -122,6 +122,10 @@ namespace NzbDrone.Core.IndexerSearch
 
                     _logger.ProgressInfo("Game search completed. {0} releases downloaded.", processed.Grabbed.Count);
                 }
+                catch (ModelNotFoundException)
+                {
+                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", episodeId);
+                }
                 catch (Exception ex) when (_shutdownRequested || SearchShutdownHelper.IsContainerDisposedException(ex))
                 {
                     _logger.Info("Stopping game search because the application container is shutting down.");
