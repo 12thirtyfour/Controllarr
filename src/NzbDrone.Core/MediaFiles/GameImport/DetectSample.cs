@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using NLog;
 using NzbDrone.Core.MediaFiles.MediaInfo;
@@ -15,6 +16,13 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
     public class DetectSample : IDetectSample
     {
+        private static readonly HashSet<string> DiscAndContainerExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".mds", ".mdf", ".toc", ".m3u", ".cue", ".gdi", ".ccd", ".cdi",
+            ".iso", ".bin", ".img", ".sub", ".chd", ".rvz", ".nrg", ".cso",
+            ".wbfs", ".xiso"
+        };
+
         private readonly IVideoFileInfoReader _videoFileInfoReader;
         private readonly Logger _logger;
 
@@ -80,9 +88,10 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
             var extension = Path.GetExtension(path);
 
-            if (!string.IsNullOrWhiteSpace(extension) && MediaFileExtensions.RomExtensions.Contains(extension))
+            if (!string.IsNullOrWhiteSpace(extension) &&
+                (MediaFileExtensions.RomExtensions.Contains(extension) || DiscAndContainerExtensions.Contains(extension)))
             {
-                _logger.Debug("Skipping sample check for console ROM/archive file ({0})", extension);
+                _logger.Debug("Skipping sample check for console ROM/disc/archive file ({0})", extension);
                 return DetectSampleResult.NotSample;
             }
 

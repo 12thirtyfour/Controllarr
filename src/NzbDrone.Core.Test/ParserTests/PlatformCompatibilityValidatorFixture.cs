@@ -345,5 +345,14 @@ namespace NzbDrone.Core.Test.ParserTests
             PlatformCompatibilityValidator.DetectPlatforms(packOrSmdbName).Should().Contain(expectedSlug);
             PlatformCompatibilityValidator.IsCompatible(packOrSmdbName, expectedSlug).Should().BeTrue();
         }
+
+        [TestCase("SEGA Bass Fishing (Steam Version)", true)]
+        [TestCase("Sonic Adventure (Steam Port)", true)]
+        [TestCase("SEGA Bass Fishing (USA).chd", false)]
+        public void should_reject_steam_pc_releases(string releaseTitle, bool isPc)
+        {
+            PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(releaseTitle).Should().Be(isPc);
+            PlatformCompatibilityValidator.IsCompatible(releaseTitle, "dreamcast", "Sega Dreamcast").Should().Be(!isPc);
+        }
     }
 }

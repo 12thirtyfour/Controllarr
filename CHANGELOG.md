@@ -42,6 +42,10 @@ All notable changes to **Controllarr** are documented in this file.
   - Deleted unused `Settings/Quality/`, `Settings/General/AnalyticSettings.tsx`, and orphaned `Settings/CustomFormats/` UI page/modal files (preserving `useCustomFormats.ts` for shared `CustomFormat` types).
 
 ### Fixed
+- **Overnight Disc Sample Check, Steam Version PC Filter & Large-Dictionary RAR Fallback (`DetectSample.cs`, `PlatformCompatibilityValidator.cs`, `DownloadedGamesImportService.cs`)**:
+  - Updated `DetectSample.IsSample` to skip all optical disc/sheet extensions (`.mds`, `.mdf`, `.toc`, `.m3u`, `.cue`, `.gdi`, `.ccd`, `.cdi`, `.iso`, `.bin`, `.img`, `.sub`, `.chd`, `.rvz`, `.nrg`, `.cso`, `.wbfs`, `.xiso`) so `VideoFileInfoReader` / `ffprobe` is never invoked on disc images.
+  - Expanded `PcNonConsoleRegex` in `PlatformCompatibilityValidator` to reject `Steam Version` / `Steam Port` / `Steam Release` / `Steam PC` releases (e.g. `SEGA Bass Fishing (Steam Version)`).
+  - Added a `7z` / `7zz` / `7za` CLI extraction fallback in `DownloadedGamesImportService.ExtractArchiveToDirectory` when SharpCompress fails on `.rar` / `.7z` archives (such as PPMd dictionaries exceeding 64 MB).
 - **Sequel Number Matching in `RomHackAutomationService` (`RomHackAutomationService.cs`, `RomHackAutomationServiceFixture.cs`)**:
   - Updated `Tokenize` to preserve single-digit numeric tokens and added `HasRequiredSequelTokens` to `IsSafeAutoPatchTitleMatch` and `ComputeRelevanceScore` so sequel entries (e.g. `Boktai 3`) cannot match patches for earlier installments (e.g. `Boktai 1`).
 - **API v5 `/api/v5/platform/{id}` Route Collision (`PlatformController.cs`)**:

@@ -1849,34 +1849,97 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            ArchiveRepackService.ForEachArchiveEntry(
-                archiveFile.FullName,
-                (rawKey, openStream) =>
+            try
+            {
+                ArchiveRepackService.ForEachArchiveEntry(
+                    archiveFile.FullName,
+                    (rawKey, openStream) =>
+                    {
+                        var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
+                        var entryName = Path.GetFileName(entryKey);
+                        if (ArchiveRepackService.IsJunkEntry(entryKey, entryName))
+                        {
+                            return;
+                        }
+
+                        var destPath = ArchiveRepackService.ToSafeExtractPath(destRootFull, entryKey, preserveRelativePaths: true);
+                        if (string.IsNullOrWhiteSpace(destPath))
+                        {
+                            return;
+                        }
+
+                        var destParent = Path.GetDirectoryName(destPath);
+                        if (!string.IsNullOrWhiteSpace(destParent))
+                        {
+                            Directory.CreateDirectory(destParent);
+                        }
+
+                        using var entryStream = openStream();
+                        using var outputStream = File.Create(destPath);
+                        entryStream.CopyTo(outputStream);
+                    },
+                    volumeFiles);
+            }
+            catch (Exception) when (ext is ".rar" or ".7z")
+            {
+                if (!TryExtractArchiveWith7zCli(archiveFile.FullName, destRootFull))
                 {
-                    var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                    var entryName = Path.GetFileName(entryKey);
-                    if (ArchiveRepackService.IsJunkEntry(entryKey, entryName))
+                    throw;
+                }
+            }
+        }
+
+        private static bool TryExtractArchiveWith7zCli(string archivePath, string destinationDirectory)
+        {
+            foreach (var exe in new[] { "7z", "7zz", "7za" })
+            {
+                try
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo
                     {
-                        return;
+                        FileName = exe,
+                        Arguments = $"x -y -o\"{destinationDirectory.TrimEnd('\\', '/')}\" \"{archivePath}\"",
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        CreateNoWindow = true
+                    };
+
+                    using var proc = System.Diagnostics.Process.Start(psi);
+                    if (proc == null)
+                    {
+                        continue;
                     }
 
-                    var destPath = ArchiveRepackService.ToSafeExtractPath(destRootFull, entryKey, preserveRelativePaths: true);
-                    if (string.IsNullOrWhiteSpace(destPath))
+                    proc.WaitForExit(120000);
+                    if (proc.ExitCode == 0)
                     {
-                        return;
-                    }
+                        foreach (var file in Directory.GetFiles(destinationDirectory, "*", SearchOption.AllDirectories))
+                        {
+                            var fileName = Path.GetFileName(file);
+                            if (ArchiveRepackService.IsJunkEntry(file, fileName))
+                            {
+                                try
+                                {
+                                    File.Delete(file);
+                                }
+                                catch (Exception)
+                                {
+                                    // Best effort junk cleanup
+                                }
+                            }
+                        }
 
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent))
-                    {
-                        Directory.CreateDirectory(destParent);
+                        return true;
                     }
+                }
+                catch (Exception)
+                {
+                    // Try next 7z binary candidate
+                }
+            }
 
-                    using var entryStream = openStream();
-                    using var outputStream = File.Create(destPath);
-                    entryStream.CopyTo(outputStream);
-                },
-                volumeFiles);
+            return false;
         }
 
         private void LogInaccessiblePathError(string path)
