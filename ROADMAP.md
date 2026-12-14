@@ -6,8 +6,9 @@
 
 ## Next Up (Start of Next Session)
 
-1. **Audit `Switch TitleDB`, `3DS TitleDB`, and `Libretro DAT` Rollup Redundancy**:
-   * Verify whether hashless `Switch TitleDB` / `3DS TitleDB` feeds contribute any surviving entries or metadata beyond `NSWDB`, `No-Intro`, and `GameTDB` (and remove if redundant), and gate the compiled `dat/<System>.dat` (`Libretro DAT`) rollup feed to platforms that lack an authoritative `No-Intro` or `Redump` feed.
+1. **Remove Dead `Switch TitleDB` / `3DS TitleDB` Feeds & Gate `Libretro DAT` Rollup**:
+   * Remove the hashless `Switch TitleDB` (`blawar/titledb`) and `3DS TitleDB` (`hax0kartik/3dsdb`) feeds and parsers completely from catalog sync (100% of their entries are discarded by `!HasAnyHash`).
+   * Gate the compiled `dat/<System>.dat` (`Libretro DAT`) rollup feed to platforms that lack an authoritative `No-Intro` or `Redump` feed.
 2. **No-Intro/Redump Tag Curation Refinements**:
    * Rename the **Books, Magazines, and Samplers** region (`Region 8`) to **Miscellaneous** across backend, frontend, tests, and documentation (and route `(GBA Video)` cartridges into **Miscellaneous**).
    * Keep native-format `(Switch Online)` and `(Classic Mini)` ROMs folded as alternate versions under their original consoles (while keeping format-distinct Virtual Console platforms separate).
