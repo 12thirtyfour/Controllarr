@@ -8,6 +8,9 @@
 
 1. **Audit `Switch TitleDB`, `3DS TitleDB`, and `Libretro DAT` Rollup Redundancy**:
    * Verify whether hashless `Switch TitleDB` / `3DS TitleDB` feeds contribute any surviving entries or metadata beyond `NSWDB`, `No-Intro`, and `GameTDB` (and remove if redundant), and gate the compiled `dat/<System>.dat` (`Libretro DAT`) rollup feed to platforms that lack an authoritative `No-Intro` or `Redump` feed.
+2. **No-Intro/Redump Tag Curation Refinements**:
+   * Route `(GBA Video)` cartridges into **Books, Magazines, and Samplers**.
+   * Split **Nintendo Switch Online** and **Mini Consoles** (e.g., NES/SNES Classic Edition) ROM dumps out of base console catalogs into their own dedicated platforms (mirroring the Virtual Console / WiiWare add-on model).
 
 ---
 
