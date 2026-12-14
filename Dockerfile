@@ -58,8 +58,36 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers && \
     find /lib /usr/lib \( -type f -o -type l \) -name '*.so*' -exec basename {} \; | sort -u > /tmp/base_libs.txt && \
     apt-get update && \
-    apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates build-essential cmake && \
+    apt-get install -y --no-install-recommends mame-tools curl unzip ca-certificates build-essential cmake git ninja-build pkg-config libudev-dev libusb-1.0-0-dev libcurl4-openssl-dev && \
     (apt-get install -y --no-install-recommends dolphin-tool || apt-get install -y --no-install-recommends dolphin-emu || true) && \
+    if ! command -v dolphin-tool >/dev/null 2>&1 && [ ! -x /usr/bin/dolphin-tool ] && [ ! -x /usr/games/dolphin-tool ]; then \
+      if git clone --depth 1 --branch 2609 https://github.com/dolphin-emu/dolphin.git /tmp/dolphin-src && \
+         git -C /tmp/dolphin-src submodule update --init --depth 1 && \
+         cmake -G Ninja -S /tmp/dolphin-src -B /tmp/dolphin-src/build \
+           -DCMAKE_BUILD_TYPE=Release \
+           -DENABLE_CLI_TOOL=ON \
+           -DENABLE_QT=OFF \
+           -DENABLE_NOGUI=OFF \
+           -DENABLE_HEADLESS=OFF \
+           -DENABLE_TESTS=OFF \
+           -DENABLE_X11=OFF \
+           -DENABLE_EGL=OFF \
+           -DENABLE_VULKAN=OFF \
+           -DENABLE_SDL=OFF \
+           -DENABLE_EVDEV=OFF \
+           -DENABLE_CUBEB=OFF \
+           -DENABLE_LLVM=OFF \
+           -DENABLE_AUTOUPDATE=OFF \
+           -DENABLE_ANALYTICS=OFF \
+           -DUSE_SYSTEM_LIBS=OFF && \
+         cmake --build /tmp/dolphin-src/build --target dolphin-tool -j"$(nproc)"; then \
+        dolphin_bin="$(find /tmp/dolphin-src/build -type f -name dolphin-tool -executable | head -n 1)"; \
+        if [ -n "$dolphin_bin" ] && [ -f "$dolphin_bin" ]; then \
+          chmod 755 "$dolphin_bin" && cp -f "$dolphin_bin" /usr/local/bin/dolphin-tool; \
+        fi; \
+      fi; \
+      rm -rf /tmp/dolphin-src; \
+    fi && \
     if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
       if curl -fsSL --retry 2 "https://github.com/libretro/virtualjaguar-libretro/releases/download/v3.15.0/jagcd-tools-linux-x64.zip" -o /tmp/jagcd-tools.zip && \
          unzip -q -o /tmp/jagcd-tools.zip -d /tmp/jagcd-tools; then \
