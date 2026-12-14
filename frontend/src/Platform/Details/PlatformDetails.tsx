@@ -216,6 +216,13 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         })
       );
 
+      const isConvertingCompression = isCommandExecuting(
+        findCommand(commands, {
+          name: CommandNames.ConvertPlatformCompression,
+          platformId: seriesId,
+        })
+      );
+
       return {
         isRefreshing: isSeriesRefreshing || allSeriesRefreshing,
         isRenaming: isRenamingFiles || isRenamingSeries,
@@ -433,6 +440,23 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   const handleVerifyIntegrityPress = useCallback(() => {
     executeCommand({
       name: CommandNames.LibraryIntegrityCheck,
+      platformId: seriesId,
+    });
+  }, [seriesId, executeCommand]);
+
+  const isCompressionEnabled = useMemo(() => {
+    const format = String(series?.preferredArchiveFormat ?? '').trim().toLowerCase();
+    return !(
+      format === 'none' ||
+      format === 'uncompressed' ||
+      format === 'disabled' ||
+      format === 'false'
+    );
+  }, [series?.preferredArchiveFormat]);
+
+  const handleConvertCompressionPress = useCallback(() => {
+    executeCommand({
+      name: CommandNames.ConvertPlatformCompression,
       platformId: seriesId,
     });
   }, [seriesId, executeCommand]);
@@ -703,6 +727,22 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             title="Verify SHA-1 / CRC32 / container integrity for all ROM files on this platform"
             isSpinning={isVerifyingIntegrity}
             onPress={handleVerifyIntegrityPress}
+          />
+
+          <ToolbarItem
+            id="convert-compression"
+            priority={3}
+            groupId="left-a"
+            label={isCompressionEnabled ? 'Compress Library' : 'Decompress Library'}
+            iconName={icons.BACKUP}
+            spinningName={icons.SPINNER}
+            title={
+              isCompressionEnabled
+                ? 'Compress uncompressed ROMs/discs in this platform library'
+                : 'Decompress compressed ROMs/discs in this platform library'
+            }
+            isSpinning={isConvertingCompression}
+            onPress={handleConvertCompressionPress}
           />
 
           <OverflowDivider groupId="left-a">

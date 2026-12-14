@@ -7,7 +7,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
         Unverified = 0,
         Duplicate = 1,
         Misfiled = 2,
-        Corrupt = 3
+        Corrupt = 3,
+        CompressionMismatch = 4
     }
 
     public class LibraryTriageItem
@@ -28,6 +29,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public string SuggestedPlatformName { get; set; }
         public string SuggestedPlatformSlug { get; set; }
         public string SuggestedGameName { get; set; }
+        public int? RomFileId { get; set; }
     }
 
     public class LibraryTriageScanResult
@@ -41,6 +43,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public int MisfiledCount { get; set; }
         public int UnverifiedCount { get; set; }
         public int CorruptCount { get; set; }
+        public int CompressionMismatchCount { get; set; }
         public int IgnoredCount { get; set; }
         public long ReclaimableBytes { get; set; }
         public List<LibraryTriageItem> Items { get; set; } = new List<LibraryTriageItem>();
@@ -65,6 +68,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public int DuplicateCount { get; set; }
         public int CorruptCount { get; set; }
         public int UnverifiedCount { get; set; }
+        public int CompressionMismatchCount { get; set; }
         public long ReclaimableBytes { get; set; }
     }
 
@@ -77,6 +81,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public int DuplicateCount { get; set; }
         public int CorruptCount { get; set; }
         public int UnverifiedCount { get; set; }
+        public int CompressionMismatchCount { get; set; }
         public long ReclaimableBytes { get; set; }
         public List<LibraryTriagePlatformSummary> Platforms { get; set; } = new List<LibraryTriagePlatformSummary>();
     }

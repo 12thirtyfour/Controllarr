@@ -128,6 +128,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 summary.DuplicateCount += scan.DuplicateCount;
                 summary.CorruptCount += scan.CorruptCount;
                 summary.UnverifiedCount += scan.UnverifiedCount;
+                summary.CompressionMismatchCount += scan.CompressionMismatchCount;
                 summary.ReclaimableBytes += scan.ReclaimableBytes;
 
                 if (scan.MisfiledCount > 0 || scan.DuplicateCount > 0 || scan.CorruptCount > 0 || scan.UnverifiedCount > 0)
@@ -142,6 +143,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                         DuplicateCount = scan.DuplicateCount,
                         CorruptCount = scan.CorruptCount,
                         UnverifiedCount = scan.UnverifiedCount,
+                        CompressionMismatchCount = scan.CompressionMismatchCount,
                         ReclaimableBytes = scan.ReclaimableBytes
                     });
                 }
@@ -282,6 +284,32 @@ namespace NzbDrone.Core.MediaFiles.Triage
                         result.UnverifiedCount++;
                         break;
                 }
+            }
+
+            foreach (var rf in trackedFiles)
+            {
+                if (!LibraryCompressionService.IsFileCompressionMismatched(rf, platform, out var mismatchReason))
+                {
+                    continue;
+                }
+
+                var fullTrackedPath = ResolveTrackedPath(rootPath, rf);
+                if (string.IsNullOrWhiteSpace(fullTrackedPath) || !File.Exists(fullTrackedPath))
+                {
+                    continue;
+                }
+
+                result.CompressionMismatchCount++;
+                result.Items.Add(new LibraryTriageItem
+                {
+                    FilePath = fullTrackedPath,
+                    RelativePath = rf.RelativePath,
+                    FileName = Path.GetFileName(rf.RelativePath),
+                    Size = rf.Size,
+                    Category = LibraryTriageCategory.CompressionMismatch,
+                    Reason = mismatchReason,
+                    RomFileId = rf.Id
+                });
             }
 
             return result;

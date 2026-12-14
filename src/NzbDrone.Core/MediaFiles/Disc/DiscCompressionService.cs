@@ -25,8 +25,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
         bool IsPlatformSupportedForCompression(string platformSlug) => true;
         (string Executable, string Arguments, DiscCompressionFormat Format, string OutputPath) BuildCompressionCommand(string sourcePath, string platformSlug, string explicitOutputPath = null);
         bool CompressDisc(string sourcePath, string platformSlug, out string outputPath, string explicitOutputPath = null);
-        (string Executable, string Arguments, string PrimaryOutputPath) BuildDecompressionCommand(string sourcePath, string targetDirectory, string targetFileNameWithoutExtension = null);
-        bool DecompressDisc(string sourcePath, string targetDirectory, out string primaryOutputPath, string targetFileNameWithoutExtension = null);
+        (string Executable, string Arguments, string PrimaryOutputPath) BuildDecompressionCommand(string sourcePath, string targetDirectory, string targetFileNameWithoutExtension = null, string platformSlug = null);
+        bool DecompressDisc(string sourcePath, string targetDirectory, out string primaryOutputPath, string targetFileNameWithoutExtension = null, string platformSlug = null);
         bool ExtractChdTracksForVerification(string chdPath, string targetDirectory, out string cuePath);
         void GenerateM3uPlaylist(IEnumerable<string> discPaths, string outputM3uPath);
     }
@@ -430,7 +430,8 @@ namespace NzbDrone.Core.MediaFiles.Disc
         public (string Executable, string Arguments, string PrimaryOutputPath) BuildDecompressionCommand(
             string sourcePath,
             string targetDirectory,
-            string targetFileNameWithoutExtension = null)
+            string targetFileNameWithoutExtension = null,
+            string platformSlug = null)
         {
             var baseName = !string.IsNullOrWhiteSpace(targetFileNameWithoutExtension)
                 ? targetFileNameWithoutExtension.Trim()
@@ -445,6 +446,13 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 return ("dolphin-tool", rvzArgs, isoOutput);
             }
 
+            if (DvdPlatforms.Contains(platformSlug?.Trim() ?? string.Empty))
+            {
+                var dvdIsoOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".iso");
+                var chdDvdArgs = $"extractdvd -i \"{sourcePath}\" -o \"{dvdIsoOutput}\"";
+                return ("chdman", chdDvdArgs, dvdIsoOutput);
+            }
+
             var cueOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".cue");
             var binOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".bin");
             var chdExtractArgs = $"extractcd -i \"{sourcePath}\" -o \"{cueOutput}\" -ob \"{binOutput}\"";
@@ -455,9 +463,10 @@ namespace NzbDrone.Core.MediaFiles.Disc
             string sourcePath,
             string targetDirectory,
             out string primaryOutputPath,
-            string targetFileNameWithoutExtension = null)
+            string targetFileNameWithoutExtension = null,
+            string platformSlug = null)
         {
-            var (executable, arguments, outputPath) = BuildDecompressionCommand(sourcePath, targetDirectory, targetFileNameWithoutExtension);
+            var (executable, arguments, outputPath) = BuildDecompressionCommand(sourcePath, targetDirectory, targetFileNameWithoutExtension, platformSlug);
             primaryOutputPath = outputPath;
 
             if (!TryStartAndCapture(executable, arguments, sourcePath, out var extractResult))

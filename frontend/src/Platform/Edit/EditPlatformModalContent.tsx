@@ -14,6 +14,8 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { usePendingChangesStore } from 'Helpers/Hooks/usePendingChangesStore';
 import usePrevious from 'Helpers/Hooks/usePrevious';
+import CommandNames from 'Commands/CommandNames';
+import { useExecuteCommand } from 'Commands/useCommands';
 import {
   icons,
   inputTypes,
@@ -156,6 +158,34 @@ function EditPlatformModalContent({
 
   const { saveSeries, isSaving, saveError } = useSaveSeries(isPathChanging);
   const wasSaving = usePrevious(isSaving);
+  const executeCommand = useExecuteCommand();
+
+  const initialCompressionEnabled = useMemo(() => {
+    const format = String(series.preferredArchiveFormat ?? '').trim().toLowerCase();
+    return !(
+      format === 'none' ||
+      format === 'uncompressed' ||
+      format === 'disabled' ||
+      format === 'false'
+    );
+  }, [series.preferredArchiveFormat]);
+
+  const currentCompressionEnabled = useMemo(() => {
+    const raw =
+      pendingChanges.preferredArchiveFormat ?? series.preferredArchiveFormat;
+    const format = String(raw ?? '').trim().toLowerCase();
+    return !(
+      format === 'none' ||
+      format === 'uncompressed' ||
+      format === 'disabled' ||
+      format === 'false'
+    );
+  }, [pendingChanges.preferredArchiveFormat, series.preferredArchiveFormat]);
+
+  const isCompressionChanging =
+    currentCompressionEnabled !== initialCompressionEnabled;
+  const [convertExistingCompression, setConvertExistingCompression] =
+    useState(false);
 
   const { settings, ...otherSettings } = useMemo(() => {
     return selectSettings(
@@ -241,6 +271,12 @@ function EditPlatformModalContent({
         return;
       }
 
+      if (name === 'enableCompression') {
+        const enabled = Boolean(value);
+        setPendingChange('preferredArchiveFormat', enabled ? 'auto' : 'none');
+        return;
+      }
+
       // @ts-expect-error name needs to be keyof Series
       setPendingChange(name, value);
     },
@@ -301,9 +337,25 @@ function EditPlatformModalContent({
 
   useEffect(() => {
     if (!isSaving && wasSaving && !saveError) {
+      if (convertExistingCompression && isCompressionChanging) {
+        executeCommand({
+          name: CommandNames.ConvertPlatformCompression,
+          platformId: seriesId,
+        });
+      }
+
       onModalClose();
     }
-  }, [isSaving, wasSaving, saveError, onModalClose]);
+  }, [
+    isSaving,
+    wasSaving,
+    saveError,
+    convertExistingCompression,
+    isCompressionChanging,
+    executeCommand,
+    seriesId,
+    onModalClose,
+  ]);
 
   return (
     <ModalContent onModalClose={onModalClose}>
@@ -414,6 +466,38 @@ function EditPlatformModalContent({
               onChange={handleInputChange}
             />
           </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
+            <FormLabel>Enable Compression</FormLabel>
+            <FormInputHelpText text="Compress imported ROMs (.zip) and optical discs (.chd / .rvz / .xiso.iso). Disable to keep raw uncompressed files." />
+            <FormInput
+              type={inputTypes.CHECK}
+              name="enableCompression"
+              value={currentCompressionEnabled}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          {isCompressionChanging ? (
+            <FormRow size={sizes.MEDIUM}>
+              <FormLabel>Convert Existing Library</FormLabel>
+              <FormInputHelpText
+                text={
+                  currentCompressionEnabled
+                    ? 'Compress existing uncompressed ROMs/discs in the background after saving.'
+                    : 'Decompress existing compressed ROMs/discs in the background after saving.'
+                }
+              />
+              <FormInput
+                type={inputTypes.CHECK}
+                name="convertExistingCompression"
+                value={convertExistingCompression}
+                onChange={({ value }: InputChanged) =>
+                  setConvertExistingCompression(Boolean(value))
+                }
+              />
+            </FormRow>
+          ) : null}
 
           <FormRow size={sizes.MEDIUM}>
             <FormLabel>{translate('Tags')}</FormLabel>

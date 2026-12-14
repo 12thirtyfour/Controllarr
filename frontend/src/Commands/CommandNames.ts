@@ -3,6 +3,7 @@ enum CommandNames {
   Backup = 'Backup',
   ClearBlocklist = 'ClearBlocklist',
   ClearLog = 'ClearLog',
+  ConvertPlatformCompression = 'ConvertPlatformCompression',
   CutoffUnmetGameSearch = 'CutoffUnmetGameSearch',
   DeleteLogFiles = 'DeleteLogFiles',
   DeletePlatformFiles = 'DeletePlatformFiles',

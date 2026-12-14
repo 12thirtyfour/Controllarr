@@ -12,6 +12,8 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
+import CommandNames from 'Commands/CommandNames';
+import { useExecuteCommand } from 'Commands/useCommands';
 import { kinds, sizes } from 'Helpers/Props';
 import { usePlatformIndex } from 'Platform/usePlatform';
 import formatBytes from 'Utilities/Number/formatBytes';
@@ -22,10 +24,12 @@ export type LibraryTriageCategory =
   | 'Duplicate'
   | 'Misfiled'
   | 'Corrupt'
+  | 'CompressionMismatch'
   | 'unverified'
   | 'duplicate'
   | 'misfiled'
   | 'corrupt'
+  | 'compressionmismatch'
   | number;
 
 export interface LibraryTriageItem {
@@ -45,6 +49,7 @@ export interface LibraryTriageItem {
   suggestedPlatformName?: string | null;
   suggestedPlatformSlug?: string | null;
   suggestedGameName?: string | null;
+  romFileId?: number | null;
 }
 
 export interface LibraryTriageScanResult {
@@ -57,6 +62,7 @@ export interface LibraryTriageScanResult {
   misfiledCount: number;
   unverifiedCount: number;
   corruptCount: number;
+  compressionMismatchCount?: number;
   ignoredCount: number;
   reclaimableBytes: number;
   items: LibraryTriageItem[];
@@ -70,11 +76,18 @@ export interface LibraryTriageActionResult {
   errors: string[];
 }
 
-type CategoryKey = 'all' | 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' | 'Ignored';
+type CategoryKey =
+  | 'all'
+  | 'Misfiled'
+  | 'Duplicate'
+  | 'Unverified'
+  | 'Corrupt'
+  | 'CompressionMismatch'
+  | 'Ignored';
 
 function normalizeCategory(
   category: LibraryTriageCategory
-): 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' {
+): 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' | 'CompressionMismatch' {
   const normalized =
     typeof category === 'string' ? category.trim().toLowerCase() : category;
 
@@ -87,12 +100,18 @@ function normalizeCategory(
   if (normalized === 3 || normalized === 'corrupt') {
     return 'Corrupt';
   }
+  if (normalized === 4 || normalized === 'compressionmismatch') {
+    return 'CompressionMismatch';
+  }
   return 'Unverified';
 }
 
-function getCategoryBadgeKind(category: 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt') {
+function getCategoryBadgeKind(
+  category: 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' | 'CompressionMismatch'
+) {
   switch (category) {
     case 'Misfiled':
+    case 'CompressionMismatch':
       return kinds.INFO;
     case 'Duplicate':
       return kinds.WARNING;
@@ -122,6 +141,7 @@ function LibraryTriageDrawer({
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [moveTargets, setMoveTargets] = useState<Record<string, number>>({});
   const [actionBanner, setActionBanner] = useState<string | null>(null);
+  const executeCommand = useExecuteCommand();
 
   const { data: allPlatforms = [] } = usePlatformIndex();
 
@@ -347,6 +367,16 @@ function LibraryTriageDrawer({
     [setIgnored, handleActionComplete]
   );
 
+  const handleConvertAllCompression = useCallback(() => {
+    executeCommand({
+      name: CommandNames.ConvertPlatformCompression,
+      platformId,
+    });
+    setActionBanner(
+      'Queued background compression/decompression conversion for mismatched library files.'
+    );
+  }, [executeCommand, platformId]);
+
   const handleRescan = useCallback(async () => {
     const result = await refetch();
     const unmappedCount = result.data?.totalUnmappedCount ?? 0;
@@ -414,6 +444,14 @@ function LibraryTriageDrawer({
                         ['Duplicate', `Duplicates (${scanResult.duplicateCount})`],
                         ['Unverified', `Unverified (${scanResult.unverifiedCount})`],
                         ['Corrupt', `Corrupt (${scanResult.corruptCount})`],
+                        ...(scanResult.compressionMismatchCount
+                          ? [
+                              [
+                                'CompressionMismatch',
+                                `Compression (${scanResult.compressionMismatchCount})`,
+                              ] as [CategoryKey, string],
+                            ]
+                          : []),
                         ['Ignored', `Ignored (${scanResult.ignoredCount})`],
                       ] as [CategoryKey, string][]
                     ).map(([key, label]) => (
@@ -469,6 +507,17 @@ function LibraryTriageDrawer({
                   </div>
 
                   <div className={styles.bulkActions}>
+                    {(scanResult.compressionMismatchCount ?? 0) > 0 ? (
+                      <Button
+                        kind={kinds.PRIMARY}
+                        size={sizes.SMALL}
+                        isDisabled={isBusy}
+                        onPress={handleConvertAllCompression}
+                      >
+                        Convert All ({scanResult.compressionMismatchCount})
+                      </Button>
+                    ) : null}
+
                     {scanResult.misfiledCount > 0 ? (
                       <Button
                         kind={kinds.PRIMARY}
