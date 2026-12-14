@@ -7,6 +7,7 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Added & Improved
+- **Automatic Save-File Conversion on SD Card Export (`SaveFileConverterService.cs`, `SdCardExporterService.cs`, `SdCardExportController.cs`, `ExportToSdPage.tsx`)**: Added native C# save conversion modeled on `euan-forrester/save-file-converter` (GPL-3.0) with an **Include & Convert Save Files** option on SD Card Export, automatically converting NDS `.dsv` ⇄ `.sav`, N64 RetroArch combined `.srm` ⇄ `.eep`/`.sra`/`.fla`/`.mpk`/`.sav` (with 32-bit byte-swapping), Genesis 16-bit ⇄ 8-bit SRAM, GB/GBC/GBA `.srm` ⇄ `.sav` (with RTC footer stripping), and PS1 DexDrive `.gme`/`.mcr`/`.srm`/`.sav` into the target device's save directory.
 - **Tier 2 Feature Surfacing, Save Sync & Acquisition/Bundle Optimizations**:
   - **Global Library Triage Summary & Health Check (`LibraryTriageService.cs`, `LibraryTriageController.cs`, `LibraryTriageCheck.cs`, `PlatformIndex.tsx`)**: Added cached `GET /api/v5/platforms/triage/summary` aggregation (invalidated on triage move/delete/ignore), a `LibraryTriageCheck` system health check, and a Library Index alert banner with direct links to affected platforms.
   - **Direct ROM Patcher Links (`GameRow.tsx`, `RomPatcherPage.tsx`)**: Added one-click `"Open in ROM Patcher"` buttons on `ROM Hacks` and `Translations` game rows pre-populating platform, game title, and base ROM selection via query params.

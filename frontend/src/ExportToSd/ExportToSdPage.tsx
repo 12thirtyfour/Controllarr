@@ -45,10 +45,14 @@ interface LibraryExportRequest {
   useCartridgeCompression: boolean;
   useDiscCompression: boolean;
   includeBios: boolean;
+  includeSaves: boolean;
+  savesSourcePath?: string;
 }
 
 interface LibraryExportResult {
   exportedCount: number;
+  exportedSaveCount?: number;
+  convertedSaveCount?: number;
   destinationPaths: string[];
   targetMountPath: string;
 }
@@ -112,6 +116,8 @@ function ExportToSdPage() {
   const [useCartridgeCompression, setUseCartridgeCompression] = useState(false);
   const [useDiscCompression, setUseDiscCompression] = useState(false);
   const [includeBios, setIncludeBios] = useState(false);
+  const [includeSaves, setIncludeSaves] = useState(false);
+  const [savesSourcePath, setSavesSourcePath] = useState('');
   const [targetMountPath, setTargetMountPath] = useState('');
   const [overwrite, setOverwrite] = useState(false);
 
@@ -277,6 +283,8 @@ function ExportToSdPage() {
       useCartridgeCompression,
       useDiscCompression,
       includeBios,
+      includeSaves,
+      savesSourcePath: includeSaves && savesSourcePath.trim() ? savesSourcePath.trim() : undefined,
     });
   }, [
     activeProfile,
@@ -286,6 +294,8 @@ function ExportToSdPage() {
     useCartridgeCompression,
     useDiscCompression,
     includeBios,
+    includeSaves,
+    savesSourcePath,
     runExport,
   ]);
 
@@ -471,6 +481,36 @@ function ExportToSdPage() {
                     onChange={handleIncludeBiosChange}
                   />
                 </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Include &amp; Convert Save Files</FormLabel>
+                  <FormInputHelpText text="Automatically convert and copy matching save files (.srm, .sav, .dsv, .eep, .sra, .fla, .gme, .mcr) for the target device (N64 byte-swap & packing, NDS .dsv footer strip, GBA/GBC RTC strip, Genesis 16-bit/8-bit, PS1 DexDrive)" />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="includeSaves"
+                    value={includeSaves}
+                    onChange={({ value }: CheckInputChanged) =>
+                      setIncludeSaves(Boolean(value))
+                    }
+                  />
+                </FormRow>
+
+                {includeSaves ? (
+                  <FormRow size={sizes.MEDIUM}>
+                    <FormLabel>Additional Saves Source Folder</FormLabel>
+                    <FormInputHelpText text="Optional folder containing emulator saves (Controllarr also checks next to each ROM and its /Saves subfolder)" />
+                    <FormInput
+                      type={inputTypes.PATH}
+                      name="savesSourcePath"
+                      value={savesSourcePath}
+                      placeholder="D:\Emulation\Saves"
+                      includeFiles={false}
+                      onChange={({ value }: InputChanged<string>) =>
+                        setSavesSourcePath(value)
+                      }
+                    />
+                  </FormRow>
+                ) : null}
               </FieldSet>
 
               <FieldSet
@@ -530,7 +570,11 @@ function ExportToSdPage() {
               <Alert kind={kinds.SUCCESS}>
                 Exported {exportResult.exportedCount}{' '}
                 {exportResult.exportedCount === 1 ? 'file' : 'files'} to{' '}
-                <code>{exportResult.targetMountPath}</code>.
+                <code>{exportResult.targetMountPath}</code>
+                {exportResult.exportedSaveCount
+                  ? ` (plus ${exportResult.exportedSaveCount} save file(s), ${exportResult.convertedSaveCount ?? 0} converted)`
+                  : null}
+                .
               </Alert>
             </div>
           ) : null}

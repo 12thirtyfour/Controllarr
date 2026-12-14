@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Export;
+using NzbDrone.Core.MediaFiles.Saves;
 using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Games
@@ -45,6 +46,8 @@ namespace Controllarr.Api.V5.Games
         public bool UseCartridgeCompression { get; set; }
         public bool UseDiscCompression { get; set; }
         public bool IncludeBios { get; set; }
+        public bool IncludeSaves { get; set; }
+        public string? SavesSourcePath { get; set; }
     }
 
     [V3ApiController("sdcardexport")]
@@ -56,19 +59,22 @@ namespace Controllarr.Api.V5.Games
         private readonly IMediaFileService? _mediaFileService;
         private readonly IGameService? _episodeService;
         private readonly IBiosService? _biosService;
+        private readonly ISaveFileConverterService _saveFileConverterService;
 
         public SdCardExportController(
             ISdCardExporterService sdCardExporterService,
             IPlatformService? seriesService = null,
             IMediaFileService? mediaFileService = null,
             IGameService? episodeService = null,
-            IBiosService? biosService = null)
+            IBiosService? biosService = null,
+            ISaveFileConverterService? saveFileConverterService = null)
         {
             _sdCardExporterService = sdCardExporterService;
             _seriesService = seriesService;
             _mediaFileService = mediaFileService;
             _episodeService = episodeService;
             _biosService = biosService;
+            _saveFileConverterService = saveFileConverterService ?? new SaveFileConverterService();
         }
 
         [HttpGet("profiles")]
@@ -148,7 +154,15 @@ namespace Controllarr.Api.V5.Games
                 return BadRequest("Library services are unavailable.");
             }
 
+            if (request.IncludeSaves &&
+                !string.IsNullOrWhiteSpace(request.SavesSourcePath) &&
+                request.SavesSourcePath.Contains("..", StringComparison.Ordinal))
+            {
+                return BadRequest("SavesSourcePath contains invalid '..' path segments.");
+            }
+
             var items = new List<SdCardExportItem>();
+            var saveCandidates = new List<(string RomPath, string PlatformSlug, string PlatformFolder, string GameTitle)>();
             foreach (var platformId in request.PlatformIds.Distinct())
             {
                 var platform = _seriesService.GetSeries(platformId);
@@ -213,6 +227,11 @@ namespace Controllarr.Api.V5.Games
                         RegionFolder = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetRegionDisplayName(file.RegionNumber),
                         GameTitle = gameTitle
                     });
+
+                    if (request.IncludeSaves)
+                    {
+                        saveCandidates.Add((sourcePath, platform.TitleSlug ?? string.Empty, platform.TitleSlug ?? platform.Title, gameTitle));
+                    }
                 }
 
                 if (request.IncludeBios && _biosService != null)
@@ -248,7 +267,88 @@ namespace Controllarr.Api.V5.Games
                 request.UseCartridgeCompression,
                 request.UseDiscCompression);
 
+            if (request.IncludeSaves)
+            {
+                ExportConvertedSaves(request, saveCandidates, result);
+            }
+
             return Ok(result);
+        }
+
+        private void ExportConvertedSaves(
+            SdCardLibraryExportRequestResource request,
+            List<(string RomPath, string PlatformSlug, string PlatformFolder, string GameTitle)> saveCandidates,
+            SdCardExportResult result)
+        {
+            var exportedTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var normalizedSavesSource = !string.IsNullOrWhiteSpace(request.SavesSourcePath)
+                ? Path.GetFullPath(request.SavesSourcePath)
+                : null;
+
+            foreach (var candidate in saveCandidates)
+            {
+                var romBaseName = Path.GetFileNameWithoutExtension(candidate.RomPath);
+                if (string.IsNullOrWhiteSpace(romBaseName))
+                {
+                    continue;
+                }
+
+                var searchDirs = new List<string>();
+                var romDir = Path.GetDirectoryName(candidate.RomPath);
+                if (!string.IsNullOrWhiteSpace(romDir))
+                {
+                    searchDirs.Add(romDir);
+                    searchDirs.Add(Path.Combine(romDir, "Saves"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(normalizedSavesSource))
+                {
+                    searchDirs.Add(normalizedSavesSource);
+                    if (!string.IsNullOrWhiteSpace(candidate.PlatformSlug))
+                    {
+                        searchDirs.Add(Path.Combine(normalizedSavesSource, candidate.PlatformSlug));
+                    }
+                }
+
+                foreach (var dir in searchDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!Directory.Exists(dir))
+                    {
+                        continue;
+                    }
+
+                    foreach (var filePath in Directory.EnumerateFiles(dir))
+                    {
+                        var ext = Path.GetExtension(filePath);
+                        if (!_saveFileConverterService.IsSupportedSaveExtension(ext))
+                        {
+                            continue;
+                        }
+
+                        var saveBaseName = Path.GetFileNameWithoutExtension(filePath);
+                        if (!string.Equals(saveBaseName, romBaseName, StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(saveBaseName, candidate.GameTitle, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        if (_sdCardExporterService.ExportConvertedSave(
+                                request.Profile,
+                                request.TargetMountPath,
+                                candidate.PlatformFolder,
+                                candidate.PlatformSlug,
+                                candidate.GameTitle,
+                                filePath,
+                                request.Overwrite,
+                                _saveFileConverterService,
+                                result,
+                                exportedTargets))
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
         }
 
         [HttpPost]

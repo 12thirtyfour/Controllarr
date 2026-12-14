@@ -316,6 +316,118 @@ namespace NzbDrone.Core.MediaFiles.Export
             @"\((?<tag>USA|Europe|Japan|World|Asia|Australia|Brazil|Canada|China|France|Germany|Italy|Korea|Mexico|Netherlands|Russia|Spain|Sweden|Taiwan|UK|United Kingdom|Unlicensed|Homebrew|Aftermarket|ROM Hacks|Hack|Translation)\b[^)]*\)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        public string BuildDeviceSaveRelativePath(SdCardDeviceProfile profile, string platformFolder, string gameTitle, string targetSaveFileName)
+        {
+            var safeFileName = Path.GetFileName(targetSaveFileName ?? string.Empty);
+            if (safeFileName.IsNullOrWhiteSpace())
+            {
+                return string.Empty;
+            }
+
+            var safePlatform = string.IsNullOrWhiteSpace(platformFolder) ? "Unknown" : platformFolder.Trim();
+            switch (profile)
+            {
+                case SdCardDeviceProfile.MiSTer:
+                    return Path.Combine("saves", ResolveMisterCore(safePlatform), safeFileName);
+                case SdCardDeviceProfile.AnaloguePocket:
+                    return Path.Combine("Saves", ResolveAnaloguePocketCore(safePlatform), "common", safeFileName);
+                case SdCardDeviceProfile.OnionOS:
+                case SdCardDeviceProfile.GarlicOS:
+                    return Path.Combine("Saves", "CurrentProfile", "saves", ResolveOnionOsSystem(safePlatform), safeFileName);
+                case SdCardDeviceProfile.Batocera:
+                case SdCardDeviceProfile.EmulationStation:
+                case SdCardDeviceProfile.ArkOS:
+                    return Path.Combine("saves", ResolveEmulationStationSlug(safePlatform), safeFileName);
+                case SdCardDeviceProfile.RetroArch:
+                    return Path.Combine("saves", safePlatform, safeFileName);
+                case SdCardDeviceProfile.EverDrive:
+                    return Path.Combine(safePlatform, "SAVE", safeFileName);
+                case SdCardDeviceProfile.FXPakPro:
+                    return Path.Combine("sd2snes", "saves", safeFileName);
+                case SdCardDeviceProfile.EZFlash:
+                    return Path.Combine("SAVER", safeFileName);
+                case SdCardDeviceProfile.R4:
+                case SdCardDeviceProfile.TwilightMenu:
+                    return Path.Combine("roms", "nds", "saves", safeFileName);
+                case SdCardDeviceProfile.XStation:
+                    return Path.Combine("saves", safeFileName);
+                default:
+                    return Path.Combine("saves", safePlatform, safeFileName);
+            }
+        }
+
+        public bool ExportConvertedSave(
+            SdCardDeviceProfile profile,
+            string targetMountPath,
+            string platformFolder,
+            string platformSlug,
+            string gameTitle,
+            string sourceSavePath,
+            bool overwrite,
+            Saves.ISaveFileConverterService converter,
+            SdCardExportResult result,
+            HashSet<string> exportedTargets)
+        {
+            if (string.IsNullOrWhiteSpace(targetMountPath) ||
+                string.IsNullOrWhiteSpace(sourceSavePath) ||
+                converter == null ||
+                result == null ||
+                !File.Exists(sourceSavePath))
+            {
+                return false;
+            }
+
+            var targetRoot = Path.GetFullPath(targetMountPath);
+            var normalizedTargetRoot = Path.TrimEndingDirectorySeparator(targetRoot) + Path.DirectorySeparatorChar;
+
+            var saveBaseName = Path.GetFileNameWithoutExtension(sourceSavePath);
+            var sourceBytes = File.ReadAllBytes(sourceSavePath);
+            var conversion = converter.ConvertForDevice(
+                sourceBytes,
+                Path.GetFileName(sourceSavePath),
+                platformSlug,
+                profile);
+
+            var targetFileName = saveBaseName + conversion.TargetExtension;
+            var relativeDest = BuildDeviceSaveRelativePath(profile, platformFolder, gameTitle, targetFileName);
+            if (string.IsNullOrWhiteSpace(relativeDest))
+            {
+                return false;
+            }
+
+            var destPath = Path.GetFullPath(Path.Combine(targetRoot, relativeDest));
+            if (!destPath.StartsWith(normalizedTargetRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (exportedTargets != null && !exportedTargets.Add(destPath))
+            {
+                return false;
+            }
+
+            if (!overwrite && File.Exists(destPath))
+            {
+                return false;
+            }
+
+            var destDir = Path.GetDirectoryName(destPath);
+            if (!string.IsNullOrWhiteSpace(destDir))
+            {
+                Directory.CreateDirectory(destDir);
+            }
+
+            File.WriteAllBytes(destPath, conversion.Data);
+            result.ExportedSaveCount++;
+            if (conversion.WasConverted)
+            {
+                result.ConvertedSaveCount++;
+            }
+
+            result.ExportedSavePaths.Add(destPath);
+            return true;
+        }
+
         public string BuildDeviceBiosRelativePath(SdCardDeviceProfile profile, string platformFolder, string biosFileName)
         {
             var safeFileName = Path.GetFileName(biosFileName ?? string.Empty);

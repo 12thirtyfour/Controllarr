@@ -71,8 +71,11 @@ namespace NzbDrone.Core.MediaFiles.Export
         public bool OptimizeFormatsForDevice { get; set; }
         public int ExportedCount { get; set; }
         public int ExportedMediaAssetCount { get; set; }
+        public int ExportedSaveCount { get; set; }
+        public int ConvertedSaveCount { get; set; }
         public List<string> DestinationPaths { get; set; } = new List<string>();
         public List<string> ExportedMediaPaths { get; set; } = new List<string>();
+        public List<string> ExportedSavePaths { get; set; } = new List<string>();
         public List<SdCardFormatTransformation> AppliedTransformations { get; set; } = new List<SdCardFormatTransformation>();
     }
 
@@ -81,6 +84,18 @@ namespace NzbDrone.Core.MediaFiles.Export
         IReadOnlyList<SdCardProfileDescriptor> GetSupportedProfiles();
         string BuildDeviceRelativePath(SdCardDeviceProfile profile, string platformFolder, string gameTitle, string fileName, string regionFolder = null);
         string BuildDeviceBiosRelativePath(SdCardDeviceProfile profile, string platformFolder, string biosFileName);
+        string BuildDeviceSaveRelativePath(SdCardDeviceProfile profile, string platformFolder, string gameTitle, string targetSaveFileName);
+        bool ExportConvertedSave(
+            SdCardDeviceProfile profile,
+            string targetMountPath,
+            string platformFolder,
+            string platformSlug,
+            string gameTitle,
+            string sourceSavePath,
+            bool overwrite,
+            Saves.ISaveFileConverterService converter,
+            SdCardExportResult result,
+            HashSet<string> exportedTargets);
         SdCardExportPlan ResolveExportPlan(
             SdCardDeviceProfile profile,
             string platformFolder,
