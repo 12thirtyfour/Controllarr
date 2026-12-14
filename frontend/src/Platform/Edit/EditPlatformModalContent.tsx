@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import PlatformMonitorNewItemsOptionsPopoverContent from 'AddPlatform/PlatformMonitorNewItemsOptionsPopoverContent';
 import Form from 'Components/Form/Form';
 import FormInput from 'Components/Form/FormInput';
 import FormInputButton from 'Components/Form/FormInputButton';
@@ -13,7 +12,6 @@ import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
-import Popover from 'Components/Tooltip/Popover';
 import { usePendingChangesStore } from 'Helpers/Hooks/usePendingChangesStore';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import {
@@ -21,7 +19,6 @@ import {
   inputTypes,
   kinds,
   sizes,
-  tooltipPositions,
 } from 'Helpers/Props';
 import MovePlatformModal from 'Platform/MovePlatform/MovePlatformModal';
 import Series from 'Platform/Platform';
@@ -233,82 +230,6 @@ function EditPlatformModalContent({
     saveError,
   ]);
 
-  const currentSeasons = pendingChanges.seasons ?? series.seasons ?? [];
-  const isUnlicensedMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 0)?.monitored
-  );
-  const isAftermarketAndHomebrewMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 5)?.monitored ||
-      currentSeasons.find((s) => s.seasonNumber === 10)?.monitored
-  );
-  const isRomHacksMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 6)?.monitored
-  );
-  const isTranslationsMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 9)?.monitored
-  );
-  const isUtilitiesMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 7)?.monitored
-  );
-  const isMagazinesAndBooksMonitored = Boolean(
-    currentSeasons.find((s) => s.seasonNumber === 8)?.monitored
-  );
-
-  const handleRegionMonitorToggle = useCallback(
-    (seasonNumber: number, monitoredValue: boolean) => {
-      const baseSeasons = pendingChanges.seasons ?? series.seasons ?? [];
-      const updated = baseSeasons.map((s) =>
-        s.seasonNumber === seasonNumber
-          ? { ...s, monitored: monitoredValue }
-          : s
-      );
-      setPendingChange('seasons', updated);
-    },
-    [pendingChanges.seasons, series.seasons, setPendingChange]
-  );
-
-  const handleUnlicensedMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(0, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleRomHacksMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(6, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleTranslationsMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(9, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleAftermarketAndHomebrewMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(5, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleUtilitiesMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(7, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
-  const handleMagazinesAndBooksMonitorChange = useCallback(
-    ({ value }: InputChanged) => {
-      handleRegionMonitorToggle(8, Boolean(value));
-    },
-    [handleRegionMonitorToggle]
-  );
-
   const handleInputChange = useCallback(
     ({ name, value }: InputChanged) => {
       if (name === 'encryptionPreference') {
@@ -393,6 +314,18 @@ function EditPlatformModalContent({
       <ModalBody>
         <Form {...otherSettings}>
           <FormRow size={sizes.MEDIUM}>
+            <FormLabel>{translate('Monitored')}</FormLabel>
+
+            <FormInputHelpText text={translate('MonitoredGamesHelpText')} />
+            <FormInput
+              type={inputTypes.CHECK}
+              name="monitored"
+              {...settings.monitored}
+              onChange={handleInputChange}
+            />
+          </FormRow>
+
+          <FormRow size={sizes.MEDIUM}>
             <FormLabel>Collection Strategy</FormLabel>
             <FormInputHelpText text="Choose 1G1R (single preferred ROM per game), 1G1R Multi-Region, or Completionist (all revisions and variants)" />
             <FormInput
@@ -408,146 +341,48 @@ function EditPlatformModalContent({
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {String((settings as any).collectionStrategy?.value) !==
             'preservationist' && (
-            <FormRow size={sizes.MEDIUM}>
-              <FormLabel>1G1R Revision Preference</FormLabel>
-              <FormInputHelpText text="Which ROM revision to monitor in 1G1R mode when multiple revisions exist (Prototypes & Betas are never chosen as initial retail releases)" />
-              <FormInput
-                type={inputTypes.SELECT}
-                name="revisionPreference"
-                values={REVISION_PREFERENCE_OPTIONS}
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                {...(settings as any).revisionPreference}
-                onChange={handleInputChange}
-              />
-            </FormRow>
+            <>
+              <FormRow size={sizes.MEDIUM}>
+                <FormLabel>1G1R Revision Preference</FormLabel>
+                <FormInputHelpText text="Which ROM revision to monitor in 1G1R mode when multiple revisions exist (Prototypes & Betas are never chosen as initial retail releases)" />
+                <FormInput
+                  type={inputTypes.SELECT}
+                  name="revisionPreference"
+                  values={REVISION_PREFERENCE_OPTIONS}
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  {...(settings as any).revisionPreference}
+                  onChange={handleInputChange}
+                />
+              </FormRow>
+
+              <FormRow size={sizes.MEDIUM}>
+                <FormLabel>Pinned Version / Revision</FormLabel>
+                <FormInputHelpText text="Optional revision or version tag to pin (e.g. Rev A, Rev 1, v1.1)" />
+                <FormInput
+                  type={inputTypes.TEXT}
+                  name="pinnedVersion"
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  {...(settings as any).pinnedVersion}
+                  onChange={handleInputChange}
+                />
+              </FormRow>
+
+              {hasEncryptedAndDecryptedCollections(series) ? (
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>ROM Encryption Preference</FormLabel>
+                  <FormInputHelpText text="Choose whether to monitor Decrypted or Encrypted ROMs in 1G1R mode (Completionist automatically monitors both)." />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="encryptionPreference"
+                    values={ENCRYPTION_PREFERENCE_OPTIONS}
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    {...(settings as any).encryptionPreference}
+                    onChange={handleInputChange}
+                  />
+                </FormRow>
+              ) : null}
+            </>
           )}
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Pinned Version / Revision</FormLabel>
-            <FormInputHelpText text="Optional revision or version tag to pin (e.g. Rev A, Rev 1, v1.1)" />
-            <FormInput
-              type={inputTypes.TEXT}
-              name="pinnedVersion"
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              {...(settings as any).pinnedVersion}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-          {String((settings as any).collectionStrategy?.value) !==
-            'preservationist' && hasEncryptedAndDecryptedCollections(series) ? (
-            <FormRow size={sizes.MEDIUM}>
-              <FormLabel>ROM Encryption Preference</FormLabel>
-              <FormInputHelpText text="Choose whether to monitor Decrypted or Encrypted ROMs in 1G1R mode (Completionist automatically monitors both)." />
-              <FormInput
-                type={inputTypes.SELECT}
-                name="encryptionPreference"
-                values={ENCRYPTION_PREFERENCE_OPTIONS}
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                {...(settings as any).encryptionPreference}
-                onChange={handleInputChange}
-              />
-            </FormRow>
-          ) : null}
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>{translate('Monitored')}</FormLabel>
-
-            <FormInputHelpText text={translate('MonitoredGamesHelpText')} />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="monitored"
-              {...settings.monitored}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>
-              {translate('MonitorNewSeasons')}
-              <Popover
-                anchor={<Icon className={styles.labelIcon} name={icons.INFO} />}
-                title={translate('MonitorNewSeasons')}
-                body={<PlatformMonitorNewItemsOptionsPopoverContent />}
-                position={tooltipPositions.RIGHT}
-              />
-            </FormLabel>
-
-            <FormInputHelpText text={translate('MonitorNewSeasonsHelpText')} />
-            <FormInput
-              type={inputTypes.MONITOR_NEW_ITEMS_SELECT}
-              name="monitorNewItems"
-              {...settings.monitorNewItems}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Unlicensed</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Unlicensed region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackUnlicensed"
-              value={isUnlicensedMonitored}
-              onChange={handleUnlicensedMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track ROM Hacks</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the ROM Hacks region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackRomHacks"
-              value={isRomHacksMonitored}
-              onChange={handleRomHacksMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Translations</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Translations region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackTranslations"
-              value={isTranslationsMonitored}
-              onChange={handleTranslationsMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Aftermarket &amp; Homebrew</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Aftermarket & Homebrew region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackAftermarketAndHomebrew"
-              value={isAftermarketAndHomebrewMonitored}
-              onChange={handleAftermarketAndHomebrewMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Utilities</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Utilities region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackUtilities"
-              value={isUtilitiesMonitored}
-              onChange={handleUtilitiesMonitorChange}
-            />
-          </FormRow>
-
-          <FormRow size={sizes.MEDIUM}>
-            <FormLabel>Track Books, Magazines, and Samplers</FormLabel>
-            <FormInputHelpText text="Enable monitoring of the Books, Magazines, and Samplers region" />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="trackMagazinesAndBooks"
-              value={isMagazinesAndBooksMonitored}
-              onChange={handleMagazinesAndBooksMonitorChange}
-            />
-          </FormRow>
 
           <FormRow size={sizes.MEDIUM}>
             <FormLabel>

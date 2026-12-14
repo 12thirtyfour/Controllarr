@@ -20,9 +20,6 @@ import styles from './EditPlatformModalContent.module.css';
 interface SavePayload {
   language?: Language;
   monitored?: boolean;
-  monitorNewItems?: string;
-  qualityProfileId?: number;
-  seriesType?: string;
   rootFolderPath?: string;
   moveFiles?: boolean;
 }
@@ -61,11 +58,6 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
 
   const [language, setLanguage] = useState<Language | string>(NO_CHANGE);
   const [monitored, setMonitored] = useState(NO_CHANGE);
-  const [monitorNewItems, setMonitorNewItems] = useState(NO_CHANGE);
-  const [qualityProfileId, setQualityProfileId] = useState<string | number>(
-    NO_CHANGE
-  );
-  const [seriesType, setSeriesType] = useState(NO_CHANGE);
   const [rootFolderPath, setRootFolderPath] = useState(NO_CHANGE);
   const [isConfirmMoveModalOpen, setIsConfirmMoveModalOpen] = useState(false);
   const { selectedCount } = useSelect();
@@ -85,21 +77,6 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
         payload.monitored = monitored === 'monitored';
       }
 
-      if (monitorNewItems !== NO_CHANGE) {
-        hasChanges = true;
-        payload.monitorNewItems = monitorNewItems;
-      }
-
-      if (qualityProfileId !== NO_CHANGE) {
-        hasChanges = true;
-        payload.qualityProfileId = qualityProfileId as number;
-      }
-
-      if (seriesType !== NO_CHANGE) {
-        hasChanges = true;
-        payload.seriesType = seriesType;
-      }
-
       if (rootFolderPath !== NO_CHANGE) {
         hasChanges = true;
         payload.rootFolderPath = rootFolderPath;
@@ -112,16 +89,7 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
 
       onModalClose();
     },
-    [
-      language,
-      monitored,
-      monitorNewItems,
-      qualityProfileId,
-      seriesType,
-      rootFolderPath,
-      onSavePress,
-      onModalClose,
-    ]
+    [language, monitored, rootFolderPath, onSavePress, onModalClose]
   );
 
   const onInputChange = useCallback(
@@ -132,15 +100,6 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
           break;
         case 'monitored':
           setMonitored(value as string);
-          break;
-        case 'monitorNewItems':
-          setMonitorNewItems(value as string);
-          break;
-        case 'qualityProfileId':
-          setQualityProfileId(value as string);
-          break;
-        case 'seriesType':
-          setSeriesType(value as string);
           break;
         case 'rootFolderPath':
           setRootFolderPath(value as string);
@@ -200,32 +159,6 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
             name="monitored"
             value={monitored}
             values={monitoredOptions}
-            onChange={onInputChange}
-          />
-        </FormRow>
-
-        <FormRow>
-          <FormLabel>{translate('MonitorNewItems')}</FormLabel>
-
-          <FormInput
-            type={inputTypes.MONITOR_NEW_ITEMS_SELECT}
-            name="monitorNewItems"
-            value={monitorNewItems}
-            includeNoChange={true}
-            includeNoChangeDisabled={false}
-            onChange={onInputChange}
-          />
-        </FormRow>
-
-        <FormRow>
-          <FormLabel>{translate('PlatformType')}</FormLabel>
-          <FormInputHelpText text={translate('PlatformTypesHelpText')} />
-          <FormInput
-            type={inputTypes.SERIES_TYPE_SELECT}
-            name="seriesType"
-            value={seriesType}
-            includeNoChange={true}
-            includeNoChangeDisabled={false}
             onChange={onInputChange}
           />
         </FormRow>

@@ -27,6 +27,9 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Platform Edit & Bulk Edit Modal Cleanup**:
+    - Removed redundant/non-working region monitoring checkboxes (`Track Unlicensed`, `Track ROM Hacks`, `Track Translations`, `Track Aftermarket & Homebrew`, `Track Utilities`, `Track Books, Magazines, and Samplers`) and `MonitorNewSeasons` from `EditPlatformModalContent.tsx` in favor of the platform/region monitoring toggles, keeping `Monitored`, `Collection Strategy`, `1G1R Revision Preference`, `Pinned Version / Revision`, `ROM Encryption Preference`, `Path`, and `Tags`.
+    - Removed legacy `MonitorNewItems` and `PlatformType` dropdowns from the bulk platform edit modal (`Platform/Index/Select/Edit/EditPlatformModalContent.tsx`).
   - **Queue Import Blocking & Unmonitored Match Clarity**:
     - Updated `CompletedDownloadService` to auto-fail and blocklist multi-file downloads with 0 imported games when they contain only empty-archive (`ArchiveFile`) or other auto-fail rejections, instead of holding them for manual import.
     - Updated `DownloadedGamesImportService` and `QueueRow.tsx` so `UnmonitoredDatMatch` holds remain in the queue with an explicit `"Unmonitored Match"` status pill and a clear explanation of why the ROM is held and how to keep or discard it.
