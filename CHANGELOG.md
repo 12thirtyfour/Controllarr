@@ -7,6 +7,7 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Removed
+- **`ImportLists` Subsystem**: Removed the legacy `ImportLists` subsystem (`NzbDrone.Core/ImportLists`, `ImportListRootFolderCheck`/`ImportListStatusCheck`, `CleanupOrphanedImportListStatus`/`FixFutureImportListStatusTimes`, V3/V5 `ImportLists` & `ImportListConfig`/`ImportListSettings` controllers/resources, `TaskManager` `ImportListSyncCommand` scheduling, `ListSyncLevel`/`ListSyncTag`, `PlatformDeletedEvent.AddImportListExclusion`, frontend `Settings/ImportLists` UI & routes, and associated unit tests).
 - **Defunct Download Clients & Notification Providers**: Retired obsolete `Twitter` notifications and defunct `Hadouken`, `Vuze`, and `NzbVortex` download clients along with their unit tests while retaining all still-functional download clients and notification providers.
 - **`AutoTagging` Subsystem**: Removed the legacy `AutoTagging` subsystem (`NzbDrone.Core/AutoTagging`, `AutoTagSpecificationConverter`, V3/V5 `AutoTagging` controllers/resources, frontend `Settings/Tags/AutoTagging` UI, and `PlatformService` / `TagService` / `CleanupUnusedTags` hooks).
 

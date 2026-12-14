@@ -30,9 +30,6 @@ const DownloadClientSettings = lazy(
   () => import('Settings/DownloadClients/DownloadClientSettings')
 );
 const GeneralSettings = lazy(() => import('Settings/General/GeneralSettings'));
-const ImportListSettings = lazy(
-  () => import('Settings/ImportLists/ImportListSettings')
-);
 const IndexerSettings = lazy(() => import('Settings/Indexers/IndexerSettings'));
 const LibretroSettings = lazy(
   () => import('Settings/Libretro/LibretroSettings')
@@ -147,8 +144,6 @@ export function appRouteElements() {
       />
 
       <Route path="/settings/connect" element={<NotificationSettings />} />
-
-      <Route path="/settings/importlists" element={<ImportListSettings />} />
 
       <Route path="/settings/tags" element={<TagSettings />} />
 

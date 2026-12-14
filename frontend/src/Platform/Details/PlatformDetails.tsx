@@ -156,6 +156,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
     isSearching,
     isSearchingCollection,
     isVerifyingIntegrity,
+    isConvertingCompression,
   } =
     useMemo(() => {
       const seriesRefreshingCommand = findCommand(commands, {
@@ -229,6 +230,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         isSearching: isSearchingExecuting,
         isSearchingCollection: isSearchingCollectionExecuting,
         isVerifyingIntegrity,
+        isConvertingCompression,
       };
     }, [seriesId, commands]);
 

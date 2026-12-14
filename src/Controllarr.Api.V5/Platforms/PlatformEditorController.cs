@@ -100,7 +100,7 @@ public class PlatformEditorController : Controller
     [Consumes("application/json")]
     public NoContent DeleteSeries([FromBody] SeriesEditorResource resource)
     {
-        _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles, resource.AddImportListExclusion);
+        _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles);
 
         return TypedResults.NoContent();
     }

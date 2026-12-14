@@ -20,7 +20,7 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
             using var mapper = _database.OpenConnection();
             var usedTags = new[]
                 {
-                    "Platforms", "Notifications", "DelayProfiles", "ReleaseProfiles", "ImportLists", "Indexers",
+                    "Platforms", "Notifications", "DelayProfiles", "ReleaseProfiles", "Indexers",
                     "DownloadClients"
                 }
                 .SelectMany(v => GetUsedTags(v, mapper))

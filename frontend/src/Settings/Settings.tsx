@@ -75,12 +75,6 @@ function buildSections(): SectionEntry[] {
       summary: translate('ConnectSettingsSummary'),
     },
     {
-      to: '/settings/importlists',
-      iconName: icons.ROOT_FOLDER,
-      title: translate('ImportLists'),
-      summary: translate('ImportListsSettingsSummary'),
-    },
-    {
       to: '/settings/tags',
       iconName: icons.TAGS,
       title: translate('Tags'),

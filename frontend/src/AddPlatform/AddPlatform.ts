@@ -9,7 +9,6 @@ interface Folder {
 interface AddPlatform extends Series {
   folder: string;
   folders: Folder[];
-  isExcluded: boolean;
 }
 
 export default AddPlatform;

@@ -394,7 +394,7 @@ namespace NzbDrone.Core.Test.Download.TrackedDownloads
                   .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), null))
                   .Returns(default(RemoteGame));
 
-            Subject.Handle(new PlatformDeletedEvent([remoteEpisode.Series], true, true));
+            Subject.Handle(new PlatformDeletedEvent([remoteEpisode.Series], true));
 
             var trackedDownloads = Subject.GetTrackedDownloads();
             trackedDownloads.Should().HaveCount(1);

@@ -36,9 +36,6 @@ export interface SeriesOptions {
     showBanners: boolean;
     showSearchAction: boolean;
   };
-  deleteOptions: {
-    addImportListExclusion: boolean;
-  };
 }
 
 const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
@@ -75,9 +72,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
       tableOptions: {
         showBanners: false,
         showSearchAction: false,
-      },
-      deleteOptions: {
-        addImportListExclusion: false,
       },
       columns: [
         {
@@ -197,13 +191,4 @@ export const setSeriesTableOptions = (
 ) => {
   const currentOptions = getOptions().tableOptions;
   setSeriesOption('tableOptions', { ...currentOptions, ...options });
-};
-
-export const usePlatformDeleteOptions = () => useOption('deleteOptions');
-
-export const setSeriesDeleteOptions = (
-  options: Partial<SeriesOptions['deleteOptions']>
-) => {
-  const currentOptions = getOptions().deleteOptions;
-  setSeriesOption('deleteOptions', { ...currentOptions, ...options });
 };

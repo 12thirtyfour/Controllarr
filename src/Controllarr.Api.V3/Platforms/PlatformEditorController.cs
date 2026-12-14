@@ -98,7 +98,7 @@ namespace Controllarr.Api.V3.Platforms
         [HttpDelete]
         public object DeleteSeries([FromBody] SeriesEditorResource resource)
         {
-            _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles, resource.AddImportListExclusion);
+            _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles);
 
             return new { };
         }

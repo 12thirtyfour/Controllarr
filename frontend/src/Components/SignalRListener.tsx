@@ -14,7 +14,6 @@ import { PagedQueryResponse } from 'Helpers/Hooks/usePagedApiQuery';
 import Series from 'Platform/Platform';
 import { RomFile } from 'RomFile/RomFile';
 import { DownloadClientModel } from 'Settings/DownloadClients/DownloadClients/useDownloadClients';
-import { ImportListModel } from 'Settings/ImportLists/ImportLists/useImportLists';
 import { IndexerModel } from 'Settings/Indexers/useIndexers';
 import { NotificationModel } from 'Settings/Notifications/useConnections';
 import { repopulatePage } from 'Utilities/pagePopulator';
@@ -183,18 +182,6 @@ function SignalRListener() {
 
     if (name === 'health') {
       scheduleInvalidateQueries.current(['/health']);
-      return;
-    }
-
-    if (name === 'importlist') {
-      const updatedItem = body.resource as ImportListModel;
-
-      if (body.action === 'created' || body.action === 'updated') {
-        updateQueryClientItem(queryClient, ['/importlist'], updatedItem, true);
-      } else if (body.action === 'deleted') {
-        removeQueryClientItem(queryClient, ['/importlist'], body.resource.id);
-      }
-
       return;
     }
 

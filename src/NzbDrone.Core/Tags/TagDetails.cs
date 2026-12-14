@@ -12,7 +12,6 @@ namespace NzbDrone.Core.Tags
         public List<int> RestrictionIds { get; set; }
         public List<int> ExcludedReleaseProfileIds { get; set; }
         public List<int> DelayProfileIds { get; set; }
-        public List<int> ImportListIds { get; set; }
         public List<int> IndexerIds { get; set; }
         public List<int> DownloadClientIds { get; set; }
 
@@ -21,7 +20,6 @@ namespace NzbDrone.Core.Tags
                              RestrictionIds.Any() ||
                              ExcludedReleaseProfileIds.Any() ||
                              DelayProfileIds.Any() ||
-                             ImportListIds.Any() ||
                              IndexerIds.Any() ||
                              DownloadClientIds.Any();
     }

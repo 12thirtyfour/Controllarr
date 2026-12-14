@@ -7,7 +7,6 @@ export interface TagDetail extends ModelBase {
   label: string;
   delayProfileIds: number[];
   downloadClientIds: [];
-  importListIds: number[];
   indexerIds: number[];
   notificationIds: number[];
   restrictionIds: number[];
@@ -34,7 +33,6 @@ export const useTagDetail = (id: number) => {
   return (
     tagDetails.find((tagDetail) => tagDetail.id === id) ?? {
       delayProfileIds: [],
-      importListIds: [],
       notificationIds: [],
       restrictionIds: [],
       excludedReleaseProfileIds: [],

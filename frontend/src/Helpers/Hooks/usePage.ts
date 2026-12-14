@@ -7,7 +7,6 @@ interface PageStore {
   cutoffUnmet: number;
   events: number;
   history: number;
-  importListExclusion: number;
   missing: number;
   queue: number;
   queue_ia: number;
@@ -18,7 +17,6 @@ const pageStore = create<PageStore>(() => ({
   cutoffUnmet: 1,
   events: 1,
   history: 1,
-  importListExclusion: 1,
   missing: 1,
   queue: 1,
   queue_ia: 1,

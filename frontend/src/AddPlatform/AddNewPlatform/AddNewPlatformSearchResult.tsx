@@ -1,4 +1,3 @@
-import classNames from 'classnames';
 import React, { useCallback, useState } from 'react';
 import AddPlatform from 'AddPlatform/AddPlatform';
 import { useAppDimension } from 'App/appStore';
@@ -39,7 +38,6 @@ function AddNewPlatformSearchResult({
     seriesType,
     translations,
     images,
-    isExcluded,
     verificationDatabases,
     verificationMethods,
   } = series;
@@ -79,10 +77,7 @@ function AddNewPlatformSearchResult({
 
   return (
     <div
-      className={classNames(
-        styles.searchResult,
-        isExcluded && styles.searchResultExcluded
-      )}
+      className={styles.searchResult}
     >
       <Link
         className={styles.underlay}
@@ -125,15 +120,6 @@ function AddNewPlatformSearchResult({
                   name={icons.CHECK_CIRCLE}
                   size={24}
                   title={translate('AlreadyInYourLibrary')}
-                />
-              ) : null}
-
-              {isExcluded ? (
-                <Icon
-                  className={styles.excludedIcon}
-                  name={icons.DANGER}
-                  size={24}
-                  title={translate('PlatformInImportListExclusions')}
                 />
               ) : null}
 

@@ -12,7 +12,6 @@ import settingsCardStyles from 'Components/SettingsCard/SettingsCard.module.css'
 import { kinds } from 'Helpers/Props';
 import usePlatform from 'Platform/usePlatform';
 import { useDownloadClientsWithIds } from 'Settings/DownloadClients/DownloadClients/useDownloadClients';
-import { useImportListsWithIds } from 'Settings/ImportLists/ImportLists/useImportLists';
 import { useIndexersWithIds } from 'Settings/Indexers/useIndexers';
 import { useConnectionsWithIds } from 'Settings/Notifications/useConnections';
 import { useDelayProfilesWithIds } from 'Settings/Profiles/Delay/useDelayProfiles';
@@ -55,7 +54,6 @@ export interface TagDetailsModalContentProps {
   label: string;
   isTagUsed: boolean;
   delayProfileIds: number[];
-  importListIds: number[];
   notificationIds: number[];
   releaseProfileIds: number[];
   indexerIds: number[];
@@ -69,7 +67,6 @@ function TagDetailsModalContent({
   label,
   isTagUsed,
   delayProfileIds = [],
-  importListIds = [],
   notificationIds = [],
   releaseProfileIds = [],
   indexerIds = [],
@@ -81,8 +78,6 @@ function TagDetailsModalContent({
   const platforms = useMatchingPlatforms(seriesIds);
 
   const delayProfiles = useDelayProfilesWithIds(delayProfileIds);
-
-  const importLists = useImportListsWithIds(importListIds);
 
   const releaseProfiles = useReleaseProfilesWithIds(releaseProfileIds);
   const notifications = useConnectionsWithIds(notificationIds);
@@ -135,14 +130,6 @@ function TagDetailsModalContent({
         {notifications.length ? (
           <ModalSection title={translate('Connections')}>
             {notifications.map((item) => {
-              return <div key={item.id}>{item.name}</div>;
-            })}
-          </ModalSection>
-        ) : null}
-
-        {importLists.length ? (
-          <ModalSection title={translate('ImportLists')}>
-            {importLists.map((item) => {
               return <div key={item.id}>{item.name}</div>;
             })}
           </ModalSection>

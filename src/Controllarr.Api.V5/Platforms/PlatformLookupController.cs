@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.ImportLists.Exclusions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MetadataSource;
@@ -22,7 +21,6 @@ public class PlatformLookupController : Controller
     private readonly IGameCatalogService _gameCatalogService;
     private readonly IBuildFileNames _fileNameBuilder;
     private readonly IMapCoversToLocal _coverMapper;
-    private readonly IImportListExclusionService _importListExclusionService;
     private readonly IConfigService _configService;
 
     public PlatformLookupController(
@@ -30,14 +28,12 @@ public class PlatformLookupController : Controller
         IGameCatalogService gameCatalogService,
         IBuildFileNames fileNameBuilder,
         IMapCoversToLocal coverMapper,
-        IImportListExclusionService importListExclusionService,
         IConfigService configService)
     {
         _searchProxy = searchProxy;
         _gameCatalogService = gameCatalogService;
         _fileNameBuilder = fileNameBuilder;
         _coverMapper = coverMapper;
-        _importListExclusionService = importListExclusionService;
         _configService = configService;
     }
 
@@ -90,7 +86,6 @@ public class PlatformLookupController : Controller
 
             resource.Folders = [];
             resource.Statistics = new SeriesStatistics().ToResource(resource.Seasons);
-            resource.IsExcluded = _importListExclusionService.FindByTvdbId(currentSeries.CatalogId) is not null;
 
             foreach (var translation in currentSeries.Translations)
             {

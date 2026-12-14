@@ -15,8 +15,6 @@ using NzbDrone.Core.Download.Pending;
 using NzbDrone.Core.Extras.Others;
 using NzbDrone.Core.History;
 using NzbDrone.Core.ImportFolders;
-using NzbDrone.Core.ImportLists;
-using NzbDrone.Core.ImportLists.Exclusions;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Instrumentation;
 using NzbDrone.Core.Jobs;
@@ -81,16 +79,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(i => i.Protocol)
                   .Ignore(i => i.SupportsRss)
                   .Ignore(i => i.SupportsSearch);
-
-            Mapper.Entity<ImportListDefinition>("ImportLists").RegisterModel()
-                  .Ignore(x => x.ImplementationName)
-                  .Ignore(i => i.ListType)
-                  .Ignore(i => i.MinRefreshInterval)
-                  .Ignore(i => i.Enable);
-
-            Mapper.Entity<ImportListItemInfo>("ImportListItems").RegisterModel()
-                   .Ignore(i => i.ImportList)
-                   .Ignore(i => i.Seasons);
 
             Mapper.Entity<NotificationDefinition>("Notifications").RegisterModel()
                   .Ignore(x => x.ImplementationName)
@@ -174,7 +162,6 @@ namespace NzbDrone.Core.Datastore
 
             Mapper.Entity<IndexerStatus>("IndexerStatus").RegisterModel();
             Mapper.Entity<DownloadClientStatus>("DownloadClientStatus").RegisterModel();
-            Mapper.Entity<ImportListStatus>("ImportListStatus").RegisterModel();
             Mapper.Entity<NotificationStatus>("NotificationStatus").RegisterModel();
 
             Mapper.Entity<CustomFilter>("CustomFilters").RegisterModel();
@@ -182,7 +169,6 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<DownloadHistory>("DownloadHistory").RegisterModel();
 
             Mapper.Entity<UpdateHistory>("UpdateHistory").RegisterModel();
-            Mapper.Entity<ImportListExclusion>("ImportListExclusions").RegisterModel();
 
             Mapper.Entity<Dat.DatFile>("DatFiles").RegisterModel();
             Mapper.Entity<Dat.DatEntry>("DatEntries").RegisterModel();

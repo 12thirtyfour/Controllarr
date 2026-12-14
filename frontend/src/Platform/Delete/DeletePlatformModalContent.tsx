@@ -12,10 +12,6 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { icons, inputTypes, kinds } from 'Helpers/Props';
 import { Statistics } from 'Platform/Platform';
-import {
-  setSeriesDeleteOptions,
-  usePlatformDeleteOptions,
-} from 'Platform/platformOptionsStore';
 import { useDeletePlatform, useSingleSeries } from 'Platform/usePlatform';
 import { CheckInputChanged } from 'typings/inputs';
 import formatBytes from 'Utilities/Number/formatBytes';
@@ -37,13 +33,11 @@ function DeletePlatformModalContent({
     statistics = {} as Statistics,
   } = useSingleSeries(seriesId)!;
 
-  const { addImportListExclusion } = usePlatformDeleteOptions();
   const { romFileCount = 0, sizeOnDisk = 0 } = statistics;
   const [deleteFiles, setDeleteFiles] = useState(false);
 
   const { deletePlatform } = useDeletePlatform(seriesId, {
     deleteFiles,
-    addImportListExclusion,
   });
 
   const handleDeleteFilesChange = useCallback(
@@ -59,13 +53,6 @@ function DeletePlatformModalContent({
     onModalClose();
   }, [deletePlatform, onModalClose]);
 
-  const handleDeleteOptionChange = useCallback(
-    ({ name, value }: CheckInputChanged) => {
-      setSeriesDeleteOptions({ [name]: value });
-    },
-    []
-  );
-
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>
@@ -78,20 +65,6 @@ function DeletePlatformModalContent({
 
           {path}
         </div>
-
-        <FormRow>
-          <FormLabel>{translate('AddListExclusion')}</FormLabel>
-
-          <FormInputHelpText
-            text={translate('AddListExclusionSingleSeriesHelpText')}
-          />
-          <FormInput
-            type={inputTypes.CHECK}
-            name="addImportListExclusion"
-            value={addImportListExclusion}
-            onChange={handleDeleteOptionChange}
-          />
-        </FormRow>
 
         <FormRow>
           <FormLabel>

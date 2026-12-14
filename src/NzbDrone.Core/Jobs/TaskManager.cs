@@ -11,13 +11,11 @@ using NzbDrone.Core.Dat.Commands;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.HealthCheck;
 using NzbDrone.Core.Housekeeping;
-using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.ThingiProvider.Events;
 using NzbDrone.Core.Update.Commands;
 
 namespace NzbDrone.Core.Jobs
@@ -32,26 +30,20 @@ namespace NzbDrone.Core.Jobs
     public class TaskManager : ITaskManager,
                                IHandle<ApplicationStartedEvent>,
                                IHandle<CommandExecutedEvent>,
-                               IHandleAsync<ConfigSavedEvent>,
-                               IHandleAsync<ProviderAddedEvent<IImportList>>,
-                               IHandleAsync<ProviderUpdatedEvent<IImportList>>,
-                               IHandleAsync<ProviderDeletedEvent<IImportList>>
+                               IHandleAsync<ConfigSavedEvent>
     {
         private readonly IScheduledTaskRepository _scheduledTaskRepository;
         private readonly IConfigService _configService;
-        private readonly IImportListFactory _importListFactory;
         private readonly Logger _logger;
         private readonly ICached<ScheduledTask> _cache;
 
         public TaskManager(IScheduledTaskRepository scheduledTaskRepository,
                            IConfigService configService,
                            ICacheManager cacheManager,
-                           IImportListFactory importListFactory,
                            Logger logger)
         {
             _scheduledTaskRepository = scheduledTaskRepository;
             _configService = configService;
-            _importListFactory = importListFactory;
             _cache = cacheManager.GetCache<ScheduledTask>(GetType());
             _logger = logger;
         }
@@ -130,12 +122,6 @@ namespace NzbDrone.Core.Jobs
 
                     new ScheduledTask
                     {
-                        Interval = GetImportListSyncInterval(),
-                        TypeName = typeof(ImportListSyncCommand).FullName
-                    },
-
-                    new ScheduledTask
-                    {
                         Interval = GetBackupInterval(),
                         TypeName = typeof(BackupCommand).FullName
                     },
@@ -183,11 +169,6 @@ namespace NzbDrone.Core.Jobs
                 _cache.Set(currentDefinition.TypeName, currentDefinition);
                 _scheduledTaskRepository.Upsert(currentDefinition);
             }
-        }
-
-        private int GetImportListSyncInterval()
-        {
-            return _importListFactory.AutomaticAddEnabled(false).Count > 0 ? 60 : 0;
         }
 
         private int GetBackupInterval()
@@ -267,39 +248,6 @@ namespace NzbDrone.Core.Jobs
             if (cachedBackup != null)
             {
                 cachedBackup.Interval = backup.Interval;
-            }
-        }
-
-        public void HandleAsync(ProviderAddedEvent<IImportList> message)
-        {
-            RefreshImportListSyncInterval();
-        }
-
-        public void HandleAsync(ProviderUpdatedEvent<IImportList> message)
-        {
-            RefreshImportListSyncInterval();
-        }
-
-        public void HandleAsync(ProviderDeletedEvent<IImportList> message)
-        {
-            RefreshImportListSyncInterval();
-        }
-
-        private void RefreshImportListSyncInterval()
-        {
-            var importListSync = _scheduledTaskRepository.GetDefinition(typeof(ImportListSyncCommand));
-            if (importListSync == null)
-            {
-                return;
-            }
-
-            importListSync.Interval = GetImportListSyncInterval();
-            _scheduledTaskRepository.UpdateMany(new List<ScheduledTask> { importListSync });
-
-            var cached = _cache.Find(importListSync.TypeName);
-            if (cached != null)
-            {
-                cached.Interval = importListSync.Interval;
             }
         }
     }

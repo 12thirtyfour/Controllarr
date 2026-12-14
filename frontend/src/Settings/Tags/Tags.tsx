@@ -5,7 +5,6 @@ import PageSectionContent from 'Components/Page/PageSectionContent';
 import settingsCardStyles from 'Components/SettingsCard/SettingsCard.module.css';
 import { kinds } from 'Helpers/Props';
 import { useDownloadClients } from 'Settings/DownloadClients/DownloadClients/useDownloadClients';
-import { useImportLists } from 'Settings/ImportLists/ImportLists/useImportLists';
 import { useIndexers } from 'Settings/Indexers/useIndexers';
 import { useConnections } from 'Settings/Notifications/useConnections';
 import { useDelayProfiles } from 'Settings/Profiles/Delay/useDelayProfiles';
@@ -30,7 +29,6 @@ function Tags() {
   useReleaseProfiles();
   useConnections();
   useIndexers();
-  useImportLists();
   useDownloadClients();
 
   useEffect(() => {

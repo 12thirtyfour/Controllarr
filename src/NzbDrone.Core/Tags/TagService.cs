@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Download;
-using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Notifications;
@@ -30,7 +29,6 @@ namespace NzbDrone.Core.Tags
         private readonly ITagRepository _repo;
         private readonly IEventAggregator _eventAggregator;
         private readonly IDelayProfileService _delayProfileService;
-        private readonly IImportListFactory _importListFactory;
         private readonly INotificationFactory _notificationFactory;
         private readonly IReleaseProfileService _releaseProfileService;
         private readonly IPlatformService _seriesService;
@@ -40,7 +38,6 @@ namespace NzbDrone.Core.Tags
         public TagService(ITagRepository repo,
                           IEventAggregator eventAggregator,
                           IDelayProfileService delayProfileService,
-                          IImportListFactory importListFactory,
                           INotificationFactory notificationFactory,
                           IReleaseProfileService releaseProfileService,
                           IPlatformService seriesService,
@@ -50,7 +47,6 @@ namespace NzbDrone.Core.Tags
             _repo = repo;
             _eventAggregator = eventAggregator;
             _delayProfileService = delayProfileService;
-            _importListFactory = importListFactory;
             _notificationFactory = notificationFactory;
             _releaseProfileService = releaseProfileService;
             _seriesService = seriesService;
@@ -84,7 +80,6 @@ namespace NzbDrone.Core.Tags
         {
             var tag = GetTag(tagId);
             var delayProfiles = _delayProfileService.AllForTag(tagId);
-            var importLists = _importListFactory.AllForTag(tagId);
             var notifications = _notificationFactory.AllForTag(tagId);
             var releaseProfiles = _releaseProfileService.AllForTag(tagId);
             var excludedReleaseProfiles = _releaseProfileService.AllExcludedForTag(tagId);
@@ -97,7 +92,6 @@ namespace NzbDrone.Core.Tags
                 Id = tagId,
                 Label = tag.Label,
                 DelayProfileIds = delayProfiles.Select(c => c.Id).ToList(),
-                ImportListIds = importLists.Select(c => c.Id).ToList(),
                 NotificationIds = notifications.Select(c => c.Id).ToList(),
                 RestrictionIds = releaseProfiles.Select(c => c.Id).ToList(),
                 ExcludedReleaseProfileIds = excludedReleaseProfiles.Select(c => c.Id).ToList(),
@@ -111,7 +105,6 @@ namespace NzbDrone.Core.Tags
         {
             var tags = All();
             var delayProfiles = _delayProfileService.All();
-            var importLists = _importListFactory.All();
             var notifications = _notificationFactory.All();
             var releaseProfiles = _releaseProfileService.All();
             var excludedReleaseProfiles = _releaseProfileService.All();
@@ -128,7 +121,6 @@ namespace NzbDrone.Core.Tags
                         Id = tag.Id,
                         Label = tag.Label,
                         DelayProfileIds = delayProfiles.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
-                        ImportListIds = importLists.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         NotificationIds = notifications.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         RestrictionIds = releaseProfiles.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         ExcludedReleaseProfileIds = excludedReleaseProfiles.Where(c => c.ExcludedTags.Contains(tag.Id)).Select(c => c.Id).ToList(),

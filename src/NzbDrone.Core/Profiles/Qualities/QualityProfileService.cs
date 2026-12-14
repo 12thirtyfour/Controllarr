@@ -5,7 +5,6 @@ using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.CustomFormats.Events;
-using NzbDrone.Core.ImportLists;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Platforms;
@@ -31,7 +30,6 @@ namespace NzbDrone.Core.Profiles.Qualities
                                          IHandle<CustomFormatDeletedEvent>
     {
         private readonly IQualityProfileRepository _qualityProfileRepository;
-        private readonly IImportListFactory _importListFactory;
         private readonly ICustomFormatService _formatService;
         private readonly IPlatformService _seriesService;
         private readonly IQualityProfileRankService _rankService;
@@ -39,7 +37,6 @@ namespace NzbDrone.Core.Profiles.Qualities
         private readonly Logger _logger;
 
         public QualityProfileService(IQualityProfileRepository qualityProfileRepository,
-                                     IImportListFactory importListFactory,
                                      ICustomFormatService formatService,
                                      IPlatformService seriesService,
                                      IQualityProfileRankService rankService,
@@ -47,7 +44,6 @@ namespace NzbDrone.Core.Profiles.Qualities
                                      Logger logger)
         {
             _qualityProfileRepository = qualityProfileRepository;
-            _importListFactory = importListFactory;
             _formatService = formatService;
             _seriesService = seriesService;
             _rankService = rankService;
@@ -71,7 +67,7 @@ namespace NzbDrone.Core.Profiles.Qualities
 
         public void Delete(int id)
         {
-            if (_seriesService.GetAllSeries().Any(c => c.QualityProfileId == id) || _importListFactory.All().Any(c => c.QualityProfileId == id))
+            if (_seriesService.GetAllSeries().Any(c => c.QualityProfileId == id))
             {
                 var profile = _qualityProfileRepository.Get(id);
                 throw new QualityProfileInUseException(profile.Name);

@@ -9,10 +9,6 @@ import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { inputTypes, kinds } from 'Helpers/Props';
-import {
-  setSeriesDeleteOptions,
-  usePlatformDeleteOptions,
-} from 'Platform/platformOptionsStore';
 import { useBulkDeletePlatform } from 'Platform/usePlatform';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
@@ -27,7 +23,6 @@ export interface DeletePlatformModalContentProps {
 function DeletePlatformModalContent({
   onModalClose,
 }: DeletePlatformModalContentProps) {
-  const { addImportListExclusion } = usePlatformDeleteOptions();
   const { bulkDeletePlatform } = useBulkDeletePlatform();
   const [deleteFiles, setDeleteFiles] = useState(false);
   const { series, seriesIds, totalRomFileCount, totalSizeOnDisk } =
@@ -40,28 +35,17 @@ function DeletePlatformModalContent({
     [setDeleteFiles]
   );
 
-  const onDeleteOptionChange = useCallback(
-    ({ name, value }: { name: string; value: boolean }) => {
-      setSeriesDeleteOptions({
-        [name]: value,
-      });
-    },
-    []
-  );
-
   const onDeletePlatformConfirmed = useCallback(() => {
     setDeleteFiles(false);
 
     bulkDeletePlatform({
       seriesIds,
       deleteFiles,
-      addImportListExclusion,
     });
 
     onModalClose();
   }, [
     deleteFiles,
-    addImportListExclusion,
     setDeleteFiles,
     seriesIds,
     bulkDeletePlatform,
@@ -73,19 +57,6 @@ function DeletePlatformModalContent({
       <ModalHeader>{translate('DeleteSelectedSeries')}</ModalHeader>
       <ModalBody>
         <div>
-          <FormRow>
-            <FormLabel>{translate('AddListExclusion')}</FormLabel>
-            <FormInputHelpText
-              text={translate('AddListExclusionSeriesHelpText')}
-            />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="addImportListExclusion"
-              value={addImportListExclusion}
-              onChange={onDeleteOptionChange}
-            />
-          </FormRow>
-
           <FormRow>
             <FormLabel>
               {series.length > 1

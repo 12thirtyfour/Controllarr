@@ -18,7 +18,6 @@ namespace Controllarr.Api.V3.Platforms
         public ApplyTags ApplyTags { get; set; }
         public bool MoveFiles { get; set; }
         public bool DeleteFiles { get; set; }
-        public bool AddImportListExclusion { get; set; }
     }
 
     public class SeriesEditorResource : PlatformEditorResource

@@ -514,7 +514,6 @@ interface SaveSeriesRequest extends Omit<SaveSeriesPayload, 'seasons'> {
 
 interface DeletePlatformPayload {
   deleteFiles?: boolean;
-  addImportListExclusion?: boolean;
 }
 
 interface ToggleSeriesMonitoredPayload {
@@ -543,7 +542,6 @@ interface UpdateSeriesMonitorPayload {
 interface BulkDeletePlatformPayload {
   seriesIds: number[];
   deleteFiles?: boolean;
-  addImportListExclusion?: boolean;
 }
 
 interface SaveSeriesEditorPayload {

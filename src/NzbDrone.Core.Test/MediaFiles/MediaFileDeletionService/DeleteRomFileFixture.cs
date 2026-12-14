@@ -160,7 +160,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(_series.Path), Times.Once());
         }
@@ -170,7 +170,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(It.IsAny<string>()), Times.Never());
         }
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string> { { _series.Id + 1, Path.Combine(_series.Path, "SubPlatform") } });
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true));
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFolder(It.IsAny<string>()), Times.Never());
             ExceptionVerification.ExpectedErrors(1);
@@ -199,7 +199,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetAllSeriesPaths())
                   .Returns(new Dictionary<int, string>());
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, true));
 
             Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(_series), Times.Once());
         }
@@ -209,7 +209,7 @@ namespace NzbDrone.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenSeriesFolderExists();
 
-            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false, false));
+            Subject.Handle(new PlatformDeletedEvent(new List<Platform> { _series }, false));
 
             Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(It.IsAny<Platform>()), Times.Never());
         }

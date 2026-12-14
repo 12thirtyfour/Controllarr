@@ -7,13 +7,11 @@ namespace NzbDrone.Core.Platforms.Events
     {
         public List<Platform> Series { get; private set; }
         public bool DeleteFiles { get; private set; }
-        public bool AddImportListExclusion { get; private set; }
 
-        public PlatformDeletedEvent(List<Platform> series, bool deleteFiles, bool addImportListExclusion)
+        public PlatformDeletedEvent(List<Platform> series, bool deleteFiles)
         {
             Series = series;
             DeleteFiles = deleteFiles;
-            AddImportListExclusion = addImportListExclusion;
         }
     }
 }

@@ -18,7 +18,6 @@ function Tag({ id, label }: TagProps) {
   const { deleteTag } = useDeleteTag(id);
   const {
     delayProfileIds,
-    importListIds,
     notificationIds,
     restrictionIds,
     excludedReleaseProfileIds,
@@ -31,7 +30,6 @@ function Tag({ id, label }: TagProps) {
 
   const isTagUsed = !!(
     delayProfileIds.length ||
-    importListIds.length ||
     notificationIds.length ||
     restrictionIds.length ||
     excludedReleaseProfileIds.length ||
@@ -82,12 +80,6 @@ function Tag({ id, label }: TagProps) {
           />
 
           <TagInUse
-            label={translate('ImportList')}
-            labelPlural={translate('ImportLists')}
-            count={importListIds.length}
-          />
-
-          <TagInUse
             label={translate('Connection')}
             labelPlural={translate('Connections')}
             count={notificationIds.length}
@@ -120,7 +112,6 @@ function Tag({ id, label }: TagProps) {
         isTagUsed={isTagUsed}
         seriesIds={seriesIds}
         delayProfileIds={delayProfileIds}
-        importListIds={importListIds}
         notificationIds={notificationIds}
         releaseProfileIds={mergedReleaseProfileIds}
         indexerIds={indexerIds}

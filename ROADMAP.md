@@ -7,7 +7,7 @@
 ## Phase 1: Unused TV Subsystem Pruning *(Delete Unused Code Before Refactoring)*
 
 1. **Prune Remaining Unused TV-Era Subsystems**:
-   * Remove `ImportLists` (38 files — Trakt/Simkl/TV watchlists), `CustomFormats` & `ReleaseProfiles` (26 files — TV quality/codec scoring), and `DelayProfiles` (TV broadcast delay windows) across backend, API, frontend, and tests.
+   * Remove `CustomFormats` & `ReleaseProfiles` (26 files — TV quality/codec scoring), and `DelayProfiles` (TV broadcast delay windows) across backend, API, frontend, and tests.
 
 ---
 

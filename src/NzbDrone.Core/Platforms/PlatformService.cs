@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Platforms
         Platform FindByTitle(string title, int year);
         Platform FindByTitleInexact(string title);
         Platform FindByPath(string path);
-        void DeleteSeries(List<int> seriesIds, bool deleteFiles, bool addImportListExclusion);
+        void DeleteSeries(List<int> seriesIds, bool deleteFiles);
         bool IsSeriesDeletedWithFiles(int seriesId);
         List<Platform> GetAllSeries();
         Dictionary<int, int> AllSeriesTvdbIds();
@@ -181,7 +181,7 @@ namespace NzbDrone.Core.Platforms
             return _seriesRepository.FindByTitle(title.CleanSeriesTitle(), year);
         }
 
-        public void DeleteSeries(List<int> seriesIds, bool deleteFiles, bool addImportListExclusion)
+        public void DeleteSeries(List<int> seriesIds, bool deleteFiles)
         {
             if (deleteFiles && seriesIds != null)
             {
@@ -193,7 +193,7 @@ namespace NzbDrone.Core.Platforms
 
             var series = _seriesRepository.Get(seriesIds).ToList();
             _seriesRepository.DeleteMany(seriesIds);
-            _eventAggregator.PublishEvent(new PlatformDeletedEvent(series, deleteFiles, addImportListExclusion));
+            _eventAggregator.PublishEvent(new PlatformDeletedEvent(series, deleteFiles));
         }
 
         public bool IsSeriesDeletedWithFiles(int seriesId)
