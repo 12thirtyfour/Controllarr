@@ -142,11 +142,11 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 : Path.ChangeExtension(sourcePath, ".chd");
             if (DvdPlatforms.Contains(normalizedPlatform))
             {
-                var dvdArgs = $"createdvd -j {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
+                var dvdArgs = $"createdvd -np {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
                 return ("chdman", dvdArgs, DiscCompressionFormat.ChdDvd, chdOutput);
             }
 
-            var cdArgs = $"createcd -j {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
+            var cdArgs = $"createcd -np {chdThreads} -i \"{sourcePath}\" -o \"{chdOutput}\"";
             return ("chdman", cdArgs, DiscCompressionFormat.ChdCd, chdOutput);
         }
 

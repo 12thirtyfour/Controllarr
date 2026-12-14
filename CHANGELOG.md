@@ -23,6 +23,17 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-14
+
+### Fixed
+- **Overnight Log Fixes & Library Triage Rescan Feedback**:
+  - **Fix `chdman` Thread Flag (`DiscCompressionService.cs`, `DiscCompressionServiceFixture.cs`)**: Switched `-j` to `-np` (`--numprocessors`) on `chdman createcd` / `createdvd` so Dreamcast `.gdi` and CD-i `.cue` CHD compression succeeds instead of failing with `Option '-j' not valid for this command`.
+  - **Remove Dead NoPayStation PS2 URL (`GameCatalogProxy.CatalogSync.cs`)**: Removed `"ps2" => "https://nopaystation.com/tsv/PS2_GAMES.tsv"` from `GetNoPayStationTsvUrl` to eliminate repeated `404 NotFound` warnings during PS2 catalog syncs.
+  - **Guard `AggregateLanguages` String Bounds (`AggregateLanguages.cs`)**: Clamped `String.Remove` length against `releaseTokens.Length` so short/mismatched release token strings never throw `ArgumentOutOfRangeException`.
+  - **Library Triage Rescan Visual Feedback (`LibraryTriageDrawer.tsx`)**: Replaced the plain `Rescan` button with a `SpinnerButton` (`Rescanning...` while active) and added a completion banner showing the updated unmapped file count.
+
+---
+
 ## 2026-12-13
 
 ### Added & Improved

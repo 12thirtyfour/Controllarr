@@ -1216,7 +1216,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "ps3" or "ps3psn" => "https://nopaystation.com/tsv/PS3_GAMES.tsv",
                 "psp" or "psppsn" => "https://nopaystation.com/tsv/PSP_GAMES.tsv",
                 "ps1" => "https://nopaystation.com/tsv/PSX_GAMES.tsv",
-                "ps2" => "https://nopaystation.com/tsv/PS2_GAMES.tsv",
                 _ => null
             };
         }

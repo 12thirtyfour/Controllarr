@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Alert from 'Components/Alert';
 import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
+import SpinnerButton from 'Components/Link/SpinnerButton';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import Modal from 'Components/Modal/Modal';
 import ModalBody from 'Components/Modal/ModalBody';
@@ -346,6 +347,14 @@ function LibraryTriageDrawer({
     [setIgnored, handleActionComplete]
   );
 
+  const handleRescan = useCallback(async () => {
+    const result = await refetch();
+    const unmappedCount = result.data?.totalUnmappedCount ?? 0;
+    setActionBanner(
+      `Rescan complete: ${unmappedCount} unmapped file${unmappedCount === 1 ? '' : 's'} found.`
+    );
+  }, [refetch]);
+
   const allVisibleSelected =
     filteredItems.length > 0 &&
     filteredItems.every((i) => selectedPaths.includes(i.filePath));
@@ -628,13 +637,14 @@ function LibraryTriageDrawer({
           </ModalBody>
 
           <ModalFooter>
-            <Button
+            <SpinnerButton
               kind={kinds.DEFAULT}
-              isDisabled={isFetching}
-              onPress={() => refetch()}
+              isSpinning={isFetching}
+              isDisabled={isBusy}
+              onPress={handleRescan}
             >
-              Rescan
-            </Button>
+              {isFetching ? 'Rescanning...' : 'Rescan'}
+            </SpinnerButton>
 
             <Button onPress={onModalClose}>Close</Button>
           </ModalFooter>

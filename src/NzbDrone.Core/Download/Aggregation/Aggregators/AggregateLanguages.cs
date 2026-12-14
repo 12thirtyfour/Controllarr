@@ -61,9 +61,14 @@ namespace NzbDrone.Core.Download.Aggregation.Aggregators
                         var episodeTitleIndex = normalizedReleaseTokens.IndexOf(normalizedEpisodeTitle,
                             StringComparison.CurrentCultureIgnoreCase);
 
-                        if (episodeTitleIndex >= 0)
+                        if (episodeTitleIndex >= 0 && episodeTitleIndex < releaseTokens.Length)
                         {
-                            releaseTokens = releaseTokens.Remove(episodeTitleIndex, normalizedEpisodeTitle.Length);
+                            var removeLength = Math.Min(normalizedEpisodeTitle.Length, releaseTokens.Length - episodeTitleIndex);
+                            if (removeLength > 0)
+                            {
+                                releaseTokens = releaseTokens.Remove(episodeTitleIndex, removeLength);
+                            }
+
                             languagesToRemove.AddRange(episodeTitleLanguage);
                         }
                     }

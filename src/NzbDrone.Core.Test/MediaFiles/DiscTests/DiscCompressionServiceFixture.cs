@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             format.Should().Be(DiscCompressionFormat.ChdCd);
             output.Should().EndWith(".chd");
             args.Should().Contain("createcd");
-            args.Should().Contain($"-j {DiscCompressionService.GetCompressionThreadLimit()}");
+            args.Should().Contain($"-np {DiscCompressionService.GetCompressionThreadLimit()}");
         }
 
         [Test]
