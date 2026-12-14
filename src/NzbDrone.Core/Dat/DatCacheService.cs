@@ -407,13 +407,9 @@ namespace NzbDrone.Core.Dat
 
             var redundantIds = platformFiles
                 .Where(f =>
-                    string.Equals(f.Category, "Libretro DAT", StringComparison.OrdinalIgnoreCase) ||
-                    (f.Name?.EndsWith("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true) ||
-                    string.Equals(f.Category, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
-                    (f.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true) ||
-                    (removeRetiredGameTdb &&
-                     (string.Equals(f.Category, "GameTDB", StringComparison.OrdinalIgnoreCase) ||
-                      f.Name?.EndsWith("(GameTDB)", StringComparison.OrdinalIgnoreCase) == true)))
+                    removeRetiredGameTdb &&
+                    (string.Equals(f.Category, "GameTDB", StringComparison.OrdinalIgnoreCase) ||
+                     f.Name?.EndsWith("(GameTDB)", StringComparison.OrdinalIgnoreCase) == true))
                 .Select(f => f.Id)
                 .Where(id => id > 0)
                 .Distinct()

@@ -44,15 +44,12 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 var datFeeds = BuildDatFeedsForPlatform(platform, escapedSystem, encryptionPreference);
                 var hasAuthoritativeRetailFeed = false;
+                var seenTitleRegionVersion = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var feed in datFeeds)
                 {
-                    if (hasAuthoritativeRetailFeed &&
-                        (string.Equals(feed.SourceLabel, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        continue;
-                    }
+                    var isSupplementalFeed = string.Equals(feed.SourceLabel, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
+                                             string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase);
 
                     try
                     {
@@ -68,8 +65,26 @@ namespace NzbDrone.Core.MetadataSource.Game
                             var parsedEntries = ParseLibretroDatContent(platform, response.Content, feed.SourceLabel, releaseYearLookup, seenNames, seenHashes);
                             if (parsedEntries.Count > 0)
                             {
-                                syncedList.AddRange(parsedEntries);
                                 TryCacheRemoteDatContent(platform, feed.SourceLabel, response.Content, forceRefresh);
+
+                                if (hasAuthoritativeRetailFeed && isSupplementalFeed)
+                                {
+                                    foreach (var entry in parsedEntries)
+                                    {
+                                        if (HasAnyHash(entry) && seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry)))
+                                        {
+                                            syncedList.Add(entry);
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    foreach (var entry in parsedEntries)
+                                    {
+                                        seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry));
+                                        syncedList.Add(entry);
+                                    }
+                                }
 
                                 if (feed.SourceLabel != null &&
                                     (feed.SourceLabel.StartsWith("No-Intro", StringComparison.OrdinalIgnoreCase) ||
@@ -103,7 +118,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                             var smdbEntries = ParseSmokeMonsterSmdbContent(platform, smdbResponse.Content, releaseYearLookup, seenNames, forceRefresh, seenHashes);
                             if (smdbEntries.Count > 0)
                             {
-                                syncedList.AddRange(smdbEntries);
+                                foreach (var entry in smdbEntries)
+                                {
+                                    seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry));
+                                    syncedList.Add(entry);
+                                }
                             }
                         }
                     }
@@ -165,7 +184,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                         var mameEntries = ParseMameSoftwareListXmlContent(platform, mameXml, seenNames, forceRefresh, seenHashes);
                         if (mameEntries.Count > 0)
                         {
-                            syncedList.AddRange(mameEntries);
+                            if (hasAuthoritativeRetailFeed)
+                            {
+                                foreach (var entry in mameEntries)
+                                {
+                                    if (HasAnyHash(entry) && seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry)))
+                                    {
+                                        syncedList.Add(entry);
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                foreach (var entry in mameEntries)
+                                {
+                                    seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry));
+                                    syncedList.Add(entry);
+                                }
+                            }
                         }
                     }
                 }
@@ -1118,6 +1154,13 @@ namespace NzbDrone.Core.MetadataSource.Game
             return results;
         }
 
+        private static string BuildTitleRegionVersionKey(GameCatalogEntry entry)
+        {
+            var cleanTitle = Parser.Parser.CleanSeriesTitle(entry?.Title ?? string.Empty);
+            var version = string.IsNullOrWhiteSpace(entry?.RevisionTag) ? "Retail (v1.0)" : entry.RevisionTag.Trim();
+            return $"{cleanTitle}|{entry?.RegionNumber ?? 0}|{version}";
+        }
+
         public static string GetMameSoftwareListUrl(string slug)
         {
             return slug?.ToLowerInvariant() switch
@@ -1134,6 +1177,40 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "gamate" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gamate.xml",
                 "neogeo" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/neogeo.xml",
                 "gx4000" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gx4000.xml",
+                "adventurevision" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/advision.xml",
+                "arcadia2001" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/arcadia.xml",
+                "atari2600" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/a2600.xml",
+                "atari5200" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/a5200.xml",
+                "atari7800" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/a7800.xml",
+                "cdi" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/cdi.xml",
+                "channelf" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/channelf.xml",
+                "colecovision" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/coleco.xml",
+                "creativision" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/crvision.xml",
+                "gamemaster" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gmaster.xml",
+                "gg" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gamegear.xml",
+                "gp32" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gp32.xml",
+                "intellivision" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/intv.xml",
+                "jaguar" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/jaguar.xml",
+                "loopy" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/casloopy.xml",
+                "lynx" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/lynx.xml",
+                "ngp" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/ngp.xml",
+                "ngpc" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/ngpc.xml",
+                "pocketchallengev2" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/pockchalv2.xml",
+                "pokemonmini" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/pokemini.xml",
+                "pv1000" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/pv1000.xml",
+                "scv" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/scv.xml",
+                "sg1000" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/sg1000.xml",
+                "sms" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/sms.xml",
+                "studio2" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/studio2.xml",
+                "superacan" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/supracan.xml",
+                "tg16" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/pce.xml",
+                "vb" or "virtualboy" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/vboy.xml",
+                "vc4000" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/vc4000.xml",
+                "vectrex" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/vectrex.xml",
+                "videopacplus" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/videopac.xml",
+                "vsmile" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/vsmile_cart.xml",
+                "wonderswan" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/wscolor.xml",
+                "ws" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/wswan.xml",
                 _ => null
             };
         }

@@ -917,7 +917,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            bool TryRegisterCrossReferencedGame(GameCatalogEntry candidate)
+            bool TryRegisterCrossReferencedGame(GameCatalogEntry candidate, bool skipOnCanonicalCollision = false)
             {
                 if (candidate == null ||
                     !HasAnyHash(candidate) ||
@@ -1044,6 +1044,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                             entriesByHash.TryAdd($"crc:{candidate.ExpectedCrc32.Trim().ToLowerInvariant()}", existingCanonical);
                         }
 
+                        return false;
+                    }
+
+                    if (skipOnCanonicalCollision)
+                    {
                         return false;
                     }
 
@@ -1176,13 +1181,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                             continue;
                         }
 
-                        if (hasAuthoritativeRetailCatalog &&
+                        var isSupplementalCachedDat = hasAuthoritativeRetailCatalog &&
                             datFileMap.TryGetValue(datEntry.DatFileId, out var cachedDatFile) &&
                             (string.Equals(cachedDatFile.Category, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
-                             (cachedDatFile.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true)))
-                        {
-                            continue;
-                        }
+                             string.Equals(cachedDatFile.Category, "Libretro DAT", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(cachedDatFile.Category, "MAME Software List", StringComparison.OrdinalIgnoreCase) ||
+                             cachedDatFile.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true ||
+                             cachedDatFile.Name?.Contains("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true ||
+                             cachedDatFile.Name?.Contains("(MAME Software List)", StringComparison.OrdinalIgnoreCase) == true);
 
                         if (!TryNormalizeDatEntryTitle(
                             platform,
@@ -1288,7 +1294,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                             converted.ExpectedMd5 = datEntry.Md5?.Trim().ToLowerInvariant();
                             converted.ExpectedCrc32 = IsValidCrc32(datEntry.Crc32) ? datEntry.Crc32.Trim().ToLowerInvariant() : null;
 
-                            if (TryRegisterCrossReferencedGame(converted))
+                            if (TryRegisterCrossReferencedGame(converted, skipOnCanonicalCollision: isSupplementalCachedDat))
                             {
                                 DynamicGames[converted.CatalogId] = converted;
                                 platformGames.Add(converted);

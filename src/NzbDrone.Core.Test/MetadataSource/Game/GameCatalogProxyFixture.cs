@@ -1901,8 +1901,8 @@ game (
 
             synced.Should().BeGreaterThan(0);
             requestedUrls.Should().NotContain(u => u.Contains("/metadat/redump/", System.StringComparison.OrdinalIgnoreCase));
-            requestedUrls.Should().NotContain(u => u.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase));
-            requestedUrls.Should().NotContain(u => u.Contains("/dat/", System.StringComparison.OrdinalIgnoreCase));
+            requestedUrls.Should().Contain(u => u.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase));
+            requestedUrls.Should().Contain(u => u.Contains("/dat/", System.StringComparison.OrdinalIgnoreCase));
         }
 
         [Test]
@@ -2173,8 +2173,8 @@ game (
 	rom ( name ""Pokemon - Red Version (USA, Europe)[b2].gb"" size 1048576 crc AAAAAAAA )
 )
 game (
-	name ""Leaked TOSEC Only Entry (USA)""
-	rom ( name ""Leaked TOSEC Only Entry (USA).gb"" size 65536 crc BBBBBBBB )
+	name ""Supplemental Archive Entry (USA)""
+	rom ( name ""Supplemental Archive Entry (USA).gb"" size 65536 crc BBBBBBBB )
 )";
             var hacksDat = @"
 game (
@@ -2223,11 +2223,12 @@ game (
             Subject.InvalidatePlatformCache(1009);
             var tuple = Subject.GetSeriesInfo(1009, Language.English, null);
 
-            // Uses Game Boy SMDB.txt (not EverDrive GB SMDB) and skips TOSEC when No-Intro succeeded
+            // Uses Game Boy SMDB.txt (not EverDrive GB SMDB) and ingests unique hashed TOSEC entries without duplicating retail or [b2] dumps
             requestedUrls.Should().Contain(u => u.Contains("Game%20Boy%20SMDB.txt"));
             requestedUrls.Should().NotContain(u => u.Contains("EverDrive%20GB%20SMDB.txt"));
-            requestedUrls.Should().NotContain(u => u.Contains("metadat/tosec/"));
-            tuple.Item2.Should().NotContain(e => e.Title.Contains("Leaked TOSEC Only Entry"));
+            requestedUrls.Should().Contain(u => u.Contains("metadat/tosec/"));
+            tuple.Item2.Should().ContainSingle(e => e.Title.Contains("Supplemental Archive Entry"));
+            tuple.Item2.Should().NotContain(e => e.Title.Contains("[b2]"));
 
             // Excludes .gbc / GBC Only / Black Carts from monochrome GB
             tuple.Item2.Should().NotContain(e => e.Title == "Azure Dreams");
@@ -3504,6 +3505,85 @@ game (
             var pang = parsed.Single();
             pang.ExpectedCrc32.Should().Be("b6a33a07");
             pang.ExpectedSha1.Should().Be("128094fa2999d61466761232b25215e594ad509a");
+        }
+
+        [Test]
+        public void should_ingest_supplemental_tosec_and_mame_entries_without_duplicating_primary_titles()
+        {
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntryBySlug("atari2600", out var atariPlatform).Should().BeTrue();
+            GameCatalogProxy.GetMameSoftwareListUrl("atari2600")
+                .Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/a2600.xml");
+
+            const string noIntroDat = @"clrmamepro (
+	name ""Atari - 2600""
+)
+game (
+	name ""Adventure (USA)""
+	rom ( name ""Adventure (USA).a26"" size 4096 crc 11111111 )
+)";
+
+            const string tosecDat = @"clrmamepro (
+	name ""Atari - 2600""
+)
+game (
+	name ""Adventure (USA)""
+	rom ( name ""Adventure (USA).a26"" size 4096 crc 22222222 )
+)
+game (
+	name ""Supplemental Archive Exclusive (USA)""
+	rom ( name ""Supplemental Archive Exclusive (USA).a26"" size 4096 crc 33333333 )
+)";
+
+            const string mameXml = @"<softwarelist name=""a2600"" description=""Atari 2600 cartridges"">
+  <software name=""adventur"">
+    <description>Adventure (USA)</description>
+    <year>1980</year>
+    <part name=""cart"" interface=""a2600_cart"">
+      <dataarea name=""rom"" size=""4096"">
+        <rom name=""adventure.bin"" size=""4096"" crc=""44444444"" sha1=""4444444444444444444444444444444444444444""/>
+      </dataarea>
+    </part>
+  </software>
+  <software name=""mameonly"">
+    <description>MAME Only Exclusive (USA)</description>
+    <year>1983</year>
+    <part name=""cart"" interface=""a2600_cart"">
+      <dataarea name=""rom"" size=""4096"">
+        <rom name=""mameonly.bin"" size=""4096"" crc=""55555555"" sha1=""5555555555555555555555555555555555555555""/>
+      </dataarea>
+    </part>
+  </software>
+</softwarelist>";
+
+            Mocker.GetMock<NzbDrone.Common.Http.IHttpClient>()
+                .Setup(c => c.Execute(Moq.It.IsAny<NzbDrone.Common.Http.HttpRequest>()))
+                .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                {
+                    var uri = req.Url.ToString();
+                    if (uri.Contains("/metadat/no-intro/", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), noIntroDat);
+                    }
+
+                    if (uri.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), tosecDat);
+                    }
+
+                    if (uri.Contains("/hash/a2600.xml", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), mameXml);
+                    }
+
+                    return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), string.Empty, System.Net.HttpStatusCode.NotFound);
+                });
+
+            var tuple = Subject.GetSeriesInfo(atariPlatform.CatalogId, Language.English, null);
+
+            tuple.Item2.Should().ContainSingle(e => e.Title == "Adventure" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().ContainSingle(e => e.Title == "Supplemental Archive Exclusive" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+            tuple.Item2.Should().ContainSingle(e => e.Title == "MAME Only Exclusive" && e.RegionNumber == GameCatalogProxy.RegionUsa);
         }
     }
 }
