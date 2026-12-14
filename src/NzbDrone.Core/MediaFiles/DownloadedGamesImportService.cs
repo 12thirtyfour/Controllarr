@@ -411,7 +411,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (archiveDepth < MaxArchiveExtractionDepth)
             {
-                var unhandledArchives = GetUnhandledArchiveFiles(directoryInfo.FullName, handledPaths);
+                var unhandledArchives = GetUnhandledArchiveFiles(directoryInfo.FullName, handledPaths, series?.TitleSlug);
                 foreach (var archivePath in unhandledArchives)
                 {
                     importResults.AddRange(ProcessExtractedArchiveFile(
@@ -695,7 +695,7 @@ namespace NzbDrone.Core.MediaFiles
 
             var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
             if (!ArchiveRepackService.IsArchiveExtension(ext) ||
-                ArchiveRepackService.IsSplitChipRomZip(archivePath))
+                ArchiveRepackService.IsSplitChipRomZip(archivePath, series?.TitleSlug))
             {
                 return false;
             }
@@ -1521,7 +1521,7 @@ namespace NzbDrone.Core.MediaFiles
             if (string.IsNullOrWhiteSpace(decisionPath) ||
                 !IsExtractableArchiveFile(decisionPath) ||
                 ArchiveRepackService.IsNonRomArchiveJunkFile(decisionPath) ||
-                ArchiveRepackService.IsSplitChipRomZip(decisionPath) ||
+                ArchiveRepackService.IsSplitChipRomZip(decisionPath, decision.LocalEpisode?.Series?.TitleSlug) ||
                 !File.Exists(decisionPath))
             {
                 return false;
@@ -1562,7 +1562,7 @@ namespace NzbDrone.Core.MediaFiles
             return !string.IsNullOrWhiteSpace(ext) && FileExtensions.ArchiveExtensions.Contains(ext);
         }
 
-        private List<string> GetUnhandledArchiveFiles(string folderPath, IEnumerable<string> alreadyHandledFiles)
+        private List<string> GetUnhandledArchiveFiles(string folderPath, IEnumerable<string> alreadyHandledFiles, string platformSlug = null)
         {
             var allFiles = (_diskProvider.GetFiles(folderPath, true) ?? Array.Empty<string>()).ToList();
             if (allFiles.Count == 0)
@@ -1583,7 +1583,7 @@ namespace NzbDrone.Core.MediaFiles
                     handledSet.Contains(file) ||
                     (_biosService != null && _biosService.IsKnownBiosFileName(Path.GetFileName(file))) ||
                     ArchiveRepackService.IsNonRomArchiveJunkFile(file) ||
-                    ArchiveRepackService.IsSplitChipRomZip(file) ||
+                    ArchiveRepackService.IsSplitChipRomZip(file, platformSlug) ||
                     !IsExtractableArchiveFile(file) ||
                     !File.Exists(file))
                 {

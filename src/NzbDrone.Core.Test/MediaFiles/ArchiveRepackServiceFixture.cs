@@ -547,5 +547,57 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             File.GetLastWriteTimeUtc(_archivePath).Should().Be(originalWriteTime);
         }
+
+        [Test]
+        public void should_detect_split_chip_rom_zip_with_bin_chip_naming_and_platform_slug()
+        {
+            var workDir = Path.Combine(Path.GetTempPath(), "ars_neogeo_chips_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(workDir);
+            var chipNamedBinZip = Path.Combine(workDir, "Andro Dunos.zip");
+            var genericBinZip = Path.Combine(workDir, "Andro Dunos Generic.zip");
+            var collectionPackZip = Path.Combine(workDir, "Neo Geo Collection.zip");
+
+            try
+            {
+                using (var zip = ZipFile.Open(chipNamedBinZip, ZipArchiveMode.Create))
+                {
+                    foreach (var chipName in new[] { "049-p1.bin", "049-c1.bin", "049-s1.bin", "049-m1.bin", "049-v1.bin" })
+                    {
+                        using var s = zip.CreateEntry(chipName).Open();
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                using (var zip = ZipFile.Open(genericBinZip, ZipArchiveMode.Create))
+                {
+                    foreach (var chipName in new[] { "prog.bin", "gfx1.bin", "snd.bin" })
+                    {
+                        using var s = zip.CreateEntry(chipName).Open();
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                using (var zip = ZipFile.Open(collectionPackZip, ZipArchiveMode.Create))
+                {
+                    foreach (var gameZip in new[] { "androdun.zip", "mslug.zip" })
+                    {
+                        using var s = zip.CreateEntry(gameZip).Open();
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                ArchiveRepackService.IsSplitChipRomZip(chipNamedBinZip).Should().BeTrue();
+                ArchiveRepackService.IsSplitChipRomZip(genericBinZip).Should().BeFalse();
+                ArchiveRepackService.IsSplitChipRomZip(genericBinZip, "neogeo").Should().BeTrue();
+                ArchiveRepackService.IsSplitChipRomZip(collectionPackZip, "neogeo").Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(workDir))
+                {
+                    Directory.Delete(workDir, true);
+                }
+            }
+        }
     }
 }

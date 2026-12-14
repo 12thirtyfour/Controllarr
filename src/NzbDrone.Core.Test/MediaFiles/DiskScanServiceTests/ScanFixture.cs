@@ -561,6 +561,53 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         }
 
         [Test]
+        public void should_not_extract_multi_chip_neogeo_romset_zip_during_scan()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "NeoGeoScan_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            var tempZip = Path.Combine(tempDir, "Andro Dunos.zip");
+
+            try
+            {
+                using (var archive = ZipFile.Open(tempZip, ZipArchiveMode.Create))
+                {
+                    for (var i = 1; i <= 18; i++)
+                    {
+                        var entry = archive.CreateEntry($"049-c{i}.bin");
+                        using var stream = entry.Open();
+                        stream.Write(new byte[] { 0x01, 0x02, 0x03, 0x04 }, 0, 4);
+                    }
+                }
+
+                _series.Path = tempDir;
+                _series.Title = "SNK Neo Geo";
+                _series.CleanTitle = "SNK Neo Geo";
+                _series.TitleSlug = "neogeo";
+
+                GivenSeriesFolder();
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(s => s.GetFiles(_series.Path, true))
+                    .Returns(new[] { tempZip });
+
+                Subject.Scan(_series);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Verify(s => s.SaveStream(It.IsAny<Stream>(), It.IsAny<string>()), Times.Never());
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Verify(v => v.GetImportDecisions(It.Is<List<string>>(l => l.Contains(tempZip)), _series, false), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
         public void should_not_delete_empty_folders_for_recently_added_platform_when_delete_empty_folders_enabled()
         {
             _series.Added = DateTime.UtcNow;

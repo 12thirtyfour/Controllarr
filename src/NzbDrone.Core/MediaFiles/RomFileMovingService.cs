@@ -759,7 +759,7 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
-            if (ArchiveRepackService.IsSplitChipRomZip(sourceFilePath))
+            if (ArchiveRepackService.IsSplitChipRomZip(sourceFilePath, platform?.TitleSlug))
             {
                 return false;
             }

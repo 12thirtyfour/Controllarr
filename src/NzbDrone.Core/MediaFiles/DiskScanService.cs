@@ -258,7 +258,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            var mediaFileList = FilterPaths(series.Path, GetVideoFilesInternal(series.Path, true, existingMappedFiles)).ToList();
+            var mediaFileList = FilterPaths(series.Path, GetVideoFilesInternal(series.Path, true, existingMappedFiles, series?.TitleSlug)).ToList();
             videoFilesStopwatch.Stop();
             _logger.Trace("Finished getting ROM files for: {0} [{1}]", series, videoFilesStopwatch.Elapsed);
 
@@ -451,7 +451,7 @@ namespace NzbDrone.Core.MediaFiles
             return GetVideoFilesInternal(path, allDirectories, null);
         }
 
-        private string[] GetVideoFilesInternal(string path, bool allDirectories, HashSet<string> knownExistingFiles)
+        private string[] GetVideoFilesInternal(string path, bool allDirectories, HashSet<string> knownExistingFiles, string platformSlug = null)
         {
             _logger.Debug("Scanning '{0}' for ROM files", path);
 
@@ -473,7 +473,7 @@ namespace NzbDrone.Core.MediaFiles
                         return true;
                     }
 
-                    return !IsMultiGameCollectionArchive(file);
+                    return !IsMultiGameCollectionArchive(file, platformSlug);
                 }
 
                 return true;
@@ -493,9 +493,9 @@ namespace NzbDrone.Core.MediaFiles
             return mediaFileList.ToArray();
         }
 
-        private bool IsMultiGameCollectionArchive(string zipPath)
+        private bool IsMultiGameCollectionArchive(string zipPath, string platformSlug = null)
         {
-            return Archive.ArchiveRepackService.IsMultiGameArchive(zipPath, _biosService);
+            return Archive.ArchiveRepackService.IsMultiGameArchive(zipPath, _biosService, platformSlug);
         }
 
         public string[] GetNonVideoFiles(string path, bool allDirectories = true)
@@ -641,6 +641,12 @@ namespace NzbDrone.Core.MediaFiles
                 var archiveExt = Path.GetExtension(archiveFile);
                 if (!ArchiveRepackService.IsArchiveExtension(archiveExt))
                 {
+                    continue;
+                }
+
+                if (ArchiveRepackService.IsSplitChipRomZip(archiveFile, series?.TitleSlug))
+                {
+                    _logger.Debug("Skipping collection extraction for split-chip ROMset archive '{0}' ({1})", archiveFileName, series?.Title);
                     continue;
                 }
 
@@ -884,6 +890,12 @@ namespace NzbDrone.Core.MediaFiles
                 var (innerArchivePath, depth) = nestedArchiveQueue.Dequeue();
                 if (!_diskProvider.FileExists(innerArchivePath))
                 {
+                    continue;
+                }
+
+                if (ArchiveRepackService.IsSplitChipRomZip(innerArchivePath, series?.TitleSlug))
+                {
+                    _logger.Debug("Keeping extracted split-chip ROMset archive intact: {0}", innerArchivePath);
                     continue;
                 }
 

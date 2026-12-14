@@ -125,6 +125,25 @@ namespace NzbDrone.Core.MediaFiles.Archive
             @"^\.(?:[pmscv]\d{1,2}[a-z]?|ep\d{1,2}|sp\d{1,2}|rom\d*)$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private static readonly Regex SplitRomChipFileNameRegex = new(
+            @"[-_](?:[pmscv]\d{1,2}[a-z]?|ep\d{1,2}|sp\d{1,2})\.(?:bin|rom)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly HashSet<string> MultiChipRomSetPlatformSlugs = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "neogeo",
+            "neo-geo",
+            "mame",
+            "arcade",
+            "fbneo",
+            "fba",
+            "cps1",
+            "cps2",
+            "cps3",
+            "naomi",
+            "atomiswave"
+        };
+
         private static readonly string[] NonRomArchiveJunkMarkers =
         {
             "_scandata.",
@@ -150,7 +169,13 @@ namespace NzbDrone.Core.MediaFiles.Archive
             return !string.IsNullOrWhiteSpace(extension) && SplitRomChipExtensionRegex.IsMatch(extension);
         }
 
-        public static bool IsSplitChipRomZip(string archivePath)
+        public static bool IsMultiChipRomSetPlatform(string platformSlug)
+        {
+            return !string.IsNullOrWhiteSpace(platformSlug) &&
+                   MultiChipRomSetPlatformSlugs.Contains(platformSlug.Trim());
+        }
+
+        public static bool IsSplitChipRomZip(string archivePath, string platformSlug = null)
         {
             if (string.IsNullOrWhiteSpace(archivePath) ||
                 !archivePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
@@ -163,6 +188,9 @@ namespace NzbDrone.Core.MediaFiles.Archive
             {
                 using var archive = ZipFile.OpenRead(archivePath);
                 var hasSplitChip = false;
+                var hasDiscSheet = false;
+                var nonJunkCount = 0;
+
                 foreach (var entry in archive.Entries)
                 {
                     if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\") ||
@@ -171,19 +199,25 @@ namespace NzbDrone.Core.MediaFiles.Archive
                         continue;
                     }
 
+                    nonJunkCount++;
                     var ext = Path.GetExtension(entry.Name);
                     if (IsArchiveExtension(ext))
                     {
                         return false;
                     }
 
-                    if (IsSplitRomChipExtension(ext))
+                    if (DiscSheetHelper.IsDiscSheetExtension(ext))
+                    {
+                        hasDiscSheet = true;
+                    }
+
+                    if (IsSplitRomChipExtension(ext) || SplitRomChipFileNameRegex.IsMatch(entry.Name))
                     {
                         hasSplitChip = true;
                     }
                 }
 
-                return hasSplitChip;
+                return hasSplitChip || (IsMultiChipRomSetPlatform(platformSlug) && nonJunkCount > 0 && !hasDiscSheet);
             }
             catch (Exception ex)
             {
@@ -852,9 +886,14 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 .First();
         }
 
-        public static bool IsMultiGameArchive(string archivePath, IBiosService biosService = null)
+        public static bool IsMultiGameArchive(string archivePath, IBiosService biosService = null, string platformSlug = null)
         {
             if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
+            {
+                return false;
+            }
+
+            if (IsSplitChipRomZip(archivePath, platformSlug))
             {
                 return false;
             }

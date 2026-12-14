@@ -105,7 +105,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (ext == ".zip")
             {
-                if (File.Exists(fullPath) && ArchiveRepackService.IsSplitChipRomZip(fullPath))
+                if (File.Exists(fullPath) && ArchiveRepackService.IsSplitChipRomZip(fullPath, platform?.TitleSlug))
                 {
                     return false;
                 }
