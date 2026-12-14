@@ -4,6 +4,13 @@
 
 ---
 
+## Next Up (Start of Next Session)
+
+1. **Audit `Switch TitleDB`, `3DS TitleDB`, and `Libretro DAT` Rollup Redundancy**:
+   * Verify whether hashless `Switch TitleDB` / `3DS TitleDB` feeds contribute any surviving entries or metadata beyond `NSWDB`, `No-Intro`, and `GameTDB` (and remove if redundant), and gate the compiled `dat/<System>.dat` (`Libretro DAT`) rollup feed to platforms that lack an authoritative `No-Intro` or `Redump` feed.
+
+---
+
 ## Tier 3: Medium Impact / Medium Token Cost (Legacy Sonarr Subsystem Pruning)
 
 1. **Prune Unused TV-Era Subsystems**:
