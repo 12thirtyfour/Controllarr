@@ -14,7 +14,6 @@ namespace NzbDrone.Core.Tags
         public List<int> DelayProfileIds { get; set; }
         public List<int> ImportListIds { get; set; }
         public List<int> IndexerIds { get; set; }
-        public List<int> AutoTagIds { get; set; }
         public List<int> DownloadClientIds { get; set; }
 
         public bool InUse => SeriesIds.Any() ||
@@ -24,7 +23,6 @@ namespace NzbDrone.Core.Tags
                              DelayProfileIds.Any() ||
                              ImportListIds.Any() ||
                              IndexerIds.Any() ||
-                             AutoTagIds.Any() ||
                              DownloadClientIds.Any();
     }
 }

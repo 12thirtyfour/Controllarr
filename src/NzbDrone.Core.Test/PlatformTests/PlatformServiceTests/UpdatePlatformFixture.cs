@@ -4,7 +4,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
@@ -34,10 +33,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 new Region { SeasonNumber = 1, Monitored = true },
                 new Region { SeasonNumber = 2, Monitored = true }
             };
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
-                .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(s => s.Update(It.IsAny<Platform>()))
@@ -78,29 +73,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Once());
-        }
-
-        [Test]
-        public void should_add_and_remove_tags()
-        {
-            GivenExistingSeries();
-            var seasonNumber = 1;
-            var monitored = false;
-
-            _fakeSeries.Tags = new HashSet<int> { 1, 2 };
-            _fakeSeries.Seasons.Single(s => s.SeasonNumber == seasonNumber).Monitored = monitored;
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(_fakeSeries))
-                .Returns(new AutoTaggingChanges
-                {
-                    TagsToAdd = new HashSet<int> { 3 },
-                    TagsToRemove = new HashSet<int> { 1 }
-                });
-
-            var result = Subject.UpdateSeries(_fakeSeries);
-
-            result.Tags.Should().BeEquivalentTo(new[] { 2, 3 });
         }
 
         [Test]

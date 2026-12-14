@@ -4,12 +4,10 @@
 
 ---
 
-## Phase 1: Legacy Provider & TV Subsystem Pruning *(Delete Unused Code Before Refactoring)*
+## Phase 1: Unused TV Subsystem Pruning *(Delete Unused Code Before Refactoring)*
 
-1. **Prune Only Defunct Download Clients & Notification Providers**:
-   * Retire only genuinely defunct/broken integrations (`Twitter` whose free v1.1 API is retired, and abandoned/non-functional clients such as `Hadouken`, `Vuze`, or `NzbVortex` if broken), while keeping all still-functional download clients and notification providers (`qBittorrent`, `Transmission`, `Deluge`, `rTorrent`, `SABnzbd`, `NZBGet`, `Aria2`, `Blackhole`, `InternetArchive`, `Mega`, `DownloadStation`, `uTorrent`, `FreeboxDownload`, `Tribler`, `Discord`, `Webhook`, `Email`, `Apprise`, `Gotify`, `Ntfy`, `Pushover`, `Pushcut`, `Prowl`, `SendGrid`, `Simplepush`, `Join`, `Slack`, `Telegram`, `CustomScript`).
-2. **Prune Unused TV-Era Subsystems**:
-   * Remove `ImportLists` (38 files — Trakt/Simkl/TV watchlists), `CustomFormats` & `ReleaseProfiles` (26 files — TV quality/codec scoring), and `AutoTagging` & `DelayProfiles` (23 files — TV broadcast delay windows & network tagging) across backend, API, frontend, and tests.
+1. **Prune Remaining Unused TV-Era Subsystems**:
+   * Remove `ImportLists` (38 files — Trakt/Simkl/TV watchlists), `CustomFormats` & `ReleaseProfiles` (26 files — TV quality/codec scoring), and `DelayProfiles` (TV broadcast delay windows) across backend, API, frontend, and tests.
 
 ---
 

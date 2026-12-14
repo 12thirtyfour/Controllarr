@@ -6,7 +6,6 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Tags;
@@ -16,8 +15,7 @@ namespace Controllarr.Api.V5.Tags;
 
 [V5ApiController]
 public class TagController : RestControllerWithSignalR<TagResource, Tag>,
-                             IHandle<TagsUpdatedEvent>,
-                             IHandle<AutoTagsUpdatedEvent>
+                             IHandle<TagsUpdatedEvent>
 {
     private readonly ITagService _tagService;
 
@@ -70,12 +68,6 @@ public class TagController : RestControllerWithSignalR<TagResource, Tag>,
 
     [NonAction]
     public void Handle(TagsUpdatedEvent message)
-    {
-        BroadcastResourceChange(ModelAction.Sync);
-    }
-
-    [NonAction]
-    public void Handle(AutoTagsUpdatedEvent message)
     {
         BroadcastResourceChange(ModelAction.Sync);
     }

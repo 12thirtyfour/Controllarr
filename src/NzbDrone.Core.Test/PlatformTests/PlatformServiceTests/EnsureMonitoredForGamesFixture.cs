@@ -3,7 +3,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
 
@@ -32,10 +31,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
             Mocker.GetMock<ISeriesRepository>()
                   .Setup(r => r.Update(It.IsAny<Platform>()))
                   .Returns<Platform>(s => s);
-
-            Mocker.GetMock<IAutoTaggingService>()
-                  .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
-                  .Returns(new AutoTaggingChanges());
 
             var game = new Game { Id = 101, PlatformId = 10, RegionNumber = 1, Monitored = true };
 

@@ -17,7 +17,6 @@ import { useIndexersWithIds } from 'Settings/Indexers/useIndexers';
 import { useConnectionsWithIds } from 'Settings/Notifications/useConnections';
 import { useDelayProfilesWithIds } from 'Settings/Profiles/Delay/useDelayProfiles';
 import { useReleaseProfilesWithIds } from 'Settings/Profiles/Release/useReleaseProfiles';
-import { useAutoTaggingsWithIds } from 'Settings/Tags/AutoTagging/useAutoTaggings';
 import translate from 'Utilities/String/translate';
 import TagDetailsDelayProfile from './TagDetailsDelayProfile';
 import styles from './TagDetailsModalContent.module.css';
@@ -61,7 +60,6 @@ export interface TagDetailsModalContentProps {
   releaseProfileIds: number[];
   indexerIds: number[];
   downloadClientIds: number[];
-  autoTagIds: number[];
   seriesIds: number[];
   onModalClose: () => void;
   onDeleteTagPress: () => void;
@@ -76,7 +74,6 @@ function TagDetailsModalContent({
   releaseProfileIds = [],
   indexerIds = [],
   downloadClientIds = [],
-  autoTagIds = [],
   seriesIds = [],
   onModalClose,
   onDeleteTagPress,
@@ -91,8 +88,6 @@ function TagDetailsModalContent({
   const notifications = useConnectionsWithIds(notificationIds);
   const indexers = useIndexersWithIds(indexerIds);
   const downloadClients = useDownloadClientsWithIds(downloadClientIds);
-
-  const autoTags = useAutoTaggingsWithIds(autoTagIds);
 
   return (
     <ModalContent onModalClose={onModalClose}>
@@ -202,14 +197,6 @@ function TagDetailsModalContent({
         {downloadClients.length ? (
           <ModalSection title={translate('DownloadClients')}>
             {downloadClients.map((item) => {
-              return <div key={item.id}>{item.name}</div>;
-            })}
-          </ModalSection>
-        ) : null}
-
-        {autoTags.length ? (
-          <ModalSection title={translate('AutoTagging')}>
-            {autoTags.map((item) => {
               return <div key={item.id}>{item.name}</div>;
             })}
           </ModalSection>

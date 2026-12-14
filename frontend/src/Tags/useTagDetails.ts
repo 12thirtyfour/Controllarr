@@ -5,7 +5,6 @@ const DEFAULT_TAG_DETAILS: TagDetail[] = [];
 
 export interface TagDetail extends ModelBase {
   label: string;
-  autoTagIds: number[];
   delayProfileIds: number[];
   downloadClientIds: [];
   importListIds: number[];
@@ -41,7 +40,6 @@ export const useTagDetail = (id: number) => {
       excludedReleaseProfileIds: [],
       indexerIds: [],
       downloadClientIds: [],
-      autoTagIds: [],
       seriesIds: [],
     }
   );

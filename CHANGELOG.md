@@ -6,6 +6,10 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-14
 
+### Removed
+- **Defunct Download Clients & Notification Providers**: Retired obsolete `Twitter` notifications and defunct `Hadouken`, `Vuze`, and `NzbVortex` download clients along with their unit tests while retaining all still-functional download clients and notification providers.
+- **`AutoTagging` Subsystem**: Removed the legacy `AutoTagging` subsystem (`NzbDrone.Core/AutoTagging`, `AutoTagSpecificationConverter`, V3/V5 `AutoTagging` controllers/resources, frontend `Settings/Tags/AutoTagging` UI, and `PlatformService` / `TagService` / `CleanupUnusedTags` hooks).
+
 ### Added & Improved
 - **Bidirectional Library Compression & Decompression (`LibraryCompressionService.cs`, `ConvertPlatformCompressionCommand.cs`, `DiscCompressionService.cs`, `LibraryTriageService.cs`, `PlatformDetails.tsx`, `EditPlatformModalContent.tsx`, `LibraryTriageDrawer.tsx`)**:
   - Added throttled background `ConvertPlatformCompressionCommand` execution to compress loose ROMs/discs (`.zip`, `.chd`, `.rvz`, `.xiso.iso`) when compression is enabled or decompress them (`.zip` → raw ROM, `.chd` → `.cue`/`.bin` via `chdman extractcd` or `.iso` via `chdman extractdvd`, `.rvz` → `.iso` via `dolphin-tool`) when compression is disabled, updating `RomFiles` paths/sizes and removing source files only after verifying converted outputs.

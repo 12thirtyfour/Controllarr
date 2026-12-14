@@ -13,7 +13,6 @@ public class TagDetailsResource : RestResource
     public List<int> ExcludedReleaseProfileIds { get; set; } = [];
     public List<int> IndexerIds { get; set; } = [];
     public List<int> DownloadClientIds { get; set; } = [];
-    public List<int> AutoTagIds { get; set; } = [];
     public List<int> SeriesIds { get; set; } = [];
 }
 
@@ -32,7 +31,6 @@ public static class TagDetailsResourceMapper
             ExcludedReleaseProfileIds = model.ExcludedReleaseProfileIds,
             IndexerIds = model.IndexerIds,
             DownloadClientIds = model.DownloadClientIds,
-            AutoTagIds = model.AutoTagIds,
             SeriesIds = model.SeriesIds
         };
     }

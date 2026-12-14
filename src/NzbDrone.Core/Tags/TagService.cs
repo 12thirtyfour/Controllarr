@@ -1,7 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Core.AutoTagging;
-using NzbDrone.Core.AutoTagging.Specifications;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.ImportLists;
@@ -37,7 +35,6 @@ namespace NzbDrone.Core.Tags
         private readonly IReleaseProfileService _releaseProfileService;
         private readonly IPlatformService _seriesService;
         private readonly IIndexerFactory _indexerService;
-        private readonly IAutoTaggingService _autoTaggingService;
         private readonly IDownloadClientFactory _downloadClientFactory;
 
         public TagService(ITagRepository repo,
@@ -48,7 +45,6 @@ namespace NzbDrone.Core.Tags
                           IReleaseProfileService releaseProfileService,
                           IPlatformService seriesService,
                           IIndexerFactory indexerService,
-                          IAutoTaggingService autoTaggingService,
                           IDownloadClientFactory downloadClientFactory)
         {
             _repo = repo;
@@ -59,7 +55,6 @@ namespace NzbDrone.Core.Tags
             _releaseProfileService = releaseProfileService;
             _seriesService = seriesService;
             _indexerService = indexerService;
-            _autoTaggingService = autoTaggingService;
             _downloadClientFactory = downloadClientFactory;
         }
 
@@ -95,7 +90,6 @@ namespace NzbDrone.Core.Tags
             var excludedReleaseProfiles = _releaseProfileService.AllExcludedForTag(tagId);
             var series = _seriesService.AllForTag(tagId);
             var indexers = _indexerService.AllForTag(tagId);
-            var autoTags = _autoTaggingService.AllForTag(tagId);
             var downloadClients = _downloadClientFactory.AllForTag(tagId);
 
             return new TagDetails
@@ -109,7 +103,6 @@ namespace NzbDrone.Core.Tags
                 ExcludedReleaseProfileIds = excludedReleaseProfiles.Select(c => c.Id).ToList(),
                 SeriesIds = series.Select(c => c.Id).ToList(),
                 IndexerIds = indexers.Select(c => c.Id).ToList(),
-                AutoTagIds = autoTags.Select(c => c.Id).ToList(),
                 DownloadClientIds = downloadClients.Select(c => c.Id).ToList()
             };
         }
@@ -124,7 +117,6 @@ namespace NzbDrone.Core.Tags
             var excludedReleaseProfiles = _releaseProfileService.All();
             var series = _seriesService.GetAllSeriesTags();
             var indexers = _indexerService.All();
-            var autoTags = _autoTaggingService.All();
             var downloadClients = _downloadClientFactory.All();
 
             var details = new List<TagDetails>();
@@ -142,7 +134,6 @@ namespace NzbDrone.Core.Tags
                         ExcludedReleaseProfileIds = excludedReleaseProfiles.Where(c => c.ExcludedTags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         SeriesIds = series.Where(c => c.Value.Contains(tag.Id)).Select(c => c.Key).ToList(),
                         IndexerIds = indexers.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
-                        AutoTagIds = GetAutoTagIds(tag, autoTags),
                         DownloadClientIds = downloadClients.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                     });
             }
@@ -192,24 +183,6 @@ namespace NzbDrone.Core.Tags
 
             _repo.Delete(tagId);
             _eventAggregator.PublishEvent(new TagsUpdatedEvent());
-        }
-
-        private List<int> GetAutoTagIds(Tag tag, List<AutoTag> autoTags)
-        {
-            var autoTagIds = autoTags.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList();
-
-            foreach (var autoTag in autoTags)
-            {
-                foreach (var specification in autoTag.Specifications)
-                {
-                    if (specification is TagSpecification tagSpecification && tagSpecification.Value == tag.Id)
-                    {
-                        autoTagIds.Add(autoTag.Id);
-                    }
-                }
-            }
-
-            return autoTagIds.Distinct().ToList();
         }
     }
 }

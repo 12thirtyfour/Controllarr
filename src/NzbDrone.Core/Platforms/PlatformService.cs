@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging;
@@ -42,7 +41,6 @@ namespace NzbDrone.Core.Platforms
         void EnsureMonitoredForGames(IEnumerable<Game> games);
         bool SeriesPathExists(string folder);
         void RemoveAddOptions(Platform series);
-        bool UpdateAutoTaggingTags(Platform series);
         void UpdateTags(List<Platform> series);
     }
 
@@ -52,7 +50,6 @@ namespace NzbDrone.Core.Platforms
         private readonly IEventAggregator _eventAggregator;
         private readonly IGameService _episodeService;
         private readonly IBuildSeriesPaths _seriesPathBuilder;
-        private readonly IAutoTaggingService _autoTaggingService;
         private static readonly ConcurrentDictionary<int, bool> DeletedSeriesWithFiles = new();
 
         private readonly IManageCommandQueue _commandQueueManager;
@@ -62,7 +59,6 @@ namespace NzbDrone.Core.Platforms
                              IEventAggregator eventAggregator,
                              IGameService episodeService,
                              IBuildSeriesPaths seriesPathBuilder,
-                             IAutoTaggingService autoTaggingService,
                              IManageCommandQueue commandQueueManager,
                              Logger logger)
         {
@@ -70,7 +66,6 @@ namespace NzbDrone.Core.Platforms
             _eventAggregator = eventAggregator;
             _episodeService = episodeService;
             _seriesPathBuilder = seriesPathBuilder;
-            _autoTaggingService = autoTaggingService;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
         }
@@ -309,7 +304,6 @@ namespace NzbDrone.Core.Platforms
 
             // Never update AddOptions when updating a series, keep it the same as the existing stored series.
             series.AddOptions = storedSeries.AddOptions;
-            UpdateAutoTaggingTags(series);
 
             var updatedSeries = _seriesRepository.Update(series);
             if (publishUpdatedEvent)
@@ -622,8 +616,6 @@ namespace NzbDrone.Core.Platforms
                 {
                     _logger.Trace("Not changing path for: {0}", s.Title);
                 }
-
-                UpdateAutoTaggingTags(s);
             }
 
             _seriesRepository.UpdateMany(series);
@@ -782,44 +774,6 @@ namespace NzbDrone.Core.Platforms
         public void RemoveAddOptions(Platform series)
         {
             _seriesRepository.SetFields(series, s => s.AddOptions);
-        }
-
-        public bool UpdateAutoTaggingTags(Platform series)
-        {
-            _logger.Trace("Updating tags for {0}", series);
-
-            var tagsAdded = new HashSet<int>();
-            var tagsRemoved = new HashSet<int>();
-            var changes = _autoTaggingService.GetTagChanges(series);
-
-            foreach (var tag in changes.TagsToRemove)
-            {
-                if (series.Tags.Contains(tag))
-                {
-                    series.Tags.Remove(tag);
-                    tagsRemoved.Add(tag);
-                }
-            }
-
-            foreach (var tag in changes.TagsToAdd)
-            {
-                if (!series.Tags.Contains(tag))
-                {
-                    series.Tags.Add(tag);
-                    tagsAdded.Add(tag);
-                }
-            }
-
-            if (tagsAdded.Any() || tagsRemoved.Any())
-            {
-                _logger.Debug("Updated tags for '{0}'. Added: {1}, Removed: {2}", series.Title, tagsAdded.Count, tagsRemoved.Count);
-
-                return true;
-            }
-
-            _logger.Debug("Tags not updated for '{0}'", series.Title);
-
-            return false;
         }
 
         public void UpdateTags(List<Platform> series)

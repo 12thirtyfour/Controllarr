@@ -6,7 +6,6 @@ using FizzWare.NBuilder;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
@@ -48,10 +47,6 @@ namespace NzbDrone.Core.Test.PlatformTests
             Mocker.GetMock<IProvidePlatformInfo>()
                   .Setup(s => s.GetSeriesInfo(It.IsAny<int>(), It.IsAny<Language>(), It.IsAny<string>()))
                   .Callback<int, Language, string>((p, _, _) => { throw new SeriesNotFoundException(p); });
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(_series))
-                .Returns(new AutoTaggingChanges());
         }
 
         private void GivenNewSeriesInfo(Platform series)
@@ -270,7 +265,7 @@ namespace NzbDrone.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_pass_refreshed_platform_to_auto_tagging_and_handle_null_regions()
+        public void should_handle_null_regions_when_refreshing_platform()
         {
             _series.Seasons = null;
 
@@ -299,9 +294,7 @@ namespace NzbDrone.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand());
 
             Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Platform>(s => ReferenceEquals(s, _series) && s.Title == "Super Nintendo Entertainment System (Updated)")), Times.Once());
-            Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.UpdateAutoTaggingTags(It.Is<Platform>(s => ReferenceEquals(s, staleSeries))), Times.Never());
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => ReferenceEquals(s, _series) && s.Title == "Super Nintendo Entertainment System (Updated)"), true, false), Times.Once());
         }
     }
 }

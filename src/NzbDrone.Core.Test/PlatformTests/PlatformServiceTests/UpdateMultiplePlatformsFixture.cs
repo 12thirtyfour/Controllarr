@@ -5,7 +5,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
@@ -32,10 +31,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 .With(s => s.RootFolderPath = "")
                 .With(s => s.PendingPath = null)
                 .Build().ToList();
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
-                .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<IManageCommandQueue>()
                 .Setup(s => s.All())
@@ -128,24 +123,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                   .Returns<Platform, NamingConfig>((s, n) => s.Title);
 
             Subject.UpdateSeries(series, false);
-        }
-
-        [Test]
-        public void should_add_and_remove_tags()
-        {
-            _series[0].Tags = new HashSet<int> { 1, 2 };
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(_series[0]))
-                .Returns(new AutoTaggingChanges
-                {
-                    TagsToAdd = new HashSet<int> { 3 },
-                    TagsToRemove = new HashSet<int> { 1 }
-                });
-
-            var result = Subject.UpdateSeries(_series, false);
-
-            result[0].Tags.Should().BeEquivalentTo(new[] { 2, 3 });
         }
 
         [Test]
@@ -246,15 +223,9 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
 
             var originalPaths = _series.ToDictionary(s => s.Id, s => s.Path);
 
-            _series[0].Tags = new HashSet<int> { 1 };
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(_series[0]))
-                .Returns(new AutoTaggingChanges { TagsToAdd = new HashSet<int> { 2 } });
-
             var result = Subject.UpdateSeries(_series, false);
 
             result.Should().OnlyContain(s => s.Path == originalPaths[s.Id] && s.PendingPath == pendingPath);
-            result[0].Tags.Should().Contain(2);
         }
     }
 }

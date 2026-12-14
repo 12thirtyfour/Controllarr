@@ -242,16 +242,6 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private void UpdateTags(Platform series)
-        {
-            var tagsUpdated = _seriesService.UpdateAutoTaggingTags(series);
-
-            if (tagsUpdated)
-            {
-                _seriesService.UpdateSeries(series);
-            }
-        }
-
         public void Execute(RefreshPlatformCommand message)
         {
             if (DatCatalogUpdateService.IsUpdating)
@@ -280,7 +270,6 @@ namespace NzbDrone.Core.Platforms
                             continue;
                         }
 
-                        UpdateTags(series);
                         RescanSeries(series, isNew, trigger);
                     }
                     catch (SeriesNotFoundException)
@@ -302,7 +291,6 @@ namespace NzbDrone.Core.Platforms
                         _logger.Error(e, "Couldn't refresh info for {0}", series?.ToString() ?? seriesId.ToString());
                         if (series != null)
                         {
-                            UpdateTags(series);
                             RescanSeries(series, isNew, trigger);
                         }
 
@@ -337,13 +325,11 @@ namespace NzbDrone.Core.Platforms
                             _logger.Error(e, "Couldn't refresh info for {0}", seriesLocal);
                         }
 
-                        UpdateTags(seriesLocal);
                         RescanSeries(seriesLocal, false, trigger);
                     }
                     else
                     {
                         _logger.Info("Skipping refresh of platform: {0}", seriesLocal.Title);
-                        UpdateTags(seriesLocal);
                         RescanSeries(seriesLocal, false, trigger);
                     }
                 }

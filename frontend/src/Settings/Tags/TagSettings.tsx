@@ -5,7 +5,6 @@ import SectionHeading from 'Components/SectionHeading';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
 import translate from 'Utilities/String/translate';
-import AutoTaggings from './AutoTagging/AutoTaggings';
 import Tags from './Tags';
 
 function TagSettings() {
@@ -25,15 +24,6 @@ function TagSettings() {
             />
 
             <Tags />
-          </div>
-
-          <div className={settingsStyles.pageSection}>
-            <SectionHeading
-              title={translate('AutoTagging')}
-              description={translate('AutoTaggingSectionDescription')}
-            />
-
-            <AutoTaggings />
           </div>
         </div>
       </PageContentBody>

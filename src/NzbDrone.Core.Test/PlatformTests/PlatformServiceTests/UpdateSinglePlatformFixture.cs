@@ -3,7 +3,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Platforms.Commands;
@@ -24,10 +23,6 @@ namespace NzbDrone.Core.Test.PlatformTests.PlatformServiceTests
                 .With(s => s.Path = @"C:\Test\source".AsOsAgnostic())
                 .With(s => s.PendingPath = null)
                 .Build();
-
-            Mocker.GetMock<IAutoTaggingService>()
-                .Setup(s => s.GetTagChanges(It.IsAny<Platform>()))
-                .Returns(new AutoTaggingChanges());
 
             Mocker.GetMock<ISeriesRepository>()
                 .Setup(s => s.Get(It.IsAny<int>()))
