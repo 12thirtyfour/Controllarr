@@ -94,6 +94,19 @@ function IndexerOptions({
               {...settings.retention}
             />
           </FormRow>
+
+          <FormRow>
+            <FormLabel>{translate('RssSyncInterval')}</FormLabel>
+            <FormInputHelpText text={translate('RssSyncIntervalHelpText')} />
+            <FormInput
+              type={inputTypes.NUMBER}
+              name="rssSyncInterval"
+              min={0}
+              unit="minutes"
+              onChange={handleInputChange}
+              {...settings.rssSyncInterval}
+            />
+          </FormRow>
         </Form>
       ) : null}
     </FieldSet>

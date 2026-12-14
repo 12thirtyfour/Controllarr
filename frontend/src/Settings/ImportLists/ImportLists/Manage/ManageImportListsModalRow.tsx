@@ -10,7 +10,6 @@ import {
   ImportListModel,
   TagExisting,
 } from 'Settings/ImportLists/ImportLists/useImportLists';
-import { useQualityProfile } from 'Settings/Profiles/Quality/useQualityProfiles';
 import { SelectStateInputProps } from 'typings/props';
 import translate from 'Utilities/String/translate';
 import styles from './ManageImportListsModalRow.module.css';
@@ -19,7 +18,6 @@ interface ManageImportListsModalRowProps {
   id: number;
   name: string;
   rootFolderPath: string;
-  qualityProfileId: number;
   implementation: string;
   tags: number[];
   tagExisting: TagExisting;
@@ -32,7 +30,6 @@ function ManageImportListsModalRow(props: ManageImportListsModalRowProps) {
     id,
     name,
     rootFolderPath,
-    qualityProfileId,
     implementation,
     enableAutomaticAdd,
     tags,
@@ -41,8 +38,6 @@ function ManageImportListsModalRow(props: ManageImportListsModalRowProps) {
 
   const { toggleSelected, useIsSelected } = useSelect<ImportListModel>();
   const isSelected = useIsSelected(id);
-
-  const qualityProfile = useQualityProfile(qualityProfileId);
 
   const onSelectedChangeWrapper = useCallback(
     ({ id, value, shiftKey }: SelectStateInputProps) => {
@@ -67,10 +62,6 @@ function ManageImportListsModalRow(props: ManageImportListsModalRowProps) {
 
       <TableRowCell className={styles.implementation}>
         {implementation}
-      </TableRowCell>
-
-      <TableRowCell className={styles.qualityProfileId}>
-        {qualityProfile?.name ?? translate('None')}
       </TableRowCell>
 
       <TableRowCell className={styles.rootFolderPath}>

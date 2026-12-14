@@ -86,7 +86,7 @@ namespace NzbDrone.Core.ImportLists
         {
             if (_importListFactory.AutomaticAddEnabled().Empty())
             {
-                _logger.Debug("No import lists with automatic add enabled");
+                _logger.Trace("No import lists with automatic add enabled");
 
                 return;
             }

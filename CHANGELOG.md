@@ -1,31 +1,18 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to **Controllarr** are documented in this file.
-
-> [!NOTE]
-> **Project Lifecycle & Versioning Model: Release Candidate (`v1.0.0-rc.4.5`)**
-> Controllarr is currently in active **Alpha** development as core architecture, platform models, and media acquisition workflows are built and stabilized. Formal versioned releases (Beta, RC, and 1.0.0) will begin once the baseline feature set is verified. During Alpha, all changes are tracked chronologically by **Date**.
->
-> **Beta Readiness Gate (Baseline Capabilities Required)**:
-> 1. **Library Creation & Management**: Adding console platforms, configuring regional folder paths, and library customization.
-> 2. **Library Import**: Scanning and importing existing collections and loose ROMs with accurate cryptographic identification.
-> 3. **Indexing**: Ingesting releases from configured indexers with clean console categorization and zero TV/PC bleed.
-> 4. **Searching**: Automated and interactive searching for both full collections and single ROMs.
-> 5. **Downloading**: Seamless queue dispatch across all 3 acquisition protocol types: **Usenet**, **BitTorrent**, and **Internet Archive**.
-> 6. **Cryptographic Verification**: Post-download hash-gating (CRC32, MD5, SHA-1) against authentic DAT catalogs (No-Intro, Redump, TOSEC, SMDB).
-> 7. **Import & Organization**: Moving verified files to their correct destination library path with standardized game and disc renaming.
->
-> **Release Progression**:
-> - **Alpha (Current)**: Core baseline feature implementation and bug fixing (tracked by date).
-> - **Beta**: Comprehensive multi-OS and physical hardware testing across all features once baseline works.
-> - **Release Candidate (RC)**: Final pre-release stability verification once features work fully as expected.
-> - **v1.0.0**: Stable production release across all 10 OS/architecture packages and multi-arch Docker containers.
 
 ---
 
 ## 2026-12-14
 
 ### Added & Improved
+- **Tier 1 Storage, Polling & Legacy Cleanup Optimizations**:
+  - **Skip Unchanged DAT Re-Insertion (`DatFile.cs`, `257_add_dat_file_content_hash.cs`, `DatCacheService.cs`)**: Added deterministic SHA-256 `ContentHash` tracking on `DatFiles` so `InsertBatch` skips redundant `DELETE`/`INSERT` cycles and `DatDatabaseUpdatedEvent` broadcasts when upstream DAT/SMDB payloads are unchanged.
+  - **Coalesced HTTP Download Manifest Writes (`InternetArchive.cs`)**: Debounced queued manifest persistence (500 ms), removed intermediate in-progress disk writes, reused a shared `JsonSerializerOptions` instance, and skipped redundant writes when serialized JSON is unchanged while flushing immediately on `Completed`/`Failed`/removal.
+  - **Log Rollover Churn Reduction (`MediaFileTableCleanupService.cs`, `ExtraFileService.cs`, `ImportListSyncService.cs`)**: Demoted per-file cleanup and empty import-list poll `Debug` messages to `Trace`.
+  - **Scoped Import List Polling & Exposed RSS Sync Interval (`TaskManager.cs`, `IndexerOptions.tsx`)**: Kept `RssSyncCommand` active for Usenet/Torrent indexers and restored the `RSS Sync Interval` setting in Settings → Indexers → Options, while disabling `ImportListSyncCommand` when no automatic-add import lists are configured and polling hourly when enabled.
+  - **Orphaned Quality, Dead Search Paths & Hardcoded Trackers Removal**: Deleted V5 `QualityProfileController`/`QualityProfileSchemaController`, orphaned frontend `useQualityProfiles.ts`, `QualityDefinitionModel.ts`, `usePendingItemsStore.ts`, unused `ManageImportListsModal` quality columns, 25 unused quality/TV localization keys in `en.json`, dead `SearchDaily`/`SearchAnime`/`SearchSpecial` branches in `ReleaseSearchService.cs`, and obsolete hardcoded trackers (`FileList`, `IPTorrents`, `Nyaa`, `Torrentleech`).
 - **HTGDB Tier 3 Scoping, Audio Pack Exclusion, Demo/Magazine Separation & Wii Virtual Console Split**:
   - **Tier 3 Add-On & Sibling Scoping (`GameCatalogProxy.CatalogSync.cs`)**: Routed `satellaview`, `sufamiturbo`, `64dd`, `supergrafx`, `ngp`, and `ws` to their source HTGDB SMDBs and scoped them strictly to their Tier 3 / dedicated folders.
   - **Global Audio Pack Exclusion (`GameCatalogProxy.CatalogSync.cs`)**: Excluded HTGDB audio/music pack directories (`4 SPC`, `SPC`, `NSF Music`, `VGM Music`, `Music Player`, `Soundtrack`, `Chiptune`, `GBS`, `HES`) and audio/player extensions (`.spc`, `.nsf`, `.nsfe`, `.vgm`, `.vgz`, `.gbs`, `.hes`, `.psf`, `.gsf`, `.usf`, `.2sf`, `.rsn`, `VGM Player`) across all platforms.

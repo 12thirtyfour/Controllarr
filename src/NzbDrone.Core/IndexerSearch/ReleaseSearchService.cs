@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using NLog;
@@ -63,23 +62,6 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var series = _seriesService.GetSeries(episode.PlatformId);
 
-            if (series.SeriesType == SeriesTypes.Daily && !string.IsNullOrWhiteSpace(episode.ReleaseDate))
-            {
-                return await SearchDaily(series, episode, false, userInvokedSearch, interactiveSearch);
-            }
-
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                if (episode.RegionNumber == 0 &&
-                    episode.AbsoluteGameNumber == null)
-                {
-                    // Search for special episodes in season 0 that don't have absolute episode numbers
-                    return await SearchSpecial(series, new List<Game> { episode }, false, userInvokedSearch, interactiveSearch);
-                }
-
-                return await SearchAnime(series, episode, false, userInvokedSearch, interactiveSearch);
-            }
-
             return await SearchSingle(series, episode, false, userInvokedSearch, interactiveSearch);
         }
 
@@ -105,29 +87,12 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var series = _seriesService.GetSeries(seriesId);
 
-            if (series.SeriesType == SeriesTypes.Anime)
-            {
-                return await SearchAnimeSeason(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
-            }
-
-            if (series.SeriesType == SeriesTypes.Daily)
-            {
-                return await SearchDailySeason(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
-            }
-
             var mappings = GetSceneSeasonMappings(series, episodes);
 
             var downloadDecisions = new List<DownloadDecision>();
 
             foreach (var mapping in mappings)
             {
-                if (mapping.SeasonNumber == 0)
-                {
-                    // search for special episodes in season 0
-                    downloadDecisions.AddRange(await SearchSpecial(series, mapping.Episodes, monitoredOnly, userInvokedSearch, interactiveSearch));
-                    continue;
-                }
-
                 if (mapping.Episodes.Count == 1)
                 {
                     var searchSpec = Get<SingleEpisodeSearchCriteria>(series, mapping, monitoredOnly, userInvokedSearch, interactiveSearch);
@@ -365,167 +330,6 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchDaily(Platform series, Game episode, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var airDate = DateTime.ParseExact(episode.ReleaseDate, Game.RELEASE_DATE_FORMAT, CultureInfo.InvariantCulture);
-            var searchSpec = Get<DailyEpisodeSearchCriteria>(series, new List<Game> { episode }, monitoredOnly, userInvokedSearch, interactiveSearch);
-            searchSpec.AirDate = airDate;
-
-            var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchAnime(Platform series, Game episode, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch, bool isSeasonSearch = false)
-        {
-            var searchSpec = Get<AnimeEpisodeSearchCriteria>(series, new List<Game> { episode }, monitoredOnly, userInvokedSearch, interactiveSearch);
-
-            searchSpec.IsSeasonSearch = isSeasonSearch;
-
-            searchSpec.SeasonNumber = episode.RegionNumber;
-            searchSpec.EpisodeNumber = episode.GameNumber;
-            searchSpec.AbsoluteEpisodeNumber = episode.AbsoluteGameNumber ?? 0;
-
-            var downloadDecisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchSpecial(Platform series, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var downloadDecisions = new List<DownloadDecision>();
-
-            var searchSpec = Get<SpecialEpisodeSearchCriteria>(series, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
-
-            // build list of queries for each episode in the form: "<series> <episode-title>"
-            searchSpec.EpisodeQueryTitles = episodes.Where(e => !string.IsNullOrWhiteSpace(e.Title))
-                                                    .Where(e => interactiveSearch || !monitoredOnly || e.Monitored)
-                                                    .SelectMany(e => searchSpec.CleanSceneTitles.Select(title => title + " " + SearchCriteriaBase.GetCleanSceneTitle(e.Title)))
-                                                    .Distinct(StringComparer.InvariantCultureIgnoreCase)
-                                                    .ToArray();
-
-            downloadDecisions.AddRange(await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec));
-
-            // Search for each episode by season/episode number as well
-            foreach (var episode in episodes)
-            {
-                // Episode needs to be monitored if it's not an interactive search
-                if (!interactiveSearch && monitoredOnly && !episode.Monitored)
-                {
-                    continue;
-                }
-
-                downloadDecisions.AddRange(await SearchSingle(series, episode, monitoredOnly, userInvokedSearch, interactiveSearch));
-            }
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchAnimeSeason(Platform series, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var downloadDecisions = new List<DownloadDecision>();
-
-            // Episode needs to be monitored if it's not an interactive search
-            // and Ensure episode has an airdate and has already aired
-            var episodesToSearch = episodes
-                .Where(ep => interactiveSearch || !monitoredOnly || ep.Monitored)
-                .Where(ep => ep.ReleaseDateUtc.HasValue && ep.ReleaseDateUtc.Value.Before(DateTime.UtcNow))
-                .ToList();
-
-            var seasonEpisodes = episodes.Select(e => e.RegionNumber).Distinct()
-                .SelectMany(seasonNumber => _episodeService.GetEpisodesBySeason(series.Id, seasonNumber))
-                .ToList();
-
-            var allEpisodesAiredOrAiringSoon = seasonEpisodes.All(ep => ep.ReleaseDateUtc.HasValue && !ep.ReleaseDateUtc.Value.After(DateTime.UtcNow.AddHours(24)));
-
-            var seasonMappings = GetSceneSeasonMappings(series, episodesToSearch);
-
-            var seasonsToSearch = seasonMappings
-                .GroupBy(ep => ep.SeasonNumber)
-                .Select(epList => epList.First())
-                .ToList();
-
-            foreach (var season in seasonsToSearch)
-            {
-                var searchSpec = Get<AnimeSeasonSearchCriteria>(series, season, monitoredOnly, userInvokedSearch, interactiveSearch);
-                searchSpec.SeasonNumber = season.SeasonNumber;
-
-                searchSpec.SceneTitles = seasonMappings
-                    .Where(m => m.SeasonNumber == season.SeasonNumber)
-                    .SelectMany(m => m.SceneTitles)
-                    .Distinct(StringComparer.InvariantCultureIgnoreCase)
-                    .ToList();
-
-                searchSpec.SeasonSceneTitles = seasonMappings
-                    .Where(m => m.SeasonNumber == season.SeasonNumber)
-                    .SelectMany(m => m.SeasonSceneTitles)
-                    .Distinct(StringComparer.InvariantCultureIgnoreCase)
-                    .ToList();
-
-                var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-                downloadDecisions.AddRange(decisions);
-            }
-
-            foreach (var episode in episodesToSearch.Where(ep => !allEpisodesAiredOrAiringSoon))
-            {
-                downloadDecisions.AddRange(await SearchAnime(series, episode, monitoredOnly, userInvokedSearch, interactiveSearch, true));
-            }
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private async Task<List<DownloadDecision>> SearchDailySeason(Platform series, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-        {
-            var downloadDecisions = new List<DownloadDecision>();
-
-            // Episode needs to be monitored if it's not an interactive search
-            // and Ensure episode has an airdate
-            var episodesToSearch = episodes
-                .Where(ep => interactiveSearch || !monitoredOnly || ep.Monitored)
-                .Where(ep => ep.ReleaseDate.IsNotNullOrWhiteSpace())
-                .ToList();
-
-            foreach (var yearGroup in episodesToSearch.GroupBy(v => DateTime.ParseExact(v.ReleaseDate, Game.RELEASE_DATE_FORMAT, CultureInfo.InvariantCulture).Year))
-            {
-                var yearEpisodes = yearGroup.ToList();
-
-                if (yearEpisodes.Count > 1)
-                {
-                    var searchSpec = Get<DailySeasonSearchCriteria>(series, yearEpisodes, monitoredOnly, userInvokedSearch, interactiveSearch);
-                    searchSpec.Year = yearGroup.Key;
-
-                    downloadDecisions.AddRange(await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec));
-                }
-                else
-                {
-                    downloadDecisions.AddRange(await SearchDaily(series, yearEpisodes.First(), monitoredOnly, userInvokedSearch, interactiveSearch));
-                }
-            }
-
-            return DeDupeDecisions(downloadDecisions);
-        }
-
-        private TSpec Get<TSpec>(Platform series, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
-            where TSpec : SearchCriteriaBase, new()
-        {
-            var spec = new TSpec();
-
-            spec.Series = series;
-            spec.SceneTitles = new List<string> { series.Title };
-
-            spec.Episodes = episodes;
-            spec.MonitoredEpisodesOnly = monitoredOnly;
-            spec.UserInvokedSearch = userInvokedSearch;
-            spec.InteractiveSearch = interactiveSearch;
-
-            if (!spec.SceneTitles.Contains(series.Title, StringComparer.InvariantCultureIgnoreCase))
-            {
-                spec.SceneTitles.Add(series.Title);
-            }
-
-            return spec;
         }
 
         private TSpec Get<TSpec>(Platform series, SceneEpisodeMapping mapping, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)

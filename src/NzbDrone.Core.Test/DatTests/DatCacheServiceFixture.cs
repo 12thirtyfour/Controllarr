@@ -697,5 +697,75 @@ namespace NzbDrone.Core.Test.DatTests
             Mocker.GetMock<NzbDrone.Core.Messaging.Events.IEventAggregator>()
                 .Verify(v => v.PublishEvent(Moq.It.IsAny<NzbDrone.Core.Dat.Events.DatDatabaseUpdatedEvent>()), Moq.Times.Once());
         }
+
+        [Test]
+        public void Should_skip_reinsertion_when_content_hash_is_unchanged()
+        {
+            _datFile.Description = "snes";
+            var firstInsert = Subject.Insert(_datFile, _datEntries);
+            var originalFileId = firstInsert.Id;
+            var originalEntryIds = Subject.GetEntriesForPlatform("snes", "Super Nintendo Entertainment System")
+                .ConvertAll(e => e.Id);
+
+            firstInsert.ContentHash.Should().NotBeNullOrWhiteSpace();
+            originalEntryIds.Should().HaveCount(2);
+
+            var duplicateDatFile = new DatFile
+            {
+                Name = _datFile.Name,
+                Description = _datFile.Description,
+                Version = _datFile.Version,
+                Author = _datFile.Author,
+                Category = _datFile.Category,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var secondInsert = Subject.Insert(duplicateDatFile, _datEntries);
+            var afterEntryIds = Subject.GetEntriesForPlatform("snes", "Super Nintendo Entertainment System")
+                .ConvertAll(e => e.Id);
+
+            secondInsert.Id.Should().Be(originalFileId);
+            afterEntryIds.Should().BeEquivalentTo(originalEntryIds);
+            Mocker.GetMock<NzbDrone.Core.Messaging.Events.IEventAggregator>()
+                .Verify(v => v.PublishEvent(Moq.It.IsAny<NzbDrone.Core.Dat.Events.DatDatabaseUpdatedEvent>()), Moq.Times.Once());
+        }
+
+        [Test]
+        public void Should_reinsert_when_dat_entries_change()
+        {
+            _datFile.Description = "snes";
+            var firstInsert = Subject.Insert(_datFile, _datEntries);
+            var originalHash = firstInsert.ContentHash;
+
+            var updatedEntries = new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Game 1",
+                    RomName = "Game 1 (Rev 1).rom",
+                    SmdbPath = "1 USA/Game 1 (Rev 1).rom",
+                    Size = 1024,
+                    Crc32 = "crc999",
+                    Region = "USA"
+                }
+            };
+
+            var secondFile = new DatFile
+            {
+                Name = _datFile.Name,
+                Description = _datFile.Description,
+                Version = _datFile.Version,
+                Author = _datFile.Author,
+                Category = _datFile.Category,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var secondInsert = Subject.Insert(secondFile, updatedEntries);
+
+            secondInsert.ContentHash.Should().NotBeNullOrWhiteSpace();
+            secondInsert.ContentHash.Should().NotBe(originalHash);
+            Subject.FindByCrc32("crc999").Should().NotBeNull();
+            Subject.FindByCrc32("crc1").Should().BeNull();
+        }
     }
 }

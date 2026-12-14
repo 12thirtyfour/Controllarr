@@ -46,12 +46,6 @@ const COLUMNS: Column[] = [
     isVisible: true,
   },
   {
-    name: 'qualityProfileId',
-    label: () => translate('QualityProfile'),
-    isSortable: true,
-    isVisible: true,
-  },
-  {
     name: 'rootFolderPath',
     label: () => translate('RootFolder'),
     isSortable: true,

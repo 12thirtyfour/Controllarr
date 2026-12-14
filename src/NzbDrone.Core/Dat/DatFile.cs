@@ -10,6 +10,7 @@ namespace NzbDrone.Core.Dat
         public string Version { get; set; }
         public string Author { get; set; }
         public string Category { get; set; }
+        public string ContentHash { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

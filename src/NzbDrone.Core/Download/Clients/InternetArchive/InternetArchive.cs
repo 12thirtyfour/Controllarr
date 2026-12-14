@@ -65,6 +65,8 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         private static readonly System.Net.Http.HttpClient SharedHttpClient = CreateSharedHttpClient();
 
+        private static readonly JsonSerializerOptions ManifestJsonOptions = new JsonSerializerOptions { WriteIndented = true };
+
         private static readonly object PersistenceLock = new object();
 
         private static readonly object QueueLock = new object();
@@ -72,6 +74,12 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         private static readonly object EnqueueDuplicateLock = new object();
 
         private static readonly List<QueuedDownloadJob> PendingQueue = new List<QueuedDownloadJob>();
+
+        private static Timer _persistDebounceTimer;
+
+        private static string _pendingManifestPath;
+
+        private static string _lastPersistedManifestJson;
 
         private static int _activeBackgroundDownloads;
 
@@ -203,6 +211,14 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             {
                 PendingQueue.Clear();
                 _activeBackgroundDownloads = 0;
+            }
+
+            lock (PersistenceLock)
+            {
+                _persistDebounceTimer?.Dispose();
+                _persistDebounceTimer = null;
+                _pendingManifestPath = null;
+                _lastPersistedManifestJson = null;
             }
 
             TrackedItems.Clear();
@@ -638,8 +654,6 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         state.TotalSize = totalDeclaredSize;
                     }
 
-                    PersistTrackedItems();
-
                     foreach (var target in resolvedTargets)
                     {
                         if (!TrackedItems.ContainsKey(downloadId))
@@ -678,7 +692,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     state.TotalSize = Math.Max(state.TotalSize, state.DownloadedBytes);
                     state.DownloadedBytes = state.TotalSize;
                     state.Status = DownloadItemStatus.Completed;
-                    PersistTrackedItems();
+                    PersistTrackedItems(immediate: true);
                     _logger.Info("HTTPS direct download completed ({0} file(s), {1} bytes) -> {2}", resolvedTargets.Count, state.DownloadedBytes, state.OutputPath);
                     return;
                 }
@@ -705,7 +719,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 state.TotalSize = Math.Max(state.TotalSize, state.DownloadedBytes);
                 state.DownloadedBytes = state.TotalSize;
                 state.Status = DownloadItemStatus.Completed;
-                PersistTrackedItems();
+                PersistTrackedItems(immediate: true);
                 _logger.Info("HTTPS download completed: {0} ({1} bytes) -> {2}", filename, state.DownloadedBytes, downloadPath);
             }
             catch (Exception ex)
@@ -715,7 +729,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 state.ErrorMessage = ex.Message;
 
                 CleanupPartFiles(activePartPaths);
-                PersistTrackedItems();
+                PersistTrackedItems(immediate: true);
             }
             finally
             {
@@ -785,7 +799,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         state.ErrorMessage = $"HTTP {(int)resp.StatusCode} ({resp.StatusCode}) - Authentication required. Please configure S3 Access and Secret keys.";
                         _logger.Warn("InternetArchive anonymous stream also failed with {0}.", resp.StatusCode);
                         resp.Dispose();
-                        PersistTrackedItems();
+                        PersistTrackedItems(immediate: true);
                         return (false, true, 0);
                     }
                 }
@@ -793,7 +807,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 {
                     state.Status = DownloadItemStatus.Failed;
                     state.ErrorMessage = $"HTTP {(int)initialStatus} ({initialStatus}) - Authentication required. Please configure S3 Access and Secret keys.";
-                    PersistTrackedItems();
+                    PersistTrackedItems(immediate: true);
                     return (false, true, 0);
                 }
             }
@@ -1323,7 +1337,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                             state.Status = DownloadItemStatus.Failed;
                             state.ErrorMessage = "Empty response from HTTPS server";
                             TrackedItems.TryRemove(downloadPath, out _);
-                            PersistTrackedItems();
+                            PersistTrackedItems(immediate: true);
                             throw new DownloadClientException(state.ErrorMessage);
                         }
 
@@ -1341,7 +1355,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     state.DownloadedBytes = state.TotalSize;
                     state.SpeedBytesPerSec = totalBytes / elapsedDirectSec;
                     state.Status = DownloadItemStatus.Completed;
-                    PersistTrackedItems();
+                    PersistTrackedItems(immediate: true);
                     return state.OutputPath ?? downloadPath;
                 }
 
@@ -1366,7 +1380,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
                     state.DownloadedBytes = state.TotalSize;
                     state.Status = DownloadItemStatus.Completed;
-                    PersistTrackedItems();
+                    PersistTrackedItems(immediate: true);
                     _logger.Debug("Downloaded archive {0} to {1}", filename, downloadPath);
                     return downloadPath;
                 }
@@ -1374,14 +1388,14 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 state.Status = DownloadItemStatus.Failed;
                 state.ErrorMessage = "Empty response from HTTPS server";
                 TrackedItems.TryRemove(downloadPath, out _);
-                PersistTrackedItems();
+                PersistTrackedItems(immediate: true);
                 throw new DownloadClientException(state.ErrorMessage);
             }
             catch (Exception ex)
             {
                 state.Status = DownloadItemStatus.Failed;
                 state.ErrorMessage = ex.Message;
-                PersistTrackedItems();
+                PersistTrackedItems(immediate: true);
                 throw;
             }
             finally
@@ -1585,7 +1599,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 }
 
                 TrackedItems.TryRemove(item.DownloadId, out removedState);
-                PersistTrackedItems();
+                PersistTrackedItems(immediate: true);
             }
 
             if (deleteData && item != null)
@@ -1623,7 +1637,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             return Path.Combine(_appFolderInfo.AppDataFolder, "internet_archive_downloads.json");
         }
 
-        private void PersistTrackedItems()
+        private void PersistTrackedItems(bool immediate = false)
         {
             var manifestPath = GetManifestFilePath();
             if (string.IsNullOrWhiteSpace(manifestPath))
@@ -1631,24 +1645,68 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 return;
             }
 
+            if (!immediate)
+            {
+                lock (PersistenceLock)
+                {
+                    _pendingManifestPath = manifestPath;
+                    if (_persistDebounceTimer == null)
+                    {
+                        _persistDebounceTimer = new Timer(OnPersistDebounceElapsed, null, 500, Timeout.Infinite);
+                    }
+                    else
+                    {
+                        _persistDebounceTimer.Change(500, Timeout.Infinite);
+                    }
+                }
+
+                return;
+            }
+
+            lock (PersistenceLock)
+            {
+                _persistDebounceTimer?.Change(Timeout.Infinite, Timeout.Infinite);
+                _pendingManifestPath = null;
+                WriteManifestLocked(manifestPath);
+            }
+        }
+
+        private static void OnPersistDebounceElapsed(object state)
+        {
+            lock (PersistenceLock)
+            {
+                var manifestPath = _pendingManifestPath;
+                _pendingManifestPath = null;
+                if (!string.IsNullOrWhiteSpace(manifestPath))
+                {
+                    WriteManifestLocked(manifestPath);
+                }
+            }
+        }
+
+        private static void WriteManifestLocked(string manifestPath)
+        {
             try
             {
                 var snapshot = TrackedItems.Values.ToList();
-                var json = JsonSerializer.Serialize(snapshot, new JsonSerializerOptions { WriteIndented = true });
-                var dir = Path.GetDirectoryName(manifestPath);
-                lock (PersistenceLock)
+                var json = JsonSerializer.Serialize(snapshot, ManifestJsonOptions);
+                if (string.Equals(json, _lastPersistedManifestJson, StringComparison.Ordinal))
                 {
-                    if (!string.IsNullOrWhiteSpace(dir))
-                    {
-                        Directory.CreateDirectory(dir);
-                    }
-
-                    File.WriteAllText(manifestPath, json);
+                    return;
                 }
+
+                var dir = Path.GetDirectoryName(manifestPath);
+                if (!string.IsNullOrWhiteSpace(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                File.WriteAllText(manifestPath, json);
+                _lastPersistedManifestJson = json;
             }
             catch (Exception ex)
             {
-                _logger.Debug(ex, "Unable to persist Internet Archive download state to '{0}'", manifestPath);
+                StaticLogger.Debug(ex, "Unable to persist Internet Archive download state to '{0}'", manifestPath);
             }
         }
 
@@ -1737,7 +1795,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
                 if (changed)
                 {
-                    PersistTrackedItems();
+                    PersistTrackedItems(immediate: true);
                 }
             }
         }

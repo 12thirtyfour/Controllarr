@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.Linq;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Cache;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat.Commands;
+using NzbDrone.Core.ImportLists;
+using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Jobs;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Platforms.Commands;
@@ -31,6 +34,10 @@ namespace NzbDrone.Core.Test.JobTests
             Mocker.GetMock<IScheduledTaskRepository>()
                 .Setup(r => r.All())
                 .Returns(new List<ScheduledTask>());
+
+            Mocker.GetMock<IImportListFactory>()
+                .Setup(f => f.AutomaticAddEnabled(false))
+                .Returns(new List<IImportList>());
         }
 
         [Test]
@@ -65,6 +72,29 @@ namespace NzbDrone.Core.Test.JobTests
 
             Mocker.GetMock<IScheduledTaskRepository>()
                 .Verify(r => r.Delete(42), Times.Once());
+        }
+
+        [Test]
+        public void should_disable_import_list_sync_when_no_lists_enabled_and_keep_rss_sync_enabled()
+        {
+            Subject.Handle(new ApplicationStartedEvent());
+
+            var scheduledTasks = Subject.GetAll();
+            scheduledTasks.Single(t => t.TypeName == typeof(ImportListSyncCommand).FullName).Interval.Should().Be(0);
+            scheduledTasks.Single(t => t.TypeName == typeof(RssSyncCommand).FullName).Interval.Should().Be(15);
+        }
+
+        [Test]
+        public void should_enable_hourly_import_list_sync_when_automatic_list_configured()
+        {
+            Mocker.GetMock<IImportListFactory>()
+                .Setup(f => f.AutomaticAddEnabled(false))
+                .Returns(new List<IImportList> { new Mock<IImportList>().Object });
+
+            Subject.Handle(new ApplicationStartedEvent());
+
+            var scheduledTasks = Subject.GetAll();
+            scheduledTasks.Single(t => t.TypeName == typeof(ImportListSyncCommand).FullName).Interval.Should().Be(60);
         }
     }
 }

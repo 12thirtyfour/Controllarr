@@ -53,7 +53,7 @@ namespace NzbDrone.Core.MediaFiles
                         }
                         else
                         {
-                            _logger.Debug("File [{0}] no longer exists on disk, removing from db", episodeFilePath);
+                            _logger.Trace("File [{0}] no longer exists on disk, removing from db", episodeFilePath);
                             _mediaFileService.Delete(seriesFile, DeleteMediaFileReason.MissingFromDisk);
                             continue;
                         }
@@ -61,7 +61,7 @@ namespace NzbDrone.Core.MediaFiles
 
                     if (episodes.None(e => e.RomFileId == episodeFile.Id))
                     {
-                        _logger.Debug("File [{0}] is not assigned to any games, removing from db", episodeFilePath);
+                        _logger.Trace("File [{0}] is not assigned to any games, removing from db", episodeFilePath);
                         _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.NoLinkedEpisodes);
                         continue;
                     }

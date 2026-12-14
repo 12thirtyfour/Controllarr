@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using Dapper;
 using NzbDrone.Core.Dat.Events;
 using NzbDrone.Core.Datastore;
@@ -47,13 +49,54 @@ namespace NzbDrone.Core.Dat
                 return results;
             }
 
+            var changedItems = new List<(DatFile DatFile, List<DatEntry> Entries)>(validItems.Count);
+            using (var checkConnection = _database.OpenConnection())
+            {
+                foreach (var (datFile, datEntries) in validItems)
+                {
+                    var computedHash = ComputeContentHash(datFile, datEntries);
+                    datFile.ContentHash = computedHash;
+
+                    if (!string.IsNullOrWhiteSpace(datFile.Name))
+                    {
+                        var lowerName = datFile.Name.Trim().ToLowerInvariant();
+                        var existingRows = checkConnection.Query<DatFile>(
+                            @"SELECT ""Id"", ""ContentHash"" FROM ""DatFiles"" WHERE LOWER(""Name"") = @lowerName",
+                            new { lowerName }).ToList();
+
+                        if (existingRows.Count == 1 &&
+                            !string.IsNullOrWhiteSpace(existingRows[0].ContentHash) &&
+                            string.Equals(existingRows[0].ContentHash, computedHash, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var hasEntries = checkConnection.ExecuteScalar<int?>(
+                                @"SELECT 1 FROM ""DatEntries"" WHERE ""DatFileId"" = @id LIMIT 1",
+                                new { id = existingRows[0].Id }).HasValue;
+
+                            if (hasEntries)
+                            {
+                                datFile.Id = existingRows[0].Id;
+                                results.Add(datFile);
+                                continue;
+                            }
+                        }
+                    }
+
+                    changedItems.Add((datFile, datEntries));
+                }
+            }
+
+            if (changedItems.Count == 0)
+            {
+                return results;
+            }
+
             using (var connection = _database.OpenConnection())
             using (var transaction = connection.BeginTransaction())
             {
                 var learnedChdByHash = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 var allSiblingDatFileIds = new HashSet<int>();
 
-                foreach (var (datFile, _) in validItems)
+                foreach (var (datFile, _) in changedItems)
                 {
                     if (!string.IsNullOrWhiteSpace(datFile.Name))
                     {
@@ -111,7 +154,7 @@ namespace NzbDrone.Core.Dat
                     }
                 }
 
-                foreach (var (datFile, _) in validItems)
+                foreach (var (datFile, _) in changedItems)
                 {
                     foreach (var siblingId in GetSiblingPlatformDatFileIds(connection, transaction, datFile))
                     {
@@ -149,10 +192,10 @@ namespace NzbDrone.Core.Dat
                     }
                 }
 
-                var batchedInserts = new List<(DatFile DatFile, List<DatEntry> EntriesToInsert)>(validItems.Count);
+                var batchedInserts = new List<(DatFile DatFile, List<DatEntry> EntriesToInsert)>(changedItems.Count);
                 var totalInsertedCount = 0;
 
-                foreach (var (datFile, datEntries) in validItems)
+                foreach (var (datFile, datEntries) in changedItems)
                 {
                     var entriesToInsert = new List<DatEntry>();
                     if (datEntries != null)
@@ -242,15 +285,15 @@ namespace NzbDrone.Core.Dat
                     connection.Execute(updateSql, entriesToUpdate.ToList(), transaction);
                 }
 
-                var primaryEventFile = validItems[^1].DatFile;
+                var primaryEventFile = changedItems[^1].DatFile;
                 if (totalInsertedCount > 0)
                 {
                     var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
-                        ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
-                            VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt)
+                        ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
+                            VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt)
                             RETURNING ""Id"";"
-                        : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""CreatedAt"")
-                            VALUES (@Name, @Description, @Version, @Author, @Category, @CreatedAt);
+                        : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
+                            VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt);
                             SELECT last_insert_rowid();";
 
                     var datEntrySql = @"
@@ -286,6 +329,40 @@ namespace NzbDrone.Core.Dat
             }
 
             return results;
+        }
+
+        private static string ComputeContentHash(DatFile datFile, List<DatEntry> datEntries)
+        {
+            var sb = new StringBuilder();
+            sb.Append(datFile?.Description?.Trim() ?? string.Empty).Append('|')
+              .Append(datFile?.Version?.Trim() ?? string.Empty).Append('|')
+              .Append(datFile?.Category?.Trim() ?? string.Empty).Append('\n');
+
+            if (datEntries != null)
+            {
+                foreach (var entry in datEntries)
+                {
+                    if (entry == null ||
+                        GameCatalogProxy.IsExcludedReleaseEdition(entry.GameName, entry.RomName, entry.SmdbPath))
+                    {
+                        continue;
+                    }
+
+                    sb.Append(entry.GameName?.Trim() ?? string.Empty).Append('|')
+                      .Append(entry.RomName?.Trim() ?? string.Empty).Append('|')
+                      .Append(entry.Size).Append('|')
+                      .Append(DatEntryHashHelper.NormalizeHash(entry.Crc32) ?? string.Empty).Append('|')
+                      .Append(DatEntryHashHelper.NormalizeHash(entry.Md5) ?? string.Empty).Append('|')
+                      .Append(DatEntryHashHelper.NormalizeHash(entry.Sha1) ?? string.Empty).Append('|')
+                      .Append(DatEntryHashHelper.NormalizeHash(entry.Sha256) ?? string.Empty).Append('|')
+                      .Append(entry.SmdbPath?.Trim() ?? string.Empty).Append('|')
+                      .Append(entry.Region?.Trim() ?? string.Empty).Append('|')
+                      .Append(entry.Status?.Trim() ?? string.Empty).Append('\n');
+                }
+            }
+
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+            return Convert.ToHexString(bytes).ToLowerInvariant();
         }
 
         public int PruneEmptyDatFiles()
