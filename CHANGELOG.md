@@ -27,6 +27,10 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Cross-Platform Add-On & Sibling Bleed Exclusion (Preserving Sega CD 32X)**:
+    - Expanded `GameCatalogProxy.ShouldSkipSmdbPathForPlatform` to exclude add-on and sibling-platform HTGDB SMDB folders/extensions across `snes` (Satellaview/BS-X, Sufami Turbo `.st`), `nes` (Famicom Disk System `.fds`), `n64` (64DD `.ndd`), `genesis` (32X `.32x`, Sega CD, Master System `.sms`, SG-1000 `.sg`, Game Gear `.gg`), `sms` (SG-1000 `.sg`, Game Gear `.gg`), `tg16` (SuperGrafx `.sgx`, PC Engine CD/TurboGrafx-CD), `gba` (Game Boy/Color `.gb`/`.gbc`), `gb` (GBC `.gbc`), `gbc` (GB `.gb`), `ngpc` (NGP `.ngp`), and `wonderswan` (monochrome WonderSwan `.ws`), while explicitly keeping `Sega CD/3 Sega CD 32X` inside `segacd`.
+    - Added `IsSuperGrafxEntry` and `IsSufamiTurboEntry` guards in `GameCatalogProxy.cs` to keep SuperGrafx (`SGX`/`.sgx`) out of `tg16` and Sufami Turbo (`.st`) out of `snes`.
+    - Prevented shared-console RetroAchievements cached DATs from injecting sibling-platform entries into catalogs with authoritative retail feeds, and removed the duplicate `Nintendo - Nintendo DSi.dat` feed from `nds` (since `dsiware` is its own platform).
   - **Exclusive Satellaview (`BS`) Catalog Routing**:
     - Excluded all Satellaview / `BS` entries (broadcasts, magazines, hacks, and translations) from the Super Nintendo (`snes`) catalog in `GameCatalogProxy.cs` and routed SNES-sourced BS DAT entries directly into the **Nintendo Satellaview** (`satellaview`) catalog.
     - Added `.sfc` and `.smc` alongside `.bs` to Satellaview's allowed ROM extensions in `PlatformCatalogService.cs` so patched BS ROMs and translations import cleanly under Satellaview.

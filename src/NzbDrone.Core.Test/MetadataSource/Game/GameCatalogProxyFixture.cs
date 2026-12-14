@@ -3302,5 +3302,61 @@ game (
             snesResult.Item2.Should().NotContain(g => g.Title.Contains("BS Zelda"));
             satResult.Item2.Should().Contain(g => g.Title.Contains("BS Zelda"));
         }
+
+        [TestCase("snes", "SD2SNES/3 BS-X Satellaview & Sufami Turbo/Poi Poi Ninja World (Japan).st", "Poi Poi Ninja World (Japan).st", true)]
+        [TestCase("snes", "SD2SNES/3 BS-X Satellaview & Sufami Turbo/BS Zelda (Japan).bs", "BS Zelda (Japan).bs", true)]
+        [TestCase("snes", "SD2SNES/1 US - A-Z/Super Mario World (USA).sfc", "Super Mario World (USA).sfc", false)]
+        [TestCase("nes", "EverDrive N8/3 Famicom Disk System/Zelda no Densetsu (Japan).fds", "Zelda no Densetsu (Japan).fds", true)]
+        [TestCase("nes", "EverDrive N8/1 US - A-Z/Super Mario Bros. (USA).nes", "Super Mario Bros. (USA).nes", false)]
+        [TestCase("n64", "EverDrive 64/3 64DD Disk Drive/F-Zero X Expansion Kit (Japan).ndd", "F-Zero X Expansion Kit (Japan).ndd", true)]
+        [TestCase("n64", "EverDrive 64/1 US - A-Z/Super Mario 64 (USA).z64", "Super Mario 64 (USA).z64", false)]
+        [TestCase("genesis", "Mega EverDrive/3 Sega 32X/Knuckles' Chaotix (USA).32x", "Knuckles' Chaotix (USA).32x", true)]
+        [TestCase("genesis", "Mega EverDrive/1 US - A-F/Aladdin (USA).md", "Aladdin (USA).md", false)]
+        [TestCase("sms", "Master EverDrive/3 Sega SG-1000/Flicky (Japan).sg", "Flicky (Japan).sg", true)]
+        [TestCase("sms", "Master EverDrive/3 Game Gear Conversions/Sonic Chaos.gg", "Sonic Chaos.gg", true)]
+        [TestCase("sms", "Master EverDrive/1 US - A-Z/Alex Kidd in Miracle World (USA).sms", "Alex Kidd in Miracle World (USA).sms", false)]
+        [TestCase("tg16", "Turbo EverDrive/3 SuperGrafx/1941 - Counter Attack (Japan).sgx", "1941 - Counter Attack (Japan).sgx", true)]
+        [TestCase("tg16", "Turbo EverDrive/4 Hacks/Axelay Demo SGX Chris Covell.pce", "Axelay Demo SGX Chris Covell.pce", true)]
+        [TestCase("tg16", "Turbo EverDrive/1 TurboGrafx-16 - A-Z/Bonk's Adventure (USA).pce", "Bonk's Adventure (USA).pce", false)]
+        [TestCase("gba", "EverDrive GBA/3 Nintendo Game Boy & Game Boy Color/Tetris (World).gb", "Tetris (World).gb", true)]
+        [TestCase("gba", "EverDrive GBA/1 USA - A-C/Advance Wars (USA).gba", "Advance Wars (USA).gba", false)]
+        [TestCase("gb", "Game Boy/3 GBC Only/Shantae (USA).gbc", "Shantae (USA).gbc", true)]
+        [TestCase("gb", "Game Boy/1 US - A-Z/Tetris (World).gb", "Tetris (World).gb", false)]
+        [TestCase("gbc", "Game Boy Color/3 GB with GBC Color Palettes/Super Mario Land (World).gb", "Super Mario Land (World).gb", true)]
+        [TestCase("gbc", "Game Boy Color/1 GBC US - A-L/Legend of Zelda, The - Link's Awakening DX (USA).gbc", "Legend of Zelda, The - Link's Awakening DX (USA).gbc", false)]
+        [TestCase("ngpc", "NGPC RetroHQ/3 NGP - A-Z/King of Fighters R-1 (Japan).ngp", "King of Fighters R-1 (Japan).ngp", true)]
+        [TestCase("ngpc", "NGPC RetroHQ/1 NGPC US - A-Z/SNK vs. Capcom - The Match of the Millennium (USA).ngc", "SNK vs. Capcom - The Match of the Millennium (USA).ngc", false)]
+        [TestCase("wonderswan", "WonderSwan/1 WonderSwan A-Z/Gunpey (Japan).ws", "Gunpey (Japan).ws", true)]
+        [TestCase("wonderswan", "WonderSwan/1 WonderSwan Color A-Z/Final Fantasy (Japan).wsc", "Final Fantasy (Japan).wsc", false)]
+        [TestCase("segacd", "Sega CD/3 Sega CD 32X/Corpse Killer (USA) (Sega CD 32X).chd", "Corpse Killer (USA) (Sega CD 32X).chd", false)]
+        public void should_filter_addon_and_sibling_smdb_paths_while_preserving_segacd_32x(string slug, string smdbPath, string romName, bool expectedSkip)
+        {
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform(slug, smdbPath, romName).Should().Be(expectedSkip);
+        }
+
+        [Test]
+        public void should_not_include_dsi_dat_in_nds_feeds()
+        {
+            Subject.TryGetPlatformEntryBySlug("nds", out var ndsPlatform).Should().BeTrue();
+            var feeds = GameCatalogProxy.BuildDatFeedsForPlatform(ndsPlatform, "Nintendo%20-%20Nintendo%20DS", NzbDrone.Core.Games.EncryptionPreference.Both);
+            feeds.Should().NotContain(f => f.Url.Contains("Nintendo%20DSi.dat"));
+        }
+
+        [TestCase("1941 - Counter Attack (Japan) (SGX)", null, "1941 - Counter Attack.sgx", true)]
+        [TestCase("Axelay Demo SGX Chris Covell", null, "Axelay Demo SGX Chris Covell.pce", true)]
+        [TestCase("Meet the SuperGrafx Demo", null, "Meet the SuperGrafx Demo.pce", true)]
+        [TestCase("Bonk's Adventure (USA)", null, "Bonk's Adventure (USA).pce", false)]
+        public void should_identify_supergrafx_entries(string rawName, string title, string romName, bool expected)
+        {
+            GameCatalogProxy.IsSuperGrafxEntry(rawName, title, romName).Should().Be(expected);
+        }
+
+        [TestCase("SuFami Turbo (Japan)", null, "SuFami Turbo (Japan).sfc", true)]
+        [TestCase("Poi Poi Ninja World (Japan)", null, "Poi Poi Ninja World (Japan).st", true)]
+        [TestCase("Super Mario World (USA)", null, "Super Mario World (USA).sfc", false)]
+        public void should_identify_sufami_turbo_entries(string rawName, string title, string romName, bool expected)
+        {
+            GameCatalogProxy.IsSufamiTurboEntry(rawName, title, romName).Should().Be(expected);
+        }
     }
 }

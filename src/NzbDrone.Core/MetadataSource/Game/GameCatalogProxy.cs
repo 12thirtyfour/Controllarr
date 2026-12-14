@@ -249,6 +249,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             @"\b(?:BS|BS-X|Satellaview|SateSupo)\b|St\.?\s*Giga|Digital\s+Magazine\s+Busters\s+BS",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private static readonly Regex SuperGrafxEntryRegex = new Regex(
+            @"\b(?:SGX|SuperGrafx)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly Regex SufamiTurboEntryRegex = new Regex(
+            @"\bSuFami\s*Turbo\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         internal static bool IsSatellaviewEntry(string rawName, string title = null, string romName = null, string smdbPath = null)
         {
             if (!string.IsNullOrWhiteSpace(romName) &&
@@ -261,6 +269,34 @@ namespace NzbDrone.Core.MetadataSource.Game
                    (!string.IsNullOrWhiteSpace(title) && SatellaviewEntryRegex.IsMatch(title)) ||
                    (!string.IsNullOrWhiteSpace(romName) && SatellaviewEntryRegex.IsMatch(romName)) ||
                    (!string.IsNullOrWhiteSpace(smdbPath) && SatellaviewEntryRegex.IsMatch(smdbPath));
+        }
+
+        internal static bool IsSuperGrafxEntry(string rawName, string title = null, string romName = null, string smdbPath = null)
+        {
+            if (!string.IsNullOrWhiteSpace(romName) &&
+                romName.Trim().EndsWith(".sgx", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return (!string.IsNullOrWhiteSpace(rawName) && SuperGrafxEntryRegex.IsMatch(rawName)) ||
+                   (!string.IsNullOrWhiteSpace(title) && SuperGrafxEntryRegex.IsMatch(title)) ||
+                   (!string.IsNullOrWhiteSpace(romName) && SuperGrafxEntryRegex.IsMatch(romName)) ||
+                   (!string.IsNullOrWhiteSpace(smdbPath) && SuperGrafxEntryRegex.IsMatch(smdbPath));
+        }
+
+        internal static bool IsSufamiTurboEntry(string rawName, string title = null, string romName = null, string smdbPath = null)
+        {
+            if (!string.IsNullOrWhiteSpace(romName) &&
+                romName.Trim().EndsWith(".st", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return (!string.IsNullOrWhiteSpace(rawName) && SufamiTurboEntryRegex.IsMatch(rawName)) ||
+                   (!string.IsNullOrWhiteSpace(title) && SufamiTurboEntryRegex.IsMatch(title)) ||
+                   (!string.IsNullOrWhiteSpace(romName) && SufamiTurboEntryRegex.IsMatch(romName)) ||
+                   (!string.IsNullOrWhiteSpace(smdbPath) && SufamiTurboEntryRegex.IsMatch(smdbPath));
         }
 
         private static readonly List<GameCatalogEntry> BuiltInGames = BuildGames();
@@ -892,7 +928,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
 
                 if (string.Equals(platform.Slug, "snes", StringComparison.OrdinalIgnoreCase) &&
-                    IsSatellaviewEntry(candidate.NoIntroName, candidate.Title, null, candidate.VerificationSource))
+                    (IsSatellaviewEntry(candidate.NoIntroName, candidate.Title, null, candidate.VerificationSource) ||
+                     IsSufamiTurboEntry(candidate.NoIntroName, candidate.Title, null, candidate.VerificationSource)))
+                {
+                    return false;
+                }
+
+                if (string.Equals(platform.Slug, "tg16", StringComparison.OrdinalIgnoreCase) &&
+                    IsSuperGrafxEntry(candidate.NoIntroName, candidate.Title, null, candidate.VerificationSource))
                 {
                     return false;
                 }
@@ -1095,7 +1138,22 @@ namespace NzbDrone.Core.MetadataSource.Game
                         }
 
                         if (string.Equals(platform.Slug, "snes", StringComparison.OrdinalIgnoreCase) &&
-                            IsSatellaviewEntry(datEntry.GameName, null, datEntry.RomName, datEntry.SmdbPath))
+                            (IsSatellaviewEntry(datEntry.GameName, null, datEntry.RomName, datEntry.SmdbPath) ||
+                             IsSufamiTurboEntry(datEntry.GameName, null, datEntry.RomName, datEntry.SmdbPath)))
+                        {
+                            continue;
+                        }
+
+                        if (string.Equals(platform.Slug, "tg16", StringComparison.OrdinalIgnoreCase) &&
+                            IsSuperGrafxEntry(datEntry.GameName, null, datEntry.RomName, datEntry.SmdbPath))
+                        {
+                            continue;
+                        }
+
+                        if ((syncedGames.Count > 0 || hasAuthoritativeRetailCatalog) &&
+                            datFileMap.TryGetValue(datEntry.DatFileId, out var raDatFile) &&
+                            (string.Equals(raDatFile.Category, "RetroAchievements", StringComparison.OrdinalIgnoreCase) ||
+                             (raDatFile.Name?.Contains("(RetroAchievements)", StringComparison.OrdinalIgnoreCase) == true)))
                         {
                             continue;
                         }

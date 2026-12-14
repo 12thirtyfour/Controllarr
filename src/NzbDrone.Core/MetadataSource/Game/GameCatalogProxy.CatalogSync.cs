@@ -378,7 +378,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     encryptionPreference == Games.EncryptionPreference.Both)
                 {
                     feeds.Add(($"https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/{escapedSystem}.dat", "No-Intro (Encrypted)"));
-                    feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Nintendo%20DSi.dat", "No-Intro DSi (Encrypted)"));
                 }
             }
             else if (slug == "dsiware")
@@ -585,31 +584,55 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return true;
             }
 
-            if (string.Equals(platformSlug, "gb", StringComparison.OrdinalIgnoreCase))
+            var slug = (platformSlug ?? string.Empty).ToLowerInvariant();
+            var normalizedPath = smdbPath?.Replace('\\', '/') ?? string.Empty;
+            var segments = normalizedPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var trimmedRom = romName?.Trim() ?? string.Empty;
+
+            bool HasSegment(params string[] needles) =>
+                segments.Any(s => needles.Any(n => s.Contains(n, StringComparison.OrdinalIgnoreCase)));
+
+            bool HasExtension(params string[] exts) =>
+                exts.Any(ext => normalizedPath.EndsWith(ext, StringComparison.OrdinalIgnoreCase) ||
+                                trimmedRom.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+
+            switch (slug)
             {
-                if (!string.IsNullOrWhiteSpace(smdbPath))
-                {
-                    var segments = smdbPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
-                    if (segments.Any(s => s.Contains("GBC Only", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Contains("GBC with GB Compatibility", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Contains("Black Carts", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        return true;
-                    }
-
-                    if (smdbPath.EndsWith(".gbc", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true;
-                    }
-                }
-
-                if (!string.IsNullOrWhiteSpace(romName) && romName.EndsWith(".gbc", StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
+                case "snes":
+                    return HasSegment("Satellaview", "BS-X", "Sufami Turbo") || HasExtension(".bs", ".st");
+                case "nes":
+                    return HasSegment("Famicom Disk System", "FDS") || HasExtension(".fds");
+                case "n64":
+                    return HasSegment("64DD") || HasExtension(".ndd");
+                case "genesis":
+                    return HasSegment("32X", "Sega CD", "Mega-CD", "Mega CD", "Master System", "SG-1000", "Game Gear") ||
+                           HasExtension(".32x", ".sms", ".gg", ".sg");
+                case "sms":
+                    return HasSegment("SG-1000", "Game Gear") || HasExtension(".sg", ".gg");
+                case "tg16":
+                    return HasSegment("SuperGrafx", "PC Engine CD", "TurboGrafx-CD", "CD-ROM") ||
+                           HasExtension(".sgx") ||
+                           IsSuperGrafxEntry(romName, null, romName, smdbPath);
+                case "gba":
+                    return HasSegment("Nintendo Game Boy", "Game Boy &", "Game Boy Color") ||
+                           HasExtension(".gb", ".gbc");
+                case "gb":
+                    return HasSegment("GBC Only", "GBC with GB Compatibility", "Black Carts") ||
+                           HasExtension(".gbc");
+                case "gbc":
+                    return HasSegment("GB with GBC", "3 GB ") || HasExtension(".gb");
+                case "ngpc":
+                    return HasSegment("3 NGP", "NGP -") || HasExtension(".ngp");
+                case "wonderswan":
+                    return segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
+                                                     !s.Contains("Color", StringComparison.OrdinalIgnoreCase)) ||
+                           HasExtension(".ws");
+                case "segacd":
+                    // Sega CD 32X titles are intentionally kept as versions inside Sega CD
+                    return false;
+                default:
+                    return false;
             }
-
-            return false;
         }
 
         private static bool IsTranslationSmdbSegment(string segment)
