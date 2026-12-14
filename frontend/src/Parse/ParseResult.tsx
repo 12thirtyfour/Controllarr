@@ -1,6 +1,5 @@
 import React from 'react';
 import FieldSet from 'Components/FieldSet';
-import GameFormats from 'Game/GameFormats';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
 import formatSeason from 'Region/formatRegion';
 import translate from 'Utilities/String/translate';
@@ -15,8 +14,6 @@ interface ParseResultProps {
 function ParseResult(props: ParseResultProps) {
   const { item } = props;
   const {
-    customFormats,
-    customFormatScore,
     games,
     languages,
     parsedGameInfo,
@@ -181,22 +178,6 @@ function ParseResult(props: ParseResultProps) {
               '-'
             )
           }
-        />
-
-        <ParseResultItem
-          title={translate('CustomFormats')}
-          data={
-            customFormats?.length ? (
-              <GameFormats formats={customFormats} />
-            ) : (
-              '-'
-            )
-          }
-        />
-
-        <ParseResultItem
-          title={translate('CustomFormatScore')}
-          data={customFormatScore}
         />
       </FieldSet>
     </div>

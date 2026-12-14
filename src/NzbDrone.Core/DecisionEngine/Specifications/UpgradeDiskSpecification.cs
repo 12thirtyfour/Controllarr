@@ -1,7 +1,6 @@
 using System.Linq;
 using NLog;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
@@ -15,7 +14,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public UpgradeDiskSpecification(UpgradableSpecification upgradableSpecification,
                                         IConfigService configService,
-                                        ICustomFormatCalculationService formatService,
                                         Logger logger)
         {
             _configService = configService;

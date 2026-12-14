@@ -64,15 +64,6 @@ export const COLUMNS = [
     isVisible: true,
   },
   {
-    name: 'customFormats',
-    label: React.createElement(Icon, {
-      name: icons.INTERACTIVE,
-      title: () => translate('CustomFormatScore'),
-    }),
-    isSortable: true,
-    isVisible: true,
-  },
-  {
     name: 'indexerFlags',
     label: React.createElement(Icon, {
       name: icons.FLAG,

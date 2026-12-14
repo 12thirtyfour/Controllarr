@@ -1,6 +1,5 @@
 using System.Linq;
 using NLog;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Queue;
@@ -11,17 +10,14 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
     {
         private readonly IQueueService _queueService;
         private readonly UpgradableSpecification _upgradableSpecification;
-        private readonly ICustomFormatCalculationService _formatService;
         private readonly Logger _logger;
 
         public QueueSpecification(IQueueService queueService,
                                   UpgradableSpecification upgradableSpecification,
-                                  ICustomFormatCalculationService formatService,
                                   Logger logger)
         {
             _queueService = queueService;
             _upgradableSpecification = upgradableSpecification;
-            _formatService = formatService;
             _logger = logger;
         }
 
@@ -101,13 +97,10 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
                     return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Release is already queued or downloading for this game");
                 }
 
-                var queuedItemCustomFormats = _formatService.ParseCustomFormat(remoteEpisode, (long)queueItem.Size);
-
                 _logger.Debug("Checking if existing release in queue meets cutoff. Queued: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
 
                 if (!_upgradableSpecification.CutoffNotMet(qualityProfile,
                     remoteEpisode.ParsedEpisodeInfo.Quality,
-                    queuedItemCustomFormats,
                     subject.ParsedEpisodeInfo.Quality))
                 {
                     return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCutoffMet, "Release in queue already meets cutoff: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
@@ -117,9 +110,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
                 var upgradeableRejectReason = _upgradableSpecification.IsUpgradable(qualityProfile,
                     remoteEpisode.ParsedEpisodeInfo.Quality,
-                    queuedItemCustomFormats,
-                    subject.ParsedEpisodeInfo.Quality,
-                    subject.CustomFormats);
+                    subject.ParsedEpisodeInfo.Quality);
 
                 switch (upgradeableRejectReason)
                 {
@@ -131,15 +122,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
                     case UpgradeableRejectReason.QualityCutoff:
                         return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCutoffMet, "Release in queue meets quality cutoff: {0}", qualityProfile.Items[qualityProfile.GetIndex(qualityProfile.Cutoff).Index]);
-
-                    case UpgradeableRejectReason.CustomFormatCutoff:
-                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCustomFormatCutoffMet, "Release in queue meets Custom Format cutoff: {0}", qualityProfile.CutoffFormatScore);
-
-                    case UpgradeableRejectReason.CustomFormatScore:
-                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCustomFormatScore, "Release in queue has an equal or higher Custom Format score: {0}", qualityProfile.CalculateCustomFormatScore(queuedItemCustomFormats));
-
-                    case UpgradeableRejectReason.MinCustomFormatScore:
-                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCustomFormatScoreIncrement, "Release in queue has Custom Format score within Custom Format score increment: {0}", qualityProfile.MinUpgradeFormatScore);
 
                     case UpgradeableRejectReason.UpgradesNotAllowed:
                         return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueUpgradesNotAllowed, "Release in queue and Quality Profile '{0}' does not allow upgrades", qualityProfile.Name);

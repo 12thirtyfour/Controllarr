@@ -266,9 +266,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                         localGame.Episodes,
                         localGame.Series,
                         romFile,
-                        ext,
-                        null,
-                        localGame.CustomFormats);
+                        ext);
 
                     if (!string.IsNullOrWhiteSpace(expectedFilePath) && !localGame.Path.PathEquals(expectedFilePath))
                     {

@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Controllarr.Api.V3.CustomFormats;
 using Controllarr.Http.REST;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
@@ -24,8 +22,6 @@ namespace Controllarr.Api.V3.RomFiles
         public string ReleaseGroup { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
-        public List<CustomFormatResource> CustomFormats { get; set; }
-        public int CustomFormatScore { get; set; }
         public int? IndexerFlags { get; set; }
         public ReleaseType? ReleaseType { get; set; }
 
@@ -38,7 +34,7 @@ namespace Controllarr.Api.V3.RomFiles
 
     public static class RomFileResourceMapper
     {
-        public static EpisodeFileResource ToResource(this RomFile model, NzbDrone.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification, ICustomFormatCalculationService formatCalculationService)
+        public static EpisodeFileResource ToResource(this RomFile model, NzbDrone.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification)
         {
             if (model == null)
             {
@@ -46,8 +42,6 @@ namespace Controllarr.Api.V3.RomFiles
             }
 
             model.Platform = series;
-            var customFormats = formatCalculationService?.ParseCustomFormat(model, model.Platform);
-            var customFormatScore = series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
 
             return new EpisodeFileResource
             {
@@ -64,8 +58,6 @@ namespace Controllarr.Api.V3.RomFiles
                 Languages = model.Languages,
                 Quality = model.Quality,
                 QualityCutoffNotMet = upgradableSpecification.QualityCutoffNotMet(series.QualityProfile.Value, model.Quality),
-                CustomFormats = customFormats.ToResource(false),
-                CustomFormatScore = customFormatScore,
                 IndexerFlags = (int)model.IndexerFlags,
                 ReleaseType = model.ReleaseType,
             };

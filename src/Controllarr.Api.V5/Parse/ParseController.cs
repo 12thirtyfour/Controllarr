@@ -1,4 +1,3 @@
-using Controllarr.Api.V5.CustomFormats;
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.Release;
@@ -7,7 +6,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Parser;
 
@@ -18,15 +16,12 @@ public class ParseController : Controller
 {
     private readonly IParsingService _parsingService;
     private readonly IRemoteGameAggregationService _aggregationService;
-    private readonly ICustomFormatCalculationService _formatCalculator;
 
     public ParseController(IParsingService parsingService,
-                           IRemoteGameAggregationService aggregationService,
-                           ICustomFormatCalculationService formatCalculator)
+                           IRemoteGameAggregationService aggregationService)
     {
         _parsingService = parsingService;
         _aggregationService = aggregationService;
-        _formatCalculator = formatCalculator;
     }
 
     [HttpGet]
@@ -63,18 +58,13 @@ public class ParseController : Controller
         {
             _aggregationService.Augment(remoteEpisode);
 
-            remoteEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(remoteEpisode, 0);
-            remoteEpisode.CustomFormatScore = remoteEpisode.Series?.QualityProfile?.Value.CalculateCustomFormatScore(remoteEpisode.CustomFormats) ?? 0;
-
             return TypedResults.Ok(new ParseResource
             {
                 Title = title,
                 ParsedGameInfo = remoteEpisode.ParsedEpisodeInfo.ToResource(),
                 Series = remoteEpisode.Series?.ToResource(),
                 Games = remoteEpisode.Episodes.ToResource(),
-                Languages = remoteEpisode.Languages,
-                CustomFormats = remoteEpisode.CustomFormats?.ToResource(false),
-                CustomFormatScore = remoteEpisode.CustomFormatScore
+                Languages = remoteEpisode.Languages
             });
         }
         else

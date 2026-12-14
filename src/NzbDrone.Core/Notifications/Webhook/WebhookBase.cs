@@ -44,8 +44,7 @@ namespace NzbDrone.Core.Notifications.Webhook
                 Release = new WebhookRelease(quality, remoteGame),
                 DownloadClient = message.DownloadClientName,
                 DownloadClientType = message.DownloadClientType,
-                DownloadId = message.DownloadId,
-                CustomFormatInfo = new WebhookCustomFormatInfo(remoteGame.CustomFormats, remoteGame.CustomFormatScore),
+                DownloadId = message.DownloadId
             };
         }
 
@@ -68,8 +67,7 @@ namespace NzbDrone.Core.Notifications.Webhook
                 IsUpgrade = message.OldFiles.Any(),
                 DownloadClient = message.DownloadClientInfo?.Name,
                 DownloadClientType = message.DownloadClientInfo?.Type,
-                DownloadId = message.DownloadId,
-                CustomFormatInfo = new WebhookCustomFormatInfo(message.EpisodeInfo.CustomFormats, message.EpisodeInfo.CustomFormatScore)
+                DownloadId = message.DownloadId
             };
 
             if (message.OldFiles.Any())
@@ -212,7 +210,6 @@ namespace NzbDrone.Core.Notifications.Webhook
                 DownloadId = message.DownloadId,
                 DownloadStatus = message.TrackedDownload.Status.ToString(),
                 DownloadStatusMessages = message.TrackedDownload.StatusMessages.Select(x => new WebhookDownloadStatusMessage(x)).ToList(),
-                CustomFormatInfo = new WebhookCustomFormatInfo(remoteGame.CustomFormats, remoteGame.CustomFormatScore),
                 Release = new WebhookGrabbedRelease(message.Release)
             };
         }

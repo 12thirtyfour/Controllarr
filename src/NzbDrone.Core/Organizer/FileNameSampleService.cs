@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
@@ -34,7 +33,6 @@ namespace NzbDrone.Core.Organizer
         private static RomFile _dailyEpisodeFile;
         private static RomFile _animeEpisodeFile;
         private static RomFile _animeMultiEpisodeFile;
-        private static List<CustomFormat> _customFormats;
 
         public FileNameSampleService(IBuildFileNames buildFileNames)
         {
@@ -116,20 +114,6 @@ namespace NzbDrone.Core.Organizer
             _singleEpisode = new List<Game> { _episode1 };
             _multiEpisodes = new List<Game> { _episode1, _episode2, _episode3 };
 
-            _customFormats = new List<CustomFormat>
-            {
-                new CustomFormat
-                {
-                    Name = "1G1R",
-                    IncludeCustomFormatWhenRenaming = true
-                },
-                new CustomFormat
-                {
-                    Name = "VerifiedGoodDump",
-                    IncludeCustomFormatWhenRenaming = true
-                }
-            };
-
             _singleEpisodeFile = new RomFile
             {
                 Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(1)),
@@ -175,7 +159,7 @@ namespace NzbDrone.Core.Organizer
         {
             var result = new SampleResult
             {
-                FileName = BuildSample(_singleEpisode, _standardSeries, _singleEpisodeFile, nameSpec, _customFormats),
+                FileName = BuildSample(_singleEpisode, _standardSeries, _singleEpisodeFile, nameSpec),
                 Series = _standardSeries,
                 Episodes = _singleEpisode,
                 EpisodeFile = _singleEpisodeFile
@@ -188,7 +172,7 @@ namespace NzbDrone.Core.Organizer
         {
             var result = new SampleResult
             {
-                FileName = BuildSample(_multiEpisodes, _standardSeries, _multiEpisodeFile, nameSpec, _customFormats),
+                FileName = BuildSample(_multiEpisodes, _standardSeries, _multiEpisodeFile, nameSpec),
                 Series = _standardSeries,
                 Episodes = _multiEpisodes,
                 EpisodeFile = _multiEpisodeFile
@@ -201,7 +185,7 @@ namespace NzbDrone.Core.Organizer
         {
             var result = new SampleResult
             {
-                FileName = BuildSample(_singleEpisode, _dailySeries, _dailyEpisodeFile, nameSpec, _customFormats),
+                FileName = BuildSample(_singleEpisode, _dailySeries, _dailyEpisodeFile, nameSpec),
                 Series = _dailySeries,
                 Episodes = _singleEpisode,
                 EpisodeFile = _dailyEpisodeFile
@@ -214,7 +198,7 @@ namespace NzbDrone.Core.Organizer
         {
             var result = new SampleResult
             {
-                FileName = BuildSample(_singleEpisode, _animeSeries, _animeEpisodeFile, nameSpec, _customFormats),
+                FileName = BuildSample(_singleEpisode, _animeSeries, _animeEpisodeFile, nameSpec),
                 Series = _animeSeries,
                 Episodes = _singleEpisode,
                 EpisodeFile = _animeEpisodeFile
@@ -227,7 +211,7 @@ namespace NzbDrone.Core.Organizer
         {
             var result = new SampleResult
             {
-                FileName = BuildSample(_multiEpisodes, _animeSeries, _animeMultiEpisodeFile, nameSpec, _customFormats),
+                FileName = BuildSample(_multiEpisodes, _animeSeries, _animeMultiEpisodeFile, nameSpec),
                 Series = _animeSeries,
                 Episodes = _multiEpisodes,
                 EpisodeFile = _animeMultiEpisodeFile
@@ -251,11 +235,11 @@ namespace NzbDrone.Core.Organizer
             return _buildFileNames.GetSeasonFolder(_standardSeries, 0, nameSpec);
         }
 
-        private string BuildSample(List<Game> episodes, Platform series, RomFile episodeFile, NamingConfig nameSpec, List<CustomFormat> customFormats)
+        private string BuildSample(List<Game> episodes, Platform series, RomFile episodeFile, NamingConfig nameSpec)
         {
             try
             {
-                return _buildFileNames.BuildFileName(episodes, series, episodeFile, "", nameSpec, customFormats);
+                return _buildFileNames.BuildFileName(episodes, series, episodeFile, "", nameSpec);
             }
             catch (NamingFormatException)
             {

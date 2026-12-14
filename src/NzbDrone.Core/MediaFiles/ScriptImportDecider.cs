@@ -154,9 +154,6 @@ namespace NzbDrone.Core.MediaFiles
             environmentVariables.Add("Controllarr_Download_Client_Type", downloadClientInfo?.Type ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Id", downloadId ?? string.Empty);
 
-            environmentVariables.Add("Controllarr_RomFile_CustomFormat", string.Join("|", localEpisode.CustomFormats));
-            environmentVariables.Add("Controllarr_RomFile_CustomFormatScore", localEpisode.CustomFormatScore.ToString());
-
             if (oldFiles.Any())
             {
                 environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", oldFiles.Select(e => e.EpisodeFile.RelativePath)));

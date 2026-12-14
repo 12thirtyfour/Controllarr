@@ -9,7 +9,6 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Games;
@@ -49,8 +48,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
         private readonly ITrackedDownloadService _trackedDownloadService;
         private readonly IDownloadedGamesImportService _downloadedGamesImportService;
         private readonly IMediaFileService _mediaFileService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
-        private readonly ILocalGameCustomFormatCalculationService _localGameFormatCalculator;
         private readonly IEventAggregator _eventAggregator;
         private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
         private readonly IBiosService _biosService;
@@ -69,8 +66,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                                    ITrackedDownloadService trackedDownloadService,
                                    IDownloadedGamesImportService downloadedGamesImportService,
                                    IMediaFileService mediaFileService,
-                                   ILocalGameCustomFormatCalculationService localGameFormatCalculator,
-                                   ICustomFormatCalculationService formatCalculator,
                                    IEventAggregator eventAggregator,
                                    Logger logger,
                                    IUnmanagedDiskScanner unmanagedDiskScanner,
@@ -88,8 +83,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             _trackedDownloadService = trackedDownloadService;
             _downloadedGamesImportService = downloadedGamesImportService;
             _mediaFileService = mediaFileService;
-            _localGameFormatCalculator = localGameFormatCalculator;
-            _formatCalculator = formatCalculator;
             _eventAggregator = eventAggregator;
             _logger = logger;
             _unmanagedDiskScanner = unmanagedDiskScanner;
@@ -279,8 +272,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 localGame.Quality = finalQuality;
                 localGame.IndexerFlags = (IndexerFlags)indexerFlags;
                 localGame.ReleaseType = releaseType;
-
-                _localGameFormatCalculator.UpdateEpisodeCustomFormats(localGame);
 
                 // Augment game file so imported files have all additional information an automatic import would
                 localGame = _aggregationService.Augment(localGame, downloadClientItem);
@@ -587,12 +578,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             if (decision.LocalEpisode.Series != null)
             {
                 item.Series = decision.LocalEpisode.Series;
-
-                if (item.SeasonNumber.HasValue)
-                {
-                    item.CustomFormats = _localGameFormatCalculator.ParseEpisodeCustomFormats(decision.LocalEpisode);
-                    item.CustomFormatScore = item.Series.QualityProfile?.Value.CalculateCustomFormatScore(item.CustomFormats) ?? 0;
-                }
             }
 
             _unmanagedDiskScanner?.EnrichItem(item);
@@ -619,7 +604,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             item.Size = GetItemFileSize(item.Path);
             item.Rejections = Enumerable.Empty<ImportRejection>();
             item.EpisodeFileId = romFile.Id;
-            item.CustomFormats = _formatCalculator.ParseCustomFormat(romFile, platform);
 
             _unmanagedDiskScanner?.EnrichItem(item);
 
@@ -858,8 +842,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 {
                     localGame.Languages = file.Languages;
                 }
-
-                _localGameFormatCalculator.UpdateEpisodeCustomFormats(localGame);
 
                 // TODO: Cleanup non-tracked downloads
 

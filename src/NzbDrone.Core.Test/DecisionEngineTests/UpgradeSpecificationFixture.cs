@@ -1,11 +1,7 @@
-using System.Collections.Generic;
 using FluentAssertions;
 using NUnit.Framework;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Profiles;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
@@ -20,11 +16,10 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             new object[] { Quality.BetaProto, 1, Quality.BetaProto, 2, Quality.BetaProto, UpgradeableRejectReason.None },
             new object[] { Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, 2, Quality.VerifiedGoodDump, UpgradeableRejectReason.None },
-            new object[] { Quality.BetaProto, 1, Quality.BetaProto, 1, Quality.BetaProto, UpgradeableRejectReason.CustomFormatScore },
+            new object[] { Quality.BetaProto, 1, Quality.BetaProto, 1, Quality.BetaProto, UpgradeableRejectReason.BetterQuality },
             new object[] { Quality.VerifiedGoodDump, 1, Quality.UnverifiedRaw, 2, Quality.NoIntroVerified, UpgradeableRejectReason.BetterQuality },
             new object[] { Quality.VerifiedGoodDump, 1, Quality.UnverifiedRaw, 2, Quality.VerifiedGoodDump, UpgradeableRejectReason.BetterQuality },
-            new object[] { Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, UpgradeableRejectReason.CustomFormatScore },
-            new object[] { Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, UpgradeableRejectReason.CustomFormatScore }
+            new object[] { Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, 1, Quality.VerifiedGoodDump, UpgradeableRejectReason.BetterQuality }
         };
 
         [Test]
@@ -40,9 +35,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradable(
                        profile,
                        new QualityModel(current, new Revision(version: currentVersion)),
-                       new List<CustomFormat>(),
-                       new QualityModel(newQuality, new Revision(version: newVersion)),
-                       new List<CustomFormat>())
+                       new QualityModel(newQuality, new Revision(version: newVersion)))
                     .Should().Be(expected);
         }
 
@@ -57,9 +50,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradable(
                        profile,
                        new QualityModel(Quality.TranslationPatch, new Revision(version: 1)),
-                       new List<CustomFormat>(),
-                       new QualityModel(Quality.TranslationPatch, new Revision(version: 2)),
-                       new List<CustomFormat>())
+                       new QualityModel(Quality.TranslationPatch, new Revision(version: 2)))
                     .Should().Be(UpgradeableRejectReason.None);
         }
 
@@ -74,9 +65,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradable(
                        profile,
                        new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
-                       new List<CustomFormat>(),
-                       new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
-                       new List<CustomFormat>())
+                       new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)))
                    .Should().Be(UpgradeableRejectReason.UpgradesNotAllowed);
         }
 
@@ -93,9 +82,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradable(
                     profile,
                     new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
-                    new List<CustomFormat>(),
-                    new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
-                    new List<CustomFormat>())
+                    new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)))
                 .Should().Be(UpgradeableRejectReason.None);
         }
 
@@ -112,100 +99,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradable(
                     profile,
                     new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)),
-                    new List<CustomFormat>(),
-                    new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
-                    new List<CustomFormat>())
+                    new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)))
                 .Should().Be(UpgradeableRejectReason.QualityCutoff);
-        }
-
-        [Test]
-        public void should_return_false_if_minimum_custom_score_is_not_met()
-        {
-            var customFormatOne = new CustomFormat
-            {
-                Id = 1,
-                Name = "One"
-            };
-
-            var customFormatTwo = new CustomFormat
-            {
-                Id = 2,
-                Name = "Two"
-            };
-
-            var profile = new QualityProfile
-            {
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                UpgradeAllowed = true,
-                MinUpgradeFormatScore = 11,
-                CutoffFormatScore = 100,
-                FormatItems = new List<ProfileFormatItem>
-                {
-                    new ProfileFormatItem
-                    {
-                        Format = customFormatOne,
-                        Score = 10
-                    },
-                    new ProfileFormatItem
-                    {
-                        Format = customFormatTwo,
-                        Score = 20
-                    }
-                }
-            };
-
-            Subject.IsUpgradable(
-                    profile,
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { customFormatOne },
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { customFormatTwo })
-                .Should().Be(UpgradeableRejectReason.MinCustomFormatScore);
-        }
-
-        [Test]
-        public void should_return_true_if_minimum_custom_score_is_met()
-        {
-            var customFormatOne = new CustomFormat
-            {
-                Id = 1,
-                Name = "One"
-            };
-
-            var customFormatTwo = new CustomFormat
-            {
-                Id = 2,
-                Name = "Two"
-            };
-
-            var profile = new QualityProfile
-            {
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                UpgradeAllowed = true,
-                MinUpgradeFormatScore = 10,
-                CutoffFormatScore = 100,
-                FormatItems = new List<ProfileFormatItem>
-                {
-                    new ProfileFormatItem
-                    {
-                        Format = customFormatOne,
-                        Score = 10
-                    },
-                    new ProfileFormatItem
-                    {
-                        Format = customFormatTwo,
-                        Score = 20
-                    }
-                }
-            };
-
-            Subject.IsUpgradable(
-                    profile,
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { customFormatOne },
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { customFormatTwo })
-                .Should().Be(UpgradeableRejectReason.None);
         }
     }
 }

@@ -71,7 +71,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             };
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip"))
                 .Returns(collidingDest);
 
             Mocker.GetMock<IBuildFileNames>()
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Test.MediaFiles
             };
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip"))
                 .Returns(expectedDest);
 
             Mocker.GetMock<IBuildFileNames>()
@@ -255,7 +255,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd"))
                     .Returns(destPath);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -361,7 +361,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".chd"))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -455,7 +455,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip"))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()
@@ -548,7 +548,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 };
 
                 Mocker.GetMock<IBuildFileNames>()
-                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip", null, It.IsAny<List<NzbDrone.Core.CustomFormats.CustomFormat>>()))
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".zip"))
                     .Returns(collidingDest);
 
                 Mocker.GetMock<IBuildFileNames>()

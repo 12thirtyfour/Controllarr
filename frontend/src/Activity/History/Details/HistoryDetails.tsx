@@ -18,7 +18,6 @@ import {
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatAge from 'Utilities/Number/formatAge';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import styles from './HistoryDetails.module.css';
 
@@ -40,7 +39,6 @@ function HistoryDetails(props: HistoryDetailsProps) {
       releaseGroup,
       seriesMatchType,
       releaseSource,
-      customFormatScore,
       nzbInfoUrl,
       downloadClient,
       downloadClientName,
@@ -95,13 +93,6 @@ function HistoryDetails(props: HistoryDetailsProps) {
             descriptionClassName={styles.description}
             title={translate('ReleaseGroup')}
             data={releaseGroup}
-          />
-        ) : null}
-
-        {customFormatScore && customFormatScore !== '0' ? (
-          <DescriptionListItem
-            title={translate('CustomFormatScore')}
-            data={formatCustomFormatScore(parseInt(customFormatScore))}
           />
         ) : null}
 
@@ -201,7 +192,7 @@ function HistoryDetails(props: HistoryDetailsProps) {
   }
 
   if (eventType === 'downloadFolderImported') {
-    const { customFormatScore, droppedPath, importedPath, size } =
+    const { droppedPath, importedPath, size } =
       data as DownloadFolderImportedHistory;
 
     return (
@@ -228,13 +219,6 @@ function HistoryDetails(props: HistoryDetailsProps) {
           />
         ) : null}
 
-        {customFormatScore && customFormatScore !== '0' ? (
-          <DescriptionListItem
-            title={translate('CustomFormatScore')}
-            data={formatCustomFormatScore(parseInt(customFormatScore))}
-          />
-        ) : null}
-
         {size ? (
           <DescriptionListItem
             title={translate('FileSize')}
@@ -246,7 +230,7 @@ function HistoryDetails(props: HistoryDetailsProps) {
   }
 
   if (eventType === 'romFileDeleted') {
-    const { reason, customFormatScore, size } = data as RomFileDeletedHistory;
+    const { reason, size } = data as RomFileDeletedHistory;
 
     let reasonMessage = '';
 
@@ -269,13 +253,6 @@ function HistoryDetails(props: HistoryDetailsProps) {
         <DescriptionListItem title={translate('Name')} data={sourceTitle} />
 
         <DescriptionListItem title={translate('Reason')} data={reasonMessage} />
-
-        {customFormatScore && customFormatScore !== '0' ? (
-          <DescriptionListItem
-            title={translate('CustomFormatScore')}
-            data={formatCustomFormatScore(parseInt(customFormatScore))}
-          />
-        ) : null}
 
         {size ? (
           <DescriptionListItem

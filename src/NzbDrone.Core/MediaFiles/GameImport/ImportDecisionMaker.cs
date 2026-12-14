@@ -33,7 +33,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
         private readonly IAggregationService _aggregationService;
         private readonly IDiskProvider _diskProvider;
         private readonly ITrackedDownloadService _trackedDownloadService;
-        private readonly ILocalGameCustomFormatCalculationService _formatCalculator;
         private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
         private readonly Logger _logger;
 
@@ -42,7 +41,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                                    IAggregationService aggregationService,
                                    IDiskProvider diskProvider,
                                    ITrackedDownloadService trackedDownloadService,
-                                   ILocalGameCustomFormatCalculationService formatCalculator,
                                    Logger logger,
                                    IUnmanagedDiskScanner unmanagedDiskScanner)
         {
@@ -51,7 +49,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             _aggregationService = aggregationService;
             _diskProvider = diskProvider;
             _trackedDownloadService = trackedDownloadService;
-            _formatCalculator = formatCalculator;
             _logger = logger;
             _unmanagedDiskScanner = unmanagedDiskScanner;
         }
@@ -209,8 +206,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                             localEpisode.IndexerFlags = trackedDownload.RemoteEpisode.Release.IndexerFlags;
                         }
                     }
-
-                    _formatCalculator.UpdateEpisodeCustomFormats(localEpisode);
 
                     decision = GetDecision(localEpisode, downloadClientItem);
                 }

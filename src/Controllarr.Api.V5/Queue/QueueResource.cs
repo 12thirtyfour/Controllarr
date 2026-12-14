@@ -1,4 +1,3 @@
-using Controllarr.Api.V5.CustomFormats;
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Http.REST;
@@ -19,8 +18,6 @@ namespace Controllarr.Api.V5.Queue
         public List<EpisodeResource>? Games { get; set; }
         public List<Language> Languages { get; set; } = [];
         public QualityModel Quality { get; set; } = new(NzbDrone.Core.Qualities.Quality.Unknown);
-        public List<CustomFormatResource> CustomFormats { get; set; } = [];
-        public int CustomFormatScore { get; set; }
         public decimal Size { get; set; }
         public string? Title { get; set; }
         public decimal SizeLeft { get; set; }
@@ -50,8 +47,6 @@ namespace Controllarr.Api.V5.Queue
     {
         public static QueueResource ToResource(this NzbDrone.Core.Queue.Queue model, bool includeSeries, bool includeEpisodes)
         {
-            var customFormats = model.RemoteEpisode?.CustomFormats ?? [];
-            var customFormatScore = model.Series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
             var isFullSet = (model.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) || (model.Episodes?.Count ?? 0) > 50;
 
             return new QueueResource
@@ -64,8 +59,6 @@ namespace Controllarr.Api.V5.Queue
                 Games = includeEpisodes ? model.Episodes?.ToResource() : null,
                 Languages = model.Languages,
                 Quality = model.Quality,
-                CustomFormats = customFormats?.ToResource(false) ?? [],
-                CustomFormatScore = customFormatScore,
                 Size = model.Size,
                 Title = model.Title,
                 SizeLeft = model.SizeLeft,

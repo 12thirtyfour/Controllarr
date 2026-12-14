@@ -8,7 +8,6 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.Organizer;
@@ -121,8 +120,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 
             var expectedDestBase = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)", "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -170,8 +169,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedCue = Path.Combine(destDir, "Crash 'n Burn (USA).cue");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Crash 'n Burn (USA)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => Path.Combine(destDir, "Crash 'n Burn (USA)" + ext));
 
             var game = new Game { Id = 1, RegionNumber = 1, GameNumber = 1, Title = "Crash 'n Burn" };
             var localGame = new LocalGame { Path = cuePath, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
@@ -205,8 +204,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedDestBase = Path.Combine(destDir, "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -245,8 +244,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var destDir = Path.Combine(_threeDoPlatform.Path, "USA", "Crash 'n Burn (USA)");
             var expectedDestBase = Path.Combine(destDir, "Crash 'n Burn (USA)");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))
@@ -316,8 +315,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 
             var destDir = Path.Combine(snesDir, "USA");
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), snesPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(destDir, "Chrono Trigger (USA)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), snesPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => Path.Combine(destDir, "Chrono Trigger (USA)" + ext));
 
             var game = new Game { Id = 2, RegionNumber = 1, GameNumber = 1, Title = "Chrono Trigger" };
             var localGame = new LocalGame { Path = zipPath, Series = snesPlatform, Episodes = new List<Game> { game } };
@@ -363,8 +362,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             File.WriteAllBytes(srcDisc2Chd, new byte[64]);
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => Path.Combine(usaRegionDir, "D (USA) (Disc 2)" + ext));
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => Path.Combine(usaRegionDir, "D (USA) (Disc 2)" + ext));
 
             var game = new Game { Id = 9, RegionNumber = 1, GameNumber = 2, Title = "D" };
             var localGame = new LocalGame { Path = srcDisc2Chd, Series = _threeDoPlatform, Episodes = new List<Game> { game } };
@@ -397,8 +396,8 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
             var expectedDestBase = Path.Combine(expectedDestDir, "Snatcher (USA)");
 
             Mocker.GetMock<IBuildFileNames>()
-                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>(), It.IsAny<List<CustomFormat>>()))
-                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg, List<CustomFormat> cfs) => expectedDestBase + ext);
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), _threeDoPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
 
             Mocker.GetMock<IDiscCompressionService>()
                 .Setup(s => s.BuildCompressionCommand(It.IsAny<string>(), "3do", It.IsAny<string>()))

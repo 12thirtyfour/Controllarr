@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Blocklisting;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Indexers;
 
@@ -15,13 +14,10 @@ namespace Controllarr.Api.V5.Blocklist;
 public class BlocklistController : Controller
 {
     private readonly IBlocklistService _blocklistService;
-    private readonly ICustomFormatCalculationService _formatCalculator;
 
-    public BlocklistController(IBlocklistService blocklistService,
-                               ICustomFormatCalculationService formatCalculator)
+    public BlocklistController(IBlocklistService blocklistService)
     {
         _blocklistService = blocklistService;
-        _formatCalculator = formatCalculator;
     }
 
     [HttpGet]
@@ -51,7 +47,7 @@ public class BlocklistController : Controller
             pagingSpec.FilterExpressions.Add(b => protocols.Contains(b.Protocol));
         }
 
-        return TypedResults.Ok(pagingSpec.ApplyToPage(b => _blocklistService.Paged(pagingSpec), b => BlocklistResourceMapper.MapToResource(b, _formatCalculator)));
+        return TypedResults.Ok(pagingSpec.ApplyToPage(b => _blocklistService.Paged(pagingSpec), BlocklistResourceMapper.MapToResource));
     }
 
     [RestDeleteById]

@@ -4,7 +4,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
@@ -19,10 +18,6 @@ namespace NzbDrone.Core.Test.Profiles
         [Test]
         public void init_should_add_default_profiles()
         {
-            Mocker.GetMock<ICustomFormatService>()
-                  .Setup(s => s.All())
-                  .Returns(new List<CustomFormat>());
-
             Subject.Handle(new ApplicationStartedEvent());
 
             Mocker.GetMock<IQualityProfileRepository>()
@@ -124,10 +119,6 @@ namespace NzbDrone.Core.Test.Profiles
         [Test]
         public void should_order_verified_good_dump_above_beta_proto_and_translation_patch_in_default_profile()
         {
-            Mocker.GetMock<ICustomFormatService>()
-                  .Setup(s => s.All())
-                  .Returns(new List<CustomFormat>());
-
             var profile = Subject.GetDefaultProfile(
                 "Any",
                 Quality.VerifiedGoodDump,

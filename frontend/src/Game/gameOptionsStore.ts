@@ -80,21 +80,6 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           isVisible: false,
         },
         {
-          name: 'customFormats',
-          label: () => translate('Formats'),
-          isVisible: false,
-        },
-        {
-          name: 'customFormatScore',
-          columnLabel: () => translate('CustomFormatScore'),
-          label: createElement(Icon, {
-            name: icons.SCORE,
-            title: () => translate('CustomFormatScore'),
-          }),
-          isVisible: false,
-          isSortable: true,
-        },
-        {
           name: 'indexerFlags',
           columnLabel: () => translate('IndexerFlags'),
           label: createElement(Icon, {

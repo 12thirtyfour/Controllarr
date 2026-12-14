@@ -9,8 +9,6 @@ import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import Popover from 'Components/Tooltip/Popover';
-import Tooltip from 'Components/Tooltip/Tooltip';
-import GameFormats from 'Game/GameFormats';
 import GameSearchCell from 'Game/GameSearchCell';
 import GameTitleLink from 'Game/GameTitleLink';
 import IndexerFlags from 'Game/IndexerFlags';
@@ -20,7 +18,6 @@ import RomFileLanguages from 'RomFile/RomFileLanguages';
 import { useRomFile } from 'RomFile/RomFileProvider';
 import { loadLocalLibretroConfig } from 'Settings/Libretro/LibretroSettings';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import formatRuntime from 'Utilities/Number/formatRuntime';
 import translate from 'Utilities/String/translate';
 import {
@@ -89,8 +86,6 @@ function GameRow({
   const romFile = useRomFile(romFileId);
   const [isAchievementsModalOpen, setIsAchievementsModalOpen] = useState(false);
 
-  const customFormats = romFile?.customFormats ?? [];
-  const customFormatScore = romFile?.customFormatScore ?? 0;
   const effectiveVersion = romVersionLabel || finaleType || 'Retail (v1.0)';
 
   const raLibraryVersion = useRetroAchievementsLibraryVersion(platformTitle);
@@ -342,29 +337,6 @@ function GameRow({
           return (
             <TableRowCell key={name} className={styles.runtime}>
               {formatRuntime(runtime)}
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormats') {
-          return (
-            <TableRowCell key={name}>
-              <GameFormats formats={customFormats} />
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormatScore') {
-          return (
-            <TableRowCell key={name} className={styles.customFormatScore}>
-              <Tooltip
-                anchor={formatCustomFormatScore(
-                  customFormatScore,
-                  customFormats.length
-                )}
-                tooltip={<GameFormats formats={customFormats} />}
-                position="left"
-              />
             </TableRowCell>
           );
         }

@@ -6,7 +6,6 @@ using NzbDrone.Common.Crypto;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Configuration.Events;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Indexers;
@@ -54,7 +53,6 @@ namespace NzbDrone.Core.Download.Pending
         private readonly IParsingService _parsingService;
         private readonly ITaskManager _taskManager;
         private readonly IConfigService _configService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly IRemoteGameAggregationService _aggregationService;
         private readonly IDownloadClientFactory _downloadClientFactory;
         private readonly IIndexerFactory _indexerFactory;
@@ -69,7 +67,6 @@ namespace NzbDrone.Core.Download.Pending
                                     IParsingService parsingService,
                                     ITaskManager taskManager,
                                     IConfigService configService,
-                                    ICustomFormatCalculationService formatCalculator,
                                     IRemoteGameAggregationService aggregationService,
                                     IDownloadClientFactory downloadClientFactory,
                                     IIndexerFactory indexerFactory,
@@ -82,7 +79,6 @@ namespace NzbDrone.Core.Download.Pending
             _parsingService = parsingService;
             _taskManager = taskManager;
             _configService = configService;
-            _formatCalculator = formatCalculator;
             _aggregationService = aggregationService;
             _downloadClientFactory = downloadClientFactory;
             _indexerFactory = indexerFactory;
@@ -433,7 +429,6 @@ namespace NzbDrone.Core.Download.Pending
                 }
 
                 _aggregationService.Augment(release.RemoteEpisode);
-                release.RemoteEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(release.RemoteEpisode, release.Release.Size);
 
                 result.Add(release);
             }

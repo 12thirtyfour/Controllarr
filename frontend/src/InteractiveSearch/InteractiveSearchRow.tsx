@@ -15,8 +15,6 @@ import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
 import VirtualTableRowCell from 'Components/Table/Cells/VirtualTableRowCell';
 import Popover from 'Components/Tooltip/Popover';
-import Tooltip from 'Components/Tooltip/Tooltip';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import IndexerFlags from 'Game/IndexerFlags';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
@@ -26,7 +24,6 @@ import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatAge from 'Utilities/Number/formatAge';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import InteractiveSearchPayload from './InteractiveSearchPayload';
 import OverrideMatchModal from './OverrideMatch/OverrideMatchModal';
@@ -93,8 +90,6 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
     parsedInfo,
     release,
     languages,
-    customFormatScore,
-    customFormats,
     mappedSeriesId,
     mappedSeasonNumber,
     mappedGameInfo,
@@ -369,17 +364,6 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
             <span className={styles.formatBadge}>-</span>
           );
         })()}
-      </VirtualTableRowCell>
-
-      <VirtualTableRowCell className={styles.customFormatScore}>
-        <Tooltip
-          anchor={formatCustomFormatScore(
-            customFormatScore,
-            customFormats.length
-          )}
-          tooltip={<GameFormats formats={customFormats} />}
-          position={tooltipPositions.LEFT}
-        />
       </VirtualTableRowCell>
 
       <VirtualTableRowCell className={styles.indexerFlags}>

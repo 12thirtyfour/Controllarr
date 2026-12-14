@@ -1,7 +1,5 @@
-using Controllarr.Api.V5.CustomFormats;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Http.REST;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Qualities;
@@ -15,7 +13,6 @@ public class BlocklistResource : RestResource
     public required string SourceTitle { get; set; }
     public required List<Language> Languages { get; set; }
     public required QualityModel Quality { get; set; }
-    public required List<CustomFormatResource> CustomFormats { get; set; }
     public DateTime Date { get; set; }
     public DownloadProtocol Protocol { get; set; }
     public string? Indexer { get; set; }
@@ -27,7 +24,7 @@ public class BlocklistResource : RestResource
 
 public static class BlocklistResourceMapper
 {
-    public static BlocklistResource MapToResource(this NzbDrone.Core.Blocklisting.Blocklist model, ICustomFormatCalculationService formatCalculator)
+    public static BlocklistResource MapToResource(this NzbDrone.Core.Blocklisting.Blocklist model)
     {
         return new BlocklistResource
         {
@@ -37,7 +34,6 @@ public static class BlocklistResourceMapper
             SourceTitle = model.SourceTitle,
             Languages = model.Languages,
             Quality = model.Quality,
-            CustomFormats = formatCalculator.ParseCustomFormat(model, model.Platform).ToResource(false),
             Date = model.Date,
             Protocol = model.Protocol,
             Indexer = model.Indexer,

@@ -4,39 +4,22 @@ import ConfirmModal from 'Components/Modal/ConfirmModal';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons, kinds } from 'Helpers/Props';
 import { RomFile } from 'RomFile/RomFile';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import styles from './RomFileRow.module.css';
 
 interface RomFileRowProps
-  extends Pick<
-    RomFile,
-    | 'path'
-    | 'size'
-    | 'languages'
-    | 'customFormats'
-    | 'customFormatScore'
-  > {
+  extends Pick<RomFile, 'path' | 'size' | 'languages'> {
   columns: Column[];
   onDeleteRomFile(): void;
 }
 
 function RomFileRow(props: RomFileRowProps) {
-  const {
-    path,
-    size,
-    languages,
-    customFormats,
-    customFormatScore,
-    columns,
-    onDeleteRomFile,
-  } = props;
+  const { path, size, languages, columns, onDeleteRomFile } = props;
 
   const [
     isRemoveRomFileModalOpen,
@@ -69,22 +52,6 @@ function RomFileRow(props: RomFileRowProps) {
           return (
             <TableRowCell key={name} className={styles.languages}>
               <GameLanguages languages={languages} />
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormats') {
-          return (
-            <TableRowCell key={name} className={styles.customFormats}>
-              <GameFormats formats={customFormats} />
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormatScore') {
-          return (
-            <TableRowCell key={name} className={styles.customFormatScore}>
-              {formatCustomFormatScore(customFormatScore, customFormats.length)}
             </TableRowCell>
           );
         }

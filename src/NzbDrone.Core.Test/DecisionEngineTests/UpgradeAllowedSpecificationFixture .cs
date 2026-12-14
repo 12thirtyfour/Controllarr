@@ -1,9 +1,6 @@
-using System.Collections.Generic;
 using FluentAssertions;
 using NUnit.Framework;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Profiles;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
@@ -13,128 +10,29 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
     [TestFixture]
     public class UpgradeAllowedSpecificationFixture : CoreTest<UpgradableSpecification>
     {
-        private CustomFormat _customFormatOne;
-        private CustomFormat _customFormatTwo;
         private QualityProfile _qualityProfile;
 
         [SetUp]
         public void Setup()
         {
-            _customFormatOne = new CustomFormat
-            {
-                Id = 1,
-                Name = "One"
-            };
-            _customFormatTwo = new CustomFormat
-            {
-                Id = 2,
-                Name = "Two"
-            };
-
             _qualityProfile = new QualityProfile
             {
                 Cutoff = Quality.NoIntroVerified.Id,
                 Items = Qualities.QualityFixture.GetDefaultQualities(),
-                UpgradeAllowed = false,
-                CutoffFormatScore = 100,
-                FormatItems = new List<ProfileFormatItem>
-                {
-                    new ProfileFormatItem
-                    {
-                        Format = _customFormatOne,
-                        Score = 50
-                    },
-                    new ProfileFormatItem
-                    {
-                        Format = _customFormatTwo,
-                        Score = 100
-                    }
-                }
+                UpgradeAllowed = false
             };
         }
 
         [Test]
-        public void should_return_false_when_quality_is_better_custom_formats_are_the_same_and_upgrading_is_not_allowed()
+        public void should_return_false_when_quality_is_better_and_upgrading_is_not_allowed()
         {
             _qualityProfile.UpgradeAllowed = false;
 
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.NoIntroVerified),
-                new List<CustomFormat>())
+                new QualityModel(Quality.NoIntroVerified))
             .Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_false_when_quality_is_same_and_custom_format_is_upgrade_and_upgrading_is_not_allowed()
-        {
-            _qualityProfile.UpgradeAllowed = false;
-
-            Subject.IsUpgradeAllowed(
-                    _qualityProfile,
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { _customFormatOne },
-                    new QualityModel(Quality.TranslationPatch),
-                    new List<CustomFormat> { _customFormatTwo })
-                .Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_true_for_custom_format_upgrade_when_upgrading_is_allowed()
-        {
-            _qualityProfile.UpgradeAllowed = true;
-
-            Subject.IsUpgradeAllowed(
-                _qualityProfile,
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatOne },
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatTwo })
-            .Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_for_same_custom_format_score_when_upgrading_is_not_allowed()
-        {
-            _qualityProfile.UpgradeAllowed = false;
-
-            Subject.IsUpgradeAllowed(
-                _qualityProfile,
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatOne },
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatOne })
-            .Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_for_lower_custom_format_score_when_upgrading_is_allowed()
-        {
-            _qualityProfile.UpgradeAllowed = true;
-
-            Subject.IsUpgradeAllowed(
-                _qualityProfile,
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatTwo },
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatOne })
-            .Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_for_lower_language_when_upgrading_is_not_allowed()
-        {
-            _qualityProfile.UpgradeAllowed = false;
-
-            Subject.IsUpgradeAllowed(
-                _qualityProfile,
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatTwo },
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat> { _customFormatOne })
-            .Should().BeTrue();
         }
 
         [Test]
@@ -145,9 +43,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.NoIntroVerified),
-                new List<CustomFormat>())
+                new QualityModel(Quality.NoIntroVerified))
             .Should().BeTrue();
         }
 
@@ -159,9 +55,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>())
+                new QualityModel(Quality.TranslationPatch))
             .Should().BeTrue();
         }
 
@@ -173,9 +67,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>())
+                new QualityModel(Quality.TranslationPatch))
             .Should().BeTrue();
         }
 
@@ -187,9 +79,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.BetaProto),
-                new List<CustomFormat>())
+                new QualityModel(Quality.BetaProto))
             .Should().BeTrue();
         }
 
@@ -201,9 +91,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                 _qualityProfile,
                 new QualityModel(Quality.TranslationPatch),
-                new List<CustomFormat>(),
-                new QualityModel(Quality.BetaProto),
-                new List<CustomFormat>())
+                new QualityModel(Quality.BetaProto))
             .Should().BeTrue();
         }
 
@@ -215,9 +103,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Subject.IsUpgradeAllowed(
                     _qualityProfile,
                     new QualityModel(Quality.TranslationPatch, new Revision(1)),
-                    new List<CustomFormat> { _customFormatOne },
-                    new QualityModel(Quality.TranslationPatch, new Revision(2)),
-                    new List<CustomFormat> { _customFormatOne })
+                    new QualityModel(Quality.TranslationPatch, new Revision(2)))
                 .Should().BeTrue();
         }
     }

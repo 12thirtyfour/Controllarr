@@ -9,13 +9,10 @@ import RelativeDateCell from 'Components/Table/Cells/RelativeDateCell';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableRow from 'Components/Table/TableRow';
 import Popover from 'Components/Tooltip/Popover';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
 import Language from 'Language/Language';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { HistoryData, HistoryEventType } from 'typings/History';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import styles from './GameHistoryRow.module.css';
 
@@ -43,8 +40,6 @@ interface GameHistoryRowProps {
   eventType: HistoryEventType;
   sourceTitle: string;
   languages: Language[];
-  customFormats: CustomFormat[];
-  customFormatScore: number;
   date: string;
   data: HistoryData;
   downloadId?: string;
@@ -55,8 +50,6 @@ function GameHistoryRow({
   eventType,
   sourceTitle,
   languages,
-  customFormats,
-  customFormatScore,
   date,
   data,
   downloadId,
@@ -85,14 +78,6 @@ function GameHistoryRow({
 
       <TableRowCell>
         <GameLanguages languages={languages} />
-      </TableRowCell>
-
-      <TableRowCell>
-        <GameFormats formats={customFormats} />
-      </TableRowCell>
-
-      <TableRowCell>
-        {formatCustomFormatScore(customFormatScore, customFormats.length)}
       </TableRowCell>
 
       <RelativeDateCell date={date} includeSeconds={true} includeTime={true} />

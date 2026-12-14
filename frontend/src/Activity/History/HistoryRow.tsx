@@ -5,21 +5,17 @@ import RelativeDateCell from 'Components/Table/Cells/RelativeDateCell';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
-import Tooltip from 'Components/Tooltip/Tooltip';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import gameEntities from 'Game/gameEntities';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import GameTitleLink from 'Game/GameTitleLink';
 import useGame from 'Game/useGame';
-import { icons, tooltipPositions } from 'Helpers/Props';
+import { icons } from 'Helpers/Props';
 import Language from 'Language/Language';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
 import { useSinglePlatform } from 'Platform/usePlatform';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { HistoryData, HistoryEventType } from 'typings/History';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import HistoryDetailsModal from './Details/HistoryDetailsModal';
 import HistoryEventTypeCell from './HistoryEventTypeCell';
@@ -31,8 +27,6 @@ interface HistoryRowProps {
   seriesId: number;
   languages: Language[];
   quality: QualityModel;
-  customFormats?: CustomFormat[];
-  customFormatScore: number;
   qualityCutoffNotMet: boolean;
   eventType: HistoryEventType;
   sourceTitle: string;
@@ -98,8 +92,6 @@ function HistoryRow(props: HistoryRowProps) {
     gameId,
     seriesId,
     languages,
-    customFormats = [],
-    customFormatScore,
     eventType,
     sourceTitle,
     date,
@@ -230,21 +222,6 @@ function HistoryRow(props: HistoryRowProps) {
           return (
             <TableRowCell key={name} className={styles.indexer}>
               {'indexer' in data ? data.indexer : ''}
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormatScore') {
-          return (
-            <TableRowCell key={name} className={styles.customFormatScore}>
-              <Tooltip
-                anchor={formatCustomFormatScore(
-                  customFormatScore,
-                  customFormats.length
-                )}
-                tooltip={<GameFormats formats={customFormats} />}
-                position={tooltipPositions.BOTTOM}
-              />
             </TableRowCell>
           );
         }

@@ -1,6 +1,5 @@
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 
 export type HistoryEventType =
   | 'grabbed'
@@ -26,7 +25,6 @@ export interface GrabbedHistoryData {
   guid: string;
   tvdbId: string;
   protocol: string;
-  customFormatScore?: string;
   seriesMatchType: string;
   releaseSource: string;
   indexerFlags: string;
@@ -40,7 +38,6 @@ export interface DownloadFailedHistory {
 }
 
 export interface DownloadFolderImportedHistory {
-  customFormatScore?: string;
   downloadClient: string;
   downloadClientName: string;
   droppedPath: string;
@@ -49,7 +46,6 @@ export interface DownloadFolderImportedHistory {
 }
 
 export interface RomFileDeletedHistory {
-  customFormatScore?: string;
   reason: 'Manual' | 'MissingFromDisk' | 'Upgrade';
   size: string;
 }
@@ -79,8 +75,6 @@ export default interface History {
   sourceTitle: string;
   languages: Language[];
   quality: QualityModel;
-  customFormats: CustomFormat[];
-  customFormatScore: number;
   qualityCutoffNotMet: boolean;
   date: string;
   downloadId: string;

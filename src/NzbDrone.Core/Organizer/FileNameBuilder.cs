@@ -9,7 +9,6 @@ using NzbDrone.Common.Cache;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.Parser.Model;
@@ -20,8 +19,8 @@ namespace NzbDrone.Core.Organizer
 {
     public interface IBuildFileNames
     {
-        string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
-        string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null);
+        string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null);
+        string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null);
         string BuildSeasonPath(Platform series, int seasonNumber);
         string GetSeriesFolder(Platform series, NamingConfig namingConfig = null);
         string GetSeriesFolder(Platform series, string title, NamingConfig namingConfig = null);
@@ -37,7 +36,6 @@ namespace NzbDrone.Core.Organizer
     {
         private readonly INamingConfigService _namingConfigService;
         private readonly IQualityDefinitionService _qualityDefinitionService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly ICached<GameFormat[]> _episodeFormatCache;
         private readonly ICached<AbsoluteGameFormat[]> _absoluteGameFormatCache;
         private readonly ICached<bool> _requiresEpisodeTitleCache;
@@ -132,13 +130,11 @@ namespace NzbDrone.Core.Organizer
         public FileNameBuilder(INamingConfigService namingConfigService,
                                IQualityDefinitionService qualityDefinitionService,
                                ICacheManager cacheManager,
-                               ICustomFormatCalculationService formatCalculator,
                                IPlatformCatalogService platformCatalogService,
                                Logger logger)
         {
             _namingConfigService = namingConfigService;
             _qualityDefinitionService = qualityDefinitionService;
-            _formatCalculator = formatCalculator;
             _episodeFormatCache = cacheManager.GetCache<GameFormat[]>(GetType(), "episodeFormat");
             _absoluteGameFormatCache = cacheManager.GetCache<AbsoluteGameFormat[]>(GetType(), "absoluteGameFormat");
             _requiresEpisodeTitleCache = cacheManager.GetCache<bool>(GetType(), "requiresEpisodeTitle");
@@ -148,7 +144,7 @@ namespace NzbDrone.Core.Organizer
             _logger = logger;
         }
 
-        private string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension, int maxPath, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        private string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension, int maxPath, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
@@ -218,7 +214,6 @@ namespace NzbDrone.Core.Organizer
                 AddEpisodeTitlePlaceholderTokens(tokenHandlers);
                 AddEpisodeFileTokens(tokenHandlers, episodeFile, !patternHasEpisodeIdentifier || episodeFile.Id == 0);
                 AddQualityTokens(tokenHandlers, series, episodeFile);
-                AddCustomFormats(tokenHandlers, series, episodeFile, customFormats);
 
                 var component = ReplaceTokens(splitPattern, tokenHandlers, namingConfig, true).Trim();
                 var maxPathSegmentLength = Math.Min(LongPathSupport.MaxFileNameLength, maxPath);
@@ -276,12 +271,12 @@ namespace NzbDrone.Core.Organizer
             return string.Join(Path.DirectorySeparatorChar.ToString(), components) + extension;
         }
 
-        public string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        public string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null)
         {
-            return BuildFileName(episodes, series, episodeFile, extension, LongPathSupport.MaxFilePathLength, namingConfig, customFormats);
+            return BuildFileName(episodes, series, episodeFile, extension, LongPathSupport.MaxFilePathLength, namingConfig);
         }
 
-        public string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null, List<CustomFormat> customFormats = null)
+        public string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null)
         {
             Ensure.That(extension, () => extension).IsNotNullOrWhiteSpace();
 
@@ -289,7 +284,7 @@ namespace NzbDrone.Core.Organizer
             var firstEpisode = episodes.First();
 
             var remainingPathLength = LongPathSupport.MaxFilePathLength - seasonPath.GetByteCount() - 1;
-            var fileName = BuildFileName(episodes, series, episodeFile, extension, remainingPathLength, namingConfig, customFormats);
+            var fileName = BuildFileName(episodes, series, episodeFile, extension, remainingPathLength, namingConfig);
 
             if (IsDiscBasedGame(series, extension, firstEpisode?.Title))
             {
@@ -1062,53 +1057,10 @@ namespace NzbDrone.Core.Organizer
             tokenHandlers["{Quality Real}"] = m => qualityReal;
         }
 
-        private void AddCustomFormats(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, RomFile episodeFile, List<CustomFormat> customFormats = null)
-        {
-            if (customFormats == null)
-            {
-                episodeFile.Platform = series;
-                customFormats = _formatCalculator.ParseCustomFormat(episodeFile, series);
-            }
-
-            tokenHandlers["{Custom Formats}"] = m => GetCustomFormatsToken(customFormats, m.CustomFormat);
-            tokenHandlers["{Custom Format}"] = m =>
-            {
-                if (m.CustomFormat.IsNullOrWhiteSpace())
-                {
-                    return string.Empty;
-                }
-
-                return customFormats.FirstOrDefault(x => x.IncludeCustomFormatWhenRenaming && x.Name == m.CustomFormat)?.ToString() ?? string.Empty;
-            };
-        }
-
         private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series)
         {
             tokenHandlers["{TvdbId}"] = m => series.CatalogId.ToString();
             tokenHandlers["{TmdbId}"] = m => string.Empty;
-        }
-
-        private string GetCustomFormatsToken(List<CustomFormat> customFormats, string filter)
-        {
-            var tokens = customFormats.Where(x => x.IncludeCustomFormatWhenRenaming).ToList();
-
-            var filteredTokens = tokens;
-
-            if (filter.IsNotNullOrWhiteSpace())
-            {
-                if (filter.StartsWith("-"))
-                {
-                    var splitFilter = filter.Substring(1).Split(',');
-                    filteredTokens = tokens.Where(c => !splitFilter.Contains(c.Name)).ToList();
-                }
-                else
-                {
-                    var splitFilter = filter.Split(',');
-                    filteredTokens = tokens.Where(c => splitFilter.Contains(c.Name)).ToList();
-                }
-            }
-
-            return string.Join(" ", filteredTokens);
         }
 
         private string ReplaceTokens(string pattern, Dictionary<string, Func<TokenMatch, string>> tokenHandlers, NamingConfig namingConfig, bool escape = false)

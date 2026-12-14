@@ -12,9 +12,7 @@ namespace NzbDrone.Core.Notifications.Discord
         Release,
         Poster,
         Fanart,
-        Indexer,
-        CustomFormats,
-        CustomFormatScore
+        Indexer
     }
 
     public enum DiscordImportFieldType
@@ -29,9 +27,7 @@ namespace NzbDrone.Core.Notifications.Discord
         Links = 9,
         Release = 10,
         Poster = 11,
-        Fanart = 12,
-        CustomFormats = 13,
-        CustomFormatScore = 14
+        Fanart = 12
     }
 
     public enum DiscordManualInteractionFieldType

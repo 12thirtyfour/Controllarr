@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Controllarr.Api.V3.CustomFormats;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
 using Controllarr.Http.REST;
@@ -30,8 +29,6 @@ namespace Controllarr.Api.V3.ManualImport
         public List<Language> Languages { get; set; }
         public int QualityWeight { get; set; }
         public string DownloadId { get; set; }
-        public List<CustomFormatResource> CustomFormats { get; set; }
-        public int CustomFormatScore { get; set; }
         public int IndexerFlags { get; set; }
         public ReleaseType ReleaseType { get; set; }
         public IEnumerable<ImportRejectionResource> Rejections { get; set; }
@@ -45,9 +42,6 @@ namespace Controllarr.Api.V3.ManualImport
             {
                 return null;
             }
-
-            var customFormats = model.CustomFormats;
-            var customFormatScore = model.Series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
 
             return new ManualImportResource
             {
@@ -64,8 +58,6 @@ namespace Controllarr.Api.V3.ManualImport
                 ReleaseGroup = model.ReleaseGroup,
                 Quality = model.Quality,
                 Languages = model.Languages,
-                CustomFormats = customFormats.ToResource(false),
-                CustomFormatScore = customFormatScore,
 
                 // QualityWeight
                 DownloadId = model.DownloadId,

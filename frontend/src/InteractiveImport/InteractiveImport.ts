@@ -4,7 +4,6 @@ import ReleaseType from 'InteractiveImport/ReleaseType';
 import Language from 'Language/Language';
 import Series from 'Platform/Platform';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import Rejection from 'typings/Rejection';
 
 export interface InteractiveImportCommandOptions {
@@ -34,7 +33,6 @@ interface InteractiveImport extends ModelBase {
   seasonNumber: number;
   games: Game[];
   qualityWeight: number;
-  customFormats: CustomFormat[];
   indexerFlags: number;
   releaseType: ReleaseType;
   rejections: Rejection[];

@@ -80,8 +80,6 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Download_Client", message.DownloadClientName ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Client_Type", message.DownloadClientType ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Id", message.DownloadId ?? string.Empty);
-            environmentVariables.Add("Controllarr_Release_CustomFormat", string.Join("|", remoteGame.CustomFormats));
-            environmentVariables.Add("Controllarr_Release_CustomFormatScore", remoteGame.CustomFormatScore.ToString());
             environmentVariables.Add("Controllarr_Release_ReleaseType", remoteGame.ParsedEpisodeInfo.ReleaseType.ToString());
 
             ExecuteScript(environmentVariables);
@@ -117,8 +115,6 @@ namespace NzbDrone.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Download_Client", message.DownloadClientInfo?.Name ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Client_Type", message.DownloadClientInfo?.Type ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Id", message.DownloadId ?? string.Empty);
-            environmentVariables.Add("Controllarr_RomFile_CustomFormat", string.Join("|", message.EpisodeInfo.CustomFormats));
-            environmentVariables.Add("Controllarr_RomFile_CustomFormatScore", message.EpisodeInfo.CustomFormatScore.ToString());
             environmentVariables.Add("Controllarr_Release_Indexer", message.Release?.Indexer ?? string.Empty);
             environmentVariables.Add("Controllarr_Release_Size", message.Release?.Size.ToString() ?? string.Empty);
             environmentVariables.Add("Controllarr_Release_Title", message.Release?.Title ?? string.Empty);

@@ -15,7 +15,6 @@ import getFilterTypePredicate from 'Helpers/Props/getFilterTypePredicate';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import Rejection from 'typings/Rejection';
 import sortByProp from 'Utilities/Array/sortByProp';
 import clientSideFilterAndSort from 'Utilities/Filter/clientSideFilterAndSort';
@@ -53,8 +52,6 @@ export interface Release extends ModelBase {
   gameRequested: boolean;
   downloadAllowed: boolean;
   releaseWeight: number;
-  customFormats: CustomFormat[];
-  customFormatScore: number;
 }
 
 export interface ParsedInfo {
@@ -206,11 +203,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Release>[] = [
         sortByProp<FilterBuilderTag<string, string>, 'name'>('name')
       );
     },
-  },
-  {
-    name: 'customFormatScore',
-    label: () => translate('CustomFormatScore'),
-    type: filterBuilderTypes.NUMBER,
   },
   {
     name: 'rejectionCount',

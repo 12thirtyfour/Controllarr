@@ -3,7 +3,6 @@ using Controllarr.Api.V3.Platforms;
 using Controllarr.Api.V3.RomFiles;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
@@ -22,25 +21,21 @@ namespace Controllarr.Api.V3.Games
         protected readonly IGameService _episodeService;
         protected readonly IPlatformService _seriesService;
         protected readonly IUpgradableSpecification _upgradableSpecification;
-        protected readonly ICustomFormatCalculationService _formatCalculator;
 
         protected GameControllerWithSignalR(IGameService episodeService,
                                            IPlatformService seriesService,
                                            IUpgradableSpecification upgradableSpecification,
-                                           ICustomFormatCalculationService formatCalculator,
                                            IBroadcastSignalRMessage signalRBroadcaster)
             : base(signalRBroadcaster)
         {
             _episodeService = episodeService;
             _seriesService = seriesService;
             _upgradableSpecification = upgradableSpecification;
-            _formatCalculator = formatCalculator;
         }
 
         protected GameControllerWithSignalR(IGameService episodeService,
                                            IPlatformService seriesService,
                                            IUpgradableSpecification upgradableSpecification,
-                                           ICustomFormatCalculationService formatCalculator,
                                            IBroadcastSignalRMessage signalRBroadcaster,
                                            string resource)
             : base(signalRBroadcaster)
@@ -48,7 +43,6 @@ namespace Controllarr.Api.V3.Games
             _episodeService = episodeService;
             _seriesService = seriesService;
             _upgradableSpecification = upgradableSpecification;
-            _formatCalculator = formatCalculator;
         }
 
         protected override EpisodeResource GetResourceById(int id)
@@ -73,7 +67,7 @@ namespace Controllarr.Api.V3.Games
 
                 if (includeEpisodeFile && episode.RomFileId != 0)
                 {
-                    resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                    resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
                 }
 
                 if (includeImages)
@@ -107,7 +101,7 @@ namespace Controllarr.Api.V3.Games
 
                     if (includeEpisodeFile && episode.RomFileId != 0)
                     {
-                        resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                        resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
                     }
 
                     if (includeImages)

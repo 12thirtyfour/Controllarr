@@ -90,7 +90,6 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var profile = Builder<QualityProfile>.CreateNew()
                                              .With(p => p.Name = $"Profile {_nextQualityProfileNumber++}")
                                              .With(p => p.Items = Qualities.QualityFixture.GetDefaultQualities())
-                                             .With(p => p.FormatItems = new List<ProfileFormatItem>())
                                              .BuildNew();
 
         profile.Id = Db.Insert(profile).Id;

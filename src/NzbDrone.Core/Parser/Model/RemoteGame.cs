@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Clients;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Platforms;
@@ -18,8 +17,6 @@ namespace NzbDrone.Core.Parser.Model
         public bool EpisodeRequested { get; set; }
         public bool DownloadAllowed { get; set; }
         public TorrentSeedConfiguration SeedConfiguration { get; set; }
-        public List<CustomFormat> CustomFormats { get; set; }
-        public int CustomFormatScore { get; set; }
         public PlatformMatchType PlatformMatchType { get; set; }
         public List<Language> Languages { get; set; }
         public ReleaseSourceType ReleaseSource { get; set; }
@@ -29,7 +26,6 @@ namespace NzbDrone.Core.Parser.Model
         public RemoteGame()
         {
             Episodes = new List<Game>();
-            CustomFormats = new List<CustomFormat>();
             Languages = new List<Language>();
         }
 

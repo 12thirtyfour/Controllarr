@@ -11,18 +11,15 @@ import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableSelectCell from 'Components/Table/Cells/TableSelectCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
-import Tooltip from 'Components/Tooltip/Tooltip';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import { useGamesWithIds } from 'Game/useGame';
-import { icons, kinds, tooltipPositions } from 'Helpers/Props';
+import { icons, kinds } from 'Helpers/Props';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import Language from 'Language/Language';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
 import { useSingleSeries } from 'Platform/usePlatform';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { SelectStateInputProps } from 'typings/props';
 import Queue, {
@@ -33,7 +30,6 @@ import Queue, {
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import getRelativeDate from 'Utilities/Date/getRelativeDate';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import GameTitleCellContent from './GameTitleCellContent';
 import QueueStatusCell from './QueueStatusCell';
@@ -60,8 +56,6 @@ interface QueueRowProps {
   errorMessage?: string;
   languages: Language[];
   quality: QualityModel;
-  customFormats?: CustomFormat[];
-  customFormatScore: number;
   protocol: DownloadProtocol;
   indexer?: string;
   isFullSeason: boolean;
@@ -98,8 +92,6 @@ function QueueRow(props: QueueRowProps) {
     statusMessages,
     errorMessage,
     languages,
-    customFormats = [],
-    customFormatScore,
     protocol,
     indexer,
     outputPath,
@@ -318,21 +310,6 @@ function QueueRow(props: QueueRowProps) {
           return (
             <TableRowCell key={name}>
               <GameLanguages languages={languages} />
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'customFormatScore') {
-          return (
-            <TableRowCell key={name} className={styles.customFormatScore}>
-              <Tooltip
-                anchor={formatCustomFormatScore(
-                  customFormatScore,
-                  customFormats.length
-                )}
-                tooltip={<GameFormats formats={customFormats} />}
-                position={tooltipPositions.BOTTOM}
-              />
             </TableRowCell>
           );
         }

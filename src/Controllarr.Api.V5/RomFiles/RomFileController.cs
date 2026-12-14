@@ -5,7 +5,6 @@ using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Exceptions;
@@ -29,21 +28,18 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
     private readonly IMediaFileService _mediaFileService;
     private readonly IDeleteMediaFiles _mediaFileDeletionService;
     private readonly IPlatformService _seriesService;
-    private readonly ICustomFormatCalculationService _formatCalculator;
     private readonly IUpgradableSpecification _upgradableSpecification;
 
     public RomFileController(IBroadcastSignalRMessage signalRBroadcaster,
                          IMediaFileService mediaFileService,
                          IDeleteMediaFiles mediaFileDeletionService,
                          IPlatformService seriesService,
-                         ICustomFormatCalculationService formatCalculator,
                          IUpgradableSpecification upgradableSpecification)
         : base(signalRBroadcaster)
     {
         _mediaFileService = mediaFileService;
         _mediaFileDeletionService = mediaFileDeletionService;
         _seriesService = seriesService;
-        _formatCalculator = formatCalculator;
         _upgradableSpecification = upgradableSpecification;
     }
 
@@ -52,7 +48,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
         var episodeFile = _mediaFileService.Get(id);
         var series = _seriesService.GetSeries(episodeFile.PlatformId);
 
-        var resource = episodeFile.ToResource(series, _upgradableSpecification, _formatCalculator);
+        var resource = episodeFile.ToResource(series, _upgradableSpecification);
 
         return resource;
     }
@@ -76,7 +72,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
                 return TypedResults.Ok(new List<EpisodeFileResource>());
             }
 
-            return TypedResults.Ok(files.ConvertAll(e => e.ToResource(series, _upgradableSpecification, _formatCalculator)));
+            return TypedResults.Ok(files.ConvertAll(e => e.ToResource(series, _upgradableSpecification)));
         }
         else
         {
@@ -86,7 +82,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
                                .SelectMany(f =>
                                {
                                    var series = _seriesService.GetSeries(f.Key);
-                                   return f.ToList().ConvertAll(e => e.ToResource(series, _upgradableSpecification, _formatCalculator));
+                                   return f.ToList().ConvertAll(e => e.ToResource(series, _upgradableSpecification));
                                })
                                .ToList());
         }
@@ -217,7 +213,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
                                   .SelectMany(group =>
                                   {
                                       var series = _seriesService.GetSeries(group.Key);
-                                      return group.Select(f => f.ToResource(series, _upgradableSpecification, _formatCalculator));
+                                      return group.Select(f => f.ToResource(series, _upgradableSpecification));
                                   })
                                   .ToList();
 

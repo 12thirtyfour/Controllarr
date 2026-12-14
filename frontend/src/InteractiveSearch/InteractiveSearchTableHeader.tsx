@@ -15,7 +15,6 @@ const COLUMN_CLASS_NAMES: Record<string, string> = {
   peers: 'peers',
   languages: 'languages',
   format: 'format',
-  customFormatScore: 'customFormatScore',
   indexerFlags: 'indexerFlags',
   rejections: 'rejected',
   releaseWeight: 'download',

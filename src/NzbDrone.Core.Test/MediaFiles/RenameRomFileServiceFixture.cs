@@ -225,7 +225,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             var basePath = Path.Combine(_series.Path, "ROM Hacks", "Ultra Pac-Man.zip");
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null, null))
+                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null))
                   .Returns(basePath);
 
             var previews = Subject.GetRenamePreviews(_series.Id);
@@ -254,7 +254,7 @@ namespace NzbDrone.Core.Test.MediaFiles
 
             var basePath = Path.Combine(_series.Path, "ROM Hacks", "Ultra Pac-Man.zip");
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null, null))
+                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, It.IsAny<RomFile>(), ".zip", null))
                   .Returns(basePath);
 
             var previews = Subject.GetRenamePreviews(_series.Id);

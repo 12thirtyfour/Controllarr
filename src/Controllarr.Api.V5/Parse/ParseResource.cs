@@ -1,4 +1,3 @@
-using Controllarr.Api.V5.CustomFormats;
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.Release;
@@ -14,6 +13,4 @@ public class ParseResource : RestResource
     public SeriesResource? Series { get; set; }
     public List<EpisodeResource>? Games { get; set; }
     public List<Language>? Languages { get; set; }
-    public List<CustomFormatResource>? CustomFormats { get; set; }
-    public int CustomFormatScore { get; set; }
 }

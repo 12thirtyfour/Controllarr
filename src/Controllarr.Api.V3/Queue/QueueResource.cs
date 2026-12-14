@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Controllarr.Api.V3.CustomFormats;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
 using Controllarr.Http.REST;
@@ -23,8 +22,6 @@ namespace Controllarr.Api.V3.Queue
         public EpisodeResource Episode { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
-        public List<CustomFormatResource> CustomFormats { get; set; }
-        public int CustomFormatScore { get; set; }
         public decimal Size { get; set; }
         public string Title { get; set; }
 
@@ -67,9 +64,6 @@ namespace Controllarr.Api.V3.Queue
                 return null;
             }
 
-            var customFormats = model.RemoteEpisode?.CustomFormats;
-            var customFormatScore = model.Series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
-
             return new QueueResource
             {
                 Id = model.Id,
@@ -80,8 +74,6 @@ namespace Controllarr.Api.V3.Queue
                 Episode = includeEpisode && model.Episode != null ? model.Episode.ToResource() : null,
                 Languages = model.Languages,
                 Quality = model.Quality,
-                CustomFormats = customFormats?.ToResource(false),
-                CustomFormatScore = customFormatScore,
                 Size = model.Size,
                 Title = model.Title,
 

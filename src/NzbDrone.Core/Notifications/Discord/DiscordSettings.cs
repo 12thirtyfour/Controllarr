@@ -30,9 +30,7 @@ namespace NzbDrone.Core.Notifications.Discord
                 (int)DiscordGrabFieldType.Release,
                 (int)DiscordGrabFieldType.Poster,
                 (int)DiscordGrabFieldType.Fanart,
-                (int)DiscordGrabFieldType.Indexer,
-                (int)DiscordGrabFieldType.CustomFormats,
-                (int)DiscordGrabFieldType.CustomFormatScore
+                (int)DiscordGrabFieldType.Indexer
             };
             ImportFields = new[]
             {

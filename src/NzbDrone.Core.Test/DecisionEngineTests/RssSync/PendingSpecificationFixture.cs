@@ -4,7 +4,6 @@ using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.DecisionEngine.Specifications.RssSync;
 using NzbDrone.Core.Download.Pending;
@@ -13,7 +12,6 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Test.CustomFormats;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
@@ -34,15 +32,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
         [SetUp]
         public void Setup()
         {
-            CustomFormatsTestHelpers.GivenCustomFormats();
-
             _series = Builder<Platform>.CreateNew()
                                      .With(e => e.QualityProfile = new QualityProfile
                                                                 {
                                                                     UpgradeAllowed = true,
-                                                                    Items = Qualities.QualityFixture.GetDefaultQualities(),
-                                                                    FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems(),
-                                                                    MinFormatScore = 0
+                                                                    Items = Qualities.QualityFixture.GetDefaultQualities()
                                                                 })
                                      .Build();
 
@@ -68,12 +62,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                                                    .With(r => r.Series = _series)
                                                    .With(r => r.Episodes = new List<Game> { _episode })
                                                    .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
-                                                   .With(r => r.CustomFormats = new List<CustomFormat>())
                                                    .Build();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
         }
 
         private void GivenEmptyPendingQueue()

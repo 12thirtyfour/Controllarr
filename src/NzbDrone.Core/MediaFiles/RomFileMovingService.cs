@@ -126,7 +126,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public RomFile MoveEpisodeFile(RomFile romFile, LocalGame localGame)
         {
-            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path), null, localGame.CustomFormats);
+            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path));
 
             EnsureGameFolder(romFile, localGame, filePath);
 
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public RomFile CopyEpisodeFile(RomFile romFile, LocalGame localGame)
         {
-            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path), null, localGame.CustomFormats);
+            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path));
 
             EnsureGameFolder(romFile, localGame, filePath);
 

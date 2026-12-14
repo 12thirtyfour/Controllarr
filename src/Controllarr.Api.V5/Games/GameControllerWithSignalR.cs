@@ -2,7 +2,6 @@ using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.RomFiles;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore.Events;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
@@ -21,25 +20,21 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
     protected readonly IGameService _episodeService;
     protected readonly IPlatformService _seriesService;
     protected readonly IUpgradableSpecification _upgradableSpecification;
-    protected readonly ICustomFormatCalculationService _formatCalculator;
 
     protected GameControllerWithSignalR(IGameService episodeService,
                                        IPlatformService seriesService,
                                        IUpgradableSpecification upgradableSpecification,
-                                       ICustomFormatCalculationService formatCalculator,
                                        IBroadcastSignalRMessage signalRBroadcaster)
         : base(signalRBroadcaster)
     {
         _episodeService = episodeService;
         _seriesService = seriesService;
         _upgradableSpecification = upgradableSpecification;
-        _formatCalculator = formatCalculator;
     }
 
     protected GameControllerWithSignalR(IGameService episodeService,
                                        IPlatformService seriesService,
                                        IUpgradableSpecification upgradableSpecification,
-                                       ICustomFormatCalculationService formatCalculator,
                                        IBroadcastSignalRMessage signalRBroadcaster,
                                        string resource)
         : base(signalRBroadcaster)
@@ -47,7 +42,6 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
         _episodeService = episodeService;
         _seriesService = seriesService;
         _upgradableSpecification = upgradableSpecification;
-        _formatCalculator = formatCalculator;
     }
 
     protected override EpisodeResource GetResourceById(int id)
@@ -72,7 +66,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
             if (includeEpisodeFile && episode.RomFileId != 0)
             {
-                resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
             }
 
             if (includeImages)
@@ -106,7 +100,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
                 if (includeEpisodeFile && episode.RomFileId != 0)
                 {
-                    resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification, _formatCalculator);
+                    resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
                 }
 
                 if (includeImages)

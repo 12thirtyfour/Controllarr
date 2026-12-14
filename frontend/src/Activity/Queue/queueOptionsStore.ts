@@ -1,10 +1,7 @@
-import React from 'react';
-import Icon from 'Components/Icon';
 import {
   createOptionsStore,
   PageableOptions,
 } from 'Helpers/Hooks/useOptionsStore';
-import { icons } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import translate from 'Utilities/String/translate';
 
@@ -73,15 +70,6 @@ const { store, useOptions, useOption, setOptions, setOption, setSort } =
           label: () => translate('Source'),
           isSortable: true,
           isVisible: true,
-        },
-        {
-          name: 'customFormatScore',
-          columnLabel: () => translate('CustomFormatScore'),
-          label: React.createElement(Icon, {
-            name: icons.SCORE,
-            title: () => translate('CustomFormatScore'),
-          }),
-          isVisible: false,
         },
         {
           name: 'indexer',

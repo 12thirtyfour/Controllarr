@@ -5,7 +5,6 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
@@ -258,14 +257,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_is_a_preferred_word_downgrade_and_language_downgrade_and_a_quality_upgrade()
         {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
-
             _localEpisode.Quality = new QualityModel(Quality.VerifiedRedump);
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
@@ -288,14 +279,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_is_a_preferred_word_downgrade_but_a_language_upgrade()
         {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
-
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
@@ -318,14 +301,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_is_a_preferred_word_upgrade()
         {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
-
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
@@ -347,14 +322,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_return_true_if_it_has_an_equal_preferred_word_score()
         {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
-
             _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
 
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
@@ -384,150 +351,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                                                      .ToList();
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_if_upgrade_to_custom_format_score()
-        {
-            var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-
-            var episodeFile = new RomFile
-            {
-                Quality = new QualityModel(Quality.NoIntroVerified)
-            };
-
-            _series.QualityProfile.Value.FormatItems = episodeFileCustomFormats.Select(c => new ProfileFormatItem
-            {
-                Format = c,
-                Score = 10
-            })
-                .ToList();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(episodeFile))
-                .Returns(episodeFileCustomFormats);
-
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
-            _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-            _localEpisode.CustomFormatScore = 20;
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                .All()
-                .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
-                .Build()
-                .ToList();
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_if_not_upgrade_to_custom_format_score_but_is_upgrade_to_quality()
-        {
-            var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-
-            var episodeFile = new RomFile
-            {
-                Quality = new QualityModel(Quality.VerifiedGoodDump)
-            };
-
-            _series.QualityProfile.Value.FormatItems = episodeFileCustomFormats.Select(c => new ProfileFormatItem
-                {
-                    Format = c,
-                    Score = 50
-                })
-                .ToList();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(episodeFile))
-                .Returns(episodeFileCustomFormats);
-
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
-            _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-            _localEpisode.CustomFormatScore = 20;
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                .All()
-                .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
-                .Build()
-                .ToList();
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_false_if_not_upgrade_to_custom_format_score()
-        {
-            var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-
-            var episodeFile = new RomFile
-            {
-                Quality = new QualityModel(Quality.NoIntroVerified)
-            };
-
-            _series.QualityProfile.Value.FormatItems = episodeFileCustomFormats.Select(c => new ProfileFormatItem
-                {
-                    Format = c,
-                    Score = 50
-                })
-                .ToList();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(episodeFile))
-                .Returns(episodeFileCustomFormats);
-
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
-            _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-            _localEpisode.CustomFormatScore = 20;
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                .All()
-                .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
-                .Build()
-                .ToList();
-
-            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_false_and_a_specific_reason_if_not_upgrade_to_custom_format_score_after_local_file_rename_but_was_before()
-        {
-            var episodeFileCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-
-            var episodeFile = new RomFile
-            {
-                Quality = new QualityModel(Quality.NoIntroVerified)
-            };
-
-            _series.QualityProfile.Value.FormatItems = episodeFileCustomFormats.Select(c => new ProfileFormatItem
-                {
-                    Format = c,
-                    Score = 50
-                })
-                .ToList();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(s => s.ParseCustomFormat(episodeFile))
-                .Returns(episodeFileCustomFormats);
-
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified);
-            _localEpisode.CustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-            _localEpisode.CustomFormatScore = 20;
-            _localEpisode.OriginalFileNameCustomFormats = Builder<CustomFormat>.CreateListOfSize(1).Build().ToList();
-            _localEpisode.OriginalFileNameCustomFormatScore = 60;
-
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                .All()
-                .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
-                .Build()
-                .ToList();
-
-            var result = Subject.IsSatisfiedBy(_localEpisode, null);
-            result.Accepted.Should().BeFalse();
-            result.Reason.Should().Be(ImportRejectionReason.NotCustomFormatUpgradeAfterRename);
         }
 
         [Test]
@@ -631,29 +454,6 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             var result = Subject.IsSatisfiedBy(_localEpisode, null);
             result.Accepted.Should().BeFalse();
             result.Reason.Should().Be(ImportRejectionReason.NotQualityUpgrade);
-        }
-
-        [Test]
-        public void should_allow_custom_format_upgrade_for_existing_library_file_during_disk_scan()
-        {
-            var episodeFile = new RomFile
-            {
-                RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
-                Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
-            };
-
-            _localEpisode.ExistingFile = true;
-            _localEpisode.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
-            _localEpisode.CustomFormatScore = 50;
-            _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
-                .All()
-                .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
-                .Build()
-                .ToList();
-
-            var result = Subject.IsSatisfiedBy(_localEpisode, null);
-            result.Accepted.Should().BeTrue();
         }
     }
 }

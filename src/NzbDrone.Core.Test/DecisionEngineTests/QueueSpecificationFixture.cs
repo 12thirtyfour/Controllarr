@@ -5,7 +5,6 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Languages;
@@ -15,7 +14,6 @@ using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Queue;
-using NzbDrone.Core.Test.CustomFormats;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests
@@ -37,15 +35,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             Mocker.Resolve<UpgradableSpecification>();
 
-            CustomFormatsTestHelpers.GivenCustomFormats();
-
             _series = Builder<Platform>.CreateNew()
                                      .With(e => e.QualityProfile = new QualityProfile
                                                                 {
                                                                     UpgradeAllowed = true,
-                                                                    Items = Qualities.QualityFixture.GetDefaultQualities(),
-                                                                    FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems(),
-                                                                    MinFormatScore = 0
+                                                                    Items = Qualities.QualityFixture.GetDefaultQualities()
                                                                 })
                                      .Build();
 
@@ -71,12 +65,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                    .With(r => r.Series = _series)
                                                    .With(r => r.Episodes = new List<Game> { _episode })
                                                    .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
-                                                   .With(r => r.CustomFormats = new List<CustomFormat>())
                                                    .Build();
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(new List<CustomFormat>());
         }
 
         private void GivenEmptyQueue()
@@ -84,13 +73,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Mocker.GetMock<IQueueService>()
                 .Setup(s => s.GetQueue())
                 .Returns(new List<Queue.Queue>());
-        }
-
-        private void GivenQueueFormats(List<CustomFormat> formats)
-        {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<RemoteGame>(), It.IsAny<long>()))
-                  .Returns(formats);
         }
 
         private void GivenQueue(IEnumerable<RemoteGame> remoteEpisodes, TrackedDownloadState trackedDownloadState = TrackedDownloadState.Downloading)
@@ -120,7 +102,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                       .With(r => r.Series = _otherSeries)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -140,7 +121,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Quality = new QualityModel(Quality.TranslationPatch),
                     Languages = new List<Language> { Language.Spanish }
                 })
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
@@ -163,7 +143,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                                            Languages = new List<Language> { Language.Spanish }
                                                                                        })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -184,7 +163,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                           Languages = new List<Language> { Language.English }
                                                       })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -202,37 +180,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                                            Quality = new QualityModel(Quality.TranslationPatch)
                                                                                        })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
-
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_when_qualities_are_the_same_and_languages_are_the_same_with_higher_custom_format_score()
-        {
-            _remoteEpisode.CustomFormats = new List<CustomFormat> { new CustomFormat("My Format", new ReleaseTitleSpecification { Value = ".*" }) { Id = 1 } };
-
-            var lowFormat = new List<CustomFormat> { new CustomFormat("Bad Format", new ReleaseTitleSpecification { Value = ".*" }) { Id = 2 } };
-
-            CustomFormatsTestHelpers.GivenCustomFormats(_remoteEpisode.CustomFormats.First(), lowFormat.First());
-
-            _series.QualityProfile.Value.FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("My Format");
-
-            GivenQueueFormats(lowFormat);
-
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
-                .With(r => r.Series = _series)
-                .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
-                {
-                    Quality = new QualityModel(Quality.TranslationPatch),
-                    Languages = new List<Language> { Language.Spanish },
-                })
-                .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = lowFormat)
-                .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
@@ -250,7 +198,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                                            Languages = new List<Language> { Language.Spanish },
                                                                                        })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -271,7 +218,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                                                            Languages = new List<Language> { Language.English }
                                                                                        })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -290,7 +236,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                           Languages = new List<Language> { Language.English }
                                                       })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -309,7 +254,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                           Languages = new List<Language> { Language.English }
                                                       })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             _remoteEpisode.Episodes.Add(_otherEpisode);
@@ -330,7 +274,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                           Languages = new List<Language> { Language.English }
                                                       })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             _remoteEpisode.Episodes.Add(_otherEpisode);
@@ -345,7 +288,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             var remoteEpisodes = Builder<RemoteGame>.CreateListOfSize(2)
                                                        .All()
                                                        .With(r => r.Series = _series)
-                                                       .With(r => r.CustomFormats = new List<CustomFormat>())
                                                        .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
                                                                                         {
                                                                                             Quality =
@@ -379,7 +321,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                                                           Languages = new List<Language> { Language.Spanish }
                                                       })
                                                       .With(r => r.Release = _releaseInfo)
-                                                      .With(r => r.CustomFormats = new List<CustomFormat>())
                                                       .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -399,7 +340,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -421,7 +361,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.Spanish }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -442,7 +381,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.Spanish }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode }, TrackedDownloadState.FailedPending);
@@ -465,7 +403,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { remoteEpisode });
@@ -487,7 +424,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { queuedCollection });
@@ -509,7 +445,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { queuedCollection }, TrackedDownloadState.FailedPending);
@@ -529,7 +464,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = _releaseInfo)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             _remoteEpisode.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
@@ -567,7 +501,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                     Languages = new List<Language> { Language.English }
                 })
                 .With(r => r.Release = queuedRelease)
-                .With(r => r.CustomFormats = new List<CustomFormat>())
                 .Build();
 
             GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });

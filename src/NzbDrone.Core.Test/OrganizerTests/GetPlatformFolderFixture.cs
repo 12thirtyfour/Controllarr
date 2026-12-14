@@ -158,7 +158,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("PS1");
             Subject.GetSeasonFolder(series, 1, _namingConfig).Should().Be("US");
-            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".chd", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
+            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".chd", _namingConfig)
                    .Should().Be("Final Fantasy VII USA Rev 1 Disc 1 (1997) (Rev 1) (Disc 1).chd");
         }
 
@@ -203,7 +203,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
             };
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("Nintendo Super Nintendo");
-            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".sfc", _namingConfig, new List<NzbDrone.Core.CustomFormats.CustomFormat>())
+            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".sfc", _namingConfig)
                    .Should().Be("C - Chrono Trigger (1995) (en) [!].sfc");
         }
     }

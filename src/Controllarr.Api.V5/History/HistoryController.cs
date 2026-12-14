@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download;
@@ -19,21 +18,18 @@ namespace Controllarr.Api.V5.History;
 public class HistoryController : Controller
 {
     private readonly IHistoryService _historyService;
-    private readonly ICustomFormatCalculationService _formatCalculator;
     private readonly IUpgradableSpecification _upgradableSpecification;
     private readonly IFailedDownloadService _failedDownloadService;
     private readonly IPlatformService _seriesService;
     private readonly IGameService _episodeService;
 
     public HistoryController(IHistoryService historyService,
-                         ICustomFormatCalculationService formatCalculator,
                          IUpgradableSpecification upgradableSpecification,
                          IFailedDownloadService failedDownloadService,
                          IPlatformService seriesService,
                          IGameService episodeService)
     {
         _historyService = historyService;
-        _formatCalculator = formatCalculator;
         _upgradableSpecification = upgradableSpecification;
         _failedDownloadService = failedDownloadService;
         _seriesService = seriesService;
@@ -42,7 +38,7 @@ public class HistoryController : Controller
 
     protected HistoryResource MapToResource(GameHistory model, bool includeSeries, bool includeEpisode)
     {
-        var resource = model.ToResource(_formatCalculator);
+        var resource = model.ToResource();
 
         if (includeSeries)
         {

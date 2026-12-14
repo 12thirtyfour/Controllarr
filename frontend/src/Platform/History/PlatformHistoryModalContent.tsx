@@ -1,6 +1,5 @@
 import React from 'react';
 import usePlatformHistory from 'Activity/History/usePlatformHistory';
-import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import ModalBody from 'Components/Modal/ModalBody';
@@ -10,7 +9,6 @@ import ModalHeader from 'Components/Modal/ModalHeader';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
-import { icons } from 'Helpers/Props';
 import formatSeason from 'Region/formatRegion';
 import translate from 'Utilities/String/translate';
 import PlatformHistoryRow from './PlatformHistoryRow';
@@ -35,21 +33,6 @@ const columns: Column[] = [
   {
     name: 'languages',
     label: () => translate('Languages'),
-    isVisible: true,
-  },
-  {
-    name: 'customFormats',
-    label: () => translate('CustomFormats'),
-    isSortable: false,
-    isVisible: true,
-  },
-  {
-    name: 'customFormatScore',
-    label: React.createElement(Icon, {
-      name: icons.SCORE,
-      title: () => translate('CustomFormatScore'),
-    }),
-    isSortable: true,
     isVisible: true,
   },
   {

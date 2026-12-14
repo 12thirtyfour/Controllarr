@@ -5,7 +5,6 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.DecisionEngine.Specifications.RssSync;
@@ -16,7 +15,6 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Test.CustomFormats;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
@@ -41,8 +39,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             Mocker.Resolve<UpgradableSpecification>();
             _upgradeHistory = Mocker.Resolve<HistorySpecification>();
 
-            CustomFormatsTestHelpers.GivenCustomFormats();
-
             var singleEpisodeList = new List<Game> { new Game { Id = FIRST_EPISODE_ID, RegionNumber = 12, GameNumber = 3 } };
             var doubleEpisodeList = new List<Game>
             {
@@ -56,8 +52,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
                 {
                     UpgradeAllowed = true,
                     Cutoff = Quality.NoIntroVerified.Id,
-                    FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("None"),
-                    MinFormatScore = 0,
                     Items = Qualities.QualityFixture.GetDefaultQualities()
                 })
                 .Build();
@@ -66,16 +60,14 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             {
                 Series = _fakeSeries,
                 ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
-                Episodes = doubleEpisodeList,
-                CustomFormats = new List<CustomFormat>()
+                Episodes = doubleEpisodeList
             };
 
             _parseResultSingle = new RemoteGame
             {
                 Series = _fakeSeries,
                 ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
-                Episodes = singleEpisodeList,
-                CustomFormats = new List<CustomFormat>()
+                Episodes = singleEpisodeList
             };
 
             _upgradableQuality = new Tuple<QualityModel, Language>(new QualityModel(Quality.BetaProto, new Revision(version: 1)), Language.English);
@@ -85,10 +77,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             Mocker.GetMock<IConfigService>()
                   .SetupGet(s => s.EnableCompletedDownloadHandling)
                   .Returns(true);
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<GameHistory>(), It.IsAny<Platform>()))
-                  .Returns(new List<CustomFormat>());
         }
 
         private void GivenMostRecentForEpisode(int episodeId, string downloadId, Tuple<QualityModel, Language> quality, DateTime date, GameHistoryEventType eventType)

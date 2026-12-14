@@ -3,7 +3,6 @@ import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import Game from 'Game/Game';
 import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 
 export type QueueTrackedDownloadStatus = 'ok' | 'warning' | 'error';
 
@@ -25,8 +24,6 @@ export interface StatusMessage {
 interface Queue extends ModelBase {
   languages: Language[];
   quality: QualityModel;
-  customFormats: CustomFormat[];
-  customFormatScore: number;
   size: number;
   title: string;
   sizeLeft: number;

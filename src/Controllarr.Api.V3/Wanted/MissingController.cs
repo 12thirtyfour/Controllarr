@@ -4,7 +4,6 @@ using Controllarr.Api.V3.Games;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
@@ -18,9 +17,8 @@ namespace Controllarr.Api.V3.Wanted
         public MissingController(IGameService episodeService,
                              IPlatformService seriesService,
                              IUpgradableSpecification upgradableSpecification,
-                             ICustomFormatCalculationService formatCalculator,
                              IBroadcastSignalRMessage signalRBroadcaster)
-            : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
+            : base(episodeService, seriesService, upgradableSpecification, signalRBroadcaster)
         {
         }
 

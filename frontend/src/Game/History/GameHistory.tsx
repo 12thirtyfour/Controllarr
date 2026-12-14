@@ -1,12 +1,11 @@
 import React from 'react';
 import useGameHistory from 'Activity/History/useGameHistory';
 import Alert from 'Components/Alert';
-import Icon from 'Components/Icon';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
-import { icons, kinds } from 'Helpers/Props';
+import { kinds } from 'Helpers/Props';
 import translate from 'Utilities/String/translate';
 import GameHistoryRow from './GameHistoryRow';
 
@@ -24,21 +23,6 @@ const columns: Column[] = [
   {
     name: 'languages',
     label: () => translate('Languages'),
-    isVisible: true,
-  },
-  {
-    name: 'customFormats',
-    label: () => translate('CustomFormats'),
-    isSortable: false,
-    isVisible: true,
-  },
-  {
-    name: 'customFormatScore',
-    label: React.createElement(Icon, {
-      name: icons.SCORE,
-      title: () => translate('CustomFormatScore'),
-    }),
-    isSortable: true,
     isVisible: true,
   },
   {

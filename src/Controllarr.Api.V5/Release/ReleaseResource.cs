@@ -1,5 +1,3 @@
-using Controllarr.Api.V5.CustomFormats;
-using Controllarr.Api.V5.Platforms;
 using Controllarr.Http.REST;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Languages;
@@ -25,8 +23,6 @@ public class ReleaseResource : RestResource
     public bool GameRequested { get; set; }
     public bool DownloadAllowed { get; set; }
     public int ReleaseWeight { get; set; }
-    public List<CustomFormatResource>? CustomFormats { get; set; }
-    public int CustomFormatScore { get; set; }
 }
 
 public static class ReleaseResourceMapper
@@ -58,8 +54,6 @@ public static class ReleaseResourceMapper
             MappedGameInfo = episodes.Select(v => new ReleaseEpisodeResource(v)),
             GameRequested = remoteEpisode?.EpisodeRequested ?? false,
             DownloadAllowed = (remoteEpisode?.DownloadAllowed ?? false) && (releaseInfo != null && !releaseInfo.MissingCredentials),
-            CustomFormatScore = remoteEpisode?.CustomFormatScore ?? 0,
-            CustomFormats = remoteEpisode?.CustomFormats?.ToResource(false),
         };
     }
 

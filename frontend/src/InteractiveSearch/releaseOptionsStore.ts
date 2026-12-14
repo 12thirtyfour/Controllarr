@@ -82,15 +82,6 @@ const { useOptions, useOption, getOptions, getOption, setOptions, setOption } =
           isVisible: true,
         },
         {
-          name: 'customFormatScore',
-          label: createElement(Icon, {
-            name: icons.SCORE,
-            title: () => translate('CustomFormatScore'),
-          }),
-          isSortable: true,
-          isVisible: true,
-        },
-        {
           name: 'indexerFlags',
           label: createElement(Icon, {
             name: icons.FLAG,

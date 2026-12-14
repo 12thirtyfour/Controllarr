@@ -110,14 +110,6 @@ namespace NzbDrone.Core.Notifications.Discord
                         discordField.Name = "Links";
                         discordField.Value = GetLinksString(series);
                         break;
-                    case DiscordGrabFieldType.CustomFormats:
-                        discordField.Name = "Custom Formats";
-                        discordField.Value = string.Join("|", message.Episode.CustomFormats);
-                        break;
-                    case DiscordGrabFieldType.CustomFormatScore:
-                        discordField.Name = "Custom Format Score";
-                        discordField.Value = message.Episode.CustomFormatScore.ToString();
-                        break;
                     case DiscordGrabFieldType.Indexer:
                         discordField.Name = "Indexer";
                         discordField.Value = message.Episode.Release.Indexer;
@@ -216,14 +208,6 @@ namespace NzbDrone.Core.Notifications.Discord
                     case DiscordImportFieldType.Links:
                         discordField.Name = "Links";
                         discordField.Value = GetLinksString(series);
-                        break;
-                    case DiscordImportFieldType.CustomFormats:
-                        discordField.Name = "Custom Formats";
-                        discordField.Value = string.Join("|", message.EpisodeInfo.CustomFormats);
-                        break;
-                    case DiscordImportFieldType.CustomFormatScore:
-                        discordField.Name = "Custom Format Score";
-                        discordField.Value = message.EpisodeInfo.CustomFormatScore.ToString();
                         break;
                 }
 

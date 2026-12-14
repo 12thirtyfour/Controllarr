@@ -34,8 +34,6 @@ public enum ImportRejectionReason
     SplitGame,
     NotQualityUpgrade,
     NotRevisionUpgrade,
-    NotCustomFormatUpgrade,
-    NotCustomFormatUpgradeAfterRename,
     MultiRegion,
     PlatformFormatRejected,
     UnverifiedRomHash,

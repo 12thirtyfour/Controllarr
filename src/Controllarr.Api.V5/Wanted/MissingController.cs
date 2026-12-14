@@ -4,7 +4,6 @@ using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
@@ -18,9 +17,8 @@ public class MissingController : GameControllerWithSignalR
     public MissingController(IGameService episodeService,
                          IPlatformService seriesService,
                          IUpgradableSpecification upgradableSpecification,
-                         ICustomFormatCalculationService formatCalculator,
                          IBroadcastSignalRMessage signalRBroadcaster)
-        : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
+        : base(episodeService, seriesService, upgradableSpecification, signalRBroadcaster)
     {
     }
 

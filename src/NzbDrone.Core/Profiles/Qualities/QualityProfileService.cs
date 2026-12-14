@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NLog;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
-using NzbDrone.Core.CustomFormats.Events;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Platforms;
@@ -25,26 +22,21 @@ namespace NzbDrone.Core.Profiles.Qualities
     }
 
     public class QualityProfileService : IQualityProfileService,
-                                         IHandle<ApplicationStartedEvent>,
-                                         IHandle<CustomFormatAddedEvent>,
-                                         IHandle<CustomFormatDeletedEvent>
+                                         IHandle<ApplicationStartedEvent>
     {
         private readonly IQualityProfileRepository _qualityProfileRepository;
-        private readonly ICustomFormatService _formatService;
         private readonly IPlatformService _seriesService;
         private readonly IQualityProfileRankService _rankService;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
         public QualityProfileService(IQualityProfileRepository qualityProfileRepository,
-                                     ICustomFormatService formatService,
                                      IPlatformService seriesService,
                                      IQualityProfileRankService rankService,
                                      IEventAggregator eventAggregator,
                                      Logger logger)
         {
             _qualityProfileRepository = qualityProfileRepository;
-            _formatService = formatService;
             _seriesService = seriesService;
             _rankService = rankService;
             _eventAggregator = eventAggregator;
@@ -282,40 +274,6 @@ namespace NzbDrone.Core.Profiles.Qualities
                 Quality.VerifiedRedump);
         }
 
-        public void Handle(CustomFormatAddedEvent message)
-        {
-            var all = All();
-
-            foreach (var profile in all)
-            {
-                profile.FormatItems.Insert(0, new ProfileFormatItem
-                {
-                    Score = 0,
-                    Format = message.CustomFormat
-                });
-
-                Update(profile);
-            }
-        }
-
-        public void Handle(CustomFormatDeletedEvent message)
-        {
-            var all = All();
-            foreach (var profile in all)
-            {
-                profile.FormatItems = profile.FormatItems.Where(c => c.Format.Id != message.CustomFormat.Id).ToList();
-
-                if (profile.FormatItems.Empty())
-                {
-                    profile.MinFormatScore = 0;
-                    profile.CutoffFormatScore = 0;
-                    profile.MinUpgradeFormatScore = 1;
-                }
-
-                Update(profile);
-            }
-        }
-
         public QualityProfile GetDefaultProfile(string name, Quality cutoff = null, params Quality[] allowed)
         {
             var groupedQualites = Quality.DefaultQualityDefinitions.GroupBy(q => q.Weight).OrderBy(g => g.Key);
@@ -365,21 +323,11 @@ namespace NzbDrone.Core.Profiles.Qualities
                 groupId++;
             }
 
-            var formatItems = _formatService.All().Select(format => new ProfileFormatItem
-            {
-                Score = 0,
-                Format = format
-            }).ToList();
-
             var qualityProfile = new QualityProfile
                                  {
                                      Name = name,
                                      Cutoff = profileCutoff,
-                                     Items = items,
-                                     MinFormatScore = 0,
-                                     CutoffFormatScore = 0,
-                                     MinUpgradeFormatScore = 1,
-                                     FormatItems = formatItems
+                                     Items = items
                                  };
 
             return qualityProfile;

@@ -4,7 +4,6 @@ using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Platforms;
 using NzbDrone.SignalR;
@@ -17,9 +16,8 @@ public class GameController : GameControllerWithSignalR
     public GameController(IPlatformService seriesService,
                          IGameService episodeService,
                          IUpgradableSpecification upgradableSpecification,
-                         ICustomFormatCalculationService formatCalculator,
                          IBroadcastSignalRMessage signalRBroadcaster)
-        : base(episodeService, seriesService, upgradableSpecification, formatCalculator, signalRBroadcaster)
+        : base(episodeService, seriesService, upgradableSpecification, signalRBroadcaster)
     {
     }
 

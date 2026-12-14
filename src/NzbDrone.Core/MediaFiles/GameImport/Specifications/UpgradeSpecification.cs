@@ -1,8 +1,6 @@
 using System;
 using System.Linq;
 using NLog;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
@@ -11,13 +9,10 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
 {
     public class UpgradeSpecification : IImportDecisionEngineSpecification
     {
-        private readonly ICustomFormatCalculationService _formatService;
         private readonly Logger _logger;
 
-        public UpgradeSpecification(ICustomFormatCalculationService formatService,
-                                    Logger logger)
+        public UpgradeSpecification(Logger logger)
         {
-            _formatService = formatService;
             _logger = logger;
         }
 
@@ -53,16 +48,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                     return ImportSpecDecision.Reject(ImportRejectionReason.NotRevisionUpgrade, "Not a quality revision upgrade for existing ROM file(s)");
                 }
 
-                var currentFormats = _formatService.ParseCustomFormat(episodeFile);
-                var currentFormatScore = qualityProfile.CalculateCustomFormatScore(currentFormats);
-                var newFormats = localEpisode.CustomFormats;
-                var newFormatScore = localEpisode.CustomFormatScore;
-                var newFormatsBeforeRename = localEpisode.OriginalFileNameCustomFormats;
-                var newFormatScoreBeforeRename = localEpisode.OriginalFileNameCustomFormatScore;
-
-                if (qualityCompare == 0 &&
-                    newFormatScore <= currentFormatScore &&
-                    HasMatchingRomHash(localEpisode, episodeFile))
+                if (qualityCompare == 0 && HasMatchingRomHash(localEpisode, episodeFile))
                 {
                     _logger.Debug("Candidate ROM hash matches existing library file {0}; skipping redundant replacement of {1}", episodeFile, localEpisode.Path);
                     return ImportSpecDecision.Reject(ImportRejectionReason.DuplicateLibraryHash,
@@ -70,56 +56,19 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                         episodeFile.RelativePath ?? episodeFile.Path);
                 }
 
-                if (qualityCompare == 0 && newFormatScore < currentFormatScore)
-                {
-                    _logger.Debug("New item's custom formats [{0}] ({1}) do not improve on [{2}] ({3}), skipping",
-                        newFormats != null ? newFormats.ConcatToString() : "",
-                        newFormatScore,
-                        currentFormats != null ? currentFormats.ConcatToString() : "",
-                        currentFormatScore);
-
-                    if (newFormatScoreBeforeRename > currentFormatScore)
-                    {
-                        return ImportSpecDecision.Reject(ImportRejectionReason.NotCustomFormatUpgradeAfterRename,
-                            "Not a Custom Format upgrade for existing episode file(s). AfterRename: [{0}] ({1}) do not improve on Existing: [{2}] ({3}) even though BeforeRename: [{4}] ({5}) did.",
-                            newFormats != null ? newFormats.ConcatToString() : "",
-                            newFormatScore,
-                            currentFormats != null ? currentFormats.ConcatToString() : "",
-                            currentFormatScore,
-                            newFormatsBeforeRename != null ? newFormatsBeforeRename.ConcatToString() : "",
-                            newFormatScoreBeforeRename);
-                    }
-
-                    return ImportSpecDecision.Reject(ImportRejectionReason.NotCustomFormatUpgrade,
-                        "Not a Custom Format upgrade for existing episode file(s). New: [{0}] ({1}) do not improve on Existing: [{2}] ({3})",
-                        newFormats != null ? newFormats.ConcatToString() : "",
-                        newFormatScore,
-                        currentFormats != null ? currentFormats.ConcatToString() : "",
-                        currentFormatScore);
-                }
-
                 if (localEpisode.ExistingFile &&
                     downloadClientItem == null &&
                     qualityCompare == 0 &&
-                    localEpisode.Quality.Revision.CompareTo(episodeFile.Quality.Revision) <= 0 &&
-                    newFormatScore == currentFormatScore)
+                    localEpisode.Quality.Revision.CompareTo(episodeFile.Quality.Revision) <= 0)
                 {
-                    _logger.Debug("Existing library file {0} already has equal quality ({1}) and custom format score ({2}); skipping replacement with {3}",
+                    _logger.Debug("Existing library file {0} already has equal quality ({1}); skipping replacement with {2}",
                         episodeFile,
                         episodeFile.Quality.Quality,
-                        currentFormatScore,
                         localEpisode.Path);
                     return ImportSpecDecision.Reject(ImportRejectionReason.NotQualityUpgrade,
-                        "Existing library file already has equal quality ({0}) and custom format score ({1}); skipping replacement.",
-                        episodeFile.Quality.Quality,
-                        currentFormatScore);
+                        "Existing library file already has equal quality ({0}); skipping replacement.",
+                        episodeFile.Quality.Quality);
                 }
-
-                _logger.Debug("New item's custom formats [{0}] ({1}) improve on [{2}] ({3}), accepting",
-                    newFormats != null ? newFormats.ConcatToString() : "",
-                    newFormatScore,
-                    currentFormats != null ? currentFormats.ConcatToString() : "",
-                    currentFormatScore);
             }
 
             return ImportSpecDecision.Accept();

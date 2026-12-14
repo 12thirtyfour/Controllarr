@@ -3,7 +3,6 @@ import Game from 'Game/Game';
 import Language from 'Language/Language';
 import Series from 'Platform/Platform';
 import { QualityModel } from 'Quality/Quality';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 
 export interface PlatformTitleInfo {
   title: string;
@@ -44,6 +43,4 @@ export interface ParseModel extends ModelBase {
   series?: Series;
   games: Game[];
   languages?: Language[];
-  customFormats?: CustomFormat[];
-  customFormatScore?: number;
 }

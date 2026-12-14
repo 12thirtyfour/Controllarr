@@ -9,7 +9,6 @@ import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import Popover from 'Components/Tooltip/Popover';
 import Game from 'Game/Game';
-import GameFormats from 'Game/GameFormats';
 import GameLanguages from 'Game/GameLanguages';
 import getReleaseTypeName from 'Game/getReleaseTypeName';
 import IndexerFlags from 'Game/IndexerFlags';
@@ -28,11 +27,9 @@ import Language from 'Language/Language';
 import Series from 'Platform/Platform';
 import { QualityModel } from 'Quality/Quality';
 import formatSeason from 'Region/formatRegion';
-import { CustomFormat } from 'Settings/CustomFormats/CustomFormats/useCustomFormats';
 import { SelectStateInputProps } from 'typings/props';
 import Rejection from 'typings/Rejection';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
 import InteractiveImportRowCellPlaceholder from './InteractiveImportRowCellPlaceholder';
 import styles from './InteractiveImportRow.module.css';
@@ -61,8 +58,6 @@ interface InteractiveImportRowProps {
   languages?: Language[];
   size: number;
   releaseType: ReleaseType;
-  customFormats?: CustomFormat[];
-  customFormatScore?: number;
   indexerFlags: number;
   rejections: Rejection[];
   columns: Column[];
@@ -86,8 +81,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     languages,
     size,
     releaseType,
-    customFormats = [],
-    customFormatScore,
     indexerFlags,
     rejections,
     isReprocessing,
@@ -421,24 +414,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
       >
         {getReleaseTypeName(releaseType)}
       </TableRowCellButton>
-
-      <TableRowCell>
-        {customFormats?.length ? (
-          <Popover
-            anchor={formatCustomFormatScore(
-              customFormatScore,
-              customFormats.length
-            )}
-            title={translate('CustomFormats')}
-            body={
-              <div className={styles.customFormatTooltip}>
-                <GameFormats formats={customFormats} />
-              </div>
-            }
-            position={tooltipPositions.LEFT}
-          />
-        ) : null}
-      </TableRowCell>
 
       {isIndexerFlagsColumnVisible ? (
         <TableRowCellButton

@@ -6,7 +6,6 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Languages;
@@ -17,7 +16,6 @@ using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Test.CustomFormats;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests
@@ -39,8 +37,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             Mocker.Resolve<UpgradableSpecification>();
             _upgradeDisk = Mocker.Resolve<UpgradeDiskSpecification>();
 
-            CustomFormatsTestHelpers.GivenCustomFormats();
-
             _firstFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2)), DateAdded = DateTime.Now, Languages = new List<Language> { Language.English } };
             _secondFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 2)), DateAdded = DateTime.Now, Languages = new List<Language> { Language.English } };
 
@@ -52,9 +48,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 {
                     UpgradeAllowed = true,
                     Cutoff = Quality.NoIntroVerified.Id,
-                    Items = Qualities.QualityFixture.GetDefaultQualities(),
-                    FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("None"),
-                    MinFormatScore = 0,
+                    Items = Qualities.QualityFixture.GetDefaultQualities()
                 })
                 .Build();
 
@@ -62,28 +56,19 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             {
                 Series = fakeSeries,
                 ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
-                Episodes = doubleEpisodeList,
-                CustomFormats = new List<CustomFormat>()
+                Episodes = doubleEpisodeList
             };
 
             _parseResultSingle = new RemoteGame
             {
                 Series = fakeSeries,
                 ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
-                Episodes = singleEpisodeList,
-                CustomFormats = new List<CustomFormat>()
+                Episodes = singleEpisodeList
             };
-
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(x => x.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
         }
 
         private void GivenProfile(QualityProfile profile)
         {
-            CustomFormatsTestHelpers.GivenCustomFormats();
-            profile.FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems();
-            profile.MinFormatScore = 0;
             _parseResultMulti.Series.QualityProfile = profile;
             _parseResultSingle.Series.QualityProfile = profile;
 
@@ -100,19 +85,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _parseResultMulti.ParsedEpisodeInfo.Quality = quality;
             _parseResultSingle.ParsedEpisodeInfo.Quality = quality;
-        }
-
-        private void GivenOldCustomFormats(List<CustomFormat> formats)
-        {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                .Setup(x => x.ParseCustomFormat(It.IsAny<RomFile>()))
-                .Returns(formats);
-        }
-
-        private void GivenNewCustomFormats(List<CustomFormat> formats)
-        {
-            _parseResultMulti.CustomFormats = formats;
-            _parseResultSingle.CustomFormats = formats;
         }
 
         private void WithFirstFileUpgradable()
@@ -184,14 +156,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_not_be_upgradable_if_revision_downgrade_and_preferred_word_upgrade_if_propers_are_preferred()
+        public void should_not_be_upgradable_if_revision_downgrade()
         {
-            Mocker.GetMock<ICustomFormatCalculationService>()
-                  .Setup(s => s.ParseCustomFormat(It.IsAny<RomFile>()))
-                  .Returns(new List<CustomFormat>());
-
-            _parseResultSingle.CustomFormatScore = 10;
-
             _firstFile.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(2));
             _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.VerifiedGoodDump);
             _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
@@ -315,29 +281,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_return_false_if_custom_formats_is_met_and_quality_and_format_higher()
-        {
-            var customFormat = new CustomFormat("My Format", new ReleaseTitleSpecification { Value = ".*" }) { Id = 1 };
-
-            GivenProfile(new QualityProfile
-            {
-                Cutoff = Quality.UnverifiedRaw.Id,
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                MinFormatScore = 0,
-                FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("My Format"),
-                UpgradeAllowed = true
-            });
-
-            GivenFileQuality(new QualityModel(Quality.UnverifiedRaw));
-            GivenNewQuality(new QualityModel(Quality.NoIntroVerified));
-
-            GivenOldCustomFormats(new List<CustomFormat>());
-            GivenNewCustomFormats(new List<CustomFormat> { customFormat });
-
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
-        }
-
-        [Test]
         public void should_reject_when_existing_file_is_imported_even_if_revision_differs()
         {
             GivenProfile(new QualityProfile
@@ -365,39 +308,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             GivenFileQuality(new QualityModel(Quality.VerifiedGoodDump));
             GivenNewQuality(new QualityModel(Quality.NoIntroVerified));
-
-            Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
-        }
-
-        [Test]
-        public void should_return_false_if_quality_profile_does_not_allow_upgrades_but_format_cutoff_is_above_current_score()
-        {
-            var customFormat = new CustomFormat("My Format", new ReleaseTitleSpecification { Value = ".*" }) { Id = 1 };
-
-            GivenProfile(new QualityProfile
-            {
-                Cutoff = Quality.BetaProto.Id,
-                MinFormatScore = 0,
-                CutoffFormatScore = 10000,
-                Items = Qualities.QualityFixture.GetDefaultQualities(),
-                FormatItems = CustomFormatsTestHelpers.GetSampleFormatItems("My Format"),
-                UpgradeAllowed = false
-            });
-
-            _parseResultSingle.Series.QualityProfile.Value.FormatItems = new List<ProfileFormatItem>
-            {
-                new ProfileFormatItem
-                {
-                    Format = customFormat,
-                    Score = 50
-                }
-            };
-
-            GivenFileQuality(new QualityModel(Quality.VerifiedGoodDump));
-            GivenNewQuality(new QualityModel(Quality.VerifiedGoodDump));
-
-            GivenOldCustomFormats(new List<CustomFormat>());
-            GivenNewCustomFormats(new List<CustomFormat> { customFormat });
 
             Subject.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }

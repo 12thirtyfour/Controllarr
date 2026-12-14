@@ -98,8 +98,6 @@ namespace Controllarr.Api.V3.Indexers
                         EpisodeRequested = remoteEpisode.EpisodeRequested,
                         DownloadAllowed = remoteEpisode.DownloadAllowed,
                         SeedConfiguration = remoteEpisode.SeedConfiguration,
-                        CustomFormats = remoteEpisode.CustomFormats,
-                        CustomFormatScore = remoteEpisode.CustomFormatScore,
                         PlatformMatchType = remoteEpisode.PlatformMatchType,
                         ReleaseSource = remoteEpisode.ReleaseSource
                     };

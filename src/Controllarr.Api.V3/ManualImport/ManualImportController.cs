@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Controllarr.Api.V3.CustomFormats;
 using Controllarr.Api.V3.Games;
 using Controllarr.Http;
 using Controllarr.Http.REST;
@@ -52,8 +51,6 @@ namespace Controllarr.Api.V3.ManualImport
                 item.ReleaseType = processedItem.ReleaseType;
                 item.IndexerFlags = processedItem.IndexerFlags;
                 item.Rejections = processedItem.Rejections.Select(r => r.ToResource());
-                item.CustomFormats = processedItem.CustomFormats.ToResource(false);
-                item.CustomFormatScore = processedItem.CustomFormatScore;
 
                 // Only set the language/quality if they're unknown and languages were returned.
                 // Languages won't be returned when reprocessing if the season/episode isn't filled in yet and we don't want to return no languages to the client.

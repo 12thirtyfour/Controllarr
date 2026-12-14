@@ -1,10 +1,8 @@
-using Controllarr.Api.V3.CustomFormats;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Parser;
 
@@ -15,15 +13,12 @@ namespace Controllarr.Api.V3.Parse
     {
         private readonly IParsingService _parsingService;
         private readonly IRemoteGameAggregationService _aggregationService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
 
         public ParseController(IParsingService parsingService,
-                               IRemoteGameAggregationService aggregationService,
-                               ICustomFormatCalculationService formatCalculator)
+                               IRemoteGameAggregationService aggregationService)
         {
             _parsingService = parsingService;
             _aggregationService = aggregationService;
-            _formatCalculator = formatCalculator;
         }
 
         [HttpGet]
@@ -57,18 +52,13 @@ namespace Controllarr.Api.V3.Parse
             {
                 _aggregationService.Augment(remoteEpisode);
 
-                remoteEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(remoteEpisode, 0);
-                remoteEpisode.CustomFormatScore = remoteEpisode?.Series?.QualityProfile?.Value.CalculateCustomFormatScore(remoteEpisode.CustomFormats) ?? 0;
-
                 return new ParseResource
                 {
                     Title = title,
                     ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.ToResource(),
                     Series = remoteEpisode.Series.ToResource(),
                     Episodes = remoteEpisode.Episodes.ToResource(),
-                    Languages = remoteEpisode.Languages,
-                    CustomFormats = remoteEpisode.CustomFormats?.ToResource(false),
-                    CustomFormatScore = remoteEpisode.CustomFormatScore
+                    Languages = remoteEpisode.Languages
                 };
             }
             else

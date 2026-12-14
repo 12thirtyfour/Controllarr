@@ -473,40 +473,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_prefer_higher_score_over_lower_score()
-        {
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump), Language.English);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump), Language.English);
-
-            remoteEpisode1.CustomFormatScore = 10;
-            remoteEpisode2.CustomFormatScore = 0;
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.CustomFormatScore.Should().Be(10);
-        }
-
-        [Test]
-        public void should_prefer_proper_over_score()
-        {
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1)), Language.English);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(2)), Language.English);
-
-            remoteEpisode1.CustomFormatScore = 10;
-            remoteEpisode2.CustomFormatScore = 0;
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(2);
-        }
-
-        [Test]
         public void sort_download_decisions_based_on_indexer_priority()
         {
             var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.VerifiedGoodDump, new Revision(1)), Language.English, indexerPriority: 25);

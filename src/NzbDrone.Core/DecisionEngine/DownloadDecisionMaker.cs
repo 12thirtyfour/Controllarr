@@ -8,7 +8,6 @@ using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Common.Serializer;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Games;
@@ -38,14 +37,12 @@ namespace NzbDrone.Core.DecisionEngine
 
         private readonly IDownloadDecisionEngineSpecification[][] _orderedSpecificationGroups;
         private readonly IParsingService _parsingService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly IRemoteGameAggregationService _aggregationService;
         private readonly IGameService _episodeService;
         private readonly Logger _logger;
 
         public DownloadDecisionMaker(IEnumerable<IDownloadDecisionEngineSpecification> specifications,
                                      IParsingService parsingService,
-                                     ICustomFormatCalculationService formatService,
                                      IRemoteGameAggregationService aggregationService,
                                      Logger logger,
                                      IGameService episodeService = null)
@@ -56,7 +53,6 @@ namespace NzbDrone.Core.DecisionEngine
                 .Select(g => g.ToArray())
                 .ToArray();
             _parsingService = parsingService;
-            _formatCalculator = formatService;
             _aggregationService = aggregationService;
             _episodeService = episodeService;
             _logger = logger;
@@ -234,11 +230,6 @@ namespace NzbDrone.Core.DecisionEngine
                         else
                         {
                             _aggregationService.Augment(remoteEpisode);
-
-                            remoteEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(remoteEpisode, remoteEpisode.Release.Size);
-                            remoteEpisode.CustomFormatScore = remoteEpisode?.Series?.QualityProfile?.Value.CalculateCustomFormatScore(remoteEpisode.CustomFormats) ?? 0;
-
-                            _logger.Trace("Custom Format Score of '{0}' [{1}] calculated for '{2}'", remoteEpisode.CustomFormatScore, remoteEpisode.CustomFormats?.ConcatToString(), report.Title);
 
                             remoteEpisode.DownloadAllowed = remoteEpisode.Episodes.Any();
                             decision = GetDecisionForReport(remoteEpisode, new ReleaseDecisionInformation(pushedRelease, searchCriteria));

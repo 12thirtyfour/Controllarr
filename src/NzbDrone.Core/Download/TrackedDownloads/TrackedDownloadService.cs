@@ -4,7 +4,6 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Download.History;
 using NzbDrone.Core.History;
@@ -40,7 +39,6 @@ namespace NzbDrone.Core.Download.TrackedDownloads
         private readonly IPlatformService _seriesService;
         private readonly IDownloadHistoryService _downloadHistoryService;
         private readonly IRemoteGameAggregationService _aggregationService;
-        private readonly ICustomFormatCalculationService _formatCalculator;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
@@ -51,7 +49,6 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                                       IPlatformService seriesService,
                                       IDownloadHistoryService downloadHistoryService,
                                       IRemoteGameAggregationService aggregationService,
-                                      ICustomFormatCalculationService formatCalculator,
                                       IEventAggregator eventAggregator,
                                       ICacheManager cacheManager,
                                       Logger logger)
@@ -61,7 +58,6 @@ namespace NzbDrone.Core.Download.TrackedDownloads
             _seriesService = seriesService;
             _downloadHistoryService = downloadHistoryService;
             _aggregationService = aggregationService;
-            _formatCalculator = formatCalculator;
             _eventAggregator = eventAggregator;
             _logger = logger;
 
@@ -220,9 +216,6 @@ namespace NzbDrone.Core.Download.TrackedDownloads
                 if (trackedDownload.RemoteEpisode != null)
                 {
                     _aggregationService.Augment(trackedDownload.RemoteEpisode);
-
-                    // Calculate custom formats
-                    trackedDownload.RemoteEpisode.CustomFormats = _formatCalculator.ParseCustomFormat(trackedDownload.RemoteEpisode, downloadItem.TotalSize);
                 }
 
                 // Track it so it can be displayed in the queue even though we can't determine which series it is for

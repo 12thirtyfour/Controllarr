@@ -26,7 +26,6 @@ namespace NzbDrone.Core.DecisionEngine
             var comparers = new List<CompareDelegate>
             {
                 CompareQuality,
-                CompareCustomFormatScore,
                 CompareProtocol,
                 CompareDatHashVerified,
                 ComparePrimaryArchiveRank,
@@ -323,11 +322,6 @@ namespace NzbDrone.Core.DecisionEngine
             }
 
             return xQuality.Revision.CompareTo(yQuality.Revision);
-        }
-
-        private int CompareCustomFormatScore(DownloadDecision x, DownloadDecision y)
-        {
-            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteMovie => remoteMovie.CustomFormatScore);
         }
 
         private int CompareProtocol(DownloadDecision x, DownloadDecision y)

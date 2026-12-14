@@ -48,21 +48,6 @@ const COLUMNS: Column[] = [
     isVisible: true,
   },
   {
-    name: 'customFormats',
-    label: () => translate('Formats'),
-    isSortable: false,
-    isVisible: true,
-  },
-  {
-    name: 'customFormatScore',
-    label: React.createElement(Icon, {
-      name: icons.SCORE,
-      title: () => translate('CustomFormatScore'),
-    }),
-    isSortable: true,
-    isVisible: true,
-  },
-  {
     name: 'actions',
     label: '',
     isSortable: false,
@@ -179,13 +164,7 @@ function GameSummary({
     boxArtMode === '3d' && box3dSrc ? box3dSrc : box2dSrc ?? box3dSrc;
   const hasGalleryAssets = Boolean(screenshotSrc || titleScreenSrc || videoSrc);
 
-  const {
-    path,
-    size,
-    languages,
-    customFormats,
-    customFormatScore,
-  } = useRomFile(romFileId) ?? {};
+  const { path, size, languages } = useRomFile(romFileId) ?? {};
 
   const { deleteRomFile } = useDeleteRomFile(romFileId!, gameEntity);
 
@@ -557,8 +536,6 @@ function GameSummary({
               path={path}
               size={size!}
               languages={languages!}
-              customFormats={customFormats!}
-              customFormatScore={customFormatScore!}
               columns={COLUMNS}
               onDeleteRomFile={handleDeleteRomFile}
             />

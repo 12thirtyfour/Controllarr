@@ -3,7 +3,6 @@ using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using NUnit.Framework;
-using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
@@ -36,10 +35,6 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
                 .Returns<Quality>(v => Quality.DefaultQualityDefinitions.First(c => c.Quality == v));
-
-            Mocker.GetMock<ICustomFormatService>()
-                  .Setup(v => v.All())
-                  .Returns(new List<CustomFormat>());
         }
 
         [TestCase("{Series Title:16}", "The Fantastic...")]

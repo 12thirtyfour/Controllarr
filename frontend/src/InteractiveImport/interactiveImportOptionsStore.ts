@@ -51,12 +51,6 @@ export const COLUMNS = [
     isVisible: true,
   },
   {
-    name: 'customFormats',
-    label: 'Custom Formats',
-    isSortable: true,
-    isVisible: true,
-  },
-  {
     name: 'indexerFlags',
     label: 'Indexer Flags',
     isSortable: true,

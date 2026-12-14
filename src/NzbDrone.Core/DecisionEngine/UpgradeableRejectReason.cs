@@ -6,9 +6,6 @@ namespace NzbDrone.Core.DecisionEngine
         BetterQuality,
         BetterRevision,
         QualityCutoff,
-        CustomFormatScore,
-        CustomFormatCutoff,
-        MinCustomFormatScore,
         UpgradesNotAllowed
     }
 }

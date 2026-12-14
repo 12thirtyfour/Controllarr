@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
-using Controllarr.Api.V3.CustomFormats;
-using Controllarr.Api.V3.Platforms;
 using Controllarr.Http.REST;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
@@ -58,8 +56,6 @@ namespace Controllarr.Api.V3.Indexers
         public bool EpisodeRequested { get; set; }
         public bool DownloadAllowed { get; set; }
         public int ReleaseWeight { get; set; }
-        public List<CustomFormatResource> CustomFormats { get; set; }
-        public int CustomFormatScore { get; set; }
 
         public string MagnetUrl { get; set; }
         public string InfoHash { get; set; }
@@ -151,8 +147,6 @@ namespace Controllarr.Api.V3.Indexers
                 DownloadAllowed = remoteEpisode.DownloadAllowed,
 
                 // ReleaseWeight
-                CustomFormatScore = remoteEpisode.CustomFormatScore,
-                CustomFormats = remoteEpisode.CustomFormats?.ToResource(false),
 
                 MagnetUrl = torrentInfo.MagnetUrl,
                 InfoHash = torrentInfo.InfoHash,

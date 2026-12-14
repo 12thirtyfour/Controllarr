@@ -1,4 +1,3 @@
-using Controllarr.Api.V5.CustomFormats;
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Http.REST;
@@ -28,8 +27,6 @@ public class ManualImportResource : RestResource
     public List<Language> Languages { get; set; } = [];
     public int QualityWeight { get; set; }
     public string? DownloadId { get; set; }
-    public List<CustomFormatResource> CustomFormats { get; set; } = [];
-    public int CustomFormatScore { get; set; }
     public int IndexerFlags { get; set; }
     public ReleaseType ReleaseType { get; set; }
     public IEnumerable<ImportRejectionResource> Rejections { get; set; } = [];
@@ -39,9 +36,6 @@ public static class ManualImportResourceMapper
 {
     public static ManualImportResource ToResource(this ManualImportItem model)
     {
-        var customFormats = model.CustomFormats;
-        var customFormatScore = model.Series?.QualityProfile?.Value?.CalculateCustomFormatScore(customFormats) ?? 0;
-
         return new ManualImportResource
         {
             Id = HashConverter.GetHashInt31(model.Path),
@@ -57,8 +51,6 @@ public static class ManualImportResourceMapper
             ReleaseGroup = model.ReleaseGroup,
             Quality = model.Quality,
             Languages = model.Languages,
-            CustomFormats = customFormats.ToResource(false),
-            CustomFormatScore = customFormatScore,
 
             // QualityWeight
             DownloadId = model.DownloadId,

@@ -4,20 +4,13 @@
 
 ---
 
-## Phase 1: Unused TV Subsystem Pruning *(Delete Unused Code Before Refactoring)*
-
-1. **Prune Remaining Unused TV-Era Subsystems**:
-   * Remove `CustomFormats` & `ReleaseProfiles` (26 files — TV quality/codec scoring), and `DelayProfiles` (TV broadcast delay windows) across backend, API, frontend, and tests.
-
----
-
-## Phase 2: Structural Refactoring & Internal Hygiene *(Combined Pass)*
+## Phase 1: Structural Refactoring & Internal Hygiene *(Combined Pass)*
 
 1. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
    * Split oversized backend (`GameCatalogProxy.CatalogSync.cs`, `RomHackAutomationService.cs`, `InternetArchive.cs`, `DownloadedGamesImportService.cs`, `GameCatalogProxy.cs`, `PlatformCatalogService.cs`, `FileNameBuilder.cs`) and frontend (`MetadataSettings.tsx`, `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`, `SetupWizardModalContent.tsx`) files into focused modules, renaming remaining internal C# and TypeScript TV identifiers (`Series`, `Episode`, `Season`, `TvdbId`, `Sonarr`, `AirDate`, `Anime`, `Daily`) in those files during the same pass while preserving V3 API and database migration compatibility.
 
 ---
 
-## Phase 3: Release Gate — Stable Production Release (`v1.0.0`)
+## Phase 2: Release Gate — Stable Production Release (`v1.0.0`)
 
 * Run the full pre-merge gate (`dotnet build --configuration Release`, `corepack yarn --cwd frontend build`, full non-integration `dotnet test`), merge `develop` into `main` to build all 10 OS/arch binary distributions and multi-arch Docker image (`ghcr.io/12thirtyfour/controllarr`), and publish the official `v1.0.0` GitHub Release.
