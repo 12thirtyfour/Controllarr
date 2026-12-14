@@ -1265,7 +1265,7 @@ namespace NzbDrone.Core.Games
             ["gamecom"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".tgc" },
             ["gp32"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".smc", ".fxe", ".gxb" },
             ["arduboy"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".hex", ".arduboy" },
-            ["pico8"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".p8" },
+            ["pico8"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".p8", ".p8.png", ".png" },
             ["tic80"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".tic" },
             ["uzebox"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".uze" },
             ["wasm4"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wasm" },

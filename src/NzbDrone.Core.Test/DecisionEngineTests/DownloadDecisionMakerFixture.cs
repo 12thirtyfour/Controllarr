@@ -1102,5 +1102,61 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             singleDecisions[1].Approved.Should().BeFalse();
             singleDecisions[2].Approved.Should().BeTrue();
         }
+
+        [TestCase("Fallout New Vegas Ultimate Edition XBOX360-SPARE", "Fallout - New Vegas", true)]
+        [TestCase("Fallout New Vegas Game of the Year Edition XBOX360-STRANGE", "Fallout - New Vegas", true)]
+        [TestCase("Red Dead Redemption GOTY XBOX360-COMPLEX", "Red Dead Redemption", true)]
+        [TestCase("Halo 3 Platinum Hits XBOX360", "Halo 3", true)]
+        [TestCase("Unrelated Game Ultimate Edition XBOX360-SPARE", "Fallout - New Vegas", false)]
+        public void should_match_edition_suffixed_xbox360_releases_to_base_game_title(string releaseTitle, string gameTitle, bool expectedApproved)
+        {
+            var xbox360 = Builder<Platform>.CreateNew()
+                .With(s => s.Id = 207)
+                .With(s => s.Title = "Microsoft Xbox 360")
+                .With(s => s.TitleSlug = "xbox360")
+                .Build();
+
+            var game = Builder<Game>.CreateNew()
+                .With(e => e.Id = 484983)
+                .With(e => e.PlatformId = 207)
+                .With(e => e.RegionNumber = 1)
+                .With(e => e.GameNumber = 1)
+                .With(e => e.Title = gameTitle)
+                .Build();
+
+            var searchCriteria = new SingleEpisodeSearchCriteria
+            {
+                Series = xbox360,
+                Episodes = new List<Game> { game }
+            };
+
+            var reports = new List<ReleaseInfo>
+            {
+                new ReleaseInfo
+                {
+                    Title = releaseTitle,
+                    DownloadUrl = "https://example.com/nzb/123",
+                    Indexer = "NZBgeek"
+                }
+            };
+
+            Mocker.GetMock<IParsingService>()
+                .Setup(c => c.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
+                .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteGame
+                {
+                    Series = xbox360,
+                    Episodes = p?.EpisodeNumbers != null && p.EpisodeNumbers.Length > 0
+                        ? new List<Game> { game }
+                        : new List<Game>(),
+                    ParsedEpisodeInfo = p
+                });
+
+            Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
+
+            var decisions = Subject.GetSearchDecision(reports, searchCriteria).ToList();
+
+            decisions.Should().ContainSingle();
+            decisions[0].Approved.Should().Be(expectedApproved);
+        }
     }
 }

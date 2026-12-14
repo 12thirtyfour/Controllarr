@@ -431,7 +431,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         }
 
         private static readonly System.Text.RegularExpressions.Regex ValidDownloadExtensionRegex =
-            new System.Text.RegularExpressions.Regex(@"^\.(?=.*[A-Za-z])[A-Za-z0-9]{2,5}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+            new System.Text.RegularExpressions.Regex(@"^\.(?:p8\.png|(?!(?:php|html?|aspx?)$)(?=.*[A-Za-z])[A-Za-z0-9]{2,5})$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         public override async Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer)
         {
@@ -459,7 +459,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                 ? urlExt
                 : null;
 
-            var rawTitleExt = Path.GetExtension(rawTitle);
+            var rawTitleExt = rawTitle.EndsWith(".p8.png", StringComparison.OrdinalIgnoreCase)
+                ? ".p8.png"
+                : Path.GetExtension(rawTitle);
             var hasValidTitleExtension = !string.IsNullOrWhiteSpace(rawTitleExt) && ValidDownloadExtensionRegex.IsMatch(rawTitleExt);
             if (string.IsNullOrWhiteSpace(extension) && hasValidTitleExtension)
             {
@@ -484,7 +486,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     : ".chd";
             }
 
-            var baseRawTitle = hasValidTitleExtension ? Path.GetFileNameWithoutExtension(rawTitle) : rawTitle;
+            var baseRawTitle = hasValidTitleExtension
+                ? rawTitle.Substring(0, rawTitle.Length - rawTitleExt.Length)
+                : rawTitle;
             var cleanTitle = Parser.Parser.CleanSeriesTitle(baseRawTitle);
             if (string.IsNullOrWhiteSpace(cleanTitle))
             {

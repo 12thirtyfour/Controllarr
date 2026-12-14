@@ -160,6 +160,18 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 : null;
 
             // Tier 1: Search preferred archives first (direct file metadata + collection-scoped search)
+            var normalizedPlatformSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformName);
+            if (string.Equals(normalizedPlatformSlug, "uzebox", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var uzeArchiveId in new[] { "uzebox_bt", "pack-roms-uzebox" })
+                {
+                    if (!primaryArchiveIds.Contains(uzeArchiveId, StringComparer.OrdinalIgnoreCase))
+                    {
+                        primaryArchiveIds.Add(uzeArchiveId);
+                    }
+                }
+            }
+
             if (primaryArchiveIds.Any())
             {
                 if (isPlatformCollection)
@@ -343,6 +355,11 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 "atari5200" => new[] { "atari 5200", "a5200" },
                 "atari7800" => new[] { "atari 7800", "a7800" },
                 "wonderswan" => new[] { "wonderswan", "wsc" },
+                "uzebox" => new[] { "uzebox", "uzebox_bt", "pack-roms-uzebox", "belogic uzebox" },
+                "pico8" => new[] { "pico-8", "pico8", "lexaloffle" },
+                "tic80" => new[] { "tic-80", "tic80" },
+                "wasm4" => new[] { "wasm-4", "wasm4" },
+                "arduboy" => new[] { "arduboy" },
                 _ => PlatformCompatibilityValidator.GetAliasesForPlatform(targetSlug).Take(4).ToArray()
             };
 

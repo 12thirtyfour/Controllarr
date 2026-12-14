@@ -319,8 +319,42 @@ namespace NzbDrone.Core.DecisionEngine
 
         private sealed class SearchEpisodeTitleLookup
         {
+            private static readonly string[] TrailingEditionSuffixes =
+            {
+                "gameoftheyearedition",
+                "collectorsedition",
+                "anniversaryedition",
+                "definitiveedition",
+                "ultimateedition",
+                "completeedition",
+                "expandededition",
+                "legendaryedition",
+                "directorsedition",
+                "enhancededition",
+                "standardedition",
+                "extendededition",
+                "imperialedition",
+                "specialedition",
+                "limitededition",
+                "deluxeedition",
+                "dayoneedition",
+                "launchedition",
+                "gameoftheyear",
+                "platinumhits",
+                "greatesthits",
+                "directorscut",
+                "royaledition",
+                "superedition",
+                "gotyedition",
+                "goldedition",
+                "remastered",
+                "goty"
+            };
+
             private readonly Dictionary<string, Game> _exactMatches = new(StringComparer.Ordinal);
             private readonly Dictionary<(string Title, int SeasonNumber), Game> _regionMatches = new();
+            private readonly Dictionary<string, Game> _baseExactMatches = new(StringComparer.Ordinal);
+            private readonly Dictionary<(string Title, int SeasonNumber), Game> _baseRegionMatches = new();
 
             public SearchEpisodeTitleLookup(IList<Game> episodes)
             {
@@ -339,6 +373,13 @@ namespace NzbDrone.Core.DecisionEngine
 
                     _exactMatches.TryAdd(targetClean, ep);
                     _regionMatches.TryAdd((targetClean, ep.RegionNumber), ep);
+
+                    var baseClean = StripTrailingEditionSuffix(targetClean);
+                    if (!string.IsNullOrEmpty(baseClean))
+                    {
+                        _baseExactMatches.TryAdd(baseClean, ep);
+                        _baseRegionMatches.TryAdd((baseClean, ep.RegionNumber), ep);
+                    }
                 }
             }
 
@@ -349,14 +390,66 @@ namespace NzbDrone.Core.DecisionEngine
                     return null;
                 }
 
-                if (preferredSeasonNumber.HasValue &&
-                    preferredSeasonNumber.Value > 0 &&
-                    _regionMatches.TryGetValue((cleanCandidate, preferredSeasonNumber.Value), out var regionMatch))
+                if (TryLookup(cleanCandidate, preferredSeasonNumber, _regionMatches, _exactMatches, out var direct))
                 {
-                    return regionMatch;
+                    return direct;
                 }
 
-                return _exactMatches.TryGetValue(cleanCandidate, out var exact) ? exact : null;
+                var strippedCandidate = StripTrailingEditionSuffix(cleanCandidate);
+                if (!string.IsNullOrEmpty(strippedCandidate) &&
+                    TryLookup(strippedCandidate, preferredSeasonNumber, _regionMatches, _exactMatches, out var strippedMatch))
+                {
+                    return strippedMatch;
+                }
+
+                if (TryLookup(cleanCandidate, preferredSeasonNumber, _baseRegionMatches, _baseExactMatches, out var baseMatch))
+                {
+                    return baseMatch;
+                }
+
+                if (!string.IsNullOrEmpty(strippedCandidate) &&
+                    TryLookup(strippedCandidate, preferredSeasonNumber, _baseRegionMatches, _baseExactMatches, out var strippedBaseMatch))
+                {
+                    return strippedBaseMatch;
+                }
+
+                return null;
+            }
+
+            private static bool TryLookup(
+                string key,
+                int? preferredSeasonNumber,
+                Dictionary<(string Title, int SeasonNumber), Game> regionMap,
+                Dictionary<string, Game> exactMap,
+                out Game match)
+            {
+                if (preferredSeasonNumber.HasValue &&
+                    preferredSeasonNumber.Value > 0 &&
+                    regionMap.TryGetValue((key, preferredSeasonNumber.Value), out match))
+                {
+                    return true;
+                }
+
+                return exactMap.TryGetValue(key, out match);
+            }
+
+            private static string StripTrailingEditionSuffix(string cleanTitle)
+            {
+                if (string.IsNullOrEmpty(cleanTitle))
+                {
+                    return null;
+                }
+
+                foreach (var suffix in TrailingEditionSuffixes)
+                {
+                    if (cleanTitle.Length > suffix.Length + 2 &&
+                        cleanTitle.EndsWith(suffix, StringComparison.Ordinal))
+                    {
+                        return cleanTitle.Substring(0, cleanTitle.Length - suffix.Length);
+                    }
+                }
+
+                return null;
             }
         }
 
