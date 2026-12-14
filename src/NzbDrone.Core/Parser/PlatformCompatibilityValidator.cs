@@ -68,6 +68,9 @@ namespace NzbDrone.Core.Parser
             // Nintendo Switch
             (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s+switch|nsw|nx)(?:\b|_|\]|\))|(?:\[|\()switch(?:\]|\))|\bHAC-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "switch"),
 
+            // Nintendo Wii U Virtual Console (must precede Nintendo Wii U eShop, Wii U, and Wii VC)
+            (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?wii\s*u\s*(?:virtual\s*console|vc)|wiiu\s*(?:virtual\s*console|vc))(?:\b|_|\]|\))|(?:virtual\s*console.*\bwii\s*u\b|\bwii\s*u\b.*virtual\s*console)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiiuvc"),
+
             // Nintendo Wii U eShop (must precede Nintendo Wii U)
             (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?wii\s*u\s*(?:e\s*shop|digital)|wiiu\s*(?:e\s*shop|digital)|wii\s*u\s*\(?(?:eshop|digital)\)?)(?:\b|_|\]|\))|(?:e\s*shop.*\bwii\s*u\b|\bwii\s*u\b.*e\s*shop)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiiueshop"),
 
@@ -119,6 +122,9 @@ namespace NzbDrone.Core.Parser
 
             // NES / Famicom
             (new Regex(@"(?:\b|_|\[|\(|@)(?:nintendo\s+entertainment\s+system|nes(?:\s*2\.0)?|famicom|everdrive[\s._-]*n8(?:\s*pro)?|powerpak)(?:\b|_|\]|\))|\b(?:NES|HVC)-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "nes"),
+
+            // Nintendo 3DS Virtual Console (must precede Nintendo 3DS eShop, 3DS, and Wii VC)
+            (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?(?:new\s+)?3ds\s*(?:virtual\s*console|vc)|3ds\s*\(?virtual\s*console\)?)(?:\b|_|\]|\))|(?:virtual\s*console.*\b3ds\b|\b3ds\b.*virtual\s*console)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "3dsvc"),
 
             // Nintendo 3DS eShop (must precede Nintendo 3DS)
             (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?(?:new\s+)?3ds\s*(?:e\s*shop|digital)|3ds\s*\(?(?:eshop|digital)\)?)(?:\b|_|\]|\))|(?:e\s*shop.*\b3ds\b|\b3ds\b.*e\s*shop)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "3dseshop"),
@@ -375,6 +381,40 @@ namespace NzbDrone.Core.Parser
                 detected.Remove("wii");
             }
 
+            if (detected.Contains("wiiuvc") || (detected.Contains("wiiu") && detected.Contains("wiivc")))
+            {
+                detected.Add("wiiuvc");
+                detected.Remove("wiivc");
+                detected.Remove("wiiueshop");
+                detected.Remove("wiiu");
+                detected.Remove("wii");
+                detected.Remove("wiiware");
+                detected.Remove("nes");
+                detected.Remove("snes");
+                detected.Remove("n64");
+                detected.Remove("gba");
+                detected.Remove("nds");
+                detected.Remove("tg16");
+                detected.Remove("msx");
+                detected.Remove("c64");
+                detected.Remove("arcade");
+            }
+
+            if (detected.Contains("3dsvc") || (detected.Contains("3ds") && detected.Contains("wiivc")))
+            {
+                detected.Add("3dsvc");
+                detected.Remove("wiivc");
+                detected.Remove("3dseshop");
+                detected.Remove("3ds");
+                detected.Remove("nds");
+                detected.Remove("nes");
+                detected.Remove("snes");
+                detected.Remove("gb");
+                detected.Remove("gbc");
+                detected.Remove("gg");
+                detected.Remove("gba");
+            }
+
             if (detected.Contains("wiivc"))
             {
                 detected.Remove("wiiware");
@@ -574,7 +614,7 @@ namespace NzbDrone.Core.Parser
 
             // Reject Virtual Console / VC WAD packages for non-VC platforms
             if (VirtualConsoleIndicatorRegex.IsMatch(filePathOrName) &&
-                targetSlug is not ("wiivc" or "wiiu" or "wiiueshop" or "3ds" or "3dseshop" or "switch" or "switcheshop"))
+                targetSlug is not ("wiivc" or "wiiuvc" or "3dsvc"))
             {
                 return false;
             }

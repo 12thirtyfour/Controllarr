@@ -1151,7 +1151,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                         }
 
                         var entryNameForVcCheck = datEntry.GameName ?? datEntry.RomName ?? string.Empty;
-                        if (string.Equals(platform.Slug, "wiivc", StringComparison.OrdinalIgnoreCase))
+                        var platformSlugLower = platform.Slug?.ToLowerInvariant();
+                        if (platformSlugLower is "wiivc" or "wiiuvc" or "3dsvc")
                         {
                             var isGameTdbForPlatform = datFileMap.TryGetValue(datEntry.DatFileId, out var vcDatFile) &&
                                                        vcDatFile.Category != null &&
@@ -1161,8 +1162,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                                 continue;
                             }
                         }
-                        else if ((string.Equals(platform.Slug, "wiiware", StringComparison.OrdinalIgnoreCase) ||
-                                  string.Equals(platform.Slug, "wii", StringComparison.OrdinalIgnoreCase)) &&
+                        else if (platformSlugLower is "wiiware" or "wii" or "wiiu" or "wiiueshop" or "3ds" or "3dseshop" &&
                                  VirtualConsoleTagRegex.IsMatch(entryNameForVcCheck))
                         {
                             continue;

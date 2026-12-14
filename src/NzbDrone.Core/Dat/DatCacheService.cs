@@ -582,7 +582,7 @@ namespace NzbDrone.Core.Dat
                 case "wii":
                     return datFileName.Contains("wii u") || datFileName.Contains("wiiu") || datFileName.Contains("wiiware") || datFileName.Contains("wiivc") || datFileName.Contains("virtual console") || datFileName.Contains("(digital)");
                 case "wiiu":
-                    return datFileName.Contains("eshop") || datFileName.Contains("(digital)");
+                    return datFileName.Contains("eshop") || datFileName.Contains("wiiuvc") || datFileName.Contains("virtual console") || datFileName.Contains("(digital)");
                 case "genesis":
                     return datFileName.Contains("32x") || datFileName.Contains("sega cd") || datFileName.Contains("mega-cd") || datFileName.Contains("mega cd");
                 case "sms":
@@ -606,7 +606,7 @@ namespace NzbDrone.Core.Dat
                 case "nds":
                     return datFileName.Contains("3ds") || datFileName.Contains("dsiware") || datFileName.Contains("dsi shop") || datFileName.Contains("(digital)");
                 case "3ds":
-                    return datFileName.Contains("eshop") || datFileName.Contains("3dsware") || datFileName.Contains("(digital)");
+                    return datFileName.Contains("eshop") || datFileName.Contains("3dsware") || datFileName.Contains("3dsvc") || datFileName.Contains("virtual console") || datFileName.Contains("(digital)");
                 case "switch":
                     return datFileName.Contains("eshop") || datFileName.Contains("(digital)");
                 default:

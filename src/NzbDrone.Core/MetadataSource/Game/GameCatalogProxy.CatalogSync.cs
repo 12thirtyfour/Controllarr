@@ -405,6 +405,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Nintendo%203DS%20(Digital).dat", "No-Intro 3DS Digital"));
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20New%20Nintendo%203DS%20(Digital).dat", "No-Intro New 3DS Digital"));
             }
+            else if (slug == "3dsvc")
+            {
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Nintendo%203DS%20(Digital).dat", "No-Intro 3DS Virtual Console"));
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20New%20Nintendo%203DS%20(Digital).dat", "No-Intro New 3DS Virtual Console"));
+            }
             else if (slug == "neogeo")
             {
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/dat/SNK%20-%20Neo%20Geo.dat", "FBNeo / Neo Geo AES"));
@@ -418,6 +423,10 @@ namespace NzbDrone.Core.MetadataSource.Game
             else if (slug == "wiiueshop")
             {
                 feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Wii%20U%20(Digital).dat", "No-Intro Wii U Digital"));
+            }
+            else if (slug == "wiiuvc")
+            {
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Wii%20U%20(Digital).dat", "No-Intro Wii U Virtual Console"));
             }
             else if (slug == "wiiware")
             {
@@ -1567,10 +1576,10 @@ namespace NzbDrone.Core.MetadataSource.Game
             return slug?.ToLowerInvariant() switch
             {
                 "switch" or "switcheshop" => "https://www.gametdb.com/switchtdb.zip",
-                "wiiu" or "wiiueshop" => "https://www.gametdb.com/wiiutdb.zip",
+                "wiiu" or "wiiueshop" or "wiiuvc" => "https://www.gametdb.com/wiiutdb.zip",
                 "wii" or "gamecube" or "wiiware" or "wiivc" => "https://www.gametdb.com/wiitdb.zip",
                 "nds" or "dsiware" => "https://www.gametdb.com/dstdb.zip",
-                "3ds" or "3dseshop" => "https://www.gametdb.com/3dstdb.zip",
+                "3ds" or "3dseshop" or "3dsvc" => "https://www.gametdb.com/3dstdb.zip",
                 "ps3" => "https://www.gametdb.com/ps3tdb.zip",
                 _ => null
             };
@@ -1713,11 +1722,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                                 continue;
                             }
 
+                            var isVcPlatform = targetSlug is "wiivc" or "wiiuvc" or "3dsvc";
+                            var isVcType = !string.IsNullOrWhiteSpace(gameType) &&
+                                           gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase);
+
+                            if (isVcPlatform && !isVcType)
+                            {
+                                continue;
+                            }
+
+                            if (!isVcPlatform && isVcType)
+                            {
+                                continue;
+                            }
+
                             if (targetSlug == "wii" &&
                                 !string.IsNullOrWhiteSpace(gameType) &&
                                 (string.Equals(gameType, "GameCube", StringComparison.OrdinalIgnoreCase) ||
-                                 string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase) ||
-                                 gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase)))
+                                 string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase)))
                             {
                                 continue;
                             }
@@ -1725,13 +1747,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                             if (targetSlug == "wiiware" &&
                                 (string.IsNullOrWhiteSpace(gameType) ||
                                  !string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase)))
-                            {
-                                continue;
-                            }
-
-                            if (targetSlug == "wiivc" &&
-                                (string.IsNullOrWhiteSpace(gameType) ||
-                                 !gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase)))
                             {
                                 continue;
                             }
@@ -2217,16 +2232,20 @@ namespace NzbDrone.Core.MetadataSource.Game
                     continue;
                 }
 
-                if (string.Equals(platform?.Slug, "wiivc", StringComparison.OrdinalIgnoreCase) &&
-                    !VirtualConsoleTagRegex.IsMatch(rawName))
+                var slugForVcFilter = platform?.Slug?.ToLowerInvariant();
+                if (slugForVcFilter is "wiivc" or "wiiuvc" or "3dsvc")
                 {
-                    continue;
+                    if (!VirtualConsoleTagRegex.IsMatch(rawName))
+                    {
+                        continue;
+                    }
                 }
-
-                if (string.Equals(platform?.Slug, "wiiware", StringComparison.OrdinalIgnoreCase) &&
-                    VirtualConsoleTagRegex.IsMatch(rawName))
+                else if (slugForVcFilter is "wiiware" or "wiiueshop" or "3dseshop" or "wii" or "wiiu" or "3ds")
                 {
-                    continue;
+                    if (VirtualConsoleTagRegex.IsMatch(rawName))
+                    {
+                        continue;
+                    }
                 }
 
                 blockName = StripTrackOne(blockName);

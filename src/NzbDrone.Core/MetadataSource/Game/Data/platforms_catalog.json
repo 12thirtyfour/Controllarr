@@ -2306,6 +2306,47 @@
     }
   },
   {
+    "CatalogId": 1099,
+    "Name": "Nintendo Wii U Virtual Console",
+    "ShortName": "Wii U VC",
+    "Slug": "wiiuvc",
+    "Manufacturer": "Nintendo",
+    "ReleaseYear": 2013,
+    "LibretroSystemName": "Nintendo - Wii U (Digital)",
+    "RepresentativeBoxartName": "Advance Wars (USA) (GBA) (Virtual Console)",
+    "Overview": "Nintendo's Wii U Virtual Console service delivered official emulated digital releases of classic NES, SNES, N64, Game Boy Advance, Nintendo DS, TurboGrafx-16, and MSX titles via the Wii U eShop.",
+    "Aliases": [
+      "Wii U Virtual Console",
+      "Wii U VC",
+      "Nintendo Wii U Virtual Console",
+      "Nintendo Wii U VC"
+    ],
+    "Extensions": [
+      ".wua",
+      ".wux",
+      ".wud",
+      ".rpx",
+      ".zip"
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wiiu",
+      "RetroArchSystem": "Nintendo - Wii U (Virtual Console)",
+      "SupportedDevices": [],
+      "BatoceraSlug": "wiiuvc",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
+  },
+  {
     "CatalogId": 1053,
     "Name": "Nintendo DSi Shop",
     "ShortName": "DSiWare",
@@ -2381,6 +2422,47 @@
       "RetroArchSystem": "",
       "SupportedDevices": [],
       "BatoceraSlug": "3dseshop",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
+  },
+  {
+    "CatalogId": 1100,
+    "Name": "Nintendo 3DS Virtual Console",
+    "ShortName": "3DS VC",
+    "Slug": "3dsvc",
+    "Manufacturer": "Nintendo",
+    "ReleaseYear": 2011,
+    "LibretroSystemName": "Nintendo - Nintendo 3DS (Digital)",
+    "RepresentativeBoxartName": "Balloon Fight (USA) (NES) (Virtual Console)",
+    "Overview": "Nintendo's 3DS Virtual Console service delivered official emulated digital releases of classic NES, Game Boy, Game Boy Color, Game Gear, and New 3DS Super Nintendo titles via the Nintendo 3DS eShop.",
+    "Aliases": [
+      "3DS Virtual Console",
+      "3DS VC",
+      "Nintendo 3DS Virtual Console",
+      "Nintendo 3DS VC",
+      "New 3DS Virtual Console"
+    ],
+    "Extensions": [
+      ".cia",
+      ".3ds",
+      ".cci",
+      ".zip"
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "3ds",
+      "RetroArchSystem": "Nintendo - Nintendo 3DS (Virtual Console)",
+      "SupportedDevices": [],
+      "BatoceraSlug": "3dsvc",
       "EverdriveFolder": ""
     },
     "Media": {

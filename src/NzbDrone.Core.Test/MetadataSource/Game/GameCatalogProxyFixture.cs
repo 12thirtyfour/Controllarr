@@ -850,7 +850,7 @@ game (
         {
             var platforms = Subject.GetAllPlatforms(Language.English);
 
-            platforms.Should().HaveCount(96);
+            platforms.Should().HaveCount(98);
             platforms.Select(p => p.CatalogId).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.Title).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.TitleSlug).Should().OnlyHaveUniqueItems();
@@ -2056,7 +2056,7 @@ game (
         public void should_have_canonical_console_image_and_png_asset_for_every_built_in_platform()
         {
             var platforms = GameCatalogProxy.GetBuiltInPlatforms();
-            platforms.Should().HaveCount(96);
+            platforms.Should().HaveCount(98);
 
             var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             string consoleAssetDir = null;
@@ -3426,6 +3426,56 @@ game (
             NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wiivc", "Nintendo Wii Virtual Console").Should().BeTrue();
             NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wiiware", "Nintendo WiiWare").Should().BeFalse();
             NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wii", "Nintendo Wii").Should().BeFalse();
+        }
+
+        [Test]
+        public void should_split_wiiu_and_3ds_virtual_console_from_eshop_and_retail()
+        {
+            Subject.TryGetPlatformEntryBySlug("wiiuvc", out var wiiuvc).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiueshop", out var wiiueshop).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiu", out var wiiu).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("3dsvc", out var threeDsvc).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("3dseshop", out var threeDseshop).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("3ds", out var threeDs).Should().BeTrue();
+
+            var wiiuXml = @"<xml>
+  <game name=""Advance Wars (USA)""><id>PAAE</id><type>VC-GBA</type><region>USA</region><locale lang=""EN""><title>Advance Wars</title></locale><rom crc=""EE110001"" name=""Advance Wars.wua"" size=""1000"" /></game>
+  <game name=""Fast Racing NEO (USA)""><id>AFRE</id><type>eShop</type><region>USA</region><locale lang=""EN""><title>Fast Racing NEO</title></locale><rom crc=""EE110002"" name=""Fast Racing NEO.wua"" size=""1000"" /></game>
+  <game name=""Mario Kart 8 (USA)""><id>AMKE</id><type>WiiU</type><region>USA</region><locale lang=""EN""><title>Mario Kart 8</title></locale><rom crc=""EE110003"" name=""Mario Kart 8.wud"" size=""1000"" /></game>
+</xml>";
+
+            var wiiuVcGames = Subject.ParseGameTdbXmlContent(wiiuvc, wiiuXml, new HashSet<string>());
+            wiiuVcGames.Should().ContainSingle(g => g.Title == "Advance Wars");
+            wiiuVcGames.Should().NotContain(g => g.Title == "Fast Racing NEO" || g.Title == "Mario Kart 8");
+
+            var wiiuEshopGames = Subject.ParseGameTdbXmlContent(wiiueshop, wiiuXml, new HashSet<string>());
+            wiiuEshopGames.Should().ContainSingle(g => g.Title == "Fast Racing NEO");
+            wiiuEshopGames.Should().NotContain(g => g.Title == "Advance Wars");
+
+            var wiiuRetailGames = Subject.ParseGameTdbXmlContent(wiiu, wiiuXml, new HashSet<string>());
+            wiiuRetailGames.Should().ContainSingle(g => g.Title == "Mario Kart 8");
+            wiiuRetailGames.Should().NotContain(g => g.Title == "Advance Wars");
+
+            var threeDsXml = @"<xml>
+  <game name=""Balloon Fight (USA)""><id>RAEE</id><type>VC-NES</type><region>USA</region><locale lang=""EN""><title>Balloon Fight</title></locale><rom crc=""FF110001"" name=""Balloon Fight.cia"" size=""1000"" /></game>
+  <game name=""Pushmo (USA)""><id>JACE</id><type>eShop</type><region>USA</region><locale lang=""EN""><title>Pushmo</title></locale><rom crc=""FF110002"" name=""Pushmo.cia"" size=""1000"" /></game>
+</xml>";
+
+            var threeDsVcGames = Subject.ParseGameTdbXmlContent(threeDsvc, threeDsXml, new HashSet<string>());
+            threeDsVcGames.Should().ContainSingle(g => g.Title == "Balloon Fight");
+            threeDsVcGames.Should().NotContain(g => g.Title == "Pushmo");
+
+            var threeDsEshopGames = Subject.ParseGameTdbXmlContent(threeDseshop, threeDsXml, new HashSet<string>());
+            threeDsEshopGames.Should().ContainSingle(g => g.Title == "Pushmo");
+            threeDsEshopGames.Should().NotContain(g => g.Title == "Balloon Fight");
+
+            var threeDsRetailGames = Subject.ParseGameTdbXmlContent(threeDs, threeDsXml, new HashSet<string>());
+            threeDsRetailGames.Should().NotContain(g => g.Title == "Balloon Fight");
+
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo Wii U Virtual Console - Advance Wars (USA) (GBA) (Virtual Console).wua", "wiiuvc", "Nintendo Wii U Virtual Console").Should().BeTrue();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo Wii U Virtual Console - Advance Wars (USA) (GBA) (Virtual Console).wua", "wiiueshop", "Nintendo Wii U eShop").Should().BeFalse();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo 3DS Virtual Console - Balloon Fight (USA) (NES) (Virtual Console).cia", "3dsvc", "Nintendo 3DS Virtual Console").Should().BeTrue();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo 3DS Virtual Console - Balloon Fight (USA) (NES) (Virtual Console).cia", "3dseshop", "Nintendo 3DS eShop").Should().BeFalse();
         }
     }
 }

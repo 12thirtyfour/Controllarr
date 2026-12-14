@@ -211,7 +211,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 databases.Add(noIntroLabel);
             }
-            else if (slug is "dsiware" or "3dseshop" or "wiiware" or "wiivc" or "wiiueshop")
+            else if (slug is "dsiware" or "3dseshop" or "3dsvc" or "wiiware" or "wiivc" or "wiiueshop" or "wiiuvc")
             {
                 databases.Add("No-Intro");
             }
@@ -648,10 +648,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             Add("wiivc", "The Legend of Zelda - Ocarina of Time (USA) (N64) (Virtual Console)", 2007, "Acclaimed Nintendo 64 adventure released via Wii Virtual Console.");
             Add("wiiueshop", "Fast Racing NEO (USA)", 2015, "High-speed anti-gravity racer exclusive to Wii U eShop.");
             Add("wiiueshop", "NES Remix (USA)", 2013, "Bite-sized remixed challenges spanning classic 8-bit Nintendo games.");
+            Add("wiiuvc", "Advance Wars (USA) (GBA) (Virtual Console)", 2014, "Tactical turn-based Game Boy Advance classic released via Wii U Virtual Console.");
+            Add("wiiuvc", "Super Mario 64 (USA) (N64) (Virtual Console)", 2015, "Classic Nintendo 64 3D platformer released via Wii U Virtual Console.");
             Add("dsiware", "Shantae - Risky's Revenge (USA)", 2010, "Fan-favorite half-genie Metroidvania debuting on Nintendo DSi Shop.");
             Add("dsiware", "Mario vs. Donkey Kong - Minis March Again! (USA)", 2009, "Touchscreen puzzle-platformer featuring Mini Mario construction levels.");
             Add("3dseshop", "Pushmo (USA)", 2011, "3D block-pulling puzzle standout created by Intelligent Systems.");
             Add("3dseshop", "BoxBoy! (USA)", 2015, "Minimalist puzzle-platformer by HAL Laboratory built around box-generating mechanics.");
+            Add("3dsvc", "Balloon Fight (USA) (NES) (Virtual Console)", 2011, "Classic NES arcade action game released via Nintendo 3DS Virtual Console.");
+            Add("3dsvc", "Breath of Fire (USA, Europe) (SNES) (Virtual Console)", 2016, "Classic Super NES RPG released via New Nintendo 3DS Virtual Console.");
             Add("switcheshop", "Golf Story (World)", 2017, "Comedy-driven golf RPG from Sidebar Games crafted exclusively for Nintendo Switch eShop.");
             Add("switcheshop", "Golf Story (Europe)", 2017, "European digital release of Sidebar Games' Nintendo Switch eShop golf RPG.");
             Add("switcheshop", "Snipperclips - Cut it out, together! (World)", 2017, "Co-op paper-cutting puzzle launch showcase for Joy-Con multiplayer.");

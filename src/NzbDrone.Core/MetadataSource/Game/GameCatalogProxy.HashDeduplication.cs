@@ -577,10 +577,8 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (platform?.Slug != null &&
                 !platform.Slug.Equals("wiivc", StringComparison.OrdinalIgnoreCase) &&
-                !platform.Slug.Equals("wiiu", StringComparison.OrdinalIgnoreCase) &&
-                !platform.Slug.Equals("wiiueshop", StringComparison.OrdinalIgnoreCase) &&
-                !platform.Slug.Equals("3ds", StringComparison.OrdinalIgnoreCase) &&
-                !platform.Slug.Equals("3dseshop", StringComparison.OrdinalIgnoreCase) &&
+                !platform.Slug.Equals("wiiuvc", StringComparison.OrdinalIgnoreCase) &&
+                !platform.Slug.Equals("3dsvc", StringComparison.OrdinalIgnoreCase) &&
                 VirtualConsoleTagRegex.IsMatch(noIntroName))
             {
                 return null;
