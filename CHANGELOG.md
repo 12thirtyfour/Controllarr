@@ -25,6 +25,13 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-14
 
+### Added & Improved
+- **HTGDB Tier 3 Scoping, Audio Pack Exclusion, Demo/Magazine Separation & Wii Virtual Console Split**:
+  - **Tier 3 Add-On & Sibling Scoping (`GameCatalogProxy.CatalogSync.cs`)**: Routed `satellaview`, `sufamiturbo`, `64dd`, `supergrafx`, `ngp`, and `ws` to their source HTGDB SMDBs and scoped them strictly to their Tier 3 / dedicated folders.
+  - **Global Audio Pack Exclusion (`GameCatalogProxy.CatalogSync.cs`)**: Excluded HTGDB audio/music pack directories (`4 SPC`, `SPC`, `NSF Music`, `VGM Music`, `Music Player`, `Soundtrack`, `Chiptune`, `GBS`, `HES`) and audio/player extensions (`.spc`, `.nsf`, `.nsfe`, `.vgm`, `.vgz`, `.gbs`, `.hes`, `.psf`, `.gsf`, `.usf`, `.2sf`, `.rsn`, `VGM Player`) across all platforms.
+  - **Magazines & Samplers vs. Dedicated Game Demos (`RegionHelper.cs`)**: Kept dedicated single-game `(Demo)` releases in their retail geographic region as `Demo` revisions while restricting HTGDB `Region 8` (`Books, Magazines, and Samplers`) entries to Tier 4 `Betas, Prototypes, Revisions` / `Samples` / `Samplers` & `Magazines`.
+  - **Nintendo Wii Virtual Console (`wiivc`) Split (`platforms_catalog.json`, `PlatformCatalogService.cs`, `GameCatalogProxy*.cs`, `PlatformCompatibilityValidator.cs`, `DatCacheService.cs`, `InternetArchiveRequestGenerator.cs`, `wiivc.png`)**: Split Wii Virtual Console into its own dedicated platform (`wiivc`, `CatalogId: 1098`) using the Wii/WiiWare console artwork, routing `Virtual Console` / `VC-*` releases into `wiivc` and excluding them from `wii`, `wiiware`, and `gba`.
+
 ### Fixed
 - **Overnight Log Fixes & Library Triage Rescan Feedback**:
   - **Fix `chdman` Thread Flag (`DiscCompressionService.cs`, `DiscCompressionServiceFixture.cs`)**: Switched `-j` to `-np` (`--numprocessors`) on `chdman createcd` / `createdvd` so Dreamcast `.gdi` and CD-i `.cue` CHD compression succeeds instead of failing with `Option '-j' not valid for this command`.

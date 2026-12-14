@@ -1150,6 +1150,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                             continue;
                         }
 
+                        var entryNameForVcCheck = datEntry.GameName ?? datEntry.RomName ?? string.Empty;
+                        if (string.Equals(platform.Slug, "wiivc", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var isGameTdbForPlatform = datFileMap.TryGetValue(datEntry.DatFileId, out var vcDatFile) &&
+                                                       vcDatFile.Category != null &&
+                                                       vcDatFile.Category.Contains("GameTDB", StringComparison.OrdinalIgnoreCase);
+                            if (!isGameTdbForPlatform && !VirtualConsoleTagRegex.IsMatch(entryNameForVcCheck))
+                            {
+                                continue;
+                            }
+                        }
+                        else if ((string.Equals(platform.Slug, "wiiware", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(platform.Slug, "wii", StringComparison.OrdinalIgnoreCase)) &&
+                                 VirtualConsoleTagRegex.IsMatch(entryNameForVcCheck))
+                        {
+                            continue;
+                        }
+
                         if ((syncedGames.Count > 0 || hasAuthoritativeRetailCatalog) &&
                             datFileMap.TryGetValue(datEntry.DatFileId, out var raDatFile) &&
                             (string.Equals(raDatFile.Category, "RetroAchievements", StringComparison.OrdinalIgnoreCase) ||

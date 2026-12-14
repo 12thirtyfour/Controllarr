@@ -377,8 +377,49 @@ namespace NzbDrone.Core.Games
             @"\b(?:Magazine|Magazin|Digital\s+Magazine|Interactive\s+Magazine|Cover\s*Dis[ck]|Companion\s+Dis[ck]|Issue\s*#?\s*\d+|Volume\s+\d+\s*-\s*Issue|(?:Magazine|CD-i|Issue).*Vol\.\s*\d+|Vol\.\s*\d+\s*[-:]\s*(?:Issue|Magazine)|CD-?Online|CD-?I\s+World|Accent\s+Health|(?:Music|Electronic\s+Comic|Comic|Story)\s+Book|Songbook|(?:United\s+States|World)\s+Atlas|Time[-\s]+Life(?:\s+Presents)?|(?:Interactive\s+CD\s+Samplers?|CD\s+Samplers?|Demo\s+Samplers?|Game\s+Samplers?|Title\s+Samplers?|Sampler\s+Dis[ck]|Samplers?|Jampack)|Electronic\s+Directory|CD-?Interactive\s+Catalog(?:ue)?|Product\s+Preview|Official\s+(?:PlayStation|Dreamcast|Xbox|Nintendo|Sega|Saturn)\s+Magazine|OPM\s+Issue|OXM\s+(?:Demo\s+)?Dis[ck]|Famitsu\s+(?:Wave(?:\s+DVD)?|Dis[ck]|CD|DVD)|Dengeki\s+PlayStation\s+D|PlayStation\s+Underground)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        private static readonly Regex DedicatedGameDemoRegex = new(
+            @"\((?:Demo(?:\s*[^)]*)?|Kiosk,\s*Demo[^)]*)\)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public static bool IsDedicatedGameDemo(string title, string releaseTitle = null)
+        {
+            var texts = new[] { title, releaseTitle };
+            foreach (var text in texts)
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    continue;
+                }
+
+                if (!MagazineOrBookRegex.IsMatch(text) && DedicatedGameDemoRegex.IsMatch(text))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool IsMagazineOrBook(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
+            if (IsDedicatedGameDemo(title, releaseTitle))
+            {
+                return false;
+            }
+
+            var isSmdbSource = !string.IsNullOrWhiteSpace(verificationSource) &&
+                               (verificationSource.Contains("SMDB", StringComparison.OrdinalIgnoreCase) ||
+                                verificationSource.Contains("HTGDB", StringComparison.OrdinalIgnoreCase));
+
+            if (isSmdbSource)
+            {
+                return (verificationSource.Contains("4 Beta", StringComparison.OrdinalIgnoreCase) &&
+                        (verificationSource.Contains("Sample", StringComparison.OrdinalIgnoreCase) ||
+                         verificationSource.Contains("Sampler", StringComparison.OrdinalIgnoreCase))) ||
+                       verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
+                       verificationSource.Contains("/Magazines/", StringComparison.OrdinalIgnoreCase);
+            }
+
             if (!string.IsNullOrWhiteSpace(verificationSource) && (
                 verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Magazines", StringComparison.OrdinalIgnoreCase) ||

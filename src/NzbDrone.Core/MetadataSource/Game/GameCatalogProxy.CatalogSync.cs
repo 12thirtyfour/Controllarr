@@ -421,7 +421,11 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
             else if (slug == "wiiware")
             {
-                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Wii%20(Digital).dat", "No-Intro WiiWare & VC"));
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Wii%20(Digital).dat", "No-Intro WiiWare"));
+            }
+            else if (slug == "wiivc")
+            {
+                feeds.Add(("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/no-intro/Nintendo%20-%20Wii%20(Digital).dat", "No-Intro Wii Virtual Console"));
             }
             else if (slug == "xbox360digital")
             {
@@ -474,7 +478,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return baseUrl + "Famicom%20Disk%20System%20SMDB.txt";
                 case "snes":
                     return baseUrl + "Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt";
+                case "satellaview":
+                case "sufamiturbo":
+                    return baseUrl + "Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt";
                 case "n64":
+                case "64dd":
                     return baseUrl + "EverDrive%2064%20%26%2064drive%20SMDB.txt";
                 case "gb":
                     return baseUrl + "Game%20Boy%20SMDB.txt";
@@ -493,6 +501,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 case "gg":
                     return baseUrl + "EverDrive%20GG%20SMDB.txt";
                 case "tg16":
+                case "supergrafx":
                     return baseUrl + "Turbo%20EverDrive%20%26%20Super%20SD%20System%203%20SMDB.txt";
                 case "tgcd":
                     return baseUrl + "PC%20Engine%20CD%20Redump%20Supplement.txt";
@@ -510,8 +519,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return baseUrl + "Atari%20Jaguar%20SMDB.txt";
                 case "vb":
                     return baseUrl + "Virtual%20Boy%20SMDB.txt";
+                case "ngp":
                 case "ngpc":
                     return baseUrl + "NGPC%20RetroHQ%20SMDB.txt";
+                case "ws":
                 case "wonderswan":
                     return baseUrl + "Wonderswan%20SMDB.txt";
                 case "sg1000":
@@ -551,6 +562,42 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var normalizedSmdbPath = smdbPath.Replace('\\', '/');
             var pathSegments = normalizedSmdbPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var directorySegments = pathSegments.Take(Math.Max(0, pathSegments.Length - 1)).ToArray();
+            var fileName = Path.GetFileName(normalizedSmdbPath);
+
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                var ext = Path.GetExtension(fileName);
+                if (ext.Equals(".spc", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".nsf", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".nsfe", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".vgm", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".vgz", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".gbs", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".hes", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".psf", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".gsf", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".usf", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".2sf", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".rsn", StringComparison.OrdinalIgnoreCase) ||
+                    fileName.Contains("VGM Player", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            if (directorySegments.Any(s => s.Equals("SPC", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Equals("4 SPC", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Contains("NSF Music", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Contains("VGM Music", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Contains("Music Player", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Contains("Soundtrack", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Contains("Chiptune", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Equals("GBS", StringComparison.OrdinalIgnoreCase) ||
+                                           s.Equals("HES", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
 
             // Skip EverDrive duplicate playlist / collection sets (Best-Of, Top 100, Franchise, Genre, etc.),
             // subfolder audio/asset packs (FMVDATA, AUDIO, DATA, MD+, MSU-1), BIOS/firmware, and non-native emulator/tool folders
@@ -584,6 +631,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return true;
             }
 
+            if (string.IsNullOrWhiteSpace(smdbPath))
+            {
+                return false;
+            }
+
             var slug = (platformSlug ?? string.Empty).ToLowerInvariant();
             var normalizedPath = smdbPath?.Replace('\\', '/') ?? string.Empty;
             var segments = normalizedPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
@@ -600,10 +652,16 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 case "snes":
                     return HasSegment("Satellaview", "BS-X", "Sufami Turbo") || HasExtension(".bs", ".st");
+                case "satellaview":
+                    return !(HasSegment("BS-X", "Satellaview") && IsSatellaviewEntry(romName, null, romName, smdbPath));
+                case "sufamiturbo":
+                    return !(HasSegment("Sufami Turbo") && !IsSatellaviewEntry(romName, null, romName, null));
                 case "nes":
                     return HasSegment("Famicom Disk System", "FDS") || HasExtension(".fds");
                 case "n64":
                     return HasSegment("64DD") || HasExtension(".ndd");
+                case "64dd":
+                    return !HasSegment("64DD");
                 case "genesis":
                     return HasSegment("32X", "Sega CD", "Mega-CD", "Mega CD", "Master System", "SG-1000", "Game Gear") ||
                            HasExtension(".32x", ".sms", ".gg", ".sg");
@@ -613,16 +671,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return HasSegment("SuperGrafx", "PC Engine CD", "TurboGrafx-CD", "CD-ROM") ||
                            HasExtension(".sgx") ||
                            IsSuperGrafxEntry(romName, null, romName, smdbPath);
+                case "supergrafx":
+                    return !(HasSegment("SuperGrafx") || HasExtension(".sgx"));
                 case "gba":
-                    return HasSegment("Nintendo Game Boy", "Game Boy &", "Game Boy Color") ||
+                    return HasSegment("Nintendo Game Boy", "Game Boy &", "Game Boy Color", "Virtual Console") ||
                            HasExtension(".gb", ".gbc");
                 case "gb":
                     return HasSegment("GBC Only", "GBC with GB Compatibility", "Black Carts") ||
                            HasExtension(".gbc");
                 case "gbc":
                     return HasSegment("GB with GBC", "3 GB ") || HasExtension(".gb");
+                case "ngp":
+                    return !(HasSegment("3 NGP", "NGP -") || HasExtension(".ngp"));
                 case "ngpc":
                     return HasSegment("3 NGP", "NGP -") || HasExtension(".ngp");
+                case "ws":
+                    return !(segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
+                                                       !s.Contains("Color", StringComparison.OrdinalIgnoreCase)) ||
+                             HasExtension(".ws"));
                 case "wonderswan":
                     return segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
                                                      !s.Contains("Color", StringComparison.OrdinalIgnoreCase)) ||
@@ -1502,7 +1568,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 "switch" or "switcheshop" => "https://www.gametdb.com/switchtdb.zip",
                 "wiiu" or "wiiueshop" => "https://www.gametdb.com/wiiutdb.zip",
-                "wii" or "gamecube" or "wiiware" => "https://www.gametdb.com/wiitdb.zip",
+                "wii" or "gamecube" or "wiiware" or "wiivc" => "https://www.gametdb.com/wiitdb.zip",
                 "nds" or "dsiware" => "https://www.gametdb.com/dstdb.zip",
                 "3ds" or "3dseshop" => "https://www.gametdb.com/3dstdb.zip",
                 "ps3" => "https://www.gametdb.com/ps3tdb.zip",
@@ -1658,8 +1724,14 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                             if (targetSlug == "wiiware" &&
                                 (string.IsNullOrWhiteSpace(gameType) ||
-                                 (!string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase) &&
-                                  !gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase))))
+                                 !string.Equals(gameType, "WiiWare", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                continue;
+                            }
+
+                            if (targetSlug == "wiivc" &&
+                                (string.IsNullOrWhiteSpace(gameType) ||
+                                 !gameType.StartsWith("VC-", StringComparison.OrdinalIgnoreCase)))
                             {
                                 continue;
                             }
@@ -2141,6 +2213,18 @@ namespace NzbDrone.Core.MetadataSource.Game
                     rejectSecondaryTracks: false,
                     appendEncryptedTag: true,
                     out var rawName))
+                {
+                    continue;
+                }
+
+                if (string.Equals(platform?.Slug, "wiivc", StringComparison.OrdinalIgnoreCase) &&
+                    !VirtualConsoleTagRegex.IsMatch(rawName))
+                {
+                    continue;
+                }
+
+                if (string.Equals(platform?.Slug, "wiiware", StringComparison.OrdinalIgnoreCase) &&
+                    VirtualConsoleTagRegex.IsMatch(rawName))
                 {
                     continue;
                 }

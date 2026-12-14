@@ -1188,7 +1188,7 @@ namespace NzbDrone.Core.Games
 
         public static readonly HashSet<string> KnownPlatformSlugs = new(StringComparer.OrdinalIgnoreCase)
         {
-            "nes", "fds", "snes", "satellaview", "n64", "64dd", "gamecube", "wii", "wiiware", "wiiu", "wiiueshop",
+            "nes", "fds", "snes", "satellaview", "n64", "64dd", "gamecube", "wii", "wiiware", "wiivc", "wiiu", "wiiueshop",
             "gb", "gbc", "gba", "nds", "dsiware", "3ds", "3dseshop", "switch", "switcheshop",
             "genesis", "segacd", "32x", "saturn", "dreamcast", "sms", "gg", "sg1000", "pico", "beena",
             "tg16", "supergrafx", "tgcd",
@@ -1280,7 +1280,8 @@ namespace NzbDrone.Core.Games
             ["wiiueshop"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wua", ".wux", ".wud", ".rpx" },
             ["gamecube"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".gcm", ".ciso" },
             ["wii"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wbfs" },
-            ["wiiware"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wad" }
+            ["wiiware"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wad" },
+            ["wiivc"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".wad" }
         };
 
         public static readonly Dictionary<string, string[]> PlatformAliases = new(StringComparer.OrdinalIgnoreCase)
@@ -1295,6 +1296,7 @@ namespace NzbDrone.Core.Games
             ["gamecube"] = new[] { "gamecube", "nintendo-gamecube", "nintendo gamecube", "gcn", "ngc" },
             ["wii"] = new[] { "wii", "nintendo-wii", "nintendo wii" },
             ["wiiware"] = new[] { "wiiware", "wii-ware", "nintendo-wiiware", "nintendo wiiware", "wii eshop", "nintendo wii eshop", "wii shop" },
+            ["wiivc"] = new[] { "wiivc", "wii-vc", "wii vc", "wii virtual console", "nintendo-wii-vc", "nintendo wii virtual console", "virtual console" },
             ["wiiu"] = new[] { "wii-u", "wiiu", "nintendo-wii-u", "nintendo wii u" },
             ["wiiueshop"] = new[] { "wiiueshop", "wiiu-eshop", "wii-u-eshop", "wii u eshop", "wiiu eshop", "nintendo wii u eshop", "nintendo-wii-u-eshop", "wii u digital" },
             ["gb"] = new[] { "game-boy", "game boy", "gameboy", "dmg", "everdrive gb", "everdrive-gb", "elcheaposd" },
@@ -1401,6 +1403,7 @@ namespace NzbDrone.Core.Games
             ["gamecube"] = "Nintendo GameCube",
             ["wii"] = "Nintendo Wii",
             ["wiiware"] = "Nintendo WiiWare",
+            ["wiivc"] = "Nintendo Wii Virtual Console",
             ["wiiu"] = "Nintendo Wii U",
             ["wiiueshop"] = "Nintendo Wii U eShop",
             ["gb"] = "Nintendo Game Boy",
@@ -1573,6 +1576,8 @@ namespace NzbDrone.Core.Games
             { "Nintendo Switch eShop", ".nsp" },
             { "wiiware", ".wad" },
             { "Nintendo WiiWare", ".wad" },
+            { "wiivc", ".wad" },
+            { "Nintendo Wii Virtual Console", ".wad" },
             { "wiiueshop", ".wua" },
             { "Nintendo Wii U eShop", ".wua" },
             { "vb", ".vb" },

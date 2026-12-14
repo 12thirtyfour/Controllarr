@@ -2196,7 +2196,7 @@
     "ReleaseYear": 2008,
     "LibretroSystemName": "Nintendo - Wii (Digital)",
     "RepresentativeBoxartName": "Cave Story (USA) (WiiWare)",
-    "Overview": "Nintendo's Wii Shop Channel digital storefront delivered original downloadable WiiWare games and Virtual Console classics directly to the Wii's internal storage, featuring highlights such as Cave Story, World of Goo, LostWinds, and Mega Man 9.",
+    "Overview": "Nintendo's Wii Shop Channel digital storefront delivered original downloadable WiiWare games directly to the Wii's internal storage, featuring highlights such as Cave Story, World of Goo, LostWinds, and Mega Man 9.",
     "Aliases": [
       "WiiWare",
       "Wii eShop",
@@ -2217,6 +2217,45 @@
       "RetroArchSystem": "",
       "SupportedDevices": [],
       "BatoceraSlug": "wiiware",
+      "EverdriveFolder": ""
+    },
+    "Media": {
+      "IsOpticalRedump": false,
+      "SupportsChd": false,
+      "SupportsRvz": false
+    }
+  },
+  {
+    "CatalogId": 1098,
+    "Name": "Nintendo Wii Virtual Console",
+    "ShortName": "Wii VC",
+    "Slug": "wiivc",
+    "Manufacturer": "Nintendo",
+    "ReleaseYear": 2006,
+    "LibretroSystemName": "Nintendo - Wii (Digital)",
+    "RepresentativeBoxartName": "Super Mario 64 (USA) (N64) (Virtual Console)",
+    "Overview": "Nintendo's Wii Virtual Console service delivered official emulated digital releases of classic NES, SNES, N64, Sega Genesis, Master System, TurboGrafx-16, Neo Geo, Commodore 64, MSX, and Arcade titles via the Wii Shop Channel.",
+    "Aliases": [
+      "Wii Virtual Console",
+      "Wii VC",
+      "Nintendo Wii Virtual Console",
+      "Nintendo Wii VC",
+      "Virtual Console"
+    ],
+    "Extensions": [
+      ".wad",
+      ".zip"
+    ],
+    "Hardware": {
+      "MisterCore": "",
+      "MisterRelativePath": "",
+      "AnaloguePocketCore": "",
+      "AnaloguePocketRelativePath": "",
+      "OnionOsCode": "",
+      "EmulationStationSlug": "wii",
+      "RetroArchSystem": "Nintendo - Wii (Virtual Console)",
+      "SupportedDevices": [],
+      "BatoceraSlug": "wiivc",
       "EverdriveFolder": ""
     },
     "Media": {

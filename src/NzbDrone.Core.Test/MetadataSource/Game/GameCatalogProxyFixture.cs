@@ -850,7 +850,7 @@ game (
         {
             var platforms = Subject.GetAllPlatforms(Language.English);
 
-            platforms.Should().HaveCount(95);
+            platforms.Should().HaveCount(96);
             platforms.Select(p => p.CatalogId).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.Title).Should().OnlyHaveUniqueItems();
             platforms.Select(p => p.TitleSlug).Should().OnlyHaveUniqueItems();
@@ -2056,7 +2056,7 @@ game (
         public void should_have_canonical_console_image_and_png_asset_for_every_built_in_platform()
         {
             var platforms = GameCatalogProxy.GetBuiltInPlatforms();
-            platforms.Should().HaveCount(95);
+            platforms.Should().HaveCount(96);
 
             var dir = new System.IO.DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             string consoleAssetDir = null;
@@ -3357,6 +3357,75 @@ game (
         public void should_identify_sufami_turbo_entries(string rawName, string title, string romName, bool expected)
         {
             GameCatalogProxy.IsSufamiTurboEntry(rawName, title, romName).Should().Be(expected);
+        }
+
+        [TestCase("snes", "SD2SNES/4 SPC/Chrono Trigger (USA)/01 Presentiment.spc", "01 Presentiment.spc", true)]
+        [TestCase("nes", "EverDrive N8/3 NSF Music for N8 Pro & PowerPak/Mega Man 2.nsf", "Mega Man 2.nsf", true)]
+        [TestCase("genesis", "Mega EverDrive/4 VGM Music Players/Mega Man Game Gear - VGM Player v3.10.bin", "Mega Man Game Gear - VGM Player v3.10.bin", true)]
+        [TestCase("tg16", "Turbo EverDrive/4 Music Players/Aldynes.hes", "Aldynes.hes", true)]
+        [TestCase("gba", "EverDrive GBA/2 Virtual Console/Metroid Zero Mission (USA).gba", "Metroid Zero Mission (USA).gba", true)]
+        [TestCase("satellaview", "SD2SNES/3 BS-X Satellaview & Sufami Turbo/BS Zelda (Japan).bs", "BS Zelda (Japan).bs", false)]
+        [TestCase("satellaview", "SD2SNES/1 US - A-E/Chrono Trigger (USA).sfc", "Chrono Trigger (USA).sfc", true)]
+        [TestCase("sufamiturbo", "SD2SNES/3 BS-X Satellaview & Sufami Turbo/Poi Poi Ninja World (Japan).st", "Poi Poi Ninja World (Japan).st", false)]
+        [TestCase("sufamiturbo", "SD2SNES/1 US - A-E/Chrono Trigger (USA).sfc", "Chrono Trigger (USA).sfc", true)]
+        [TestCase("64dd", "EverDrive 64/3 64DD Disk Drive/F-Zero X Expansion Kit (Japan).ndd", "F-Zero X Expansion Kit (Japan).ndd", false)]
+        [TestCase("64dd", "EverDrive 64/1 US - A-M/Mario Kart 64 (USA).z64", "Mario Kart 64 (USA).z64", true)]
+        [TestCase("supergrafx", "Turbo EverDrive/3 SuperGrafx/1941 - Counter Attack (Japan).sgx", "1941 - Counter Attack (Japan).sgx", false)]
+        [TestCase("supergrafx", "Turbo EverDrive/1 TurboGrafx-16 - A-Z/Bonk's Adventure (USA).pce", "Bonk's Adventure (USA).pce", true)]
+        [TestCase("ngp", "NGPC RetroHQ/3 NGP - A-Z/King of Fighters R-1 (Japan).ngp", "King of Fighters R-1 (Japan).ngp", false)]
+        [TestCase("ngp", "NGPC RetroHQ/1 NGPC US - A-Z/Metal Slug - 1st Mission (USA).ngc", "Metal Slug - 1st Mission (USA).ngc", true)]
+        [TestCase("ws", "WonderSwan/1 WonderSwan A-Z/Gunpey (Japan).ws", "Gunpey (Japan).ws", false)]
+        [TestCase("ws", "WonderSwan/1 WonderSwan Color A-Z/Final Fantasy (Japan).wsc", "Final Fantasy (Japan).wsc", true)]
+        public void should_scope_addon_platforms_to_tier3_and_exclude_audio_packs(string slug, string smdbPath, string romName, bool expectedSkip)
+        {
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform(slug, smdbPath, romName).Should().Be(expectedSkip);
+        }
+
+        [Test]
+        public void should_keep_dedicated_game_demos_out_of_region_8_and_group_with_retail()
+        {
+            Subject.TryGetPlatformEntryBySlug("segacd", out var segacd).Should().BeTrue();
+            var demoEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                segacd,
+                "Battlecorps (Europe) (Demo)",
+                1994,
+                "SmokeMonster HTGDB / SMDB | Sega CD/4 Betas, Demos, Prototypes, Revisions, etc/Demos, Samples, Sampler/Battlecorps (Europe) (Demo).chd");
+            demoEntry.Should().NotBeNull();
+            demoEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionEurope);
+
+            Subject.TryGetPlatformEntryBySlug("dreamcast", out var dreamcast).Should().BeTrue();
+            var magEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(
+                dreamcast,
+                "Official Sega Dreamcast Magazine Vol. 10 - January 2001 (USA)",
+                2001,
+                "Redump");
+            magEntry.Should().NotBeNull();
+            magEntry.RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
+        }
+
+        [Test]
+        public void should_split_wii_virtual_console_from_wiiware_and_wii()
+        {
+            Subject.TryGetPlatformEntryBySlug("wiivc", out var wiivc).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiware", out var wiiware).Should().BeTrue();
+            wiivc.Name.Should().Be("Nintendo Wii Virtual Console");
+
+            var xml = @"<xml>
+  <game name=""Super Mario 64 (USA)""><id>NAAE</id><type>VC-N64</type><region>USA</region><locale lang=""EN""><title>Super Mario 64</title></locale><rom crc=""DD110001"" name=""Super Mario 64.wad"" size=""1000"" /></game>
+  <game name=""Cave Story (USA)""><id>WCVE</id><type>WiiWare</type><region>USA</region><locale lang=""EN""><title>Cave Story</title></locale><rom crc=""DD110002"" name=""Cave Story.wad"" size=""1000"" /></game>
+</xml>";
+
+            var vcGames = Subject.ParseGameTdbXmlContent(wiivc, xml, new HashSet<string>());
+            vcGames.Should().ContainSingle(g => g.Title == "Super Mario 64");
+            vcGames.Should().NotContain(g => g.Title == "Cave Story");
+
+            var wiiwareGames = Subject.ParseGameTdbXmlContent(wiiware, xml, new HashSet<string>());
+            wiiwareGames.Should().ContainSingle(g => g.Title == "Cave Story");
+            wiiwareGames.Should().NotContain(g => g.Title == "Super Mario 64");
+
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wiivc", "Nintendo Wii Virtual Console").Should().BeTrue();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wiiware", "Nintendo WiiWare").Should().BeFalse();
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Super Mario 64 (USA) (N64) (Virtual Console).wad", "wii", "Nintendo Wii").Should().BeFalse();
         }
     }
 }

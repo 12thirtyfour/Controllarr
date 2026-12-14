@@ -580,7 +580,7 @@ namespace NzbDrone.Core.Dat
                 case "xbox360":
                     return datFileName.Contains("(digital)") || datFileName.Contains("games on demand") || datFileName.Contains("title updates") || datFileName.Contains("xbla");
                 case "wii":
-                    return datFileName.Contains("wii u") || datFileName.Contains("wiiu") || datFileName.Contains("wiiware") || datFileName.Contains("(digital)");
+                    return datFileName.Contains("wii u") || datFileName.Contains("wiiu") || datFileName.Contains("wiiware") || datFileName.Contains("wiivc") || datFileName.Contains("virtual console") || datFileName.Contains("(digital)");
                 case "wiiu":
                     return datFileName.Contains("eshop") || datFileName.Contains("(digital)");
                 case "genesis":

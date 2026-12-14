@@ -74,8 +74,11 @@ namespace NzbDrone.Core.Parser
             // Nintendo Wii U
             (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s+wii\s*u|wii\s*u|wii-u|wiiu)(?:\b|_|\]|\))|\bWUP-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiiu"),
 
+            // Nintendo Wii Virtual Console (must precede Nintendo WiiWare and Nintendo Wii)
+            (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?wii\s*virtual\s*console|wii\s*vc|wii-vc|virtual\s+console)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiivc"),
+
             // Nintendo WiiWare (must precede Nintendo Wii)
-            (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?wii\s*ware|wii\s*(?:e\s*shop|shop\s*channel|digital)|wii\s*\(?(?:wiiware|virtual\s+console)\)?)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiiware"),
+            (new Regex(@"(?:\b|_|\[|\()(?:(?:nintendo\s+)?wii\s*ware|wii\s*(?:e\s*shop|shop\s*channel|digital)|wii\s*\(?wiiware\)?)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wiiware"),
 
             // Nintendo Wii
             (new Regex(@"(?:\b|_|\[|\()(?:nintendo\s+wii|wii)(?:\b|_|\]|\))|\bRVL-[A-Za-z0-9\-]{3,12}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled), "wii"),
@@ -372,6 +375,22 @@ namespace NzbDrone.Core.Parser
                 detected.Remove("wii");
             }
 
+            if (detected.Contains("wiivc"))
+            {
+                detected.Remove("wiiware");
+                detected.Remove("wii");
+                detected.Remove("n64");
+                detected.Remove("nes");
+                detected.Remove("snes");
+                detected.Remove("genesis");
+                detected.Remove("sms");
+                detected.Remove("tg16");
+                detected.Remove("neogeo");
+                detected.Remove("msx");
+                detected.Remove("c64");
+                detected.Remove("arcade");
+            }
+
             if (detected.Contains("wiiware"))
             {
                 detected.Remove("wii");
@@ -555,7 +574,7 @@ namespace NzbDrone.Core.Parser
 
             // Reject Virtual Console / VC WAD packages for non-VC platforms
             if (VirtualConsoleIndicatorRegex.IsMatch(filePathOrName) &&
-                targetSlug is not ("wii" or "wiiware" or "wiiu" or "wiiueshop" or "3ds" or "3dseshop" or "switch" or "switcheshop"))
+                targetSlug is not ("wiivc" or "wiiu" or "wiiueshop" or "3ds" or "3dseshop" or "switch" or "switcheshop"))
             {
                 return false;
             }

@@ -211,7 +211,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 databases.Add(noIntroLabel);
             }
-            else if (slug is "dsiware" or "3dseshop" or "wiiware" or "wiiueshop")
+            else if (slug is "dsiware" or "3dseshop" or "wiiware" or "wiivc" or "wiiueshop")
             {
                 databases.Add("No-Intro");
             }
@@ -644,6 +644,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             // Nintendo Digital Storefronts (WiiWare / Wii U eShop / DSi Shop / 3DS eShop / Switch eShop)
             Add("wiiware", "Cave Story (USA)", 2010, "Expanded WiiWare edition of Studio Pixel's beloved subterranean action-adventure.");
             Add("wiiware", "World of Goo (USA)", 2008, "Physics-based puzzle construction classic built by 2D Boy.");
+            Add("wiivc", "Super Mario 64 (USA) (N64) (Virtual Console)", 2006, "Classic Nintendo 64 3D platformer released via Wii Virtual Console.");
+            Add("wiivc", "The Legend of Zelda - Ocarina of Time (USA) (N64) (Virtual Console)", 2007, "Acclaimed Nintendo 64 adventure released via Wii Virtual Console.");
             Add("wiiueshop", "Fast Racing NEO (USA)", 2015, "High-speed anti-gravity racer exclusive to Wii U eShop.");
             Add("wiiueshop", "NES Remix (USA)", 2013, "Bite-sized remixed challenges spanning classic 8-bit Nintendo games.");
             Add("dsiware", "Shantae - Risky's Revenge (USA)", 2010, "Fan-favorite half-genie Metroidvania debuting on Nintendo DSi Shop.");
