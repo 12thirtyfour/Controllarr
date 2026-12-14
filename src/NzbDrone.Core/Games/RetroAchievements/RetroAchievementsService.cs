@@ -752,7 +752,7 @@ namespace NzbDrone.Core.Games.RetroAchievements
 
             foreach (var game in games)
             {
-                if (game == null || string.IsNullOrWhiteSpace(game.GameTitle))
+                if (game == null || string.IsNullOrWhiteSpace(game.GameTitle) || IsAddonTitleForParentPlatform(platformSlug, game.GameTitle))
                 {
                     continue;
                 }
@@ -801,6 +801,31 @@ namespace NzbDrone.Core.Games.RetroAchievements
                 datEntries);
 
             return datEntries.Count;
+        }
+
+        private static bool IsAddonTitleForParentPlatform(string platformSlug, string gameTitle)
+        {
+            if (string.IsNullOrWhiteSpace(platformSlug) || string.IsNullOrWhiteSpace(gameTitle))
+            {
+                return false;
+            }
+
+            switch (platformSlug.Trim().ToLowerInvariant())
+            {
+                case "n64":
+                    return gameTitle.Contains("(64DD)", StringComparison.OrdinalIgnoreCase) ||
+                           gameTitle.Contains("64DD", StringComparison.OrdinalIgnoreCase);
+                case "snes":
+                    return gameTitle.Contains("Satellaview", StringComparison.OrdinalIgnoreCase) ||
+                           gameTitle.Contains("Sufami Turbo", StringComparison.OrdinalIgnoreCase) ||
+                           gameTitle.Contains("(BS)", StringComparison.OrdinalIgnoreCase) ||
+                           gameTitle.StartsWith("BS ", StringComparison.OrdinalIgnoreCase);
+                case "nes":
+                    return gameTitle.Contains("Famicom Disk System", StringComparison.OrdinalIgnoreCase) ||
+                           gameTitle.Contains("(FDS)", StringComparison.OrdinalIgnoreCase);
+                default:
+                    return false;
+            }
         }
 
         public static bool MatchesConsole(string raConsole, string targetConsole)

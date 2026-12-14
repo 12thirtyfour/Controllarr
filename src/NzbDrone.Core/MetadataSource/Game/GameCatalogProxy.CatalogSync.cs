@@ -2026,20 +2026,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
 
                 var (datFile, entries) = _datParserService.Parse(datContent);
-                if (entries != null && string.Equals(platform.Slug, "dsiware", StringComparison.OrdinalIgnoreCase))
+                if (entries != null && entries.Count > 0)
                 {
-                    entries = entries
-                        .Where(e => !string.IsNullOrWhiteSpace(e?.RomName) && !e.RomName.EndsWith(".nds", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
-                }
-                else if (entries != null &&
-                         string.Equals(platform.Slug, "nds", StringComparison.OrdinalIgnoreCase) &&
-                         sourceLabel != null &&
-                         sourceLabel.Contains("DSi", StringComparison.OrdinalIgnoreCase))
-                {
-                    entries = entries
-                        .Where(e => !string.IsNullOrWhiteSpace(e?.RomName) && e.RomName.EndsWith(".nds", StringComparison.OrdinalIgnoreCase))
-                        .ToList();
+                    entries = FilterAddonEntriesFromRemoteDatCache(platform.Slug, sourceLabel, entries);
                 }
 
                 if (entries != null && entries.Count > 0)
@@ -2053,6 +2042,114 @@ namespace NzbDrone.Core.MetadataSource.Game
             catch (Exception ex)
             {
                 _logger?.Trace(ex, "Unable to persist remote DAT hash cache for {0}", platform?.Name);
+            }
+        }
+
+        internal static List<DatEntry> FilterAddonEntriesFromRemoteDatCache(string platformSlug, string sourceLabel, List<DatEntry> entries)
+        {
+            if (entries == null || entries.Count == 0 || string.IsNullOrWhiteSpace(platformSlug))
+            {
+                return entries;
+            }
+
+            var slug = platformSlug.Trim().ToLowerInvariant();
+            switch (slug)
+            {
+                case "dsiware":
+                    return entries
+                        .Where(e => !string.IsNullOrWhiteSpace(e?.RomName) && !e.RomName.EndsWith(".nds", StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                case "nds":
+                    if (sourceLabel != null && sourceLabel.Contains("DSi", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return entries
+                            .Where(e => !string.IsNullOrWhiteSpace(e?.RomName) && e.RomName.EndsWith(".nds", StringComparison.OrdinalIgnoreCase))
+                            .ToList();
+                    }
+
+                    return entries;
+                case "snes":
+                    return entries.Where(e =>
+                    {
+                        if (e == null)
+                        {
+                            return false;
+                        }
+
+                        var rom = e.RomName ?? string.Empty;
+                        var game = e.GameName ?? string.Empty;
+                        if (rom.EndsWith(".bs", StringComparison.OrdinalIgnoreCase) ||
+                            rom.EndsWith(".st", StringComparison.OrdinalIgnoreCase) ||
+                            IsSatellaviewEntry(game, null, rom, e.SmdbPath) ||
+                            game.Contains("Sufami Turbo", StringComparison.OrdinalIgnoreCase) ||
+                            rom.Contains("Sufami Turbo", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return false;
+                        }
+
+                        return true;
+                    }).ToList();
+                case "n64":
+                    return entries.Where(e =>
+                    {
+                        if (e == null)
+                        {
+                            return false;
+                        }
+
+                        var rom = e.RomName ?? string.Empty;
+                        var game = e.GameName ?? string.Empty;
+                        return !rom.EndsWith(".ndd", StringComparison.OrdinalIgnoreCase) &&
+                               !game.Contains("64DD", StringComparison.OrdinalIgnoreCase) &&
+                               !rom.Contains("64DD", StringComparison.OrdinalIgnoreCase);
+                    }).ToList();
+                case "nes":
+                    return entries.Where(e =>
+                    {
+                        if (e == null)
+                        {
+                            return false;
+                        }
+
+                        var rom = e.RomName ?? string.Empty;
+                        var game = e.GameName ?? string.Empty;
+                        return !rom.EndsWith(".fds", StringComparison.OrdinalIgnoreCase) &&
+                               !game.Contains("Famicom Disk System", StringComparison.OrdinalIgnoreCase) &&
+                               !rom.Contains("Famicom Disk System", StringComparison.OrdinalIgnoreCase);
+                    }).ToList();
+                case "genesis":
+                    return entries.Where(e =>
+                    {
+                        if (e == null)
+                        {
+                            return false;
+                        }
+
+                        var rom = e.RomName ?? string.Empty;
+                        var game = e.GameName ?? string.Empty;
+                        return !rom.EndsWith(".32x", StringComparison.OrdinalIgnoreCase) &&
+                               !game.Contains("32X", StringComparison.OrdinalIgnoreCase) &&
+                               !rom.Contains("32X", StringComparison.OrdinalIgnoreCase) &&
+                               !game.Contains("Sega CD", StringComparison.OrdinalIgnoreCase) &&
+                               !rom.Contains("Sega CD", StringComparison.OrdinalIgnoreCase) &&
+                               !game.Contains("Mega-CD", StringComparison.OrdinalIgnoreCase) &&
+                               !rom.Contains("Mega-CD", StringComparison.OrdinalIgnoreCase);
+                    }).ToList();
+                case "tg16":
+                    return entries.Where(e =>
+                    {
+                        if (e == null)
+                        {
+                            return false;
+                        }
+
+                        var rom = e.RomName ?? string.Empty;
+                        var game = e.GameName ?? string.Empty;
+                        return !rom.EndsWith(".sgx", StringComparison.OrdinalIgnoreCase) &&
+                               !IsSuperGrafxEntry(game, null, rom, e.SmdbPath);
+                    }).ToList();
+                default:
+                    return entries;
             }
         }
 

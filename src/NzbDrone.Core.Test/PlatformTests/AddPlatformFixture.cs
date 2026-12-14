@@ -805,7 +805,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                     .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
 
                 Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
-                    .Setup(d => d.FindPlatformByHash(gbcHashes["CRC32"], gbcHashes["SHA-1"], gbcHashes["MD5"], gbcHashes["SHA-256"]))
+                    .Setup(d => d.FindPlatformByHash(gbcHashes["CRC32"], gbcHashes["SHA-1"], gbcHashes["MD5"], gbcHashes["SHA-256"], It.IsAny<string>()))
                     .Returns(new NzbDrone.Core.Dat.DatEntryWithPlatform
                     {
                         PlatformSlug = "gbc",

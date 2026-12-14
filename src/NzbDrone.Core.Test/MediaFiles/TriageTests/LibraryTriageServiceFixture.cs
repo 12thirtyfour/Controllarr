@@ -113,8 +113,8 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(corruptZipPath, Encoding.UTF8.GetBytes("NOT_A_VALID_ZIP_ARCHIVE"));
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null))
-                .Returns((string crc, string sha1, string _, string __) =>
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<string>()))
+                .Returns((string crc, string sha1, string _, string __, string preferredSlug) =>
                 {
                     if (crc != null && Path.GetFileName(misfiledPath) == "Pokemon Crystal.gbc")
                     {
@@ -240,7 +240,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(misfiledPath, misfiledBytes);
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<string>()))
                 .Returns(new DatEntryWithPlatform
                 {
                     PlatformSlug = "gbc",
@@ -258,6 +258,107 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             var refreshedSummary = Subject.GetGlobalSummary();
             refreshedSummary.MisfiledCount.Should().Be(0);
             refreshedSummary.Platforms.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_not_flag_64dd_file_as_misfiled_to_n64_when_resolved_to_64dd()
+        {
+            var ddRoot = Path.Combine(_tempDir, "64dd");
+            var n64Root = Path.Combine(_tempDir, "n64");
+            Directory.CreateDirectory(ddRoot);
+            Directory.CreateDirectory(n64Root);
+
+            var ddPlatform = new Platform
+            {
+                Id = 10,
+                Title = "Nintendo 64DD",
+                TitleSlug = "64dd",
+                Path = ddRoot
+            };
+            var n64Platform = new Platform
+            {
+                Id = 11,
+                Title = "Nintendo 64",
+                TitleSlug = "n64",
+                Path = n64Root
+            };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(10))
+                .Returns(ddPlatform);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(11))
+                .Returns(n64Platform);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Platform> { ddPlatform, n64Platform });
+
+            var ddFile = Path.Combine(ddRoot, "Doshin The Giant 1 (J) v1.1 Zoinkity.z64");
+            File.WriteAllBytes(ddFile, new byte[] { 10, 20, 30, 40, 50 });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "64dd"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "64dd",
+                    DatEntry = new DatEntry { GameName = "Doshin The Giant 1 (J) v1.1 Zoinkity" }
+                });
+
+            var scan = Subject.ScanPlatform(10, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Unverified);
+            scan.Items[0].SuggestedPlatformSlug.Should().BeNull();
+        }
+
+        [Test]
+        public void should_flag_64dd_file_sitting_in_n64_as_misfiled_to_64dd()
+        {
+            var ddRoot = Path.Combine(_tempDir, "64dd");
+            var n64Root = Path.Combine(_tempDir, "n64");
+            Directory.CreateDirectory(ddRoot);
+            Directory.CreateDirectory(n64Root);
+
+            var ddPlatform = new Platform
+            {
+                Id = 10,
+                Title = "Nintendo 64DD",
+                TitleSlug = "64dd",
+                Path = ddRoot
+            };
+            var n64Platform = new Platform
+            {
+                Id = 11,
+                Title = "Nintendo 64",
+                TitleSlug = "n64",
+                Path = n64Root
+            };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(10))
+                .Returns(ddPlatform);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(11))
+                .Returns(n64Platform);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Platform> { ddPlatform, n64Platform });
+
+            var misplacedDdFile = Path.Combine(n64Root, "Doshin The Giant 1 (J) v1.1 Zoinkity.z64");
+            File.WriteAllBytes(misplacedDdFile, new byte[] { 10, 20, 30, 40, 50 });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "n64"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "64dd",
+                    DatEntry = new DatEntry { GameName = "Doshin The Giant 1 (J) v1.1 Zoinkity" }
+                });
+
+            var scan = Subject.ScanPlatform(11, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Misfiled);
+            scan.Items[0].SuggestedPlatformId.Should().Be(10);
+            scan.Items[0].SuggestedPlatformSlug.Should().Be("64dd");
         }
     }
 }

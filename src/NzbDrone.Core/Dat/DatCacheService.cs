@@ -14,6 +14,32 @@ namespace NzbDrone.Core.Dat
 {
     public class DatCacheService : IDatCacheService
     {
+        private static readonly Dictionary<string, string> AddonToParentPlatform = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "64dd", "n64" },
+            { "satellaview", "snes" },
+            { "sufamiturbo", "snes" },
+            { "fds", "nes" },
+            { "32x", "genesis" },
+            { "segacd", "genesis" },
+            { "supergrafx", "tg16" },
+            { "tgcd", "tg16" },
+            { "wiivc", "wii" },
+            { "wiiware", "wii" },
+            { "wiiuvc", "wiiu" },
+            { "wiiueshop", "wiiu" },
+            { "3dsvc", "3ds" },
+            { "3dseshop", "3ds" },
+            { "dsiware", "nds" },
+            { "ereader", "gba" },
+            { "switcheshop", "switch" },
+            { "ps3psn", "ps3" },
+            { "psppsn", "psp" },
+            { "xbla", "xbox360" },
+            { "jaguarcd", "jaguar" },
+            { "neogeocd", "neogeo" }
+        };
+
         private readonly IMainDatabase _database;
         private readonly IEventAggregator _eventAggregator;
 
@@ -758,7 +784,7 @@ namespace NzbDrone.Core.Dat
             }
         }
 
-        public DatEntryWithPlatform FindPlatformByChdSha1(string chdSha1)
+        public DatEntryWithPlatform FindPlatformByChdSha1(string chdSha1, string preferredPlatformSlug = null)
         {
             var norm = DatEntryHashHelper.NormalizeHash(chdSha1);
             if (norm == null)
@@ -768,24 +794,11 @@ namespace NzbDrone.Core.Dat
 
             using (var connection = _database.OpenConnection())
             {
-                var entry = FindByChdSha1WithConnection(connection, norm, null, null);
-                if (entry == null)
-                {
-                    return null;
-                }
+                var candidates = connection.Query<DatEntry>(
+                    @"SELECT * FROM ""DatEntries"" WHERE ""ChdSha1"" = @hash LIMIT 100",
+                    new { hash = norm }).ToList();
 
-                var datFile = connection.QueryFirstOrDefault<DatFile>(@"SELECT * FROM ""DatFiles"" WHERE ""Id"" = @id LIMIT 1", new { id = entry.DatFileId });
-                var desc = datFile?.Description?.Trim().ToLowerInvariant();
-                var platformSlug = !string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc)
-                    ? desc
-                    : PlatformCompatibilityValidator.NormalizePlatformSlug(null, datFile?.Name ?? datFile?.Description);
-
-                return new DatEntryWithPlatform
-                {
-                    DatEntry = entry,
-                    DatFile = datFile,
-                    PlatformSlug = platformSlug
-                };
+                return SelectBestPlatformMatch(connection, candidates, preferredPlatformSlug);
             }
         }
 
@@ -858,39 +871,91 @@ namespace NzbDrone.Core.Dat
             }
         }
 
-        public DatEntryWithPlatform FindPlatformByHash(string crc32, string sha1 = null, string md5 = null, string sha256 = null)
+        public DatEntryWithPlatform FindPlatformByHash(string crc32, string sha1 = null, string md5 = null, string sha256 = null, string preferredPlatformSlug = null)
         {
             using (var connection = _database.OpenConnection())
             {
-                var entry = FindBestMatchWithConnection(connection, crc32, md5, sha1, sha256, null, null);
-                if (entry == null)
-                {
-                    return null;
-                }
-
-                var datFile = connection.QueryFirstOrDefault<DatFile>(@"SELECT * FROM ""DatFiles"" WHERE ""Id"" = @id LIMIT 1", new { id = entry.DatFileId });
-                var desc = datFile?.Description?.Trim().ToLowerInvariant();
-                var platformSlug = !string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc)
-                    ? desc
-                    : PlatformCompatibilityValidator.NormalizePlatformSlug(null, datFile?.Name ?? datFile?.Description);
-
-                return new DatEntryWithPlatform
-                {
-                    DatEntry = entry,
-                    DatFile = datFile,
-                    PlatformSlug = platformSlug
-                };
+                var candidates = FindHashCandidatesWithConnection(connection, crc32, md5, sha1, sha256);
+                return SelectBestPlatformMatch(connection, candidates, preferredPlatformSlug);
             }
         }
 
-        private static DatEntry FindBestMatchWithConnection(
+        private static DatEntryWithPlatform SelectBestPlatformMatch(
+            System.Data.IDbConnection connection,
+            List<DatEntry> candidates,
+            string preferredPlatformSlug)
+        {
+            if (candidates == null || candidates.Count == 0)
+            {
+                return null;
+            }
+
+            var datFileIds = candidates.Select(c => c.DatFileId).Distinct().ToList();
+            var idList = string.Join(",", datFileIds);
+            var datFilesById = connection.Query<DatFile>($@"SELECT * FROM ""DatFiles"" WHERE ""Id"" IN ({idList})")
+                .ToDictionary(d => d.Id);
+
+            var resolved = new List<(DatEntry Entry, DatFile DatFile, string PlatformSlug)>(candidates.Count);
+            foreach (var entry in candidates)
+            {
+                datFilesById.TryGetValue(entry.DatFileId, out var datFile);
+                var desc = datFile?.Description?.Trim().ToLowerInvariant();
+                var slug = !string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc)
+                    ? desc
+                    : PlatformCompatibilityValidator.NormalizePlatformSlug(null, datFile?.Name ?? datFile?.Description);
+
+                resolved.Add((entry, datFile, slug));
+            }
+
+            var shadowedParents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in resolved)
+            {
+                if (!string.IsNullOrWhiteSpace(item.PlatformSlug) &&
+                    AddonToParentPlatform.TryGetValue(item.PlatformSlug, out var parentSlug))
+                {
+                    shadowedParents.Add(parentSlug);
+                }
+            }
+
+            var filtered = resolved;
+            if (shadowedParents.Count > 0)
+            {
+                var nonShadowed = resolved
+                    .Where(r => string.IsNullOrWhiteSpace(r.PlatformSlug) || !shadowedParents.Contains(r.PlatformSlug))
+                    .ToList();
+
+                if (nonShadowed.Count > 0)
+                {
+                    filtered = nonShadowed;
+                }
+            }
+
+            var winner = filtered[0];
+            if (!string.IsNullOrWhiteSpace(preferredPlatformSlug))
+            {
+                var preferred = filtered.FirstOrDefault(r =>
+                    string.Equals(r.PlatformSlug, preferredPlatformSlug, StringComparison.OrdinalIgnoreCase));
+
+                if (preferred.Entry != null)
+                {
+                    winner = preferred;
+                }
+            }
+
+            return new DatEntryWithPlatform
+            {
+                DatEntry = winner.Entry,
+                DatFile = winner.DatFile,
+                PlatformSlug = winner.PlatformSlug
+            };
+        }
+
+        private static List<DatEntry> FindHashCandidatesWithConnection(
             System.Data.IDbConnection connection,
             string crc32,
             string md5,
             string sha1,
-            string sha256,
-            string platformSlug,
-            string platformName)
+            string sha256)
         {
             var normSha256 = string.IsNullOrWhiteSpace(sha256) ? null : sha256.Trim().ToLowerInvariant();
             var normSha1 = string.IsNullOrWhiteSpace(sha1) ? null : sha1.Trim().ToLowerInvariant();
@@ -926,17 +991,28 @@ namespace NzbDrone.Core.Dat
                 hashQueries.Add((@"SELECT * FROM ""DatEntries"" WHERE ""Crc32"" = @hash LIMIT 100", normCrc32));
             }
 
-            List<DatEntry> candidates = null;
-
             foreach (var (sql, hash) in hashQueries)
             {
                 var tierMatches = connection.Query<DatEntry>(sql, new { hash }).ToList();
                 if (tierMatches.Count > 0)
                 {
-                    candidates = tierMatches;
-                    break;
+                    return tierMatches;
                 }
             }
+
+            return null;
+        }
+
+        private static DatEntry FindBestMatchWithConnection(
+            System.Data.IDbConnection connection,
+            string crc32,
+            string md5,
+            string sha1,
+            string sha256,
+            string platformSlug,
+            string platformName)
+        {
+            var candidates = FindHashCandidatesWithConnection(connection, crc32, md5, sha1, sha256);
 
             if (candidates == null || candidates.Count == 0)
             {

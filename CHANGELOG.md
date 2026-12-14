@@ -6,6 +6,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-14
 
+### Fixed
+- **Add-On Platform Library Triage & DAT Isolation (`PlatformCatalogService.cs`, `DatCacheService.cs`, `LibraryTriageService.cs`, `GameCatalogProxy.CatalogSync.cs`, `RetroAchievementsService.cs`)**:
+  - Allowed `.z64`/`.n64`/`.v64` cartridge conversion ROMs on `64dd` while keeping `GetPlatformByExtension(".z64")` mapped to `n64` so 64DD cartridge conversions are hashed and verified instead of skipped during disk scans.
+  - Updated `DatCacheService.FindPlatformByHash` and `FindPlatformByChdSha1` to prioritize dedicated add-on platforms (`64dd`, `satellaview`, `sufamiturbo`, `fds`, `32x`, `segacd`, `supergrafx`, `tgcd`, Virtual Console/eShop/PSN/XBLA/CD add-ons) over their parent console when a hash exists in both, and to prefer `preferredPlatformSlug` (`LibraryTriageService` now passes the current platform slug) among unrelated ties.
+  - Filtered leaked add-on entries out of parent console remote DAT caches (`CacheRemoteDatEntries`) and RetroAchievements DAT sync (`SyncPlatformVerifiedHashesToDatCache`) for `snes`, `n64`, `nes`, `genesis`, and `tg16`.
+
 ### Removed
 - **`CustomFormats`, `ReleaseProfiles`, and `DelayProfiles` Subsystems (Phase 1 Pruning Complete)**:
   - Removed the legacy `CustomFormats` subsystem (`NzbDrone.Core/CustomFormats`, `CustomFormatIntConverter`/`CustomFormatSpecificationConverter`, `CustomFormatAllowedByProfileSpecification`, `LocalGameCustomFormatCalculationService`, `CleanupQualityProfileFormatItems`, `ProfileFormatItem`, V3/V5 `CustomFormats` controllers/resources, `{Custom Formats}`/`{Custom Format}` organizer tokens, Discord/Webhook/CustomScript custom format payloads, frontend `Settings/CustomFormats`, `GameFormats`, `formatCustomFormatScore`, and custom format table columns/filters/tests).

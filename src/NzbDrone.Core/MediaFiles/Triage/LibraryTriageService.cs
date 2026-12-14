@@ -584,8 +584,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
             }
 
             var crossMatch = !string.IsNullOrWhiteSpace(chdSha1)
-                ? _datCacheService.FindPlatformByChdSha1(chdSha1)
-                : _datCacheService.FindPlatformByHash(crc32, sha1);
+                ? _datCacheService.FindPlatformByChdSha1(chdSha1, platform.TitleSlug)
+                : _datCacheService.FindPlatformByHash(crc32, sha1, preferredPlatformSlug: platform.TitleSlug);
 
             if (crossMatch?.PlatformSlug != null &&
                 !string.Equals(crossMatch.PlatformSlug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase) &&

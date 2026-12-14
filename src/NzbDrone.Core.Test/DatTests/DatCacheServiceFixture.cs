@@ -767,5 +767,131 @@ namespace NzbDrone.Core.Test.DatTests
             Subject.FindByCrc32("crc999").Should().NotBeNull();
             Subject.FindByCrc32("crc1").Should().BeNull();
         }
+
+        [Test]
+        public void Should_prefer_addon_platform_over_parent_when_hash_exists_in_both()
+        {
+            var n64Dat = new DatFile
+            {
+                Name = "Nintendo - Nintendo 64 (SmokeMonster SMDB)",
+                Description = "n64",
+                Category = "SmokeMonster SMDB"
+            };
+
+            var ddDat = new DatFile
+            {
+                Name = "Nintendo - Nintendo 64DD (SmokeMonster SMDB)",
+                Description = "64dd",
+                Category = "SmokeMonster SMDB"
+            };
+
+            Subject.Insert(n64Dat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Doshin The Giant 1 (J) v1.1 Zoinkity",
+                    RomName = "Doshin The Giant 1 (J) v1.1 Zoinkity.z64",
+                    Crc32 = "001c8a73",
+                    Sha1 = "e039a74d4e6b99e245affa702cb6570b8c8133d6"
+                }
+            });
+
+            Subject.Insert(ddDat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Doshin The Giant 1 (J) v1.1 Zoinkity",
+                    RomName = "Doshin The Giant 1 (J) v1.1 Zoinkity.z64",
+                    Crc32 = "001c8a73",
+                    Sha1 = "e039a74d4e6b99e245affa702cb6570b8c8133d6"
+                }
+            });
+
+            Subject.FindPlatformByHash("001c8a73", "e039a74d4e6b99e245affa702cb6570b8c8133d6", preferredPlatformSlug: "64dd")?.PlatformSlug.Should().Be("64dd");
+            Subject.FindPlatformByHash("001c8a73", "e039a74d4e6b99e245affa702cb6570b8c8133d6", preferredPlatformSlug: "n64")?.PlatformSlug.Should().Be("64dd");
+            Subject.FindPlatformByHash("001c8a73", "e039a74d4e6b99e245affa702cb6570b8c8133d6")?.PlatformSlug.Should().Be("64dd");
+
+            var snesDat = new DatFile
+            {
+                Name = "Super Nintendo Entertainment System (TOSEC)",
+                Description = "snes",
+                Category = "TOSEC"
+            };
+
+            var bsDat = new DatFile
+            {
+                Name = "Nintendo - Satellaview (SmokeMonster SMDB)",
+                Description = "satellaview",
+                Category = "SmokeMonster SMDB"
+            };
+
+            Subject.Insert(snesDat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "BS Zelda (Japan)",
+                    RomName = "BS Zelda (Japan).bs",
+                    Crc32 = "bs112233",
+                    Sha1 = "bs1122334455667788990011223344556677889900"
+                }
+            });
+
+            Subject.Insert(bsDat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "BS Zelda (Japan)",
+                    RomName = "BS Zelda (Japan).bs",
+                    Crc32 = "bs112233",
+                    Sha1 = "bs1122334455667788990011223344556677889900"
+                }
+            });
+
+            Subject.FindPlatformByHash("bs112233", "bs1122334455667788990011223344556677889900", preferredPlatformSlug: "satellaview")?.PlatformSlug.Should().Be("satellaview");
+            Subject.FindPlatformByHash("bs112233", "bs1122334455667788990011223344556677889900", preferredPlatformSlug: "snes")?.PlatformSlug.Should().Be("satellaview");
+        }
+
+        [Test]
+        public void Should_prefer_current_platform_when_hash_matches_unrelated_platforms()
+        {
+            var p1Dat = new DatFile
+            {
+                Name = "Game Boy (No-Intro)",
+                Description = "gb",
+                Category = "No-Intro"
+            };
+
+            var p2Dat = new DatFile
+            {
+                Name = "Game Boy Color (No-Intro)",
+                Description = "gbc",
+                Category = "No-Intro"
+            };
+
+            Subject.Insert(p1Dat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Shared Cart (USA)",
+                    RomName = "Shared Cart (USA).gb",
+                    Crc32 = "abcd1234",
+                    Sha1 = "abcd1234abcd1234abcd1234abcd1234abcd1234"
+                }
+            });
+
+            Subject.Insert(p2Dat, new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Shared Cart (USA)",
+                    RomName = "Shared Cart (USA).gbc",
+                    Crc32 = "abcd1234",
+                    Sha1 = "abcd1234abcd1234abcd1234abcd1234abcd1234"
+                }
+            });
+
+            Subject.FindPlatformByHash("abcd1234", "abcd1234abcd1234abcd1234abcd1234abcd1234", preferredPlatformSlug: "gbc")?.PlatformSlug.Should().Be("gbc");
+            Subject.FindPlatformByHash("abcd1234", "abcd1234abcd1234abcd1234abcd1234abcd1234", preferredPlatformSlug: "gb")?.PlatformSlug.Should().Be("gb");
+        }
     }
 }

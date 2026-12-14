@@ -90,7 +90,7 @@ namespace NzbDrone.Core.Games
                     { "EU", "64DD" },
                     { "JP", "64DD" }
                 },
-                RomFileExtensions = new List<string> { ".ndd" }
+                RomFileExtensions = new List<string> { ".ndd", ".z64", ".n64", ".v64" }
             },
             new PlatformDefinition
             {
@@ -1220,7 +1220,7 @@ namespace NzbDrone.Core.Games
             ["satellaview"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".bs", ".sfc", ".smc" },
             ["sufamiturbo"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".st" },
             ["n64"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".z64", ".n64", ".v64" },
-            ["64dd"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".ndd" },
+            ["64dd"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".ndd", ".z64", ".n64", ".v64" },
             ["gb"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".gb" },
             ["gbc"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".gbc" },
             ["gba"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".gba" },

@@ -426,7 +426,7 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             };
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1Hex, It.IsAny<string>(), It.IsAny<string>()))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1Hex, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns(new DatEntryWithPlatform
                 {
                     DatEntry = datEntry,

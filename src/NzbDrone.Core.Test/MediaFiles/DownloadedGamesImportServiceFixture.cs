@@ -640,7 +640,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists(tempFile)).Returns(true);
 
                 Mocker.GetMock<IDatCacheService>()
-                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                     .Returns(new DatEntryWithPlatform
                     {
                         DatEntry = new DatEntry { GameName = "Donkey Kong Arcade", RomName = "Donkey Kong Arcade.a26" },
@@ -721,7 +721,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                 Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists(tempFile)).Returns(true);
 
                 Mocker.GetMock<IDatCacheService>()
-                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Setup(s => s.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                     .Returns(new DatEntryWithPlatform
                     {
                         DatEntry = new DatEntry { GameName = "Donkey Kong Arcade", RomName = "Donkey Kong Arcade.a26" },

@@ -355,5 +355,13 @@ namespace NzbDrone.Core.Test.ParserTests
             PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(releaseTitle).Should().Be(isPc);
             PlatformCompatibilityValidator.IsCompatible(releaseTitle, "dreamcast", "Sega Dreamcast").Should().Be(!isPc);
         }
+
+        [Test]
+        public void should_allow_z64_cartridge_conversions_on_64dd_while_preserving_extension_ownership()
+        {
+            PlatformCompatibilityValidator.IsLocalFileCompatible("Doshin The Giant 1 (J) v1.1 Zoinkity.z64", "64dd", "Nintendo 64DD").Should().BeTrue();
+            PlatformCompatibilityValidator.GetPlatformByExtension(".z64").Should().Be("n64");
+            PlatformCompatibilityValidator.GetPlatformByExtension(".ndd").Should().Be("64dd");
+        }
     }
 }
