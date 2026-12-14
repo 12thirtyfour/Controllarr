@@ -6,7 +6,6 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Delay;
 
 namespace NzbDrone.Core.DecisionEngine
 {
@@ -15,14 +14,11 @@ namespace NzbDrone.Core.DecisionEngine
         private static readonly Regex CollectionYearRegex = new Regex(@"\b(20(?:1[5-9]|2[0-9]|30))\b", RegexOptions.Compiled);
         private static readonly Regex NkitRegex = new Regex(@"(\.nkit\.|\bnkit\b|\(nkit\)|\[nkit\])", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private readonly IDelayProfileService _delayProfileService;
-
         public delegate int CompareDelegate(DownloadDecision x, DownloadDecision y);
         public delegate int CompareDelegate<TSubject, TValue>(DownloadDecision x, DownloadDecision y);
 
-        public DownloadDecisionComparer(IDelayProfileService delayProfileService)
+        public DownloadDecisionComparer()
         {
-            _delayProfileService = delayProfileService;
         }
 
         public int Compare(DownloadDecision x, DownloadDecision y)
@@ -338,19 +334,7 @@ namespace NzbDrone.Core.DecisionEngine
         {
             var result = CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
             {
-                var delayProfile = _delayProfileService.BestForTags(remoteEpisode.Series.Tags);
                 var downloadProtocol = remoteEpisode.Release.DownloadProtocol;
-
-                if (delayProfile?.ProtocolPriority != null && delayProfile.ProtocolPriority.Count > 0)
-                {
-                    var index = delayProfile.ProtocolPriority.IndexOf(downloadProtocol);
-                    return index >= 0 ? delayProfile.ProtocolPriority.Count - index : 0;
-                }
-
-                if (delayProfile != null && delayProfile.PreferredProtocol != DownloadProtocol.Unknown)
-                {
-                    return downloadProtocol == delayProfile.PreferredProtocol ? 1 : 0;
-                }
 
                 return downloadProtocol switch
                 {

@@ -12,7 +12,6 @@ using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
@@ -27,8 +26,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            GivenPreferredDownloadProtocol(DownloadProtocol.Usenet);
-
             _series = Builder<Platform>.CreateNew()
                 .With(e => e.QualityProfile = new QualityProfile
                 {
@@ -79,16 +76,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             remoteEpisode.Series = _series;
 
             return remoteEpisode;
-        }
-
-        private void GivenPreferredDownloadProtocol(DownloadProtocol downloadProtocol)
-        {
-            Mocker.GetMock<IDelayProfileService>()
-                  .Setup(s => s.BestForTags(It.IsAny<HashSet<int>>()))
-                  .Returns(new DelayProfile
-                  {
-                      PreferredProtocol = downloadProtocol
-                  });
         }
 
         [Test]
@@ -247,35 +234,22 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_put_usenet_above_torrent_when_usenet_is_preferred()
+        public void should_put_http_above_torrent_and_torrent_above_usenet_by_default()
         {
-            GivenPreferredDownloadProtocol(DownloadProtocol.Usenet);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Torrent);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Usenet);
+            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Usenet);
+            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Torrent);
+            var remoteEpisode3 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Http);
 
             var decisions = new List<DownloadDecision>();
             decisions.Add(new DownloadDecision(remoteEpisode1));
             decisions.Add(new DownloadDecision(remoteEpisode2));
+            decisions.Add(new DownloadDecision(remoteEpisode3));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Release.DownloadProtocol.Should().Be(DownloadProtocol.Usenet);
-        }
-
-        [Test]
-        public void should_put_torrent_above_usenet_when_torrent_is_preferred()
-        {
-            GivenPreferredDownloadProtocol(DownloadProtocol.Torrent);
-
-            var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Torrent);
-            var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English, downloadProtocol: DownloadProtocol.Usenet);
-
-            var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode1));
-            decisions.Add(new DownloadDecision(remoteEpisode2));
-
-            var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Release.DownloadProtocol.Should().Be(DownloadProtocol.Torrent);
+            qualifiedReports.Select(r => r.RemoteEpisode.Release.DownloadProtocol).Should().ContainInOrder(
+                DownloadProtocol.Http,
+                DownloadProtocol.Torrent,
+                DownloadProtocol.Usenet);
         }
 
         [Test]

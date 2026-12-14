@@ -1,23 +1,17 @@
 import React, { useMemo } from 'react';
 import ModelBase from 'App/ModelBase';
-import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
-import MiddleTruncate from 'Components/MiddleTruncate';
 import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import ModalSection from 'Components/ModalSection';
-import settingsCardStyles from 'Components/SettingsCard/SettingsCard.module.css';
 import { kinds } from 'Helpers/Props';
 import usePlatform from 'Platform/usePlatform';
 import { useDownloadClientsWithIds } from 'Settings/DownloadClients/DownloadClients/useDownloadClients';
 import { useIndexersWithIds } from 'Settings/Indexers/useIndexers';
 import { useConnectionsWithIds } from 'Settings/Notifications/useConnections';
-import { useDelayProfilesWithIds } from 'Settings/Profiles/Delay/useDelayProfiles';
-import { useReleaseProfilesWithIds } from 'Settings/Profiles/Release/useReleaseProfiles';
 import translate from 'Utilities/String/translate';
-import TagDetailsDelayProfile from './TagDetailsDelayProfile';
 import styles from './TagDetailsModalContent.module.css';
 
 function findMatchingItems<T extends ModelBase>(
@@ -53,9 +47,7 @@ function useMatchingPlatforms(platformIds: number[]) {
 export interface TagDetailsModalContentProps {
   label: string;
   isTagUsed: boolean;
-  delayProfileIds: number[];
   notificationIds: number[];
-  releaseProfileIds: number[];
   indexerIds: number[];
   downloadClientIds: number[];
   seriesIds: number[];
@@ -66,9 +58,7 @@ export interface TagDetailsModalContentProps {
 function TagDetailsModalContent({
   label,
   isTagUsed,
-  delayProfileIds = [],
   notificationIds = [],
-  releaseProfileIds = [],
   indexerIds = [],
   downloadClientIds = [],
   seriesIds = [],
@@ -76,10 +66,6 @@ function TagDetailsModalContent({
   onDeleteTagPress,
 }: TagDetailsModalContentProps) {
   const platforms = useMatchingPlatforms(seriesIds);
-
-  const delayProfiles = useDelayProfilesWithIds(delayProfileIds);
-
-  const releaseProfiles = useReleaseProfilesWithIds(releaseProfileIds);
   const notifications = useConnectionsWithIds(notificationIds);
   const indexers = useIndexersWithIds(indexerIds);
   const downloadClients = useDownloadClientsWithIds(downloadClientIds);
@@ -101,74 +87,10 @@ function TagDetailsModalContent({
           </ModalSection>
         ) : null}
 
-        {delayProfiles.length ? (
-          <ModalSection title={translate('DelayProfile')}>
-            {delayProfiles.map((item) => {
-              const {
-                id,
-                preferredProtocol,
-                enableUsenet,
-                enableTorrent,
-                usenetDelay,
-                torrentDelay,
-              } = item;
-
-              return (
-                <TagDetailsDelayProfile
-                  key={id}
-                  preferredProtocol={preferredProtocol}
-                  enableUsenet={enableUsenet}
-                  enableTorrent={enableTorrent}
-                  usenetDelay={usenetDelay}
-                  torrentDelay={torrentDelay}
-                />
-              );
-            })}
-          </ModalSection>
-        ) : null}
-
         {notifications.length ? (
           <ModalSection title={translate('Connections')}>
             {notifications.map((item) => {
               return <div key={item.id}>{item.name}</div>;
-            })}
-          </ModalSection>
-        ) : null}
-
-        {releaseProfiles.length ? (
-          <ModalSection title={translate('ReleaseProfiles')}>
-            {releaseProfiles.map((item) => {
-              return (
-                <div key={item.id} className={styles.restriction}>
-                  <div>
-                    {item.required.map((r) => {
-                      return (
-                        <Label
-                          key={r}
-                          className={settingsCardStyles.truncatedLabel}
-                          kind={kinds.SUCCESS}
-                        >
-                          <MiddleTruncate text={r} />
-                        </Label>
-                      );
-                    })}
-                  </div>
-
-                  <div>
-                    {item.ignored.map((i) => {
-                      return (
-                        <Label
-                          key={i}
-                          className={settingsCardStyles.truncatedLabel}
-                          kind={kinds.DANGER}
-                        >
-                          <MiddleTruncate text={i} />
-                        </Label>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
             })}
           </ModalSection>
         ) : null}

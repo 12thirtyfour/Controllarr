@@ -1,18 +1,15 @@
 using NLog;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Profiles.Delay;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
     public class ProtocolSpecification : IDownloadDecisionEngineSpecification
     {
-        private readonly IDelayProfileService _delayProfileService;
         private readonly Logger _logger;
 
-        public ProtocolSpecification(IDelayProfileService delayProfileService, Logger logger)
+        public ProtocolSpecification(Logger logger)
         {
-            _delayProfileService = delayProfileService;
             _logger = logger;
         }
 

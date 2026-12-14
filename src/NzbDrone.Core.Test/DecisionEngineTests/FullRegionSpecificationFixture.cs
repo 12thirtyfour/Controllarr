@@ -1,14 +1,11 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using FizzWare.NBuilder;
 using FluentAssertions;
-using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.DecisionEngineTests
@@ -21,10 +18,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [SetUp]
         public void Setup()
         {
-            Mocker.GetMock<IReleaseProfileService>()
-                  .Setup(s => s.EnabledForTags(It.IsAny<HashSet<int>>(), It.IsAny<int>()))
-                  .Returns(new List<ReleaseProfile>());
-
             var show = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
             _remoteEpisode = new RemoteGame
             {
@@ -79,44 +72,6 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         {
             _remoteEpisode.Episodes.Last().ReleaseDateUtc = null;
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_true_if_one_episode_has_not_aired_and_release_profile_allows_it()
-        {
-            Mocker.GetMock<IReleaseProfileService>()
-                  .Setup(s => s.EnabledForTags(It.IsAny<HashSet<int>>(), It.IsAny<int>()))
-                  .Returns(new List<ReleaseProfile>
-                  {
-                      new()
-                      {
-                          AllowSeasonPackWithoutAllEpisodesAired = true
-                      }
-                  });
-
-            _remoteEpisode.Episodes.Last().ReleaseDateUtc = DateTime.UtcNow.AddDays(+2);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
-        }
-
-        [Test]
-        public void should_return_false_if_one_release_profile_does_not_allow_it()
-        {
-            Mocker.GetMock<IReleaseProfileService>()
-                  .Setup(s => s.EnabledForTags(It.IsAny<HashSet<int>>(), It.IsAny<int>()))
-                  .Returns(new List<ReleaseProfile>
-                  {
-                      new()
-                      {
-                          AllowSeasonPackWithoutAllEpisodesAired = true
-                      },
-                      new()
-                      {
-                          AllowSeasonPackWithoutAllEpisodesAired = false
-                      }
-                  });
-
-            _remoteEpisode.Episodes.Last().ReleaseDateUtc = DateTime.UtcNow.AddDays(+2);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
         }
     }
 }

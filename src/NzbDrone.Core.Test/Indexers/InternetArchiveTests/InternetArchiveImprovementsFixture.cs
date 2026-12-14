@@ -19,7 +19,6 @@ using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Test.Common;
 
@@ -86,11 +85,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
         [Test]
         public void should_rank_dat_verified_and_primary_archive_order_higher_in_comparer()
         {
-            var delayProfileService = new Mock<IDelayProfileService>();
-            delayProfileService.Setup(d => d.BestForTags(It.IsAny<HashSet<int>>()))
-                .Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Unknown });
-
-            var comparer = new DownloadDecisionComparer(delayProfileService.Object);
+            var comparer = new DownloadDecisionComparer();
 
             var verifiedRank2 = MakeDecision("Game A", DownloadProtocol.Http, isDatVerified: true, primaryArchiveRank: 2);
             var unverifiedRank1 = MakeDecision("Game B", DownloadProtocol.Http, isDatVerified: false, primaryArchiveRank: 1);
@@ -240,11 +235,7 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
         [Test]
         public void should_prefer_clean_disc_dump_over_nkit_iso_in_decision_comparer()
         {
-            var delayService = new Mock<IDelayProfileService>();
-            delayService.Setup(d => d.BestForTags(It.IsAny<HashSet<int>>()))
-                .Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Http });
-
-            var comparer = new DownloadDecisionComparer(delayService.Object);
+            var comparer = new DownloadDecisionComparer();
 
             var nkitRelease = MakeDecision("Animal Crossing - City Folk (USA).nkit.iso", DownloadProtocol.Http, false, 0);
             var cleanRelease = MakeDecision("Animal Crossing - City Folk (USA).rvz", DownloadProtocol.Http, false, 0);

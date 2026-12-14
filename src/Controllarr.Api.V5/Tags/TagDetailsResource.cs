@@ -6,10 +6,7 @@ namespace Controllarr.Api.V5.Tags;
 public class TagDetailsResource : RestResource
 {
     public string? Label { get; set; }
-    public List<int> DelayProfileIds { get; set; } = [];
     public List<int> NotificationIds { get; set; } = [];
-    public List<int> RestrictionIds { get; set; } = [];
-    public List<int> ExcludedReleaseProfileIds { get; set; } = [];
     public List<int> IndexerIds { get; set; } = [];
     public List<int> DownloadClientIds { get; set; } = [];
     public List<int> SeriesIds { get; set; } = [];
@@ -23,10 +20,7 @@ public static class TagDetailsResourceMapper
         {
             Id = model.Id,
             Label = model.Label,
-            DelayProfileIds = model.DelayProfileIds,
             NotificationIds = model.NotificationIds,
-            RestrictionIds = model.RestrictionIds,
-            ExcludedReleaseProfileIds = model.ExcludedReleaseProfileIds,
             IndexerIds = model.IndexerIds,
             DownloadClientIds = model.DownloadClientIds,
             SeriesIds = model.SeriesIds

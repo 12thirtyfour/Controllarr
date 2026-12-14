@@ -17,7 +17,6 @@ using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Platforms.Events;
-using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Queue;
@@ -53,7 +52,6 @@ namespace NzbDrone.Core.Download.Pending
         private readonly IPendingReleaseRepository _repository;
         private readonly IPlatformService _seriesService;
         private readonly IParsingService _parsingService;
-        private readonly IDelayProfileService _delayProfileService;
         private readonly ITaskManager _taskManager;
         private readonly IConfigService _configService;
         private readonly ICustomFormatCalculationService _formatCalculator;
@@ -69,7 +67,6 @@ namespace NzbDrone.Core.Download.Pending
                                     IPendingReleaseRepository repository,
                                     IPlatformService seriesService,
                                     IParsingService parsingService,
-                                    IDelayProfileService delayProfileService,
                                     ITaskManager taskManager,
                                     IConfigService configService,
                                     ICustomFormatCalculationService formatCalculator,
@@ -83,7 +80,6 @@ namespace NzbDrone.Core.Download.Pending
             _repository = repository;
             _seriesService = seriesService;
             _parsingService = parsingService;
-            _delayProfileService = delayProfileService;
             _taskManager = taskManager;
             _configService = configService;
             _formatCalculator = formatCalculator;
@@ -597,11 +593,7 @@ namespace NzbDrone.Core.Download.Pending
 
         private int GetDelay(RemoteGame remoteEpisode)
         {
-            var delayProfile = _delayProfileService.AllForTags(remoteEpisode.Series.Tags).OrderBy(d => d.Order).First();
-            var delay = delayProfile.GetProtocolDelay(remoteEpisode.Release.DownloadProtocol);
-            var minimumAge = _configService.MinimumAge;
-
-            return new[] { delay, minimumAge }.Max();
+            return _configService.MinimumAge;
         }
 
         private void RemoveGrabbed(RemoteGame remoteEpisode)
@@ -678,19 +670,12 @@ namespace NzbDrone.Core.Download.Pending
 
         private int PrioritizeDownloadProtocol(Platform series, DownloadProtocol downloadProtocol)
         {
-            if (series == null)
+            return downloadProtocol switch
             {
-                return 1;
-            }
-
-            var delayProfile = _delayProfileService.BestForTags(series.Tags ?? new HashSet<int>());
-
-            if (delayProfile != null && downloadProtocol == delayProfile.PreferredProtocol)
-            {
-                return 0;
-            }
-
-            return 1;
+                DownloadProtocol.Http => 0,
+                DownloadProtocol.Torrent => 1,
+                _ => 2
+            };
         }
 
         private void UpdatePendingReleases()

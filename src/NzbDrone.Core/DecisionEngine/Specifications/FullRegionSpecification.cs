@@ -3,18 +3,15 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Profiles.Releases;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
     public class FullRegionSpecification : IDownloadDecisionEngineSpecification
     {
-        private readonly IReleaseProfileService _releaseProfileService;
         private readonly Logger _logger;
 
-        public FullRegionSpecification(IReleaseProfileService releaseProfileService, Logger logger)
+        public FullRegionSpecification(Logger logger)
         {
-            _releaseProfileService = releaseProfileService;
             _logger = logger;
         }
 
@@ -23,7 +20,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteGame subject, ReleaseDecisionInformation information)
         {
-            if (subject.ParsedEpisodeInfo.FullSeason && !AllowedWithoutAllEpisodesAired(subject))
+            if (subject.ParsedEpisodeInfo.FullSeason)
             {
                 _logger.Debug("Checking if all games in full region release have released. {0}", subject.Release.Title);
 
@@ -35,22 +32,6 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
             }
 
             return DownloadSpecDecision.Accept();
-        }
-
-        private bool AllowedWithoutAllEpisodesAired(RemoteGame subject)
-        {
-            var releaseProfiles = _releaseProfileService.EnabledForTags(subject.Series.Tags, subject.Release.IndexerId);
-
-            if (releaseProfiles.Empty())
-            {
-                return false;
-            }
-
-            // If multiple Release Profiles apply, the most restrictive one (i.e. the one that still
-            // requires all episodes to have aired) wins.
-            var bestProfile = releaseProfiles.OrderBy(p => p.AllowSeasonPackWithoutAllEpisodesAired).First();
-
-            return bestProfile.AllowSeasonPackWithoutAllEpisodesAired;
         }
     }
 }

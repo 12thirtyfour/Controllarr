@@ -6,8 +6,6 @@ using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Delay;
-using NzbDrone.Core.Profiles.Releases;
 
 namespace NzbDrone.Core.Tags
 {
@@ -28,27 +26,21 @@ namespace NzbDrone.Core.Tags
     {
         private readonly ITagRepository _repo;
         private readonly IEventAggregator _eventAggregator;
-        private readonly IDelayProfileService _delayProfileService;
         private readonly INotificationFactory _notificationFactory;
-        private readonly IReleaseProfileService _releaseProfileService;
         private readonly IPlatformService _seriesService;
         private readonly IIndexerFactory _indexerService;
         private readonly IDownloadClientFactory _downloadClientFactory;
 
         public TagService(ITagRepository repo,
                           IEventAggregator eventAggregator,
-                          IDelayProfileService delayProfileService,
                           INotificationFactory notificationFactory,
-                          IReleaseProfileService releaseProfileService,
                           IPlatformService seriesService,
                           IIndexerFactory indexerService,
                           IDownloadClientFactory downloadClientFactory)
         {
             _repo = repo;
             _eventAggregator = eventAggregator;
-            _delayProfileService = delayProfileService;
             _notificationFactory = notificationFactory;
-            _releaseProfileService = releaseProfileService;
             _seriesService = seriesService;
             _indexerService = indexerService;
             _downloadClientFactory = downloadClientFactory;
@@ -79,10 +71,7 @@ namespace NzbDrone.Core.Tags
         public TagDetails Details(int tagId)
         {
             var tag = GetTag(tagId);
-            var delayProfiles = _delayProfileService.AllForTag(tagId);
             var notifications = _notificationFactory.AllForTag(tagId);
-            var releaseProfiles = _releaseProfileService.AllForTag(tagId);
-            var excludedReleaseProfiles = _releaseProfileService.AllExcludedForTag(tagId);
             var series = _seriesService.AllForTag(tagId);
             var indexers = _indexerService.AllForTag(tagId);
             var downloadClients = _downloadClientFactory.AllForTag(tagId);
@@ -91,10 +80,7 @@ namespace NzbDrone.Core.Tags
             {
                 Id = tagId,
                 Label = tag.Label,
-                DelayProfileIds = delayProfiles.Select(c => c.Id).ToList(),
                 NotificationIds = notifications.Select(c => c.Id).ToList(),
-                RestrictionIds = releaseProfiles.Select(c => c.Id).ToList(),
-                ExcludedReleaseProfileIds = excludedReleaseProfiles.Select(c => c.Id).ToList(),
                 SeriesIds = series.Select(c => c.Id).ToList(),
                 IndexerIds = indexers.Select(c => c.Id).ToList(),
                 DownloadClientIds = downloadClients.Select(c => c.Id).ToList()
@@ -104,10 +90,7 @@ namespace NzbDrone.Core.Tags
         public List<TagDetails> Details()
         {
             var tags = All();
-            var delayProfiles = _delayProfileService.All();
             var notifications = _notificationFactory.All();
-            var releaseProfiles = _releaseProfileService.All();
-            var excludedReleaseProfiles = _releaseProfileService.All();
             var series = _seriesService.GetAllSeriesTags();
             var indexers = _indexerService.All();
             var downloadClients = _downloadClientFactory.All();
@@ -120,10 +103,7 @@ namespace NzbDrone.Core.Tags
                     {
                         Id = tag.Id,
                         Label = tag.Label,
-                        DelayProfileIds = delayProfiles.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         NotificationIds = notifications.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
-                        RestrictionIds = releaseProfiles.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
-                        ExcludedReleaseProfileIds = excludedReleaseProfiles.Where(c => c.ExcludedTags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         SeriesIds = series.Where(c => c.Value.Contains(tag.Id)).Select(c => c.Key).ToList(),
                         IndexerIds = indexers.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         DownloadClientIds = downloadClients.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),

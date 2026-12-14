@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using FluentAssertions;
-using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Datastore;
@@ -9,7 +8,6 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Delay;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Qualities;
 
@@ -22,15 +20,11 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         private DownloadDecision _decisionPinned;
         private DownloadDecision _decisionLatestRev;
         private DownloadDecision _decisionInitialRelease;
-        private Mock<IDelayProfileService> _delayProfileServiceMock;
 
         [SetUp]
         public void Setup()
         {
-            _delayProfileServiceMock = new Mock<IDelayProfileService>();
-            _delayProfileServiceMock.Setup(c => c.BestForTags(It.IsAny<HashSet<int>>())).Returns(new DelayProfile { PreferredProtocol = DownloadProtocol.Usenet });
-
-            _comparer = new DownloadDecisionComparer(_delayProfileServiceMock.Object);
+            _comparer = new DownloadDecisionComparer();
 
             var profile = new QualityProfile
             {
@@ -119,7 +113,7 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         [Test]
         public void should_prioritize_retail_over_prerelease_and_sort_winner_first_in_prioritization_service()
         {
-            var prioritizationService = new DownloadDecisionPriorizationService(_delayProfileServiceMock.Object);
+            var prioritizationService = new DownloadDecisionPriorizationService();
 
             var series = new Platform
             {
@@ -167,23 +161,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
         }
 
         [Test]
-        public void should_rank_protocols_by_protocol_priority_list()
+        public void should_rank_protocols_by_default_protocol_order()
         {
-            _delayProfileServiceMock
-                .Setup(c => c.BestForTags(It.IsAny<HashSet<int>>()))
-                .Returns(new DelayProfile
-                {
-                    EnableHttp = true,
-                    EnableUsenet = true,
-                    EnableTorrent = true,
-                    ProtocolPriority = new List<DownloadProtocol>
-                    {
-                        DownloadProtocol.Http,
-                        DownloadProtocol.Usenet,
-                        DownloadProtocol.Torrent
-                    }
-                });
-
             var httpDecision = new DownloadDecision(new RemoteGame
             {
                 Series = _decisionLatestRev.RemoteEpisode.Series,
@@ -205,9 +184,9 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Torrent }
             });
 
-            _comparer.Compare(httpDecision, usenetDecision).Should().BeGreaterThan(0);
-            _comparer.Compare(usenetDecision, torrentDecision).Should().BeGreaterThan(0);
             _comparer.Compare(httpDecision, torrentDecision).Should().BeGreaterThan(0);
+            _comparer.Compare(torrentDecision, usenetDecision).Should().BeGreaterThan(0);
+            _comparer.Compare(httpDecision, usenetDecision).Should().BeGreaterThan(0);
         }
 
         [Test]

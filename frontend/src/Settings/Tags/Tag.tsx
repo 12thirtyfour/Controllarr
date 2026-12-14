@@ -17,10 +17,7 @@ interface TagProps {
 function Tag({ id, label }: TagProps) {
   const { deleteTag } = useDeleteTag(id);
   const {
-    delayProfileIds,
     notificationIds,
-    restrictionIds,
-    excludedReleaseProfileIds,
     indexerIds,
     downloadClientIds,
     seriesIds,
@@ -29,17 +26,10 @@ function Tag({ id, label }: TagProps) {
   const [isDeleteTagModalOpen, setIsDeleteTagModalOpen] = useState(false);
 
   const isTagUsed = !!(
-    delayProfileIds.length ||
     notificationIds.length ||
-    restrictionIds.length ||
-    excludedReleaseProfileIds.length ||
     indexerIds.length ||
     downloadClientIds.length ||
     seriesIds.length
-  );
-
-  const mergedReleaseProfileIds = Array.from(
-    new Set([...restrictionIds, ...excludedReleaseProfileIds]).values()
   );
 
   const handleShowDetailsPress = useCallback(() => {
@@ -74,21 +64,9 @@ function Tag({ id, label }: TagProps) {
           <TagInUse label={translate('Platforms')} count={seriesIds.length} />
 
           <TagInUse
-            label={translate('DelayProfile')}
-            labelPlural={translate('DelayProfiles')}
-            count={delayProfileIds.length}
-          />
-
-          <TagInUse
             label={translate('Connection')}
             labelPlural={translate('Connections')}
             count={notificationIds.length}
-          />
-
-          <TagInUse
-            label={translate('ReleaseProfile')}
-            labelPlural={translate('ReleaseProfiles')}
-            count={mergedReleaseProfileIds.length}
           />
 
           <TagInUse
@@ -111,9 +89,7 @@ function Tag({ id, label }: TagProps) {
         label={label}
         isTagUsed={isTagUsed}
         seriesIds={seriesIds}
-        delayProfileIds={delayProfileIds}
         notificationIds={notificationIds}
-        releaseProfileIds={mergedReleaseProfileIds}
         indexerIds={indexerIds}
         downloadClientIds={downloadClientIds}
         isOpen={isDetailsModalOpen}
