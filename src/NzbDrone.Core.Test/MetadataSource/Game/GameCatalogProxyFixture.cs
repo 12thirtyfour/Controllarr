@@ -3477,5 +3477,33 @@ game (
             NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo 3DS Virtual Console - Balloon Fight (USA) (NES) (Virtual Console).cia", "3dsvc", "Nintendo 3DS Virtual Console").Should().BeTrue();
             NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsCompatible("Nintendo 3DS Virtual Console - Balloon Fight (USA) (NES) (Virtual Console).cia", "3dseshop", "Nintendo 3DS eShop").Should().BeFalse();
         }
+
+        [Test]
+        public void should_wire_gx4000_mame_software_list_and_parse_commercial_rom_hashes()
+        {
+            GameCatalogProxy.GetMameSoftwareListUrl("gx4000")
+                .Should().Be("https://raw.githubusercontent.com/mamedev/mame/master/hash/gx4000.xml");
+
+            Subject.TryGetPlatformEntry(1031, out var gx4000).Should().BeTrue();
+            var gx4000Xml = @"<softwarelist name=""gx4000"" description=""Amstrad GX4000 cartridges"">
+  <software name=""pang"">
+    <description>Pang</description>
+    <year>1990</year>
+    <publisher>Ocean Software</publisher>
+    <part name=""cart"" interface=""gx4000_cart"">
+      <dataarea name=""rom"" size=""131072"">
+        <rom name=""pang.bin"" size=""131072"" crc=""b6a33a07"" sha1=""128094fa2999d61466761232b25215e594ad509a""/>
+      </dataarea>
+    </part>
+  </software>
+</softwarelist>";
+
+            var parsed = Subject.ParseMameSoftwareListXmlContent(gx4000, gx4000Xml, new HashSet<string>());
+
+            parsed.Should().ContainSingle(g => g.Title == "Pang" && g.ReleaseYear == 1990);
+            var pang = parsed.Single();
+            pang.ExpectedCrc32.Should().Be("b6a33a07");
+            pang.ExpectedSha1.Should().Be("128094fa2999d61466761232b25215e594ad509a");
+        }
     }
 }

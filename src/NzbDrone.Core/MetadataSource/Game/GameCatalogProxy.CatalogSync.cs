@@ -1133,6 +1133,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "megaduck" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/megaduck.xml",
                 "gamate" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gamate.xml",
                 "neogeo" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/neogeo.xml",
+                "gx4000" => "https://raw.githubusercontent.com/mamedev/mame/master/hash/gx4000.xml",
                 _ => null
             };
         }

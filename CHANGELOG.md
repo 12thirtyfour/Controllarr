@@ -7,6 +7,7 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Added & Improved
+- **Amstrad GX4000 MAME Software List (`gx4000.xml`) DAT Feed (`GameCatalogProxy.CatalogSync.cs`)**: Wired MAME's `gx4000.xml` software list catalog and ROM hashes into `gx4000` so 1990 commercial retail `.bin` releases (`Pang`, `Burnin' Rubber`, `Dick Tracy`, `Navy Seals`, etc.) populate and hash-verify alongside Libretro's TOSEC homebrew entries.
 - **Automatic Save-File Conversion on SD Card Export (`SaveFileConverterService.cs`, `SdCardExporterService.cs`, `SdCardExportController.cs`, `ExportToSdPage.tsx`)**: Added native C# save conversion modeled on `euan-forrester/save-file-converter` (GPL-3.0) with an **Include & Convert Save Files** option on SD Card Export, automatically converting NDS `.dsv` ⇄ `.sav`, N64 RetroArch combined `.srm` ⇄ `.eep`/`.sra`/`.fla`/`.mpk`/`.sav` (with 32-bit byte-swapping), Genesis 16-bit ⇄ 8-bit SRAM, GB/GBC/GBA `.srm` ⇄ `.sav` (with RTC footer stripping), and PS1 DexDrive `.gme`/`.mcr`/`.srm`/`.sav` into the target device's save directory.
 - **Tier 2 Feature Surfacing, Save Sync & Acquisition/Bundle Optimizations**:
   - **Global Library Triage Summary & Health Check (`LibraryTriageService.cs`, `LibraryTriageController.cs`, `LibraryTriageCheck.cs`, `PlatformIndex.tsx`)**: Added cached `GET /api/v5/platforms/triage/summary` aggregation (invalidated on triage move/delete/ignore), a `LibraryTriageCheck` system health check, and a Library Index alert banner with direct links to affected platforms.
