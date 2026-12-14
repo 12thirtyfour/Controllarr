@@ -258,16 +258,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 databases.Add("NoPayStation");
             }
-
-            if (!string.IsNullOrWhiteSpace(GetSwitchTitleDbUrl(slug)))
-            {
-                databases.Add("Switch TitleDB");
-            }
-
-            if (!string.IsNullOrWhiteSpace(Get3dsTitleDbUrl(slug)))
-            {
-                databases.Add("3DS TitleDB");
-            }
         }
 
         private static List<string> OrderVerificationDatabases(HashSet<string> databases)
@@ -288,8 +278,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                 "Arduboy Community Repo",
                 "MAME Software List",
                 "NoPayStation",
-                "Switch TitleDB",
-                "3DS TitleDB",
                 "RetroAchievements",
                 "Custom DAT"
             };

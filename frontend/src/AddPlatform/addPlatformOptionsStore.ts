@@ -68,9 +68,9 @@ export const PLATFORM_REGION_ITEMS: PlatformRegionItem[] = [
   },
   {
     id: 8,
-    label: 'Books, Magazines, and Samplers',
+    label: 'Miscellaneous',
     description:
-      'Magazine cover discs, book companion discs, digital magazines & sampler discs',
+      'Magazine cover discs, book companion discs, digital magazines, sampler discs & GBA Video carts',
   },
 ];
 

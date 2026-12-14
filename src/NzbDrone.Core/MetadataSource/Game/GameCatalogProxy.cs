@@ -1586,7 +1586,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 new Region { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
                 new Region { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
                 new Region { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
-                new Region { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Books, Magazines, and Samplers", Monitored = false }
+                new Region { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Miscellaneous", Monitored = false }
             };
         }
 
@@ -1700,7 +1700,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionTranslations => "Translations",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionBooksMagazinesAndSamplers => "Books, Magazines, and Samplers",
+                RegionBooksMagazinesAndSamplers => "Miscellaneous",
                 _ => $"Region {seasonNumber}"
             };
         }
@@ -1779,7 +1779,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RegionAftermarketAndHomebrew => "Aftermarket & Homebrew",
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
-                RegionBooksMagazinesAndSamplers => "Books, Magazines, and Samplers",
+                RegionBooksMagazinesAndSamplers => "Miscellaneous",
                 RegionTranslations => "Translations",
                 RegionBios => "BIOS",
                 _ => "Other Regions"

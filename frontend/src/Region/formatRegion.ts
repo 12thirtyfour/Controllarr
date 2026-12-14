@@ -176,7 +176,7 @@ export default function formatRegion(
   }
 
   if (seasonNumber === 8) {
-    return shortFormat ? 'MAG' : 'Books, Magazines, and Samplers';
+    return shortFormat ? 'MISC' : 'Miscellaneous';
   }
 
   if (seasonNumber === 9) {

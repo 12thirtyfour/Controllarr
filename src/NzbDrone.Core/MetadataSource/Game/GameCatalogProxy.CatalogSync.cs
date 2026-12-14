@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-using Newtonsoft.Json.Linq;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
@@ -48,6 +47,12 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 foreach (var feed in datFeeds)
                 {
+                    if (hasAuthoritativeRetailFeed &&
+                        string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     var isSupplementalFeed = string.Equals(feed.SourceLabel, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
                                              string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase);
 
@@ -216,34 +221,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                         if (npsEntries.Count > 0)
                         {
                             syncedList.AddRange(npsEntries);
-                        }
-                    }
-                }
-
-                var switchTitleDbUrl = GetSwitchTitleDbUrl(platform.Slug);
-                if (!string.IsNullOrWhiteSpace(switchTitleDbUrl))
-                {
-                    var switchJson = FetchRemoteContentWithRetry(switchTitleDbUrl, TimeSpan.FromSeconds(60), platform.Name, forceRefresh);
-                    if (!string.IsNullOrWhiteSpace(switchJson))
-                    {
-                        var switchEntries = ParseSwitchTitleDbJsonContent(platform, switchJson, seenNames);
-                        if (switchEntries.Count > 0)
-                        {
-                            syncedList.AddRange(switchEntries);
-                        }
-                    }
-                }
-
-                var threeDsTitleDbUrl = Get3dsTitleDbUrl(platform.Slug);
-                if (!string.IsNullOrWhiteSpace(threeDsTitleDbUrl))
-                {
-                    var threeDsJson = FetchRemoteContentWithRetry(threeDsTitleDbUrl, TimeSpan.FromSeconds(45), platform.Name, forceRefresh);
-                    if (!string.IsNullOrWhiteSpace(threeDsJson))
-                    {
-                        var threeDsEntries = Parse3dsTitleDbJsonContent(platform, threeDsJson, seenNames);
-                        if (threeDsEntries.Count > 0)
-                        {
-                            syncedList.AddRange(threeDsEntries);
                         }
                     }
                 }
@@ -1259,8 +1236,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                     var description = root.Element("description")?.Value?.Trim();
                     if (string.IsNullOrWhiteSpace(description) ||
-                        !IsValidGameTitle(description) ||
-                        IsExcludedReleaseEdition(description))
+                        !IsValidGameTitle(description))
                     {
                         continue;
                     }
@@ -1417,8 +1393,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                     var rawName = cols[nameIdx]?.Trim();
                     if (string.IsNullOrWhiteSpace(rawName) ||
-                        !IsValidGameTitle(rawName) ||
-                        IsExcludedReleaseEdition(rawName))
+                        !IsValidGameTitle(rawName))
                     {
                         continue;
                     }
@@ -1492,140 +1467,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             catch (Exception ex)
             {
                 _logger?.Debug(ex, "Unable to parse NoPayStation TSV for {0}", platform.Name);
-            }
-
-            return results;
-        }
-
-        public static string GetSwitchTitleDbUrl(string slug)
-        {
-            return slug?.ToLowerInvariant() switch
-            {
-                "switch" or "switcheshop" => "https://raw.githubusercontent.com/blawar/titledb/master/US.en.json",
-                _ => null
-            };
-        }
-
-        public List<GameCatalogEntry> ParseSwitchTitleDbJsonContent(
-            PlatformCatalogEntry platform,
-            string jsonContent,
-            HashSet<string> seenNames)
-        {
-            var results = new List<GameCatalogEntry>();
-            if (platform == null || string.IsNullOrWhiteSpace(jsonContent))
-            {
-                return results;
-            }
-
-            try
-            {
-                var root = JObject.Parse(jsonContent);
-                foreach (var prop in root.Properties())
-                {
-                    if (prop.Value is not JObject obj)
-                    {
-                        continue;
-                    }
-
-                    var name = ((string)obj["name"])?.Trim();
-                    if (string.IsNullOrWhiteSpace(name) ||
-                        !IsValidGameTitle(name) ||
-                        IsExcludedReleaseEdition(name))
-                    {
-                        continue;
-                    }
-
-                    var region = NormalizeDigitalStoreRegion(((string)obj["region"])?.Trim()) ?? "USA";
-                    var formattedName = name.Contains($"({region})", StringComparison.OrdinalIgnoreCase)
-                        ? name
-                        : $"{name} ({region})";
-
-                    var normKey = formattedName.ToUpperInvariant();
-                    if (seenNames != null && !seenNames.Add(normKey))
-                    {
-                        continue;
-                    }
-
-                    var releaseYear = platform.ReleaseYear;
-                    var rawDate = ((string)obj["releaseDate"])?.Trim();
-                    if (!string.IsNullOrWhiteSpace(rawDate) &&
-                        rawDate.Length >= 4 &&
-                        int.TryParse(rawDate[..4], out var parsedYear) &&
-                        parsedYear >= 2017 &&
-                        parsedYear <= 2035)
-                    {
-                        releaseYear = parsedYear;
-                    }
-
-                    var entry = CreateCatalogEntryFromNoIntroName(platform, formattedName, releaseYear, "Switch TitleDB");
-                    if (entry != null)
-                    {
-                        results.Add(entry);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger?.Debug(ex, "Unable to parse Switch TitleDB JSON for {0}", platform.Name);
-            }
-
-            return results;
-        }
-
-        public static string Get3dsTitleDbUrl(string slug)
-        {
-            return slug?.ToLowerInvariant() switch
-            {
-                "3ds" or "3dseshop" => "https://raw.githubusercontent.com/hax0kartik/3dsdb/master/jsons/list_US.json",
-                _ => null
-            };
-        }
-
-        public List<GameCatalogEntry> Parse3dsTitleDbJsonContent(
-            PlatformCatalogEntry platform,
-            string jsonContent,
-            HashSet<string> seenNames)
-        {
-            var results = new List<GameCatalogEntry>();
-            if (platform == null || string.IsNullOrWhiteSpace(jsonContent))
-            {
-                return results;
-            }
-
-            try
-            {
-                var array = JArray.Parse(jsonContent);
-                foreach (var item in array.OfType<JObject>())
-                {
-                    var name = ((string)item["Name"])?.Trim();
-                    if (string.IsNullOrWhiteSpace(name) ||
-                        !IsValidGameTitle(name) ||
-                        IsExcludedReleaseEdition(name))
-                    {
-                        continue;
-                    }
-
-                    var region = NormalizeDigitalStoreRegion(((string)item["Region"])?.Trim()) ?? "USA";
-                    var formattedName = name.Contains($"({region})", StringComparison.OrdinalIgnoreCase)
-                        ? name
-                        : $"{name} ({region})";
-
-                    var normKey = formattedName.ToUpperInvariant();
-                    if (seenNames != null && !seenNames.Add(normKey))
-                    {
-                        continue;
-                    }
-
-                    var entry = CreateCatalogEntryFromNoIntroName(platform, formattedName, platform.ReleaseYear, "3DS TitleDB");
-                    if (entry != null)
-                    {
-                        results.Add(entry);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger?.Debug(ex, "Unable to parse 3DS TitleDB JSON for {0}", platform.Name);
             }
 
             return results;

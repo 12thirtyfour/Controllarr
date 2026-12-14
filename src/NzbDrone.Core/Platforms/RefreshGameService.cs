@@ -47,9 +47,7 @@ namespace NzbDrone.Core.Platforms
 
             var validExisting = existingGames
                 .Where(e => (string.IsNullOrWhiteSpace(e.Title) || GameCatalogProxy.IsValidGameTitle(e.Title)) &&
-                            (!RegionHelper.IsBios(e.Title) || e.RegionNumber == GameCatalogProxy.RegionBios) &&
-                            !GameCatalogProxy.IsExcludedReleaseEdition(e.Title, e.Overview) &&
-                            !GameCatalogProxy.IsExcludedReleaseEditionLabel(e.FinaleType))
+                            (!RegionHelper.IsBios(e.Title) || e.RegionNumber == GameCatalogProxy.RegionBios))
                 .ToList();
 
             var claimedGames = new HashSet<Game>(ReferenceEqualityComparer.Instance);

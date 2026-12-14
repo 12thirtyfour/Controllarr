@@ -609,6 +609,23 @@ namespace NzbDrone.Core.MetadataSource.Game
                                 IsUpdateVersion(i.RevisionTag, i.NoIntroName))
                     .ToList();
 
+                // Native-format re-releases & compilations (Switch Online, Classic Mini, Evercade, Arcade Archives, etc.)
+                // never replace an official original retail release as the primary/1G1R version.
+                var hasOfficialRetail = retailItems.Any(i => !IsCompilationOrReReleaseVersion(i.RevisionTag, i.NoIntroName));
+                if (hasOfficialRetail)
+                {
+                    var reReleaseItems = retailItems
+                        .Where(i => IsCompilationOrReReleaseVersion(i.RevisionTag, i.NoIntroName))
+                        .ToList();
+                    if (reReleaseItems.Count > 0)
+                    {
+                        nonPrimaryItems.AddRange(reReleaseItems);
+                        retailItems = retailItems
+                            .Where(i => !IsCompilationOrReReleaseVersion(i.RevisionTag, i.NoIntroName))
+                            .ToList();
+                    }
+                }
+
                 foreach (var nonPrimary in nonPrimaryItems)
                 {
                     nonPrimary.IsInitialRelease = false;
@@ -653,6 +670,33 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
+        internal static bool IsCompilationOrReReleaseVersion(string revisionTag, string noIntroName = null)
+        {
+            if (IsExcludedReleaseEdition(noIntroName) || IsExcludedReleaseEditionLabel(revisionTag))
+            {
+                return true;
+            }
+
+            foreach (var text in new[] { revisionTag, noIntroName })
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    continue;
+                }
+
+                if (text.Contains("Switch Online", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("Classic Mini", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("NES Classic", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("SNES Classic", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("Re-Release", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         internal static int GetRevisionSortOrder(string revisionTag)
         {
             if (string.IsNullOrWhiteSpace(revisionTag))
@@ -666,7 +710,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return 0;
             }
 
-            if (IsPreReleaseVersion(clean))
+            if (IsPreReleaseVersion(clean) || IsCompilationOrReReleaseVersion(clean))
             {
                 return -1;
             }
@@ -1081,6 +1125,15 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 parts.Add("Virtual Console");
             }
+            else if (ExcludedReleaseEditionTagRegex.Match(noIntroName) is { Success: true } reReleaseMatch)
+            {
+                var reReleaseTag = reReleaseMatch.Value.Trim('(', ')', ' ');
+                if (!string.IsNullOrWhiteSpace(reReleaseTag) &&
+                    !parts.Any(p => p.Equals(reReleaseTag, StringComparison.OrdinalIgnoreCase)))
+                {
+                    parts.Add(reReleaseTag);
+                }
+            }
             else if ((noIntroName.Contains("(Classic Mini)", StringComparison.OrdinalIgnoreCase) ||
                       noIntroName.Contains("(Switch Online)", StringComparison.OrdinalIgnoreCase)) &&
                      !parts.Any(p => p.Contains("Classic Mini", StringComparison.OrdinalIgnoreCase) ||
@@ -1194,7 +1247,9 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (regionNumber == RegionBooksMagazinesAndSamplers)
             {
-                return "Issue";
+                return noIntroName != null && noIntroName.Contains("GBA Video", StringComparison.OrdinalIgnoreCase)
+                    ? "GBA Video"
+                    : "Miscellaneous";
             }
 
             return "Retail (v1.0)";

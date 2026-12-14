@@ -447,8 +447,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             if (trimmed.StartsWith("@", StringComparison.OrdinalIgnoreCase) ||
                 trimmed.StartsWith("_", StringComparison.OrdinalIgnoreCase) ||
                 trimmed.StartsWith("[BIOS]", StringComparison.OrdinalIgnoreCase) ||
-                RegionHelper.IsBios(trimmed) ||
-                IsExcludedReleaseEdition(trimmed))
+                RegionHelper.IsBios(trimmed))
             {
                 return false;
             }

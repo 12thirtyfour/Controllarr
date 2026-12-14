@@ -18,7 +18,8 @@ namespace NzbDrone.Core.Games
                 { "Homebrew", "Aftermarket & Homebrew" },
                 { "Aftermarket", "Aftermarket & Homebrew" },
                 { "Test & Utilities", "Utilities" },
-                { "Magazines & Books", "Books, Magazines, and Samplers" }
+                { "Magazines & Books", "Miscellaneous" },
+                { "Books, Magazines, and Samplers", "Miscellaneous" }
             };
 
         private static readonly string[] TranslationTokens = new[]
@@ -66,7 +67,7 @@ namespace NzbDrone.Core.Games
                 5 => "Aftermarket & Homebrew",
                 6 => "ROM Hacks",
                 7 => "Utilities",
-                8 => "Books, Magazines, and Samplers",
+                8 => "Miscellaneous",
                 9 => "Translations",
                 99 => "BIOS",
                 _ => $"Region {regionNumber}"
@@ -91,7 +92,7 @@ namespace NzbDrone.Core.Games
                 "homebrew" or "aftermarket" or "aftermarket & homebrew" or "aftermarket and homebrew" => 5,
                 "rom hacks" or "rom hack" => 6,
                 "utilities" or "utility" or "tools" or "diagnostic" or "diagnostics" => 7,
-                "books, magazines, and samplers" or "books, magazines & samplers" or "magazines" or "magazine" or "books" or "book" or "samplers" or "sampler" => 8,
+                "miscellaneous" or "misc" or "books, magazines, and samplers" or "books, magazines & samplers" or "magazines" or "magazine" or "books" or "book" or "samplers" or "sampler" => 8,
                 "translation" or "translations" => 9,
                 "bios" or "firmware" => 99,
                 _ => 4
@@ -374,7 +375,7 @@ namespace NzbDrone.Core.Games
         }
 
         private static readonly Regex MagazineOrBookRegex = new(
-            @"\b(?:Magazine|Magazin|Digital\s+Magazine|Interactive\s+Magazine|Cover\s*Dis[ck]|Companion\s+Dis[ck]|Issue\s*#?\s*\d+|Volume\s+\d+\s*-\s*Issue|(?:Magazine|CD-i|Issue).*Vol\.\s*\d+|Vol\.\s*\d+\s*[-:]\s*(?:Issue|Magazine)|CD-?Online|CD-?I\s+World|Accent\s+Health|(?:Music|Electronic\s+Comic|Comic|Story)\s+Book|Songbook|(?:United\s+States|World)\s+Atlas|Time[-\s]+Life(?:\s+Presents)?|(?:Interactive\s+CD\s+Samplers?|CD\s+Samplers?|Demo\s+Samplers?|Game\s+Samplers?|Title\s+Samplers?|Sampler\s+Dis[ck]|Samplers?|Jampack)|Electronic\s+Directory|CD-?Interactive\s+Catalog(?:ue)?|Product\s+Preview|Official\s+(?:PlayStation|Dreamcast|Xbox|Nintendo|Sega|Saturn)\s+Magazine|OPM\s+Issue|OXM\s+(?:Demo\s+)?Dis[ck]|Famitsu\s+(?:Wave(?:\s+DVD)?|Dis[ck]|CD|DVD)|Dengeki\s+PlayStation\s+D|PlayStation\s+Underground)\b",
+            @"\(\s*GBA\s+Video\s*\)|\b(?:Magazine|Magazin|Digital\s+Magazine|Interactive\s+Magazine|Cover\s*Dis[ck]|Companion\s+Dis[ck]|Issue\s*#?\s*\d+|Volume\s+\d+\s*-\s*Issue|(?:Magazine|CD-i|Issue).*Vol\.\s*\d+|Vol\.\s*\d+\s*[-:]\s*(?:Issue|Magazine)|CD-?Online|CD-?I\s+World|Accent\s+Health|(?:Music|Electronic\s+Comic|Comic|Story)\s+Book|Songbook|(?:United\s+States|World)\s+Atlas|Time[-\s]+Life(?:\s+Presents)?|(?:Interactive\s+CD\s+Samplers?|CD\s+Samplers?|Demo\s+Samplers?|Game\s+Samplers?|Title\s+Samplers?|Sampler\s+Dis[ck]|Samplers?|Jampack)|Electronic\s+Directory|CD-?Interactive\s+Catalog(?:ue)?|Product\s+Preview|Official\s+(?:PlayStation|Dreamcast|Xbox|Nintendo|Sega|Saturn)\s+Magazine|OPM\s+Issue|OXM\s+(?:Demo\s+)?Dis[ck]|Famitsu\s+(?:Wave(?:\s+DVD)?|Dis[ck]|CD|DVD)|Dengeki\s+PlayStation\s+D|PlayStation\s+Underground)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex DedicatedGameDemoRegex = new(
@@ -416,11 +417,13 @@ namespace NzbDrone.Core.Games
                 return (verificationSource.Contains("4 Beta", StringComparison.OrdinalIgnoreCase) &&
                         (verificationSource.Contains("Sample", StringComparison.OrdinalIgnoreCase) ||
                          verificationSource.Contains("Sampler", StringComparison.OrdinalIgnoreCase))) ||
-                       verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
+                       verificationSource.Contains("Miscellaneous", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
                        verificationSource.Contains("/Magazines/", StringComparison.OrdinalIgnoreCase);
             }
 
             if (!string.IsNullOrWhiteSpace(verificationSource) && (
+                verificationSource.Contains("Miscellaneous", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Books, Magazines, and Samplers", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Magazines", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Digital Magazine", StringComparison.OrdinalIgnoreCase) ||
@@ -448,7 +451,9 @@ namespace NzbDrone.Core.Games
                     continue;
                 }
 
-                if (text.Contains("/Books, Magazines, and Samplers/", StringComparison.OrdinalIgnoreCase) ||
+                if (text.Contains("/Miscellaneous/", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("\\Miscellaneous\\", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("/Books, Magazines, and Samplers/", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Books, Magazines, and Samplers\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Samplers/", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Samplers\\", StringComparison.OrdinalIgnoreCase) ||

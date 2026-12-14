@@ -1902,7 +1902,7 @@ game (
             synced.Should().BeGreaterThan(0);
             requestedUrls.Should().NotContain(u => u.Contains("/metadat/redump/", System.StringComparison.OrdinalIgnoreCase));
             requestedUrls.Should().Contain(u => u.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase));
-            requestedUrls.Should().Contain(u => u.Contains("/dat/", System.StringComparison.OrdinalIgnoreCase));
+            requestedUrls.Should().NotContain(u => u.Contains("/dat/", System.StringComparison.OrdinalIgnoreCase));
         }
 
         [Test]
@@ -2590,9 +2590,9 @@ game (
             var battleUsa = episodes.Where(e =>
                 e.RegionNumber == GameCatalogProxy.RegionUsa &&
                 e.Title.Contains("1943 - The Battle of Midway", System.StringComparison.OrdinalIgnoreCase)).ToList();
-            battleUsa.Should().ContainSingle();
-            battleUsa.Single().Overview.Should().Contain("Retail (v1.0)");
-            battleUsa.Should().NotContain(e => e.Overview.Contains("Retro-Bit Generations", System.StringComparison.OrdinalIgnoreCase));
+            battleUsa.Should().HaveCount(2);
+            battleUsa.Should().ContainSingle(e => e.Overview.Contains("Retail (v1.0)") && e.Monitored);
+            battleUsa.Should().ContainSingle(e => e.Overview.Contains("Retro-Bit Generations") && !e.Monitored);
             battleUsa.Should().NotContain(e => e.Title.Contains("Hack", System.StringComparison.OrdinalIgnoreCase) || e.Title.Contains("2011 Update", System.StringComparison.OrdinalIgnoreCase));
 
             var battleHacks = episodes.Where(e =>
@@ -2664,21 +2664,19 @@ game (
         }
 
         [Test]
-        public void should_exclude_unsupported_rerelease_editions_while_keeping_valid_titles()
+        public void should_keep_native_rerelease_editions_as_non_primary_versions_below_official_retail()
         {
-            GameCatalogProxy.IsValidGameTitle("1943 - The Battle of Midway (USA) (Retro-Bit Generations)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Legend (USA) (Pixel Heart)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Xeno Crisis (World) (PixelHeart)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Andro Dunos (Europe) (Pixel-Heart)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Earthworm Jim (USA) (Evercade)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Mega Man (USA) (Capcom Town)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Galaga (USA) (Namco Museum Archives Vol 2)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Pac-Man (Japan) (Namcot Collection)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Castlevania (USA) (Castlevania Anniversary Collection)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Contra (USA) (Contra Anniversary Collection)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("DuckTales (USA) (The Disney Afternoon Collection)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Mega Man 2 (USA) (Mega Man Legacy Collection)").Should().BeFalse();
-            GameCatalogProxy.IsValidGameTitle("Dragon Spirit (USA) (Switch Online, Namco Museum Archives Vol 1)").Should().BeFalse();
+            GameCatalogProxy.IsValidGameTitle("1943 - The Battle of Midway (USA) (Retro-Bit Generations)").Should().BeTrue();
+            GameCatalogProxy.IsValidGameTitle("Legend (USA) (Pixel Heart)").Should().BeTrue();
+            GameCatalogProxy.IsValidGameTitle("Earthworm Jim (USA) (Evercade)").Should().BeTrue();
+            GameCatalogProxy.IsValidGameTitle("Dragon Spirit (USA) (Switch Online, Namco Museum Archives Vol 1)").Should().BeTrue();
+
+            GameCatalogProxy.IsCompilationOrReReleaseVersion("Retro-Bit Generations", "1943 - The Battle of Midway (USA) (Retro-Bit Generations)").Should().BeTrue();
+            GameCatalogProxy.IsCompilationOrReReleaseVersion("Evercade", "Earthworm Jim (USA) (Evercade)").Should().BeTrue();
+            GameCatalogProxy.IsCompilationOrReReleaseVersion("Retail (v1.0)", "1943 - The Battle of Midway (USA)").Should().BeFalse();
+
+            GameCatalogProxy.GetRevisionSortOrder("Evercade").Should().BeLessThan(GameCatalogProxy.GetRevisionSortOrder("Retail (v1.0)"));
+            GameCatalogProxy.GetRevisionSortOrder("Switch Online").Should().BeLessThan(GameCatalogProxy.GetRevisionSortOrder("Retail (v1.0)"));
 
             GameCatalogProxy.IsValidGameTitle("Holy Diver (USA) (Retro-Bit)").Should().BeTrue();
             GameCatalogProxy.IsValidGameTitle("Sonic Generations (USA)").Should().BeTrue();
@@ -2882,7 +2880,7 @@ game (
 
             entries.Should().HaveCount(2);
             entries[0].RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
-            entries[0].RegionName.Should().Be("Books, Magazines, and Samplers");
+            entries[0].RegionName.Should().Be("Miscellaneous");
             entries[1].RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
             entries[1].RevisionTag.Should().Be("Issue 2.4");
         }
@@ -3108,11 +3106,9 @@ game (
         }
 
         [Test]
-        public void should_parse_nopaystation_switch_titledb_and_3ds_titledb_catalogs()
+        public void should_parse_nopaystation_catalog()
         {
             GameCatalogProxy.GetNoPayStationTsvUrl("psvita").Should().Be("https://nopaystation.com/tsv/PSV_GAMES.tsv");
-            GameCatalogProxy.GetSwitchTitleDbUrl("switch").Should().Be("https://raw.githubusercontent.com/blawar/titledb/master/US.en.json");
-            GameCatalogProxy.Get3dsTitleDbUrl("3ds").Should().Be("https://raw.githubusercontent.com/hax0kartik/3dsdb/master/jsons/list_US.json");
 
             Subject.TryGetPlatformEntryBySlug("psvita", out var vitaPlatform).Should().BeTrue();
             var tsv = "Title ID\tRegion\tName\tPKG direct link\tRAP\tContent ID\tLast Modification Date\tDownload .RAP file\tFile Size\tSHA256\n" +
@@ -3121,20 +3117,6 @@ game (
             npsResults.Should().ContainSingle();
             npsResults[0].Title.Should().Be("Uncharted: Golden Abyss");
             npsResults[0].RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
-
-            Subject.TryGetPlatformEntryBySlug("switch", out var switchPlatform).Should().BeTrue();
-            var switchJson = @"{ ""0100000000010000"": { ""id"": ""0100000000010000"", ""name"": ""Super Mario Odyssey"", ""region"": ""US"", ""releaseDate"": ""20171027"", ""size"": 5700000000 } }";
-            var switchResults = Subject.ParseSwitchTitleDbJsonContent(switchPlatform, switchJson, new HashSet<string>());
-            switchResults.Should().ContainSingle();
-            switchResults[0].Title.Should().Be("Super Mario Odyssey");
-            switchResults[0].ReleaseYear.Should().Be(2017);
-
-            Subject.TryGetPlatformEntryBySlug("3ds", out var threeDsPlatform).Should().BeTrue();
-            var threeDsJson = @"[ { ""Name"": ""Kid Icarus: Uprising"", ""Region"": ""USA"", ""TitleID"": ""0004000000030100"" } ]";
-            var threeDsResults = Subject.Parse3dsTitleDbJsonContent(threeDsPlatform, threeDsJson, new HashSet<string>());
-            threeDsResults.Should().ContainSingle();
-            threeDsResults[0].Title.Should().Be("Kid Icarus: Uprising");
-            threeDsResults[0].RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
         }
 
         [Test]

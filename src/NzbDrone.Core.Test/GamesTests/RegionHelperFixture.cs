@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.GamesTests
             RegionHelper.GetRegionName(9).Should().Be("Translations");
             RegionHelper.GetRegionName(6).Should().Be("ROM Hacks");
             RegionHelper.GetRegionName(7).Should().Be("Utilities");
-            RegionHelper.GetRegionName(8).Should().Be("Books, Magazines, and Samplers");
+            RegionHelper.GetRegionName(8).Should().Be("Miscellaneous");
 
             RegionHelper.GetRegionNumber("World").Should().Be(1);
             RegionHelper.GetRegionNumber("US").Should().Be(1);
@@ -176,9 +176,11 @@ namespace NzbDrone.Core.Test.GamesTests
             RegionHelper.GetRegionNumber("Australia").Should().Be(4);
             RegionHelper.GetRegionNumber("Aftermarket & Homebrew").Should().Be(5);
             RegionHelper.GetRegionNumber("Utilities").Should().Be(7);
+            RegionHelper.GetRegionNumber("Miscellaneous").Should().Be(8);
             RegionHelper.GetRegionNumber("Books, Magazines, and Samplers").Should().Be(8);
             RegionHelper.GetRegionNumber("Samplers").Should().Be(8);
             RegionHelper.GetRegionNumber("Magazines & Books").Should().Be(4);
+            RegionHelper.IsMagazineOrBook("Shrek (USA) (GBA Video)").Should().BeTrue();
         }
     }
 }
