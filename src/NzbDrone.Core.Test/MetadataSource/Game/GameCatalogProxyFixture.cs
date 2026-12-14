@@ -3233,5 +3233,74 @@ game (
                     .BeTrue($"platform '{platformName}' ({slug}) should resolve at least one DAT or catalog verification source");
             }
         }
+
+        [TestCase("BS Zelda no Densetsu (Japan)", null, "BS Zelda no Densetsu (Japan).bs", true)]
+        [TestCase("BS F-Zero Grand Prix 2 (Japan)", null, "BS F-Zero Grand Prix 2 (Japan).sfc", true)]
+        [TestCase("BS Nintendo HP - 10-18 Gou (Japan)", null, "BS Nintendo HP - 10-18 Gou (Japan).sfc", true)]
+        [TestCase("Digital Magazine Busters BS - 5-10 Gou (Japan)", null, "Digital Magazine Busters BS - 5-10 Gou (Japan).sfc", true)]
+        [TestCase("BS St. Giga PG - 10 Gatsugou (Japan)", null, "BS St. Giga PG - 10 Gatsugou (Japan).sfc", true)]
+        [TestCase("Dai-1-Kai BS Satellaview SateSupo (Japan)", null, "Dai-1-Kai BS Satellaview SateSupo (Japan).sfc", true)]
+        [TestCase("BS Radical Dreamers (T-Eng)", null, "BS Radical Dreamers [T-Eng].sfc", true)]
+        [TestCase("Super Mario World (USA)", null, "Super Mario World (USA).sfc", false)]
+        [TestCase("ActRaiser (USA)", null, "ActRaiser (USA).sfc", false)]
+        [TestCase("F-Zero (USA)", null, "F-Zero (USA).sfc", false)]
+        [TestCase("Chrono Trigger (USA)", null, "Chrono Trigger (USA).sfc", false)]
+        public void should_identify_satellaview_bs_entries(string rawName, string title, string romName, bool expected)
+        {
+            GameCatalogProxy.IsSatellaviewEntry(rawName, title, romName).Should().Be(expected);
+        }
+
+        [Test]
+        public void should_exclude_bs_entries_from_snes_and_route_them_to_satellaview()
+        {
+            var snesDatFile = new NzbDrone.Core.Dat.DatFile
+            {
+                Id = 9001,
+                Name = "Nintendo - Super Nintendo Entertainment System",
+                Category = "No-Intro"
+            };
+
+            var snesEntries = new List<NzbDrone.Core.Dat.DatEntry>
+            {
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = snesDatFile.Id,
+                    GameName = "Super Mario World (USA)",
+                    RomName = "Super Mario World (USA).sfc",
+                    Sha1 = "1111111111111111111111111111111111111111",
+                    Crc32 = "11111111"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = snesDatFile.Id,
+                    GameName = "BS Zelda no Densetsu (Japan)",
+                    RomName = "BS Zelda no Densetsu (Japan).sfc",
+                    Sha1 = "2222222222222222222222222222222222222222",
+                    Crc32 = "22222222"
+                }
+            };
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                  .Setup(s => s.GetAllDatFiles())
+                  .Returns(new List<NzbDrone.Core.Dat.DatFile> { snesDatFile });
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                  .Setup(s => s.GetEntriesForPlatform("snes", Moq.It.IsAny<string>(), Moq.It.IsAny<string>()))
+                  .Returns(snesEntries);
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                  .Setup(s => s.GetEntriesForPlatform("satellaview", Moq.It.IsAny<string>(), Moq.It.IsAny<string>()))
+                  .Returns(new List<NzbDrone.Core.Dat.DatEntry>());
+
+            Subject.TryGetPlatformEntryBySlug("snes", out var snesPlatform).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("satellaview", out var satPlatform).Should().BeTrue();
+
+            var snesResult = Subject.GetSeriesInfo(snesPlatform.CatalogId, NzbDrone.Core.Languages.Language.English, null);
+            var satResult = Subject.GetSeriesInfo(satPlatform.CatalogId, NzbDrone.Core.Languages.Language.English, null);
+
+            snesResult.Item2.Should().Contain(g => g.Title == "Super Mario World");
+            snesResult.Item2.Should().NotContain(g => g.Title.Contains("BS Zelda"));
+            satResult.Item2.Should().Contain(g => g.Title.Contains("BS Zelda"));
+        }
     }
 }

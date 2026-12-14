@@ -27,6 +27,9 @@ All notable changes to **Controllarr** are documented in this file.
 
 ### Added & Improved
 - **UX & Performance Improvements**:
+  - **Exclusive Satellaview (`BS`) Catalog Routing**:
+    - Excluded all Satellaview / `BS` entries (broadcasts, magazines, hacks, and translations) from the Super Nintendo (`snes`) catalog in `GameCatalogProxy.cs` and routed SNES-sourced BS DAT entries directly into the **Nintendo Satellaview** (`satellaview`) catalog.
+    - Added `.sfc` and `.smc` alongside `.bs` to Satellaview's allowed ROM extensions in `PlatformCatalogService.cs` so patched BS ROMs and translations import cleanly under Satellaview.
   - **Platform Edit & Bulk Edit Modal Cleanup**:
     - Removed redundant/non-working region monitoring checkboxes (`Track Unlicensed`, `Track ROM Hacks`, `Track Translations`, `Track Aftermarket & Homebrew`, `Track Utilities`, `Track Books, Magazines, and Samplers`) and `MonitorNewSeasons` from `EditPlatformModalContent.tsx` in favor of the platform/region monitoring toggles, keeping `Monitored`, `Collection Strategy`, `1G1R Revision Preference`, `Pinned Version / Revision`, `ROM Encryption Preference`, `Path`, and `Tags`.
     - Removed legacy `MonitorNewItems` and `PlatformType` dropdowns from the bulk platform edit modal (`Platform/Index/Select/Edit/EditPlatformModalContent.tsx`).

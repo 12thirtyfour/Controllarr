@@ -64,7 +64,7 @@ namespace NzbDrone.Core.Games
                     { "EU", "Satellaview" },
                     { "JP", "Satellaview" }
                 },
-                RomFileExtensions = new List<string> { ".bs" }
+                RomFileExtensions = new List<string> { ".bs", ".sfc", ".smc" }
             },
             new PlatformDefinition
             {
@@ -1217,7 +1217,7 @@ namespace NzbDrone.Core.Games
             ["nes"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".nes", ".unf" },
             ["fds"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".fds" },
             ["snes"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sfc", ".smc" },
-            ["satellaview"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".bs" },
+            ["satellaview"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".bs", ".sfc", ".smc" },
             ["sufamiturbo"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".st" },
             ["n64"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".z64", ".n64", ".v64" },
             ["64dd"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".ndd" },

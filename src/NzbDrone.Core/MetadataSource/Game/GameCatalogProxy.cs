@@ -245,6 +245,24 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled);
 
         private static readonly List<PlatformCatalogEntry> BuiltInPlatforms = BuildPlatforms();
+        private static readonly Regex SatellaviewEntryRegex = new Regex(
+            @"\b(?:BS|BS-X|Satellaview|SateSupo)\b|St\.?\s*Giga|Digital\s+Magazine\s+Busters\s+BS",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        internal static bool IsSatellaviewEntry(string rawName, string title = null, string romName = null, string smdbPath = null)
+        {
+            if (!string.IsNullOrWhiteSpace(romName) &&
+                romName.Trim().EndsWith(".bs", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return (!string.IsNullOrWhiteSpace(rawName) && SatellaviewEntryRegex.IsMatch(rawName)) ||
+                   (!string.IsNullOrWhiteSpace(title) && SatellaviewEntryRegex.IsMatch(title)) ||
+                   (!string.IsNullOrWhiteSpace(romName) && SatellaviewEntryRegex.IsMatch(romName)) ||
+                   (!string.IsNullOrWhiteSpace(smdbPath) && SatellaviewEntryRegex.IsMatch(smdbPath));
+        }
+
         private static readonly List<GameCatalogEntry> BuiltInGames = BuildGames();
         private static readonly ConcurrentDictionary<int, GameCatalogEntry> DynamicGames = new ConcurrentDictionary<int, GameCatalogEntry>();
         private static readonly ConcurrentDictionary<string, List<GameCatalogEntry>> SyncedPlatformGamesCache = new ConcurrentDictionary<string, List<GameCatalogEntry>>();
@@ -873,6 +891,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return false;
                 }
 
+                if (string.Equals(platform.Slug, "snes", StringComparison.OrdinalIgnoreCase) &&
+                    IsSatellaviewEntry(candidate.NoIntroName, candidate.Title, null, candidate.VerificationSource))
+                {
+                    return false;
+                }
+
                 var canonicalTitle = NormalizeCanonicalCrossRefTitle(candidate.BaseTitle ?? candidate.Title);
                 var canonicalRev = NormalizeCanonicalRevisionForKey(candidate.RevisionTag);
                 var canonicalKey = $"{candidate.RegionNumber}:{canonicalTitle}:{canonicalRev}";
@@ -1025,6 +1049,19 @@ namespace NzbDrone.Core.MetadataSource.Game
             try
             {
                 var cachedDatEntries = _datCacheService?.GetEntriesForPlatform(platform.Slug, platform.Name, platform.LibretroSystemName);
+                if (string.Equals(platform.Slug, "satellaview", StringComparison.OrdinalIgnoreCase) && _datCacheService != null)
+                {
+                    var snesBsEntries = (_datCacheService.GetEntriesForPlatform("snes", "Super Nintendo Entertainment System", "Nintendo - Super Nintendo Entertainment System")
+                        ?? Enumerable.Empty<DatEntry>())
+                        .Where(e => e != null && IsSatellaviewEntry(e.GameName, null, e.RomName, e.SmdbPath))
+                        .ToList();
+
+                    if (snesBsEntries.Count > 0)
+                    {
+                        cachedDatEntries = (cachedDatEntries ?? Enumerable.Empty<DatEntry>()).Concat(snesBsEntries).ToList();
+                    }
+                }
+
                 if (cachedDatEntries != null)
                 {
                     var releaseYearLookup = !string.IsNullOrWhiteSpace(platform.LibretroSystemName) && _httpClient != null
@@ -1053,6 +1090,12 @@ namespace NzbDrone.Core.MetadataSource.Game
                         }
 
                         if (ShouldSkipSmdbPathForPlatform(platform.Slug, datEntry.SmdbPath, datEntry.RomName))
+                        {
+                            continue;
+                        }
+
+                        if (string.Equals(platform.Slug, "snes", StringComparison.OrdinalIgnoreCase) &&
+                            IsSatellaviewEntry(datEntry.GameName, null, datEntry.RomName, datEntry.SmdbPath))
                         {
                             continue;
                         }
