@@ -9,7 +9,7 @@
 1. **Audit `Switch TitleDB`, `3DS TitleDB`, and `Libretro DAT` Rollup Redundancy**:
    * Verify whether hashless `Switch TitleDB` / `3DS TitleDB` feeds contribute any surviving entries or metadata beyond `NSWDB`, `No-Intro`, and `GameTDB` (and remove if redundant), and gate the compiled `dat/<System>.dat` (`Libretro DAT`) rollup feed to platforms that lack an authoritative `No-Intro` or `Redump` feed.
 2. **No-Intro/Redump Tag Curation Refinements**:
-   * Route `(GBA Video)` cartridges into **Books, Magazines, and Samplers**.
+   * Rename the **Books, Magazines, and Samplers** region (`Region 8`) to **Miscellaneous** across backend, frontend, tests, and documentation (and route `(GBA Video)` cartridges into **Miscellaneous**).
    * Keep native-format `(Switch Online)` and `(Classic Mini)` ROMs folded as alternate versions under their original consoles (while keeping format-distinct Virtual Console platforms separate).
    * Remove the `ExcludedReleaseEditionPattern` exclusion for native-format third-party compilation / modern re-release ROMs (`Evercade`, `Limited Run Games`, `Arcade Archives`, `Collection of Mana`, `Retro-Bit`, etc.) and fold them in as alternate versions ranked strictly below official original retail releases (never selected as the primary/1G1R version when an official retail release exists).
 
