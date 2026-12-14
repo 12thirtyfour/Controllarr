@@ -150,7 +150,13 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
   const { data: commands } = useCommands();
 
-  const { isRefreshing, isRenaming, isSearching, isSearchingCollection } =
+  const {
+    isRefreshing,
+    isRenaming,
+    isSearching,
+    isSearchingCollection,
+    isVerifyingIntegrity,
+  } =
     useMemo(() => {
       const seriesRefreshingCommand = findCommand(commands, {
         name: CommandNames.RefreshPlatform,
@@ -203,11 +209,19 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         'seriesIds' in isRenamingSeriesCommand.body &&
         isRenamingSeriesCommand.body.seriesIds.includes(seriesId);
 
+      const isVerifyingIntegrity = isCommandExecuting(
+        findCommand(commands, {
+          name: CommandNames.LibraryIntegrityCheck,
+          platformId: seriesId,
+        })
+      );
+
       return {
         isRefreshing: isSeriesRefreshing || allSeriesRefreshing,
         isRenaming: isRenamingFiles || isRenamingSeries,
         isSearching: isSearchingExecuting,
         isSearchingCollection: isSearchingCollectionExecuting,
+        isVerifyingIntegrity,
       };
     }, [seriesId, commands]);
 
@@ -413,6 +427,13 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
     executeCommand({
       name: CommandNames.RefreshPlatform,
       seriesId,
+    });
+  }, [seriesId, executeCommand]);
+
+  const handleVerifyIntegrityPress = useCallback(() => {
+    executeCommand({
+      name: CommandNames.LibraryIntegrityCheck,
+      platformId: seriesId,
     });
   }, [seriesId, executeCommand]);
 
@@ -670,6 +691,18 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             title={translate('RefreshAndScanTooltip')}
             isSpinning={isRefreshing}
             onPress={handleRefreshPress}
+          />
+
+          <ToolbarItem
+            id="verify-integrity"
+            priority={2}
+            groupId="left-a"
+            label="Verify Integrity"
+            iconName={icons.CHECK}
+            spinningName={icons.SPINNER}
+            title="Verify SHA-1 / CRC32 / container integrity for all ROM files on this platform"
+            isSpinning={isVerifyingIntegrity}
+            onPress={handleVerifyIntegrityPress}
           />
 
           <OverflowDivider groupId="left-a">

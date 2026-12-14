@@ -174,6 +174,46 @@ export default defineConfig({
     target: 'esnext',
     sourcemap: true,
     chunkSizeWarningLimit: 3500,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) {
+            return undefined;
+          }
+
+          if (
+            id.includes('react-router') ||
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/')
+          ) {
+            return 'vendor-react';
+          }
+
+          if (id.includes('@tanstack/react-query')) {
+            return 'vendor-query';
+          }
+
+          if (id.includes('recharts') || id.includes('d3-')) {
+            return 'vendor-charts';
+          }
+
+          if (id.includes('@fortawesome')) {
+            return 'vendor-icons';
+          }
+
+          if (
+            id.includes('@floating-ui') ||
+            id.includes('react-modal') ||
+            id.includes('react-hotkeys-hook') ||
+            id.includes('zustand')
+          ) {
+            return 'vendor-ui';
+          }
+
+          return undefined;
+        },
+      },
+    },
   },
 
   experimental: {

@@ -354,5 +354,40 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
+
+        [Test]
+        public void should_fallback_to_collection_search_for_empty_pack_only_platform_when_single_games_miss()
+        {
+            _series.Title = "Casio Loopy";
+            _series.TitleSlug = "loopy";
+            _series.Monitored = true;
+            _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = false });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 10), false, false), Times.Once());
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+        }
+
+        [Test]
+        public void should_not_fallback_to_collection_search_when_pack_only_platform_already_has_files()
+        {
+            _series.Title = "Casio Loopy";
+            _series.TitleSlug = "loopy";
+            _series.Monitored = true;
+            _series.Seasons = new List<Region> { new Region { SeasonNumber = 1, Monitored = true } };
+            _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 99 });
+            _episodes.Add(new Game { Id = 11, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0 });
+
+            Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = false });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 11), false, false), Times.Once());
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+        }
     }
 }

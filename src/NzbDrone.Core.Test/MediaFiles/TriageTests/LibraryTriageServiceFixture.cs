@@ -231,5 +231,33 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             result.TotalUnmappedCount.Should().Be(1);
             result.Items.Should().ContainSingle(i => i.FilePath == remainingPath);
         }
+
+        [Test]
+        public void should_aggregate_global_triage_summary_and_invalidate_cache_on_change()
+        {
+            var misfiledPath = Path.Combine(_gbDir, "GameColor.gbc");
+            var misfiledBytes = Encoding.UTF8.GetBytes("GBC_BYTES");
+            File.WriteAllBytes(misfiledPath, misfiledBytes);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "gbc",
+                    DatEntry = new DatEntry { GameName = "Game Color (USA)" }
+                });
+
+            var initialSummary = Subject.GetGlobalSummary();
+            initialSummary.ScannedPlatforms.Should().Be(2);
+            initialSummary.MisfiledCount.Should().Be(1);
+            initialSummary.Platforms.Should().ContainSingle(p => p.PlatformId == 1 && p.MisfiledCount == 1);
+
+            // Delete should invalidate the cached summary
+            Subject.DeleteFiles(1, new List<string> { misfiledPath });
+
+            var refreshedSummary = Subject.GetGlobalSummary();
+            refreshedSummary.MisfiledCount.Should().Be(0);
+            refreshedSummary.Platforms.Should().BeEmpty();
+        }
     }
 }

@@ -4,22 +4,6 @@
 
 ---
 
-## Tier 2: High Impact / Medium Token Cost (Under-Utilized Features & Flow Optimizations)
-
-1. **Surface Under-Utilized Features**:
-   * **Global Library Triage Summary (`LibraryTriageService`)**: Surface misfiled/duplicate/corrupt counts on the Library Index and System Health so issues like misplaced packs are immediately visible without opening each platform drawer.
-   * **Direct ROM Patcher & ROMHacking Links (`RomPatchingService`, `RomHackAutomationService`)**: Link directly to `/rom-patcher` and patch automation from `Translations` / `ROM Hacks` game rows.
-   * **RetroAchievements Mastery on Library Index (`RetroAchievementsService`)**: Display platform mastery percentages directly on Library Index cards and table rows.
-   * **Optional Post-Import Auto-Sync (`VirtualLibraryService`, `SdCardExporterService`)**: Add an optional post-import hook to keep MiSTer, OnionOS, Analogue Pocket, Batocera, ES-DE, and RetroArch virtual/SD trees updated automatically.
-   * **On-Demand Per-Platform Integrity Check (`LibraryIntegrityService`)**: Add a one-click verify action in Platform Details alongside the monthly scheduled task.
-2. **Save-File & Memory-Card Backup Sync**:
-   * Optional companion sync/backup view for `.srm` / `.sav` / `.mcr` save files alongside SD Card Export and Virtual Libraries (MiSTer, OnionOS, Analogue Pocket, Batocera, RetroArch).
-3. **Acquisition Flow & Speed Optimizations**:
-   * **Auto Collection-Search Fallback for Pack-Only Platforms**: Automatically fall back to a **Platform Collection Search** when a monitored niche/pack-only platform (`loopy`, `cassettevision`, `sufamiturbo`, `studio2`, `gamemaster`, `picno`, `gp32`, `scv`, `gx4000`, `pocketchallengev2`, `ereader`) has `0` files and single-game searches return 0 hits.
-   * **Frontend Bundle Chunk Splitting**: Lazy-load heavy modals and chart dependencies (`PageHeading`, `Table`, `Statistics`) to reduce initial load memory and parse time.
-
----
-
 ## Tier 3: Medium Impact / Medium Token Cost (Legacy Sonarr Subsystem Pruning)
 
 1. **Prune Unused TV-Era Subsystems**:

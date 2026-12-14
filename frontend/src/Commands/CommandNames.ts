@@ -9,6 +9,7 @@ enum CommandNames {
   DeleteUpdateLogFiles = 'DeleteUpdateLogFiles',
   DownloadedGamesScan = 'DownloadedGamesScan',
   GameSearch = 'GameSearch',
+  LibraryIntegrityCheck = 'LibraryIntegrityCheck',
   ManualImport = 'ManualImport',
   MissingGameSearch = 'MissingGameSearch',
   MovePlatform = 'MovePlatform',

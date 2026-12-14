@@ -409,6 +409,8 @@ function GameRow({
         }
 
         if (name === 'status') {
+          const isPatchCategory = seasonNumber === 10 || seasonNumber === 11;
+
           return (
             <TableRowCell key={name} className={styles.status}>
               {romFileId ? (
@@ -419,6 +421,26 @@ function GameRow({
                   title="Play Now"
                   aria-label="Play Now"
                   onPress={handlePlayPress}
+                />
+              ) : null}
+              {isPatchCategory ? (
+                <IconButton
+                  name={icons.EDIT}
+                  size={14}
+                  title="Open in ROM Patcher"
+                  aria-label="Open in ROM Patcher"
+                  onPress={() => {
+                    const params = new URLSearchParams({
+                      seriesId: String(seriesId),
+                      title,
+                    });
+
+                    if (romFileId) {
+                      params.set('romFileId', String(romFileId));
+                    }
+
+                    navigate(`/rom-patcher?${params.toString()}`);
+                  }}
                 />
               ) : null}
             </TableRowCell>

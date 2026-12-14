@@ -32,6 +32,7 @@ interface VirtualLibraryProfile {
   hardwarePreset: string;
   groupMultiDiscFolders: boolean;
   autoSyncOnRefresh: boolean;
+  autoSyncOnImport?: boolean;
   lastSyncedAt?: string;
   linkedConsoleCount: number;
   lastSyncMessage?: string;
@@ -124,6 +125,7 @@ function Profiles() {
   const [hardwarePreset, setHardwarePreset] = useState('mister');
   const [groupMultiDiscFolders, setGroupMultiDiscFolders] = useState(true);
   const [autoSyncOnRefresh, setAutoSyncOnRefresh] = useState(true);
+  const [autoSyncOnImport, setAutoSyncOnImport] = useState(false);
   const [syncingId, setSyncingId] = useState<number | null>(null);
 
   const { data: virtualLibraries = [] } = useApiQuery<VirtualLibraryProfile[]>({
@@ -174,6 +176,13 @@ function Profiles() {
     []
   );
 
+  const handleAutoSyncOnImportChange = useCallback(
+    ({ value }: InputChanged<boolean>) => {
+      setAutoSyncOnImport(Boolean(value));
+    },
+    []
+  );
+
   const handleCreatePress = useCallback(() => {
     if (!name.trim() || !targetPath.trim()) {
       return;
@@ -185,6 +194,7 @@ function Profiles() {
       hardwarePreset,
       groupMultiDiscFolders,
       autoSyncOnRefresh,
+      autoSyncOnImport,
     });
   }, [
     name,
@@ -192,6 +202,7 @@ function Profiles() {
     hardwarePreset,
     groupMultiDiscFolders,
     autoSyncOnRefresh,
+    autoSyncOnImport,
     saveVirtualLibrary,
   ]);
 
@@ -309,6 +320,16 @@ function Profiles() {
                   />
                 </FormRow>
 
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Auto-sync after ROM import</FormLabel>
+                  <FormInputHelpText text="Automatically refresh virtual library symlinks and .m3u playlists shortly after new ROMs are imported" />
+                  <CheckInput
+                    name="autoSyncOnImport"
+                    value={autoSyncOnImport}
+                    onChange={handleAutoSyncOnImportChange}
+                  />
+                </FormRow>
+
                 <div className={styles.formActions}>
                   <SpinnerButton
                     kind={kinds.PRIMARY}
@@ -335,6 +356,9 @@ function Profiles() {
                         </Label>
                         {lib.autoSyncOnRefresh ? (
                           <Label kind={kinds.INFO}>Auto-Sync</Label>
+                        ) : null}
+                        {lib.autoSyncOnImport ? (
+                          <Label kind={kinds.INFO}>Auto-Sync on Import</Label>
                         ) : null}
                       </div>
 

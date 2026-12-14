@@ -1,8 +1,11 @@
 import React, { lazy } from 'react';
 import { Navigate, Route } from 'react-router-dom';
 import NotFound from 'Components/NotFound';
-import PlatformDetailsPage from 'Platform/Details/PlatformDetailsPage';
 import PlatformIndex from 'Platform/Index/PlatformIndex';
+
+const PlatformDetailsPage = lazy(
+  () => import('Platform/Details/PlatformDetailsPage')
+);
 
 const Blocklist = lazy(() => import('Activity/Blocklist/Blocklist'));
 const History = lazy(() => import('Activity/History/History'));

@@ -6,6 +6,7 @@ import { SelectProvider, useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
+import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
@@ -22,6 +23,7 @@ import { icons, kinds } from 'Helpers/Props';
 import { DESCENDING } from 'Helpers/Props/sortDirections';
 import NoPlatform from 'Platform/NoPlatform';
 import Series from 'Platform/Platform';
+import useGlobalTriageSummary from 'Platform/useGlobalTriageSummary';
 import {
   setSeriesOption,
   setSeriesSort,
@@ -64,11 +66,15 @@ function getOptionsIcon(view: string) {
 
 function PlatformIndex() {
   const platformIndex = usePlatformIndex();
+  const { data: triageSummary } = useGlobalTriageSummary();
 
   return (
     <QueueDetailsProvider all={true}>
       <SelectProvider items={platformIndex.data}>
-        <PlatformIndexBody platformIndex={platformIndex} />
+        <PlatformIndexBody
+          platformIndex={platformIndex}
+          triageSummary={triageSummary}
+        />
       </SelectProvider>
     </QueueDetailsProvider>
   );
@@ -76,9 +82,13 @@ function PlatformIndex() {
 
 interface PlatformIndexBodyProps {
   platformIndex: ReturnType<typeof usePlatformIndex>;
+  triageSummary?: ReturnType<typeof useGlobalTriageSummary>['data'];
 }
 
-function PlatformIndexBody({ platformIndex }: PlatformIndexBodyProps) {
+function PlatformIndexBody({
+  platformIndex,
+  triageSummary,
+}: PlatformIndexBodyProps) {
   const {
     isLoading: isFetching,
     isFetched,
@@ -408,6 +418,51 @@ function PlatformIndexBody({ platformIndex }: PlatformIndexBodyProps) {
           onScroll={onScroll}
         >
           {isFetching && !isFetched ? <LoadingIndicator /> : null}
+          {triageSummary &&
+          triageSummary.misfiledCount +
+            triageSummary.duplicateCount +
+            triageSummary.corruptCount >
+            0 ? (
+            <Alert
+              kind={
+                triageSummary.corruptCount > 0 ? kinds.DANGER : kinds.WARNING
+              }
+            >
+              <span>
+                Library Triage:{' '}
+                {[
+                  triageSummary.misfiledCount > 0
+                    ? `${triageSummary.misfiledCount} misfiled`
+                    : null,
+                  triageSummary.duplicateCount > 0
+                    ? `${triageSummary.duplicateCount} duplicate`
+                    : null,
+                  triageSummary.corruptCount > 0
+                    ? `${triageSummary.corruptCount} corrupt`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}{' '}
+                unmapped file(s) across:{' '}
+              </span>
+              {triageSummary.platforms
+                .filter(
+                  (p) =>
+                    p.misfiledCount > 0 ||
+                    p.duplicateCount > 0 ||
+                    p.corruptCount > 0
+                )
+                .slice(0, 5)
+                .map((p, idx) => (
+                  <React.Fragment key={p.platformId}>
+                    {idx > 0 ? ', ' : null}
+                    <Link to={`/platforms/${p.platformSlug}`}>
+                      {p.platformTitle}
+                    </Link>
+                  </React.Fragment>
+                ))}
+            </Alert>
+          ) : null}
 
           {!isFetching && !!error ? (
             <Alert kind={kinds.DANGER}>{translate('PlatformLoadError')}</Alert>

@@ -1,4 +1,5 @@
 import React, { ChangeEvent, useCallback, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import Form from 'Components/Form/Form';
@@ -114,18 +115,29 @@ function formatByteSize(bytes?: number) {
 }
 
 function RomPatcherPage() {
+  const [searchParams] = useSearchParams();
+  const initialSeriesIdParam = Number(searchParams.get('seriesId'));
+  const initialRomFileIdParam = Number(searchParams.get('romFileId'));
+  const initialTitleParam = searchParams.get('title') ?? '';
+
   const [stagedPatchFileName, setStagedPatchFileName] = useState('');
   const [stagedPatchBase64, setStagedPatchBase64] = useState('');
   const [patchServerPath, setPatchServerPath] = useState('');
   const [selectedSeriesId, setSelectedSeriesId] = useState<number | undefined>(
-    undefined
+    Number.isFinite(initialSeriesIdParam) && initialSeriesIdParam > 0
+      ? initialSeriesIdParam
+      : undefined
   );
   const [selectedBaseFileId, setSelectedBaseFileId] = useState<
     number | undefined
-  >(undefined);
+  >(
+    Number.isFinite(initialRomFileIdParam) && initialRomFileIdParam > 0
+      ? initialRomFileIdParam
+      : undefined
+  );
   const [baseRomFilter, setBaseRomFilter] = useState('');
   const [baseRomServerPath, setBaseRomServerPath] = useState('');
-  const [patchOutputTitle, setPatchOutputTitle] = useState('');
+  const [patchOutputTitle, setPatchOutputTitle] = useState(initialTitleParam);
   const [inspectResult, setInspectResult] =
     useState<RomPatchInspectResult | null>(null);
   const [patchStatus, setPatchStatus] = useState<RomPatchResult | null>(null);

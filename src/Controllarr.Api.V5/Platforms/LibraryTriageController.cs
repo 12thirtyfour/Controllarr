@@ -22,6 +22,14 @@ namespace Controllarr.Api.V5.Platforms
             return Ok(_libraryTriageService.ScanPlatform(platformId, includeIgnored));
         }
 
+        [HttpGet("/api/v3/platforms/triage/summary")]
+        [HttpGet("/api/v5/platforms/triage/summary")]
+        [Produces("application/json")]
+        public ActionResult<LibraryTriageGlobalSummary> GetGlobalSummary([FromQuery] bool refresh = false)
+        {
+            return Ok(_libraryTriageService.GetGlobalSummary(refresh));
+        }
+
         [HttpPost("move")]
         [Consumes("application/json")]
         [Produces("application/json")]

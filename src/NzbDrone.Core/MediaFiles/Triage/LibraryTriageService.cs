@@ -74,6 +74,9 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly Logger _logger;
         private readonly IFileHashCacheService _fileHashCacheService;
+        private readonly object _summaryCacheLock = new object();
+        private LibraryTriageGlobalSummary _cachedGlobalSummary;
+        private DateTime _cachedGlobalSummaryAtUtc;
 
         public LibraryTriageService(
             IPlatformService seriesService,
@@ -91,6 +94,75 @@ namespace NzbDrone.Core.MediaFiles.Triage
             _appFolderInfo = appFolderInfo;
             _logger = logger;
             _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
+        }
+
+        public LibraryTriageGlobalSummary GetGlobalSummary(bool forceRefresh = false)
+        {
+            lock (_summaryCacheLock)
+            {
+                if (!forceRefresh &&
+                    _cachedGlobalSummary != null &&
+                    (DateTime.UtcNow - _cachedGlobalSummaryAtUtc).TotalMinutes < 5)
+                {
+                    return _cachedGlobalSummary;
+                }
+            }
+
+            var summary = new LibraryTriageGlobalSummary
+            {
+                ScannedAtUtc = DateTime.UtcNow
+            };
+
+            var platforms = _seriesService.GetAllSeries() ?? new List<Platform>();
+            foreach (var platform in platforms.OrderBy(p => p.Title))
+            {
+                if (platform == null || string.IsNullOrWhiteSpace(platform.Path) || !_diskProvider.FolderExists(platform.Path))
+                {
+                    continue;
+                }
+
+                var scan = ScanPlatform(platform.Id, includeIgnored: false);
+                summary.ScannedPlatforms++;
+                summary.TotalUnmappedCount += scan.TotalUnmappedCount;
+                summary.MisfiledCount += scan.MisfiledCount;
+                summary.DuplicateCount += scan.DuplicateCount;
+                summary.CorruptCount += scan.CorruptCount;
+                summary.UnverifiedCount += scan.UnverifiedCount;
+                summary.ReclaimableBytes += scan.ReclaimableBytes;
+
+                if (scan.MisfiledCount > 0 || scan.DuplicateCount > 0 || scan.CorruptCount > 0 || scan.UnverifiedCount > 0)
+                {
+                    summary.Platforms.Add(new LibraryTriagePlatformSummary
+                    {
+                        PlatformId = scan.PlatformId,
+                        PlatformTitle = scan.PlatformTitle,
+                        PlatformSlug = scan.PlatformSlug,
+                        TotalUnmappedCount = scan.TotalUnmappedCount,
+                        MisfiledCount = scan.MisfiledCount,
+                        DuplicateCount = scan.DuplicateCount,
+                        CorruptCount = scan.CorruptCount,
+                        UnverifiedCount = scan.UnverifiedCount,
+                        ReclaimableBytes = scan.ReclaimableBytes
+                    });
+                }
+            }
+
+            lock (_summaryCacheLock)
+            {
+                _cachedGlobalSummary = summary;
+                _cachedGlobalSummaryAtUtc = summary.ScannedAtUtc;
+            }
+
+            return summary;
+        }
+
+        private void InvalidateGlobalSummaryCache()
+        {
+            lock (_summaryCacheLock)
+            {
+                _cachedGlobalSummary = null;
+                _cachedGlobalSummaryAtUtc = DateTime.MinValue;
+            }
         }
 
         public LibraryTriageScanResult ScanPlatform(int platformId, bool includeIgnored = false)
@@ -288,6 +360,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 }
             }
 
+            InvalidateGlobalSummaryCache();
             return result;
         }
 
@@ -314,6 +387,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 totalResult.Errors.AddRange(sub.Errors);
             }
 
+            InvalidateGlobalSummaryCache();
             return totalResult;
         }
 
@@ -373,6 +447,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 RemoveIgnoredPaths(deleted);
             }
 
+            InvalidateGlobalSummaryCache();
             return result;
         }
 
@@ -415,6 +490,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             }
 
             result.ProcessedCount = validPaths.Count;
+            InvalidateGlobalSummaryCache();
             return result;
         }
 

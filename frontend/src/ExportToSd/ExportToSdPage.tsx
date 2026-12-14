@@ -53,6 +53,40 @@ interface LibraryExportResult {
   targetMountPath: string;
 }
 
+interface SaveSyncPresetInfo {
+  key: string;
+  name: string;
+  description: string;
+  relativeSavesRoot: string;
+}
+
+interface SaveSyncScanResult {
+  sourceRoot: string;
+  backupRoot: string;
+  totalCount: number;
+  newCount: number;
+  updatedCount: number;
+  inSyncCount: number;
+  totalBytes: number;
+}
+
+interface SaveSyncRequest {
+  sourceMountPath: string;
+  backupPath: string;
+  preset: string;
+  direction: number;
+  keepPreviousBackup: boolean;
+}
+
+interface SaveSyncResult {
+  copiedToBackupCount: number;
+  restoredToDeviceCount: number;
+  skippedCount: number;
+  backedUpPreviousCount: number;
+  bytesTransferred: number;
+  errors: string[];
+}
+
 function ExportToSdPage() {
   const {
     data: libraryProfiles,
@@ -80,6 +114,39 @@ function ExportToSdPage() {
   const [includeBios, setIncludeBios] = useState(false);
   const [targetMountPath, setTargetMountPath] = useState('');
   const [overwrite, setOverwrite] = useState(false);
+
+  const [savePreset, setSavePreset] = useState('mister');
+  const [saveSourcePath, setSaveSourcePath] = useState('');
+  const [saveBackupPath, setSaveBackupPath] = useState('');
+  const [saveDirection, setSaveDirection] = useState('0');
+  const [keepPreviousBackup, setKeepPreviousBackup] = useState(true);
+
+  const { data: savePresets = [] } = useApiQuery<SaveSyncPresetInfo[]>({
+    path: '/savesync/presets',
+  });
+
+  const {
+    mutate: scanSaves,
+    isPending: isScanningSaves,
+    data: saveScanResult,
+    error: saveScanError,
+  } = useApiMutation<
+    SaveSyncScanResult,
+    { sourceMountPath: string; backupPath: string; preset: string }
+  >({
+    path: '/savesync/scan',
+    method: 'POST',
+  });
+
+  const {
+    mutate: syncSaves,
+    isPending: isSyncingSaves,
+    data: saveSyncResult,
+    error: saveSyncError,
+  } = useApiMutation<SaveSyncResult, SaveSyncRequest>({
+    path: '/savesync/sync',
+    method: 'POST',
+  });
 
   useEffect(() => {
     if (libraryProfiles && libraryProfiles.length > 0 && !selectedProfileKey) {
@@ -467,6 +534,162 @@ function ExportToSdPage() {
               </Alert>
             </div>
           ) : null}
+
+          <div style={{ marginTop: '32px' }}>
+            <Form>
+              <FieldSet legend="Save-File & Memory-Card Backup Sync (.srm / .sav / .mcr)">
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Hardware Preset</FormLabel>
+                  <FormInputHelpText text="Select your device or frontend save folder layout" />
+                  <select
+                    className={SelectInputStyle.select}
+                    value={savePreset}
+                    onChange={(e) => setSavePreset(e.target.value)}
+                  >
+                    {savePresets.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Device / SD Mount Path</FormLabel>
+                  <FormInputHelpText text="Root mount path of your handheld SD card, MiSTer share, or saves folder" />
+                  <FormInput
+                    type={inputTypes.PATH}
+                    name="saveSourcePath"
+                    value={saveSourcePath}
+                    placeholder="E:\ or /media/sdcard"
+                    includeFiles={false}
+                    onChange={({ value }: InputChanged<string>) =>
+                      setSaveSourcePath(value)
+                    }
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Save Backup Folder</FormLabel>
+                  <FormInputHelpText text="Local or NAS folder where Controllarr stores versioned save backups" />
+                  <FormInput
+                    type={inputTypes.PATH}
+                    name="saveBackupPath"
+                    value={saveBackupPath}
+                    placeholder="D:\Emulation\SaveBackups"
+                    includeFiles={false}
+                    onChange={({ value }: InputChanged<string>) =>
+                      setSaveBackupPath(value)
+                    }
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Sync Direction</FormLabel>
+                  <FormInputHelpText text="Backup copies newer saves from device to backup; Restore copies newer saves back to device; Two-Way keeps newest on both sides" />
+                  <select
+                    className={SelectInputStyle.select}
+                    value={saveDirection}
+                    onChange={(e) => setSaveDirection(e.target.value)}
+                  >
+                    <option value="0">Backup (Device → Backup)</option>
+                    <option value="1">Restore (Backup → Device)</option>
+                    <option value="2">Two-Way Sync (Newest Wins)</option>
+                  </select>
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Keep .bak Before Overwrite</FormLabel>
+                  <FormInputHelpText text="Preserve a timestamped .bak copy before overwriting an older save file" />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="keepPreviousBackup"
+                    value={keepPreviousBackup}
+                    onChange={({ value }: CheckInputChanged) =>
+                      setKeepPreviousBackup(Boolean(value))
+                    }
+                  />
+                </FormRow>
+
+                <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+                  <SpinnerButton
+                    kind={kinds.DEFAULT}
+                    size={sizes.MEDIUM}
+                    isSpinning={isScanningSaves}
+                    isDisabled={
+                      !saveSourcePath.trim() ||
+                      !saveBackupPath.trim() ||
+                      isScanningSaves ||
+                      isSyncingSaves
+                    }
+                    onPress={() =>
+                      scanSaves({
+                        sourceMountPath: saveSourcePath.trim(),
+                        backupPath: saveBackupPath.trim(),
+                        preset: savePreset,
+                      })
+                    }
+                  >
+                    Scan Saves
+                  </SpinnerButton>
+
+                  <SpinnerButton
+                    kind={kinds.PRIMARY}
+                    size={sizes.MEDIUM}
+                    isSpinning={isSyncingSaves}
+                    isDisabled={
+                      !saveSourcePath.trim() ||
+                      !saveBackupPath.trim() ||
+                      isScanningSaves ||
+                      isSyncingSaves
+                    }
+                    onPress={() =>
+                      syncSaves({
+                        sourceMountPath: saveSourcePath.trim(),
+                        backupPath: saveBackupPath.trim(),
+                        preset: savePreset,
+                        direction: Number(saveDirection),
+                        keepPreviousBackup,
+                      })
+                    }
+                  >
+                    Sync Saves
+                  </SpinnerButton>
+                </div>
+              </FieldSet>
+            </Form>
+
+            {saveScanError || saveSyncError ? (
+              <div style={{ marginTop: '12px' }}>
+                <Alert kind={kinds.DANGER}>
+                  Save sync operation failed. Verify both paths are valid and
+                  accessible.
+                </Alert>
+              </div>
+            ) : null}
+
+            {saveScanResult ? (
+              <div style={{ marginTop: '12px' }}>
+                <Alert kind={kinds.INFO}>
+                  Found {saveScanResult.totalCount} save file(s):{' '}
+                  {saveScanResult.newCount} new, {saveScanResult.updatedCount}{' '}
+                  updated, {saveScanResult.inSyncCount} already in sync.
+                </Alert>
+              </div>
+            ) : null}
+
+            {saveSyncResult ? (
+              <div style={{ marginTop: '12px' }}>
+                <Alert kind={kinds.SUCCESS}>
+                  Sync complete: {saveSyncResult.copiedToBackupCount} backed up,{' '}
+                  {saveSyncResult.restoredToDeviceCount} restored,{' '}
+                  {saveSyncResult.skippedCount} skipped,{' '}
+                  {saveSyncResult.backedUpPreviousCount} .bak snapshot(s)
+                  created.
+                </Alert>
+              </div>
+            ) : null}
+          </div>
         </div>
       </PageContentBody>
     </PageContent>

@@ -20,6 +20,21 @@ namespace NzbDrone.Core.IndexerSearch
     public class PlatformSearchService : IExecute<PlatformSearchCommand>,
                                          IHandle<ApplicationShutdownRequested>
     {
+        private static readonly HashSet<string> PackOnlyPlatformSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "loopy",
+            "cassettevision",
+            "sufamiturbo",
+            "studio2",
+            "gamemaster",
+            "picno",
+            "gp32",
+            "scv",
+            "gx4000",
+            "pocketchallengev2",
+            "ereader"
+        };
+
         private readonly IPlatformService _seriesService;
         private readonly IGameService _episodeService;
         private readonly ISearchForReleases _releaseSearchService;
@@ -112,6 +127,9 @@ namespace NzbDrone.Core.IndexerSearch
                 return;
             }
 
+            var hadZeroFilesOnDisk = allEpisodes.All(e => !e.HasFile);
+            var triedCollectionSearch = false;
+
             if (message.SearchCollectionFirst &&
                 (!Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) ||
                  Games.PlatformCatalogService.IsSmallCdCollectionPlatform(series.TitleSlug, series.Title)))
@@ -125,6 +143,7 @@ namespace NzbDrone.Core.IndexerSearch
 
                 if (meetsCollectionThreshold)
                 {
+                    triedCollectionSearch = true;
                     if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
                     {
                         return;
@@ -194,6 +213,20 @@ namespace NzbDrone.Core.IndexerSearch
                     }
 
                     _logger.Error(ex, "Unable to search for game: [{0}]", episode.Title);
+                }
+            }
+
+            if (downloadedCount == 0 &&
+                hadZeroFilesOnDisk &&
+                !triedCollectionSearch &&
+                !_shutdownRequested &&
+                series.Monitored &&
+                PackOnlyPlatformSlugs.Contains(series.TitleSlug ?? string.Empty))
+            {
+                _logger.Info("No individual ROM hits for pack-only platform '{0}' ({1}) with 0 files on disk; falling back to Platform Collection Search.", series.Title, series.TitleSlug);
+                if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
+                {
+                    downloadedCount++;
                 }
             }
 

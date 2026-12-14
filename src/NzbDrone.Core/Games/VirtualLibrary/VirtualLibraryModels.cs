@@ -11,6 +11,7 @@ namespace NzbDrone.Core.Games.VirtualLibrary
         public string HardwarePreset { get; set; } = "mister";
         public bool GroupMultiDiscFolders { get; set; } = true;
         public bool AutoSyncOnRefresh { get; set; } = true;
+        public bool AutoSyncOnImport { get; set; }
         public DateTime? LastSyncedAt { get; set; }
         public int LinkedConsoleCount { get; set; }
         public string LastSyncMessage { get; set; }
@@ -32,5 +33,6 @@ namespace NzbDrone.Core.Games.VirtualLibrary
         void Delete(int id);
         VirtualLibraryProfile SyncVirtualLibrary(int id);
         void SyncAllAuto();
+        void SyncAllAutoOnImport();
     }
 }

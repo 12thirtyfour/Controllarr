@@ -4,9 +4,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
@@ -14,7 +16,7 @@ using NzbDrone.Core.Platforms.Events;
 
 namespace NzbDrone.Core.Games.VirtualLibrary
 {
-    public partial class VirtualLibraryService : IVirtualLibraryService, IHandle<PlatformRefreshCompleteEvent>
+    public partial class VirtualLibraryService : IVirtualLibraryService, IHandle<PlatformRefreshCompleteEvent>, IHandleAsync<GameImportedEvent>
     {
         private static readonly List<VirtualLibraryPresetInfo> Presets = new List<VirtualLibraryPresetInfo>
         {
@@ -66,6 +68,8 @@ namespace NzbDrone.Core.Games.VirtualLibrary
         private readonly IPlatformService _seriesService;
         private readonly Logger _logger;
         private readonly object _lock = new object();
+        private readonly object _importDebounceLock = new object();
+        private Timer _importDebounceTimer;
 
         public VirtualLibraryService(
             IAppFolderInfo appFolderInfo,
@@ -234,6 +238,42 @@ namespace NzbDrone.Core.Games.VirtualLibrary
             foreach (var profile in autoProfiles)
             {
                 SyncVirtualLibrary(profile.Id);
+            }
+        }
+
+        public void SyncAllAutoOnImport()
+        {
+            var autoProfiles = GetAll().Where(p => p.AutoSyncOnImport).ToList();
+            foreach (var profile in autoProfiles)
+            {
+                SyncVirtualLibrary(profile.Id);
+            }
+        }
+
+        public void HandleAsync(GameImportedEvent message)
+        {
+            lock (_importDebounceLock)
+            {
+                if (_importDebounceTimer == null)
+                {
+                    _importDebounceTimer = new Timer(OnImportDebounceElapsed, null, 5000, Timeout.Infinite);
+                }
+                else
+                {
+                    _importDebounceTimer.Change(5000, Timeout.Infinite);
+                }
+            }
+        }
+
+        private void OnImportDebounceElapsed(object state)
+        {
+            try
+            {
+                SyncAllAutoOnImport();
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn(ex, "Post-import virtual library auto-sync failed");
             }
         }
 

@@ -54,4 +54,30 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public long BytesReclaimed { get; set; }
         public List<string> Errors { get; set; } = new List<string>();
     }
+
+    public class LibraryTriagePlatformSummary
+    {
+        public int PlatformId { get; set; }
+        public string PlatformTitle { get; set; }
+        public string PlatformSlug { get; set; }
+        public int TotalUnmappedCount { get; set; }
+        public int MisfiledCount { get; set; }
+        public int DuplicateCount { get; set; }
+        public int CorruptCount { get; set; }
+        public int UnverifiedCount { get; set; }
+        public long ReclaimableBytes { get; set; }
+    }
+
+    public class LibraryTriageGlobalSummary
+    {
+        public System.DateTime ScannedAtUtc { get; set; }
+        public int ScannedPlatforms { get; set; }
+        public int TotalUnmappedCount { get; set; }
+        public int MisfiledCount { get; set; }
+        public int DuplicateCount { get; set; }
+        public int CorruptCount { get; set; }
+        public int UnverifiedCount { get; set; }
+        public long ReclaimableBytes { get; set; }
+        public List<LibraryTriagePlatformSummary> Platforms { get; set; } = new List<LibraryTriagePlatformSummary>();
+    }
 }

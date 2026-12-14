@@ -61,6 +61,10 @@ export interface MovePlatformCommandBody extends BaseCommandBody {
   destinationPath: string;
 }
 
+export interface LibraryIntegrityCommandBody extends BaseCommandBody {
+  platformId?: number;
+}
+
 export interface ManualImportCommandBody extends BaseCommandBody {
   files: Array<{
     path: string;
@@ -80,6 +84,7 @@ export type CommandBody =
   | SeriesGameCommandBody
   | RenameFilesCommandBody
   | MovePlatformCommandBody
+  | LibraryIntegrityCommandBody
   | ManualImportCommandBody
   | BaseCommandBody;
 
@@ -107,6 +112,7 @@ export interface CommandBodyMap {
   RenameFiles: RenameFilesCommandBody;
   RenamePlatform: MultipleSeriesCommandBody;
   MovePlatform: MovePlatformCommandBody;
+  LibraryIntegrityCheck: LibraryIntegrityCommandBody;
   ManualImport: ManualImportCommandBody;
   DownloadedGamesScan: SeriesCommandBody | BaseCommandBody;
   RssSync: BaseCommandBody;

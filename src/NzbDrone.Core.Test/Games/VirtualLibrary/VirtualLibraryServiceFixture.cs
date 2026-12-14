@@ -319,6 +319,52 @@ namespace NzbDrone.Core.Test.Games.VirtualLibrary
             VirtualLibraryService.IsSafeWindowsJunctionPath(path).Should().Be(expected);
         }
 
+        [Test]
+        public void should_sync_only_auto_import_profiles_when_sync_all_auto_on_import_called()
+        {
+            var nesDir = CreatePlatformDir("NES");
+            var autoTarget = Path.Combine(_virtualDir, "auto-import");
+            var manualTarget = Path.Combine(_virtualDir, "manual-only");
+            Directory.CreateDirectory(autoTarget);
+            Directory.CreateDirectory(manualTarget);
+
+            _seriesService.Setup(x => x.GetAllSeries()).Returns(new List<Platform>
+            {
+                new Platform { Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = nesDir }
+            });
+
+            var autoProfile = _subject.Save(new VirtualLibraryProfile
+            {
+                Name = "Auto Import MiSTer",
+                TargetPath = autoTarget,
+                HardwarePreset = "mister",
+                AutoSyncOnRefresh = false,
+                AutoSyncOnImport = true
+            });
+
+            var manualProfile = _subject.Save(new VirtualLibraryProfile
+            {
+                Name = "Manual MiSTer",
+                TargetPath = manualTarget,
+                HardwarePreset = "mister",
+                AutoSyncOnRefresh = true,
+                AutoSyncOnImport = false
+            });
+
+            var autoTimeBefore = autoProfile.LastSyncedAt.Value;
+            var manualTimeBefore = manualProfile.LastSyncedAt.Value;
+            System.Threading.Thread.Sleep(25);
+
+            _subject.SyncAllAutoOnImport();
+
+            var refreshedAuto = _subject.GetAll().Find(p => p.Id == autoProfile.Id);
+            var refreshedManual = _subject.GetAll().Find(p => p.Id == manualProfile.Id);
+
+            refreshedAuto.LastSyncedAt.Value.Should().BeAfter(autoTimeBefore);
+            refreshedAuto.LinkedConsoleCount.Should().Be(1);
+            refreshedManual.LastSyncedAt.Should().Be(manualTimeBefore);
+        }
+
         private static void DeleteDirectorySafe(string dir)
         {
             if (!Directory.Exists(dir))
