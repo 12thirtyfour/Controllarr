@@ -25,6 +25,7 @@ namespace NzbDrone.Core.Platforms
         List<Game> GetEpisodesBySeriesIds(List<int> seriesIds);
         List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
         List<Game> GetEpisodeByFileId(int fileId);
+        List<Game> SearchByTitle(string term, int limit = 15);
         List<Game> EpisodesWithFiles(int seriesId);
         PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
         PagingSpec<Game> EpisodesWhereCutoffUnmet(PagingSpec<Game> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null);
@@ -96,6 +97,24 @@ namespace NzbDrone.Core.Platforms
         public List<Game> GetEpisodeByFileId(int fileId)
         {
             return Query(e => e.RomFileId == fileId).ToList();
+        }
+
+        public List<Game> SearchByTitle(string term, int limit = 15)
+        {
+            if (string.IsNullOrWhiteSpace(term))
+            {
+                return new List<Game>();
+            }
+
+            var clampedLimit = Math.Clamp(limit, 1, 50);
+            var trimmed = term.Trim();
+
+            return Query(g => g.Title.Contains(trimmed))
+                .OrderByDescending(g => g.RomFileId > 0)
+                .ThenByDescending(g => g.Monitored)
+                .ThenBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
+                .Take(clampedLimit)
+                .ToList();
         }
 
         public List<Game> EpisodesWithFiles(int seriesId)

@@ -179,6 +179,10 @@ function PlatformDetailsRegion({
   }, []);
 
   const displayRows = useMemo(() => {
+    if (!isExpanded) {
+      return [];
+    }
+
     const groupsMap = new Map<
       string,
       { item: Game; versionLabel: string; baseTitle: string }[]
@@ -542,7 +546,7 @@ function PlatformDetailsRegion({
     });
 
     return rows;
-  }, [items, isCompletionist, preferOriginalRelease, expandedGameGroups]);
+  }, [isExpanded, items, isCompletionist, preferOriginalRelease, expandedGameGroups]);
 
   const handleMonitorSeasonPress = useCallback(
     (value: boolean) => {

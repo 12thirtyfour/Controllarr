@@ -29,6 +29,7 @@ namespace NzbDrone.Core.Platforms
         List<Game> EpisodesWithFiles(int seriesId);
         PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
         List<Game> GetEpisodesByFileId(int episodeFileId);
+        List<Game> SearchByTitle(string term, int limit = 15);
         void UpdateEpisode(Game episode);
         void SetEpisodeMonitored(int episodeId, bool monitored);
         void SetMonitored(IEnumerable<int> ids, bool monitored);
@@ -151,6 +152,16 @@ namespace NzbDrone.Core.Platforms
         public List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber)
         {
             return _episodeRepository.GetEpisodesBySceneSeason(seriesId, sceneSeasonNumber);
+        }
+
+        public List<Game> SearchByTitle(string term, int limit = 15)
+        {
+            if (string.IsNullOrWhiteSpace(term))
+            {
+                return new List<Game>();
+            }
+
+            return _episodeRepository.SearchByTitle(term, limit);
         }
 
         public Game FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle)

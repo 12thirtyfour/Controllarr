@@ -40,6 +40,21 @@ export const shortcuts = {
     },
   },
 
+  focusPlatformSearchInputSlash: {
+    key: '/',
+    get name() {
+      return translate('KeyboardShortcutsFocusSearchBox');
+    },
+  },
+
+  focusPlatformSearchInputPalette: {
+    key: 'mod+k',
+    isGlobal: true,
+    get name() {
+      return translate('KeyboardShortcutsFocusSearchBox');
+    },
+  },
+
   saveSettings: {
     key: 'mod+s',
     get name() {

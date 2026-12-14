@@ -14,6 +14,7 @@ import useGame, {
   getQueryKey,
   useToggleGamesMonitored,
 } from 'Game/useGame';
+import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { useClearReleasesOnUnmount } from 'InteractiveSearch/useReleases';
 import Series from 'Platform/Platform';
 import { useSingleSeries } from 'Platform/usePlatform';
@@ -56,10 +57,19 @@ function GameDetailsModalContent({
     seriesId
   ) as Series;
 
-  const { romFileId, seasonNumber, monitored } = useGame(
-    gameId,
-    gameEntity
-  ) as Game;
+  const cachedGame = useGame(gameId, gameEntity);
+
+  const { data: fetchedGames } = useApiQuery<Game[]>({
+    path: '/game',
+    queryParams: { gameIds: gameId },
+    queryOptions: {
+      enabled: !cachedGame && gameId > 0,
+    },
+  });
+
+  const resolvedGame = cachedGame ?? fetchedGames?.[0];
+  const { romFileId = 0, seasonNumber = 1, monitored = false } =
+    resolvedGame ?? {};
 
   const { toggleGamesMonitored, isToggling } = useToggleGamesMonitored(
     getQueryKey(gameEntity)!

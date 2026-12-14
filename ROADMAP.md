@@ -21,7 +21,3 @@ Controllarr is in **Release Candidate** (`v1.0.0-rc.4.5`), targeting the followi
 
 1. **Save-File & Memory-Card Backup Sync**:
    * Optional companion sync/backup view for `.srm` / `.sav` / `.mcr` save files alongside SD Card Export and Virtual Libraries (MiSTer, OnionOS, Analogue Pocket, Batocera, RetroArch).
-2. **Virtualized / Lazy Region Tables for Huge Platforms**:
-   * Render large platform region tables (Atari 2600, C64, MAME/Arcade, PS1, GBA) with windowed/virtualized rendering or collapsed-by-default regions to reduce DOM size and scroll/filter lag.
-3. **Global Quick-Jump Search (`Ctrl+K` / `/`) Across Games & Platforms**:
-   * Extend the header quick-jump palette to search individual games across all added platforms and open Game Details or the Web Player directly.

@@ -16,11 +16,17 @@ import { useNavigate } from 'react-router-dom';
 import { useDebouncedCallback } from 'use-debounce';
 import Icon from 'Components/Icon';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
+import GameDetailsModal from 'Game/GameDetailsModal';
+import gameEntities from 'Game/gameEntities';
 import useKeyboardShortcuts from 'Helpers/Hooks/useKeyboardShortcuts';
 import { icons } from 'Helpers/Props';
 import Series from 'Platform/Platform';
 import usePlatform from 'Platform/usePlatform';
+import formatSeason from 'Region/formatRegion';
 import { Tag, useTagList } from 'Tags/useTags';
+import fetchJson from 'Utilities/Fetch/fetchJson';
+import getQueryPath from 'Utilities/Fetch/getQueryPath';
+import getQueryString from 'Utilities/Fetch/getQueryString';
 import translate from 'Utilities/String/translate';
 import PlatformSearchResult from './PlatformSearchResult';
 import styles from './PlatformSearchInput.module.css';
@@ -60,10 +66,33 @@ interface SeriesSuggestion {
   refIndex: number;
 }
 
+interface GameQuickSearchItem {
+  id: number;
+  platformId: number;
+  platformTitle: string;
+  platformSlug: string;
+  title: string;
+  regionNumber: number;
+  hasFile: boolean;
+  romFileId: number;
+  monitored: boolean;
+}
+
+interface GameSuggestion {
+  type: 'game';
+  title: string;
+  game: GameQuickSearchItem;
+}
+
+type AnySuggestion =
+  | SeriesSuggestion
+  | GameSuggestion
+  | AddNewPlatformSuggestion;
+
 interface Section {
   title: string;
   loading?: boolean;
-  suggestions: SeriesSuggestion[] | AddNewPlatformSuggestion[];
+  suggestions: AnySuggestion[];
 }
 
 function usePlatformSuggestions(tagList: ReadonlyArray<Tag>) {
@@ -114,12 +143,17 @@ function PlatformSearchInput() {
   const [value, setValue] = useState('');
   const [requestLoading, setRequestLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<SeriesSuggestion[]>([]);
+  const [gameSuggestions, setGameSuggestions] = useState<GameSuggestion[]>([]);
+  const [gameSearchLoading, setGameSearchLoading] = useState(false);
+  const [selectedGameModal, setSelectedGameModal] =
+    useState<GameQuickSearchItem | null>(null);
 
   const autosuggestRef = useRef<Autosuggest>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const worker = useRef<Worker | null>(null);
   const isLoading = useRef(false);
   const requestValue = useRef<string | null>(null);
+  const gameSearchAbort = useRef<AbortController | null>(null);
 
   const suggestionGroups = useMemo(() => {
     const result: Section[] = [];
@@ -129,6 +163,14 @@ function PlatformSearchInput() {
         title: translate('ExistingSeries'),
         loading: isLoading.current,
         suggestions,
+      });
+    }
+
+    if (gameSuggestions.length || gameSearchLoading) {
+      result.push({
+        title: 'Games',
+        loading: gameSearchLoading,
+        suggestions: gameSuggestions,
       });
     }
 
@@ -143,7 +185,7 @@ function PlatformSearchInput() {
     });
 
     return result;
-  }, [suggestions, value]);
+  }, [suggestions, gameSuggestions, gameSearchLoading, value]);
 
   const handleSuggestionsReceived = useCallback(
     (message: { data: { value: string; suggestions: SeriesSuggestion[] } }) => {
@@ -167,6 +209,49 @@ function PlatformSearchInput() {
     []
   );
 
+  const requestGameSuggestions = useDebouncedCallback(async (term: string) => {
+    const trimmed = term.trim();
+    if (trimmed.length < 2) {
+      setGameSuggestions([]);
+      setGameSearchLoading(false);
+      return;
+    }
+
+    gameSearchAbort.current?.abort();
+    const controller = new AbortController();
+    gameSearchAbort.current = controller;
+    setGameSearchLoading(true);
+
+    try {
+      const items = await fetchJson<GameQuickSearchItem[], unknown>({
+        path:
+          getQueryPath('/game/search') +
+          getQueryString({ term: trimmed, limit: 12 }),
+        headers: {
+          'X-Api-Key': window.Controllarr.apiKey,
+          'X-Controllarr-Client': 'Controllarr',
+        },
+        signal: controller.signal,
+      });
+
+      if (!controller.signal.aborted) {
+        setGameSuggestions(
+          (items ?? []).map((game) => ({
+            type: 'game',
+            title: game.title,
+            game,
+          }))
+        );
+        setGameSearchLoading(false);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setGameSuggestions([]);
+        setGameSearchLoading(false);
+      }
+    }
+  }, 250);
+
   const requestSuggestions = useDebouncedCallback((value: string) => {
     if (!isLoading.current) {
       return;
@@ -183,6 +268,9 @@ function PlatformSearchInput() {
   const reset = useCallback(() => {
     setValue('');
     setSuggestions([]);
+    setGameSuggestions([]);
+    setGameSearchLoading(false);
+    gameSearchAbort.current?.abort();
     isLoading.current = false;
   }, []);
 
@@ -230,12 +318,33 @@ function PlatformSearchInput() {
     return title;
   }, []);
 
+  const handlePlayGameClick = useCallback(
+    (event: React.MouseEvent, game: GameQuickSearchItem) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const params = new URLSearchParams({
+        gameId: String(game.id),
+      });
+
+      if (game.romFileId > 0) {
+        params.set('romFileId', String(game.romFileId));
+      }
+
+      if (game.platformTitle) {
+        params.set('platform', game.platformTitle);
+      }
+
+      inputRef.current?.blur();
+      reset();
+      navigate(`/webplayer?${params.toString()}`);
+    },
+    [navigate, reset]
+  );
+
   const renderSuggestion = useCallback(
-    (
-      item: AddNewPlatformSuggestion | SeriesSuggestion,
-      { query }: { query: string }
-    ) => {
-      if ('type' in item) {
+    (item: AnySuggestion, { query }: { query: string }) => {
+      if ('type' in item && item.type === ADD_NEW_TYPE) {
         return (
           <div className={styles.addNewPlatformSuggestion}>
             {translate('SearchForQuery', { query })}
@@ -243,9 +352,49 @@ function PlatformSearchInput() {
         );
       }
 
-      return <PlatformSearchResult {...item.item} match={item.matches[0]} />;
+      if ('type' in item && item.type === 'game') {
+        const { game } = item;
+        const regionLabel = formatSeason(
+          game.regionNumber,
+          false,
+          game.platformSlug
+        );
+
+        return (
+          <div className={styles.gameSuggestion}>
+            <div className={styles.gameSuggestionInfo}>
+              <div className={styles.gameSuggestionTitle}>{game.title}</div>
+              <div className={styles.gameSuggestionMeta}>
+                {game.platformTitle} • {regionLabel}
+                {game.hasFile ? ' • Downloaded' : ''}
+              </div>
+            </div>
+
+            {game.hasFile && game.romFileId > 0 ? (
+              <button
+                type="button"
+                className={styles.gamePlayButton}
+                title="Play in Web Player"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => handlePlayGameClick(e, game)}
+              >
+                <Icon name={icons.QUICK} size={10} />
+                Play
+              </button>
+            ) : null}
+          </div>
+        );
+      }
+
+      const seriesSuggestion = item as SeriesSuggestion;
+      return (
+        <PlatformSearchResult
+          {...seriesSuggestion.item}
+          match={seriesSuggestion.matches[0]}
+        />
+      );
     },
-    []
+    [handlePlayGameClick]
   );
 
   const handleChange = useCallback(
@@ -294,29 +443,35 @@ function PlatformSearchInput() {
       const { highlightedSectionIndex, highlightedSuggestionIndex } =
         autosuggestRef.current.state;
 
-      if (!suggestions.length || highlightedSectionIndex) {
-        navigate(`/add/new?term=${encodeURIComponent(value)}`);
+      const activeSection =
+        highlightedSectionIndex != null
+          ? suggestionGroups[highlightedSectionIndex]
+          : suggestionGroups[0];
 
+      const selectedSuggestion =
+        activeSection && highlightedSuggestionIndex != null
+          ? activeSection.suggestions[highlightedSuggestionIndex]
+          : suggestions[0] ?? gameSuggestions[0];
+
+      if (!selectedSuggestion || ('type' in selectedSuggestion && selectedSuggestion.type === ADD_NEW_TYPE)) {
+        navigate(`/add/new?term=${encodeURIComponent(value)}`);
         inputRef.current?.blur();
         reset();
-
         return;
       }
 
-      // If a suggestion is not selected go to the first series,
-      // otherwise go to the selected series.
+      if ('type' in selectedSuggestion && selectedSuggestion.type === 'game') {
+        setSelectedGameModal(selectedSuggestion.game);
+        inputRef.current?.blur();
+        reset();
+        return;
+      }
 
-      const selectedSuggestion =
-        highlightedSuggestionIndex == null
-          ? suggestions[0]
-          : suggestions[highlightedSuggestionIndex];
-
-      navigate(`/platforms/${selectedSuggestion.item.titleSlug}`);
-
+      navigate(`/platforms/${(selectedSuggestion as SeriesSuggestion).item.titleSlug}`);
       inputRef.current?.blur();
       reset();
     },
-    [value, suggestions, navigate, reset]
+    [value, suggestionGroups, suggestions, gameSuggestions, navigate, reset]
   );
 
   const handleBlur = useCallback(() => {
@@ -328,27 +483,31 @@ function PlatformSearchInput() {
       isLoading.current = true;
 
       requestSuggestions(value);
+      requestGameSuggestions(value);
     },
-    [requestSuggestions]
+    [requestSuggestions, requestGameSuggestions]
   );
 
   const handleSuggestionsClearRequested = useCallback(() => {
     setSuggestions([]);
+    setGameSuggestions([]);
+    setGameSearchLoading(false);
     isLoading.current = false;
   }, []);
 
   const handleSuggestionSelected = useCallback(
     (
       _event: SyntheticEvent,
-      {
-        suggestion,
-      }: { suggestion: SeriesSuggestion | AddNewPlatformSuggestion }
+      { suggestion }: { suggestion: AnySuggestion }
     ) => {
-      if ('type' in suggestion) {
+      if ('type' in suggestion && suggestion.type === ADD_NEW_TYPE) {
         navigate(`/add/new?term=${encodeURIComponent(value)}`);
+      } else if ('type' in suggestion && suggestion.type === 'game') {
+        setValue('');
+        setSelectedGameModal(suggestion.game);
       } else {
         setValue('');
-        navigate(`/platforms/${suggestion.item.titleSlug}`);
+        navigate(`/platforms/${(suggestion as SeriesSuggestion).item.titleSlug}`);
       }
     },
     [value, navigate]
@@ -359,7 +518,7 @@ function PlatformSearchInput() {
     className: styles.input,
     name: 'seriesSearch',
     value,
-    placeholder: translate('Search'),
+    placeholder: `${translate('Search')} (Ctrl+K)`,
     autoComplete: 'off',
     spellCheck: false,
     onChange: handleChange,
@@ -412,9 +571,13 @@ function PlatformSearchInput() {
 
   useEffect(() => {
     bindShortcut('focusPlatformSearchInput', focusInput);
+    bindShortcut('focusPlatformSearchInputSlash', focusInput);
+    bindShortcut('focusPlatformSearchInputPalette', focusInput);
 
     return () => {
       unbindShortcut('focusPlatformSearchInput');
+      unbindShortcut('focusPlatformSearchInputSlash');
+      unbindShortcut('focusPlatformSearchInputPalette');
     };
   }, [bindShortcut, unbindShortcut, focusInput]);
 
@@ -440,6 +603,18 @@ function PlatformSearchInput() {
           onSuggestionsClearRequested={handleSuggestionsClearRequested}
         />
       </div>
+
+      {selectedGameModal ? (
+        <GameDetailsModal
+          isOpen={true}
+          gameId={selectedGameModal.id}
+          gameEntity={gameEntities.EPISODES}
+          seriesId={selectedGameModal.platformId}
+          gameTitle={selectedGameModal.title}
+          showOpenSeriesButton={true}
+          onModalClose={() => setSelectedGameModal(null)}
+        />
+      ) : null}
     </div>
   );
 }

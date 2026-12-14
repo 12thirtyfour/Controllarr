@@ -52,6 +52,55 @@ public class GameController : GameControllerWithSignalR
         throw new BadRequestException("seriesId or gameIds must be provided");
     }
 
+    [HttpGet("search")]
+    [Produces("application/json")]
+    public Ok<List<GameQuickSearchResource>> SearchGames([FromQuery] string? term, [FromQuery] int limit = 12)
+    {
+        if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 2)
+        {
+            return TypedResults.Ok(new List<GameQuickSearchResource>());
+        }
+
+        var matches = _episodeService.SearchByTitle(term.Trim(), Math.Clamp(limit, 1, 25));
+        if (matches.Count == 0)
+        {
+            return TypedResults.Ok(new List<GameQuickSearchResource>());
+        }
+
+        var platformsById = _seriesService.GetAllSeries().ToDictionary(p => p.Id);
+        var resources = matches.Select(g =>
+        {
+            platformsById.TryGetValue(g.PlatformId, out var platform);
+            return new GameQuickSearchResource
+            {
+                Id = g.Id,
+                PlatformId = g.PlatformId,
+                PlatformTitle = platform?.Title ?? string.Empty,
+                PlatformSlug = platform?.TitleSlug ?? string.Empty,
+                Title = g.Title,
+                RegionNumber = g.RegionNumber,
+                HasFile = g.HasFile,
+                RomFileId = g.RomFileId,
+                Monitored = g.Monitored
+            };
+        }).ToList();
+
+        return TypedResults.Ok(resources);
+    }
+
+    public class GameQuickSearchResource
+    {
+        public int Id { get; set; }
+        public int PlatformId { get; set; }
+        public string PlatformTitle { get; set; } = string.Empty;
+        public string PlatformSlug { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public int RegionNumber { get; set; }
+        public bool HasFile { get; set; }
+        public int RomFileId { get; set; }
+        public bool Monitored { get; set; }
+    }
+
     [RestPutById]
     [Consumes("application/json")]
     public Ok<EpisodeResource> SetEpisodeMonitored([FromRoute] int id, [FromBody] EpisodeResource resource)
