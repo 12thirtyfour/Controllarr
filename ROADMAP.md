@@ -10,8 +10,8 @@
    * **Skip Unchanged DAT Re-Insertion (`DatCacheService.cs`)**: Store a content SHA-256 on `DatFiles` and skip `DELETE`/`INSERT` cycles when the upstream DAT/SMDB content has not changed (~90% SQLite write reduction during refreshes).
    * **Throttle HTTP Download Manifest Persistence (`InternetArchive.cs`)**: Coalesce `PersistTrackedItems()` writes to meaningful state transitions (`Queued` / `Completed` / `Failed`) instead of 10+ writes per download lifecycle.
    * **Reduce Debug Log Rollover Churn**: Demote verbose per-file `Debug` logging in `MediaFileTableCleanupService` and `OtherExtraFileService` to `Trace` to prevent 50-file log rotations during library scans.
-2. **Disable or Slow Down Legacy `RssSyncCommand` / `ImportListSyncCommand` Polling**:
-   * `RssSyncCommand` still polls indexers every 15 minutes (`ConfigService.RssSyncInterval` defaults to `15`) despite `RSS Sync Interval` being removed from the Settings UI, and `ImportListSyncCommand` runs every 5 minutes. Disable by default (`0`) or lower polling frequency for static ROM libraries.
+2. **Slow Down / Skip Unused `ImportListSyncCommand` Polling (Keep RSS for Usenet/Torrents)**:
+   * Keep `RssSyncCommand` enabled for Usenet (Newznab) and Torrent (Torznab/Prowlarr) indexers (Internet Archive already has `SupportsRss => false`, and Mega is a download client only), and optionally re-expose the `RSS Sync Interval` setting in the UI for tuning. Slow down or skip `ImportListSyncCommand` (currently polling every 5 minutes) when no Import Lists are configured.
 3. **Remaining User-Facing TV & Removed-Quality Vocabulary**:
    * **`en.json` Cleanup (`src/NzbDrone.Core/Localization/Core/en.json`)**: Remove the 76 leftover Quality Profile / Cutoff / TV-phrased values and clean up remaining TV-named keys.
    * **Orphaned Quality & Frontend Cleanup**: Remove V5 `QualityProfileController` / `QualityProfileSchemaController`, delete orphaned `QualityDefinitionModel.ts` and `usePendingItemsStore.ts`, and remove leftover `QualityProfile` TypeScript references.
