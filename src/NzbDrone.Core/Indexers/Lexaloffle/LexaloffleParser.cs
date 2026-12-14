@@ -8,27 +8,34 @@ namespace NzbDrone.Core.Indexers.Lexaloffle
 {
     public class LexaloffleParser : IParseIndexerResponse
     {
+        public const string DefaultBaseUrl = "https://www.lexaloffle.com";
+
         private static readonly Regex CartEntryRegex = new Regex(
             @"id=""pdat_(?<lid>\d+)""[\s\S]{0,600}?href=""\?tid=(?<tid>\d+)""[\s\S]{0,600}?<div[^>]*>(?<title>[^<]+)</div>",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private readonly LexaloffleIndexerSettings _settings;
+        private readonly string _baseUrl;
 
-        public LexaloffleParser(LexaloffleIndexerSettings settings)
+        public LexaloffleParser(string baseUrl = DefaultBaseUrl)
         {
-            _settings = settings;
+            _baseUrl = string.IsNullOrWhiteSpace(baseUrl)
+                ? DefaultBaseUrl
+                : baseUrl.TrimEnd('/');
         }
 
         public IList<ReleaseInfo> ParseResponse(IndexerResponse indexerResponse)
         {
+            return ParseHtml(indexerResponse?.Content);
+        }
+
+        public IList<ReleaseInfo> ParseHtml(string content)
+        {
             var releases = new List<ReleaseInfo>();
-            var content = indexerResponse?.Content;
             if (string.IsNullOrWhiteSpace(content))
             {
                 return releases;
             }
 
-            var baseUrl = _settings?.BaseUrl?.TrimEnd('/') ?? "https://www.lexaloffle.com";
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (Match match in CartEntryRegex.Matches(content))
@@ -46,8 +53,10 @@ namespace NzbDrone.Core.Indexers.Lexaloffle
                 {
                     Guid = $"lexaloffle-{lid}",
                     Title = $"{rawTitle} (PICO-8).p8.png",
-                    DownloadUrl = $"{baseUrl}/bbs/get_cart.php?cat=7&lid={lid}",
-                    InfoUrl = string.IsNullOrWhiteSpace(tid) ? baseUrl : $"{baseUrl}/bbs/?tid={tid}",
+                    DownloadUrl = $"{_baseUrl}/bbs/get_cart.php?cat=7&lid={lid}",
+                    InfoUrl = string.IsNullOrWhiteSpace(tid) ? _baseUrl : $"{_baseUrl}/bbs/?tid={tid}",
+                    Indexer = "Lexaloffle BBS",
+                    IndexerPriority = 50,
                     Container = "p8.png",
                     DownloadProtocol = DownloadProtocol.Http,
                     Size = 32768,

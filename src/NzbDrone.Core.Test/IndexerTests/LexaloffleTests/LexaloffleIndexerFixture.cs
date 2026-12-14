@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using FizzWare.NBuilder;
 using FluentAssertions;
+using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Games;
-using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
 using NzbDrone.Core.Indexers.Lexaloffle;
 using NzbDrone.Core.IndexerSearch.Definitions;
@@ -15,13 +17,12 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.IndexerTests.LexaloffleTests
 {
     [TestFixture]
-    public class LexaloffleIndexerFixture : CoreTest<LexaloffleIndexer>
+    public class LexaloffleIndexerFixture : CoreTest<LexaloffleSearchService>
     {
         [Test]
         public void should_parse_lexaloffle_bbs_cart_entries_into_p8_png_releases()
         {
-            var settings = new LexaloffleIndexerSettings();
-            var parser = new LexaloffleParser(settings);
+            var parser = new LexaloffleParser();
 
             var html = @"
 <div id=""pdat_11722"" class=""pdat"">
@@ -35,32 +36,32 @@ namespace NzbDrone.Core.Test.IndexerTests.LexaloffleTests
   </a>
 </div>";
 
-            var response = new IndexerResponse(
-                new IndexerRequest(new HttpRequest("https://www.lexaloffle.com/bbs/lister.php?use_hxc=1&cat=7&sub=2&mode=carts&search=Celeste")),
-                new HttpResponse(
-                    new HttpRequest("https://www.lexaloffle.com/bbs/lister.php?use_hxc=1&cat=7&sub=2&mode=carts&search=Celeste"),
-                    new HttpHeader(),
-                    html));
-
-            var releases = parser.ParseResponse(response);
+            var releases = parser.ParseHtml(html);
 
             releases.Should().HaveCount(2);
             releases[0].Guid.Should().Be("lexaloffle-11722");
             releases[0].Title.Should().Be("Celeste (PICO-8).p8.png");
             releases[0].DownloadUrl.Should().Be("https://www.lexaloffle.com/bbs/get_cart.php?cat=7&lid=11722");
             releases[0].InfoUrl.Should().Be("https://www.lexaloffle.com/bbs/?tid=2145");
+            releases[0].Indexer.Should().Be("Lexaloffle BBS");
             releases[0].Container.Should().Be("p8.png");
 
             releases[1].Title.Should().Be("Celeste 2: Lani's Trek (PICO-8).p8.png");
         }
 
         [Test]
-        public void should_generate_requests_only_for_pico8_platform()
+        public async Task should_search_lexaloffle_automatically_only_for_pico8_platform()
         {
-            var generator = new LexaloffleRequestGenerator
-            {
-                Settings = new LexaloffleIndexerSettings()
-            };
+            var html = @"
+<div id=""pdat_11722"" class=""pdat"">
+  <a href=""?tid=2145"">
+    <div style=""padding:10px; display:table; margin:auto"">Celeste</div>
+  </a>
+</div>";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.ExecuteAsync(It.IsAny<HttpRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((HttpRequest req, CancellationToken _) => new HttpResponse(req, new HttpHeader(), html));
 
             var pico8 = Builder<Platform>.CreateNew()
                 .With(p => p.Id = 276)
@@ -73,15 +74,17 @@ namespace NzbDrone.Core.Test.IndexerTests.LexaloffleTests
                 .With(g => g.Title = "Celeste (World)")
                 .Build();
 
-            var picoChain = generator.GetSearchRequests(new SingleEpisodeSearchCriteria
+            var picoReleases = await Subject.SearchAsync(new SingleEpisodeSearchCriteria
             {
                 Series = pico8,
                 Episodes = new List<Game> { celeste }
             });
 
-            var picoRequests = picoChain.GetAllTiers().SelectMany(t => t).ToList();
-            picoRequests.Should().ContainSingle();
-            picoRequests[0].Url.ToString().Should().Contain("lister.php").And.Contain("search=Celeste");
+            picoReleases.Should().ContainSingle();
+            picoReleases[0].DownloadUrl.Should().Contain("lid=11722");
+            Mocker.GetMock<IHttpClient>().Verify(
+                c => c.ExecuteAsync(It.Is<HttpRequest>(r => r.Url.ToString().Contains("lister.php") && r.Url.ToString().Contains("search=Celeste")), It.IsAny<CancellationToken>()),
+                Times.Once);
 
             var snes = Builder<Platform>.CreateNew()
                 .With(p => p.Id = 231)
@@ -89,13 +92,14 @@ namespace NzbDrone.Core.Test.IndexerTests.LexaloffleTests
                 .With(p => p.TitleSlug = "snes")
                 .Build();
 
-            var snesChain = generator.GetSearchRequests(new SingleEpisodeSearchCriteria
+            var snesReleases = await Subject.SearchAsync(new SingleEpisodeSearchCriteria
             {
                 Series = snes,
                 Episodes = new List<Game> { celeste }
             });
 
-            snesChain.GetAllTiers().SelectMany(t => t).Should().BeEmpty();
+            snesReleases.Should().BeEmpty();
+            Mocker.GetMock<IHttpClient>().Verify(c => c.ExecuteAsync(It.IsAny<HttpRequest>(), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Test]

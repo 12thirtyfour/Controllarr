@@ -8,6 +8,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Indexers.Lexaloffle;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser.Model;
@@ -31,6 +32,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly IGameService _episodeService;
         private readonly IMakeDownloadDecision _makeDownloadDecision;
         private readonly IGameCatalogService _gameCatalogService;
+        private readonly ILexaloffleSearchService _lexaloffleSearchService;
         private readonly Logger _logger;
 
         public ReleaseSearchService(IIndexerFactory indexerFactory,
@@ -38,13 +40,15 @@ namespace NzbDrone.Core.IndexerSearch
                                 IGameService episodeService,
                                 IMakeDownloadDecision makeDownloadDecision,
                                 Logger logger,
-                                IGameCatalogService gameCatalogService = null)
+                                IGameCatalogService gameCatalogService = null,
+                                ILexaloffleSearchService lexaloffleSearchService = null)
         {
             _indexerFactory = indexerFactory;
             _seriesService = seriesService;
             _episodeService = episodeService;
             _makeDownloadDecision = makeDownloadDecision;
             _gameCatalogService = gameCatalogService;
+            _lexaloffleSearchService = lexaloffleSearchService;
             _logger = logger;
         }
 
@@ -574,6 +578,15 @@ namespace NzbDrone.Core.IndexerSearch
             var batch = await Task.WhenAll(tasks);
 
             var reports = batch.SelectMany(x => x).ToList();
+
+            if (_lexaloffleSearchService != null)
+            {
+                var lexaloffleReports = await _lexaloffleSearchService.SearchAsync(criteriaBase);
+                if (lexaloffleReports != null && lexaloffleReports.Count > 0)
+                {
+                    reports.AddRange(lexaloffleReports);
+                }
+            }
 
             _logger.ProgressDebug("Total of {0} releases were found for {1} from {2} indexers", reports.Count, criteriaBase, indexers.Count);
 
