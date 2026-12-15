@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
+using NzbDrone.Core.Dat;
 using NzbDrone.Core.HealthCheck;
 using NzbDrone.Core.HealthCheck.Checks;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
 
@@ -84,6 +87,143 @@ namespace NzbDrone.Core.Test.MediaFiles
             var healthResult = healthCheck.Check();
             healthResult.Type.Should().Be(HealthCheckResult.Warning);
             healthResult.Reason.Should().Be(HealthCheckReason.LibraryIntegrityIssues);
+        }
+
+        [Test]
+        public void should_detect_and_repair_swap_chain_mislinked_roms_by_dat_hash()
+        {
+            var usDir = Path.Combine(_tempDir, "US");
+            Directory.CreateDirectory(usDir);
+
+            var gaiaresPath = Path.Combine(usDir, "Gaiares.zip");
+            var goldenAxePath = Path.Combine(usDir, "Golden Axe.zip");
+
+            var goldenAxeBytes = Encoding.ASCII.GetBytes("TRUE_GOLDEN_AXE_ROM");
+            var gaiaresBytes = Encoding.ASCII.GetBytes("TRUE_GAIARES_ROM");
+
+            WriteSingleEntryZip(gaiaresPath, "Golden Axe (USA).md", goldenAxeBytes);
+            WriteSingleEntryZip(goldenAxePath, "Gaiares (USA).md", gaiaresBytes);
+
+            var goldenAxeSha1 = Convert.ToHexString(SHA1.HashData(goldenAxeBytes)).ToLowerInvariant();
+            var gaiaresSha1 = Convert.ToHexString(SHA1.HashData(gaiaresBytes)).ToLowerInvariant();
+
+            var platform = new Platform { Id = 1, Title = "Sega Genesis", TitleSlug = "genesis", Path = _tempDir };
+
+            var gaiaresGame = new Game { Id = 10, PlatformId = 1, RegionNumber = 1, Title = "Gaiares", RomFileId = 1 };
+            var goldenAxeGame = new Game { Id = 20, PlatformId = 1, RegionNumber = 1, Title = "Golden Axe", RomFileId = 2 };
+
+            var romFile1 = new RomFile { Id = 1, PlatformId = 1, RelativePath = Path.Combine("US", "Gaiares.zip"), ReleaseHash = goldenAxeSha1 };
+            var romFile2 = new RomFile { Id = 2, PlatformId = 1, RelativePath = Path.Combine("US", "Golden Axe.zip"), ReleaseHash = gaiaresSha1 };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(1))
+                .Returns(platform);
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(s => s.GetFilesBySeries(1))
+                .Returns(new List<RomFile> { romFile1, romFile2 });
+
+            Mocker.GetMock<IGameService>()
+                .Setup(s => s.GetEpisodeBySeries(1))
+                .Returns(new List<Game> { gaiaresGame, goldenAxeGame });
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(gaiaresPath)).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(goldenAxePath)).Returns(true);
+
+            Mocker.GetMock<IFileHashCacheService>()
+                .Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>(), false, out It.Ref<Dictionary<string, string>>.IsAny))
+                .Returns(false);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), goldenAxeSha1, It.IsAny<string>(), "genesis", "Sega Genesis"))
+                .Returns(new DatEntry { GameName = "Golden Axe (USA)", RomName = "Golden Axe (USA).md", Sha1 = goldenAxeSha1 });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), gaiaresSha1, It.IsAny<string>(), "genesis", "Sega Genesis"))
+                .Returns(new DatEntry { GameName = "Gaiares (USA)", RomName = "Gaiares (USA).md", Sha1 = gaiaresSha1 });
+
+            Mocker.GetMock<IMoveRomFiles>()
+                .Setup(m => m.MoveEpisodeFile(It.IsAny<RomFile>(), platform))
+                .Returns<RomFile, Platform>((rf, _) => rf);
+
+            var report = Subject.VerifyLibrary(1);
+
+            report.CorruptedCount.Should().Be(0);
+            report.RepairedCount.Should().Be(2);
+            report.Issues.Should().HaveCount(2);
+            report.Issues.Should().OnlyContain(i => i.IssueType == LibraryIntegrityIssueType.MislinkedRepaired);
+
+            goldenAxeGame.RomFileId.Should().Be(1);
+            gaiaresGame.RomFileId.Should().Be(2);
+
+            Mocker.GetMock<IGameService>().Verify(s => s.UpdateMany(It.Is<List<Game>>(l => l.Count == 2)), Times.Once());
+            Mocker.GetMock<IMoveRomFiles>().Verify(m => m.MoveEpisodeFile(romFile1, platform), Times.Once());
+            Mocker.GetMock<IMoveRomFiles>().Verify(m => m.MoveEpisodeFile(romFile2, platform), Times.Once());
+        }
+
+        [Test]
+        public void should_detach_mislinked_rom_when_true_target_game_already_has_valid_file()
+        {
+            var usDir = Path.Combine(_tempDir, "US");
+            Directory.CreateDirectory(usDir);
+
+            var duplicatePath = Path.Combine(usDir, "WrongGame.zip");
+            var validPath = Path.Combine(usDir, "Golden Axe.zip");
+
+            var goldenAxeBytes = Encoding.ASCII.GetBytes("TRUE_GOLDEN_AXE_ROM");
+            WriteSingleEntryZip(duplicatePath, "Golden Axe (USA).md", goldenAxeBytes);
+            WriteSingleEntryZip(validPath, "Golden Axe (USA).md", goldenAxeBytes);
+
+            var goldenAxeSha1 = Convert.ToHexString(SHA1.HashData(goldenAxeBytes)).ToLowerInvariant();
+
+            var platform = new Platform { Id = 1, Title = "Sega Genesis", TitleSlug = "genesis", Path = _tempDir };
+
+            var wrongGame = new Game { Id = 10, PlatformId = 1, RegionNumber = 1, Title = "Wrong Game", RomFileId = 1 };
+            var goldenAxeGame = new Game { Id = 20, PlatformId = 1, RegionNumber = 1, Title = "Golden Axe", RomFileId = 2 };
+
+            var romFile1 = new RomFile { Id = 1, PlatformId = 1, RelativePath = Path.Combine("US", "WrongGame.zip"), ReleaseHash = goldenAxeSha1 };
+            var romFile2 = new RomFile { Id = 2, PlatformId = 1, RelativePath = Path.Combine("US", "Golden Axe.zip"), ReleaseHash = goldenAxeSha1 };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(1))
+                .Returns(platform);
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(s => s.GetFilesBySeries(1))
+                .Returns(new List<RomFile> { romFile1, romFile2 });
+
+            Mocker.GetMock<IGameService>()
+                .Setup(s => s.GetEpisodeBySeries(1))
+                .Returns(new List<Game> { wrongGame, goldenAxeGame });
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(duplicatePath)).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(validPath)).Returns(true);
+
+            Mocker.GetMock<IFileHashCacheService>()
+                .Setup(c => c.TryGet(It.IsAny<string>(), It.IsAny<long>(), It.IsAny<long>(), false, out It.Ref<Dictionary<string, string>>.IsAny))
+                .Returns(false);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), goldenAxeSha1, It.IsAny<string>(), "genesis", "Sega Genesis"))
+                .Returns(new DatEntry { GameName = "Golden Axe (USA)", RomName = "Golden Axe (USA).md", Sha1 = goldenAxeSha1 });
+
+            var report = Subject.VerifyLibrary(1);
+
+            report.RepairedCount.Should().Be(1);
+            wrongGame.RomFileId.Should().Be(0);
+            goldenAxeGame.RomFileId.Should().Be(2);
+
+            Mocker.GetMock<IMediaFileService>().Verify(s => s.Delete(romFile1, DeleteMediaFileReason.ManualOverride), Times.Once());
+            Mocker.GetMock<IMoveRomFiles>().Verify(m => m.MoveEpisodeFile(It.IsAny<RomFile>(), It.IsAny<Platform>()), Times.Never());
+        }
+
+        private static void WriteSingleEntryZip(string zipPath, string entryName, byte[] content)
+        {
+            using var fs = File.Create(zipPath);
+            using var archive = new ZipArchive(fs, ZipArchiveMode.Create);
+            var entry = archive.CreateEntry(entryName);
+            using var es = entry.Open();
+            es.Write(content, 0, content.Length);
         }
     }
 }
