@@ -415,17 +415,17 @@ namespace NzbDrone.Core.Platforms
                 return episodes.First();
             }
 
-            _logger.Debug("Multiple episodes with the same air date were found, will exclude specials");
+            _logger.Debug("Multiple games with the same release date were found, will exclude special regions");
 
             var regularEpisodes = episodes.Where(e => e.RegionNumber > 0).ToList();
 
             if (regularEpisodes.Count == 1)
             {
-                _logger.Debug("Left with one episode after excluding specials");
+                _logger.Debug("Left with one game after excluding special regions");
                 return regularEpisodes.First();
             }
 
-            throw new InvalidOperationException("Multiple episodes with the same air date found");
+            throw new InvalidOperationException("Multiple games with the same release date found");
         }
     }
 

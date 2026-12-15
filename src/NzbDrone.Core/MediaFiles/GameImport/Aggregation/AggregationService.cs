@@ -40,7 +40,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
             {
                 if (isMediaFile)
                 {
-                    throw new AugmentingFailedException("Unable to parse episode info from path: {0}", localEpisode.Path);
+                    throw new AugmentingFailedException("Unable to parse game info from path: {0}", localEpisode.Path);
                 }
             }
 
@@ -55,7 +55,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation
                 }
                 catch (Exception ex)
                 {
-                    var message = $"Unable to augment information for file: '{localEpisode.Path}'. Series: {localEpisode.Series} Error: {ex.Message}";
+                    var message = $"Unable to augment information for file: '{localEpisode.Path}'. Platform: {localEpisode.Series} Error: {ex.Message}";
 
                     _logger.Warn(ex, message);
                 }

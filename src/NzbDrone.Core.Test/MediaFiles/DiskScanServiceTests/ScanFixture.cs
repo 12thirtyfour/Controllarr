@@ -384,6 +384,21 @@ namespace NzbDrone.Core.Test.MediaFiles.DiskScanServiceTests
         }
 
         [Test]
+        public void should_exclude_media_artwork_subfolder()
+        {
+            var root = @"C:\Test\Genesis".AsOsAgnostic();
+            var filtered = Subject.FilterPaths(root, new[]
+            {
+                Path.Combine(root, "media", "screenshots", "Busytown (Beta) (1994-08-25).png").AsOsAgnostic(),
+                Path.Combine(root, "media", "box2d", "Busytown (Beta) (1994-08-25).png").AsOsAgnostic(),
+                Path.Combine(root, "US", "Sonic the Hedgehog (USA).md").AsOsAgnostic()
+            });
+
+            filtered.Should().ContainSingle()
+                .Which.Should().EndWith("Sonic the Hedgehog (USA).md");
+        }
+
+        [Test]
         public void should_scan_dotHack_folder()
         {
             _series.Path = @"C:\Test\TV\.hack".AsOsAgnostic();

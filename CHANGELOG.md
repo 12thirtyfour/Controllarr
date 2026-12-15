@@ -7,6 +7,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Fixed
+- **Exclude `media/` Artwork Subfolders & Clean Legacy TV Strings (`DiskScanService.cs`, `AggregationService.cs`, `GameRepository.cs`, `GameService.cs`)**:
+  - Added `media` to `DiskScanService.ExcludedSubFoldersRegex` so platform artwork folders (`media/screenshots/`, `media/box2d/`, etc.) are skipped during disk scans instead of entering ROM augmentation.
+  - Replaced remaining legacy TV wording (`episode` / `air date` / `Series`) in `AggregationService`, `GameRepository`, and `GameService` with gaming terminology (`game` / `release date` / `Platform`).
 - **Add-On Platform Library Triage & DAT Isolation (`PlatformCatalogService.cs`, `DatCacheService.cs`, `LibraryTriageService.cs`, `GameCatalogProxy.CatalogSync.cs`, `RetroAchievementsService.cs`)**:
   - Allowed `.z64`/`.n64`/`.v64` cartridge conversion ROMs on `64dd` while keeping `GetPlatformByExtension(".z64")` mapped to `n64` so 64DD cartridge conversions are hashed and verified instead of skipped during disk scans.
   - Updated `DatCacheService.FindPlatformByHash` and `FindPlatformByChdSha1` to prioritize dedicated add-on platforms (`64dd`, `satellaview`, `sufamiturbo`, `fds`, `32x`, `segacd`, `supergrafx`, `tgcd`, Virtual Console/eShop/PSN/XBLA/CD add-ons) over their parent console when a hash exists in both, and to prefer `preferredPlatformSlug` (`LibraryTriageService` now passes the current platform slug) among unrelated ties.
