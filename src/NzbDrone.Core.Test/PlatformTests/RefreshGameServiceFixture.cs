@@ -456,5 +456,61 @@ namespace NzbDrone.Core.Test.PlatformTests
             _deletedEpisodes.Should().NotContain(e => e.Id == 1000);
             _updatedEpisodes.Should().BeEmpty();
         }
+
+        [Test]
+        public void should_not_steal_rom_file_bindings_when_new_game_shifts_game_numbers()
+        {
+            var series = GetSeries();
+            var existingGames = new List<Game>
+            {
+                new Game { Id = 1, PlatformId = series.Id, CatalogId = 1001, RegionNumber = 6, GameNumber = 1, Title = "Trick Shot Edit", FinaleType = "Trick Shot Hack", RomFileId = 101 },
+                new Game { Id = 2, PlatformId = series.Id, CatalogId = 1002, RegionNumber = 6, GameNumber = 2, Title = "Trolls Adventure", FinaleType = "Adventure Hack", RomFileId = 102 },
+                new Game { Id = 3, PlatformId = series.Id, CatalogId = 1003, RegionNumber = 6, GameNumber = 3, Title = "Tron", FinaleType = "Surround Hack", RomFileId = 103 }
+            };
+
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(existingGames);
+
+            var remoteGames = new List<Game>
+            {
+                new Game { CatalogId = 9999, RegionNumber = 6, GameNumber = 1, Title = "Treasure Island", FinaleType = "ROM Hack" },
+                new Game { CatalogId = 1001, RegionNumber = 6, GameNumber = 2, Title = "Trick Shot Edit", FinaleType = "Trick Shot Hack" },
+                new Game { CatalogId = 1002, RegionNumber = 6, GameNumber = 3, Title = "Trolls Adventure", FinaleType = "Adventure Hack" },
+                new Game { CatalogId = 1003, RegionNumber = 6, GameNumber = 4, Title = "Tron", FinaleType = "Surround Hack" }
+            };
+
+            Subject.RefreshGameInfo(series, remoteGames);
+
+            _deletedEpisodes.Should().BeEmpty();
+            _insertedEpisodes.Should().ContainSingle(g => g.Title == "Treasure Island" && g.RomFileId == 0 && g.GameNumber == 1);
+            _updatedEpisodes.Should().HaveCount(3);
+            _updatedEpisodes.Should().ContainSingle(g => g.Id == 1 && g.Title == "Trick Shot Edit" && g.RomFileId == 101 && g.GameNumber == 2);
+            _updatedEpisodes.Should().ContainSingle(g => g.Id == 2 && g.Title == "Trolls Adventure" && g.RomFileId == 102 && g.GameNumber == 3);
+            _updatedEpisodes.Should().ContainSingle(g => g.Id == 3 && g.Title == "Tron" && g.RomFileId == 103 && g.GameNumber == 4);
+        }
+
+        [Test]
+        public void should_never_steal_row_with_rom_file_by_game_number_when_game_removed_and_replaced()
+        {
+            var series = GetSeries();
+            var existingGames = new List<Game>
+            {
+                new Game { Id = 10, PlatformId = series.Id, CatalogId = 500, RegionNumber = 6, GameNumber = 1, Title = "Old Hack", FinaleType = "ROM Hack", RomFileId = 200 }
+            };
+
+            Mocker.GetMock<IGameService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(existingGames);
+
+            var remoteGames = new List<Game>
+            {
+                new Game { CatalogId = 600, RegionNumber = 6, GameNumber = 1, Title = "Completely Different Hack", FinaleType = "ROM Hack" }
+            };
+
+            Subject.RefreshGameInfo(series, remoteGames);
+
+            _deletedEpisodes.Should().ContainSingle(g => g.Id == 10 && g.Title == "Old Hack");
+            _insertedEpisodes.Should().ContainSingle(g => g.Title == "Completely Different Hack" && g.RomFileId == 0);
+            _updatedEpisodes.Should().BeEmpty();
+        }
     }
 }

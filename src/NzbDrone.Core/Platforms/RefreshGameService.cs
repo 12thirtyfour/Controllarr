@@ -106,37 +106,122 @@ namespace NzbDrone.Core.Platforms
                 AddToBucket(byRegionGameNumber, (existing.RegionNumber, existing.GameNumber), existing);
             }
 
-            foreach (var game in orderedGames)
+            var matchedExisting = new Game[orderedGames.Count];
+
+            // Pass 1a: Exact CatalogId identity match
+            for (var i = 0; i < orderedGames.Count; i++)
             {
+                var game = orderedGames[i];
+                if (game.CatalogId > 0)
+                {
+                    var match = PopUnclaimed(byCatalogId, game.CatalogId);
+                    if (match != null)
+                    {
+                        matchedExisting[i] = match;
+                        claimedGames.Add(match);
+                    }
+                }
+            }
+
+            // Pass 1b: Exact (RegionNumber, Title, FinaleType) match
+            for (var i = 0; i < orderedGames.Count; i++)
+            {
+                if (matchedExisting[i] != null)
+                {
+                    continue;
+                }
+
+                var game = orderedGames[i];
+                if (game.Title != null)
+                {
+                    var titleUpper = game.Title.ToUpperInvariant();
+                    var finaleUpper = (game.FinaleType ?? string.Empty).ToUpperInvariant();
+                    var match = PopUnclaimed(byRegionTitleFinale, (game.RegionNumber, titleUpper, finaleUpper));
+                    if (match != null)
+                    {
+                        matchedExisting[i] = match;
+                        claimedGames.Add(match);
+                    }
+                }
+            }
+
+            // Pass 1c: (RegionNumber, Title) match
+            for (var i = 0; i < orderedGames.Count; i++)
+            {
+                if (matchedExisting[i] != null)
+                {
+                    continue;
+                }
+
+                var game = orderedGames[i];
+                if (game.Title != null)
+                {
+                    var titleUpper = game.Title.ToUpperInvariant();
+                    var match = PopUnclaimed(byRegionTitle, (game.RegionNumber, titleUpper));
+                    if (match != null)
+                    {
+                        matchedExisting[i] = match;
+                        claimedGames.Add(match);
+                    }
+                }
+            }
+
+            // Pass 1d: Title-only match
+            for (var i = 0; i < orderedGames.Count; i++)
+            {
+                if (matchedExisting[i] != null)
+                {
+                    continue;
+                }
+
+                var game = orderedGames[i];
+                if (game.Title != null)
+                {
+                    var match = PopUnclaimed(byTitle, game.Title);
+                    if (match != null)
+                    {
+                        matchedExisting[i] = match;
+                        claimedGames.Add(match);
+                    }
+                }
+            }
+
+            // Pass 2: Legacy slot fallback ONLY for synthetic/non-catalog entries with no RomFileId
+            for (var i = 0; i < orderedGames.Count; i++)
+            {
+                if (matchedExisting[i] != null)
+                {
+                    continue;
+                }
+
+                var game = orderedGames[i];
+                if (byRegionGameNumber.TryGetValue((game.RegionNumber, game.GameNumber), out var slotQueue))
+                {
+                    while (slotQueue.Count > 0)
+                    {
+                        var candidate = slotQueue.Dequeue();
+                        if (!claimedGames.Contains(candidate) &&
+                            candidate.CatalogId == 0 &&
+                            candidate.RomFileId == 0)
+                        {
+                            matchedExisting[i] = candidate;
+                            claimedGames.Add(candidate);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Pass 3: Apply updates or insert new games
+            for (var i = 0; i < orderedGames.Count; i++)
+            {
+                var game = orderedGames[i];
                 try
                 {
-                    Game gameToUpdate = null;
-
-                    if (game.CatalogId > 0)
-                    {
-                        gameToUpdate = PopUnclaimed(byCatalogId, game.CatalogId);
-                    }
-
-                    if (gameToUpdate == null && game.Title != null)
-                    {
-                        var titleUpper = game.Title.ToUpperInvariant();
-                        var finaleUpper = (game.FinaleType ?? string.Empty).ToUpperInvariant();
-                        gameToUpdate = PopUnclaimed(byRegionTitleFinale, (game.RegionNumber, titleUpper, finaleUpper))
-                            ?? PopUnclaimed(byRegionTitle, (game.RegionNumber, titleUpper))
-                            ?? PopUnclaimed(byTitle, game.Title);
-                    }
-
-                    if (gameToUpdate == null)
-                    {
-                        gameToUpdate = PopUnclaimed(byRegionGameNumber, (game.RegionNumber, game.GameNumber));
-                    }
+                    var gameToUpdate = matchedExisting[i];
 
                     var isNewGame = false;
-                    if (gameToUpdate != null)
-                    {
-                        claimedGames.Add(gameToUpdate);
-                    }
-                    else
+                    if (gameToUpdate == null)
                     {
                         isNewGame = true;
                         gameToUpdate = new Game();

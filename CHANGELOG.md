@@ -7,6 +7,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Fixed
+- **Prevent `RefreshGameService` Row-Stealing & Wrong-Title Renames (`RefreshGameService.cs`)**:
+  - Refactored `RefreshGameInfo` from single-pass matching to a two-pass identity match (`CatalogId` -> `(RegionNumber, Title, FinaleType)` -> `(RegionNumber, Title)` -> `Title`) before allowing any legacy `(RegionNumber, GameNumber)` slot fallback, and restricted the slot fallback strictly to stub rows with `CatalogId == 0 && RomFileId == 0` so adding/removing games never shifts `RomFileId` bindings onto unrelated titles.
 - **Exclude `media/` Artwork Subfolders & Clean Legacy TV Strings (`DiskScanService.cs`, `AggregationService.cs`, `GameRepository.cs`, `GameService.cs`)**:
   - Added `media` to `DiskScanService.ExcludedSubFoldersRegex` so platform artwork folders (`media/screenshots/`, `media/box2d/`, etc.) are skipped during disk scans instead of entering ROM augmentation.
   - Replaced remaining legacy TV wording (`episode` / `air date` / `Series`) in `AggregationService`, `GameRepository`, and `GameService` with gaming terminology (`game` / `release date` / `Platform`).
