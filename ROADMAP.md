@@ -8,6 +8,9 @@
 
 1. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
    * Split oversized backend (`GameCatalogProxy.CatalogSync.cs`, `RomHackAutomationService.cs`, `InternetArchive.cs`, `DownloadedGamesImportService.cs`, `GameCatalogProxy.cs`, `PlatformCatalogService.cs`, `FileNameBuilder.cs`) and frontend (`MetadataSettings.tsx`, `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`, `SetupWizardModalContent.tsx`) files into focused modules, renaming remaining internal C# and TypeScript TV identifiers (`Series`, `Episode`, `Season`, `TvdbId`, `Sonarr`, `AirDate`, `Anime`, `Daily`) in those files during the same pass while preserving V3 API and database migration compatibility.
+2. **Hash-First Smart Library Import (Auto-Sort Intake Scanner)**:
+   * Replace the manual folder-to-platform matching wizard with a hash-first intake scanner: point at any folder, auto-sync needed DAT catalogs based on discovered extensions/headers, hash ROMs/archives/CHDs in a throttled background job (`FileHashCacheService` + `ChdCacheService`), and resolve exact platforms/games via add-on-aware `DatCacheService.FindPlatformByHash` (with container/header fallbacks for `.rvz`/`.wbfs`/`.cso`/`.nsz`/`.cia` and atomic handling for multi-file `.cue`/`.gdi` disc sets).
+   * Present a grouped platform review summary (including auto-adding missing platforms on approval), support **Move**, **Copy**, and **Adopt In-Place** modes, and organize verified files directly into `<RootFolder>/<Manufacturer>/<Platform>/<Region>/<GameName>` while leaving unmatched files untouched.
 
 ---
 
