@@ -263,5 +263,59 @@ namespace NzbDrone.Core.Test.MediaFiles
             previews[0].EpisodeFileId.Should().Be(2);
             previews[0].NewPath.Should().Be(Path.Combine("ROM Hacks", "Ultra Pac-Man (Fast Hack).zip"));
         }
+
+        [Test]
+        public void should_preserve_compound_xiso_iso_extension_on_rename_and_collision()
+        {
+            MediaFileExtensions.GetRomExtension("Halo - Combat Evolved.xiso.iso").Should().Be(".xiso.iso");
+            MediaFileExtensions.GetRomFileNameWithoutExtension("Halo - Combat Evolved.xiso.iso").Should().Be("Halo - Combat Evolved");
+
+            _series.Path = Path.Combine(Path.GetTempPath(), "Controllarr_XboxTest");
+
+            var game = new Game
+            {
+                Id = 30,
+                PlatformId = _series.Id,
+                RegionNumber = 1,
+                GameNumber = 1,
+                Title = "Halo - Combat Evolved",
+                FinaleType = "Rev 1",
+                RomFileId = 30
+            };
+
+            var file = new RomFile
+            {
+                Id = 30,
+                PlatformId = _series.Id,
+                RelativePath = Path.Combine("US", "Halo - Combat Evolved", "Halo (USA).xiso.iso")
+            };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                  .Returns(new List<Game> { game });
+
+            Mocker.GetMock<IMediaFileService>()
+                  .Setup(s => s.GetFilesBySeries(_series.Id))
+                  .Returns(new List<RomFile> { file });
+
+            var expectedDest = Path.Combine(_series.Path, "US", "Halo - Combat Evolved", "Halo - Combat Evolved.xiso.iso");
+            Mocker.GetMock<IBuildFileNames>()
+                  .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), _series, file, ".xiso.iso", null))
+                  .Returns(expectedDest);
+
+            var previews = Subject.GetRenamePreviews(_series.Id);
+
+            previews.Should().ContainSingle();
+            previews[0].NewPath.Should().Be(Path.Combine("US", "Halo - Combat Evolved", "Halo - Combat Evolved.xiso.iso"));
+
+            var disambiguated = RomFileMovingService.ResolveCollisionFreePath(
+                expectedDest,
+                Path.Combine(_series.Path, file.RelativePath),
+                file,
+                new List<Game> { game },
+                null,
+                _ => false);
+            disambiguated.Should().EndWith("Halo - Combat Evolved (Rev 1).xiso.iso");
+        }
     }
 }

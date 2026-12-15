@@ -111,7 +111,7 @@ namespace NzbDrone.Core.MediaFiles
                     continue;
                 }
 
-                var baseNewPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, Path.GetExtension(episodeFilePath));
+                var baseNewPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, MediaFileExtensions.GetRomExtension(episodeFilePath));
                 candidates.Add((file, episodesInFile, episodeFilePath, baseNewPath));
             }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using NzbDrone.Core.Qualities;
 
 namespace NzbDrone.Core.MediaFiles
@@ -140,6 +141,38 @@ namespace NzbDrone.Core.MediaFiles
         StringComparer.OrdinalIgnoreCase);
 
         public static HashSet<string> PatchExtensions => new([".ips", ".bps", ".xdelta", ".vcdiff"], StringComparer.OrdinalIgnoreCase);
+
+        public static string GetRomExtension(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return string.Empty;
+            }
+
+            if (filePath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase))
+            {
+                return ".xiso.iso";
+            }
+
+            return Path.GetExtension(filePath);
+        }
+
+        public static string GetRomFileNameWithoutExtension(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return string.Empty;
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            var ext = GetRomExtension(fileName);
+            if (!string.IsNullOrEmpty(ext) && fileName.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+            {
+                return fileName.Substring(0, fileName.Length - ext.Length);
+            }
+
+            return Path.GetFileNameWithoutExtension(filePath);
+        }
 
         public static Quality GetQualityForExtension(string extension)
         {

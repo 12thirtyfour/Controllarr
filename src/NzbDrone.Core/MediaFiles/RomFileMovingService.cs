@@ -115,7 +115,7 @@ namespace NzbDrone.Core.MediaFiles
 
         private RomFile MoveRomFile(RomFile romFile, Platform platform, List<Game> games)
         {
-            var filePath = _buildFileNames.BuildFilePath(games, platform, romFile, Path.GetExtension(romFile.RelativePath));
+            var filePath = _buildFileNames.BuildFilePath(games, platform, romFile, MediaFileExtensions.GetRomExtension(romFile.RelativePath));
 
             EnsureGameFolder(romFile, platform, games.Select(v => v.RegionNumber).First(), filePath);
 
@@ -126,7 +126,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public RomFile MoveEpisodeFile(RomFile romFile, LocalGame localGame)
         {
-            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path));
+            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, MediaFileExtensions.GetRomExtension(localGame.Path));
 
             EnsureGameFolder(romFile, localGame, filePath);
 
@@ -137,7 +137,7 @@ namespace NzbDrone.Core.MediaFiles
 
         public RomFile CopyEpisodeFile(RomFile romFile, LocalGame localGame)
         {
-            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, Path.GetExtension(localGame.Path));
+            var filePath = _buildFileNames.BuildFilePath(localGame.Episodes, localGame.Series, romFile, MediaFileExtensions.GetRomExtension(localGame.Path));
 
             EnsureGameFolder(romFile, localGame, filePath);
 
@@ -1025,9 +1025,7 @@ namespace NzbDrone.Core.MediaFiles
                             new FileInfo(compressedDiscPath).Length > 0)
                         {
                             DeleteDiscSourceAndTracks(originalSourcePath);
-                            var compressedExt = compressedDiscPath.EndsWith(".xiso.iso", StringComparison.OrdinalIgnoreCase)
-                                ? ".xiso.iso"
-                                : Path.GetExtension(compressedDiscPath);
+                            var compressedExt = MediaFileExtensions.GetRomExtension(compressedDiscPath);
                             UpdateRomFileDestination(romFile, platform, ref destinationFilePath, compressedDiscPath, compressedExt);
                             RecordProducedChdHash(compressedDiscPath, romFile, localGame);
                             ext = compressedExt?.ToLowerInvariant() ?? ext;
@@ -1211,8 +1209,8 @@ namespace NzbDrone.Core.MediaFiles
             Func<string, bool> destinationExists)
         {
             var directory = Path.GetDirectoryName(destinationFilePath) ?? string.Empty;
-            var fileNameWithoutExt = Path.GetFileNameWithoutExtension(destinationFilePath);
-            var extension = Path.GetExtension(destinationFilePath);
+            var fileNameWithoutExt = MediaFileExtensions.GetRomFileNameWithoutExtension(destinationFilePath);
+            var extension = MediaFileExtensions.GetRomExtension(destinationFilePath);
 
             var candidates = new List<string>();
 

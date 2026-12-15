@@ -7,6 +7,8 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Fixed
+- **Preserve Compound `.xiso.iso` Extensions on Rename & Move (`MediaFileExtensions.cs`, `RenameRomFileService.cs`, `RomFileMovingService.cs`, `FileNameBuilder.cs`)**:
+  - Added `MediaFileExtensions.GetRomExtension` and `GetRomFileNameWithoutExtension` so `.xiso.iso` is preserved across `RenameRomFileService`, `RomFileMovingService` (move, copy, compression, and collision disambiguation), and `FileNameBuilder.IsDiscBasedGame` instead of being truncated to `.iso`.
 - **Prevent `RefreshGameService` Row-Stealing & Wrong-Title Renames (`RefreshGameService.cs`)**:
   - Refactored `RefreshGameInfo` from single-pass matching to a two-pass identity match (`CatalogId` -> `(RegionNumber, Title, FinaleType)` -> `(RegionNumber, Title)` -> `Title`) before allowing any legacy `(RegionNumber, GameNumber)` slot fallback, and restricted the slot fallback strictly to stub rows with `CatalogId == 0 && RomFileId == 0` so adding/removing games never shifts `RomFileId` bindings onto unrelated titles.
 - **Exclude `media/` Artwork Subfolders & Clean Legacy TV Strings (`DiskScanService.cs`, `AggregationService.cs`, `GameRepository.cs`, `GameService.cs`)**:

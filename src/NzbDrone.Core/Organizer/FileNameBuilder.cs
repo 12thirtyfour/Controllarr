@@ -1475,7 +1475,7 @@ namespace NzbDrone.Core.Organizer
                     ext == ".ciso" || ext == ".wbfs" || ext == ".wua" || ext == ".wux" ||
                     ext == ".wud" || ext == ".cso" || ext == ".pbp" || ext == ".mdf" ||
                     ext == ".mds" || ext == ".nrg" || ext == ".ccd" || ext == ".img" ||
-                    ext == ".xiso" || ext == ".m3u")
+                    ext == ".xiso" || ext == ".xiso.iso" || ext == ".m3u")
                 {
                     return true;
                 }
