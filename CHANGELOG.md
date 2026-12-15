@@ -7,6 +7,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-14
 
 ### Fixed
+- **Prevent Library Import from Importing Duplicates & Hashless Files (`AddPlatformService.cs`, `ManualImportService.cs`, `VerifiedRomHashSpecification.cs`, `ImportApprovedGames.cs`)**:
+  - Updated `AddPlatformService` (`ImportIncomingFilesToPlatform`, `OrganizeRomFilesIntoRegions`, `ExtractArchiveToDirectory`) to compute cryptographic hashes for all non-BIOS incoming/extracted ROMs (including single-ROM nested zips), skip files with no verifiable hash (`CORRUPT_ARCHIVE` or empty/metadata-only hashes), and deduplicate against both existing platform `RomFile` hashes and within-batch imported/extracted hashes.
+  - Updated `ManualImportService` (`EnrichAndFilterScannedItems` and `Execute`) to flag or filter hashless and duplicate-hash scanned items, compute/verify ROM hashes via `IUnmanagedDiskScanner.VerifyAndEnrichLocalEpisode` (with `ComputeFileOrArchiveHashes` fallback) during manual import execution, and skip corrupt/hashless files and duplicate `Game.Id` / ROM-hash imports within the batch or existing library.
+  - Hardened `VerifiedRomHashSpecification` to check for actual cryptographic hash keys (`CRC32`, `MD5`, `SHA-1`, `SHA-256`, `CHD-SHA1`, `CHD-RAW-SHA1`) rather than `RomHashes.Count > 0`.
+  - Added batch/library ROM-hash deduplication and no-hash ROM guards to `ImportApprovedGames.Import` (preserving in-place re-organization of existing library files).
 - **Preserve Compound `.xiso.iso` Extensions on Rename & Move (`MediaFileExtensions.cs`, `RenameRomFileService.cs`, `RomFileMovingService.cs`, `FileNameBuilder.cs`)**:
   - Added `MediaFileExtensions.GetRomExtension` and `GetRomFileNameWithoutExtension` so `.xiso.iso` is preserved across `RenameRomFileService`, `RomFileMovingService` (move, copy, compression, and collision disambiguation), and `FileNameBuilder.IsDiscBasedGame` instead of being truncated to `.iso`.
 - **Prevent `RefreshGameService` Row-Stealing & Wrong-Title Renames (`RefreshGameService.cs`)**:

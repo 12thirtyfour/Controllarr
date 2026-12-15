@@ -476,5 +476,38 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
             Mocker.GetMock<IDatCacheService>()
                 .Verify(d => d.GetEntriesForPlatform("psx", "Sony PlayStation"), Times.Exactly(2));
         }
+
+        [Test]
+        public void should_reject_container_format_when_rom_hashes_only_contains_metadata_keys()
+        {
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("psx", "Sony PlayStation"))
+                .Returns(new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        Id = 10,
+                        GameName = "Crash Bandicoot (USA)",
+                        RomName = "Crash Bandicoot (USA).bin",
+                        Crc32 = "aabbccdd"
+                    }
+                });
+
+            var localEpisode = new LocalGame
+            {
+                Path = @"C:\Downloads\Crash Bandicoot (USA).chd",
+                Series = new NzbDrone.Core.Platforms.Platform { Id = 1, TitleSlug = "psx", Title = "Sony PlayStation" },
+                Episodes = new List<NzbDrone.Core.Platforms.Game> { new NzbDrone.Core.Platforms.Game { Id = 1, Title = "Crash Bandicoot" } },
+                RomHashVerified = false,
+                RomHashes = new Dictionary<string, string>
+                {
+                    { "ROM_NAME", "Crash Bandicoot (USA).chd" }
+                }
+            };
+
+            var decision = Subject.IsSatisfiedBy(localEpisode, null);
+            decision.Accepted.Should().BeFalse();
+            decision.Reason.Should().Be(ImportRejectionReason.UnverifiedRomHash);
+        }
     }
 }

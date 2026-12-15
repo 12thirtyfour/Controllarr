@@ -857,5 +857,194 @@ namespace NzbDrone.Core.Test.PlatformTests
                 }
             }
         }
+
+        [Test]
+        public void should_skip_within_batch_duplicate_roms_when_importing_incoming_folder()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_batch_dup_{Guid.NewGuid():N}");
+            var incomingDir = Path.Combine(tempRoot, "incoming");
+            var nesDir = Path.Combine(tempRoot, "Nintendo", "NES");
+            Directory.CreateDirectory(incomingDir);
+            Directory.CreateDirectory(nesDir);
+
+            try
+            {
+                var romBytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+                var rom1 = Path.Combine(incomingDir, "Super Mario Bros (USA).nes");
+                var rom2 = Path.Combine(incomingDir, "Super Mario Bros (USA) (Copy).nes");
+                File.WriteAllBytes(rom1, romBytes);
+                File.WriteAllBytes(rom2, romBytes);
+
+                var nesSeries = new Platform
+                {
+                    Id = 301,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = nesDir,
+                    RegionFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(301)).Returns(nesSeries);
+                Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
+                    .Setup(m => m.GetFilesBySeries(301))
+                    .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                    .Callback<string, string, bool>((src, dst, _) =>
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                        File.Move(src, dst);
+                    });
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(301, new List<string> { incomingDir }, populateLibraryInfo: false));
+
+                var importedFiles = Directory.GetFiles(nesDir, "*.nes", SearchOption.AllDirectories);
+                importedFiles.Should().ContainSingle();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_skip_corrupt_or_hashless_archive_when_importing_incoming_folder()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_corrupt_imp_{Guid.NewGuid():N}");
+            var incomingDir = Path.Combine(tempRoot, "incoming");
+            var nesDir = Path.Combine(tempRoot, "Nintendo", "NES");
+            Directory.CreateDirectory(incomingDir);
+            Directory.CreateDirectory(nesDir);
+
+            try
+            {
+                var corruptZip = Path.Combine(incomingDir, "BrokenGame (USA).zip");
+                File.WriteAllBytes(corruptZip, new byte[] { 0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00 });
+
+                var nesSeries = new Platform
+                {
+                    Id = 302,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = nesDir,
+                    RegionFolder = true,
+                    PreferredArchiveFormat = "zip"
+                };
+
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(302)).Returns(nesSeries);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                    .Callback<string, string, bool>((src, dst, _) =>
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                        File.Move(src, dst);
+                    });
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(302, new List<string> { incomingDir }, populateLibraryInfo: false));
+
+                Directory.GetFiles(nesDir, "*", SearchOption.AllDirectories).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_skip_duplicate_rom_entries_when_extracting_archive()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_arch_dup_{Guid.NewGuid():N}");
+            var nesDir = Path.Combine(tempRoot, "Nintendo", "NES");
+            Directory.CreateDirectory(tempRoot);
+            Directory.CreateDirectory(nesDir);
+
+            try
+            {
+                var archivePath = Path.Combine(tempRoot, "NESCollection.zip");
+                var romBytes = new byte[] { 11, 22, 33, 44, 55, 66 };
+                using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+                {
+                    var e1 = zip.CreateEntry("Game A (USA).nes");
+                    using (var s1 = e1.Open())
+                    {
+                        s1.Write(romBytes, 0, romBytes.Length);
+                    }
+
+                    var e2 = zip.CreateEntry("Game A (USA) (Duplicate).nes");
+                    using (var s2 = e2.Open())
+                    {
+                        s2.Write(romBytes, 0, romBytes.Length);
+                    }
+                }
+
+                var nesSeries = new Platform
+                {
+                    Id = 303,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = nesDir,
+                    RegionFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(303)).Returns(nesSeries);
+                Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
+                    .Setup(m => m.GetFilesBySeries(303))
+                    .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.SaveStream(It.IsAny<Stream>(), It.IsAny<string>()))
+                    .Callback<Stream, string>((stream, targetPath) =>
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
+                        using var outFs = File.Create(targetPath);
+                        stream.CopyTo(outFs);
+                    });
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.DeleteFile(It.IsAny<string>()))
+                    .Callback<string>(p =>
+                    {
+                        if (File.Exists(p))
+                        {
+                            File.Delete(p);
+                        }
+                    });
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(303, new List<string> { archivePath }, populateLibraryInfo: false));
+
+                var extractedRoms = Directory.GetFiles(nesDir, "*.nes", SearchOption.AllDirectories);
+                extractedRoms.Should().ContainSingle();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

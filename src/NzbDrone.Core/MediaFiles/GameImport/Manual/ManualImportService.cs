@@ -527,28 +527,101 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 scannedItems.ForEach(i => i.DownloadId = downloadId);
             }
 
-            if (filterExistingFiles)
+            var existingBySeries = new Dictionary<int, List<RomFile>>();
+            var seenHashesByPlatform = new Dictionary<int, HashSet<string>>();
+            var filteredItems = new List<ManualImportItem>();
+
+            foreach (var item in scannedItems)
             {
-                var existingBySeries = new Dictionary<int, List<RomFile>>();
-                scannedItems = scannedItems.Where(item =>
+                if (item == null)
                 {
-                    if (item.Series == null || string.IsNullOrWhiteSpace(item.Series.Path) || string.IsNullOrWhiteSpace(item.Path))
+                    continue;
+                }
+
+                var isBios = item.SeasonNumber == 99 ||
+                             (!string.IsNullOrWhiteSpace(item.Path) && RegionHelper.IsBios(Path.GetFileName(item.Path), null, null, item.Path));
+                if (isBios)
+                {
+                    filteredItems.Add(item);
+                    continue;
+                }
+
+                if (filterExistingFiles &&
+                    item.Series != null &&
+                    !string.IsNullOrWhiteSpace(item.Series.Path) &&
+                    !string.IsNullOrWhiteSpace(item.Path))
+                {
+                    var existingFiles = GetExistingFilesForSeries(item.Series.Id, existingBySeries);
+                    if (existingFiles.Any(f => !string.IsNullOrWhiteSpace(f.RelativePath) &&
+                                               Path.Combine(item.Series.Path, f.RelativePath).PathEquals(item.Path)))
                     {
-                        return true;
+                        continue;
+                    }
+                }
+
+                var itemHashes = ExtractItemHashes(item.Hashes);
+                if (itemHashes.Count == 0)
+                {
+                    item.Rejections = AppendRejection(
+                        item.Rejections,
+                        new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "File has no verifiable ROM hash"));
+                    filteredItems.Add(item);
+                    continue;
+                }
+
+                var platformId = item.Series?.Id ?? 0;
+                if (platformId > 0)
+                {
+                    var existingFiles = GetExistingFilesForSeries(platformId, existingBySeries);
+                    var excludeRelativePath = item.Series != null && !string.IsNullOrWhiteSpace(item.Series.Path) && item.Series.Path.IsParentPath(item.Path)
+                        ? item.Series.Path.GetRelativePath(item.Path)
+                        : null;
+
+                    var existingHashes = BuildPlatformHashSet(existingFiles, excludeRelativePath);
+                    if (itemHashes.Any(h => existingHashes.Contains(h)))
+                    {
+                        if (filterExistingFiles)
+                        {
+                            continue;
+                        }
+
+                        item.Rejections = AppendRejection(
+                            item.Rejections,
+                            new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "ROM hash already exists in library"));
+                        filteredItems.Add(item);
+                        continue;
+                    }
+                }
+
+                if (!seenHashesByPlatform.TryGetValue(platformId, out var seenHashes))
+                {
+                    seenHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    seenHashesByPlatform[platformId] = seenHashes;
+                }
+
+                if (itemHashes.Any(h => seenHashes.Contains(h)))
+                {
+                    if (filterExistingFiles)
+                    {
+                        continue;
                     }
 
-                    if (!existingBySeries.TryGetValue(item.Series.Id, out var existingFiles))
-                    {
-                        existingFiles = _mediaFileService.GetFilesBySeries(item.Series.Id);
-                        existingBySeries[item.Series.Id] = existingFiles;
-                    }
+                    item.Rejections = AppendRejection(
+                        item.Rejections,
+                        new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "Duplicate ROM hash in import batch"));
+                    filteredItems.Add(item);
+                    continue;
+                }
 
-                    return !existingFiles.Any(f => !string.IsNullOrWhiteSpace(f.RelativePath) &&
-                                                   Path.Combine(item.Series.Path, f.RelativePath).PathEquals(item.Path));
-                }).ToList();
+                foreach (var h in itemHashes)
+                {
+                    seenHashes.Add(h);
+                }
+
+                filteredItems.Add(item);
             }
 
-            return scannedItems;
+            return filteredItems;
         }
 
         private ManualImportItem MapItem(ImportDecision decision, string rootFolder, string downloadId, string folderName)
@@ -621,6 +694,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             var importedSourceDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var manualExtractedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var companionPathsToSkip = DiscSheetHelper.FindCompanionTrackFiles(message.Files.Select(f => f.Path));
+            var importedGameIds = new HashSet<int>();
+            var importedHashesByPlatform = new Dictionary<int, HashSet<string>>();
+            var existingFilesBySeries = new Dictionary<int, List<RomFile>>();
 
             for (var i = 0; i < message.Files.Count; i++)
             {
@@ -843,6 +919,98 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     localGame.Languages = file.Languages;
                 }
 
+                _unmanagedDiskScanner?.VerifyAndEnrichLocalEpisode(localGame);
+
+                // Reapply user-chosen values after verification so manual overrides are preserved.
+                localGame.Series = platform;
+                localGame.Episodes = games;
+                localGame.ReleaseGroup = file.ReleaseGroup;
+                localGame.Quality = file.Quality;
+                localGame.IndexerFlags = (IndexerFlags)file.IndexerFlags;
+                localGame.ReleaseType = file.ReleaseType;
+
+                if (file.Languages is { Count: > 0 } && file.Languages.All(l => l is not null && l.IsValid()))
+                {
+                    localGame.Languages = file.Languages;
+                }
+
+                if (File.Exists(actualPath) &&
+                    !localGame.IsCorruptArchive &&
+                    !HasAnyComputedHash(localGame.RomHashes) &&
+                    string.IsNullOrWhiteSpace(localGame.ReleaseHash) &&
+                    string.IsNullOrWhiteSpace(localGame.ChdHash))
+                {
+                    var computedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(actualPath);
+                    if (computedHashes.ContainsKey("CORRUPT_ARCHIVE"))
+                    {
+                        localGame.IsCorruptArchive = true;
+                    }
+                    else if (HasAnyComputedHash(computedHashes))
+                    {
+                        localGame.RomHashes = computedHashes;
+                        if (computedHashes.TryGetValue("SHA-1", out var sha1) && !string.IsNullOrWhiteSpace(sha1))
+                        {
+                            localGame.ReleaseHash = sha1;
+                        }
+                        else if (computedHashes.TryGetValue("CRC32", out var crc32) && !string.IsNullOrWhiteSpace(crc32))
+                        {
+                            localGame.ReleaseHash = crc32;
+                        }
+
+                        if (computedHashes.TryGetValue("CHD-SHA1", out var chdSha1) && !string.IsNullOrWhiteSpace(chdSha1))
+                        {
+                            localGame.ChdHash = chdSha1;
+                        }
+                        else if (computedHashes.TryGetValue("CHD-RAW-SHA1", out var chdRawSha1) && !string.IsNullOrWhiteSpace(chdRawSha1))
+                        {
+                            localGame.ChdHash = chdRawSha1;
+                        }
+                    }
+                }
+
+                if (File.Exists(actualPath) &&
+                    (localGame.IsCorruptArchive ||
+                     (!HasAnyComputedHash(localGame.RomHashes) &&
+                      string.IsNullOrWhiteSpace(localGame.ReleaseHash) &&
+                      string.IsNullOrWhiteSpace(localGame.ChdHash))))
+                {
+                    _logger.Warn("Skipping manual import for '{0}' because it is corrupt or has no verifiable ROM hash.", file.Path);
+                    CleanupTempExtractDir(tempExtractDir);
+                    continue;
+                }
+
+                if (localGame.Episodes != null && localGame.Episodes.Any(e => importedGameIds.Contains(e.Id)))
+                {
+                    _logger.Debug("Skipping duplicate manual import for '{0}' because the game was already imported in this batch.", file.Path);
+                    CleanupTempExtractDir(tempExtractDir);
+                    continue;
+                }
+
+                var localHashes = ExtractRomHashes(localGame);
+                var platformKey = platform?.Id ?? 0;
+                if (localHashes.Count > 0)
+                {
+                    if (!importedHashesByPlatform.TryGetValue(platformKey, out var batchHashes))
+                    {
+                        batchHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        importedHashesByPlatform[platformKey] = batchHashes;
+                    }
+
+                    var excludeRelPath = isInLibraryPath && platform != null && !string.IsNullOrWhiteSpace(platform.Path)
+                        ? platform.Path.GetRelativePath(file.Path)
+                        : null;
+                    var existingPlatformHashes = platform != null && platform.Id > 0
+                        ? BuildPlatformHashSet(GetExistingFilesForSeries(platform.Id, existingFilesBySeries), excludeRelPath)
+                        : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                    if (localHashes.Any(h => batchHashes.Contains(h) || existingPlatformHashes.Contains(h)))
+                    {
+                        _logger.Debug("Skipping duplicate manual import for '{0}' because a ROM with a matching hash already exists.", file.Path);
+                        CleanupTempExtractDir(tempExtractDir);
+                        continue;
+                    }
+                }
+
                 // TODO: Cleanup non-tracked downloads
 
                 var importDecision = new ImportDecision(localGame);
@@ -872,6 +1040,31 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         ImportResult = importResult
                     });
                     entryImported = importResult.Result == ImportResultType.Imported;
+                }
+
+                if (entryImported)
+                {
+                    if (localGame.Episodes != null)
+                    {
+                        foreach (var ep in localGame.Episodes)
+                        {
+                            importedGameIds.Add(ep.Id);
+                        }
+                    }
+
+                    if (localHashes.Count > 0)
+                    {
+                        if (!importedHashesByPlatform.TryGetValue(platformKey, out var batchHashes))
+                        {
+                            batchHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            importedHashesByPlatform[platformKey] = batchHashes;
+                        }
+
+                        foreach (var h in localHashes)
+                        {
+                            batchHashes.Add(h);
+                        }
+                    }
                 }
 
                 if (entryImported && !string.IsNullOrWhiteSpace(currentZipPath) && !string.IsNullOrWhiteSpace(currentZipEntryName))
@@ -1430,6 +1623,147 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             {
                 _logger.Debug(ex, "Unable to verify imported entries in '{0}'; preserving archive.", zipArchive);
                 return false;
+            }
+        }
+
+        private static readonly string[] CryptographicHashKeys =
+        {
+            "CRC32",
+            "SHA-1",
+            "MD5",
+            "SHA-256",
+            "CHD-SHA1",
+            "CHD-RAW-SHA1"
+        };
+
+        private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
+        {
+            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
+            {
+                return false;
+            }
+
+            foreach (var key in CryptographicHashKeys)
+            {
+                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static HashSet<string> ExtractItemHashes(Dictionary<string, string> hashes)
+        {
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
+            {
+                return result;
+            }
+
+            foreach (var key in CryptographicHashKeys)
+            {
+                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
+                {
+                    result.Add(val.Trim());
+                }
+            }
+
+            return result;
+        }
+
+        private static HashSet<string> ExtractRomHashes(LocalGame localGame)
+        {
+            var result = ExtractItemHashes(localGame?.RomHashes);
+            if (!string.IsNullOrWhiteSpace(localGame?.ReleaseHash))
+            {
+                result.Add(localGame.ReleaseHash.Trim());
+            }
+
+            if (!string.IsNullOrWhiteSpace(localGame?.ChdHash))
+            {
+                result.Add(localGame.ChdHash.Trim());
+            }
+
+            return result;
+        }
+
+        private List<RomFile> GetExistingFilesForSeries(int seriesId, Dictionary<int, List<RomFile>> cache)
+        {
+            if (_mediaFileService == null || seriesId <= 0)
+            {
+                return new List<RomFile>();
+            }
+
+            if (!cache.TryGetValue(seriesId, out var existingFiles))
+            {
+                existingFiles = _mediaFileService.GetFilesBySeries(seriesId) ?? new List<RomFile>();
+                cache[seriesId] = existingFiles;
+            }
+
+            return existingFiles;
+        }
+
+        private static HashSet<string> BuildPlatformHashSet(List<RomFile> existingFiles, string excludeRelativePath)
+        {
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (existingFiles == null)
+            {
+                return result;
+            }
+
+            foreach (var f in existingFiles)
+            {
+                if (f == null)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(excludeRelativePath) &&
+                    !string.IsNullOrWhiteSpace(f.RelativePath) &&
+                    f.RelativePath.PathEquals(excludeRelativePath))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(f.ReleaseHash))
+                {
+                    result.Add(f.ReleaseHash.Trim());
+                }
+
+                if (!string.IsNullOrWhiteSpace(f.ChdHash))
+                {
+                    result.Add(f.ChdHash.Trim());
+                }
+            }
+
+            return result;
+        }
+
+        private static List<ImportRejection> AppendRejection(IEnumerable<ImportRejection> existing, ImportRejection rejection)
+        {
+            var list = existing?.ToList() ?? new List<ImportRejection>();
+            if (!list.Any(r => r != null && r.Reason == rejection.Reason))
+            {
+                list.Add(rejection);
+            }
+
+            return list;
+        }
+
+        private void CleanupTempExtractDir(string tempExtractDir)
+        {
+            if (tempExtractDir != null && Directory.Exists(tempExtractDir))
+            {
+                try
+                {
+                    Directory.Delete(tempExtractDir, true);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+                {
+                    _logger.Trace(ex, "Unable to clean up manual import temp directory {0}", tempExtractDir);
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ using NzbDrone.Core.Extras;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Commands;
+using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
@@ -71,6 +72,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 .ToList();
 
             var importResults = new List<ImportResult>();
+            var importedHashesByPlatform = new Dictionary<int, HashSet<string>>();
+            var existingFilesByPlatform = new Dictionary<int, List<RomFile>>();
 
             foreach (var importDecision in qualifiedImports.OrderBy(e => e.LocalEpisode.Episodes.Select(game => game.GameNumber).MinOrDefault())
                                                            .ThenByDescending(e => e.LocalEpisode.Size))
@@ -88,6 +91,41 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     {
                         importResults.Add(new ImportResult(importDecision, "Game has already been imported"));
                         continue;
+                    }
+
+                    var localHashes = ExtractRomHashes(localGame);
+                    if (IsRomFile(localGame.Path))
+                    {
+                        if (localHashes.Count == 0 && !localGame.RomHashVerified)
+                        {
+                            _logger.Warn("Skipping import of ROM file with no computed hash: {0}", localGame.Path);
+                            importResults.Add(new ImportResult(importDecision, "Cannot import ROM file with no computed hash"));
+                            continue;
+                        }
+
+                        if (localHashes.Count > 0 && localGame.Series != null)
+                        {
+                            if (!importedHashesByPlatform.TryGetValue(localGame.Series.Id, out var batchHashes))
+                            {
+                                batchHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                                importedHashesByPlatform[localGame.Series.Id] = batchHashes;
+                            }
+
+                            var excludeRelativePath = !newDownload &&
+                                                      !string.IsNullOrWhiteSpace(localGame.Series.Path) &&
+                                                      !string.IsNullOrWhiteSpace(localGame.Path) &&
+                                                      localGame.Series.Path.IsParentPath(localGame.Path)
+                                ? localGame.Series.Path.GetRelativePath(localGame.Path)
+                                : null;
+
+                            var existingHashes = GetExistingPlatformHashes(localGame.Series.Id, excludeRelativePath, existingFilesByPlatform);
+                            if (localHashes.Any(h => batchHashes.Contains(h) || existingHashes.Contains(h)))
+                            {
+                                _logger.Debug("Skipping duplicate ROM import for {0}; matching hash already imported", localGame.Path);
+                                importResults.Add(new ImportResult(importDecision, "ROM with matching hash has already been imported"));
+                                continue;
+                            }
+                        }
                     }
 
                     var romFile = localGame.ToEpisodeFile();
@@ -162,6 +200,20 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     }
 
                     romFile = _mediaFileService.Add(romFile);
+                    if (localHashes.Count > 0 && localGame.Series != null)
+                    {
+                        if (!importedHashesByPlatform.TryGetValue(localGame.Series.Id, out var batchHashes))
+                        {
+                            batchHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            importedHashesByPlatform[localGame.Series.Id] = batchHashes;
+                        }
+
+                        foreach (var h in localHashes)
+                        {
+                            batchHashes.Add(h);
+                        }
+                    }
+
                     importResults.Add(new ImportResult(importDecision, romFile));
 
                     if (newDownload)
@@ -280,6 +332,106 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             }
 
             return false;
+        }
+
+        private static readonly string[] CryptographicHashKeys =
+        {
+            "CRC32",
+            "SHA-1",
+            "MD5",
+            "SHA-256",
+            "CHD-SHA1",
+            "CHD-RAW-SHA1"
+        };
+
+        private static bool IsRomFile(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            var ext = Path.GetExtension(path);
+            if (string.IsNullOrWhiteSpace(ext))
+            {
+                return false;
+            }
+
+            return MediaFileExtensions.RomExtensions.Contains(ext) || DiscSheetHelper.IsDiscSheetExtension(ext);
+        }
+
+        private static HashSet<string> ExtractRomHashes(LocalGame localGame)
+        {
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (localGame == null)
+            {
+                return result;
+            }
+
+            if (!string.IsNullOrWhiteSpace(localGame.ReleaseHash))
+            {
+                result.Add(localGame.ReleaseHash.Trim());
+            }
+
+            if (!string.IsNullOrWhiteSpace(localGame.ChdHash))
+            {
+                result.Add(localGame.ChdHash.Trim());
+            }
+
+            if (localGame.RomHashes != null && !localGame.RomHashes.ContainsKey("CORRUPT_ARCHIVE"))
+            {
+                foreach (var key in CryptographicHashKeys)
+                {
+                    if (localGame.RomHashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
+                    {
+                        result.Add(val.Trim());
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private HashSet<string> GetExistingPlatformHashes(int seriesId, string excludeRelativePath, Dictionary<int, List<RomFile>> cache)
+        {
+            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (_mediaFileService == null || seriesId <= 0)
+            {
+                return result;
+            }
+
+            if (!cache.TryGetValue(seriesId, out var files))
+            {
+                files = _mediaFileService.GetFilesBySeries(seriesId) ?? new List<RomFile>();
+                cache[seriesId] = files;
+            }
+
+            foreach (var f in files)
+            {
+                if (f == null)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(excludeRelativePath) &&
+                    !string.IsNullOrWhiteSpace(f.RelativePath) &&
+                    f.RelativePath.PathEquals(excludeRelativePath))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(f.ReleaseHash))
+                {
+                    result.Add(f.ReleaseHash.Trim());
+                }
+
+                if (!string.IsNullOrWhiteSpace(f.ChdHash))
+                {
+                    result.Add(f.ChdHash.Trim());
+                }
+            }
+
+            return result;
         }
     }
 }

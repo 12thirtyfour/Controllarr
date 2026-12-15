@@ -321,5 +321,141 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
                 i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), It.IsAny<ImportMode>()),
                 Times.Never);
         }
+
+        [Test]
+        public void should_populate_rom_hash_and_skip_duplicate_hash_and_game_in_manual_import_command()
+        {
+            var romBytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+            var rom1 = Path.Combine(_tempDir, "Game (USA).nes");
+            var rom2 = Path.Combine(_tempDir, "Game (USA) (Copy).nes");
+            File.WriteAllBytes(rom1, romBytes);
+            File.WriteAllBytes(rom2, romBytes);
+
+            var libraryPath = Path.Combine(_tempDir, "Library");
+            Directory.CreateDirectory(libraryPath);
+
+            var platform = new Platform { Id = 1, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = libraryPath };
+            var game1 = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Game", PlatformId = 1 };
+            var game2 = new Game { Id = 11, RegionNumber = 1, GameNumber = 2, Title = "Game Alt", PlatformId = 1 };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.Is<IEnumerable<int>>(ids => ids.Contains(10)))).Returns(new List<Game> { game1 });
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.Is<IEnumerable<int>>(ids => ids.Contains(11)))).Returns(new List<Game> { game2 });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(1)).Returns(new List<RomFile>());
+            Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                .Returns<LocalGame, DownloadClientItem>((le, _) => le);
+
+            var importedGames = new List<LocalGame>();
+            Mocker.GetMock<IImportApprovedGames>()
+                .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), ImportMode.Move))
+                .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((decisions, _, _, _) =>
+                {
+                    importedGames.Add(decisions[0].LocalEpisode);
+                    return new List<ImportResult>
+                    {
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 1, RegionNumber = 1, RelativePath = "US/Game (USA).nes" })
+                    };
+                });
+
+            var command = new ManualImportCommand
+            {
+                ImportMode = ImportMode.Move,
+                Files = new List<ManualImportFile>
+                {
+                    new ManualImportFile { Path = rom1, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) },
+                    new ManualImportFile { Path = rom2, SeriesId = 1, GameIds = new List<int> { 11 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
+                }
+            };
+
+            Subject.Execute(command);
+
+            importedGames.Should().ContainSingle();
+            importedGames[0].Path.Should().Be(rom1);
+            importedGames[0].ReleaseHash.Should().NotBeNullOrWhiteSpace();
+        }
+
+        [Test]
+        public void should_skip_corrupt_hashless_archive_in_manual_import_command()
+        {
+            var corruptZip = Path.Combine(_tempDir, "Corrupt (USA).zip");
+            File.WriteAllBytes(corruptZip, new byte[] { 0x50, 0x4B, 0x03, 0x04, 0xFF });
+
+            var libraryPath = Path.Combine(_tempDir, "Library");
+            Directory.CreateDirectory(libraryPath);
+
+            var platform = new Platform { Id = 1, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = libraryPath };
+            var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Corrupt", PlatformId = 1 };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
+            Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<DownloadClientItem>()))
+                .Returns<LocalGame, DownloadClientItem>((le, _) => le);
+
+            var command = new ManualImportCommand
+            {
+                ImportMode = ImportMode.Move,
+                Files = new List<ManualImportFile>
+                {
+                    new ManualImportFile { Path = corruptZip, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.Unknown) }
+                }
+            };
+
+            Subject.Execute(command);
+
+            Mocker.GetMock<IImportApprovedGames>().Verify(
+                i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), It.IsAny<DownloadClientItem>(), It.IsAny<ImportMode>()),
+                Times.Never);
+        }
+
+        [Test]
+        public void should_reject_hashless_and_duplicate_scanned_items_in_get_media_files()
+        {
+            var scanDir = Path.Combine(_tempDir, "ScanBatch");
+            Directory.CreateDirectory(scanDir);
+            var rom1 = Path.Combine(scanDir, "Game1.nes");
+            var rom2 = Path.Combine(scanDir, "Game2.nes");
+            var rom3 = Path.Combine(scanDir, "NoHash.nes");
+            File.WriteAllBytes(rom1, new byte[] { 1, 2, 3 });
+            File.WriteAllBytes(rom2, new byte[] { 1, 2, 3 });
+            File.WriteAllBytes(rom3, new byte[] { 4, 5, 6 });
+
+            var platform = new Platform { Id = 1, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library") };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(1)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(scanDir)).Returns(true);
+            Mocker.GetMock<IUnmanagedDiskScanner>().Setup(s => s.Scan(scanDir)).Returns(new List<ManualImportItem>
+            {
+                new ManualImportItem
+                {
+                    Path = rom1,
+                    Series = platform,
+                    Hashes = new Dictionary<string, string> { { "CRC32", "aaaaaaaa" } }
+                },
+                new ManualImportItem
+                {
+                    Path = rom2,
+                    Series = platform,
+                    Hashes = new Dictionary<string, string> { { "CRC32", "aaaaaaaa" } }
+                },
+                new ManualImportItem
+                {
+                    Path = rom3,
+                    Series = platform,
+                    Hashes = new Dictionary<string, string>()
+                }
+            });
+
+            var unfiltered = Subject.GetMediaFiles(scanDir, null, 1, filterExistingFiles: false);
+            unfiltered.Should().HaveCount(3);
+            unfiltered[0].Rejections.Should().BeEmpty();
+            unfiltered[1].Rejections.Should().Contain(r => r.Reason == ImportRejectionReason.DuplicateLibraryHash);
+            unfiltered[2].Rejections.Should().Contain(r => r.Reason == ImportRejectionReason.UnverifiedRomHash);
+
+            var filtered = Subject.GetMediaFiles(scanDir, null, 1, filterExistingFiles: true);
+            filtered.Should().HaveCount(2);
+            filtered.Select(i => i.Path).Should().NotContain(rom2);
+        }
     }
 }

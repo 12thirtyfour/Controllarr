@@ -61,7 +61,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 return ImportSpecDecision.Accept();
             }
 
-            var hasComputedRomHashes = localEpisode.RomHashes != null && localEpisode.RomHashes.Count > 0;
+            var hasComputedRomHashes = HasAnyComputedHash(localEpisode.RomHashes);
             if (hasComputedRomHashes)
             {
                 localEpisode.RomHashes.TryGetValue("SHA-256", out var sha256);
@@ -170,6 +170,34 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             }
 
             return !cachedPlatformInfo.HashedExtensions.Contains(extension);
+        }
+
+        private static readonly string[] CryptographicHashKeys =
+        {
+            "CRC32",
+            "MD5",
+            "SHA-1",
+            "SHA-256",
+            "CHD-SHA1",
+            "CHD-RAW-SHA1"
+        };
+
+        private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
+        {
+            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
+            {
+                return false;
+            }
+
+            foreach (var key in CryptographicHashKeys)
+            {
+                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsValidDatEntry(DatEntry entry)

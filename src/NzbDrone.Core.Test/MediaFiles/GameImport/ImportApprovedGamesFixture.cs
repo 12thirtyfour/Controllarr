@@ -403,5 +403,46 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
                   .Verify(v => v.Add(It.Is<RomFile>(e => e.Quality != null && e.Quality.Quality == expectedQuality)),
                       Times.Once());
         }
+
+        [Test]
+        public void should_skip_duplicate_rom_hash_within_same_import_batch()
+        {
+            GivenExistingFileOnDisk();
+
+            var first = _approvedDecisions[0];
+            var second = _approvedDecisions[1];
+            first.LocalEpisode.Path = Path.Combine(first.LocalEpisode.Series.Path, "Game1.nes");
+            first.LocalEpisode.ReleaseHash = "deadbeef";
+            second.LocalEpisode.Path = Path.Combine(second.LocalEpisode.Series.Path, "Game2.nes");
+            second.LocalEpisode.ReleaseHash = "deadbeef";
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(first.LocalEpisode.Series.Id))
+                .Returns(new List<RomFile>());
+
+            var results = Subject.Import(new List<ImportDecision> { first, second }, false);
+
+            results.Count(r => r.Result == ImportResultType.Imported).Should().Be(1);
+            results.Count(r => r.Result == ImportResultType.Skipped).Should().Be(1);
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Once());
+        }
+
+        [Test]
+        public void should_skip_rom_file_with_no_hash()
+        {
+            GivenExistingFileOnDisk();
+
+            var decision = _approvedDecisions[0];
+            decision.LocalEpisode.Path = Path.Combine(decision.LocalEpisode.Series.Path, "Unhashed.nes");
+            decision.LocalEpisode.ReleaseHash = null;
+            decision.LocalEpisode.ChdHash = null;
+            decision.LocalEpisode.RomHashes = new Dictionary<string, string>();
+            decision.LocalEpisode.RomHashVerified = false;
+
+            var results = Subject.Import(new List<ImportDecision> { decision }, false);
+
+            results.Should().ContainSingle(r => r.Result == ImportResultType.Skipped);
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Never());
+        }
     }
 }
