@@ -4,6 +4,17 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-19
+
+### Fixed
+- **Hash-Backed Library Import, Failed Download Handling, Disc Verification & Manual Import Queue Removal (`AddPlatformService.cs`, `DownloadedGamesImportService.cs`, `CompletedDownloadService.cs`, `ImportApprovedGames.cs`, `ManualImportService.cs`, `QueueService.cs`)**:
+  - **Manual Import Queue Removal (#17)**: Updated `ManualImportService.Execute` to mark any manually imported `TrackedDownload` as `Imported`, publish `DownloadCompletedEvent`, and immediately `StopTracking` removable completed downloads; added `DownloadCompletedEvent` and `TrackedDownloadsRemovedEvent` handlers to `QueueService` so the UI queue updates immediately.
+  - **Failed Download Handling (#12)**: Restricted `UnmonitoredDatMatch` holds strictly to verified ROMs matching an unmonitored game in a configured library platform (failing/blocklisting unowned-platform or unknown-game matches instead of holding them), cancelled redundant pending queue items when a cross-matched monitored game is imported (`CancelPendingDownloadsForImportedGame`), and emitted `ImportRejectionReason.DuplicateLibraryHash` on duplicate download imports in `ImportApprovedGames` / `CompletedDownloadService` so already-imported downloads fail cleanly instead of stalling as `Import blocked`.
+  - **Disc Download Conversion & Verification (#13)**: Added `TryConvertAndVerifyDiscFile` in `DownloadedGamesImportService` to decompress/convert unverified `.rvz` / `.chd` disc downloads into a temporary directory, verify their Redump/DAT hashes, and import the verified disc cleanly.
+  - **DAT-Verified Hash-Backed Library Import (#11)**: Updated `AddPlatformService` (`IsVerifiedInDatCache`) to require an actual `DatCacheService` match before importing incoming or extracted ROMs (preventing unverified/unknown ROMs from entering the library) and passed `platform.TitleSlug` to `ArchiveRepackService.IsMultiGameArchive` to protect split-chip arcade ROMsets.
+
+---
+
 ## 2026-12-14
 
 ### Fixed

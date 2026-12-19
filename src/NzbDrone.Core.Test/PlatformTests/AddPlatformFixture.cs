@@ -722,6 +722,14 @@ namespace NzbDrone.Core.Test.PlatformTests
                         ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
                         : Array.Empty<string>());
 
+                Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new NzbDrone.Core.Dat.DatEntryWithPlatform
+                    {
+                        PlatformSlug = "nes",
+                        DatEntry = new NzbDrone.Core.Dat.DatEntry { GameName = "TestGame (USA)" }
+                    });
+
                 Subject.Execute(new ImportPlatformFilesCommand(102, new List<string> { outerZipPath }, populateLibraryInfo: false));
 
                 var expectedExtractedRom = Path.Combine(destDir, "US", "TestGame (USA).nes");
@@ -886,6 +894,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                 };
 
                 Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(301)).Returns(nesSeries);
+                Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new NzbDrone.Core.Dat.DatEntryWithPlatform
+                    {
+                        PlatformSlug = "nes",
+                        DatEntry = new NzbDrone.Core.Dat.DatEntry { GameName = "Super Mario Bros (USA)" }
+                    });
                 Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(301))
                     .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
@@ -1007,6 +1022,13 @@ namespace NzbDrone.Core.Test.PlatformTests
                 };
 
                 Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(303)).Returns(nesSeries);
+                Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new NzbDrone.Core.Dat.DatEntryWithPlatform
+                    {
+                        PlatformSlug = "nes",
+                        DatEntry = new NzbDrone.Core.Dat.DatEntry { GameName = "Game A (USA)" }
+                    });
                 Mocker.GetMock<NzbDrone.Core.MediaFiles.IMediaFileService>()
                     .Setup(m => m.GetFilesBySeries(303))
                     .Returns(new List<NzbDrone.Core.MediaFiles.RomFile>());
@@ -1037,6 +1059,56 @@ namespace NzbDrone.Core.Test.PlatformTests
 
                 var extractedRoms = Directory.GetFiles(nesDir, "*.nes", SearchOption.AllDirectories);
                 extractedRoms.Should().ContainSingle();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_skip_unverified_rom_not_in_dat_cache_when_importing_incoming_folder()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), $"controllarr_unverified_{Guid.NewGuid():N}");
+            var incomingDir = Path.Combine(tempRoot, "incoming");
+            var nesDir = Path.Combine(tempRoot, "Nintendo", "NES");
+            Directory.CreateDirectory(incomingDir);
+            Directory.CreateDirectory(nesDir);
+
+            try
+            {
+                var unknownRom = Path.Combine(incomingDir, "UnknownHack (USA).nes");
+                File.WriteAllBytes(unknownRom, new byte[] { 9, 8, 7, 6, 5, 4, 3, 2 });
+
+                var nesSeries = new Platform
+                {
+                    Id = 304,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = nesDir,
+                    RegionFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(304)).Returns(nesSeries);
+                Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns((NzbDrone.Core.Dat.DatEntryWithPlatform)null);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                    .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                        ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                        : Array.Empty<string>());
+
+                Subject.Execute(new ImportPlatformFilesCommand(304, new List<string> { incomingDir }, populateLibraryInfo: false));
+
+                Directory.GetFiles(nesDir, "*", SearchOption.AllDirectories).Should().BeEmpty();
+                File.Exists(unknownRom).Should().BeTrue();
             }
             finally
             {

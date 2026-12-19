@@ -272,7 +272,10 @@ namespace NzbDrone.Core.Download
             {
                 var autoFailResult = importResults.FirstOrDefault(r =>
                     r.Result == ImportResultType.Rejected &&
-                    r.ImportDecision?.Rejections?.Any(rej => IsAutoFailRejectionReason(rej.Reason)) == true);
+                    r.ImportDecision?.Rejections?.Any(rej => rej.Reason == ImportRejectionReason.DuplicateLibraryHash) == true)
+                    ?? importResults.FirstOrDefault(r =>
+                        r.Result == ImportResultType.Rejected &&
+                        r.ImportDecision?.Rejections?.Any(rej => IsAutoFailRejectionReason(rej.Reason)) == true);
 
                 if (autoFailResult != null &&
                     _rejectedImportService.Process(trackedDownload, autoFailResult) &&

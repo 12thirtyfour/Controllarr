@@ -1167,9 +1167,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 var trackedDownload = groupedTrackedDownload.First().TrackedDownload;
                 var importedPlatform = groupedTrackedDownload.FirstOrDefault(g => g.ImportResult?.ImportDecision?.LocalEpisode?.Series != null)?.ImportResult.ImportDecision.LocalEpisode.Series
                     ?? imported.FirstOrDefault(r => r.ImportDecision?.LocalEpisode?.Series != null)?.ImportDecision.LocalEpisode.Series;
-                var outputPath = trackedDownload.ImportItem.OutputPath.FullPath;
+                var outputPath = trackedDownload.ImportItem?.OutputPath.FullPath;
 
-                if (_diskProvider.FolderExists(outputPath))
+                if (!string.IsNullOrWhiteSpace(outputPath) && _diskProvider.FolderExists(outputPath))
                 {
                     if (_downloadedGamesImportService.ShouldDeleteFolder(
                             new DirectoryInfo(outputPath), importedPlatform) &&
@@ -1198,17 +1198,24 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     .Where(c => c.Result == ImportResultType.Imported)
                     .ToList();
 
-                var allGamesImported = importedResults.Any() &&
-                                       (importedResults.SelectMany(c => c.ImportDecision.LocalEpisode.Episodes).Count() >=
-                                        Math.Max(1, trackedDownload.RemoteEpisode?.Episodes?.Count ?? 1) ||
-                                        importedResults.Count >= groupedTrackedDownload.Count());
-
-                if (allGamesImported && importedPlatform != null)
+                if (importedResults.Any())
                 {
                     var romFiles = importedResults.Where(i => i.EpisodeFile != null).Select(i => i.EpisodeFile).ToList();
+                    var platformId = importedPlatform?.Id ?? trackedDownload.RemoteEpisode?.Series?.Id ?? 0;
 
                     trackedDownload.State = TrackedDownloadState.Imported;
-                    _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, importedPlatform.Id, romFiles, importedResults.First().ImportDecision.LocalEpisode.Release));
+                    _eventAggregator.PublishEvent(new DownloadCompletedEvent(
+                        trackedDownload,
+                        platformId,
+                        romFiles,
+                        importedResults.First().ImportDecision?.LocalEpisode?.Release));
+
+                    if (trackedDownload.DownloadItem != null &&
+                        trackedDownload.DownloadItem.CanBeRemoved &&
+                        trackedDownload.DownloadItem.Status != DownloadItemStatus.Downloading)
+                    {
+                        _trackedDownloadService.StopTracking(trackedDownload.DownloadItem.DownloadId);
+                    }
                 }
             }
 

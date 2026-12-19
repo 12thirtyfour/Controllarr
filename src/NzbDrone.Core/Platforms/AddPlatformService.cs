@@ -732,9 +732,9 @@ namespace NzbDrone.Core.Platforms
                         File.Exists(destFile))
                     {
                         var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(destFile, validExtensions, _datCacheService, _logger);
-                        if (!HasAnyComputedHash(hashes))
+                        if (!IsVerifiedInDatCache(hashes, platform))
                         {
-                            _logger.Warn("Skipping extracted ROM '{0}' with no verifiable hash", entryFileName);
+                            _logger.Warn("Skipping extracted ROM '{0}' with no verified DAT hash", entryFileName);
                             if (wroteFile && _diskProvider.FileExists(destFile))
                             {
                                 _diskProvider.DeleteFile(destFile);
@@ -842,7 +842,7 @@ namespace NzbDrone.Core.Platforms
                                     {
                                         var zipHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(innerArchivePath, validExtensions, _datCacheService, _logger);
                                         var targetHashes = GetExistingHashesForPlatform(platform?.Id ?? 0, platformHashesCache);
-                                        if (!HasAnyComputedHash(zipHashes) || HasAnyMatchingHash(zipHashes, targetHashes))
+                                        if (!IsVerifiedInDatCache(zipHashes, platform) || HasAnyMatchingHash(zipHashes, targetHashes))
                                         {
                                             _logger.Debug("Skipping nested ROM archive '{0}' (missing hash or duplicate)", Path.GetFileName(innerArchivePath));
                                             if (_diskProvider.FileExists(innerArchivePath))
@@ -991,7 +991,7 @@ namespace NzbDrone.Core.Platforms
 
                 if (ArchiveRepackService.IsArchiveExtension(ext) &&
                     File.Exists(file) &&
-                    (ArchiveRepackService.IsMultiGameArchive(file) ||
+                    (ArchiveRepackService.IsMultiGameArchive(file, null, platform?.TitleSlug) ||
                      ArchiveRepackService.HasNestedArchiveEntries(file) ||
                      !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
                      !RomFileMovingService.IsPlatformCompressionEnabled(platform)))
@@ -1009,9 +1009,9 @@ namespace NzbDrone.Core.Platforms
                 if (!isBios && File.Exists(file))
                 {
                     var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(file, validExtensions, _datCacheService, _logger);
-                    if (!HasAnyComputedHash(hashes))
+                    if (!IsVerifiedInDatCache(hashes, platform))
                     {
-                        _logger.Warn("Skipping incoming ROM '{0}' with no verifiable hash", fileName);
+                        _logger.Warn("Skipping incoming ROM '{0}' with no verified DAT hash", fileName);
                         continue;
                     }
 
@@ -1113,6 +1113,31 @@ namespace NzbDrone.Core.Platforms
             "CHD-SHA1",
             "CHD-RAW-SHA1"
         };
+
+        private bool IsVerifiedInDatCache(Dictionary<string, string> hashes, Platform platform)
+        {
+            if (!HasAnyComputedHash(hashes))
+            {
+                return false;
+            }
+
+            if (_datCacheService == null)
+            {
+                return true;
+            }
+
+            hashes.TryGetValue("CRC32", out var crc32);
+            hashes.TryGetValue("SHA-1", out var sha1);
+            hashes.TryGetValue("MD5", out var md5);
+            hashes.TryGetValue("SHA-256", out var sha256);
+            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
+
+            var match = !string.IsNullOrWhiteSpace(chdSha1)
+                ? _datCacheService.FindPlatformByChdSha1(chdSha1, platform?.TitleSlug)
+                : _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256, platform?.TitleSlug);
+
+            return match?.DatEntry != null;
+        }
 
         private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
         {

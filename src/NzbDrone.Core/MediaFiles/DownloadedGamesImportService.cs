@@ -11,6 +11,7 @@ using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
@@ -67,6 +68,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDiscCompressionService _discCompressionService;
+        private readonly ITrackedDownloadService _trackedDownloadService;
         private readonly Logger _logger;
 
         public DownloadedGamesImportService(IDiskProvider diskProvider,
@@ -85,7 +87,8 @@ namespace NzbDrone.Core.MediaFiles
                                                IDatCacheService datCacheService = null,
                                                IGameService episodeService = null,
                                                IMediaFileService mediaFileService = null,
-                                               IDiscCompressionService discCompressionService = null)
+                                               IDiscCompressionService discCompressionService = null,
+                                               ITrackedDownloadService trackedDownloadService = null)
         {
             _diskProvider = diskProvider;
             _diskScanService = diskScanService;
@@ -103,6 +106,7 @@ namespace NzbDrone.Core.MediaFiles
             _episodeService = episodeService;
             _mediaFileService = mediaFileService;
             _discCompressionService = discCompressionService;
+            _trackedDownloadService = trackedDownloadService;
             _logger = logger;
         }
 
@@ -618,6 +622,15 @@ namespace NzbDrone.Core.MediaFiles
                     }
                 }
 
+                if (decisions.All(d => d?.Rejections?.Any(r => r.Reason == ImportRejectionReason.UnverifiedRomHash) == true))
+                {
+                    var convertedDiscResults = TryConvertAndVerifyDiscFile(fileInfo, series, importMode, downloadClientItem, downloadClientItemInfo);
+                    if (convertedDiscResults != null && convertedDiscResults.Count > 0)
+                    {
+                        return convertedDiscResults;
+                    }
+                }
+
                 var firstDecision = decisions.First();
                 var crossMatch = TryHandleNoWastedDownload(fileInfo, series, importMode, downloadClientItem, firstDecision.LocalEpisode);
                 if (crossMatch != null)
@@ -1103,6 +1116,8 @@ namespace NzbDrone.Core.MediaFiles
                         downloadClientItem);
                     if (importResults.Any(r => r.Result == ImportResultType.Imported))
                     {
+                        CancelPendingDownloadsForImportedGame(matchedEpisode.Id, downloadClientItem?.DownloadId);
+
                         var crossMessage = $"Imported as '{matchedEpisode.Title}' ({matchedPlatform.Title}); failing original request so search continues.";
                         return new List<ImportResult>
                         {
@@ -1115,26 +1130,35 @@ namespace NzbDrone.Core.MediaFiles
                     }
                 }
 
-                var matchedLabel = matchedEpisode?.Title ?? matchedEntry.GameName ?? matchedEntry.RomName ?? fileInfo.Name;
-                var platformLabel = matchedPlatform?.Title ?? matchedWithPlatform.DatFile?.Name ?? matchedWithPlatform.PlatformSlug ?? "Unknown Platform";
+                // Issue #12: ONLY hold for manual intervention if it matches a game IN our libraries that is NOT monitored.
+                // If the matched platform or game is not in our configured library at all, fail and blocklist it.
+                if (matchedPlatform == null || matchedEpisode == null)
+                {
+                    var unownedMessage = $"File '{fileInfo.Name}' does not match any game in your configured libraries; failing and blocklisting download.";
+                    _logger.Info("No Wasted Downloads: {0}", unownedMessage);
+
+                    return new List<ImportResult>
+                    {
+                        new ImportResult(
+                            new ImportDecision(
+                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
+                                new ImportRejection(ImportRejectionReason.UnverifiedRomHash, unownedMessage)),
+                            unownedMessage)
+                    };
+                }
+
+                var matchedLabel = matchedEpisode.Title ?? matchedEntry.GameName ?? matchedEntry.RomName ?? fileInfo.Name;
+                var platformLabel = matchedPlatform.Title ?? matchedWithPlatform.DatFile?.Name ?? matchedWithPlatform.PlatformSlug ?? "Unknown Platform";
                 var isSamePlatform = targetSeries != null &&
-                    ((matchedPlatform != null && matchedPlatform.Id == targetSeries.Id) ||
+                    (matchedPlatform.Id == targetSeries.Id ||
                      string.Equals(
                          PlatformCompatibilityValidator.NormalizePlatformSlug(targetSeries.TitleSlug, targetSeries.Title),
                          matchedPlatformSlug,
                          StringComparison.OrdinalIgnoreCase));
 
-                string holdMessage;
-                if (isSamePlatform)
-                {
-                    holdMessage = matchedEpisode != null && !matchedEpisode.Monitored
-                        ? $"Held for review (unmonitored ROM): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but this version is unmonitored in your library. Use Manual Import to keep it, or remove from queue to discard."
-                        : $"Held for review (unmonitored DAT match): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but does not match an active monitored game in your library. Use Manual Import to keep it, or remove from queue to discard.";
-                }
-                else
-                {
-                    holdMessage = $"Held for review (different platform / unmonitored): Downloaded for '{targetSeries?.Title}', but file is a valid DAT-verified ROM for unmonitored game '{matchedLabel}' ({platformLabel}). Use Manual Import to keep it, or remove from queue to discard.";
-                }
+                var holdMessage = isSamePlatform
+                    ? $"Held for review (unmonitored ROM): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but this version is unmonitored in your library. Use Manual Import to keep it, or remove from queue to discard."
+                    : $"Held for review (different platform / unmonitored): Downloaded for '{targetSeries?.Title}', but file is a valid DAT-verified ROM for unmonitored game '{matchedLabel}' ({platformLabel}). Use Manual Import to keep it, or remove from queue to discard.";
 
                 _logger.Warn("No Wasted Downloads: {0}", holdMessage);
 
@@ -1151,6 +1175,139 @@ namespace NzbDrone.Core.MediaFiles
             {
                 _logger.Debug(ex, "Unable to cross-match rejected file '{0}' in DAT cache.", fileInfo.FullName);
                 return null;
+            }
+        }
+
+        private void CancelPendingDownloadsForImportedGame(int importedGameId, string currentDownloadId)
+        {
+            if (_trackedDownloadService == null || importedGameId <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                var pending = _trackedDownloadService.GetTrackedDownloads()
+                    .Where(t =>
+                        t?.DownloadItem != null &&
+                        !string.Equals(t.DownloadItem.DownloadId, currentDownloadId, StringComparison.OrdinalIgnoreCase) &&
+                        t.State != TrackedDownloadState.Imported &&
+                        t.State != TrackedDownloadState.Failed &&
+                        t.RemoteEpisode?.Episodes != null &&
+                        t.RemoteEpisode.Episodes.Count == 1 &&
+                        t.RemoteEpisode.Episodes[0].Id == importedGameId)
+                    .ToList();
+
+                foreach (var other in pending)
+                {
+                    _logger.Info(
+                        "Cancelling redundant download '{0}' because game ID {1} was just imported via cross-match.",
+                        other.DownloadItem.Title,
+                        importedGameId);
+                    other.Fail();
+                    _trackedDownloadService.StopTracking(other.DownloadItem.DownloadId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to cancel redundant downloads for imported game ID {0}", importedGameId);
+            }
+        }
+
+        private List<ImportResult> TryConvertAndVerifyDiscFile(
+            FileInfo fileInfo,
+            Platform series,
+            ImportMode importMode,
+            DownloadClientItem downloadClientItem,
+            ParsedGameInfo downloadClientItemInfo)
+        {
+            if (_discCompressionService == null || fileInfo == null || !fileInfo.Exists)
+            {
+                return null;
+            }
+
+            var ext = fileInfo.Extension?.ToLowerInvariant();
+            if (ext is not (".rvz" or ".chd"))
+            {
+                return null;
+            }
+
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-disc-verify-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+                _importActivityService?.SetCurrentActivity($"Converting {fileInfo.Name} for hash verification...");
+
+                if (!_discCompressionService.DecompressDisc(
+                        fileInfo.FullName,
+                        tempDir,
+                        out var primaryOutputPath,
+                        Path.GetFileNameWithoutExtension(fileInfo.Name),
+                        series?.TitleSlug) ||
+                    string.IsNullOrWhiteSpace(primaryOutputPath) ||
+                    !File.Exists(primaryOutputPath))
+                {
+                    return null;
+                }
+
+                var convertedDecisions = _importDecisionMaker.GetImportDecisions(
+                    new List<string> { primaryOutputPath },
+                    series,
+                    downloadClientItem,
+                    downloadClientItemInfo,
+                    null,
+                    true);
+
+                if (convertedDecisions == null || !convertedDecisions.Any(d => d.Approved))
+                {
+                    return null;
+                }
+
+                _logger.Info(
+                    "Verified disc download '{0}' after converting from {1} to {2}.",
+                    fileInfo.Name,
+                    ext,
+                    Path.GetExtension(primaryOutputPath));
+
+                var effectiveMode = importMode == ImportMode.Copy ? ImportMode.Copy : ImportMode.Move;
+                var results = _importApprovedEpisodes.Import(convertedDecisions, true, downloadClientItem, effectiveMode);
+
+                if (results != null &&
+                    results.Any(r => r.Result == ImportResultType.Imported) &&
+                    importMode != ImportMode.Copy &&
+                    (downloadClientItem == null || downloadClientItem.CanMoveFiles) &&
+                    File.Exists(fileInfo.FullName))
+                {
+                    try
+                    {
+                        _diskProvider.DeleteFile(fileInfo.FullName);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Unable to delete converted source disc '{0}' after import", fileInfo.FullName);
+                    }
+                }
+
+                return results;
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to convert and verify disc file '{0}'", fileInfo.FullName);
+                return null;
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    try
+                    {
+                        Directory.Delete(tempDir, true);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+                    {
+                        _logger.Trace(ex, "Unable to clean up disc verification temp directory '{0}'", tempDir);
+                    }
+                }
             }
         }
 

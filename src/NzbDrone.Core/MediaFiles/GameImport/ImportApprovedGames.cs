@@ -121,8 +121,12 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                             var existingHashes = GetExistingPlatformHashes(localGame.Series.Id, excludeRelativePath, existingFilesByPlatform);
                             if (localHashes.Any(h => batchHashes.Contains(h) || existingHashes.Contains(h)))
                             {
+                                var dupMessage = "ROM with matching hash has already been imported";
                                 _logger.Debug("Skipping duplicate ROM import for {0}; matching hash already imported", localGame.Path);
-                                importResults.Add(new ImportResult(importDecision, "ROM with matching hash has already been imported"));
+                                var decisionForResult = newDownload
+                                    ? new ImportDecision(localGame, new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, dupMessage))
+                                    : importDecision;
+                                importResults.Add(new ImportResult(decisionForResult, dupMessage));
                                 continue;
                             }
                         }

@@ -457,5 +457,73 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
             filtered.Should().HaveCount(2);
             filtered.Select(i => i.Path).Should().NotContain(rom2);
         }
+
+        [Test]
+        public void should_mark_tracked_download_imported_and_stop_tracking_on_manual_import()
+        {
+            var romPath = Path.Combine(_tempDir, "HeldRom.nes");
+            File.WriteAllBytes(romPath, new byte[] { 10, 20, 30, 40, 50 });
+
+            var libraryPath = Path.Combine(_tempDir, "Library");
+            Directory.CreateDirectory(libraryPath);
+
+            var platform = new Platform { Id = 1, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = libraryPath };
+            var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Held Rom", PlatformId = 1 };
+            var downloadItem = new NzbDrone.Core.Download.DownloadClientItem
+            {
+                DownloadId = "dl-manual-1",
+                Title = "HeldRom.nes",
+                CanMoveFiles = true,
+                CanBeRemoved = true,
+                Status = NzbDrone.Core.Download.DownloadItemStatus.Completed
+            };
+            var trackedDownload = new NzbDrone.Core.Download.TrackedDownloads.TrackedDownload
+            {
+                DownloadItem = downloadItem,
+                State = NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.ImportBlocked,
+                RemoteEpisode = new NzbDrone.Core.Parser.Model.RemoteGame
+                {
+                    Series = platform,
+                    Episodes = new List<Game> { game }
+                }
+            };
+
+            Mocker.GetMock<NzbDrone.Core.Download.TrackedDownloads.ITrackedDownloadService>()
+                .Setup(t => t.Find("dl-manual-1"))
+                .Returns(trackedDownload);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>())).Returns(new List<Game> { game });
+            Mocker.GetMock<NzbDrone.Core.MediaFiles.GameImport.Aggregation.IAggregationService>()
+                .Setup(a => a.Augment(It.IsAny<LocalGame>(), It.IsAny<NzbDrone.Core.Download.DownloadClientItem>()))
+                .Returns<LocalGame, NzbDrone.Core.Download.DownloadClientItem>((le, _) => le);
+
+            Mocker.GetMock<IImportApprovedGames>()
+                .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), It.IsAny<bool>(), downloadItem, ImportMode.Move))
+                .Returns<List<ImportDecision>, bool, NzbDrone.Core.Download.DownloadClientItem, ImportMode>((decisions, _, _, _) =>
+                    new List<ImportResult>
+                    {
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 1, RegionNumber = 1, RelativePath = "US/HeldRom.nes" })
+                    });
+
+            Subject.Execute(new ManualImportCommand
+            {
+                ImportMode = ImportMode.Move,
+                Files = new List<ManualImportFile>
+                {
+                    new ManualImportFile
+                    {
+                        Path = romPath,
+                        SeriesId = 1,
+                        GameIds = new List<int> { 10 },
+                        DownloadId = "dl-manual-1",
+                        Quality = new QualityModel(Quality.VerifiedGoodDump)
+                    }
+                }
+            });
+
+            trackedDownload.State.Should().Be(NzbDrone.Core.Download.TrackedDownloads.TrackedDownloadState.Imported);
+            Mocker.GetMock<NzbDrone.Core.Download.TrackedDownloads.ITrackedDownloadService>()
+                .Verify(t => t.StopTracking("dl-manual-1"), Times.Once);
+        }
     }
 }

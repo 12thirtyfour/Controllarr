@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NzbDrone.Common.Crypto;
+using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
@@ -21,7 +22,9 @@ namespace NzbDrone.Core.Queue
 
     public class QueueService : IQueueService,
                                 IHandle<TrackedDownloadRefreshedEvent>,
-                                IHandle<ImportActivityUpdatedEvent>
+                                IHandle<ImportActivityUpdatedEvent>,
+                                IHandle<DownloadCompletedEvent>,
+                                IHandle<TrackedDownloadsRemovedEvent>
     {
         private readonly IEventAggregator _eventAggregator;
         private readonly IImportActivityService _importActivityService;
@@ -158,6 +161,45 @@ namespace NzbDrone.Core.Queue
             }
 
             if (updated)
+            {
+                _eventAggregator.PublishEvent(new QueueUpdatedEvent());
+            }
+        }
+
+        public void Handle(DownloadCompletedEvent message)
+        {
+            var downloadId = message?.TrackedDownload?.DownloadItem?.DownloadId;
+            if (string.IsNullOrWhiteSpace(downloadId))
+            {
+                return;
+            }
+
+            var removed = _queue.RemoveAll(q => string.Equals(q.DownloadId, downloadId, StringComparison.OrdinalIgnoreCase));
+            if (removed > 0)
+            {
+                _eventAggregator.PublishEvent(new QueueUpdatedEvent());
+            }
+        }
+
+        public void Handle(TrackedDownloadsRemovedEvent message)
+        {
+            if (message?.TrackedDownloads == null || message.TrackedDownloads.Count == 0)
+            {
+                return;
+            }
+
+            var removedIds = message.TrackedDownloads
+                .Select(t => t?.DownloadItem?.DownloadId)
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (removedIds.Count == 0)
+            {
+                return;
+            }
+
+            var removed = _queue.RemoveAll(q => !string.IsNullOrWhiteSpace(q.DownloadId) && removedIds.Contains(q.DownloadId));
+            if (removed > 0)
             {
                 _eventAggregator.PublishEvent(new QueueUpdatedEvent());
             }

@@ -1442,5 +1442,72 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [Test]
+        public void should_fail_unowned_platform_match_instead_of_holding_for_review()
+        {
+            GivenValidSeries();
+
+            var tempFile = Path.Combine(Path.GetTempPath(), $"controllarr_unowned_{Guid.NewGuid():N}.a26");
+            File.WriteAllBytes(tempFile, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+            try
+            {
+                var platform = new Platform
+                {
+                    Id = 10,
+                    Title = "Atari 2600",
+                    TitleSlug = "atari2600",
+                    Monitored = true
+                };
+
+                Mocker.GetMock<IPlatformService>()
+                    .Setup(s => s.GetAllSeries())
+                    .Returns(new List<Platform> { platform });
+
+                Mocker.GetMock<IGameService>()
+                    .Setup(s => s.GetEpisodeBySeries(10))
+                    .Returns(new List<Game>());
+
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FolderExists(tempFile)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(s => s.FileExists(tempFile)).Returns(true);
+
+                Mocker.GetMock<IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new DatEntryWithPlatform
+                    {
+                        PlatformSlug = "atari2600",
+                        DatFile = new DatFile { Name = "Atari - 2600 (TOSEC)" },
+                        DatEntry = new DatEntry { GameName = "Euchre (2002) (Erik J. Eid) [a]", RomName = "Euchre (2002) (Erik J. Eid) [a].a26" }
+                    });
+
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, _trackedDownload.DownloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame
+                            {
+                                Path = tempFile,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string> { { "SHA-1", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" } }
+                            },
+                            new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "ROM hash not found in DAT"))
+                    });
+
+                var result = Subject.ProcessPath(tempFile, ImportMode.Auto, platform, _trackedDownload.DownloadItem);
+
+                result.Should().ContainSingle();
+                result.First().Result.Should().Be(ImportResultType.Rejected);
+                result.First().ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.UnverifiedRomHash);
+            }
+            finally
+            {
+                if (File.Exists(tempFile))
+                {
+                    File.Delete(tempFile);
+                }
+            }
+        }
     }
 }
