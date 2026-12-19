@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Common.Disk;
+using NzbDrone.Core.Dat;
+using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
+using NzbDrone.Core.RootFolders;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.LibraryImportTests
+{
+    [TestFixture]
+    public class SmartLibraryImportServiceFixture : CoreTest<SmartLibraryImportService>
+    {
+        private string _tempDir;
+
+        [SetUp]
+        public void Setup()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), "smart_import_test_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, true);
+            }
+        }
+
+        [Test]
+        public void should_scan_and_group_verified_roms_skipping_duplicates_and_unverified()
+        {
+            var intakeDir = Path.Combine(_tempDir, "intake");
+            Directory.CreateDirectory(intakeDir);
+
+            var nesBytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+            var ddBytes = new byte[] { 11, 22, 33, 44, 55, 66, 77, 88 };
+            var unknownBytes = new byte[] { 99, 98, 97, 96 };
+
+            var nesSha1 = Convert.ToHexString(SHA1.HashData(nesBytes)).ToLowerInvariant();
+            var ddSha1 = Convert.ToHexString(SHA1.HashData(ddBytes)).ToLowerInvariant();
+
+            var nesPath = Path.Combine(intakeDir, "Mario.nes");
+            var dupNesPath = Path.Combine(intakeDir, "Mario_Dup.nes");
+            var ddPath = Path.Combine(intakeDir, "Doshin.ndd");
+            var unknownPath = Path.Combine(intakeDir, "Unknown.sfc");
+
+            File.WriteAllBytes(nesPath, nesBytes);
+            File.WriteAllBytes(dupNesPath, nesBytes);
+            File.WriteAllBytes(ddPath, ddBytes);
+            File.WriteAllBytes(unknownPath, unknownBytes);
+
+            var nesPlatform = new Platform { Id = 1, CatalogId = 1001, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "Nintendo", "NES") };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesBySeries(1)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(intakeDir, true)).Returns(Directory.GetFiles(intakeDir, "*", SearchOption.AllDirectories));
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFileSize(It.IsAny<string>())).Returns<string>(p => new FileInfo(p).Length);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), nesSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Super Mario Bros. (USA)", RomName = "Super Mario Bros. (USA).nes", Sha1 = nesSha1 }
+                });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), ddSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "64dd",
+                    DatEntry = new DatEntry { GameName = "Kyojin no Doshin 1 (Japan)", RomName = "Kyojin no Doshin 1 (Japan).ndd", Sha1 = ddSha1 }
+                });
+
+            var scan = Subject.ScanFolder(intakeDir);
+
+            scan.TotalFilesScanned.Should().Be(4);
+            scan.VerifiedCount.Should().Be(2);
+            scan.DuplicateCount.Should().Be(1);
+            scan.UnverifiedCount.Should().Be(1);
+            scan.Platforms.Should().HaveCount(2);
+            scan.Platforms.Should().Contain(p => p.PlatformSlug == "nes" && !p.IsNewPlatform && p.VerifiedCount == 1 && p.DuplicateCount == 1);
+            scan.Platforms.Should().Contain(p => p.PlatformSlug == "64dd" && p.IsNewPlatform && p.VerifiedCount == 1);
+        }
+
+        [Test]
+        public void should_auto_provision_missing_platform_and_move_verified_files_leaving_unverified_untouched()
+        {
+            var intakeDir = Path.Combine(_tempDir, "intake");
+            var rootDir = Path.Combine(_tempDir, "Library");
+            var ddDestRoot = Path.Combine(rootDir, "Nintendo", "64DD");
+            Directory.CreateDirectory(intakeDir);
+            Directory.CreateDirectory(rootDir);
+
+            var ddBytes = new byte[] { 11, 22, 33, 44, 55, 66, 77, 88 };
+            var unknownBytes = new byte[] { 99, 98, 97, 96 };
+            var ddSha1 = Convert.ToHexString(SHA1.HashData(ddBytes)).ToLowerInvariant();
+
+            var ddPath = Path.Combine(intakeDir, "Doshin.ndd");
+            var unknownPath = Path.Combine(intakeDir, "Unknown.sfc");
+            File.WriteAllBytes(ddPath, ddBytes);
+            File.WriteAllBytes(unknownPath, unknownBytes);
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform>());
+            Mocker.GetMock<IRootFolderService>().Setup(r => r.All()).Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = rootDir } });
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(intakeDir, true)).Returns(Directory.GetFiles(intakeDir, "*", SearchOption.AllDirectories));
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFileSize(It.IsAny<string>())).Returns<string>(p => new FileInfo(p).Length);
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), false))
+                .Callback<string, string, bool>((s, dst, _) =>
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    File.Move(s, dst);
+                });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), ddSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "64dd",
+                    DatEntry = new DatEntry { GameName = "Kyojin no Doshin 1 (Japan)", RomName = "Kyojin no Doshin 1 (Japan).ndd", Sha1 = ddSha1 }
+                });
+
+            Mocker.GetMock<IAddPlatformService>()
+                .Setup(a => a.AddSeries(It.Is<Platform>(p => p.TitleSlug == "64dd")))
+                .Returns(new Platform { Id = 55, CatalogId = 1006, Title = "Nintendo 64DD", TitleSlug = "64dd", Path = ddDestRoot });
+
+            var result = Subject.ExecuteImport(new SmartImportExecuteRequest
+            {
+                FolderPath = intakeDir,
+                RootFolderPath = rootDir,
+                Mode = SmartImportMode.Move,
+                AutoAddMissingPlatforms = true
+            });
+
+            result.ImportedCount.Should().Be(1);
+            result.SkippedUnverifiedCount.Should().Be(1);
+            result.PlatformsProvisionedCount.Should().Be(1);
+            result.AffectedPlatformIds.Should().ContainSingle(id => id == 55);
+
+            File.Exists(Path.Combine(ddDestRoot, "JPN", "Doshin.ndd")).Should().BeTrue();
+            File.Exists(unknownPath).Should().BeTrue();
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(
+                q => q.Push(
+                    It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(55)),
+                    It.IsAny<CommandPriority>(),
+                    It.IsAny<CommandTrigger>()),
+                Times.Once);
+        }
+    }
+}

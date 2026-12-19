@@ -48,6 +48,7 @@ export interface LibraryTriageItem {
   suggestedPlatformId?: number | null;
   suggestedPlatformName?: string | null;
   suggestedPlatformSlug?: string | null;
+  suggestedPlatformCatalogId?: number | null;
   suggestedGameName?: string | null;
   romFileId?: number | null;
 }
@@ -179,6 +180,15 @@ function LibraryTriageDrawer({
     method: 'POST',
   });
 
+  const { mutate: addAndMoveFiles, isPending: isAddingAndMoving } =
+    useApiMutation<
+      LibraryTriageActionResult,
+      { targetPlatformSlug: string; filePaths: string[] }
+    >({
+      path: `/platforms/${platformId}/triage/add-and-move`,
+      method: 'POST',
+    });
+
   const { mutate: deleteFiles, isPending: isDeleting } = useApiMutation<
     LibraryTriageActionResult,
     { filePaths: string[] }
@@ -227,7 +237,13 @@ function LibraryTriageDrawer({
     });
   }, [scanResult?.items, activeTab, searchQuery]);
 
-  const isBusy = isFetching || isMoving || isAutoMoving || isDeleting || isIgnoring;
+  const isBusy =
+    isFetching ||
+    isMoving ||
+    isAutoMoving ||
+    isAddingAndMoving ||
+    isDeleting ||
+    isIgnoring;
 
   const handleToggleSelectAll = useCallback(() => {
     const visiblePaths = filteredItems.map((i) => i.filePath);
@@ -623,6 +639,29 @@ function LibraryTriageDrawer({
                             }
                           >
                             Move to {item.suggestedPlatformName}
+                          </Button>
+                        ) : item.suggestedPlatformSlug ? (
+                          <Button
+                            kind={kinds.PRIMARY}
+                            size={sizes.SMALL}
+                            isDisabled={isBusy}
+                            onPress={() =>
+                              addAndMoveFiles(
+                                {
+                                  targetPlatformSlug: item.suggestedPlatformSlug ?? '',
+                                  filePaths: [item.filePath],
+                                },
+                                {
+                                  onSuccess: (res) =>
+                                    handleActionComplete(
+                                      `Added ${item.suggestedPlatformName ?? item.suggestedPlatformSlug} & moved file`,
+                                      res
+                                    ),
+                                }
+                              )
+                            }
+                          >
+                            Add {item.suggestedPlatformName ?? item.suggestedPlatformSlug} & Move
                           </Button>
                         ) : (
                           <>

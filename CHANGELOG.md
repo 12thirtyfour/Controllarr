@@ -6,6 +6,12 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-19
 
+### Added & Improved
+- **Phase 1: Hash-First Intake, Pre-Seeded DAT Index & Full-Catalog Library Triage**:
+  - **Pre-Seeded & First-Run Full-Catalog DAT Index (`DatSeedService.cs`, `DatCatalogUpdateService.cs`, `DatCacheService.cs`, `UpdateDatCatalogsCommand.cs`)**: Added `DatSeedService` (`IHandle<ApplicationStartedEvent>`, `ImportSeedBundleIfPresent`, `ExportSeedBundle` for `dat-seed.json.gz`), expanded `DatCatalogUpdateService.SyncLibraryDatCatalogs` with `AllPlatforms` support to sync all `GameCatalogProxy.GetBuiltInPlatforms()` instead of a 4-platform subset, and added unclamped `DatCacheService.GetEntriesForDatFile`.
+  - **Hash-First Smart Intake Scanner & Streamlined Setup Wizard (`SmartLibraryImportService.cs`, `SmartLibraryImportController.cs`, `ImportPlatform.tsx`, `SetupWizardModalContent.tsx`)**: Replaced manual folder-to-platform mapping with a hash-first intake scanner (`POST /api/v5/import/smart/scan` and `/execute`) supporting `Move`, `Copy`, and `AdoptInPlace` modes, companion disc track handling (`DiscSheetHelper.ResolveTrackFiles`), grouped platform review, and automatic provisioning of missing platforms via `AddPlatformService`; streamlined `SetupWizardModalContent` into 3 steps (Security & Access -> Base Library Path -> Smart ROM Import).
+  - **Full-Catalog Library Triage (`LibraryTriageModels.cs`, `LibraryTriageService.cs`, `LibraryTriageController.cs`, `LibraryTriageDrawer.tsx`)**: Surfaced `Misfiled` matches for unadded platforms via `SuggestedPlatformSlug` / `GameCatalogProxy.TryResolveBuiltInPlatform` and added `AddPlatformAndMoveFiles` (`POST /api/v5/platforms/{platformId}/triage/add-and-move`) plus one-click **Add {Platform} & Move** in `LibraryTriageDrawer`.
+
 ### Fixed
 - **Hash-Backed Library Import, Failed Download Handling, Disc Verification & Manual Import Queue Removal (`AddPlatformService.cs`, `DownloadedGamesImportService.cs`, `CompletedDownloadService.cs`, `ImportApprovedGames.cs`, `ManualImportService.cs`, `QueueService.cs`)**:
   - **Manual Import Queue Removal (#17)**: Updated `ManualImportService.Execute` to mark any manually imported `TrackedDownload` as `Imported`, publish `DownloadCompletedEvent`, and immediately `StopTracking` removable completed downloads; added `DownloadCompletedEvent` and `TrackedDownloadsRemovedEvent` handlers to `QueueService` so the UI queue updates immediately.

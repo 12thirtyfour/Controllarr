@@ -360,5 +360,59 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             scan.Items[0].SuggestedPlatformId.Should().Be(10);
             scan.Items[0].SuggestedPlatformSlug.Should().Be("64dd");
         }
+
+        [Test]
+        public void should_flag_misfiled_for_unadded_platform_and_provision_on_add_and_move()
+        {
+            var n64Root = Path.Combine(_tempDir, "n64_only");
+            var ddRoot = Path.Combine(_tempDir, "64dd_new");
+            Directory.CreateDirectory(n64Root);
+
+            var n64Platform = new Platform
+            {
+                Id = 11,
+                Title = "Nintendo 64",
+                TitleSlug = "n64",
+                Path = n64Root,
+                RootFolderPath = _tempDir
+            };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(11))
+                .Returns(n64Platform);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetAllSeries())
+                .Returns(new List<Platform> { n64Platform });
+
+            var misplacedDdFile = Path.Combine(n64Root, "F-Zero X Expansion Kit.ndd");
+            File.WriteAllBytes(misplacedDdFile, new byte[] { 1, 2, 3, 4, 5 });
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "n64"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "64dd",
+                    DatEntry = new DatEntry { GameName = "F-Zero X - Expansion Kit (Japan)" }
+                });
+
+            var scan = Subject.ScanPlatform(11, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Misfiled);
+            scan.Items[0].SuggestedPlatformId.Should().BeNull();
+            scan.Items[0].SuggestedPlatformSlug.Should().Be("64dd");
+            scan.Items[0].SuggestedPlatformCatalogId.Should().BeGreaterThan(0);
+
+            var provisionedDd = new Platform { Id = 99, Title = "Nintendo 64DD", TitleSlug = "64dd", Path = ddRoot };
+            Mocker.GetMock<IAddPlatformService>()
+                .Setup(a => a.AddSeries(It.Is<Platform>(p => p.TitleSlug == "64dd")))
+                .Returns(provisionedDd);
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(99))
+                .Returns(provisionedDd);
+
+            var moveResult = Subject.AddPlatformAndMoveFiles(11, "64dd", new List<string> { misplacedDdFile });
+            moveResult.ProcessedCount.Should().Be(1);
+            File.Exists(Path.Combine(ddRoot, "F-Zero X Expansion Kit.ndd")).Should().BeTrue();
+        }
     }
 }

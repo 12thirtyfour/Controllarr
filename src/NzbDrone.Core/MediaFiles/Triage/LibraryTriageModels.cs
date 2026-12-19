@@ -28,6 +28,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         public int? SuggestedPlatformId { get; set; }
         public string SuggestedPlatformName { get; set; }
         public string SuggestedPlatformSlug { get; set; }
+        public int? SuggestedPlatformCatalogId { get; set; }
         public string SuggestedGameName { get; set; }
         public int? RomFileId { get; set; }
     }

@@ -30,6 +30,7 @@ namespace NzbDrone.Core.Dat
         DatFile GetDatFileById(int id);
         List<DatFileEntryStats> GetDatFileEntryStats();
         List<DatEntry> SearchEntriesForDatFiles(IReadOnlyCollection<int> datFileIds, string query = null, int limit = 50);
+        List<DatEntry> GetEntriesForDatFile(int datFileId);
         List<DatFile> GetDatFilesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);
         List<DatEntry> GetEntriesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);
         bool HasEntriesForPlatform(string platformSlug, string platformName = null, string libretroSystemName = null);

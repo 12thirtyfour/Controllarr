@@ -1064,6 +1064,21 @@ namespace NzbDrone.Core.Dat
             }
         }
 
+        public List<DatEntry> GetEntriesForDatFile(int datFileId)
+        {
+            if (datFileId <= 0)
+            {
+                return new List<DatEntry>();
+            }
+
+            using (var connection = _database.OpenConnection())
+            {
+                return connection.Query<DatEntry>(
+                    @"SELECT * FROM ""DatEntries"" WHERE ""DatFileId"" = @datFileId",
+                    new { datFileId }).ToList();
+            }
+        }
+
         public List<DatEntry> SearchEntriesForDatFiles(IReadOnlyCollection<int> datFileIds, string query = null, int limit = 50)
         {
             if (datFileIds == null || datFileIds.Count == 0)

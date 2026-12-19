@@ -6,6 +6,7 @@ namespace NzbDrone.Core.Dat.Commands
     public class UpdateDatCatalogsCommand : Command
     {
         public List<int> PlatformTvdbIds { get; set; } = new List<int>();
+        public bool AllPlatforms { get; set; }
 
         public override bool SendUpdatesToClient => true;
         public override bool IsLongRunning => true;

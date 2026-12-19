@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Dat
 
     public interface IDatCatalogUpdateService
     {
-        DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformTvdbIds = null);
+        DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformTvdbIds = null, bool allPlatforms = false);
     }
 
     public class DatCatalogUpdateService : IDatCatalogUpdateService, IExecute<UpdateDatCatalogsCommand>
@@ -74,7 +74,7 @@ namespace NzbDrone.Core.Dat
             }
         }
 
-        public DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformTvdbIds = null)
+        public DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformTvdbIds = null, bool allPlatforms = false)
         {
             var result = new DatCatalogSyncResultModel();
             var refreshedSeriesIds = new List<int>();
@@ -89,11 +89,15 @@ namespace NzbDrone.Core.Dat
 
                 List<string> explicitPlatformSlugs = null;
 
-                if (targetSeries.Count == 0)
+                if (allPlatforms || targetSeries.Count == 0)
                 {
                     var idsToSync = platformTvdbIds != null && platformTvdbIds.Count > 0
                         ? platformTvdbIds.Distinct().ToArray()
-                        : new[] { 1001, 1003, 1011, 1012 };
+                        : GameCatalogProxy.GetBuiltInPlatforms()
+                            .Select(p => p.CatalogId)
+                            .Where(id => id > 0)
+                            .Distinct()
+                            .ToArray();
 
                     if (platformTvdbIds != null && platformTvdbIds.Count > 0)
                     {
@@ -113,6 +117,12 @@ namespace NzbDrone.Core.Dat
                             {
                                 explicitPlatformSlugs.Add(p.Slug);
                             }
+                        }
+
+                        var existingSeries = allSeries.FirstOrDefault(s => s.CatalogId == tvdbId && s.Id > 0);
+                        if (existingSeries != null)
+                        {
+                            refreshedSeriesIds.Add(existingSeries.Id);
                         }
                     }
                 }
@@ -180,7 +190,7 @@ namespace NzbDrone.Core.Dat
 
         public void Execute(UpdateDatCatalogsCommand message)
         {
-            var summary = SyncLibraryDatCatalogs(message?.PlatformTvdbIds);
+            var summary = SyncLibraryDatCatalogs(message?.PlatformTvdbIds, message?.AllPlatforms ?? false);
             _logger?.ProgressInfo(
                 "Completed scheduled DAT catalog update across {0} platform(s) ({1} verified entries synced).",
                 summary.PlatformsSynced,

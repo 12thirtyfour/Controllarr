@@ -11,7 +11,9 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Platforms;
+using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.MediaFiles.Triage
 {
@@ -74,6 +76,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly Logger _logger;
         private readonly IFileHashCacheService _fileHashCacheService;
+        private readonly IAddPlatformService _addPlatformService;
+        private readonly IRootFolderService _rootFolderService;
         private readonly object _summaryCacheLock = new object();
         private LibraryTriageGlobalSummary _cachedGlobalSummary;
         private DateTime _cachedGlobalSummaryAtUtc;
@@ -85,7 +89,9 @@ namespace NzbDrone.Core.MediaFiles.Triage
             IDiskProvider diskProvider,
             IAppFolderInfo appFolderInfo,
             Logger logger,
-            IFileHashCacheService fileHashCacheService = null)
+            IFileHashCacheService fileHashCacheService = null,
+            IAddPlatformService addPlatformService = null,
+            IRootFolderService rootFolderService = null)
         {
             _seriesService = seriesService;
             _mediaFileService = mediaFileService;
@@ -94,6 +100,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
             _appFolderInfo = appFolderInfo;
             _logger = logger;
             _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
+            _addPlatformService = addPlatformService;
+            _rootFolderService = rootFolderService;
         }
 
         public LibraryTriageGlobalSummary GetGlobalSummary(bool forceRefresh = false)
@@ -392,11 +400,68 @@ namespace NzbDrone.Core.MediaFiles.Triage
             return result;
         }
 
+        public LibraryTriageActionResult AddPlatformAndMoveFiles(int sourcePlatformId, string targetPlatformSlug, List<string> filePaths)
+        {
+            var result = new LibraryTriageActionResult();
+            if (filePaths == null || filePaths.Count == 0 || string.IsNullOrWhiteSpace(targetPlatformSlug))
+            {
+                return result;
+            }
+
+            var sourcePlatform = _seriesService.GetSeries(sourcePlatformId);
+            if (sourcePlatform == null || string.IsNullOrWhiteSpace(sourcePlatform.Path))
+            {
+                result.FailedCount = filePaths.Count;
+                result.Errors.Add("Source platform path is missing.");
+                return result;
+            }
+
+            var existingTarget = (_seriesService.GetAllSeries() ?? new List<Platform>())
+                .FirstOrDefault(p => string.Equals(p.TitleSlug, targetPlatformSlug, StringComparison.OrdinalIgnoreCase));
+
+            if (existingTarget == null)
+            {
+                if (_addPlatformService == null ||
+                    !GameCatalogProxy.TryResolveBuiltInPlatform(0, targetPlatformSlug, null, out var builtIn))
+                {
+                    result.FailedCount = filePaths.Count;
+                    result.Errors.Add($"Platform '{targetPlatformSlug}' could not be resolved or provisioned.");
+                    return result;
+                }
+
+                var rootFolder = !string.IsNullOrWhiteSpace(sourcePlatform.RootFolderPath)
+                    ? sourcePlatform.RootFolderPath
+                    : _rootFolderService?.All()?.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.Path))?.Path
+                    ?? Path.GetDirectoryName(Path.GetDirectoryName(sourcePlatform.Path));
+
+                existingTarget = _addPlatformService.AddSeries(new Platform
+                {
+                    CatalogId = builtIn.CatalogId,
+                    Title = builtIn.Name,
+                    TitleSlug = builtIn.Slug,
+                    RootFolderPath = rootFolder,
+                    Monitored = true,
+                    RegionFolder = true,
+                    AddOptions = new AddPlatformOptions { Monitor = MonitorTypes.Skip }
+                });
+            }
+
+            if (existingTarget == null || existingTarget.Id <= 0)
+            {
+                result.FailedCount = filePaths.Count;
+                result.Errors.Add($"Failed to provision target platform '{targetPlatformSlug}'.");
+                return result;
+            }
+
+            return MoveFilesToPlatform(sourcePlatformId, existingTarget.Id, filePaths);
+        }
+
         public LibraryTriageActionResult AutoMoveMisfiled(int sourcePlatformId, List<string> filePaths = null)
         {
             var scan = ScanPlatform(sourcePlatformId, includeIgnored: false);
             var misfiledItems = scan.Items
-                .Where(i => i.Category == LibraryTriageCategory.Misfiled && i.SuggestedPlatformId.HasValue)
+                .Where(i => i.Category == LibraryTriageCategory.Misfiled &&
+                            (i.SuggestedPlatformId.HasValue || !string.IsNullOrWhiteSpace(i.SuggestedPlatformSlug)))
                 .ToList();
 
             if (filePaths != null && filePaths.Count > 0)
@@ -406,9 +471,20 @@ namespace NzbDrone.Core.MediaFiles.Triage
             }
 
             var totalResult = new LibraryTriageActionResult();
-            foreach (var group in misfiledItems.GroupBy(i => i.SuggestedPlatformId.Value))
+            foreach (var group in misfiledItems.Where(i => i.SuggestedPlatformId.HasValue).GroupBy(i => i.SuggestedPlatformId.Value))
             {
                 var sub = MoveFilesToPlatform(sourcePlatformId, group.Key, group.Select(i => i.FilePath).ToList());
+                totalResult.ProcessedCount += sub.ProcessedCount;
+                totalResult.SkippedCount += sub.SkippedCount;
+                totalResult.FailedCount += sub.FailedCount;
+                totalResult.Errors.AddRange(sub.Errors);
+            }
+
+            foreach (var group in misfiledItems
+                .Where(i => !i.SuggestedPlatformId.HasValue && !string.IsNullOrWhiteSpace(i.SuggestedPlatformSlug))
+                .GroupBy(i => i.SuggestedPlatformSlug, StringComparer.OrdinalIgnoreCase))
+            {
+                var sub = AddPlatformAndMoveFiles(sourcePlatformId, group.Key, group.Select(i => i.FilePath).ToList());
                 totalResult.ProcessedCount += sub.ProcessedCount;
                 totalResult.SkippedCount += sub.SkippedCount;
                 totalResult.FailedCount += sub.FailedCount;
@@ -588,18 +664,34 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 : _datCacheService.FindPlatformByHash(crc32, sha1, preferredPlatformSlug: platform.TitleSlug);
 
             if (crossMatch?.PlatformSlug != null &&
-                !string.Equals(crossMatch.PlatformSlug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase) &&
-                platformsBySlug.TryGetValue(crossMatch.PlatformSlug, out var targetPlatform))
+                !string.Equals(crossMatch.PlatformSlug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase))
             {
-                item.Category = LibraryTriageCategory.Misfiled;
-                item.SuggestedPlatformId = targetPlatform.Id;
-                item.SuggestedPlatformName = targetPlatform.Title;
-                item.SuggestedPlatformSlug = targetPlatform.TitleSlug;
-                item.SuggestedGameName = crossMatch.DatEntry?.GameName;
-                item.Reason = !string.IsNullOrWhiteSpace(crossMatch.DatEntry?.GameName)
-                    ? $"Hash matches {targetPlatform.Title}: {crossMatch.DatEntry.GameName}"
-                    : $"Hash matches {targetPlatform.Title}";
-                return item;
+                if (platformsBySlug.TryGetValue(crossMatch.PlatformSlug, out var targetPlatform))
+                {
+                    item.Category = LibraryTriageCategory.Misfiled;
+                    item.SuggestedPlatformId = targetPlatform.Id;
+                    item.SuggestedPlatformName = targetPlatform.Title;
+                    item.SuggestedPlatformSlug = targetPlatform.TitleSlug;
+                    item.SuggestedGameName = crossMatch.DatEntry?.GameName;
+                    item.Reason = !string.IsNullOrWhiteSpace(crossMatch.DatEntry?.GameName)
+                        ? $"Hash matches {targetPlatform.Title}: {crossMatch.DatEntry.GameName}"
+                        : $"Hash matches {targetPlatform.Title}";
+                    return item;
+                }
+
+                if (GameCatalogProxy.TryResolveBuiltInPlatform(0, crossMatch.PlatformSlug, null, out var builtInPlatform))
+                {
+                    item.Category = LibraryTriageCategory.Misfiled;
+                    item.SuggestedPlatformId = null;
+                    item.SuggestedPlatformName = builtInPlatform.Name;
+                    item.SuggestedPlatformSlug = builtInPlatform.Slug;
+                    item.SuggestedPlatformCatalogId = builtInPlatform.CatalogId;
+                    item.SuggestedGameName = crossMatch.DatEntry?.GameName;
+                    item.Reason = !string.IsNullOrWhiteSpace(crossMatch.DatEntry?.GameName)
+                        ? $"Hash matches {builtInPlatform.Name} (not yet in library): {crossMatch.DatEntry.GameName}"
+                        : $"Hash matches {builtInPlatform.Name} (not yet in library)";
+                    return item;
+                }
             }
 
             return item;

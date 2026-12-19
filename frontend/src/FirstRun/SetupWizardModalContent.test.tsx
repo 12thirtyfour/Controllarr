@@ -195,12 +195,12 @@ describe('SetupWizardModalContent', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Step 1 of 6: Security & Access/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 1 of 3: Security & Access/)).toBeInTheDocument();
     const nextButton = screen.getByRole('button', { name: /Save & Next/i });
     expect(nextButton).toBeDisabled();
   });
 
-  it('walks through all 6 steps without RetroAchievements and persists setupWizardCompleted', () => {
+  it('walks through all 3 steps and persists setupWizardCompleted', () => {
     const onModalClose = vi.fn();
 
     render(
@@ -211,47 +211,15 @@ describe('SetupWizardModalContent', () => {
 
     // Step 1 -> Step 2
     fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
-    expect(screen.getByText(/Step 2 of 6: Base Library Path/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 2 of 3: Base Library Path/)).toBeInTheDocument();
     expect(screen.getByText('1 GiB free')).toBeInTheDocument();
 
     // Step 2 -> Step 3
     fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
     expect(
-      screen.getByText(/Step 3 of 6: Internet Archive Keys/)
+      screen.getByText(/Step 3 of 3: Smart ROM Import \(Optional\)/)
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: /Internet Archive S3 Keys page/i })
-    ).toHaveAttribute('href', 'https://archive.org/account/s3.php');
-    expect(screen.getByText(/not required/i)).toBeInTheDocument();
-
-    // Step 3 -> Step 4
-    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
-    expect(
-      screen.getByText(/Step 4 of 6: Preferred Archives/)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText(
-        'https://archive.org/details/example-console-collection'
-      )
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Settings → Indexers → Internet Archive/i)
-    ).toBeInTheDocument();
-
-    // Step 4 -> Step 5
-    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
-    expect(
-      screen.getByText(/Step 5 of 6: Metadata Scrapers/)
-    ).toBeInTheDocument();
-    expect(screen.getByText('ScreenScraper')).toBeInTheDocument();
-    expect(screen.getByText('IGDB')).toBeInTheDocument();
-    expect(screen.getByText('TheGamesDB')).toBeInTheDocument();
-    expect(screen.queryByText(/RetroAchievements/i)).not.toBeInTheDocument();
-
-    // Step 5 -> Step 6
-    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
-    expect(screen.getByText(/Step 6 of 6: Summary/)).toBeInTheDocument();
-    expect(screen.getByText(/Mega/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('importFolderPath')).toBeInTheDocument();
 
     // Finish & Add Your First Platform
     fireEvent.click(

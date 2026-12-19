@@ -5,8 +5,16 @@ import LibraryTriageDrawer from './LibraryTriageDrawer';
 
 const mockRefetch = vi.fn();
 const mockMove = vi.fn();
+const mockAddAndMove = vi.fn();
 const mockDelete = vi.fn();
 const mockIgnore = vi.fn();
+
+vi.mock('Commands/useCommands', () => ({
+  useExecuteCommand: () => ({
+    executeCommand: vi.fn(),
+    isExecuting: false,
+  }),
+}));
 
 vi.mock('Components/Modal/Modal', () => ({
   default: ({
@@ -62,6 +70,17 @@ vi.mock('Helpers/Hooks/useApiQuery', () => ({
           suggestedPlatformId: 2,
           suggestedPlatformName: 'Neo Geo',
         },
+        {
+          filePath: '/roms/snes/gba_game.gba',
+          relativePath: 'gba_game.gba',
+          fileName: 'gba_game.gba',
+          size: 8192,
+          category: 'misfiled',
+          reason: 'Matches Game Boy Advance DAT',
+          isIgnored: false,
+          suggestedPlatformSlug: 'gba',
+          suggestedPlatformName: 'Game Boy Advance',
+        },
       ],
     },
     isFetching: false,
@@ -72,6 +91,9 @@ vi.mock('Helpers/Hooks/useApiQuery', () => ({
 
 vi.mock('Helpers/Hooks/useApiMutation', () => ({
   default: ({ path }: { path: string }) => {
+    if (path.includes('add-and-move')) {
+      return { mutate: mockAddAndMove, isPending: false };
+    }
     if (path.includes('move')) {
       return { mutate: mockMove, isPending: false };
     }
@@ -120,6 +142,29 @@ describe('LibraryTriageDrawer', () => {
 
     expect(mockDelete).toHaveBeenCalledWith(
       { filePaths: ['/roms/snes/dup.sfc'] },
+      expect.any(Object)
+    );
+  });
+
+  it('provisions unadded platform and moves misfiled ROM when clicking Add Platform & Move', () => {
+    render(
+      <LibraryTriageDrawer
+        isOpen={true}
+        platformId={1}
+        platformTitle="Super Nintendo"
+        onModalClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Add Game Boy Advance & Move/i })
+    );
+
+    expect(mockAddAndMove).toHaveBeenCalledWith(
+      {
+        filePaths: ['/roms/snes/gba_game.gba'],
+        targetPlatformSlug: 'gba',
+      },
       expect.any(Object)
     );
   });

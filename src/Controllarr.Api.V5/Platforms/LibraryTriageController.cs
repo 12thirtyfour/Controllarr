@@ -51,6 +51,19 @@ namespace Controllarr.Api.V5.Platforms
             return Ok(_libraryTriageService.AutoMoveMisfiled(platformId, request?.FilePaths));
         }
 
+        [HttpPost("add-and-move")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        public ActionResult<LibraryTriageActionResult> AddPlatformAndMoveFiles(int platformId, [FromBody] LibraryTriageAddAndMoveRequest? request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.TargetPlatformSlug))
+            {
+                return BadRequest("TargetPlatformSlug is required.");
+            }
+
+            return Ok(_libraryTriageService.AddPlatformAndMoveFiles(platformId, request.TargetPlatformSlug, request.FilePaths ?? new List<string>()));
+        }
+
         [HttpPost("delete")]
         [Consumes("application/json")]
         [Produces("application/json")]
@@ -76,6 +89,11 @@ namespace Controllarr.Api.V5.Platforms
     public class LibraryTriageMoveRequest : LibraryTriageFilesRequest
     {
         public int TargetPlatformId { get; set; }
+    }
+
+    public class LibraryTriageAddAndMoveRequest : LibraryTriageFilesRequest
+    {
+        public string? TargetPlatformSlug { get; set; }
     }
 
     public class LibraryTriageIgnoreRequest : LibraryTriageFilesRequest
