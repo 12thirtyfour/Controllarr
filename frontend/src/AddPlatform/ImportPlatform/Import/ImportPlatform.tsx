@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import Alert from 'Components/Alert';
@@ -11,6 +12,7 @@ import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
+import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { icons, kinds } from 'Helpers/Props';
 import useImportFolders, {
   useImportFolder,
@@ -18,9 +20,21 @@ import useImportFolders, {
 import useRootFolders, { useRootFolder } from 'RootFolder/useRootFolders';
 import { useIsWindows } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';
+import fetchJson, { ApiError } from 'Utilities/Fetch/fetchJson';
+import getQueryPath from 'Utilities/Fetch/getQueryPath';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import styles from './ImportPlatform.module.css';
+
+type SmartImportMode = 'Move' | 'Copy' | 'AdoptInPlace';
+
+type NormalizedJobState =
+  | 'queued'
+  | 'scanning'
+  | 'importing'
+  | 'completed'
+  | 'cancelled'
+  | 'failed';
 
 interface SmartImportScanItem {
   filePath: string;
@@ -51,6 +65,7 @@ interface SmartImportPlatformGroup {
 }
 
 interface SmartImportScanResult {
+  scanId?: string;
   folderPath: string;
   totalFilesScanned: number;
   verifiedCount: number;
@@ -70,6 +85,122 @@ interface SmartImportExecuteResult {
   errors: string[];
 }
 
+interface SmartImportJobStatus {
+  jobId: string;
+  commandId: number;
+  folderPath: string;
+  rootFolderPath?: string;
+  mode: SmartImportMode | string | number;
+  autoAddMissingPlatforms: boolean;
+  dryRun: boolean;
+  scanId?: string;
+  state: NormalizedJobState | string | number;
+  startedAtUtc: string;
+  completedAtUtc?: string | null;
+  totalDiscoveredFiles: number;
+  processedCount: number;
+  verifiedCount: number;
+  importedCount: number;
+  skippedDuplicateCount: number;
+  skippedUnverifiedCount: number;
+  failedCount: number;
+  platformsProvisionedCount: number;
+  currentFile?: string | null;
+  message?: string | null;
+  affectedPlatformIds: number[];
+  errors: string[];
+  scanResult?: SmartImportScanResult | null;
+  executeResult?: SmartImportExecuteResult | null;
+}
+
+interface SmartImportStartJobRequest {
+  folderPath: string;
+  rootFolderPath: string;
+  mode: SmartImportMode;
+  autoAddMissingPlatforms: boolean;
+  dryRun: boolean;
+  scanId?: string;
+}
+
+const JOB_LIST_QUERY_KEY = ['/import/smart/jobs'] as const;
+
+function normalizeJobState(raw: SmartImportJobStatus['state']): NormalizedJobState {
+  if (typeof raw === 'number') {
+    switch (raw) {
+      case 1:
+        return 'scanning';
+      case 2:
+        return 'importing';
+      case 3:
+        return 'completed';
+      case 4:
+        return 'cancelled';
+      case 5:
+        return 'failed';
+      default:
+        return 'queued';
+    }
+  }
+
+  const lower = String(raw ?? 'queued').toLowerCase();
+  if (
+    lower === 'scanning' ||
+    lower === 'importing' ||
+    lower === 'completed' ||
+    lower === 'cancelled' ||
+    lower === 'failed'
+  ) {
+    return lower;
+  }
+
+  return 'queued';
+}
+
+function isJobActive(job: SmartImportJobStatus): boolean {
+  const state = normalizeJobState(job.state);
+  return state === 'queued' || state === 'scanning' || state === 'importing';
+}
+
+function hasActiveJob(jobs: readonly SmartImportJobStatus[] | undefined): boolean {
+  return Boolean(jobs && jobs.some(isJobActive));
+}
+
+function formatModeLabel(mode: SmartImportJobStatus['mode']): string {
+  if (mode === 1 || String(mode).toLowerCase() === 'copy') {
+    return 'Copy';
+  }
+
+  if (mode === 2 || String(mode).toLowerCase() === 'adoptinplace') {
+    return 'Adopt In-Place';
+  }
+
+  return 'Move';
+}
+
+function formatStateLabel(state: NormalizedJobState, dryRun: boolean): string {
+  switch (state) {
+    case 'queued':
+      return dryRun ? 'Preview Queued' : 'Import Queued';
+    case 'scanning':
+      return dryRun ? 'Scanning Preview' : 'Scanning & Verifying';
+    case 'importing':
+      return 'Importing';
+    case 'completed':
+      return dryRun ? 'Preview Complete' : 'Import Complete';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'failed':
+      return 'Failed';
+  }
+}
+
+function getApiHeaders() {
+  return {
+    'X-Api-Key': window.Controllarr.apiKey,
+    'X-Controllarr-Client': 'Controllarr',
+  };
+}
+
 function ImportPlatform() {
   const { rootFolderId: sourceFolderIdString = '' } = useParams<{
     rootFolderId: string;
@@ -78,6 +209,7 @@ function ImportPlatform() {
   const hasSourceFolderId =
     Number.isFinite(sourceFolderId) && sourceFolderId > 0;
   const isWindows = useIsWindows();
+  const queryClient = useQueryClient();
 
   const {
     isFetching: importFoldersFetching,
@@ -136,20 +268,18 @@ function ImportPlatform() {
   const [scanFolderPath, setScanFolderPath] = useState('');
   const hasUserEditedPathRef = useRef(false);
   const previousRouteIdRef = useRef(sourceFolderIdString);
-  const [importMode, setImportMode] = useState<'Move' | 'Copy' | 'AdoptInPlace'>('Move');
+  const [importMode, setImportMode] = useState<SmartImportMode>('Move');
   const [selectedRootFolder, setSelectedRootFolder] = useState<string>('');
   const [autoAddMissing, setAutoAddMissing] = useState(true);
-  const [scanResult, setScanResult] = useState<SmartImportScanResult | null>(null);
-  const [executeResult, setExecuteResult] = useState<SmartImportExecuteResult | null>(null);
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+  const [expandedErrorsJobId, setExpandedErrorsJobId] = useState<string | null>(null);
+  const invalidatedJobsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (previousRouteIdRef.current !== sourceFolderIdString) {
       previousRouteIdRef.current = sourceFolderIdString;
       hasUserEditedPathRef.current = false;
       setScanFolderPath('');
-      setScanResult(null);
-      setExecuteResult(null);
       setExpandedSlug(null);
     }
   }, [sourceFolderIdString]);
@@ -166,43 +296,97 @@ function ImportPlatform() {
     }
   }, [rootFolders, selectedRootFolder]);
 
+  const { data: jobs = [] } = useApiQuery<SmartImportJobStatus[]>({
+    path: '/import/smart/jobs',
+    queryOptions: {
+      refetchInterval: (query) =>
+        hasActiveJob(query.state.data) ? 1000 : false,
+    },
+  });
+
+  // Invalidate platform cache once per finished non-dry-run job without rescanning the source folder.
+  useEffect(() => {
+    let shouldInvalidate = false;
+    for (const job of jobs) {
+      if (job.dryRun) {
+        continue;
+      }
+
+      const state = normalizeJobState(job.state);
+      if (
+        (state === 'completed' || state === 'cancelled') &&
+        !invalidatedJobsRef.current.has(job.jobId)
+      ) {
+        invalidatedJobsRef.current.add(job.jobId);
+        shouldInvalidate = true;
+      }
+    }
+
+    if (shouldInvalidate) {
+      queryClient.invalidateQueries({ queryKey: ['/platform'] });
+    }
+  }, [jobs, queryClient]);
+
   const {
-    mutate: runSmartScan,
-    isPending: isScanning,
-    error: scanError,
-  } = useApiMutation<SmartImportScanResult, { folderPath: string }>({
-    path: '/import/smart/scan',
+    mutate: startJob,
+    isPending: isStartingJob,
+    error: startJobError,
+  } = useApiMutation<SmartImportJobStatus, SmartImportStartJobRequest>({
+    path: '/import/smart/jobs',
     method: 'POST',
     mutationOptions: {
-      onSuccess: (data) => {
-        setScanResult(data);
-        setExecuteResult(null);
+      onSuccess: (createdJob) => {
+        queryClient.setQueryData<SmartImportJobStatus[]>(
+          JOB_LIST_QUERY_KEY,
+          (old = []) => {
+            const filtered = old.filter((j) => j.jobId !== createdJob.jobId);
+            return [createdJob, ...filtered];
+          }
+        );
+        queryClient.invalidateQueries({ queryKey: JOB_LIST_QUERY_KEY });
       },
     },
   });
 
-  const {
-    mutate: runSmartExecute,
-    isPending: isImporting,
-    error: importError,
-  } = useApiMutation<
-    SmartImportExecuteResult,
-    {
-      folderPath: string;
-      rootFolderPath: string;
-      mode: string;
-      autoAddMissingPlatforms: boolean;
-    }
+  const { mutate: cancelJob, isPending: isCancellingJob } = useMutation<
+    SmartImportJobStatus,
+    ApiError,
+    string
   >({
-    path: '/import/smart/execute',
-    method: 'POST',
-    mutationOptions: {
-      onSuccess: (data, variables) => {
-        setExecuteResult(data);
-        if (variables.folderPath) {
-          runSmartScan({ folderPath: variables.folderPath });
-        }
-      },
+    mutationFn: async (jobId) =>
+      fetchJson<SmartImportJobStatus, void>({
+        path: getQueryPath(`/import/smart/jobs/${encodeURIComponent(jobId)}/cancel`),
+        method: 'POST',
+        headers: getApiHeaders(),
+      }),
+    onSuccess: (updatedJob) => {
+      queryClient.setQueryData<SmartImportJobStatus[]>(
+        JOB_LIST_QUERY_KEY,
+        (old = []) =>
+          old.map((j) => (j.jobId === updatedJob.jobId ? updatedJob : j))
+      );
+      queryClient.invalidateQueries({ queryKey: JOB_LIST_QUERY_KEY });
+    },
+  });
+
+  const { mutate: dismissJob, isPending: isDismissingJob } = useMutation<
+    void,
+    ApiError,
+    string
+  >({
+    mutationFn: async (jobId) => {
+      await fetchJson<void, void>({
+        path: getQueryPath(`/import/smart/jobs/${encodeURIComponent(jobId)}`),
+        method: 'DELETE',
+        headers: getApiHeaders(),
+      });
+    },
+    onSuccess: (_data, jobId) => {
+      queryClient.setQueryData<SmartImportJobStatus[]>(
+        JOB_LIST_QUERY_KEY,
+        (old = []) => old.filter((j) => j.jobId !== jobId)
+      );
+      queryClient.invalidateQueries({ queryKey: JOB_LIST_QUERY_KEY });
     },
   });
 
@@ -210,8 +394,6 @@ function ImportPlatform() {
     ({ value }: InputChanged<string>) => {
       hasUserEditedPathRef.current = true;
       setScanFolderPath(value ?? '');
-      setScanResult(null);
-      setExecuteResult(null);
       setExpandedSlug(null);
     },
     []
@@ -220,36 +402,56 @@ function ImportPlatform() {
   const handleSelectSavedFolder = useCallback((folderPath: string) => {
     hasUserEditedPathRef.current = true;
     setScanFolderPath(folderPath);
-    setScanResult(null);
-    setExecuteResult(null);
     setExpandedSlug(null);
   }, []);
 
-  const handleScanFolder = useCallback(() => {
+  const handleStartScanAndImport = useCallback(() => {
     const trimmedPath = scanFolderPath.trim();
     if (!trimmedPath) {
       return;
     }
 
-    runSmartScan({ folderPath: trimmedPath });
-  }, [runSmartScan, scanFolderPath]);
-
-  const handleImportAll = useCallback(() => {
-    const trimmedPath = scanFolderPath.trim();
-    if (!trimmedPath) {
-      return;
-    }
-
-    runSmartExecute({
+    startJob({
       folderPath: trimmedPath,
       rootFolderPath: selectedRootFolder,
       mode: importMode,
       autoAddMissingPlatforms: autoAddMissing,
+      dryRun: false,
     });
-  }, [scanFolderPath, selectedRootFolder, importMode, autoAddMissing, runSmartExecute]);
+  }, [scanFolderPath, selectedRootFolder, importMode, autoAddMissing, startJob]);
+
+  const handleStartPreview = useCallback(() => {
+    const trimmedPath = scanFolderPath.trim();
+    if (!trimmedPath) {
+      return;
+    }
+
+    startJob({
+      folderPath: trimmedPath,
+      rootFolderPath: selectedRootFolder,
+      mode: importMode,
+      autoAddMissingPlatforms: autoAddMissing,
+      dryRun: true,
+    });
+  }, [scanFolderPath, selectedRootFolder, importMode, autoAddMissing, startJob]);
+
+  const handleImportFromPreview = useCallback(
+    (previewJob: SmartImportJobStatus) => {
+      startJob({
+        folderPath: previewJob.folderPath,
+        rootFolderPath: selectedRootFolder || previewJob.rootFolderPath || '',
+        mode: importMode,
+        autoAddMissingPlatforms: autoAddMissing,
+        dryRun: false,
+        scanId: previewJob.scanId || previewJob.scanResult?.scanId,
+      });
+    },
+    [selectedRootFolder, importMode, autoAddMissing, startJob]
+  );
 
   const trimmedScanPath = scanFolderPath.trim();
   const folderPlaceholder = isWindows ? 'C:\\staging\\roms' : '/staging/roms';
+  const latestJob = jobs[0] ?? null;
 
   return (
     <PageContent title={translate('ImportPlatform')}>
@@ -268,32 +470,10 @@ function ImportPlatform() {
             </Alert>
           ) : null}
 
-          {!!scanError ? (
+          {!!startJobError ? (
             <Alert kind={kinds.DANGER}>
-              Failed to scan folder with hash index.
+              Failed to start background library import job.
             </Alert>
-          ) : null}
-
-          {!!importError ? (
-            <Alert kind={kinds.DANGER}>
-              Failed to execute hash-first import.
-            </Alert>
-          ) : null}
-
-          {executeResult ? (
-            <div style={{ marginBottom: 16 }}>
-              <Alert kind={executeResult.failedCount > 0 ? kinds.WARNING : kinds.SUCCESS}>
-                Imported <strong>{executeResult.importedCount}</strong> verified ROM(s)
-                {executeResult.platformsProvisionedCount > 0
-                  ? ` across ${executeResult.platformsProvisionedCount} newly added platform(s)`
-                  : ''}
-                . Skipped {executeResult.skippedDuplicateCount} duplicate(s) and{' '}
-                {executeResult.skippedUnverifiedCount} unverified file(s).
-                {executeResult.failedCount > 0
-                  ? ` ${executeResult.failedCount} failed.`
-                  : ''}
-              </Alert>
-            </div>
           ) : null}
 
           {!loadError && isReady ? (
@@ -335,7 +515,7 @@ function ImportPlatform() {
                             ? kinds.PRIMARY
                             : kinds.DEFAULT
                         }
-                        isDisabled={isScanning || isImporting}
+                        isDisabled={isStartingJob}
                         onPress={() => handleSelectSavedFolder(folder.path)}
                       >
                         {folder.path}
@@ -357,11 +537,9 @@ function ImportPlatform() {
                   <span style={{ marginRight: 6 }}>Mode:</span>
                   <select
                     value={importMode}
-                    disabled={isScanning || isImporting}
+                    disabled={isStartingJob}
                     onChange={(e) =>
-                      setImportMode(
-                        e.target.value as 'Move' | 'Copy' | 'AdoptInPlace'
-                      )
+                      setImportMode(e.target.value as SmartImportMode)
                     }
                   >
                     <option value="Move">Move to Library</option>
@@ -375,7 +553,7 @@ function ImportPlatform() {
                     <span style={{ marginRight: 6 }}>Target Root:</span>
                     <select
                       value={selectedRootFolder}
-                      disabled={isScanning || isImporting}
+                      disabled={isStartingJob}
                       onChange={(e) => setSelectedRootFolder(e.target.value)}
                     >
                       {rootFolders.map((rf) => (
@@ -391,136 +569,323 @@ function ImportPlatform() {
                   <input
                     type="checkbox"
                     checked={autoAddMissing}
-                    disabled={isScanning || isImporting}
+                    disabled={isStartingJob}
                     onChange={(e) => setAutoAddMissing(e.target.checked)}
                   />
                   <span>Auto-add missing platforms</span>
                 </label>
 
                 <SpinnerButton
-                  kind={scanResult ? kinds.DEFAULT : kinds.PRIMARY}
-                  isSpinning={isScanning}
-                  isDisabled={!trimmedScanPath || isImporting}
-                  onPress={handleScanFolder}
+                  kind={kinds.PRIMARY}
+                  isSpinning={isStartingJob}
+                  isDisabled={!trimmedScanPath}
+                  onPress={handleStartScanAndImport}
                 >
-                  <Icon name={icons.REFRESH} />
-                  {isScanning ? 'Scanning...' : 'Scan Folder'}
+                  <Icon name={icons.ADD} />
+                  Scan &amp; Import
                 </SpinnerButton>
 
-                {scanResult && scanResult.verifiedCount > 0 ? (
-                  <SpinnerButton
-                    kind={kinds.PRIMARY}
-                    isSpinning={isImporting}
-                    isDisabled={isScanning || !trimmedScanPath}
-                    onPress={handleImportAll}
-                  >
-                    <Icon name={icons.ADD} />
-                    {isImporting
-                      ? 'Importing...'
-                      : `Import ${scanResult.verifiedCount} Verified ROM(s)`}
-                  </SpinnerButton>
-                ) : null}
+                <SpinnerButton
+                  kind={kinds.DEFAULT}
+                  isSpinning={isStartingJob}
+                  isDisabled={!trimmedScanPath}
+                  onPress={handleStartPreview}
+                >
+                  <Icon name={icons.REFRESH} />
+                  Preview Only
+                </SpinnerButton>
               </div>
             </div>
           ) : null}
 
-          {!loadError && isReady && !scanResult && !isScanning ? (
+          {!loadError && isReady && !latestJob ? (
             <Alert kind={kinds.INFO}>
               Select or browse for the base folder you want to scan, then click{' '}
-              <strong>Scan Folder</strong>. Controllarr will recursively hash
-              ROMs and archives against your DAT catalogs without modifying any
-              files until you click <strong>Import</strong>.
+              <strong>Scan &amp; Import</strong> to hash and import verified ROMs
+              in the background (you can leave this page immediately). Use{' '}
+              <strong>Preview Only</strong> to inspect a cached dry-run report
+              before importing.
             </Alert>
           ) : null}
 
-          {isScanning && !scanResult ? <LoadingIndicator /> : null}
+          {jobs.length > 0 ? (
+            <div style={{ display: 'grid', gap: 12 }}>
+              {jobs.map((job) => {
+                const state = normalizeJobState(job.state);
+                const active = isJobActive(job);
+                const total = Math.max(job.totalDiscoveredFiles, job.processedCount);
+                const pct = total > 0 ? Math.min(100, Math.round((job.processedCount / total) * 100)) : 0;
+                const scanResult = job.scanResult;
+                const errorsExpanded = expandedErrorsJobId === job.jobId;
 
-          {scanResult ? (
-            <div>
-              <Alert kind={kinds.INFO}>
-                Scanned <strong>{scanResult.totalFilesScanned}</strong> file(s):{' '}
-                <strong>{scanResult.verifiedCount}</strong> verified,{' '}
-                <strong>{scanResult.duplicateCount}</strong> duplicate(s) skipped,{' '}
-                <strong>{scanResult.unverifiedCount}</strong> unverified (left untouched).
-              </Alert>
-
-              {scanResult.platforms.length > 0 ? (
-                <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-                  {scanResult.platforms.map((group) => {
-                    const isExpanded = expandedSlug === group.platformSlug;
-                    return (
-                      <div
-                        key={group.platformSlug}
-                        style={{
-                          padding: 12,
-                          borderRadius: 6,
-                          border: '1px solid rgba(255,255,255,0.1)',
-                          background: 'rgba(255,255,255,0.02)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 12,
-                          }}
-                        >
-                          <div>
-                            <strong>{group.platformName}</strong>{' '}
-                            {group.isNewPlatform ? (
-                              <span style={{ fontSize: 12, opacity: 0.8 }}>
-                                (New Platform — will auto-add)
-                              </span>
-                            ) : (
-                              <span style={{ fontSize: 12, opacity: 0.7 }}>
-                                (In Library)
-                              </span>
-                            )}
-                            <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>
-                              {group.verifiedCount} verified ({formatBytes(group.verifiedBytes)})
-                              {group.duplicateCount > 0
-                                ? ` • ${group.duplicateCount} duplicate(s) skipped`
-                                : ''}
-                            </div>
+                return (
+                  <div
+                    key={job.jobId}
+                    style={{
+                      padding: 12,
+                      borderRadius: 6,
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      background: 'rgba(255,255,255,0.02)',
+                      display: 'grid',
+                      gap: 10,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: 12,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div style={{ display: 'grid', gap: 4 }}>
+                        <div>
+                          <strong>{formatStateLabel(state, job.dryRun)}</strong>{' '}
+                          <span style={{ fontSize: 12, opacity: 0.75 }}>
+                            ({formatModeLabel(job.mode)}) — {job.folderPath}
+                          </span>
+                        </div>
+                        {active ? (
+                          <div style={{ fontSize: 12, opacity: 0.8 }}>
+                            Running in the background — you can leave this page at any
+                            time and games will appear in your library as they are
+                            imported.
                           </div>
+                        ) : null}
+                      </div>
 
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {active ? (
+                          <SpinnerButton
+                            kind={kinds.DANGER}
+                            isSpinning={isCancellingJob}
+                            onPress={() => cancelJob(job.jobId)}
+                          >
+                            Cancel
+                          </SpinnerButton>
+                        ) : (
                           <Button
                             kind={kinds.DEFAULT}
-                            onPress={() =>
-                              setExpandedSlug(isExpanded ? null : group.platformSlug)
-                            }
+                            isDisabled={isDismissingJob}
+                            onPress={() => dismissJob(job.jobId)}
                           >
-                            {isExpanded ? 'Hide Files' : `Show Files (${group.items.length})`}
+                            Dismiss
                           </Button>
-                        </div>
+                        )}
+                      </div>
+                    </div>
 
-                        {isExpanded ? (
-                          <div style={{ marginTop: 10, fontSize: 12 }}>
-                            {group.items.slice(0, 50).map((item) => (
-                              <div
-                                key={item.filePath}
-                                style={{
-                                  padding: '4px 0',
-                                  borderTop: '1px solid rgba(255,255,255,0.06)',
-                                }}
-                              >
-                                <strong>{item.fileName}</strong> → {item.regionFolder} /{' '}
-                                {item.gameName} ({item.reason})
+                    {active ? (
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        <div
+                          style={{
+                            height: 8,
+                            borderRadius: 4,
+                            background: 'rgba(255,255,255,0.1)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${pct}%`,
+                              height: '100%',
+                              background: 'var(--primaryColor, #35c5f4)',
+                              transition: 'width 0.25s ease',
+                            }}
+                          />
+                        </div>
+                        <div style={{ fontSize: 12, opacity: 0.85 }}>
+                          {job.processedCount} / {total > 0 ? total : '?'} processed (
+                          {pct}%) —{' '}
+                          {job.dryRun
+                            ? `${job.verifiedCount} verified`
+                            : `${job.importedCount} imported`}
+                          , {job.skippedDuplicateCount} duplicate(s),{' '}
+                          {job.skippedUnverifiedCount} unverified
+                          {job.failedCount > 0 ? `, ${job.failedCount} failed` : ''}
+                        </div>
+                        {job.currentFile ? (
+                          <div style={{ fontSize: 12, opacity: 0.7 }}>
+                            Current: {job.currentFile}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {!active && !job.dryRun ? (
+                      <Alert
+                        kind={
+                          state === 'failed'
+                            ? kinds.DANGER
+                            : state === 'cancelled' || job.failedCount > 0
+                              ? kinds.WARNING
+                              : kinds.SUCCESS
+                        }
+                      >
+                        {job.message ||
+                          `Imported ${job.importedCount} verified ROM(s). Skipped ${job.skippedDuplicateCount} duplicate(s) and ${job.skippedUnverifiedCount} unverified file(s).`}
+                        {job.platformsProvisionedCount > 0
+                          ? ` Added ${job.platformsProvisionedCount} new platform(s).`
+                          : ''}
+                        {job.failedCount > 0 ? ` ${job.failedCount} failed.` : ''}
+                      </Alert>
+                    ) : null}
+
+                    {job.errors && job.errors.length > 0 ? (
+                      <div style={{ fontSize: 12 }}>
+                        <Button
+                          kind={kinds.DEFAULT}
+                          onPress={() =>
+                            setExpandedErrorsJobId(errorsExpanded ? null : job.jobId)
+                          }
+                        >
+                          {errorsExpanded
+                            ? 'Hide Errors'
+                            : `Show Errors (${job.errors.length})`}
+                        </Button>
+                        {errorsExpanded ? (
+                          <div style={{ marginTop: 8, display: 'grid', gap: 4 }}>
+                            {job.errors.slice(0, 50).map((err, idx) => (
+                              <div key={`${job.jobId}-err-${idx}`} style={{ opacity: 0.85 }}>
+                                {err}
                               </div>
                             ))}
-                            {group.items.length > 50 ? (
-                              <div style={{ paddingTop: 6, opacity: 0.7 }}>
-                                ...and {group.items.length - 50} more file(s)
+                            {job.errors.length > 50 ? (
+                              <div style={{ opacity: 0.7 }}>
+                                ...and {job.errors.length - 50} more error(s)
                               </div>
                             ) : null}
                           </div>
                         ) : null}
                       </div>
-                    );
-                  })}
-                </div>
-              ) : null}
+                    ) : null}
+
+                    {!active && job.dryRun && scanResult ? (
+                      <div style={{ display: 'grid', gap: 10 }}>
+                        <Alert kind={kinds.INFO}>
+                          Scanned <strong>{scanResult.totalFilesScanned}</strong>{' '}
+                          file(s): <strong>{scanResult.verifiedCount}</strong>{' '}
+                          verified, <strong>{scanResult.duplicateCount}</strong>{' '}
+                          duplicate(s) skipped,{' '}
+                          <strong>{scanResult.unverifiedCount}</strong> unverified
+                          (left untouched).
+                        </Alert>
+
+                        {scanResult.verifiedCount > 0 ? (
+                          <div>
+                            <SpinnerButton
+                              kind={kinds.PRIMARY}
+                              isSpinning={isStartingJob}
+                              onPress={() => handleImportFromPreview(job)}
+                            >
+                              <Icon name={icons.ADD} />
+                              {`Import ${scanResult.verifiedCount} Verified ROM(s)`}
+                            </SpinnerButton>
+                          </div>
+                        ) : null}
+
+                        {scanResult.platforms.length > 0 ? (
+                          <div style={{ display: 'grid', gap: 10 }}>
+                            {scanResult.platforms.map((group) => {
+                              const isExpanded =
+                                expandedSlug === `${job.jobId}:${group.platformSlug}`;
+                              return (
+                                <div
+                                  key={group.platformSlug}
+                                  style={{
+                                    padding: 12,
+                                    borderRadius: 6,
+                                    border: '1px solid rgba(255,255,255,0.1)',
+                                    background: 'rgba(255,255,255,0.02)',
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      gap: 12,
+                                    }}
+                                  >
+                                    <div>
+                                      <strong>{group.platformName}</strong>{' '}
+                                      {group.isNewPlatform ? (
+                                        <span style={{ fontSize: 12, opacity: 0.8 }}>
+                                          (New Platform — will auto-add)
+                                        </span>
+                                      ) : (
+                                        <span style={{ fontSize: 12, opacity: 0.7 }}>
+                                          (In Library)
+                                        </span>
+                                      )}
+                                      <div
+                                        style={{
+                                          fontSize: 12,
+                                          opacity: 0.8,
+                                          marginTop: 4,
+                                        }}
+                                      >
+                                        {group.verifiedCount} verified (
+                                        {formatBytes(group.verifiedBytes)})
+                                        {group.duplicateCount > 0
+                                          ? ` • ${group.duplicateCount} duplicate(s) skipped`
+                                          : ''}
+                                      </div>
+                                    </div>
+
+                                    <Button
+                                      kind={kinds.DEFAULT}
+                                      onPress={() =>
+                                        setExpandedSlug(
+                                          isExpanded
+                                            ? null
+                                            : `${job.jobId}:${group.platformSlug}`
+                                        )
+                                      }
+                                    >
+                                      {isExpanded
+                                        ? 'Hide Files'
+                                        : `Show Files (${group.items.length})`}
+                                    </Button>
+                                  </div>
+
+                                  {isExpanded ? (
+                                    <div style={{ marginTop: 10, fontSize: 12 }}>
+                                      {group.items.slice(0, 50).map((item) => (
+                                        <div
+                                          key={item.filePath}
+                                          style={{
+                                            padding: '4px 0',
+                                            borderTop:
+                                              '1px solid rgba(255,255,255,0.06)',
+                                          }}
+                                        >
+                                          <strong>{item.fileName}</strong> →{' '}
+                                          {item.regionFolder} / {item.gameName} (
+                                          {item.reason})
+                                        </div>
+                                      ))}
+                                      {group.items.length > 50 ? (
+                                        <div
+                                          style={{ paddingTop: 6, opacity: 0.7 }}
+                                        >
+                                          ...and {group.items.length - 50} more
+                                          file(s)
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           ) : null}
         </div>

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace NzbDrone.Core.MediaFiles.LibraryImport
 {
@@ -28,6 +29,30 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             bool computeCrc32 = true,
             bool computeSha256 = true)
         {
+            CopyAndComputeStreamSliceHashes(stream, null, offset, length, hashes, computeCrc32, computeSha256, CancellationToken.None);
+        }
+
+        internal static long CopyAndComputeStreamHashes(
+            Stream source,
+            Stream destination,
+            Dictionary<string, string> hashes,
+            bool computeCrc32 = true,
+            bool computeSha256 = true,
+            CancellationToken cancellationToken = default)
+        {
+            return CopyAndComputeStreamSliceHashes(source, destination, 0, -1, hashes, computeCrc32, computeSha256, cancellationToken);
+        }
+
+        internal static long CopyAndComputeStreamSliceHashes(
+            Stream stream,
+            Stream destination,
+            long offset,
+            long length,
+            Dictionary<string, string> hashes,
+            bool computeCrc32 = true,
+            bool computeSha256 = true,
+            CancellationToken cancellationToken = default)
+        {
             if (offset > 0 && stream.CanSeek)
             {
                 stream.Seek(offset, SeekOrigin.Begin);
@@ -42,6 +67,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             using var md5 = MD5.Create();
 
             var buffer = ArrayPool<byte>.Shared.Rent(2 * 1024 * 1024);
+            long totalBytes = 0;
             try
             {
                 var crc = 0xFFFFFFFFu;
@@ -49,6 +75,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                 while (remaining != 0)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     var toRead = remaining > 0
                         ? (int)Math.Min(buffer.Length, remaining)
                         : buffer.Length;
@@ -58,10 +86,13 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         break;
                     }
 
+                    totalBytes += bytesRead;
                     if (remaining > 0)
                     {
                         remaining -= bytesRead;
                     }
+
+                    destination?.Write(buffer, 0, bytesRead);
 
                     sha256?.TransformBlock(buffer, 0, bytesRead, buffer, 0);
                     sha1.TransformBlock(buffer, 0, bytesRead, buffer, 0);
@@ -109,6 +140,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 {
                     hashes["CRC32"] = (~crc).ToString("x8").ToLowerInvariant();
                 }
+
+                return totalBytes;
             }
             finally
             {

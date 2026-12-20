@@ -38,6 +38,7 @@ interface SetupWizardModalContentProps {
 }
 
 interface SmartImportScanResult {
+  scanId?: string;
   totalFilesScanned: number;
   verifiedCount: number;
   duplicateCount: number;
@@ -123,6 +124,7 @@ function SetupWizardModalContent({
       rootFolderPath: string;
       mode: string;
       autoAddMissingPlatforms: boolean;
+      scanId?: string;
     }
   >({
     path: '/import/smart/execute',
@@ -458,6 +460,7 @@ function SetupWizardModalContent({
                           rootFolderPath: effectiveRootPath,
                           mode: importMode,
                           autoAddMissingPlatforms: true,
+                          scanId: scanResult?.scanId,
                         })
                       }
                     >

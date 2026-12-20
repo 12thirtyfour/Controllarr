@@ -24,6 +24,7 @@ enum CommandNames {
   RegionSearch = 'RegionSearch',
   PlatformSearch = 'PlatformSearch',
   PlatformCollectionSearch = 'PlatformCollectionSearch',
+  SmartLibraryImport = 'SmartLibraryImport',
   UpdateDatCatalogs = 'UpdateDatCatalogs',
 }
 

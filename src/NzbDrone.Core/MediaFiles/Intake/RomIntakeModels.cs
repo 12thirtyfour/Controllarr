@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles.GameImport;
@@ -223,6 +224,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         public string FilePath { get; set; }
         public string SourceArchivePath { get; set; }
         public string ArchiveEntryPath { get; set; }
+        public string PreExtractedFilePath { get; set; }
         public string FileName { get; set; }
         public long Size { get; set; }
         public RomIntakeStatus Status { get; set; }
@@ -262,6 +264,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         public Dictionary<int, List<Game>> GamesByPlatformCache { get; set; } = new Dictionary<int, List<Game>>();
         public Dictionary<int, PlatformGameIndex> GameIndexByPlatformCache { get; set; } = new Dictionary<int, PlatformGameIndex>();
         public Dictionary<int, DatFile> DatFileByIdCache { get; set; } = new Dictionary<int, DatFile>();
+        public bool? AllNonChdDatEntriesHaveCrc32 { get; set; }
     }
 
     public sealed class PlatformGameIndex
@@ -557,6 +560,14 @@ namespace NzbDrone.Core.MediaFiles.Intake
         public bool AllowDiscConversionVerification { get; set; } = true;
         public bool TreatNullDatCacheAsVerified { get; set; }
         public HashSet<string> UserRejectedExtensions { get; set; }
+        public bool ExtractArchiveEntriesForCommit { get; set; }
+        public bool RetainCandidates { get; set; } = true;
+        public int MaxParallelHashers { get; set; }
+        public CancellationToken CancellationToken { get; set; }
+        public Action<int> OnTotalDiscoveredChanged { get; set; }
+        public Action<string> OnCurrentFileChanged { get; set; }
+        public Action<RomIntakeCandidate> OnCandidateProcessed { get; set; }
+        public Action<string, int> OnArchiveCompleted { get; set; }
     }
 
     public class RomIntakeScanResult

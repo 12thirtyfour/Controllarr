@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using NLog;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Games;
@@ -525,18 +526,22 @@ namespace NzbDrone.Core.MediaFiles.Archive
             return null;
         }
 
-        private static bool TryExtractWithNativeSevenZip(string archivePath, Action<string, Func<Stream>> onEntry)
+        public static bool TryExtractArchiveWithNativeSevenZip(
+            string archivePath,
+            string targetDir,
+            CancellationToken cancellationToken = default)
         {
             var exe = NativeSevenZipExecutable.Value;
-            if (string.IsNullOrWhiteSpace(exe) || !File.Exists(archivePath))
+            if (string.IsNullOrWhiteSpace(exe) || string.IsNullOrWhiteSpace(targetDir) || !File.Exists(archivePath))
             {
                 return false;
             }
 
-            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_7z_{Guid.NewGuid():N}");
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
-                Directory.CreateDirectory(tempDir);
+                Directory.CreateDirectory(targetDir);
 
                 var psi = new ProcessStartInfo
                 {
@@ -550,26 +555,57 @@ namespace NzbDrone.Core.MediaFiles.Archive
                 psi.ArgumentList.Add("-y");
                 psi.ArgumentList.Add("-mmt=on");
                 psi.ArgumentList.Add("-bd");
-                psi.ArgumentList.Add($"-o{tempDir}");
+                psi.ArgumentList.Add($"-o{targetDir}");
                 psi.ArgumentList.Add(archivePath);
 
-                using (var process = Process.Start(psi))
+                using var process = Process.Start(psi);
+                if (process == null)
                 {
-                    if (process == null)
-                    {
-                        return false;
-                    }
+                    return false;
+                }
 
-                    var stdoutTask = process.StandardOutput.ReadToEndAsync();
-                    var stderrTask = process.StandardError.ReadToEndAsync();
-                    process.WaitForExit();
-                    stdoutTask.GetAwaiter().GetResult();
-                    stderrTask.GetAwaiter().GetResult();
-
-                    if (process.ExitCode != 0)
+                using var cancelReg = cancellationToken.Register(() =>
+                {
+                    try
                     {
-                        return false;
+                        if (!process.HasExited)
+                        {
+                            process.Kill(true);
+                        }
                     }
+                    catch (Exception)
+                    {
+                        // Best-effort cancellation kill
+                    }
+                });
+
+                var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+                var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+                process.WaitForExit();
+                stdoutTask.GetAwaiter().GetResult();
+                stderrTask.GetAwaiter().GetResult();
+
+                cancellationToken.ThrowIfCancellationRequested();
+                return process.ExitCode == 0;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException || ex is IOException)
+            {
+                return false;
+            }
+        }
+
+        private static bool TryExtractWithNativeSevenZip(string archivePath, Action<string, Func<Stream>> onEntry)
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_7z_{Guid.NewGuid():N}");
+            try
+            {
+                if (!TryExtractArchiveWithNativeSevenZip(archivePath, tempDir))
+                {
+                    return false;
                 }
 
                 foreach (var extractedFile in Directory.EnumerateFiles(tempDir, "*", SearchOption.AllDirectories))

@@ -114,6 +114,7 @@ export interface CommandBodyMap {
   MovePlatform: MovePlatformCommandBody;
   LibraryIntegrityCheck: LibraryIntegrityCommandBody;
   ManualImport: ManualImportCommandBody;
+  SmartLibraryImport: BaseCommandBody;
   DownloadedGamesScan: SeriesCommandBody | BaseCommandBody;
   RssSync: BaseCommandBody;
   ApplicationUpdate: BaseCommandBody;

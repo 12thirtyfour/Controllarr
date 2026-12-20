@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Threading;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -887,6 +888,82 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
             binCandidate.Should().NotBeNull();
             binCandidate.Status.Should().Be(RomIntakeStatus.Verified);
             binCandidate.PlatformSlug.Should().Be("genesis");
+        }
+
+        [Test]
+        public void should_copy_and_compute_identical_hashes_in_single_streaming_pass()
+        {
+            var payload = new byte[128 * 1024];
+            for (var i = 0; i < payload.Length; i++)
+            {
+                payload[i] = (byte)(((i * 31) + 17) & 0xFF);
+            }
+
+            var expectedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var expectedStream = new MemoryStream(payload))
+            {
+                RomStreamHasher.ComputeStreamHashes(expectedStream, expectedHashes);
+            }
+
+            var actualHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            long copiedBytes;
+            using var sourceStream = new MemoryStream(payload);
+            using var destStream = new MemoryStream();
+            copiedBytes = RomStreamHasher.CopyAndComputeStreamHashes(sourceStream, destStream, actualHashes);
+
+            copiedBytes.Should().Be(payload.Length);
+            destStream.ToArray().Should().Equal(payload);
+            actualHashes["CRC32"].Should().Be(expectedHashes["CRC32"]);
+            actualHashes["MD5"].Should().Be(expectedHashes["MD5"]);
+            actualHashes["SHA-1"].Should().Be(expectedHashes["SHA-1"]);
+            actualHashes["SHA-256"].Should().Be(expectedHashes["SHA-256"]);
+        }
+
+        [Test]
+        public void should_stream_loose_files_and_respect_cancellation()
+        {
+            var intakeDir = Path.Combine(_tempDir, "streaming_intake");
+            Directory.CreateDirectory(intakeDir);
+
+            var romBytes = new byte[] { 2, 4, 6, 8, 10, 12, 14, 16 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            File.WriteAllBytes(Path.Combine(intakeDir, "Alpha.nes"), romBytes);
+            File.WriteAllBytes(Path.Combine(intakeDir, "Alpha_Dup.nes"), romBytes);
+
+            var nes = new Platform { Id = 1, CatalogId = 1001, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "NES") };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nes });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>())).Returns(new List<RomFile>());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(1)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Alpha (USA)", RomName = "Alpha (USA).nes", Sha1 = sha1 }
+                });
+
+            var emitted = new List<RomIntakeCandidate>();
+            var scan = Subject.ScanPathStreaming(
+                intakeDir,
+                new RomIntakeScanOptions
+                {
+                    RetainCandidates = false,
+                    MaxParallelHashers = 2,
+                    OnCandidateProcessed = c => emitted.Add(c)
+                });
+
+            scan.TotalFilesScanned.Should().Be(2);
+            scan.Candidates.Should().BeEmpty();
+            emitted.Should().HaveCount(2);
+            emitted.Should().ContainSingle(c => c.Status == RomIntakeStatus.Verified);
+            emitted.Should().ContainSingle(c => c.Status == RomIntakeStatus.Duplicate);
+
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+            Action cancelledAct = () => Subject.ScanPathStreaming(
+                intakeDir,
+                new RomIntakeScanOptions { CancellationToken = cts.Token });
+            cancelledAct.Should().Throw<OperationCanceledException>();
         }
     }
 }
