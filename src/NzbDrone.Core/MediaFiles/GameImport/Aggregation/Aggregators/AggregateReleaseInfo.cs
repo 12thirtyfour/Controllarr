@@ -19,7 +19,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
 
         public LocalGame Aggregate(LocalGame localEpisode, DownloadClientItem downloadClientItem)
         {
-            if (downloadClientItem == null)
+            if (downloadClientItem == null || localEpisode.ReleaseInfoLoaded)
             {
                 return localEpisode;
             }
@@ -27,6 +27,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Aggregation.Aggregators
             var grabbedHistories = _historyService.FindByDownloadId(downloadClientItem.DownloadId)
                 .Where(h => h.EventType == GameHistoryEventType.Grabbed)
                 .ToList();
+
+            localEpisode.ReleaseInfoLoaded = true;
 
             if (grabbedHistories.Empty())
             {

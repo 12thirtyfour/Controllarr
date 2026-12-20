@@ -705,6 +705,11 @@ namespace NzbDrone.Core.MediaFiles.Intake
 
         public void EnrichLocalGame(LocalGame localGame)
         {
+            EnrichLocalGame(localGame, null);
+        }
+
+        public void EnrichLocalGame(LocalGame localGame, RomIntakeContext batchContext)
+        {
             if (localGame == null || string.IsNullOrWhiteSpace(localGame.Path))
             {
                 return;
@@ -717,6 +722,11 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 {
                     _logger.Debug("Skipping ROM hash calculation for {0}: format not compatible with platform {1}", localGame.Path, localGame.Series.Title);
                     return;
+                }
+
+                if (batchContext != null)
+                {
+                    batchContext.PlatformsBySlugCache ??= BuildPlatformsBySlugCache();
                 }
 
                 RomIntakeCandidate candidate = null;
@@ -740,15 +750,11 @@ namespace NzbDrone.Core.MediaFiles.Intake
 
                     var crc32 = entry.Crc32.ToString("x8").ToLowerInvariant();
                     var resolvedName = Path.GetFileName(entry.Name);
-                    candidate = IdentifyFile(
-                        resolvedName,
-                        new RomIntakeContext
-                        {
-                            PreferredPlatform = localGame.Series,
-                            PrecomputedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["CRC32"] = crc32 },
-                            CheckLibraryDuplicates = false,
-                            AllowDiscConversionVerification = false
-                        });
+                    var entryContext = CreateEnrichContext(
+                        localGame.Series,
+                        batchContext,
+                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["CRC32"] = crc32 });
+                    candidate = IdentifyFile(resolvedName, entryContext);
                 }
                 else
                 {
@@ -757,14 +763,14 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         return;
                     }
 
-                    candidate = IdentifyFile(
-                        localGame.Path,
-                        new RomIntakeContext
-                        {
-                            PreferredPlatform = localGame.Series,
-                            CheckLibraryDuplicates = false,
-                            AllowDiscConversionVerification = false
-                        });
+                    var fileContext = batchContext != null &&
+                                      batchContext.PrecomputedHashes == null &&
+                                      ReferenceEquals(batchContext.PreferredPlatform, localGame.Series) &&
+                                      !batchContext.CheckLibraryDuplicates &&
+                                      !batchContext.AllowDiscConversionVerification
+                        ? batchContext
+                        : CreateEnrichContext(localGame.Series, batchContext, precomputedHashes: null);
+                    candidate = IdentifyFile(localGame.Path, fileContext);
                 }
 
                 if (candidate == null)
@@ -1057,6 +1063,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
             var candidates = new List<RomIntakeCandidate>();
             try
             {
+                context.PlatformsBySlugCache ??= BuildPlatformsBySlugCache();
                 var validExtensions = MediaFileExtensions.RomExtensions;
                 ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
                 {
@@ -1151,7 +1158,9 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         ExistingHashesByPlatform = context.ExistingHashesByPlatform,
                         LibraryFilesByPlatformCache = context.LibraryFilesByPlatformCache,
                         PlatformsBySlugCache = context.PlatformsBySlugCache,
-                        GamesByPlatformCache = context.GamesByPlatformCache
+                        GamesByPlatformCache = context.GamesByPlatformCache,
+                        GameIndexByPlatformCache = context.GameIndexByPlatformCache,
+                        DatFileByIdCache = context.DatFileByIdCache
                     };
 
                     var candidate = IdentifyFile(entryKey, entryContext);
@@ -1295,13 +1304,19 @@ namespace NzbDrone.Core.MediaFiles.Intake
             Game matchedGame = null;
             if (existingPlatform != null && _gameService != null)
             {
-                if (!context.GamesByPlatformCache.TryGetValue(existingPlatform.Id, out var games))
+                if (!context.GameIndexByPlatformCache.TryGetValue(existingPlatform.Id, out var gameIndex))
                 {
-                    games = _gameService.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Game>();
-                    context.GamesByPlatformCache[existingPlatform.Id] = games;
+                    if (!context.GamesByPlatformCache.TryGetValue(existingPlatform.Id, out var games))
+                    {
+                        games = _gameService.GetEpisodeBySeries(existingPlatform.Id) ?? new List<Game>();
+                        context.GamesByPlatformCache[existingPlatform.Id] = games;
+                    }
+
+                    gameIndex = PlatformGameIndex.Build(games);
+                    context.GameIndexByPlatformCache[existingPlatform.Id] = gameIndex;
                 }
 
-                matchedGame = ResolveMatchedGame(candidate, match, existingPlatform, games);
+                matchedGame = ResolveMatchedGame(candidate, match, existingPlatform, gameIndex, context);
             }
 
             var isDuplicate = false;
@@ -1539,10 +1554,11 @@ namespace NzbDrone.Core.MediaFiles.Intake
             RomIntakeCandidate candidate,
             DatEntryWithPlatform match,
             Platform existingPlatform,
-            List<Game> games)
+            PlatformGameIndex gameIndex,
+            RomIntakeContext context)
         {
             var matchedDatEntry = match?.DatEntry;
-            if (matchedDatEntry == null || existingPlatform == null || games == null)
+            if (matchedDatEntry == null || existingPlatform == null || gameIndex == null)
             {
                 return null;
             }
@@ -1555,13 +1571,10 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 var lookupCrc = candidate.Crc32 ?? matchedDatEntry.Crc32;
 
                 if (_gameCatalogService.TryFindGameByHash(existingPlatform.CatalogId, lookupSha256, lookupSha1, lookupMd5, lookupCrc, out var catalogMatch) &&
-                    catalogMatch != null)
+                    catalogMatch != null &&
+                    gameIndex.TryGetByCatalogId(catalogMatch.CatalogId, out var hashMatchedGame))
                 {
-                    var hashMatchedGame = games.FirstOrDefault(g => g.CatalogId > 0 && g.CatalogId == catalogMatch.CatalogId);
-                    if (hashMatchedGame != null)
-                    {
-                        return hashMatchedGame;
-                    }
+                    return hashMatchedGame;
                 }
             }
 
@@ -1669,10 +1682,16 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     ? RomParser.NormalizeTitleArticle(parsedRom.GameTitle)
                     : fileNameNoExt);
 
-            var matchedDatFile = match.DatFile ??
-                (matchedDatEntry.DatFileId > 0 && _datCacheService != null
-                    ? _datCacheService.GetDatFileById(matchedDatEntry.DatFileId)
-                    : null);
+            var matchedDatFile = match.DatFile;
+            if (matchedDatFile == null && matchedDatEntry.DatFileId > 0 && _datCacheService != null)
+            {
+                if (!context.DatFileByIdCache.TryGetValue(matchedDatEntry.DatFileId, out matchedDatFile))
+                {
+                    matchedDatFile = _datCacheService.GetDatFileById(matchedDatEntry.DatFileId);
+                    context.DatFileByIdCache[matchedDatEntry.DatFileId] = matchedDatFile;
+                }
+            }
+
             var datCategoryOrName = !string.IsNullOrWhiteSpace(matchedDatFile?.Category)
                 ? matchedDatFile.Category
                 : matchedDatFile?.Name;
@@ -1704,18 +1723,13 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 ? GameCatalogProxy.ExtractRevisionTag(datRawName, parsedDat, regionNum)
                 : GameCatalogProxy.ExtractRevisionTag(rawFileName, parsedRom, regionNum);
 
-            var regionMatches = games.Where(g => g.Title != null &&
-                g.RegionNumber == regionNum &&
-                (candidateTitles.Contains(g.Title) ||
-                 cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
+            var regionMatches = gameIndex.FindRegionMatches(regionNum, candidateTitles, cleanCandidates);
 
             var matched = SelectBestEditionMatch(regionMatches, datRawName, targetVersion);
 
             if (matched == null && !hasExplicitRegion)
             {
-                var crossRegionMatches = games.Where(g => g.Title != null &&
-                    (candidateTitles.Contains(g.Title) ||
-                     cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
+                var crossRegionMatches = gameIndex.FindCrossRegionMatches(candidateTitles, cleanCandidates);
 
                 matched = SelectBestEditionMatch(crossRegionMatches, datRawName, targetVersion);
             }
@@ -1725,34 +1739,61 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 return matched;
             }
 
-            foreach (var cand in candidateTitles)
+            if (gameIndex.Games.Count > 0)
             {
-                var ep = _gameService.FindEpisodeByTitle(existingPlatform.Id, regionNum, cand);
-                if (ep != null)
+                var substringMatched = gameIndex.FindByTitleSubstringInRegion(regionNum, candidateTitles);
+                if (substringMatched != null)
                 {
-                    return ep;
+                    return substringMatched;
+                }
+            }
+            else
+            {
+                foreach (var cand in candidateTitles)
+                {
+                    var ep = _gameService.FindEpisodeByTitle(existingPlatform.Id, regionNum, cand);
+                    if (ep != null)
+                    {
+                        return ep;
+                    }
                 }
             }
 
-            var fuzzyMatched = games.FirstOrDefault(g => g.Title != null &&
-                g.RegionNumber == regionNum &&
-                cleanCandidates.Any(c => !string.IsNullOrWhiteSpace(c) && c.Length >= 4 &&
-                    (string.Equals(g.Title.CleanSeriesTitle(), c, StringComparison.OrdinalIgnoreCase) ||
-                     (Math.Abs(g.Title.CleanSeriesTitle().Length - c.Length) <= 3 &&
-                      (g.Title.CleanSeriesTitle().StartsWith(c) || c.StartsWith(g.Title.CleanSeriesTitle()))))));
+            var fuzzyMatched = gameIndex.FindFuzzyRegionMatch(regionNum, cleanCandidates);
             if (fuzzyMatched != null)
             {
                 return fuzzyMatched;
             }
 
             var normalizedTargetName = CleanTitleForMatch(matchedDatEntry.GameName ?? matchedDatEntry.RomName);
-            if (!string.IsNullOrWhiteSpace(normalizedTargetName))
+            if (!string.IsNullOrWhiteSpace(normalizedTargetName) &&
+                gameIndex.TryGetByNormalizedTitle(normalizedTargetName, out var normalizedMatch))
             {
-                return games.FirstOrDefault(g =>
-                    string.Equals(CleanTitleForMatch(g.Title), normalizedTargetName, StringComparison.OrdinalIgnoreCase));
+                return normalizedMatch;
             }
 
             return null;
+        }
+
+        private static RomIntakeContext CreateEnrichContext(
+            Platform preferredPlatform,
+            RomIntakeContext batchContext,
+            Dictionary<string, string> precomputedHashes)
+        {
+            return new RomIntakeContext
+            {
+                PreferredPlatform = preferredPlatform,
+                PrecomputedHashes = precomputedHashes,
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false,
+                SeenBatchHashesBySlug = batchContext?.SeenBatchHashesBySlug ?? new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase),
+                ExistingHashesByPlatform = batchContext?.ExistingHashesByPlatform ?? new Dictionary<int, HashSet<string>>(),
+                LibraryFilesByPlatformCache = batchContext?.LibraryFilesByPlatformCache ?? new Dictionary<int, List<RomFile>>(),
+                PlatformsBySlugCache = batchContext?.PlatformsBySlugCache,
+                GamesByPlatformCache = batchContext?.GamesByPlatformCache ?? new Dictionary<int, List<Game>>(),
+                GameIndexByPlatformCache = batchContext?.GameIndexByPlatformCache ?? new Dictionary<int, PlatformGameIndex>(),
+                DatFileByIdCache = batchContext?.DatFileByIdCache ?? new Dictionary<int, DatFile>()
+            };
         }
 
         internal static Game SelectBestEditionMatch(List<Game> matches, string datRawName, string targetVersion)
@@ -1832,7 +1873,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
-        private static string CleanTitleForMatch(string title)
+        internal static string CleanTitleForMatch(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
             {

@@ -780,5 +780,49 @@ namespace NzbDrone.Core.Test.BiosTests
 
             Subject.ProcessCandidateBiosFile(missingSource, series, move: true).Should().BeFalse();
         }
+
+        [Test]
+        public void should_import_no_intro_bios_zip_by_inner_hash_to_canonical_filename()
+        {
+            var rawPayload = Encoding.UTF8.GetBytes("test_intellivision_exec_payload");
+            var rawMd5 = Convert.ToHexString(MD5.HashData(rawPayload)).ToLowerInvariant();
+            var rawSha1 = Convert.ToHexString(SHA1.HashData(rawPayload)).ToLowerInvariant();
+
+            var execEntry = BiosService.CanonicalBiosCatalog.First(b => b.GamePlatform == "intellivision" && b.FileName == "exec.bin");
+            var originalMd5 = execEntry.ExpectedMd5;
+            var originalSha1 = execEntry.ExpectedSha1;
+
+            try
+            {
+                execEntry.ExpectedMd5 = rawMd5;
+                execEntry.ExpectedSha1 = rawSha1;
+
+                var platformDir = Path.Combine(_tempDir, "intellivision_platform");
+                var sourceDir = Path.Combine(_tempDir, "download_src");
+                Directory.CreateDirectory(sourceDir);
+
+                var zipPath = Path.Combine(sourceDir, "[BIOS] Intellivision Executive ROM (World).zip");
+                using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+                {
+                    var entry = archive.CreateEntry("[BIOS] Intellivision Executive ROM (World).int");
+                    using var stream = entry.Open();
+                    stream.Write(rawPayload, 0, rawPayload.Length);
+                }
+
+                var series = new Platform { Title = "Intellivision", TitleSlug = "intellivision", Path = platformDir };
+                var imported = Subject.ProcessCandidateBiosFile(zipPath, series, move: true);
+
+                imported.Should().BeTrue();
+                var expectedDest = Path.Combine(platformDir, "BIOS", "exec.bin");
+                File.Exists(expectedDest).Should().BeTrue();
+                File.ReadAllBytes(expectedDest).Should().Equal(rawPayload);
+                File.Exists(zipPath).Should().BeFalse();
+            }
+            finally
+            {
+                execEntry.ExpectedMd5 = originalMd5;
+                execEntry.ExpectedSha1 = originalSha1;
+            }
+        }
     }
 }

@@ -86,6 +86,19 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 _romIntakePipeline.PrecomputeHashes(newFiles, series);
             }
 
+            var batchContext = new RomIntakeContext
+            {
+                PreferredPlatform = series,
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false
+            };
+
+            var trackedDownload = downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true
+                ? _trackedDownloadService.Find(downloadClientItem.DownloadId)
+                : null;
+            GrabbedReleaseInfo cachedRelease = null;
+            var hasCachedRelease = false;
+
             foreach (var file in newFiles)
             {
                 var localEpisode = new LocalGame
@@ -100,7 +113,19 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                     OtherVideoFiles = otherFileCount > 1
                 };
 
-                decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, otherFileCount > 1));
+                if (downloadClientItem != null && hasCachedRelease)
+                {
+                    localEpisode.Release = cachedRelease;
+                    localEpisode.ReleaseInfoLoaded = true;
+                }
+
+                decisions.AddIfNotNull(GetDecision(localEpisode, downloadClientItem, otherFileCount > 1, batchContext, trackedDownload));
+
+                if (downloadClientItem != null && !hasCachedRelease && localEpisode.ReleaseInfoLoaded)
+                {
+                    cachedRelease = localEpisode.Release;
+                    hasCachedRelease = true;
+                }
             }
 
             return decisions;
@@ -114,7 +139,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             return new ImportDecision(localEpisode, reasons.ToArray());
         }
 
-        private ImportDecision GetDecision(LocalGame localEpisode, DownloadClientItem downloadClientItem, bool otherFiles)
+        private ImportDecision GetDecision(LocalGame localEpisode, DownloadClientItem downloadClientItem, bool otherFiles, RomIntakeContext batchContext, TrackedDownload trackedDownload)
         {
             ImportDecision decision = null;
 
@@ -122,9 +147,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             {
                 var isRom = MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(localEpisode.Path));
                 var fileEpisodeInfo = isRom ? null : Parser.Parser.ParsePath(localEpisode.Path);
-                var trackedDownload = downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true
-                    ? _trackedDownloadService.Find(downloadClientItem.DownloadId)
-                    : null;
 
                 if (!otherFiles && fileEpisodeInfo == null && trackedDownload?.RemoteEpisode?.Episodes?.Any() == true)
                 {
@@ -163,7 +185,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                                            ReleaseType.Unknown;
 
                 _aggregationService.Augment(localEpisode, downloadClientItem);
-                _romIntakePipeline.EnrichLocalGame(localEpisode);
+                _romIntakePipeline.EnrichLocalGame(localEpisode, batchContext);
 
                 if (!otherFiles && localEpisode.Episodes.Empty() && trackedDownload?.RemoteEpisode?.Episodes?.Any() == true)
                 {
@@ -200,14 +222,9 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 }
                 else
                 {
-                    if (downloadClientItem?.DownloadId.IsNotNullOrWhiteSpace() == true)
+                    if (trackedDownload?.RemoteEpisode?.Release?.IndexerFlags != null)
                     {
-                        trackedDownload ??= _trackedDownloadService.Find(downloadClientItem.DownloadId);
-
-                        if (trackedDownload?.RemoteEpisode?.Release?.IndexerFlags != null)
-                        {
-                            localEpisode.IndexerFlags = trackedDownload.RemoteEpisode.Release.IndexerFlags;
-                        }
+                        localEpisode.IndexerFlags = trackedDownload.RemoteEpisode.Release.IndexerFlags;
                     }
 
                     decision = GetDecision(localEpisode, downloadClientItem);

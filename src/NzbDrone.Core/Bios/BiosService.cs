@@ -2,12 +2,15 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using NLog;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.MetadataSource.Game;
@@ -278,18 +281,57 @@ namespace NzbDrone.Core.Bios
             }
 
             var fileName = Path.GetFileName(sourceFilePath);
-            if (!TryGetBiosFile(fileName, out var biosFile, series.TitleSlug))
+            if (TryGetBiosFile(fileName, out var biosFile, series.TitleSlug))
+            {
+                var isValid = VerifyBios(sourceFilePath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
+                if (!isValid)
+                {
+                    _logger.Warn("Candidate BIOS file {0} at {1} failed cryptographic verification", fileName, sourceFilePath);
+                    return false;
+                }
+
+                return InstallVerifiedBiosFile(sourceFilePath, biosFile, series, move, sourceFilePath);
+            }
+
+            var isBiosNamed = RegionHelper.IsBios(fileName);
+            var isInBiosDir = sourceFilePath.Contains($"{Path.DirectorySeparatorChar}BIOS{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                              sourceFilePath.Contains($"{Path.DirectorySeparatorChar}bios{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                              sourceFilePath.Contains("/BIOS/", StringComparison.OrdinalIgnoreCase) ||
+                              sourceFilePath.Contains("/bios/", StringComparison.OrdinalIgnoreCase);
+
+            if (!isBiosNamed && !isInBiosDir)
             {
                 return false;
             }
 
-            var isValid = VerifyBios(sourceFilePath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
-            if (!isValid)
+            var biosGroup = ResolveBiosGroupKey(series.TitleSlug);
+            var platformEntries = GetEffectiveCatalogEntries()
+                .Where(b => string.Equals(b.GamePlatform, biosGroup, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (platformEntries.Count == 0)
             {
-                _logger.Warn("Candidate BIOS file {0} at {1} failed cryptographic verification", fileName, sourceFilePath);
                 return false;
             }
 
+            if (IsCompressedArchive(sourceFilePath))
+            {
+                return ProcessCandidateBiosArchiveByHash(sourceFilePath, series, platformEntries, move);
+            }
+
+            var (md5Hash, sha1Hash) = ComputeBiosHashes(sourceFilePath);
+            var matchedBios = TryMatchBiosCatalogByHash(platformEntries, md5Hash, sha1Hash);
+            if (matchedBios == null)
+            {
+                _logger.Debug("Candidate BIOS file {0} did not match any catalog hash for platform {1}", fileName, series.Title);
+                return false;
+            }
+
+            return InstallVerifiedBiosFile(sourceFilePath, matchedBios, series, move, sourceFilePath);
+        }
+
+        private bool InstallVerifiedBiosFile(string sourceFilePath, BiosFile biosFile, Platform series, bool move, string historySourcePath)
+        {
             var biosDir = Path.Combine(series.Path, "BIOS");
             var destinationPath = Path.Combine(biosDir, biosFile.FileName);
 
@@ -337,7 +379,7 @@ namespace NzbDrone.Core.Bios
                     {
                         _logger.Info("Successfully {0} and verified BIOS file {1} to {2}", move ? "imported" : "copied", biosFile.FileName, destinationPath);
                         var fileLength = new FileInfo(destinationPath).Length;
-                        RecordBiosDownloadHistory(biosFile, series.TitleSlug, destinationPath, $"file://{sourceFilePath}", fileLength);
+                        RecordBiosDownloadHistory(biosFile, series.TitleSlug, destinationPath, $"file://{historySourcePath}", fileLength);
                         return true;
                     }
 
@@ -350,6 +392,200 @@ namespace NzbDrone.Core.Bios
                 _logger.Error(ex, "Failed to {0} BIOS file {1} to {2}", move ? "move" : "copy", sourceFilePath, destinationPath);
                 return false;
             }
+        }
+
+        private bool ProcessCandidateBiosArchiveByHash(string sourceFilePath, Platform series, List<BiosFile> platformEntries, bool move)
+        {
+            const long MaxBiosArchiveBytes = 64L * 1024 * 1024;
+            try
+            {
+                if (new FileInfo(sourceFilePath).Length > MaxBiosArchiveBytes)
+                {
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to inspect candidate BIOS archive size for {0}", sourceFilePath);
+                return false;
+            }
+
+            if (sourceFilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                var nonDirectoryEntryCount = 0;
+                var matchedCount = 0;
+                var biosDir = Path.Combine(series.Path, "BIOS");
+
+                try
+                {
+                    using (var archive = ZipFile.OpenRead(sourceFilePath))
+                    {
+                        foreach (var entry in archive.Entries)
+                        {
+                            if (entry.FullName.EndsWith("/", StringComparison.Ordinal) ||
+                                entry.FullName.EndsWith("\\", StringComparison.Ordinal))
+                            {
+                                continue;
+                            }
+
+                            nonDirectoryEntryCount++;
+                            if (entry.Length <= 0 || entry.Length > MaxBiosArchiveBytes)
+                            {
+                                continue;
+                            }
+
+                            byte[] entryBytes;
+                            using (var entryStream = entry.Open())
+                            using (var memStream = new MemoryStream())
+                            {
+                                entryStream.CopyTo(memStream);
+                                entryBytes = memStream.ToArray();
+                            }
+
+                            var entryMd5 = Convert.ToHexString(MD5.HashData(entryBytes)).ToLowerInvariant();
+                            var entrySha1 = Convert.ToHexString(SHA1.HashData(entryBytes)).ToLowerInvariant();
+                            var matchedBios = TryMatchBiosCatalogByHash(platformEntries, entryMd5, entrySha1);
+
+                            if (matchedBios == null || matchedBios.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            var destinationPath = Path.Combine(biosDir, matchedBios.FileName);
+                            lock (_biosFileWriteLock)
+                            {
+                                Directory.CreateDirectory(biosDir);
+
+                                if (File.Exists(destinationPath) && VerifyBios(destinationPath, matchedBios.ExpectedMd5, matchedBios.ExpectedSha1))
+                                {
+                                    _logger.Debug("Verified BIOS file {0} already exists at {1}; skipping archive entry {2}.", matchedBios.FileName, destinationPath, entry.FullName);
+                                    matchedCount++;
+                                    continue;
+                                }
+
+                                File.WriteAllBytes(destinationPath, entryBytes);
+                                if (VerifyBios(destinationPath, matchedBios.ExpectedMd5, matchedBios.ExpectedSha1))
+                                {
+                                    _logger.Info("Successfully imported and verified BIOS file {0} from archive {1} to {2}", matchedBios.FileName, sourceFilePath, destinationPath);
+                                    RecordBiosDownloadHistory(matchedBios, series.TitleSlug, destinationPath, $"file://{sourceFilePath}#{entry.FullName}", entryBytes.LongLength);
+                                    matchedCount++;
+                                }
+                                else
+                                {
+                                    File.Delete(destinationPath);
+                                }
+                            }
+                        }
+                    }
+
+                    if (matchedCount > 0 && move && matchedCount == nonDirectoryEntryCount && File.Exists(sourceFilePath))
+                    {
+                        try
+                        {
+                            File.Delete(sourceFilePath);
+                        }
+                        catch (Exception deleteEx)
+                        {
+                            _logger.Debug(deleteEx, "Unable to delete source BIOS archive {0} after import", sourceFilePath);
+                        }
+                    }
+
+                    return matchedCount > 0;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug(ex, "Unable to inspect candidate BIOS zip archive {0}", sourceFilePath);
+                    return false;
+                }
+            }
+
+            var tempExtractDir = Path.Combine(Path.GetTempPath(), $"bios_cand_{Guid.NewGuid():N}");
+            var extractedCount = 0;
+            var installedCount = 0;
+            try
+            {
+                Directory.CreateDirectory(tempExtractDir);
+                if (!ExtractArchive(sourceFilePath, tempExtractDir))
+                {
+                    return false;
+                }
+
+                var files = Directory.GetFiles(tempExtractDir, "*.*", SearchOption.AllDirectories);
+                extractedCount = files.Length;
+                foreach (var extractedFile in files)
+                {
+                    var (md5Hash, sha1Hash) = ComputeBiosHashes(extractedFile);
+                    var matchedBios = TryMatchBiosCatalogByHash(platformEntries, md5Hash, sha1Hash);
+                    if (matchedBios == null || matchedBios.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (InstallVerifiedBiosFile(extractedFile, matchedBios, series, move: false, historySourcePath: sourceFilePath))
+                    {
+                        installedCount++;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to extract candidate BIOS archive {0}", sourceFilePath);
+                return false;
+            }
+            finally
+            {
+                if (Directory.Exists(tempExtractDir))
+                {
+                    try
+                    {
+                        Directory.Delete(tempExtractDir, true);
+                    }
+                    catch (Exception cleanupEx)
+                    {
+                        _logger.Trace(cleanupEx, "Unable to clean up candidate BIOS extract directory {0}", tempExtractDir);
+                    }
+                }
+            }
+
+            if (installedCount > 0 && move && installedCount == extractedCount && File.Exists(sourceFilePath))
+            {
+                try
+                {
+                    File.Delete(sourceFilePath);
+                }
+                catch (Exception deleteEx)
+                {
+                    _logger.Debug(deleteEx, "Unable to delete source BIOS archive {0} after import", sourceFilePath);
+                }
+            }
+
+            return installedCount > 0;
+        }
+
+        private BiosFile TryMatchBiosCatalogByHash(List<BiosFile> platformEntries, string actualMd5, string actualSha1)
+        {
+            if (platformEntries == null || platformEntries.Count == 0 ||
+                (string.IsNullOrWhiteSpace(actualMd5) && string.IsNullOrWhiteSpace(actualSha1)))
+            {
+                return null;
+            }
+
+            foreach (var entry in platformEntries)
+            {
+                var hasExpectedHash = !string.IsNullOrWhiteSpace(entry.ExpectedMd5) || !string.IsNullOrWhiteSpace(entry.ExpectedSha1);
+                var md5Match = string.IsNullOrWhiteSpace(entry.ExpectedMd5) ||
+                               string.Equals(actualMd5, entry.ExpectedMd5, StringComparison.OrdinalIgnoreCase);
+                var sha1Match = string.IsNullOrWhiteSpace(entry.ExpectedSha1) ||
+                                string.Equals(actualSha1, entry.ExpectedSha1, StringComparison.OrdinalIgnoreCase);
+
+                if ((hasExpectedHash && md5Match && sha1Match) ||
+                    IsMatchingAlternateBiosHash(entry.FileName, entry.ExpectedMd5, entry.ExpectedSha1, actualMd5, actualSha1))
+                {
+                    return entry;
+                }
+            }
+
+            return null;
         }
 
         public void ScanAndVerifyPlatformBios(Platform series)

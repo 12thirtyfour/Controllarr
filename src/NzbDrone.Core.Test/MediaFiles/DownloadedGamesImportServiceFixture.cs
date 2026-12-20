@@ -11,6 +11,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
@@ -1674,6 +1675,123 @@ namespace NzbDrone.Core.Test.MediaFiles
                 results.Should().ContainSingle();
                 results[0].Result.Should().Be(ImportResultType.Rejected);
                 results[0].ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.PlatformFormatRejected);
+                Directory.GetDirectories(tempDir).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_not_extract_single_rom_archive_rejected_with_invalid_region_or_game_when_hash_already_computed()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_invalid_skip_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var archivePath = Path.Combine(tempDir, "Meteor (Beta).zip");
+                using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+                {
+                    using (var s = zip.CreateEntry("Meteor (Beta).int").Open())
+                    {
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                var platform = new Platform { Id = 185, Title = "Intellivision", TitleSlug = "intellivision", Path = Path.Combine(tempDir, "Library") };
+                var downloadItem = new DownloadClientItem { DownloadId = "dl-int-beta", Title = "Meteor (Beta)" };
+
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(archivePath)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FileExists(archivePath)).Returns(true);
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame
+                            {
+                                Path = archivePath,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string>
+                                {
+                                    { "SHA-1", "2222222222222222222222222222222222222222" }
+                                }
+                            },
+                            new ImportRejection(ImportRejectionReason.InvalidRegionOrGame, "Invalid region or game"))
+                    });
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var results = Subject.ProcessPath(archivePath, ImportMode.Auto, platform, downloadItem);
+
+                results.Should().ContainSingle();
+                results[0].Result.Should().Be(ImportResultType.Rejected);
+                results[0].ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.InvalidRegionOrGame);
+                Directory.GetDirectories(tempDir).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_skip_unmatched_no_intro_bios_zip_without_extracting_or_warning()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_nointro_bios_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var romPath = Path.Combine(tempDir, "Astrosmash (USA).int");
+                File.WriteAllBytes(romPath, new byte[] { 1, 2, 3, 4 });
+
+                var biosZipPath = Path.Combine(tempDir, "[BIOS] Sears Super Video Arcade (World).zip");
+                using (var zip = ZipFile.Open(biosZipPath, ZipArchiveMode.Create))
+                {
+                    using (var s = zip.CreateEntry("[BIOS] Sears Super Video Arcade (World).int").Open())
+                    {
+                        s.Write(new byte[] { 9, 8, 7, 6 });
+                    }
+                }
+
+                var platform = new Platform { Id = 185, Title = "Intellivision", TitleSlug = "intellivision", Path = Path.Combine(tempDir, "Library") };
+                var game = new Game { Id = 77, PlatformId = 185, Title = "Astrosmash", RegionNumber = 1, GameNumber = 1 };
+
+                Mocker.GetMock<IBiosService>().Setup(b => b.IsKnownBiosFileName(It.IsAny<string>())).Returns(false);
+                Mocker.GetMock<IBiosService>().Setup(b => b.ProcessCandidateBiosFile(biosZipPath, platform, It.IsAny<bool>())).Returns(false);
+
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(tempDir)).Returns(true);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.GetFiles(tempDir, true)).Returns(new[] { romPath, biosZipPath });
+                Mocker.GetMock<IDiskScanService>().Setup(c => c.GetVideoFiles(tempDir, It.IsAny<bool>())).Returns(new[] { romPath });
+                Mocker.GetMock<IDiskScanService>().Setup(c => c.FilterPaths(tempDir, It.IsAny<IEnumerable<string>>(), It.IsAny<bool>())).Returns(new List<string> { romPath });
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(m => m.GetImportDecisions(It.IsAny<List<string>>(), platform, null, null, It.IsAny<ParsedGameInfo>(), true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(new LocalGame { Path = romPath, Series = platform, Episodes = new List<Game> { game }, RomHashVerified = true })
+                    });
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), true, null, ImportMode.Auto))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                        d.Select(x => new ImportResult(x)).ToList());
+
+                var results = Subject.ProcessPath(tempDir, ImportMode.Auto, platform, null);
+
+                Mocker.GetMock<IBiosService>().Verify(b => b.ProcessCandidateBiosFile(biosZipPath, platform, It.IsAny<bool>()), Times.Once());
+                results.Should().ContainSingle();
+                results[0].Result.Should().Be(ImportResultType.Imported);
+                results.Should().NotContain(r => r.Errors != null && r.Errors.Any(e => e.Contains("did not contain any valid importable ROM files")));
                 Directory.GetDirectories(tempDir).Should().BeEmpty();
             }
             finally

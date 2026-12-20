@@ -33,6 +33,7 @@ namespace NzbDrone.Core.Parser.Model
         public string SceneName { get; set; }
         public bool OtherVideoFiles { get; set; }
         public GrabbedReleaseInfo Release { get; set; }
+        internal bool ReleaseInfoLoaded { get; set; }
         public bool ScriptImported { get; set; }
         public string FileNameBeforeRename { get; set; }
         public bool ShouldImportExtras { get; set; }

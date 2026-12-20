@@ -261,6 +261,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
 
                     SyncedPlatformGamesCache[cacheKey] = syncedList;
+                    InvalidatePlatformHashIndex(platform.CatalogId);
 
                     while (SyncedCacheEvictionOrder.Count > MaxCachedPlatformCatalogs)
                     {
@@ -270,6 +271,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                             foreach (var evictedEntry in evicted)
                             {
                                 DynamicGames.TryRemove(evictedEntry.CatalogId, out _);
+                            }
+
+                            foreach (var evictedPlatformId in evicted.Select(e => e.PlatformCatalogId).Distinct())
+                            {
+                                InvalidatePlatformHashIndex(evictedPlatformId);
                             }
                         }
                     }

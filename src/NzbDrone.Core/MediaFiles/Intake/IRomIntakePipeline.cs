@@ -14,6 +14,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         RomFile FindMatchingLibraryFile(string filePath, long fileSize, Dictionary<string, string> hashes, bool allowDiskBackfill = true, Dictionary<int, List<RomFile>> libraryFilesByPlatformCache = null);
         RomIntakeCommitResult CommitLibraryCandidate(RomIntakeCandidate candidate, Platform targetPlatform, RomIntakeCommitMode mode, DownloadClientItem downloadClientItem = null);
         void EnrichLocalGame(LocalGame localGame);
+        void EnrichLocalGame(LocalGame localGame, RomIntakeContext batchContext);
         void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series);
     }
 }

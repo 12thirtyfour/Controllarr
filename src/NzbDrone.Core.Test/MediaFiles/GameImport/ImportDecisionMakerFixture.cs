@@ -5,10 +5,12 @@ using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.GameImport.Aggregation;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Profiles.Qualities;
@@ -309,6 +311,36 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             decisions[0].Approved.Should().BeTrue();
             decisions[0].LocalEpisode.SeasonNumber.Should().Be(2);
             decisions[0].LocalEpisode.Episodes.Should().ContainSingle().Which.Id.Should().Be(20);
+        }
+
+        [Test]
+        public void should_pass_single_shared_batch_context_and_resolve_tracked_download_once_for_multi_file_batch()
+        {
+            GivenSpecifications(_pass1);
+            GivenAugmentationSuccess();
+
+            var files = new List<string>
+            {
+                @"C:\downloads\Game1 (USA).a26".AsOsAgnostic(),
+                @"C:\downloads\Game2 (USA).a26".AsOsAgnostic(),
+                @"C:\downloads\Game3 (USA).a26".AsOsAgnostic()
+            };
+            GivenVideoFiles(files);
+
+            var downloadItem = new DownloadClientItem { DownloadId = "pack-1", Title = "Atari 2600 Pack" };
+            var capturedContexts = new List<RomIntakeContext>();
+            Mocker.GetMock<IRomIntakePipeline>()
+                  .Setup(p => p.EnrichLocalGame(It.IsAny<LocalGame>(), It.IsAny<RomIntakeContext>()))
+                  .Callback<LocalGame, RomIntakeContext>((_, ctx) => capturedContexts.Add(ctx));
+
+            Subject.GetImportDecisions(files, _series, downloadItem, null, null, false);
+
+            capturedContexts.Should().HaveCount(3);
+            capturedContexts[0].Should().NotBeNull();
+            ReferenceEquals(capturedContexts[0], capturedContexts[1]).Should().BeTrue();
+            ReferenceEquals(capturedContexts[1], capturedContexts[2]).Should().BeTrue();
+
+            Mocker.GetMock<ITrackedDownloadService>().Verify(s => s.Find("pack-1"), Times.Once());
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -241,6 +242,147 @@ namespace NzbDrone.Core.MetadataSource.Game
                    string.Equals(aCrc, bCrc, StringComparison.OrdinalIgnoreCase);
         }
 
+        private static readonly ConcurrentDictionary<int, PlatformHashIndex> PlatformHashIndexCache = new ConcurrentDictionary<int, PlatformHashIndex>();
+
+        private sealed class PlatformHashIndex
+        {
+            private readonly Dictionary<string, List<GameCatalogEntry>> _bySha256 = new Dictionary<string, List<GameCatalogEntry>>(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, List<GameCatalogEntry>> _bySha1 = new Dictionary<string, List<GameCatalogEntry>>(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, List<GameCatalogEntry>> _byMd5 = new Dictionary<string, List<GameCatalogEntry>>(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, List<GameCatalogEntry>> _byCrc32 = new Dictionary<string, List<GameCatalogEntry>>(StringComparer.OrdinalIgnoreCase);
+
+            public void Add(GameCatalogEntry entry)
+            {
+                if (entry == null)
+                {
+                    return;
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedSha256))
+                {
+                    AddToBucket(_bySha256, entry.ExpectedSha256.Trim(), entry);
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedSha1))
+                {
+                    AddToBucket(_bySha1, entry.ExpectedSha1.Trim(), entry);
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ExpectedMd5))
+                {
+                    AddToBucket(_byMd5, entry.ExpectedMd5.Trim(), entry);
+                }
+
+                if (IsValidCrc32(entry.ExpectedCrc32))
+                {
+                    AddToBucket(_byCrc32, entry.ExpectedCrc32.Trim(), entry);
+                }
+            }
+
+            public bool TryFind(string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry)
+            {
+                if (TryFindInBucket(_bySha256, sha256, sha256, sha1, md5, crc32, out entry) ||
+                    TryFindInBucket(_bySha1, sha1, sha256, sha1, md5, crc32, out entry) ||
+                    TryFindInBucket(_byMd5, md5, sha256, sha1, md5, crc32, out entry) ||
+                    (IsValidCrc32(crc32) && TryFindInBucket(_byCrc32, crc32, sha256, sha1, md5, crc32, out entry)))
+                {
+                    return true;
+                }
+
+                entry = null;
+                return false;
+            }
+
+            private static void AddToBucket(Dictionary<string, List<GameCatalogEntry>> bucket, string key, GameCatalogEntry entry)
+            {
+                if (!bucket.TryGetValue(key, out var list))
+                {
+                    list = new List<GameCatalogEntry>(1);
+                    bucket[key] = list;
+                }
+
+                list.Add(entry);
+            }
+
+            private static bool TryFindInBucket(
+                Dictionary<string, List<GameCatalogEntry>> bucket,
+                string rawKey,
+                string sha256,
+                string sha1,
+                string md5,
+                string crc32,
+                out GameCatalogEntry entry)
+            {
+                var key = rawKey?.Trim();
+                if (!string.IsNullOrWhiteSpace(key) && bucket.TryGetValue(key, out var candidates))
+                {
+                    foreach (var candidate in candidates)
+                    {
+                        if (HasMatchingHash(sha256, sha1, md5, crc32, candidate))
+                        {
+                            entry = candidate;
+                            return true;
+                        }
+                    }
+                }
+
+                entry = null;
+                return false;
+            }
+        }
+
+        private static void InvalidatePlatformHashIndex(int? platformTvdbId = null)
+        {
+            if (platformTvdbId.HasValue)
+            {
+                PlatformHashIndexCache.TryRemove(platformTvdbId.Value, out _);
+            }
+            else
+            {
+                PlatformHashIndexCache.Clear();
+            }
+        }
+
+        private static PlatformHashIndex GetOrBuildPlatformHashIndex(int platformTvdbId)
+        {
+            if (PlatformHashIndexCache.TryGetValue(platformTvdbId, out var cached))
+            {
+                return cached;
+            }
+
+            var index = new PlatformHashIndex();
+            var seen = new HashSet<GameCatalogEntry>(ReferenceEqualityComparer.Instance);
+
+            foreach (var candidate in DynamicGames.Values)
+            {
+                if (candidate != null && candidate.PlatformCatalogId == platformTvdbId && seen.Add(candidate))
+                {
+                    index.Add(candidate);
+                }
+            }
+
+            lock (SyncedCacheLock)
+            {
+                var prefix = $"{platformTvdbId}:";
+                foreach (var kvp in SyncedPlatformGamesCache)
+                {
+                    if (kvp.Key != null && kvp.Key.StartsWith(prefix, StringComparison.Ordinal) && kvp.Value != null)
+                    {
+                        foreach (var candidate in kvp.Value)
+                        {
+                            if (candidate != null && seen.Add(candidate))
+                            {
+                                index.Add(candidate);
+                            }
+                        }
+                    }
+                }
+            }
+
+            PlatformHashIndexCache[platformTvdbId] = index;
+            return index;
+        }
+
         public bool TryFindGameByHash(int platformTvdbId, string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry)
         {
             entry = null;
@@ -252,36 +394,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            foreach (var candidate in DynamicGames.Values)
-            {
-                if (candidate != null &&
-                    candidate.PlatformCatalogId == platformTvdbId &&
-                    HasMatchingHash(sha256, sha1, md5, crc32, candidate))
-                {
-                    entry = candidate;
-                    return true;
-                }
-            }
-
-            lock (SyncedCacheLock)
-            {
-                foreach (var kvp in SyncedPlatformGamesCache)
-                {
-                    if (kvp.Key != null && kvp.Key.StartsWith($"{platformTvdbId}:", StringComparison.Ordinal) && kvp.Value != null)
-                    {
-                        foreach (var candidate in kvp.Value)
-                        {
-                            if (candidate != null && HasMatchingHash(sha256, sha1, md5, crc32, candidate))
-                            {
-                                entry = candidate;
-                                return true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            return false;
+            return GetOrBuildPlatformHashIndex(platformTvdbId).TryFind(sha256, sha1, md5, crc32, out entry);
         }
 
         internal static void RegisterHashes(HashSet<string> seenHashes, string sha256, string sha1, string md5, string crc32)

@@ -268,12 +268,22 @@ namespace NzbDrone.Core.MediaFiles
                     foreach (var candidateFile in allCandidateFiles)
                     {
                         var fileName = Path.GetFileName(candidateFile);
-                        if (_biosService.IsKnownBiosFileName(fileName) ||
-                            candidateFile.Contains($"{Path.DirectorySeparatorChar}BIOS{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
-                            candidateFile.Contains($"{Path.DirectorySeparatorChar}bios{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+                        var isKnownBios = _biosService.IsKnownBiosFileName(fileName);
+                        var isBiosNamed = !isKnownBios && RegionHelper.IsBios(fileName);
+                        var isInBiosDir = candidateFile.Contains($"{Path.DirectorySeparatorChar}BIOS{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                                          candidateFile.Contains($"{Path.DirectorySeparatorChar}bios{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                                          candidateFile.Contains("/BIOS/", StringComparison.OrdinalIgnoreCase) ||
+                                          candidateFile.Contains("/bios/", StringComparison.OrdinalIgnoreCase);
+
+                        // Never treat a multi-game ROM pack (e.g. "Console Complete ROMs + BIOS.zip") as a standalone BIOS archive
+                        var isMultiGamePack = isBiosNamed &&
+                                              IsSupportedMultiGameArchiveExtension(Path.GetExtension(candidateFile)) &&
+                                              IsMultiGameZipArchive(candidateFile);
+
+                        if (isKnownBios || (isBiosNamed && !isMultiGamePack) || isInBiosDir)
                         {
                             var processed = _biosService.ProcessCandidateBiosFile(candidateFile, series, move: importMode == ImportMode.Move);
-                            if (_biosService.IsKnownBiosFileName(fileName))
+                            if (isKnownBios || (isBiosNamed && !isMultiGamePack) || processed)
                             {
                                 handledPaths.Add(candidateFile);
                             }
@@ -286,6 +296,10 @@ namespace NzbDrone.Core.MediaFiles
                                     Path = Path.Combine(series.Path, "BIOS", fileName),
                                     Series = series
                                 })));
+                            }
+                            else if (isBiosNamed && !isMultiGamePack)
+                            {
+                                _logger.Debug("Skipping non-catalog BIOS file {0} in download folder for {1}", fileName, series.Title);
                             }
                         }
                     }
@@ -1400,7 +1414,11 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
-            if (reasons.Contains(ImportRejectionReason.UnverifiedRomHash) &&
+            var isHashEvaluatedRejection =
+                reasons.Contains(ImportRejectionReason.UnverifiedRomHash) ||
+                reasons.Contains(ImportRejectionReason.InvalidRegionOrGame);
+
+            if (isHashEvaluatedRejection &&
                 RomHashHelper.HasAnyComputedHash(decision.LocalEpisode?.RomHashes))
             {
                 try
@@ -1452,7 +1470,8 @@ namespace NzbDrone.Core.MediaFiles
 
                     if (!hasNestedArchive && !hasDiscSheetOrConvertibleDisc && !hasBios && romEntryCount == 1)
                     {
-                        _logger.Debug("Skipping full extraction of unverified single-ROM archive '{0}' (stream hash already verified as non-matching).", Path.GetFileName(decisionPath));
+                        var reasonLabel = string.Join(", ", reasons.Distinct());
+                        _logger.Debug("Skipping full extraction of rejected single-ROM archive '{0}' (stream hash already evaluated; reason: {1}).", Path.GetFileName(decisionPath), reasonLabel);
                         return false;
                     }
                 }
@@ -1482,9 +1501,15 @@ namespace NzbDrone.Core.MediaFiles
 
             foreach (var file in allFiles.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
+                var fileName = Path.GetFileName(file);
+                var isStandaloneBiosArchive =
+                    (_biosService != null && _biosService.IsKnownBiosFileName(fileName)) ||
+                    (RegionHelper.IsBios(fileName) &&
+                     !(IsSupportedMultiGameArchiveExtension(Path.GetExtension(file)) && IsMultiGameZipArchive(file)));
+
                 if (string.IsNullOrWhiteSpace(file) ||
                     handledSet.Contains(file) ||
-                    (_biosService != null && _biosService.IsKnownBiosFileName(Path.GetFileName(file))) ||
+                    isStandaloneBiosArchive ||
                     ArchiveRepackService.IsNonRomArchiveJunkFile(file) ||
                     ArchiveRepackService.IsSplitChipRomZip(file, platformSlug) ||
                     !ArchiveIntakeExtractor.IsExtractableArchiveFile(file) ||

@@ -701,6 +701,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             var importedGameIds = new HashSet<int>();
             var importedHashesByPlatform = new Dictionary<int, HashSet<string>>();
             var existingFilesBySeries = new Dictionary<int, List<RomFile>>();
+            var intakeBatchContext = new RomIntakeContext
+            {
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false
+            };
 
             for (var i = 0; i < message.Files.Count; i++)
             {
@@ -915,7 +920,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     localGame.Languages = file.Languages;
                 }
 
-                _romIntakePipeline.EnrichLocalGame(localGame);
+                _romIntakePipeline.EnrichLocalGame(localGame, intakeBatchContext);
 
                 // Reapply user-chosen values after verification so manual overrides are preserved.
                 localGame.Series = platform;

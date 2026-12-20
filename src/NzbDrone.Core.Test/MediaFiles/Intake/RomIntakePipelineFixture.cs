@@ -628,5 +628,61 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
             Subject.EnrichLocalGame(plainLocal);
             plainLocal.Episodes.Should().ContainSingle().Which.Id.Should().Be(580141);
         }
+
+        [Test]
+        public void should_reuse_cached_platforms_and_indexed_games_across_batch_enrichment()
+        {
+            var rom1Path = Path.Combine(_tempDir, "Combat (USA).a26");
+            var rom1Bytes = new byte[] { 10, 20, 30, 40 };
+            File.WriteAllBytes(rom1Path, rom1Bytes);
+            var sha1One = Convert.ToHexString(SHA1.HashData(rom1Bytes)).ToLowerInvariant();
+
+            var rom2Path = Path.Combine(_tempDir, "Mystery Unmatched (USA).a26");
+            var rom2Bytes = new byte[] { 50, 60, 70, 80 };
+            File.WriteAllBytes(rom2Path, rom2Bytes);
+            var sha1Two = Convert.ToHexString(SHA1.HashData(rom2Bytes)).ToLowerInvariant();
+
+            var atari2600 = new Platform { Id = 184, CatalogId = 1084, Title = "Atari 2600", TitleSlug = "atari2600", Path = Path.Combine(_tempDir, "Library", "Atari2600") };
+            var combatGame = new Game { Id = 1, PlatformId = 184, RegionNumber = 1, GameNumber = 1, Title = "Combat" };
+            var otherGame = new Game { Id = 2, PlatformId = 184, RegionNumber = 1, GameNumber = 2, Title = "Pitfall!" };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { atari2600 });
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodeBySeries(184)).Returns(new List<Game> { combatGame, otherGame });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1One, It.IsAny<string>(), It.IsAny<string>(), "atari2600"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "atari2600",
+                    DatEntry = new DatEntry { GameName = "Combat (USA)", RomName = "Combat (USA).a26", Region = "USA", Sha1 = sha1One }
+                });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1Two, It.IsAny<string>(), It.IsAny<string>(), "atari2600"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "atari2600",
+                    DatEntry = new DatEntry { GameName = "Totally Absent Title (USA)", RomName = "Totally Absent Title (USA).a26", Region = "USA", Sha1 = sha1Two }
+                });
+
+            var batchContext = new RomIntakeContext
+            {
+                PreferredPlatform = atari2600,
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false
+            };
+
+            var local1 = new LocalGame { Path = rom1Path, Series = atari2600 };
+            var local2 = new LocalGame { Path = rom2Path, Series = atari2600 };
+
+            Subject.EnrichLocalGame(local1, batchContext);
+            Subject.EnrichLocalGame(local2, batchContext);
+
+            local1.Episodes.Should().ContainSingle().Which.Id.Should().Be(1);
+            local2.RomHashVerified.Should().BeTrue();
+            local2.Episodes.Should().BeEmpty();
+
+            Mocker.GetMock<IPlatformService>().Verify(s => s.GetAllSeries(), Times.Once());
+            Mocker.GetMock<IGameService>().Verify(s => s.GetEpisodeBySeries(184), Times.Once());
+            Mocker.GetMock<IGameService>().Verify(s => s.FindEpisodeByTitle(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never());
+        }
     }
 }

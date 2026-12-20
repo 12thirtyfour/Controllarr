@@ -544,11 +544,14 @@ namespace NzbDrone.Core.MetadataSource.Game
                 {
                     DynamicGames.TryRemove(kvp.Key, out _);
                 }
+
+                InvalidatePlatformHashIndex(platformTvdbId.Value);
             }
             else
             {
                 SyncedPlatformGamesCache.Clear();
                 DynamicGames.Clear();
+                InvalidatePlatformHashIndex();
                 RemoteArchiveCache.Clear();
                 lock (SyncedCacheLock)
                 {
@@ -1302,6 +1305,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                         }
                     }
                 }
+
+                InvalidatePlatformHashIndex(platform.CatalogId);
             }
             catch (Exception ex)
             {
@@ -1365,13 +1370,24 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var datMatches = _datCacheService?.SearchByName(rawQuery, 40);
                 if (datMatches != null)
                 {
+                    HashSet<int> touchedPlatforms = null;
                     foreach (var datEntry in datMatches)
                     {
                         var converted = ConvertDatEntryToGameCatalogEntry(datEntry);
                         if (converted != null && candidates.All(c => !string.Equals(c.Item1.NoIntroName, converted.NoIntroName, StringComparison.OrdinalIgnoreCase)))
                         {
                             DynamicGames[converted.CatalogId] = converted;
+                            touchedPlatforms ??= new HashSet<int>();
+                            touchedPlatforms.Add(converted.PlatformCatalogId);
                             candidates.Add(Tuple.Create(converted, 85));
+                        }
+                    }
+
+                    if (touchedPlatforms != null)
+                    {
+                        foreach (var touchedPlatformId in touchedPlatforms)
+                        {
+                            InvalidatePlatformHashIndex(touchedPlatformId);
                         }
                     }
                 }
