@@ -375,18 +375,19 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         }
 
         private static readonly Regex MetadataIdentifierRegex = new Regex(@"/metadata/(?<id>[^/?#]+)/files", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly HashSet<string> IgnoredArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> IgnoredArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".xml", ".sqlite", ".torrent", ".json", ".txt", ".png", ".jpg", ".jpeg",
             ".pdf", ".gif", ".bmp", ".webp", ".nfo", ".sfv", ".md5", ".sha1", ".dat",
             ".html", ".htm", ".db", ".ini", ".log", ".mp3", ".flac", ".ogg", ".wav",
             ".cue", ".gdi", ".ccd", ".mds", ".mdf", ".sub", ".sbi", ".toc", ".m3u",
+            ".ibg",
             ".py", ".pyc", ".js", ".ts", ".jsx", ".tsx", ".php", ".rb", ".pl",
             ".sh", ".bat", ".cmd", ".ps1", ".css", ".scss", ".rst",
             ".csv", ".tsv", ".yml", ".yaml", ".toml"
         };
 
-        private static readonly HashSet<string> LooseDiscTrackExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> LooseDiscTrackExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".bin", ".raw", ".img", ".pcm", ".ape"
         };
@@ -394,6 +395,11 @@ namespace NzbDrone.Core.Indexers.InternetArchive
         private static readonly Regex LooseDiscTrackRegex = new Regex(
             @"(?:\(\s*track\s*\d{1,3}\s*\)|\[\s*track\s*\d{1,3}\s*\]|\btrack[\s._-]?\d{1,3}\b)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        internal static bool IsLooseDiscTrackFileName(string fileName)
+        {
+            return !string.IsNullOrWhiteSpace(fileName) && LooseDiscTrackRegex.IsMatch(fileName);
+        }
 
         private static readonly HashSet<string> IgnoredFileFormats = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {

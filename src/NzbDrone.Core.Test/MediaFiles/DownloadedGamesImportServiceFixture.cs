@@ -1633,5 +1633,56 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [Test]
+        public void should_skip_extracting_archive_rejected_with_platform_format_rejected_when_no_nested_archives()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_fmt_rej_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var archivePath = Path.Combine(tempDir, "supermariobros.zip");
+                using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+                {
+                    using (var s = zip.CreateEntry("Super Mario Bros. (World).nes").Open())
+                    {
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+                }
+
+                var platform = new Platform { Id = 214, Title = "Nintendo Famicom Disk System", TitleSlug = "fds", Path = Path.Combine(tempDir, "Library") };
+                var downloadItem = new DownloadClientItem { DownloadId = "dl-fds-nes", Title = "Super Mario Bros" };
+
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(archivePath)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FileExists(archivePath)).Returns(true);
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame { Path = archivePath, Series = platform },
+                            new ImportRejection(ImportRejectionReason.PlatformFormatRejected, "File format '.nes' is not compatible with platform 'Nintendo Famicom Disk System'"))
+                    });
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var results = Subject.ProcessPath(archivePath, ImportMode.Auto, platform, downloadItem);
+
+                results.Should().ContainSingle();
+                results[0].Result.Should().Be(ImportResultType.Rejected);
+                results[0].ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.PlatformFormatRejected);
+                Directory.GetDirectories(tempDir).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

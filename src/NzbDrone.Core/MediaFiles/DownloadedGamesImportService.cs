@@ -1393,6 +1393,13 @@ namespace NzbDrone.Core.MediaFiles
                 return false;
             }
 
+            if (reasons.Contains(ImportRejectionReason.PlatformFormatRejected) &&
+                !ArchiveRepackService.HasNestedArchiveEntries(decisionPath))
+            {
+                _logger.Debug("Skipping extraction of platform-format-rejected archive '{0}' (no nested archives).", Path.GetFileName(decisionPath));
+                return false;
+            }
+
             if (reasons.Contains(ImportRejectionReason.UnverifiedRomHash) &&
                 RomHashHelper.HasAnyComputedHash(decision.LocalEpisode?.RomHashes))
             {

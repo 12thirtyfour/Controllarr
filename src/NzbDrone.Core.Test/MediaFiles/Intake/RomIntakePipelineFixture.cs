@@ -553,5 +553,80 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
                 c => c.Set(rom2, It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<Dictionary<string, string>>()),
                 Times.AtLeastOnce());
         }
+
+        [Test]
+        public void should_match_multi_edition_release_to_disambiguated_game_row_and_not_already_imported_base_retail()
+        {
+            var songbirdPath = Path.Combine(_tempDir, "Battle Morph (USA) (Songbird).chd");
+            var songbirdBytes = new byte[] { 71, 72, 73, 74, 75, 76, 77, 78 };
+            File.WriteAllBytes(songbirdPath, songbirdBytes);
+            var songbirdSha1 = Convert.ToHexString(SHA1.HashData(songbirdBytes)).ToLowerInvariant();
+
+            var plainPath = Path.Combine(_tempDir, "Battle Morph (USA).chd");
+            var plainBytes = new byte[] { 81, 82, 83, 84, 85, 86, 87, 88 };
+            File.WriteAllBytes(plainPath, plainBytes);
+            var plainSha1 = Convert.ToHexString(SHA1.HashData(plainBytes)).ToLowerInvariant();
+
+            var jagCd = new Platform { Id = 235, CatalogId = 1020, Title = "Atari Jaguar CD", TitleSlug = "jaguarcd", Path = Path.Combine(_tempDir, "Library", "JagCD") };
+            var baseRetail = new Game
+            {
+                Id = 580141,
+                PlatformId = 235,
+                RegionNumber = 1,
+                GameNumber = 2,
+                Title = "Battle Morph",
+                FinaleType = "Retail (v1.0)",
+                Overview = "Overwritten IGDB synopsis text.",
+                RomFileId = 264995
+            };
+            var songbirdEdition = new Game
+            {
+                Id = 580142,
+                PlatformId = 235,
+                RegionNumber = 1,
+                GameNumber = 3,
+                Title = "Battle Morph",
+                FinaleType = "Retail (v1.0) • Songbird",
+                Overview = "Overwritten IGDB synopsis text.",
+                RomFileId = 0
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { jagCd });
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodeBySeries(235)).Returns(new List<Game> { baseRetail, songbirdEdition });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), songbirdSha1, It.IsAny<string>(), It.IsAny<string>(), "jaguarcd"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "jaguarcd",
+                    DatEntry = new DatEntry
+                    {
+                        GameName = "Battle Morph (USA) (Songbird)",
+                        RomName = "Battle Morph (USA) (Songbird).chd",
+                        Region = "USA",
+                        Sha1 = songbirdSha1
+                    }
+                });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), plainSha1, It.IsAny<string>(), It.IsAny<string>(), "jaguarcd"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "jaguarcd",
+                    DatEntry = new DatEntry
+                    {
+                        GameName = "Battle Morph (USA)",
+                        RomName = "Battle Morph (USA).chd",
+                        Region = "USA",
+                        Sha1 = plainSha1
+                    }
+                });
+
+            var songbirdLocal = new LocalGame { Path = songbirdPath, Series = jagCd };
+            Subject.EnrichLocalGame(songbirdLocal);
+            songbirdLocal.Episodes.Should().ContainSingle().Which.Id.Should().Be(580142);
+
+            var plainLocal = new LocalGame { Path = plainPath, Series = jagCd };
+            Subject.EnrichLocalGame(plainLocal);
+            plainLocal.Episodes.Should().ContainSingle().Which.Id.Should().Be(580141);
+        }
     }
 }

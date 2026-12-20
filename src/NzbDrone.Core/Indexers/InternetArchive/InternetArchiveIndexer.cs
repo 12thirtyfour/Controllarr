@@ -12,6 +12,9 @@ using NzbDrone.Common.Http;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 
@@ -190,6 +193,14 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     var compatiblePayloadFiles = new List<(InternetArchiveFileItem File, long Size, bool IsDatVerified)>();
                     var hasAnyPayloadFile = false;
                     var hasAnyCompatibleFile = false;
+                    var hasDiscSheet = files.Any(f =>
+                        !string.IsNullOrWhiteSpace(f?.Name) &&
+                        !f.IsPrivate() &&
+                        DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(f.Name)));
+                    var looseTrackCount = files.Count(f =>
+                        !string.IsNullOrWhiteSpace(f?.Name) &&
+                        !f.IsPrivate() &&
+                        InternetArchiveParser.LooseDiscTrackExtensions.Contains(Path.GetExtension(f.Name)));
 
                     foreach (var file in files)
                     {
@@ -205,14 +216,22 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             continue;
                         }
 
+                        var isDiscSheet = DiscSheetHelper.IsDiscSheetExtension(ext);
                         var isNonRomExt = string.IsNullOrWhiteSpace(ext) ||
-                                          ext.ToLowerInvariant() is ".xml" or ".sqlite" or ".torrent" or ".json" or ".txt" or ".png" or ".jpg" or ".jpeg" or ".pdf" or ".gif" or ".nfo" or ".sfv" or ".md5" or ".sha1" or ".dat" or ".html" or ".htm" or ".log";
+                                          (!isDiscSheet && InternetArchiveParser.IgnoredArchiveExtensions.Contains(ext));
                         if (isNonRomExt)
                         {
                             continue;
                         }
 
                         hasAnyPayloadFile = true;
+
+                        if (isDiscSheet)
+                        {
+                            // Keep /compress/ rather than resolving directly to a standalone disc sheet.
+                            hasAnyCompatibleFile = true;
+                            continue;
+                        }
 
                         var compatible = string.IsNullOrWhiteSpace(platformSlug) ||
                                          PlatformCompatibilityValidator.IsCompatible(file.Name, platformSlug, platformName, file.Format, identifier);
@@ -239,7 +258,27 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             continue;
                         }
 
+                        var isEligibleDirectFile = isArchive ||
+                                                   ArchiveIntakeExtractor.IsExtractableArchiveFile(file.Name) ||
+                                                   MediaFileExtensions.RomExtensions.Contains(ext);
+                        if (!isEligibleDirectFile)
+                        {
+                            continue;
+                        }
+
                         var singleSize = long.TryParse(file.Size, out var parsedSingleSize) ? parsedSingleSize : 0;
+                        if (singleSize > 0 && singleSize < 1024)
+                        {
+                            continue;
+                        }
+
+                        if (InternetArchiveParser.LooseDiscTrackExtensions.Contains(ext) &&
+                            (hasDiscSheet || looseTrackCount > 1 || InternetArchiveParser.IsLooseDiscTrackFileName(file.Name)))
+                        {
+                            // Keep /compress/ so loose disc tracks remain bundled with their disc sheet/tracks.
+                            continue;
+                        }
+
                         var isCompressed = InternetArchiveParser.CompressedArchiveExtensions.Contains(ext);
                         var isDatVerified = _datCacheService != null &&
                                             !isCompressed &&

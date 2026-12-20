@@ -16,6 +16,7 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
@@ -1264,9 +1265,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     (candidateTitles.Contains(g.Title) ||
                      cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
 
-                var matched = regionMatches.FirstOrDefault(g =>
-                    string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
-                    regionMatches.FirstOrDefault();
+                var matched = RomIntakePipeline.SelectBestEditionMatch(regionMatches, datRawName, targetVersion);
 
                 if (matched == null && !hasExplicitRegion)
                 {
@@ -1274,9 +1273,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         candidateTitles.Contains(g.Title) ||
                         cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
 
-                    matched = crossRegionMatches.FirstOrDefault(g =>
-                        string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
-                        crossRegionMatches.FirstOrDefault();
+                    matched = RomIntakePipeline.SelectBestEditionMatch(crossRegionMatches, datRawName, targetVersion);
                 }
 
                 if (matched != null)

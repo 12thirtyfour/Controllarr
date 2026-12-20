@@ -1172,5 +1172,98 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             uris.Should().Contain(u => u.Contains("ni-roms"));
             uris.Should().NotContain(u => u.Contains("Atari_Jaguar_CD"));
         }
+
+        [Test]
+        public async Task should_keep_compress_url_when_disc_item_contains_only_loose_cue_bin_and_ibg_files()
+        {
+            ((InternetArchiveIndexerSettings)Subject.Definition.Settings).Collections = Array.Empty<string>();
+
+            var searchJson = @"{
+                ""response"": {
+                    ""numFound"": 1,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""Killing_Time_1996_Studio_3DO_US"",
+                            ""title"": ""Killing Time (1996)(Studio 3DO)(US)"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 650000000
+                        }
+                    ]
+                }
+            }";
+
+            var manifestJson = @"{
+                ""result"": [
+                    { ""name"": ""Killing Time (1996)(Studio 3DO)(US).cue"", ""size"": ""120"", ""format"": ""Unknown"" },
+                    { ""name"": ""Killing Time (1996)(Studio 3DO)(US).ibg"", ""size"": ""12288"", ""format"": ""Unknown"" },
+                    { ""name"": ""Killing Time (1996)(Studio 3DO)(US).bin"", ""size"": ""649000000"", ""format"": ""Unknown"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/advancedsearch.php"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), searchJson));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/Killing_Time_1996_Studio_3DO_US/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), manifestJson));
+
+            var releases = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = new Platform { Id = 1, Title = "3DO Interactive Multiplayer", TitleSlug = "3do" },
+                Episodes = new List<Game> { new Game { Title = "Killing Time" } }
+            });
+
+            releases.Should().ContainSingle();
+            releases[0].DownloadUrl.Should().Be("https://archive.org/compress/Killing_Time_1996_Studio_3DO_US");
+        }
+
+        [Test]
+        public async Task should_prefer_self_contained_chd_over_loose_cue_bin_and_ibg_files()
+        {
+            ((InternetArchiveIndexerSettings)Subject.Definition.Settings).Collections = Array.Empty<string>();
+
+            var searchJson = @"{
+                ""response"": {
+                    ""numFound"": 1,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""Total_Eclipse_3DO"",
+                            ""title"": ""Total Eclipse (3DO)"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 700000000
+                        }
+                    ]
+                }
+            }";
+
+            var manifestJson = @"{
+                ""result"": [
+                    { ""name"": ""Total Eclipse (USA).cue"", ""size"": ""120"", ""format"": ""Unknown"" },
+                    { ""name"": ""Total Eclipse (USA).ibg"", ""size"": ""12288"", ""format"": ""Unknown"" },
+                    { ""name"": ""Total Eclipse (USA).bin"", ""size"": ""400000000"", ""format"": ""Unknown"" },
+                    { ""name"": ""Total Eclipse (USA).chd"", ""size"": ""300000000"", ""format"": ""Unknown"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/advancedsearch.php"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), searchJson));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/Total_Eclipse_3DO/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), manifestJson));
+
+            var releases = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = new Platform { Id = 1, Title = "3DO Interactive Multiplayer", TitleSlug = "3do" },
+                Episodes = new List<Game> { new Game { Title = "Total Eclipse" } }
+            });
+
+            releases.Should().ContainSingle();
+            releases[0].DownloadUrl.Should().Be("https://archive.org/download/Total_Eclipse_3DO/Total%20Eclipse%20%28USA%29.chd");
+        }
     }
 }

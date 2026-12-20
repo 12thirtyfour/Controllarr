@@ -1709,9 +1709,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 (candidateTitles.Contains(g.Title) ||
                  cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
 
-            var matched = regionMatches.FirstOrDefault(g =>
-                string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
-                regionMatches.FirstOrDefault();
+            var matched = SelectBestEditionMatch(regionMatches, datRawName, targetVersion);
 
             if (matched == null && !hasExplicitRegion)
             {
@@ -1719,9 +1717,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     (candidateTitles.Contains(g.Title) ||
                      cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
 
-                matched = crossRegionMatches.FirstOrDefault(g =>
-                    string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
-                    crossRegionMatches.FirstOrDefault();
+                matched = SelectBestEditionMatch(crossRegionMatches, datRawName, targetVersion);
             }
 
             if (matched != null)
@@ -1757,6 +1753,83 @@ namespace NzbDrone.Core.MediaFiles.Intake
             }
 
             return null;
+        }
+
+        internal static Game SelectBestEditionMatch(List<Game> matches, string datRawName, string targetVersion)
+        {
+            if (matches == null || matches.Count == 0)
+            {
+                return null;
+            }
+
+            if (matches.Count == 1)
+            {
+                return matches[0];
+            }
+
+            if (!string.IsNullOrWhiteSpace(datRawName))
+            {
+                var exactReleaseToken = $"({datRawName})";
+                var overviewMatches = matches
+                    .Where(g => !string.IsNullOrWhiteSpace(g.Overview) &&
+                                g.Overview.Contains(exactReleaseToken, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (overviewMatches.Count > 0)
+                {
+                    return overviewMatches
+                        .OrderBy(g => g.HasFile ? 1 : 0)
+                        .ThenBy(g => g.Id)
+                        .First();
+                }
+            }
+
+            return matches
+                .OrderByDescending(g => ScoreEditionMatch(g, datRawName, targetVersion))
+                .ThenBy(g => g.HasFile ? 1 : 0)
+                .ThenBy(g => g.Id)
+                .First();
+        }
+
+        private static int ScoreEditionMatch(Game game, string datRawName, string targetVersion)
+        {
+            var rawFinale = string.IsNullOrWhiteSpace(game?.FinaleType) ? "Retail (v1.0)" : game.FinaleType;
+            var parts = rawFinale.Split('•', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var basePart = parts.Length > 0 ? parts[0] : "Retail (v1.0)";
+            var extraParts = parts.Skip(1).ToList();
+            var baseMatches = string.Equals(basePart, targetVersion, StringComparison.OrdinalIgnoreCase);
+
+            if (extraParts.Count > 0)
+            {
+                if (!string.IsNullOrWhiteSpace(datRawName) &&
+                    extraParts.All(part => ContainsDisambiguatorToken(datRawName, part)))
+                {
+                    return (baseMatches ? 100 : 50) + (extraParts.Count * 25);
+                }
+
+                return -50;
+            }
+
+            return baseMatches ? 80 : 0;
+        }
+
+        private static bool ContainsDisambiguatorToken(string datRawName, string token)
+        {
+            if (string.IsNullOrWhiteSpace(datRawName) || string.IsNullOrWhiteSpace(token))
+            {
+                return false;
+            }
+
+            if (datRawName.Contains($"({token})", StringComparison.OrdinalIgnoreCase) ||
+                datRawName.Contains($"[{token}]", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return Regex.IsMatch(
+                datRawName,
+                $@"(?:^|[^A-Za-z0-9]){Regex.Escape(token)}(?:$|[^A-Za-z0-9])",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         private static string CleanTitleForMatch(string title)
