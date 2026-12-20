@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Common.Extensions;
@@ -69,6 +70,11 @@ namespace NzbDrone.Core.IndexerSearch
             return 3;
         }
 
+        private static string NormalizeBulkSearchTitleKey(string title)
+        {
+            return Regex.Replace(title, @"[^\p{L}\p{N}]+", " ").Trim();
+        }
+
         private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch)
         {
             var missingEpisodes = episodes.Where(e => !e.HasFile).ToList();
@@ -80,6 +86,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             _logger.ProgressInfo("Performing search for {0} games", missingEpisodes.Count);
             var downloadedCount = 0;
+            var searchedTitleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             var orderedEpisodes = missingEpisodes
                 .OrderBy(e => GetSearchRegionPriority(e.RegionNumber))
@@ -100,6 +107,16 @@ namespace NzbDrone.Core.IndexerSearch
                     {
                         downloadedCount++;
                         continue;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(episode.Title))
+                    {
+                        var titleKey = $"{episode.PlatformId}|{episode.RegionNumber}|{NormalizeBulkSearchTitleKey(episode.Title)}";
+                        if (!searchedTitleKeys.Add(titleKey))
+                        {
+                            _logger.Debug("Skipping duplicate bulk indexer search for '{0}' (Platform {1}, Region {2}); identical title already searched in this batch.", episode.Title, episode.PlatformId, episode.RegionNumber);
+                            continue;
+                        }
                     }
 
                     var decisions = await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false);

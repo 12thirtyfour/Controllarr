@@ -1364,7 +1364,7 @@ namespace NzbDrone.Core.MediaFiles
             return null;
         }
 
-        private static bool ShouldExtractRejectedArchive(ImportDecision decision)
+        private bool ShouldExtractRejectedArchive(ImportDecision decision)
         {
             if (decision == null || decision.Approved)
             {
@@ -1394,6 +1394,68 @@ namespace NzbDrone.Core.MediaFiles
             if (onlyAlreadyImported && !ArchiveRepackService.HasNestedArchiveEntries(decisionPath))
             {
                 return false;
+            }
+
+            if (reasons.Contains(ImportRejectionReason.UnverifiedRomHash) &&
+                RomHashHelper.HasAnyComputedHash(decision.LocalEpisode?.RomHashes))
+            {
+                try
+                {
+                    var entries = ArchiveIntakeExtractor.ListArchiveEntries(decisionPath);
+                    var hasNestedArchive = false;
+                    var hasDiscSheetOrConvertibleDisc = false;
+                    var hasBios = false;
+                    var romEntryCount = 0;
+
+                    foreach (var rawEntry in entries)
+                    {
+                        var norm = ArchiveRepackService.NormalizeArchiveEntryPath(rawEntry);
+                        var name = Path.GetFileName(norm);
+                        if (string.IsNullOrWhiteSpace(name) ||
+                            ArchiveRepackService.IsJunkEntry(norm, name) ||
+                            ArchiveRepackService.IsNonRomArchiveJunkFile(norm))
+                        {
+                            continue;
+                        }
+
+                        if (ArchiveIntakeExtractor.IsExtractableArchiveFile(name))
+                        {
+                            hasNestedArchive = true;
+                            break;
+                        }
+
+                        if ((_biosService != null && _biosService.IsKnownBiosFileName(name)) ||
+                            RegionHelper.IsBios(name, null, null, norm))
+                        {
+                            hasBios = true;
+                            continue;
+                        }
+
+                        var ext = Path.GetExtension(name);
+                        if (DiscSheetHelper.IsDiscSheetExtension(ext) ||
+                            ext.Equals(".chd", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".rvz", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasDiscSheetOrConvertibleDisc = true;
+                            break;
+                        }
+
+                        if (MediaFileExtensions.RomExtensions.Contains(ext))
+                        {
+                            romEntryCount++;
+                        }
+                    }
+
+                    if (!hasNestedArchive && !hasDiscSheetOrConvertibleDisc && !hasBios && romEntryCount == 1)
+                    {
+                        _logger.Debug("Skipping full extraction of unverified single-ROM archive '{0}' (stream hash already verified as non-matching).", Path.GetFileName(decisionPath));
+                        return false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Trace(ex, "Unable to pre-inspect rejected archive '{0}'; falling back to extraction.", decisionPath);
+                }
             }
 
             return true;

@@ -1569,5 +1569,69 @@ namespace NzbDrone.Core.Test.MediaFiles
                 }
             }
         }
+
+        [Test]
+        public void should_not_extract_unverified_single_rom_archive_with_msu1_audio_tracks()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_msu1_skip_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var archivePath = Path.Combine(tempDir, "renderingrangerr2msu1snes.zip");
+                using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+                {
+                    using (var s = zip.CreateEntry("Rendering Ranger R2 (Japan) (MSU1).sfc").Open())
+                    {
+                        s.Write(new byte[] { 1, 2, 3, 4 });
+                    }
+
+                    using (var pcm = zip.CreateEntry("track-1.pcm").Open())
+                    {
+                        pcm.Write(new byte[] { 5, 6, 7, 8 });
+                    }
+                }
+
+                var platform = new Platform { Id = 14, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(tempDir, "Library") };
+                var downloadItem = new DownloadClientItem { DownloadId = "dl-msu1", Title = "Rendering Ranger R2 MSU1" };
+
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(archivePath)).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FileExists(archivePath)).Returns(true);
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(s => s.GetImportDecisions(It.IsAny<List<string>>(), platform, downloadItem, It.IsAny<ParsedGameInfo>(), null, true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(
+                            new LocalGame
+                            {
+                                Path = archivePath,
+                                Series = platform,
+                                RomHashes = new Dictionary<string, string>
+                                {
+                                    { "SHA-1", "1111111111111111111111111111111111111111" }
+                                }
+                            },
+                            new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash"))
+                    });
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(s => s.Import(It.IsAny<List<ImportDecision>>(), true, downloadItem, It.IsAny<ImportMode>()))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                        d.Select(x => new ImportResult(x, x.Rejections.Select(r => r.Message).ToArray())).ToList());
+
+                var results = Subject.ProcessPath(archivePath, ImportMode.Auto, platform, downloadItem);
+
+                results.Should().ContainSingle();
+                results[0].Result.Should().Be(ImportResultType.Rejected);
+                results[0].ImportDecision.Rejections.First().Reason.Should().Be(ImportRejectionReason.UnverifiedRomHash);
+                Directory.GetDirectories(tempDir).Should().BeEmpty();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

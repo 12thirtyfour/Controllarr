@@ -161,6 +161,13 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
             // Tier 1: Search preferred archives first (direct file metadata + collection-scoped search)
             var normalizedPlatformSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(platformSlug, platformName);
+            if (!string.IsNullOrWhiteSpace(platformSlug))
+            {
+                primaryArchiveIds = primaryArchiveIds
+                    .Where(id => PlatformCompatibilityValidator.IsCompatible(id, platformSlug, platformName, null, id))
+                    .ToList();
+            }
+
             if (string.Equals(normalizedPlatformSlug, "uzebox", StringComparison.OrdinalIgnoreCase))
             {
                 foreach (var uzeArchiveId in new[] { "uzebox_bt", "pack-roms-uzebox" })
@@ -202,7 +209,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
                         foreach (var term in pagedTerms)
                         {
-                            pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: true, maxPagesOverride: 1));
+                            pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: true, maxPagesOverride: 1, primaryArchiveIdsOverride: primaryArchiveIds));
                         }
 
                         pageableRequests.AddTier();
@@ -215,7 +222,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         // archives win whenever valid.
                         if (pagedTerms.Count > 0)
                         {
-                            pageableRequests.Add(GetPagedRequests(pagedTerms[0], platformParam, ignorePrimaryArchives: false, isCollectionSearch: false, maxPagesOverride: 1));
+                            pageableRequests.Add(GetPagedRequests(pagedTerms[0], platformParam, ignorePrimaryArchives: false, isCollectionSearch: false, maxPagesOverride: 1, primaryArchiveIdsOverride: primaryArchiveIds));
                         }
                     }
                 }
@@ -223,7 +230,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                 {
                     foreach (var term in pagedTerms)
                     {
-                        pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: isPlatformCollection, maxPagesOverride: 1));
+                        pageableRequests.Add(GetPagedRequests(term, platformParam, ignorePrimaryArchives: false, isCollectionSearch: isPlatformCollection, maxPagesOverride: 1, primaryArchiveIdsOverride: primaryArchiveIds));
                     }
                 }
             }
@@ -457,9 +464,10 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             bool isCollectionSearch = false,
             int? maxPagesOverride = null,
             string platformLuceneClause = null,
-            bool titleScoped = false)
+            bool titleScoped = false,
+            List<string> primaryArchiveIdsOverride = null)
         {
-            var query = BuildQuery(term, ignorePrimaryArchives, isCollectionSearch, platformLuceneClause, titleScoped);
+            var query = BuildQuery(term, ignorePrimaryArchives, isCollectionSearch, platformLuceneClause, titleScoped, primaryArchiveIdsOverride);
             var baseUrl = (Settings?.BaseUrl ?? "https://archive.org").TrimEnd('/');
             var totalPages = maxPagesOverride ?? MaxPages;
 
@@ -476,14 +484,15 @@ namespace NzbDrone.Core.Indexers.InternetArchive
             bool ignorePrimaryArchives = false,
             bool isCollectionSearch = false,
             string platformLuceneClause = null,
-            bool titleScoped = false)
+            bool titleScoped = false,
+            List<string> primaryArchiveIdsOverride = null)
         {
             var collections = !ignorePrimaryArchives
-                ? Settings?.PrimaryArchiveUrls?
+                ? (primaryArchiveIdsOverride ?? Settings?.PrimaryArchiveUrls?
                     .Select(InternetArchiveIndexerSettings.ExtractIdentifier)
                     .Where(c => !c.IsNullOrWhiteSpace())
                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList() ?? new List<string>()
+                    .ToList() ?? new List<string>())
                 : new List<string>();
             string collectionQuery = null;
 

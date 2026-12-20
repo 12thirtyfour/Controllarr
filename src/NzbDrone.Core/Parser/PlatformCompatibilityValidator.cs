@@ -51,7 +51,7 @@ namespace NzbDrone.Core.Parser
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex PcNonConsoleRegex = new Regex(
-            @"[\(\[]\s*(?:PC(?![\s._-]*(?:Engine|FX))\b[^\)\]]*|IBM[\s._-]*PC|Windows(?:\s+(?:3\.1|95|98|ME|2000|XP|Vista|7|8|10|11))?|Win(?:32|64|95|98|XP)|MS-?DOS|DOS|DOSBox|Mac(?:OS)?|OS\s*X|Linux|Steam|GOG|PC-?98|PC-?88|Atari[\s._-]*(?:ST|STE|Falcon|400|800|XL|XE)|Amiga(?![\s._-]*CD32)|Commodore[\s._-]*(?:64|128|VIC-?20|PET)|MSX2?|BBC[\s._-]*Micro|Acorn[\s._-]*(?:Electron|Archimedes)|TRS-?80|TI-?99|Sharp[\s._-]*X68000|FM[\s._-]*Towns|Sinclair[\s._-]*QL|iOS|iPhone|iPad|Android|Roblox|OST|Soundtrack|FLAC|MP3|PDF|EPUB|CBR|CBZ|Strategy[\s._-]+Guide)\s*[\)\]]|\b(?:pc[\s._-]+(?:games?|images?|dis[ck]s?|cd(?:-?rom)?|dvd(?:-?rom)?|isos?|rips?|repacks?|versions?|ports?|releases?|editions?|install(?:er)?s?|setup|cracks?|patches?|compatibles?)|(?:for|on)[\s._-]+pc|ibm[\s._-]+pc|ms-?dos|dos[\s._-]+(?:images?|dis[ck]s?|versions?|ports?|games?)|dosbox|win3\.?1|win95|win98|win32|win64|windows[\s._-]+(?:3\.1|95|98|xp|vista|7|8|10|11|version|port|release|edition|installer|setup)|(?:macos|linux|android)[\s._-]+(?:version|port|release|edition|installer|setup|apk)|gog[\s._-]+(?:games?|installer|edition|rip)|steam[\s._-]+(?:rip|repack|edition|version|port|release|pc)|apple\s*ii|commodore[\s._-]+(?:64|128|vic-?20|pet)|zx\s*spectrum|amstrad\s+cpc|pc-98|pc-88|atari[\s._-]+(?:st|ste|falcon|800|xl|xe)|bbc[\s._-]+micro|x68000|fm[\s._-]+towns|roblox|bloxcards?wiki|strategy[\s._-]+guide|official[\s._-]+soundtrack|original[\s._-]+soundtrack)\b|(?-i:\biOS\b)|softwarelibrary_msdos|softwarelibrary_win|softwarelibrary_mac|softwarelibrary_c64|softwarelibrary_amiga",
+            @"[\(\[]\s*(?:PC(?![\s._-]*(?:Engine|FX))\b[^\)\]]*|IBM[\s._-]*PC|Windows(?:\s+(?:3\.1|95|98|ME|2000|XP|Vista|7|8|10|11))?|Win(?:32|64|95|98|XP)|MS-?DOS|DOS|DOSBox|Mac(?:OS)?|OS\s*X|Linux|Steam|GOG|PC-?98|PC-?88|Atari[\s._-]*(?:ST|STE|Falcon|400|800|XL|XE)|Amiga(?![\s._-]*CD32)|Commodore[\s._-]*(?:64|128|VIC-?20|PET)|MSX2?|BBC[\s._-]*Micro|Acorn[\s._-]*(?:Electron|Archimedes)|TRS-?80|TI-?99|Sharp[\s._-]*X68000|FM[\s._-]*Towns|Sinclair[\s._-]*QL|iOS|iPhone|iPad|Android|Roblox|OST|Soundtrack|FLAC|MP3|PDF|EPUB|CBR|CBZ|Strategy[\s._-]+Guide|Mobile|J2ME|Java|Symbian|128K|48K|ZX[\s._-]*Spectrum|Apple[\s._-]*(?:II|2|IIe|IIgs))\s*[\)\]]|\b(?:pc[\s._-]+(?:games?|images?|dis[ck]s?|cd(?:-?rom)?|dvd(?:-?rom)?|isos?|rips?|repacks?|versions?|ports?|releases?|editions?|install(?:er)?s?|setup|cracks?|patches?|compatibles?)|(?:for|on)[\s._-]+pc|ibm[\s._-]+pc|ms-?dos|dos[\s._-]+(?:images?|dis[ck]s?|versions?|ports?|games?)|dosbox|win3\.?1|win95|win98|win32|win64|windows[\s._-]+(?:3\.1|95|98|xp|vista|7|8|10|11|version|port|release|edition|installer|setup)|(?:macos|linux|android)[\s._-]+(?:version|port|release|edition|installer|setup|apk)|gog[\s._-]+(?:games?|installer|edition|rip)|steam[\s._-]+(?:rip|repack|edition|version|port|release|pc)|apple\s*ii|commodore[\s._-]+(?:64|128|vic-?20|pet)|zx\s*spectrum|amstrad\s+cpc|pc-98|pc-88|atari[\s._-]+(?:st|ste|falcon|800|xl|xe)|bbc[\s._-]+micro|x68000|fm[\s._-]+towns|roblox|bloxcards?wiki|strategy[\s._-]+guide|official[\s._-]+soundtrack|original[\s._-]+soundtrack)\b|(?-i:\biOS\b)|softwarelibrary_msdos|softwarelibrary_win|softwarelibrary_mac|softwarelibrary_c64|softwarelibrary_amiga|(?:^|\b)a8b_|softwarelibrary_apple|softwarelibrary_zx|softwarelibrary_atari",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Dictionary<string, string[]> PlatformAliases = PlatformCatalogService.PlatformAliases;
@@ -231,6 +231,9 @@ namespace NzbDrone.Core.Parser
             // Neo Geo
             (new Regex(@"(?:\b|_|\[|\()(?:neo\s*geo|neogeo|aes|mvs)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "neogeo"),
 
+            // Explicit Arcade / MAME / FBNeo platform tag (bracketed or parenthesized only to avoid matching titles like "Arcade Classic No. 1")
+            (new Regex(@"(?:\[|\()\s*(?:arcade|mame|fbneo)\s*(?:\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "arcade"),
+
             // Atari 2600 / 7800 / Lynx / Jaguar
             (new Regex(@"(?:\b|_|\[|\()(?:atari\s*2600|a2600)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "atari2600"),
             (new Regex(@"(?:\b|_|\[|\()(?:atari\s*7800|a7800)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "atari7800"),
@@ -251,7 +254,7 @@ namespace NzbDrone.Core.Parser
             (new Regex(@"(?:\b|_|\[|\()(?:commodore[\s._-]*(?:amiga[\s._-]*)?cd32|amiga[\s._-]*cd32|cd32)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "cd32"),
 
             // Atari 5200
-            (new Regex(@"(?:\b|_|\[|\()(?:atari\s*5200|a5200)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "atari5200"),
+            (new Regex(@"(?:\b|_|\[|\()(?:atari\s*5200|a5200)(?:\b|_|\]|\))|(?:\[|\()5200(?:\]|\))|(?:^|_)5200(?:_|\.)", RegexOptions.IgnoreCase | RegexOptions.Compiled), "atari5200"),
 
             // ColecoVision
             (new Regex(@"(?:\b|_|\[|\()(?:colecovision|coleco)(?:\b|_|\]|\))", RegexOptions.IgnoreCase | RegexOptions.Compiled), "colecovision"),
@@ -594,6 +597,11 @@ namespace NzbDrone.Core.Parser
                 return true;
             }
 
+            if (string.Equals(detectedSlug, "arcade", StringComparison.OrdinalIgnoreCase) && IsArcadePlatform(targetSlug))
+            {
+                return true;
+            }
+
             return false;
         }
 
@@ -860,7 +868,12 @@ namespace NzbDrone.Core.Parser
 
             ext = ext.ToLowerInvariant();
 
-            if (ext is ".exe" or ".msi" or ".bat" or ".cmd" or ".com" or ".appimage" or ".dmg" or ".apk" or ".ipa" or ".rbxl" or ".rbxm")
+            if (ext is ".exe" or ".msi" or ".bat" or ".cmd" or ".com" or ".appimage" or ".dmg" or ".apk" or ".ipa" or ".rbxl" or ".rbxm" or
+                ".atr" or ".xex" or ".xfd" or ".dcm" or ".cas" or
+                ".jar" or ".jad" or ".sis" or ".sisx" or
+                ".z80" or ".tzx" or ".tap" or ".sna" or ".szx" or ".trd" or ".scl" or
+                ".woz" or ".2mg" or ".nib" or
+                ".d64" or ".t64" or ".prg" or ".g64" or ".d81")
             {
                 return false;
             }

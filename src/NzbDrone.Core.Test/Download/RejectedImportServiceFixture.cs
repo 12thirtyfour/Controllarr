@@ -44,6 +44,8 @@ namespace NzbDrone.Core.Test.Download
             trackedDownload.State.Should().Be(TrackedDownloadState.FailedPending);
             trackedDownload.SkipBlocklist.Should().BeFalse();
             trackedDownload.DownloadItem.CanBeRemoved.Should().BeTrue();
+            trackedDownload.StatusMessages.Should().ContainSingle();
+            trackedDownload.StatusMessages[0].Messages.Should().Contain("Matches already imported library file");
         }
 
         [Test]

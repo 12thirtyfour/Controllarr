@@ -294,7 +294,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         return new MetadataScraperTestResultModel { Success = false, Message = "No response from ScreenScraper.fr." };
                     }
 
-                    var trimmed = (resp.Content ?? string.Empty).Trim();
+                    var trimmed = DecodeUtf8ResponseContent(resp).Trim();
                     if (!trimmed.StartsWith("{", StringComparison.Ordinal))
                     {
                         var singleLine = trimmed.Replace("\r", " ").Replace("\n", " ").Trim();

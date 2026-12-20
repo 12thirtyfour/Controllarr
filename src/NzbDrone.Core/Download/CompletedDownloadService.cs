@@ -366,7 +366,8 @@ namespace NzbDrone.Core.Download
                     c.Result != ImportResultType.Imported &&
                     ((c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.GameAlreadyImported) == true) ||
                      (c.ImportDecision?.Rejections?.Any(r => r.Reason == ImportRejectionReason.DuplicateLibraryHash) == true &&
-                      c.ImportDecision?.LocalEpisode?.Episodes?.Any() == true)));
+                      c.ImportDecision?.LocalEpisode?.Episodes?.Any() == true &&
+                      c.ImportDecision.LocalEpisode.Episodes.All(e => e.HasFile))));
 
                 var allRemainingRejectionsSkippable = importResults
                     .Where(c => c.Result != ImportResultType.Imported)

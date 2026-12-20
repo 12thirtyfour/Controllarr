@@ -1400,5 +1400,16 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                 NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
             }
         }
+
+        [Test]
+        public void should_decode_utf8_screenscraper_response_bytes_without_mojibake_when_charset_omitted()
+        {
+            const string expected = "Erreur de login : Vérifier vos identifiants développeur !";
+            var utf8Bytes = Encoding.UTF8.GetBytes(expected);
+            var headers = new HttpHeader { { "Content-Type", "text/html" } };
+            var response = new HttpResponse(new HttpRequest("https://api.screenscraper.fr/api2/ssuserInfos.php"), headers, utf8Bytes, HttpStatusCode.OK);
+
+            GameMediaAssetService.DecodeUtf8ResponseContent(response).Should().Be(expected);
+        }
     }
 }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using NzbDrone.Common.Http;
@@ -13,6 +14,30 @@ namespace NzbDrone.Core.MetadataSource.Game
 {
     public partial class GameMediaAssetService
     {
+        private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+        internal static string DecodeUtf8ResponseContent(HttpResponse response)
+        {
+            if (response == null)
+            {
+                return string.Empty;
+            }
+
+            if (response.ResponseData != null && response.ResponseData.Length > 0)
+            {
+                try
+                {
+                    return StrictUtf8.GetString(response.ResponseData);
+                }
+                catch (DecoderFallbackException)
+                {
+                    // Fall back to HttpResponse.Content when bytes are non-UTF-8 (e.g., Latin-1)
+                }
+            }
+
+            return response.Content ?? string.Empty;
+        }
+
         internal static int GetEffectiveMaxRequestsPerMinute(string scraperId)
         {
             return ScraperRateLimitService.DefaultInstance.GetEffectiveMaxRequestsPerMinute(scraperId);
@@ -112,7 +137,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 var url = $"https://api.screenscraper.fr/api2/jeuRecherche.php?output=json{devParams}&ssid={Uri.EscapeDataString(scraper.Username)}&sspassword={Uri.EscapeDataString(scraper.Password)}&softname=Controllarr&recherche={Uri.EscapeDataString(gameTitle)}";
                 var response = ExecuteRateLimitedRequest(scraper.Id, url);
-                if (response != null && TryParseScraperJson(scraper.Id, scraper.Name, response.Content, out var doc))
+                if (response != null && TryParseScraperJson(scraper.Id, scraper.Name, DecodeUtf8ResponseContent(response), out var doc))
                 {
                     using (doc)
                     {
@@ -179,7 +204,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 var url = $"https://api.thegamesdb.net/v1/Games/ByGameName?apikey={Uri.EscapeDataString(scraper.ApiKey)}&name={Uri.EscapeDataString(gameTitle)}&include=boxart";
                 var response = ExecuteRateLimitedRequest(scraper.Id, url);
-                if (response != null && TryParseScraperJson(scraper.Id, scraper.Name, response.Content, out var doc))
+                if (response != null && TryParseScraperJson(scraper.Id, scraper.Name, DecodeUtf8ResponseContent(response), out var doc))
                 {
                     using (doc)
                     {

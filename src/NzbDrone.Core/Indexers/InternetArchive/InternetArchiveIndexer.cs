@@ -149,7 +149,7 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     continue;
                 }
 
-                if (inspected >= 3 ||
+                if (inspected >= 10 ||
                     string.IsNullOrWhiteSpace(release.DownloadUrl) ||
                     !release.DownloadUrl.Contains("/compress/", StringComparison.OrdinalIgnoreCase))
                 {
@@ -187,6 +187,8 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                     }
 
                     var candidateArchives = new List<(InternetArchiveFileItem File, long Size, bool IsDatVerified, bool MatchesTerm)>();
+                    var compatiblePayloadFiles = new List<(InternetArchiveFileItem File, long Size, bool IsDatVerified)>();
+                    var hasAnyPayloadFile = false;
                     var hasAnyCompatibleFile = false;
 
                     foreach (var file in files)
@@ -203,13 +205,24 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             continue;
                         }
 
+                        var isNonRomExt = string.IsNullOrWhiteSpace(ext) ||
+                                          ext.ToLowerInvariant() is ".xml" or ".sqlite" or ".torrent" or ".json" or ".txt" or ".png" or ".jpg" or ".jpeg" or ".pdf" or ".gif" or ".nfo" or ".sfv" or ".md5" or ".sha1" or ".dat" or ".html" or ".htm" or ".log";
+                        if (isNonRomExt)
+                        {
+                            continue;
+                        }
+
+                        hasAnyPayloadFile = true;
+
                         var compatible = string.IsNullOrWhiteSpace(platformSlug) ||
                                          PlatformCompatibilityValidator.IsCompatible(file.Name, platformSlug, platformName, file.Format, identifier);
 
-                        if (compatible)
+                        if (!compatible)
                         {
-                            hasAnyCompatibleFile = true;
+                            continue;
                         }
+
+                        hasAnyCompatibleFile = true;
 
                         var isArchive = ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
                                         ext.Equals(".7z", StringComparison.OrdinalIgnoreCase) ||
@@ -217,27 +230,12 @@ namespace NzbDrone.Core.Indexers.InternetArchive
 
                         if (isCollectionSearch)
                         {
-                            if (compatible && isArchive)
+                            if (isArchive)
                             {
                                 var fileSize = long.TryParse(file.Size, out var parsedSize) ? parsedSize : 0;
                                 candidateArchives.Add((file, fileSize, false, true));
                             }
 
-                            continue;
-                        }
-
-                        var isNonRomExt = string.IsNullOrWhiteSpace(ext) ||
-                                          ext.ToLowerInvariant() is ".xml" or ".sqlite" or ".torrent" or ".json" or ".txt" or ".png" or ".jpg" or ".jpeg" or ".pdf" or ".gif" or ".nfo" or ".sfv" or ".md5" or ".sha1" or ".dat" or ".html" or ".htm" or ".log";
-                        if (!compatible || isNonRomExt)
-                        {
-                            continue;
-                        }
-
-                        var fileNameOnly = Path.GetFileName(file.Name);
-                        var matchesTerm = string.IsNullOrWhiteSpace(searchTerm) ||
-                                          InternetArchiveParser.MatchesSearchTerm(fileNameOnly, file.Name, searchTerm);
-                        if (!matchesTerm)
-                        {
                             continue;
                         }
 
@@ -247,12 +245,22 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                                             !isCompressed &&
                                             InternetArchiveParser.MatchesDatCache(_datCacheService, file.Sha1, file.Crc32, file.Md5);
 
+                        compatiblePayloadFiles.Add((file, singleSize, isDatVerified));
+
+                        var fileNameOnly = Path.GetFileName(file.Name);
+                        var matchesTerm = string.IsNullOrWhiteSpace(searchTerm) ||
+                                          InternetArchiveParser.MatchesSearchTerm(fileNameOnly, file.Name, searchTerm);
+                        if (!matchesTerm)
+                        {
+                            continue;
+                        }
+
                         candidateArchives.Add((file, singleSize, isDatVerified, true));
                     }
 
-                    if (isCollectionSearch && !string.IsNullOrWhiteSpace(platformSlug) && !hasAnyCompatibleFile)
+                    if (!string.IsNullOrWhiteSpace(platformSlug) && !hasAnyCompatibleFile && (isCollectionSearch || hasAnyPayloadFile))
                     {
-                        _logger.Debug("Skipping Internet Archive collection '{0}' ({1}): manifest contains no files compatible with '{2}'.", release.Title, identifier, platformSlug);
+                        _logger.Debug("Skipping Internet Archive item '{0}' ({1}): manifest contains no files compatible with '{2}'.", release.Title, identifier, platformSlug);
                         continue;
                     }
 
@@ -263,6 +271,12 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             .ThenByDescending(c => c.Size > 0)
                             .ThenBy(c => c.Size)
                             .FirstOrDefault();
+
+                    if (bestArchive.File == null && !isCollectionSearch && compatiblePayloadFiles.Count == 1)
+                    {
+                        var soleFile = compatiblePayloadFiles[0];
+                        bestArchive = (soleFile.File, soleFile.Size, soleFile.IsDatVerified, false);
+                    }
 
                     if (bestArchive.File != null)
                     {

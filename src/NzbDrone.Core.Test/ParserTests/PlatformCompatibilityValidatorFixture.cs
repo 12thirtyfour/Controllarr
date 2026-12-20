@@ -363,5 +363,26 @@ namespace NzbDrone.Core.Test.ParserTests
             PlatformCompatibilityValidator.GetPlatformByExtension(".z64").Should().Be("n64");
             PlatformCompatibilityValidator.GetPlatformByExtension(".ndd").Should().Be("64dd");
         }
+
+        [TestCase("Centipede.atr", "gb", "Nintendo Game Boy", null, false)]
+        [TestCase("Castlevania.jar", "gba", "Nintendo Game Boy Advance", null, false)]
+        [TestCase("Rod-Land.z80", "gb", "Nintendo Game Boy", null, false)]
+        [TestCase("Centipede", "gb", "Nintendo Game Boy", "a8b_Centipede_1982_Atari_US_k_file", false)]
+        [TestCase("Centipede [5200]", "gb", "Nintendo Game Boy", null, false)]
+        [TestCase("Castlevania: Aria Of Sorrow (Mobile)", "gba", "Nintendo Game Boy Advance", null, false)]
+        [TestCase("Rod-Land [128K]", "nes", "Nintendo Entertainment System", null, false)]
+        [TestCase("Rod-Land (1990) (Action Platformer) (Arcade)", "gb", "Nintendo Game Boy", null, false)]
+        [TestCase("Arcade Classic No. 1 - Asteroids & Missile Command (USA).gb", "gb", "Nintendo Game Boy", null, true)]
+        [TestCase("Rod-Land (1990) (Action Platformer) (Arcade)", "arcade", "Arcade", null, true)]
+        [TestCase("Rod-Land (1990) (Action Platformer) (Arcade)", "mame", "MAME", null, true)]
+        public void should_reject_wrong_platform_retro_computer_mobile_and_arcade_tags(
+            string releaseTitle,
+            string platformSlug,
+            string platformName,
+            string archiveId,
+            bool expected)
+        {
+            PlatformCompatibilityValidator.IsCompatible(releaseTitle, platformSlug, platformName, null, archiveId).Should().Be(expected);
+        }
     }
 }

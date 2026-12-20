@@ -246,5 +246,26 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(702, It.IsAny<bool>(), false), Times.Once);
         }
+
+        [Test]
+        public void should_deduplicate_identical_normalized_titles_within_same_bulk_search_batch()
+        {
+            var game1 = new Game { Id = 801, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's - Escape From Camp Deadly", Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 802, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
+            var gameEur = new Game { Id = 803, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionEurope, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Returns(new List<Game> { game1, game2, gameEur });
+
+            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game1, true, false), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game2, true, false), Times.Never);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(gameEur, true, false), Times.Once);
+        }
     }
 }

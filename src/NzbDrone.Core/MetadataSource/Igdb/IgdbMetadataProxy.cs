@@ -284,12 +284,13 @@ namespace NzbDrone.Core.MetadataSource.Igdb
                     }
                 }
 
-                if (response == null || response.HasHttpError || string.IsNullOrWhiteSpace(response.Content))
+                var rawContent = Game.GameMediaAssetService.DecodeUtf8ResponseContent(response);
+                if (response == null || response.HasHttpError || string.IsNullOrWhiteSpace(rawContent))
                 {
                     return results;
                 }
 
-                var trimmedContent = response.Content.Trim();
+                var trimmedContent = rawContent.Trim();
                 if (!trimmedContent.StartsWith('{') && !trimmedContent.StartsWith('['))
                 {
                     if (trimmedContent.Contains("Erreur de login", StringComparison.OrdinalIgnoreCase) ||

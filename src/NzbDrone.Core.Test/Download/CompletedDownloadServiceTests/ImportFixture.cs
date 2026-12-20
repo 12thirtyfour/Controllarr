@@ -754,7 +754,7 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
         {
             GivenSeriesMatch();
 
-            var game = new Game { Id = 42, Title = "Top Hunter - Roddy & Cathy" };
+            var game = new Game { Id = 42, Title = "Top Hunter - Roddy & Cathy", RomFileId = 100 };
             _trackedDownload.RemoteEpisode.Episodes = new List<Game> { game };
 
             Mocker.GetMock<IDownloadedGamesImportService>()
@@ -776,6 +776,38 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Import(_trackedDownload);
 
             AssertImported();
+        }
+
+        [Test]
+        public void should_fail_and_blocklist_when_duplicate_library_hash_targets_missing_game_slot()
+        {
+            GivenSeriesMatch();
+
+            var missingGame = new Game { Id = 44, Title = "Castlevania Legends", RomFileId = 0 };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Game> { missingGame };
+
+            var rejectedResult = new ImportResult(
+                new ImportDecision(
+                    new LocalGame { Path = @"C:\TestPath\gbcastlevanialegends.zip", Episodes = new List<Game> { missingGame } },
+                    new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "ROM with matching hash has already been imported")),
+                "ROM with matching hash has already been imported");
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult> { rejectedResult });
+
+            Mocker.GetMock<IRejectedImportService>()
+                  .Setup(v => v.Process(_trackedDownload, rejectedResult))
+                  .Callback<TrackedDownload, ImportResult>((td, _) => td.Fail())
+                  .Returns(true);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.FailedPending);
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.IsAny<DownloadCompletedEvent>()), Times.Never());
+            Mocker.GetMock<IRejectedImportService>()
+                  .Verify(v => v.Process(_trackedDownload, rejectedResult), Times.Once());
         }
 
         [Test]

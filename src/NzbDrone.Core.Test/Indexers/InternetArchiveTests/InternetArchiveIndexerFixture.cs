@@ -1087,5 +1087,90 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             releases[0].DownloadUrl.Should().Be("https://archive.org/download/snes_pack_direct/SNES_No_Intro_2025.zip");
             releases[0].Size.Should().Be(524288000);
         }
+
+        [Test]
+        public async Task should_skip_single_game_item_when_manifest_has_only_incompatible_payload_files()
+        {
+            ((InternetArchiveIndexerSettings)Subject.Definition.Settings).Collections = Array.Empty<string>();
+
+            var searchJson = @"{
+                ""response"": {
+                    ""numFound"": 2,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""centipede_wrong_atari"",
+                            ""title"": ""Centipede (Game Boy)"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 16384
+                        },
+                        {
+                            ""identifier"": ""centipede_valid_gb"",
+                            ""title"": ""Centipede (USA, Europe) Game Boy"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 65536
+                        }
+                    ]
+                }
+            }";
+
+            var wrongManifest = @"{
+                ""result"": [
+                    { ""name"": ""centipede_wrong_atari_meta.xml"", ""size"": ""1024"", ""format"": ""Metadata"" },
+                    { ""name"": ""Centipede_1982.atr"", ""size"": ""8720"", ""format"": ""Unknown"" }
+                ]
+            }";
+
+            var validManifest = @"{
+                ""result"": [
+                    { ""name"": ""centipede_valid_gb_meta.xml"", ""size"": ""1024"", ""format"": ""Metadata"" },
+                    { ""name"": ""Centipede (USA, Europe).gb"", ""size"": ""65536"", ""format"": ""Unknown"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/advancedsearch.php"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), searchJson));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/centipede_wrong_atari/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), wrongManifest));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/centipede_valid_gb/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), validManifest));
+
+            var releases = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = new Platform { Id = 1, Title = "Nintendo Game Boy", TitleSlug = "gb" },
+                Episodes = new List<Game> { new Game { Title = "Centipede" } }
+            });
+
+            releases.Should().ContainSingle();
+            releases[0].DownloadUrl.Should().Be("https://archive.org/download/centipede_valid_gb/Centipede%20%28USA%2C%20Europe%29.gb");
+        }
+
+        [Test]
+        public void should_filter_incompatible_single_platform_primary_archives_from_search_requests()
+        {
+            var settings = new InternetArchiveIndexerSettings
+            {
+                BaseUrl = "https://archive.org",
+                PrimaryArchiveUrls = new[] { "htgdb-gamepacks", "Atari_Jaguar_CD", "ni-roms" }
+            };
+
+            var generator = new InternetArchiveRequestGenerator { Settings = settings };
+            var criteria = new SingleEpisodeSearchCriteria
+            {
+                Series = new Platform { Id = 1, Title = "Nintendo Game Boy", TitleSlug = "gb" },
+                Episodes = new List<Game> { new Game { Title = "Centipede" } }
+            };
+
+            var uris = generator.GetSearchRequests(criteria).GetAllTiers().SelectMany(x => x).Select(r => r.HttpRequest.Url.FullUri).ToList();
+
+            uris.Should().Contain(u => u.Contains("htgdb-gamepacks"));
+            uris.Should().Contain(u => u.Contains("ni-roms"));
+            uris.Should().NotContain(u => u.Contains("Atari_Jaguar_CD"));
+        }
     }
 }
