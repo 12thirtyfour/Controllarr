@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Core.Dat;
@@ -148,6 +149,28 @@ namespace Controllarr.Api.V5.Games
             }
 
             return Ok(_romPatchingService.ApplyPatchToLibrary(request));
+        }
+
+        [HttpGet("patches/download/{token}")]
+        public IActionResult DownloadPatchedRom([FromRoute] string token)
+        {
+            if (string.IsNullOrWhiteSpace(token) || !Regex.IsMatch(token, "^[0-9a-fA-F]{32}$"))
+            {
+                return BadRequest();
+            }
+
+            if (_romPatchingService == null)
+            {
+                return NotFound();
+            }
+
+            var stream = _romPatchingService.TryOpenPatchedDownload(token, out var fileName);
+            if (stream == null)
+            {
+                return NotFound();
+            }
+
+            return File(stream, "application/octet-stream", fileName);
         }
 
         [HttpGet("game/{gameId:int}")]

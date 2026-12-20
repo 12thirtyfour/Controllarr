@@ -1,15 +1,19 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
 using SharpCompress.Archives;
 
@@ -18,6 +22,16 @@ namespace NzbDrone.Core.MediaFiles.Patching
     public partial class RomPatchingService : IRomPatchingService
     {
         private const long MaxIpsRomBytes = 32L * 1024 * 1024;
+        private static readonly TimeSpan PatchedDownloadTtl = TimeSpan.FromMinutes(30);
+        private static readonly Regex DownloadTokenRegex = new Regex("^[0-9a-fA-F]{32}$", RegexOptions.Compiled);
+        private static readonly ConcurrentDictionary<string, PatchedDownloadRecord> PatchedDownloads = new ConcurrentDictionary<string, PatchedDownloadRecord>(StringComparer.OrdinalIgnoreCase);
+
+        private sealed class PatchedDownloadRecord
+        {
+            public string FilePath { get; set; }
+            public string DownloadFileName { get; set; }
+            public DateTime CreatedUtc { get; set; }
+        }
 
         private static readonly HashSet<string> SupportedPatchExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -54,7 +68,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly IGameService _episodeService;
         private readonly IMediaFileService _mediaFileService;
         private readonly IDatCacheService _datCacheService;
-        private readonly Lazy<IDownloadedGamesImportService> _downloadedGamesImportService;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public RomPatchingService(
@@ -63,7 +77,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             IGameService episodeService = null,
             IMediaFileService mediaFileService = null,
             IDatCacheService datCacheService = null,
-            Lazy<IDownloadedGamesImportService> downloadedGamesImportService = null,
+            IRomIntakePipeline romIntakePipeline = null,
             Logger logger = null)
         {
             _diskProvider = diskProvider;
@@ -71,7 +85,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             _episodeService = episodeService;
             _mediaFileService = mediaFileService;
             _datCacheService = datCacheService;
-            _downloadedGamesImportService = downloadedGamesImportService;
+            _romIntakePipeline = romIntakePipeline;
             _logger = logger;
         }
 
@@ -192,8 +206,36 @@ namespace NzbDrone.Core.MediaFiles.Patching
             return ApplyPatchToLibrary(new RomPatchRequestModel
             {
                 SeriesId = series.Id,
-                PatchFilePath = patchOrArchivePath
+                PatchFilePath = patchOrArchivePath,
+                RequireDatVerification = _romIntakePipeline != null || (_datCacheService?.GetAllDatFiles()?.Any() ?? false)
             });
+        }
+
+        public Stream TryOpenPatchedDownload(string token, out string fileName)
+        {
+            fileName = null;
+            if (string.IsNullOrWhiteSpace(token) || !DownloadTokenRegex.IsMatch(token))
+            {
+                return null;
+            }
+
+            PurgeExpiredPatchedDownloads();
+
+            if (!PatchedDownloads.TryGetValue(token, out var record) || string.IsNullOrWhiteSpace(record?.FilePath))
+            {
+                return null;
+            }
+
+            var managedDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(GetPatchedDownloadsDirectory())) + Path.DirectorySeparatorChar;
+            var fullPath = Path.GetFullPath(record.FilePath);
+            if (!fullPath.StartsWith(managedDir, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
+            {
+                PatchedDownloads.TryRemove(token, out _);
+                return null;
+            }
+
+            fileName = record.DownloadFileName;
+            return new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
         }
 
         public RomPatchInspectResultModel InspectPatch(RomPatchRequestModel request)
@@ -245,7 +287,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         effectivePatchName,
                         format,
                         expectedSourceCrc32,
-                        sourceSize);
+                        sourceSize,
+                        preferJapanBase: RegionHelper.IsTranslation(request.OutputTitle ?? effectivePatchName, effectivePatchName));
 
                     var hasAutoMatch = resolved.BaseBytes != null && !string.IsNullOrWhiteSpace(resolved.BaseRomPath);
 
@@ -351,13 +394,25 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     (expectedSourceSize, _, expectedSourceCrc32, _) = TryReadBpsHeaderInfo(patchBytes);
                 }
 
+                Game resolvedTargetEpisode = null;
+                if (series != null && request.TargetEpisodeId.HasValue && _episodeService != null)
+                {
+                    resolvedTargetEpisode = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
+                        .FirstOrDefault(e => e.Id == request.TargetEpisodeId.Value);
+                }
+
+                var preferJapanBase = resolvedTargetEpisode != null
+                    ? resolvedTargetEpisode.RegionNumber == GameCatalogProxy.RegionTranslations
+                    : RegionHelper.IsTranslation(request.OutputTitle ?? effectivePatchName, effectivePatchName);
+
                 var (baseBytes, baseRomPath, baseExtension, resolvedSeries, _, resolveError, baseRomMissing) = ResolveRetailBaseRom(
                     request,
                     series,
                     effectivePatchName,
                     format,
                     expectedSourceCrc32,
-                    expectedSourceSize);
+                    expectedSourceSize,
+                    preferJapanBase);
 
                 series ??= resolvedSeries;
 
@@ -383,7 +438,6 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 }
 
                 if (format == RomPatchFormat.Ips &&
-                    string.IsNullOrWhiteSpace(request.BaseRomPath) &&
                     !IsIpsPatchBoundsCompatibleWithSource(baseBytes, patchBytes, out var boundsReason))
                 {
                     return new RomPatchResultModel
@@ -399,121 +453,420 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 var baseRomVerified = _datCacheService != null && _datCacheService.FindByCrc32(baseCrc32Hex) != null;
 
                 var patchedBytes = ApplyPatch(baseBytes, patchBytes, format);
+                if (patchedBytes.SequenceEqual(baseBytes))
+                {
+                    return new RomPatchResultModel
+                    {
+                        Success = false,
+                        Format = format.ToString().ToUpperInvariant(),
+                        PlatformTitle = series?.Title,
+                        BaseRomName = Path.GetFileName(baseRomPath),
+                        BaseRomPath = baseRomPath,
+                        BaseRomCrc32 = baseCrc32Hex,
+                        ExpectedBaseRomCrc32 = expectedSourceCrc32.HasValue ? $"{expectedSourceCrc32.Value:x8}" : request.ExpectedBaseRomCrc32?.Trim().ToLowerInvariant(),
+                        BaseRomVerified = baseRomVerified,
+                        Message = "Patch produced no changes to the base ROM (output is byte-for-byte identical to the source ROM). Verify the patch and base ROM are paired correctly."
+                    };
+                }
+
                 var (crc32Hex, md5Hex, sha1Hex, sha256Hex) = ComputeAllHashes(patchedBytes);
-
-                var matchedDat = _datCacheService?.FindBestMatch(crc32Hex, md5Hex, sha1Hex, sha256Hex);
-
-                var cleanPatchTitle = !string.IsNullOrWhiteSpace(request.OutputTitle)
-                    ? request.OutputTitle.Trim()
-                    : (!string.IsNullOrWhiteSpace(matchedDat?.GameName)
-                        ? Path.GetFileNameWithoutExtension(matchedDat.GameName.Replace('\\', '/'))
-                        : Path.GetFileNameWithoutExtension(effectivePatchName ?? "Patched Game"));
-
-                if (!cleanPatchTitle.Contains("(Hack)", StringComparison.OrdinalIgnoreCase) &&
-                    !cleanPatchTitle.Contains("[T+", StringComparison.OrdinalIgnoreCase) &&
-                    !cleanPatchTitle.Contains("Translation", StringComparison.OrdinalIgnoreCase))
+                var patchedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    cleanPatchTitle = $"{cleanPatchTitle} (Hack)";
-                }
-
-                Game resolvedTargetEpisode = null;
-                if (series != null && request.TargetEpisodeId.HasValue && _episodeService != null)
-                {
-                    resolvedTargetEpisode = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
-                        .FirstOrDefault(e => e.Id == request.TargetEpisodeId.Value);
-                }
-
-                var isTranslation = resolvedTargetEpisode != null
-                    ? resolvedTargetEpisode.RegionNumber == GameCatalogProxy.RegionTranslations
-                    : RegionHelper.IsTranslation(cleanPatchTitle, matchedDat?.GameName ?? effectivePatchName);
-                var targetRegionNumber = isTranslation
-                    ? GameCatalogProxy.RegionTranslations
-                    : GameCatalogProxy.RegionRomHacks;
-                var targetRegionFolder = isTranslation ? "Translations" : "ROM Hacks";
-
-                var outputExt = string.IsNullOrWhiteSpace(baseExtension) ? ".bin" : baseExtension;
-                string outputRomPath = null;
-                int? createdEpisodeId = null;
-                int? createdFileId = null;
-
-                if (series != null && !string.IsNullOrWhiteSpace(series.Path))
-                {
-                    var romHacksFolder = Path.Combine(series.Path, targetRegionFolder);
-                    Directory.CreateDirectory(romHacksFolder);
-
-                    var safeFileName = SanitizeFileName(cleanPatchTitle) + outputExt;
-                    outputRomPath = Path.Combine(romHacksFolder, safeFileName);
-                    File.WriteAllBytes(outputRomPath, patchedBytes);
-
-                    var importedThroughFlow = false;
-                    if (_downloadedGamesImportService?.Value != null && !request.TargetEpisodeId.HasValue)
-                    {
-                        try
-                        {
-                            var importResults = _downloadedGamesImportService.Value.ProcessPath(outputRomPath, ImportMode.Auto, series);
-                            var successfulImport = importResults?.FirstOrDefault(r => r.Result == ImportResultType.Imported);
-                            if (successfulImport?.EpisodeFile != null)
-                            {
-                                createdFileId = successfulImport.EpisodeFile.Id;
-                                createdEpisodeId = successfulImport.EpisodeFile.Games.Value?.FirstOrDefault()?.Id;
-                                outputRomPath = Path.Combine(series.Path, successfulImport.EpisodeFile.RelativePath);
-                                importedThroughFlow = true;
-                            }
-                        }
-                        catch (Exception importEx)
-                        {
-                            _logger?.Debug(importEx, "Standard import flow skipped or encountered an error for {0}, falling back to direct registration.", outputRomPath);
-                        }
-                    }
-
-                    if (!importedThroughFlow)
-                    {
-                        var (epId, fileId) = RegisterPatchedRomInLibrary(
-                            series,
-                            cleanPatchTitle,
-                            outputRomPath,
-                            patchedBytes.LongLength,
-                            request.TargetEpisodeId,
-                            targetRegionNumber);
-                        createdEpisodeId = epId;
-                        createdFileId = fileId;
-                    }
-                }
-                else if (!string.IsNullOrWhiteSpace(baseRomPath))
-                {
-                    var parentDir = Path.GetDirectoryName(baseRomPath) ?? Directory.GetCurrentDirectory();
-                    var romHacksFolder = Path.Combine(parentDir, targetRegionFolder);
-                    Directory.CreateDirectory(romHacksFolder);
-
-                    var safeFileName = SanitizeFileName(cleanPatchTitle) + outputExt;
-                    outputRomPath = Path.Combine(romHacksFolder, safeFileName);
-                    File.WriteAllBytes(outputRomPath, patchedBytes);
-                }
+                    ["CRC32"] = crc32Hex,
+                    ["MD5"] = md5Hex,
+                    ["SHA-1"] = sha1Hex,
+                    ["SHA-256"] = sha256Hex
+                };
 
                 var formatLabel = format.ToString().ToUpperInvariant();
                 var baseFileName = Path.GetFileName(baseRomPath);
-                var platformQualifier = series != null ? $" ({series.Title})" : string.Empty;
+                var expectedCrcResult = expectedSourceCrc32.HasValue ? $"{expectedSourceCrc32.Value:x8}" : request.ExpectedBaseRomCrc32?.Trim().ToLowerInvariant();
+                var outputExt = string.IsNullOrWhiteSpace(baseExtension) ? ".bin" : baseExtension;
+                var provisionalTitle = !string.IsNullOrWhiteSpace(request.OutputTitle)
+                    ? request.OutputTitle.Trim()
+                    : Path.GetFileNameWithoutExtension(effectivePatchName ?? "Patched Game");
 
-                return new RomPatchResultModel
+                var stageDir = Path.Combine(Path.GetTempPath(), "controllarr_patch_stage_" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(stageDir);
+
+                try
                 {
-                    Success = true,
-                    Format = formatLabel,
-                    PlatformTitle = series?.Title,
-                    BaseRomName = baseFileName,
-                    BaseRomPath = baseRomPath,
-                    BaseRomCrc32 = baseCrc32Hex,
-                    ExpectedBaseRomCrc32 = expectedSourceCrc32.HasValue ? $"{expectedSourceCrc32.Value:x8}" : request.ExpectedBaseRomCrc32?.Trim().ToLowerInvariant(),
-                    BaseRomVerified = baseRomVerified,
-                    OutputRomPath = outputRomPath,
-                    OutputCrc32 = crc32Hex,
-                    OutputSha1 = sha1Hex,
-                    OutputSha256 = sha256Hex,
-                    VerifiedInCatalog = matchedDat != null || format == RomPatchFormat.Bps,
-                    MatchedCatalogName = matchedDat?.GameName ?? (format == RomPatchFormat.Bps ? "BPS Source & Target CRC32 Verified" : null),
-                    EpisodeId = createdEpisodeId,
-                    EpisodeFileId = createdFileId,
-                    Message = $"Applied {formatLabel} patch onto '{baseFileName}'{platformQualifier} and created '{Path.GetFileName(outputRomPath)}' (CRC32: {crc32Hex}) in {targetRegionFolder} without modifying the retail file."
-                };
+                    var stagedPath = Path.Combine(stageDir, SanitizeFileName(provisionalTitle) + outputExt);
+                    File.WriteAllBytes(stagedPath, patchedBytes);
+
+                    RomIntakeCandidate intakeCandidate = null;
+                    if (_romIntakePipeline != null)
+                    {
+                        intakeCandidate = _romIntakePipeline.IdentifyFile(stagedPath, new RomIntakeContext
+                        {
+                            PreferredPlatform = series,
+                            PrecomputedHashes = patchedHashes,
+                            CheckLibraryDuplicates = true,
+                            AllowDiscConversionVerification = false,
+                            TreatNullDatCacheAsVerified = false
+                        });
+                    }
+
+                    var matchedDat = intakeCandidate?.DatEntry ?? _datCacheService?.FindBestMatch(crc32Hex, md5Hex, sha1Hex, sha256Hex);
+                    var verifiedInCatalog = (intakeCandidate != null &&
+                                             (intakeCandidate.Status == RomIntakeStatus.Verified || intakeCandidate.Status == RomIntakeStatus.Duplicate) &&
+                                             intakeCandidate.DatEntry != null) ||
+                                            matchedDat != null;
+                    var matchedCatalogName = intakeCandidate?.DatEntry?.GameName ?? matchedDat?.GameName;
+
+                    var rawHackTitle = !string.IsNullOrWhiteSpace(request.OutputTitle)
+                        ? request.OutputTitle.Trim()
+                        : (!string.IsNullOrWhiteSpace(matchedCatalogName)
+                            ? Path.GetFileNameWithoutExtension(matchedCatalogName.Replace('\\', '/'))
+                            : Path.GetFileNameWithoutExtension(effectivePatchName ?? "Patched Game"));
+
+                    var downloadFileName = SanitizeFileName(rawHackTitle) + outputExt;
+                    var cleanLibraryTitle = rawHackTitle;
+                    if (!verifiedInCatalog &&
+                        !cleanLibraryTitle.Contains("(Hack)", StringComparison.OrdinalIgnoreCase) &&
+                        !cleanLibraryTitle.Contains("[T+", StringComparison.OrdinalIgnoreCase) &&
+                        !cleanLibraryTitle.Contains("Translation", StringComparison.OrdinalIgnoreCase))
+                    {
+                        cleanLibraryTitle = $"{cleanLibraryTitle} (Hack)";
+                    }
+
+                    var isTranslation = resolvedTargetEpisode != null
+                        ? resolvedTargetEpisode.RegionNumber == GameCatalogProxy.RegionTranslations
+                        : RegionHelper.IsTranslation(cleanLibraryTitle, matchedCatalogName ?? effectivePatchName);
+                    var targetRegionNumber = isTranslation
+                        ? GameCatalogProxy.RegionTranslations
+                        : GameCatalogProxy.RegionRomHacks;
+                    var targetRegionFolder = isTranslation ? "Translations" : "ROM Hacks";
+
+                    if (verifiedInCatalog)
+                    {
+                        if (request.RequireDatVerification &&
+                            series != null &&
+                            !string.IsNullOrWhiteSpace(intakeCandidate?.PlatformSlug) &&
+                            !PlatformCompatibilityValidator.IsPlatformMatch(intakeCandidate.PlatformSlug, series.TitleSlug))
+                        {
+                            return new RomPatchResultModel
+                            {
+                                Success = false,
+                                Format = formatLabel,
+                                PlatformTitle = series.Title,
+                                BaseRomName = baseFileName,
+                                BaseRomPath = baseRomPath,
+                                BaseRomCrc32 = baseCrc32Hex,
+                                ExpectedBaseRomCrc32 = expectedCrcResult,
+                                BaseRomVerified = baseRomVerified,
+                                OutputCrc32 = crc32Hex,
+                                OutputSha1 = sha1Hex,
+                                OutputSha256 = sha256Hex,
+                                VerifiedInCatalog = false,
+                                MatchedCatalogName = matchedCatalogName,
+                                Message = $"Patched ROM matched '{matchedCatalogName}' on platform '{intakeCandidate.PlatformSlug}', which does not match target platform '{series.TitleSlug}'."
+                            };
+                        }
+
+                        if (intakeCandidate?.Status == RomIntakeStatus.Duplicate)
+                        {
+                            return new RomPatchResultModel
+                            {
+                                Success = true,
+                                Format = formatLabel,
+                                PlatformTitle = (intakeCandidate.ExistingPlatform ?? series)?.Title,
+                                BaseRomName = baseFileName,
+                                BaseRomPath = baseRomPath,
+                                BaseRomCrc32 = baseCrc32Hex,
+                                ExpectedBaseRomCrc32 = expectedCrcResult,
+                                BaseRomVerified = baseRomVerified,
+                                OutputRomPath = intakeCandidate.DuplicateLibraryFile?.RelativePath,
+                                OutputCrc32 = crc32Hex,
+                                OutputSha1 = sha1Hex,
+                                OutputSha256 = sha256Hex,
+                                VerifiedInCatalog = true,
+                                AlreadyInLibrary = true,
+                                ImportedToLibrary = false,
+                                MatchedCatalogName = matchedCatalogName,
+                                EpisodeFileId = intakeCandidate.DuplicateLibraryFile?.Id,
+                                Message = $"Applied {formatLabel} patch onto '{baseFileName}'. Verified patched ROM '{matchedCatalogName}' (CRC32: {crc32Hex}) is already in your library."
+                            };
+                        }
+
+                        var targetPlatform = intakeCandidate?.ExistingPlatform ?? series;
+                        string outputRomPath = null;
+                        int? createdEpisodeId = null;
+                        int? createdFileId = null;
+
+                        if (_romIntakePipeline != null && targetPlatform != null && !string.IsNullOrWhiteSpace(targetPlatform.Path))
+                        {
+                            if (intakeCandidate == null)
+                            {
+                                intakeCandidate = new RomIntakeCandidate
+                                {
+                                    FilePath = stagedPath,
+                                    FileName = Path.GetFileName(stagedPath),
+                                    Size = patchedBytes.LongLength,
+                                    Status = RomIntakeStatus.Verified,
+                                    Hashes = patchedHashes,
+                                    Crc32 = crc32Hex,
+                                    Md5 = md5Hex,
+                                    Sha1 = sha1Hex,
+                                    Sha256 = sha256Hex,
+                                    PlatformSlug = targetPlatform.TitleSlug,
+                                    PlatformName = targetPlatform.Title,
+                                    PlatformCatalogId = targetPlatform.CatalogId,
+                                    ExistingPlatform = targetPlatform,
+                                    MatchedGame = resolvedTargetEpisode,
+                                    DatEntry = matchedDat,
+                                    GameName = matchedCatalogName ?? cleanLibraryTitle,
+                                    RegionFolder = targetRegionFolder
+                                };
+                            }
+                            else
+                            {
+                                if (intakeCandidate.MatchedGame == null && resolvedTargetEpisode != null)
+                                {
+                                    intakeCandidate.MatchedGame = resolvedTargetEpisode;
+                                }
+
+                                if (string.IsNullOrWhiteSpace(intakeCandidate.RegionFolder))
+                                {
+                                    intakeCandidate.RegionFolder = targetRegionFolder;
+                                }
+                            }
+
+                            var commitResult = _romIntakePipeline.CommitLibraryCandidate(intakeCandidate, targetPlatform, RomIntakeCommitMode.Move);
+                            if (commitResult.Failed)
+                            {
+                                return new RomPatchResultModel
+                                {
+                                    Success = false,
+                                    Format = formatLabel,
+                                    PlatformTitle = targetPlatform.Title,
+                                    BaseRomName = baseFileName,
+                                    BaseRomPath = baseRomPath,
+                                    BaseRomCrc32 = baseCrc32Hex,
+                                    ExpectedBaseRomCrc32 = expectedCrcResult,
+                                    BaseRomVerified = baseRomVerified,
+                                    OutputCrc32 = crc32Hex,
+                                    OutputSha1 = sha1Hex,
+                                    OutputSha256 = sha256Hex,
+                                    VerifiedInCatalog = true,
+                                    MatchedCatalogName = matchedCatalogName,
+                                    Message = commitResult.Error ?? "Failed to import verified patched ROM into library."
+                                };
+                            }
+
+                            if (commitResult.SkippedDuplicate)
+                            {
+                                return new RomPatchResultModel
+                                {
+                                    Success = true,
+                                    Format = formatLabel,
+                                    PlatformTitle = targetPlatform.Title,
+                                    BaseRomName = baseFileName,
+                                    BaseRomPath = baseRomPath,
+                                    BaseRomCrc32 = baseCrc32Hex,
+                                    ExpectedBaseRomCrc32 = expectedCrcResult,
+                                    BaseRomVerified = baseRomVerified,
+                                    OutputRomPath = commitResult.DestinationPath,
+                                    OutputCrc32 = crc32Hex,
+                                    OutputSha1 = sha1Hex,
+                                    OutputSha256 = sha256Hex,
+                                    VerifiedInCatalog = true,
+                                    AlreadyInLibrary = true,
+                                    ImportedToLibrary = false,
+                                    MatchedCatalogName = matchedCatalogName,
+                                    Message = $"Applied {formatLabel} patch onto '{baseFileName}'. Verified patched ROM '{matchedCatalogName}' (CRC32: {crc32Hex}) is already in your library."
+                                };
+                            }
+
+                            outputRomPath = commitResult.DestinationPath;
+                            var importedItem = commitResult.ImportResults?.FirstOrDefault(r => r.Result == ImportResultType.Imported);
+                            createdFileId = importedItem?.EpisodeFile?.Id;
+                            createdEpisodeId = importedItem?.EpisodeFile?.Games?.Value?.FirstOrDefault()?.Id ?? intakeCandidate.MatchedGame?.Id;
+
+                            if (!commitResult.UsedDirectImportApproved &&
+                                !createdFileId.HasValue &&
+                                !string.IsNullOrWhiteSpace(outputRomPath) &&
+                                _episodeService != null &&
+                                _mediaFileService != null)
+                            {
+                                var (epId, fileId) = RegisterPatchedRomInLibrary(
+                                    targetPlatform,
+                                    cleanLibraryTitle,
+                                    outputRomPath,
+                                    patchedBytes.LongLength,
+                                    request.TargetEpisodeId,
+                                    targetRegionNumber);
+                                createdEpisodeId = epId;
+                                createdFileId = fileId;
+                            }
+                        }
+                        else if (targetPlatform != null && !string.IsNullOrWhiteSpace(targetPlatform.Path))
+                        {
+                            var romHacksFolder = Path.Combine(targetPlatform.Path, targetRegionFolder);
+                            Directory.CreateDirectory(romHacksFolder);
+
+                            outputRomPath = Path.Combine(romHacksFolder, SanitizeFileName(cleanLibraryTitle) + outputExt);
+                            File.WriteAllBytes(outputRomPath, patchedBytes);
+
+                            var (epId, fileId) = RegisterPatchedRomInLibrary(
+                                targetPlatform,
+                                cleanLibraryTitle,
+                                outputRomPath,
+                                patchedBytes.LongLength,
+                                request.TargetEpisodeId,
+                                targetRegionNumber);
+                            createdEpisodeId = epId;
+                            createdFileId = fileId;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(baseRomPath))
+                        {
+                            var parentDir = Path.GetDirectoryName(baseRomPath) ?? Directory.GetCurrentDirectory();
+                            var romHacksFolder = Path.Combine(parentDir, targetRegionFolder);
+                            Directory.CreateDirectory(romHacksFolder);
+
+                            outputRomPath = Path.Combine(romHacksFolder, SanitizeFileName(cleanLibraryTitle) + outputExt);
+                            File.WriteAllBytes(outputRomPath, patchedBytes);
+                        }
+
+                        var verifiedPlatformQualifier = targetPlatform != null ? $" ({targetPlatform.Title})" : string.Empty;
+                        return new RomPatchResultModel
+                        {
+                            Success = true,
+                            Format = formatLabel,
+                            PlatformTitle = targetPlatform?.Title,
+                            BaseRomName = baseFileName,
+                            BaseRomPath = baseRomPath,
+                            BaseRomCrc32 = baseCrc32Hex,
+                            ExpectedBaseRomCrc32 = expectedCrcResult,
+                            BaseRomVerified = baseRomVerified,
+                            OutputRomPath = outputRomPath,
+                            OutputCrc32 = crc32Hex,
+                            OutputSha1 = sha1Hex,
+                            OutputSha256 = sha256Hex,
+                            VerifiedInCatalog = true,
+                            ImportedToLibrary = true,
+                            MatchedCatalogName = matchedCatalogName,
+                            EpisodeId = createdEpisodeId,
+                            EpisodeFileId = createdFileId,
+                            Message = $"Applied {formatLabel} patch onto '{baseFileName}'{verifiedPlatformQualifier}. Verified '{matchedCatalogName}' (CRC32: {crc32Hex}) and imported into your library without modifying the retail file."
+                        };
+                    }
+
+                    if (request.DownloadIfUnverified)
+                    {
+                        var token = StorePatchedDownload(stagedPath, downloadFileName, outputExt);
+                        return new RomPatchResultModel
+                        {
+                            Success = true,
+                            Format = formatLabel,
+                            PlatformTitle = series?.Title,
+                            BaseRomName = baseFileName,
+                            BaseRomPath = baseRomPath,
+                            BaseRomCrc32 = baseCrc32Hex,
+                            ExpectedBaseRomCrc32 = expectedCrcResult,
+                            BaseRomVerified = baseRomVerified,
+                            OutputRomPath = null,
+                            OutputCrc32 = crc32Hex,
+                            OutputSha1 = sha1Hex,
+                            OutputSha256 = sha256Hex,
+                            VerifiedInCatalog = false,
+                            ImportedToLibrary = false,
+                            DownloadReady = true,
+                            DownloadToken = token,
+                            DownloadFileName = downloadFileName,
+                            Message = $"Applied {formatLabel} patch onto '{baseFileName}'. The patched ROM (CRC32: {crc32Hex}) is not in the verified DAT catalogs, so it was not added to your library and is downloading as '{downloadFileName}'."
+                        };
+                    }
+
+                    if (request.RequireDatVerification)
+                    {
+                        return new RomPatchResultModel
+                        {
+                            Success = false,
+                            Format = formatLabel,
+                            PlatformTitle = series?.Title,
+                            BaseRomName = baseFileName,
+                            BaseRomPath = baseRomPath,
+                            BaseRomCrc32 = baseCrc32Hex,
+                            ExpectedBaseRomCrc32 = expectedCrcResult,
+                            BaseRomVerified = baseRomVerified,
+                            OutputCrc32 = crc32Hex,
+                            OutputSha1 = sha1Hex,
+                            OutputSha256 = sha256Hex,
+                            VerifiedInCatalog = false,
+                            Message = $"Patched ROM (CRC32: {crc32Hex}) did not match any verified DAT catalog entry after applying {formatLabel} patch onto '{baseFileName}'; rejecting unverified output."
+                        };
+                    }
+
+                    string legacyOutputPath = null;
+                    int? legacyEpisodeId = null;
+                    int? legacyFileId = null;
+
+                    if (series != null && !string.IsNullOrWhiteSpace(series.Path))
+                    {
+                        var romHacksFolder = Path.Combine(series.Path, targetRegionFolder);
+                        Directory.CreateDirectory(romHacksFolder);
+
+                        legacyOutputPath = Path.Combine(romHacksFolder, SanitizeFileName(cleanLibraryTitle) + outputExt);
+                        File.WriteAllBytes(legacyOutputPath, patchedBytes);
+
+                        var (epId, fileId) = RegisterPatchedRomInLibrary(
+                            series,
+                            cleanLibraryTitle,
+                            legacyOutputPath,
+                            patchedBytes.LongLength,
+                            request.TargetEpisodeId,
+                            targetRegionNumber);
+                        legacyEpisodeId = epId;
+                        legacyFileId = fileId;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(baseRomPath))
+                    {
+                        var parentDir = Path.GetDirectoryName(baseRomPath) ?? Directory.GetCurrentDirectory();
+                        var romHacksFolder = Path.Combine(parentDir, targetRegionFolder);
+                        Directory.CreateDirectory(romHacksFolder);
+
+                        legacyOutputPath = Path.Combine(romHacksFolder, SanitizeFileName(cleanLibraryTitle) + outputExt);
+                        File.WriteAllBytes(legacyOutputPath, patchedBytes);
+                    }
+
+                    var platformQualifier = series != null ? $" ({series.Title})" : string.Empty;
+                    return new RomPatchResultModel
+                    {
+                        Success = true,
+                        Format = formatLabel,
+                        PlatformTitle = series?.Title,
+                        BaseRomName = baseFileName,
+                        BaseRomPath = baseRomPath,
+                        BaseRomCrc32 = baseCrc32Hex,
+                        ExpectedBaseRomCrc32 = expectedCrcResult,
+                        BaseRomVerified = baseRomVerified,
+                        OutputRomPath = legacyOutputPath,
+                        OutputCrc32 = crc32Hex,
+                        OutputSha1 = sha1Hex,
+                        OutputSha256 = sha256Hex,
+                        VerifiedInCatalog = false,
+                        ImportedToLibrary = true,
+                        MatchedCatalogName = null,
+                        EpisodeId = legacyEpisodeId,
+                        EpisodeFileId = legacyFileId,
+                        Message = $"Applied {formatLabel} patch onto '{baseFileName}'{platformQualifier} and created '{Path.GetFileName(legacyOutputPath)}' (CRC32: {crc32Hex}) in {targetRegionFolder} without modifying the retail file."
+                    };
+                }
+                finally
+                {
+                    try
+                    {
+                        if (Directory.Exists(stageDir))
+                        {
+                            Directory.Delete(stageDir, true);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Debug(ex, "Unable to clean up temporary ROM patch staging directory {0}", stageDir);
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -859,12 +1212,36 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     {
                         segmentLength = ReadVcdiffVarInt(patchBytes, ref pos);
                         segmentPosition = ReadVcdiffVarInt(patchBytes, ref pos);
+
+                        if (segmentLength < 0 || segmentPosition < 0)
+                        {
+                            throw new InvalidDataException("Invalid negative xdelta/VCDIFF segment bounds.");
+                        }
+
+                        if (hasSourceSegment && (long)segmentPosition + segmentLength > sourceBytes.Length)
+                        {
+                            throw new InvalidDataException($"xdelta/VCDIFF source segment (offset {segmentPosition}, length {segmentLength}) exceeds base ROM size ({sourceBytes.Length} bytes). The selected base ROM does not match this patch.");
+                        }
+
+                        if (hasTargetSegment && (long)segmentPosition + segmentLength > outputStream.Length)
+                        {
+                            throw new InvalidDataException($"xdelta/VCDIFF target segment (offset {segmentPosition}, length {segmentLength}) exceeds current output size ({outputStream.Length} bytes).");
+                        }
                     }
 
                     var deltaEncodingLength = ReadVcdiffVarInt(patchBytes, ref pos);
                     var windowEnd = pos + deltaEncodingLength;
+                    if (deltaEncodingLength < 0 || windowEnd > patchBytes.Length)
+                    {
+                        throw new InvalidDataException("xdelta/VCDIFF window delta encoding exceeds patch length.");
+                    }
 
                     var targetWindowLength = ReadVcdiffVarInt(patchBytes, ref pos);
+                    if (targetWindowLength < 0)
+                    {
+                        throw new InvalidDataException("xdelta/VCDIFF target window length cannot be negative.");
+                    }
+
                     var deltaIndicator = patchBytes[pos++];
                     if (deltaIndicator != 0)
                     {
@@ -874,10 +1251,19 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     var dataLen = ReadVcdiffVarInt(patchBytes, ref pos);
                     var instLen = ReadVcdiffVarInt(patchBytes, ref pos);
                     var addrLen = ReadVcdiffVarInt(patchBytes, ref pos);
+                    if (dataLen < 0 || instLen < 0 || addrLen < 0)
+                    {
+                        throw new InvalidDataException("xdelta/VCDIFF window section length cannot be negative.");
+                    }
 
                     uint? expectedAdler = null;
                     if (hasAdler32)
                     {
+                        if (pos + 4 > windowEnd)
+                        {
+                            throw new InvalidDataException("Truncated xdelta/VCDIFF window Adler32 checksum.");
+                        }
+
                         expectedAdler = ((uint)patchBytes[pos] << 24) |
                                         ((uint)patchBytes[pos + 1] << 16) |
                                         ((uint)patchBytes[pos + 2] << 8) |
@@ -888,6 +1274,11 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     var dataPos = pos;
                     var instPos = dataPos + dataLen;
                     var instEnd = instPos + instLen;
+                    if (instEnd > windowEnd || instEnd + addrLen > windowEnd)
+                    {
+                        throw new InvalidDataException("xdelta/VCDIFF window sections exceed window boundary.");
+                    }
+
                     var addrPos = instEnd;
 
                     var targetWindow = new byte[targetWindowLength];
@@ -1071,7 +1462,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             string patchFileName,
             RomPatchFormat format,
             uint? expectedSourceCrc32,
-            long? expectedSourceSize)
+            long? expectedSourceSize,
+            bool preferJapanBase = false)
         {
             if (!string.IsNullOrWhiteSpace(request.BaseRomPath))
             {
@@ -1101,13 +1493,19 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                 if (expectedSourceCrc32.HasValue)
                 {
-                    var actualCrc = ComputeCrc32Uint(bytes, 0, bytes.Length);
-                    if (actualCrc != expectedSourceCrc32.Value)
+                    if (!TryMatchBpsSourceBytes(bytes, ext, expectedSourceCrc32.Value, expectedSourceSize, out var matchedBytes, out var actualCrc))
                     {
                         return (null, null, null, series, null,
                             $"Selected base ROM '{Path.GetFileName(request.BaseRomPath)}' has CRC32 {actualCrc:x8}, which does not match expected BPS source CRC32 {expectedSourceCrc32.Value:x8}.",
                             false);
                     }
+
+                    bytes = matchedBytes;
+                }
+
+                if (!VerifyExpectedBaseChecksums(bytes, Path.GetFileName(request.BaseRomPath), request, out var hintError))
+                {
+                    return (null, null, null, series, null, hintError, false);
                 }
 
                 var resolvedOwner = series ?? ResolveSeriesByPathPrefix(request.BaseRomPath);
@@ -1167,13 +1565,19 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                     if (expectedSourceCrc32.HasValue)
                     {
-                        var actualCrc = ComputeCrc32Uint(bytes, 0, bytes.Length);
-                        if (actualCrc != expectedSourceCrc32.Value)
+                        if (!TryMatchBpsSourceBytes(bytes, ext, expectedSourceCrc32.Value, expectedSourceSize, out var matchedBytes, out var actualCrc))
                         {
                             return (null, null, null, candidateSeries, explicitFile.Id,
                                 $"Selected base ROM '{Path.GetFileName(fullPath)}' has CRC32 {actualCrc:x8}, which does not match expected BPS source CRC32 {expectedSourceCrc32.Value:x8}.",
                                 false);
                         }
+
+                        bytes = matchedBytes;
+                    }
+
+                    if (!VerifyExpectedBaseChecksums(bytes, Path.GetFileName(fullPath), request, out var hintError))
+                    {
+                        return (null, null, null, candidateSeries, explicitFile.Id, hintError, false);
                     }
 
                     return (bytes, fullPath, ext, candidateSeries, explicitFile.Id, null, false);
@@ -1223,7 +1627,10 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         if (!IsArchiveExtension(rawExt) && expectedSourceSize.HasValue)
                         {
                             var fileInfo = new FileInfo(fullPath);
-                            if (fileInfo.Length != expectedSourceSize.Value)
+                            var isSnesHeaderCandidate = (string.Equals(rawExt, ".sfc", StringComparison.OrdinalIgnoreCase) ||
+                                                         string.Equals(rawExt, ".smc", StringComparison.OrdinalIgnoreCase)) &&
+                                                        fileInfo.Length - 512 == expectedSourceSize.Value;
+                            if (fileInfo.Length != expectedSourceSize.Value && !isSnesHeaderCandidate)
                             {
                                 continue;
                             }
@@ -1235,14 +1642,9 @@ namespace NzbDrone.Core.MediaFiles.Patching
                             continue;
                         }
 
-                        if (expectedSourceSize.HasValue && bytes.LongLength != expectedSourceSize.Value)
+                        if (TryMatchBpsSourceBytes(bytes, ext, expectedSourceCrc32.Value, expectedSourceSize, out var matchedBytes, out _))
                         {
-                            continue;
-                        }
-
-                        if (ComputeCrc32Uint(bytes, 0, bytes.Length) == expectedSourceCrc32.Value)
-                        {
-                            return (bytes, fullPath, ext, candidateSeries, retailFile.Id, null, false);
+                            return (matchedBytes, fullPath, ext, candidateSeries, retailFile.Id, null, false);
                         }
                     }
                 }
@@ -1351,6 +1753,19 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                         if (distinctStems.Count == 1)
                         {
+                            if (preferJapanBase)
+                            {
+                                var preferredJapan = hintMatches
+                                    .Where(m => m.FullPath.Contains("(Japan", StringComparison.OrdinalIgnoreCase))
+                                    .ToList();
+
+                                if (preferredJapan.Count == 1)
+                                {
+                                    var chosen = preferredJapan[0];
+                                    return (chosen.Bytes, chosen.FullPath, chosen.Ext, series, chosen.File.Id, null, false);
+                                }
+                            }
+
                             var preferredUsa = hintMatches
                                 .Where(m => m.FullPath.Contains("(USA", StringComparison.OrdinalIgnoreCase) ||
                                             m.FullPath.Contains("(World)", StringComparison.OrdinalIgnoreCase))
@@ -1434,7 +1849,13 @@ namespace NzbDrone.Core.MediaFiles.Patching
             }
 
             var normalizedFile = Path.GetFullPath(filePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            return _seriesService.GetAllSeries()
+            var allSeries = _seriesService.GetAllSeries();
+            if (allSeries == null)
+            {
+                return null;
+            }
+
+            return allSeries
                 .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Path))
                 .Select(s => new
                 {

@@ -44,6 +44,8 @@ namespace NzbDrone.Core.Games.Launcher
         public string LibretroCore { get; set; } = string.Empty;
         public string EmulatorJsCore { get; set; } = string.Empty;
         public bool SupportsWebAssembly { get; set; }
+        public bool RequiresWebAssemblyThreads { get; set; }
+        public bool RequiresWebGL2 { get; set; }
         public string WebAssemblyUnsupportedReason { get; set; } = string.Empty;
         public string PreferredLaunchMode { get; set; } = "web";
         public string Shader { get; set; } = "none";

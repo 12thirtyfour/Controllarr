@@ -13,6 +13,84 @@ namespace NzbDrone.Core.Games.Launcher
 {
     public partial class GameLauncherService
     {
+        private static bool TryFindIntellivisionBiosFiles(string resolvedBiosPath, out (string FilePath, string EntryName)[] files)
+        {
+            files = Array.Empty<(string, string)>();
+            if (string.IsNullOrWhiteSpace(resolvedBiosPath) ||
+                resolvedBiosPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var dir = Path.GetDirectoryName(resolvedBiosPath);
+            if (string.IsNullOrWhiteSpace(dir))
+            {
+                return false;
+            }
+
+            string[] names = { "exec.bin", "grom.bin", "ecs.bin", "ivoice.bin" };
+            var found = names
+                .Select(name => (FilePath: Path.Combine(dir, name), EntryName: name))
+                .Where(x => File.Exists(x.FilePath))
+                .ToArray();
+
+            if (!found.Any(x => x.EntryName.Equals("exec.bin", StringComparison.OrdinalIgnoreCase)) ||
+                !found.Any(x => x.EntryName.Equals("grom.bin", StringComparison.OrdinalIgnoreCase)))
+            {
+                return false;
+            }
+
+            files = found;
+            return true;
+        }
+
+        private static bool TryFindNdsBiosFiles(string resolvedBiosPath, out (string FilePath, string EntryName)[] files)
+        {
+            files = Array.Empty<(string, string)>();
+            if (string.IsNullOrWhiteSpace(resolvedBiosPath) ||
+                resolvedBiosPath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var dir = Path.GetDirectoryName(resolvedBiosPath);
+            if (string.IsNullOrWhiteSpace(dir))
+            {
+                return false;
+            }
+
+            string[] names =
+            {
+                "bios7.bin", "bios9.bin", "firmware.bin",
+                "dsi_bios7.bin", "dsi_bios9.bin", "dsi_firmware.bin", "dsi_nand.bin"
+            };
+            var found = names
+                .Select(name => (FilePath: Path.Combine(dir, name), EntryName: name))
+                .Where(x => File.Exists(x.FilePath))
+                .ToArray();
+
+            if (found.Length < 2)
+            {
+                return false;
+            }
+
+            files = found;
+            return true;
+        }
+
+        private static bool IsSegaCdPlatformHint(string platformHint)
+        {
+            if (string.IsNullOrWhiteSpace(platformHint))
+            {
+                return false;
+            }
+
+            return platformHint.Equals("segacd", StringComparison.OrdinalIgnoreCase) ||
+                   platformHint.Contains("sega cd", StringComparison.OrdinalIgnoreCase) ||
+                   platformHint.Contains("mega-cd", StringComparison.OrdinalIgnoreCase) ||
+                   platformHint.Contains("mega cd", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static bool TryFindAmigaCd32BiosPair(string resolvedBiosPath, out string mainKickstart, out string extKickstart)
         {
             mainKickstart = string.Empty;
@@ -159,6 +237,17 @@ namespace NzbDrone.Core.Games.Launcher
                     searchDirs.Add(Path.Combine(_appFolderInfo.AppDataFolder, "bios", "cd32"));
                     searchDirs.Add(Path.Combine(_appFolderInfo.AppDataFolder, "bios", "amiga"));
                 }
+
+                if (candidates.Contains("exec.bin", StringComparer.OrdinalIgnoreCase))
+                {
+                    searchDirs.Add(Path.Combine(_appFolderInfo.AppDataFolder, "bios", "intellivision"));
+                }
+
+                if (candidates.Contains("bios7.bin", StringComparer.OrdinalIgnoreCase))
+                {
+                    searchDirs.Add(Path.Combine(_appFolderInfo.AppDataFolder, "bios", "nds"));
+                    searchDirs.Add(Path.Combine(_appFolderInfo.AppDataFolder, "bios", "dsiware"));
+                }
             }
 
             foreach (var dir in searchDirs.Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -188,7 +277,11 @@ namespace NzbDrone.Core.Games.Launcher
                 return new List<string>();
             }
 
-            if (emulatorJsCore.Equals("segaCD", StringComparison.OrdinalIgnoreCase))
+            if (emulatorJsCore.Equals("segaCD", StringComparison.OrdinalIgnoreCase) ||
+                ((emulatorJsCore.Equals("genesis_plus_gx", StringComparison.OrdinalIgnoreCase) ||
+                  emulatorJsCore.Equals("genesis_plus_gx_wide", StringComparison.OrdinalIgnoreCase) ||
+                  emulatorJsCore.Equals("picodrive", StringComparison.OrdinalIgnoreCase)) &&
+                 IsSegaCdPlatformHint(platformHint)))
             {
                 var name = romFileName ?? string.Empty;
                 if (name.Contains("(Europe", StringComparison.OrdinalIgnoreCase) ||
@@ -207,9 +300,25 @@ namespace NzbDrone.Core.Games.Launcher
                 return new List<string> { "bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin" };
             }
 
-            if (emulatorJsCore.Equals("psx", StringComparison.OrdinalIgnoreCase))
+            if (emulatorJsCore.Equals("psx", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("pcsx_rearmed", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("mednafen_psx_hw", StringComparison.OrdinalIgnoreCase))
             {
                 return new List<string> { "scph5501.bin", "scph5500.bin", "scph5502.bin", "scph1001.bin", "PSXONPSP660.bin" };
+            }
+
+            if (emulatorJsCore.Equals("nds", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("melonds", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("desmume", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("desmume2015", StringComparison.OrdinalIgnoreCase))
+            {
+                return new List<string> { "nds_bios.zip", "bios7.bin", "bios9.bin", "firmware.bin", "dsi_bios7.bin", "dsi_bios9.bin", "dsi_firmware.bin", "dsi_nand.bin" };
+            }
+
+            if (emulatorJsCore.Equals("intv", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("freeintv", StringComparison.OrdinalIgnoreCase))
+            {
+                return new List<string> { "intellivision_bios.zip", "exec.bin", "grom.bin", "ecs.bin", "ivoice.bin" };
             }
 
             if (emulatorJsCore.Equals("segaSaturn", StringComparison.OrdinalIgnoreCase))
@@ -233,14 +342,17 @@ namespace NzbDrone.Core.Games.Launcher
                 return new List<string> { "syscard3.pce" };
             }
 
-            if (emulatorJsCore.Equals("nes", StringComparison.OrdinalIgnoreCase) &&
+            if ((emulatorJsCore.Equals("nes", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("fceumm", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("nestopia", StringComparison.OrdinalIgnoreCase)) &&
                 ((romFileName ?? string.Empty).EndsWith(".fds", StringComparison.OrdinalIgnoreCase) ||
                  IsFdsPlatformHint(platformHint)))
             {
                 return new List<string> { "disksys.rom" };
             }
 
-            if (emulatorJsCore.Equals("snes", StringComparison.OrdinalIgnoreCase))
+            if (emulatorJsCore.Equals("snes", StringComparison.OrdinalIgnoreCase) ||
+                emulatorJsCore.Equals("bsnes", StringComparison.OrdinalIgnoreCase))
             {
                 if ((romFileName ?? string.Empty).EndsWith(".bs", StringComparison.OrdinalIgnoreCase) ||
                     IsSatellaviewPlatformHint(platformHint))
@@ -450,7 +562,14 @@ namespace NzbDrone.Core.Games.Launcher
 
             if (!string.IsNullOrWhiteSpace(emulatorJsCore) &&
                 (emulatorJsCore.Equals("segaCD", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("genesis_plus_gx", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("genesis_plus_gx_wide", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("picodrive", StringComparison.OrdinalIgnoreCase) ||
                  emulatorJsCore.Equals("psx", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("pcsx_rearmed", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("mednafen_psx_hw", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("psp", StringComparison.OrdinalIgnoreCase) ||
+                 emulatorJsCore.Equals("ppsspp", StringComparison.OrdinalIgnoreCase) ||
                  emulatorJsCore.Equals("segaSaturn", StringComparison.OrdinalIgnoreCase) ||
                  emulatorJsCore.Equals("3do", StringComparison.OrdinalIgnoreCase) ||
                  emulatorJsCore.Equals("pce", StringComparison.OrdinalIgnoreCase) ||
@@ -668,6 +787,7 @@ namespace NzbDrone.Core.Games.Launcher
                 ".ndd" => MatchPlatformDef("Nintendo 64DD"),
                 ".z64" or ".n64" or ".v64" => MatchPlatformDef("Nintendo 64"),
                 ".nds" or ".dsi" => MatchPlatformDef("Nintendo DS"),
+                ".3ds" or ".cci" or ".cia" => MatchPlatformDef("Nintendo 3DS"),
                 ".md" or ".gen" or ".smd" => MatchPlatformDef("Genesis"),
                 ".sms" => MatchPlatformDef("Master System"),
                 ".sg" => MatchPlatformDef("SG-1000"),
@@ -683,6 +803,8 @@ namespace NzbDrone.Core.Games.Launcher
                 ".lnx" => MatchPlatformDef("Atari Lynx"),
                 ".j64" or ".jag" => MatchPlatformDef("Atari Jaguar"),
                 ".col" => MatchPlatformDef("ColecoVision"),
+                ".cpr" => MatchPlatformDef("Amstrad GX4000"),
+                ".int" => MatchPlatformDef("Intellivision"),
                 ".pbp" => MatchPlatformDef("PlayStation"),
                 ".cso" => MatchPlatformDef("PSP"),
                 _ => null

@@ -35,6 +35,8 @@ export interface GameLaunchDescriptor {
   libretroCore: string;
   emulatorJsCore: string;
   supportsWebAssembly: boolean;
+  requiresWebAssemblyThreads?: boolean;
+  requiresWebGL2?: boolean;
   webAssemblyUnsupportedReason?: string;
   preferredLaunchMode: string;
   shader: string;
@@ -258,15 +260,30 @@ function WebPlayerPage() {
     return `${origin}${relativeUrl.startsWith('/') ? '' : '/'}${relativeUrl}`;
   }, [apiKey, descriptor, urlBase]);
 
+  const needsThreads = Boolean(descriptor?.requiresWebAssemblyThreads);
+  const isCrossOriginIsolated =
+    typeof window !== 'undefined' &&
+    Boolean(window.crossOriginIsolated) &&
+    typeof SharedArrayBuffer !== 'undefined';
+
   const playerSrcDoc = useMemo(() => {
     if (!descriptor || !descriptor.hasRomFile) {
       return '';
     }
 
+    const configuredDataPath = (effectiveConfig.emulatorJsDataPath || '')
+      .trim()
+      .replace(/\/+$/, '');
+    const isUsingDefaultStablePath =
+      !configuredDataPath ||
+      configuredDataPath.toLowerCase() ===
+        DEFAULT_EMULATORJS_DATA_PATH.replace(/\/+$/, '').toLowerCase();
     const rawDataPath =
-      effectiveConfig.emulatorJsDataPath ||
-      descriptor.emulatorJsDataPath ||
-      DEFAULT_EMULATORJS_DATA_PATH;
+      isUsingDefaultStablePath && descriptor.emulatorJsDataPath
+        ? descriptor.emulatorJsDataPath
+        : effectiveConfig.emulatorJsDataPath ||
+          descriptor.emulatorJsDataPath ||
+          DEFAULT_EMULATORJS_DATA_PATH;
     const dataPath = sanitizeDataPath(rawDataPath);
     const ejsCore = descriptor.emulatorJsCore || selectedCore || 'snes';
     const safeTitle = (descriptor.gameTitle || 'ROM').replace(/["<>]/g, '');
@@ -277,6 +294,7 @@ function WebPlayerPage() {
     const biosLine = biosStreamUrl
       ? `window.EJS_biosUrl = ${safeJsonForScript(biosStreamUrl)};`
       : '';
+    const threadsLine = needsThreads ? 'window.EJS_threads = true;' : '';
     const originHref =
       typeof window !== 'undefined' && window.location?.origin
         ? `${window.location.origin}/`
@@ -313,6 +331,7 @@ function WebPlayerPage() {
     window.EJS_pathtodata = ${safeJsonForScript(dataPath)};
     window.EJS_color = '#00a8e8';
     window.EJS_startOnLoaded = true;
+    ${threadsLine}
     ${biosLine}
     ${shaderLine}
   </script>
@@ -323,6 +342,7 @@ function WebPlayerPage() {
     biosStreamUrl,
     descriptor,
     effectiveConfig.emulatorJsDataPath,
+    needsThreads,
     romStreamUrl,
     selectedCore,
     selectedShader,
@@ -366,6 +386,51 @@ function WebPlayerPage() {
           </Link>
           <Link className={styles.actionButton} to="/settings/libretro">
             Configure Libretro &amp; RetroArch
+          </Link>
+        </div>
+      </div>
+    );
+  } else if (
+    descriptor.supportsWebAssembly &&
+    effectiveConfig.enableWebPlayer &&
+    needsThreads &&
+    !isCrossOriginIsolated
+  ) {
+    bodyContent = (
+      <div className={styles.emptyStateCard}>
+        <Icon name={icons.WARNING} size={32} />
+        <h2 className={styles.emptyStateTitle}>
+          Secure Context Required for {descriptor.platformTitle} (
+          {descriptor.libretroCore})
+        </h2>
+        <p className={styles.emptyStateText}>
+          {descriptor.platformTitle} ({descriptor.libretroCore}) requires
+          browser <code>SharedArrayBuffer</code> multi-threading in EmulatorJS,
+          which is only available over <strong>HTTPS</strong> or{' '}
+          <strong>localhost</strong>. Open Controllarr via HTTPS/localhost, or
+          launch this game in Desktop RetroArch below.
+        </p>
+        <div className={styles.emptyStateActions}>
+          <button
+            type="button"
+            className={classNames(
+              styles.actionButton,
+              styles.primaryActionButton
+            )}
+            onClick={handleLaunchDesktopPress}
+          >
+            <Icon name={icons.SERIES_CONTINUING} size={13} />
+            <span>Launch in Desktop RetroArch</span>
+          </button>
+          <button
+            type="button"
+            className={styles.actionButton}
+            onClick={handleProtocolPress}
+          >
+            <span>Open via controllarr:// Protocol</span>
+          </button>
+          <Link className={styles.actionButton} to="/settings/libretro">
+            Configure Libretro Settings
           </Link>
         </div>
       </div>

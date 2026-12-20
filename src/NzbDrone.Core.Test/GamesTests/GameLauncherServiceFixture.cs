@@ -478,28 +478,139 @@ namespace NzbDrone.Core.Test.GamesTests
         [TestCase("psp", "ppsspp")]
         [TestCase("PlayStation Portable", "ppsspp")]
         [TestCase("psppsn", "ppsspp")]
-        public void should_mark_psp_as_desktop_only_due_to_shared_array_buffer_threads(string platform, string expectedCore)
+        public void should_enable_psp_wasm_with_threads_and_webgl2(string platform, string expectedCore)
         {
             var descriptor = _subject.BuildLaunchDescriptor(150, platform, $"/roms/{platform}/Crisis Core.cso");
 
             descriptor.LibretroCore.Should().Be(expectedCore);
-            descriptor.SupportsWebAssembly.Should().BeFalse();
-            descriptor.WebAssemblyUnsupportedReason.Should().Contain("SharedArrayBuffer");
+            descriptor.EmulatorJsCore.Should().Be("psp");
+            descriptor.SupportsWebAssembly.Should().BeTrue();
+            descriptor.RequiresWebAssemblyThreads.Should().BeTrue();
+            descriptor.RequiresWebGL2.Should().BeTrue();
+            descriptor.WebAssemblyUnsupportedReason.Should().BeEmpty();
+        }
+
+        [TestCase("3ds")]
+        [TestCase("3dseshop")]
+        [TestCase("3dsvc")]
+        public void should_enable_3ds_wasm_with_azahar_threads_webgl2_and_nightly_cdn(string platform)
+        {
+            var descriptor = _subject.BuildLaunchDescriptor(155, platform, $"/roms/{platform}/Ocarina of Time 3D.3ds");
+
+            descriptor.LibretroCore.Should().Be("azahar");
+            descriptor.EmulatorJsCore.Should().Be("3ds");
+            descriptor.SupportsWebAssembly.Should().BeTrue();
+            descriptor.RequiresWebAssemblyThreads.Should().BeTrue();
+            descriptor.RequiresWebGL2.Should().BeTrue();
+            descriptor.EmulatorJsDataPath.Should().Be("https://cdn.emulatorjs.org/nightly/data/");
+            descriptor.WebAssemblyUnsupportedReason.Should().BeEmpty();
         }
 
         [TestCase("PlayStation 3", "rpcs3", "/roms/ps3/Demon's Souls.iso")]
         [TestCase("Sony PlayStation 3 PSN", "rpcs3", "/roms/ps3psn/Journey.pkg")]
         [TestCase("PlayStation Vita", "vita3k", "/roms/psvita/Persona 4 Golden.vpk")]
         [TestCase("Wii U", "cemu", "/roms/wiiu/Mario Kart 8.wua")]
-        [TestCase("Nintendo 3DS", "azahar", "/roms/3ds/Ocarina of Time 3D.3ds")]
         [TestCase("gp32", "mame", "/roms/gp32/Astonishia Story R.smc")]
         [TestCase("pico", "picodrive", "/roms/pico/Sonic the Hedgehog's Gameworld.md")]
+        [TestCase("pico8", "fake08", "/roms/pico8/Celeste.p8")]
         public void should_not_hijack_desktop_only_platforms_via_substring_or_extension(string platform, string expectedCore, string romPath)
         {
             var descriptor = _subject.BuildLaunchDescriptor(160, platform, romPath);
 
             descriptor.LibretroCore.Should().Be(expectedCore);
             descriptor.SupportsWebAssembly.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_enable_intellivision_gx4000_dsiware_and_propagate_core_overrides()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr_new_cores_" + Guid.NewGuid().ToString("N"));
+            var biosDir = Path.Combine(tempDir, "BIOS");
+            Directory.CreateDirectory(biosDir);
+
+            try
+            {
+                File.WriteAllBytes(Path.Combine(biosDir, "exec.bin"), new byte[] { 1, 2 });
+                File.WriteAllBytes(Path.Combine(biosDir, "grom.bin"), new byte[] { 3, 4 });
+                var intvRom = Path.Combine(tempDir, "Astrosmash (World).int");
+                File.WriteAllBytes(intvRom, new byte[] { 0x10 });
+
+                var intvDescriptor = _subject.BuildLaunchDescriptor(200, "intellivision", intvRom);
+                intvDescriptor.LibretroCore.Should().Be("freeintv");
+                intvDescriptor.EmulatorJsCore.Should().Be("intv");
+                intvDescriptor.SupportsWebAssembly.Should().BeTrue();
+                intvDescriptor.EmulatorJsDataPath.Should().Be("https://cdn.emulatorjs.org/nightly/data/");
+                intvDescriptor.BiosStreamUrl.Should().StartWith("/api/v5/gamelauncher/200/bios/intellivision_bios.zip");
+
+                using (var intvBios = _subject.OpenBiosStream(200, out var intvBiosName, "intellivision", intvRom))
+                {
+                    intvBios.Should().NotBeNull();
+                    intvBiosName.Should().Be("intellivision_bios.zip");
+                    using var zip = new ZipArchive(intvBios, ZipArchiveMode.Read);
+                    zip.Entries.Should().Contain(e => e.FullName == "exec.bin");
+                    zip.Entries.Should().Contain(e => e.FullName == "grom.bin");
+                }
+
+                var gxZip = Path.Combine(tempDir, "Burnin' Rubber (Europe).zip");
+                using (var archive = ZipFile.Open(gxZip, ZipArchiveMode.Create))
+                {
+                    var entry = archive.CreateEntry("Burnin' Rubber (Europe).cpr");
+                    using var s = entry.Open();
+                    s.Write(new byte[] { 0x52, 0x49, 0x46, 0x46 }, 0, 4);
+                }
+
+                var gxDescriptor = _subject.BuildLaunchDescriptor(201, "gx4000", gxZip);
+                gxDescriptor.LibretroCore.Should().Be("cap32");
+                gxDescriptor.EmulatorJsCore.Should().Be("cap32");
+                gxDescriptor.SupportsWebAssembly.Should().BeTrue();
+                gxDescriptor.RomStreamUrl.Should().StartWith("/api/v5/gamelauncher/201/rom/Burnin%27%20Rubber%20%28Europe%29.cpr");
+
+                File.WriteAllBytes(Path.Combine(biosDir, "bios7.bin"), new byte[] { 5, 6 });
+                File.WriteAllBytes(Path.Combine(biosDir, "bios9.bin"), new byte[] { 7, 8 });
+                File.WriteAllBytes(Path.Combine(biosDir, "firmware.bin"), new byte[] { 9, 10 });
+                var dsiRom = Path.Combine(tempDir, "Shantae (USA).nds");
+                File.WriteAllBytes(dsiRom, new byte[] { 0x20 });
+
+                var dsiDescriptor = _subject.BuildLaunchDescriptor(202, "dsiware", dsiRom);
+                dsiDescriptor.LibretroCore.Should().Be("melonds");
+                dsiDescriptor.EmulatorJsCore.Should().Be("nds");
+                dsiDescriptor.SupportsWebAssembly.Should().BeTrue();
+                dsiDescriptor.BiosStreamUrl.Should().StartWith("/api/v5/gamelauncher/202/bios/nds_bios.zip");
+
+                using (var ndsBios = _subject.OpenBiosStream(202, out var ndsBiosName, "dsiware", dsiRom))
+                {
+                    ndsBios.Should().NotBeNull();
+                    ndsBiosName.Should().Be("nds_bios.zip");
+                    using var zip = new ZipArchive(ndsBios, ZipArchiveMode.Read);
+                    zip.Entries.Should().Contain(e => e.FullName == "bios7.bin");
+                    zip.Entries.Should().Contain(e => e.FullName == "bios9.bin");
+                    zip.Entries.Should().Contain(e => e.FullName == "firmware.bin");
+                }
+
+                _subject.SaveConfig(new LibretroLauncherConfig
+                {
+                    CoreOverrides = new Dictionary<string, string>
+                    {
+                        { "SNES", "bsnes" },
+                        { "NES", "fceumm" }
+                    }
+                });
+
+                var snesOverride = _subject.BuildLaunchDescriptor(203, "SNES", "/roms/SNES/Chrono Trigger.sfc");
+                snesOverride.EmulatorJsCore.Should().Be("bsnes");
+                snesOverride.EmulatorJsDataPath.Should().Be("https://cdn.emulatorjs.org/nightly/data/");
+
+                var nesOverride = _subject.BuildLaunchDescriptor(204, "NES", "/roms/NES/Contra.nes");
+                nesOverride.EmulatorJsCore.Should().Be("fceumm");
+                nesOverride.EmulatorJsDataPath.Should().Be("https://cdn.emulatorjs.org/stable/data/");
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
         }
 
         [TestCase("Nintendo - Game Boy Advance (No-Intro)", "gba")]

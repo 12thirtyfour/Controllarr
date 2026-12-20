@@ -745,5 +745,91 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 c => c.DownloadFile(It.IsAny<string>(), It.IsAny<string>()),
                 Times.Never);
         }
+
+        [Test]
+        public void should_search_github_for_translations_and_prioritize_japan_base_rom_and_require_dat_verification()
+        {
+            string capturedGitHubQuery = null;
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("api.github.com/search/repositories"))))
+                .Callback<HttpRequest>(r => capturedGitHubQuery = Uri.UnescapeDataString(r.Url.FullUri))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "{\"items\":[]}",
+                    HttpStatusCode.OK));
+
+            Subject.SearchCommunitySources("Mother 3", "gba", includeHomebrew: false);
+            capturedGitHubQuery.Should().NotBeNull();
+            capturedGitHubQuery.Should().Contain("translation");
+
+            var series = new Platform { Id = 12, Title = "Game Boy Advance", TitleSlug = "gba", Path = Path.GetTempPath() };
+            var translationEpisode = new Game
+            {
+                Id = 1201,
+                PlatformId = 12,
+                RegionNumber = GameCatalogProxy.RegionTranslations,
+                Title = "Mother 3 - English Translation"
+            };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(s => s.GetSeries(12))
+                .Returns(series);
+
+            Mocker.GetMock<IGameService>()
+                .Setup(e => e.GetEpisodeBySeries(12))
+                .Returns(new List<Game>
+                {
+                    new Game { Id = 1202, PlatformId = 12, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Mother 3 (USA)" },
+                    new Game { Id = 1203, PlatformId = 12, RegionNumber = GameCatalogProxy.RegionJapan, Title = "Mother 3 (Japan)" }
+                });
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri.StartsWith("https://romhackplaza.org/?s="))))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "<a href=\"https://romhackplaza.org/translations/mother-3\">Mother 3 English</a>",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.Get(It.Is<HttpRequest>(r => r.Url.FullUri == "https://romhackplaza.org/translations/mother-3")))
+                .Returns<HttpRequest>(r => new HttpResponse(
+                    r,
+                    new HttpHeader(),
+                    "<div>Platform: Game Boy Advance</div><div>Base ROM: Mother 3 (Japan)</div><a href=\"https://romhackplaza.org/files/mother3_en.bps\">Download BPS</a>",
+                    HttpStatusCode.OK));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(c => c.DownloadFile("https://romhackplaza.org/files/mother3_en.bps", It.IsAny<string>()))
+                .Callback<string, string>((_, path) => File.WriteAllBytes(path, Encoding.ASCII.GetBytes("BPS1TEST")));
+
+            Mocker.GetMock<IRomPatchingService>()
+                .Setup(p => p.ApplyPatchToLibrary(It.Is<RomPatchRequestModel>(req =>
+                    req.SeriesId == 12 &&
+                    req.TargetEpisodeId == 1201 &&
+                    req.RequireDatVerification)))
+                .Returns(new RomPatchResultModel
+                {
+                    Success = false,
+                    BaseRomMissing = true,
+                    Message = "Matching base retail ROM was not found."
+                });
+
+            var result = Subject.TryAcquirePatchForGame(series, translationEpisode);
+
+            result.Success.Should().BeFalse();
+            result.BaseRomMissing.Should().BeTrue();
+            result.BaseRomSearchQueued.Should().BeTrue();
+            Mocker.GetMock<IRomPatchingService>().Verify(
+                p => p.ApplyPatchToLibrary(It.Is<RomPatchRequestModel>(req => req.RequireDatVerification)),
+                Times.Once);
+            Mocker.GetMock<IManageCommandQueue>().Verify(
+                q => q.Push(
+                    It.Is<GameSearchCommand>(c => c.GameIds[0] == 1203),
+                    It.IsAny<CommandPriority>(),
+                    It.IsAny<CommandTrigger>()),
+                Times.Once);
+        }
     }
 }

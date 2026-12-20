@@ -1,3 +1,4 @@
+using System.IO;
 using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MediaFiles.Patching
@@ -24,6 +25,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
         public string ExpectedBaseRomCrc32 { get; set; }
         public string ExpectedBaseRomMd5 { get; set; }
         public string ExpectedBaseRomSha1 { get; set; }
+        public bool DownloadIfUnverified { get; set; }
+        public bool RequireDatVerification { get; set; }
     }
 
     public class RomPatchResultModel
@@ -44,6 +47,11 @@ namespace NzbDrone.Core.MediaFiles.Patching
         public string OutputSha256 { get; set; }
         public bool VerifiedInCatalog { get; set; }
         public string MatchedCatalogName { get; set; }
+        public bool ImportedToLibrary { get; set; }
+        public bool AlreadyInLibrary { get; set; }
+        public bool DownloadReady { get; set; }
+        public string DownloadToken { get; set; }
+        public string DownloadFileName { get; set; }
         public int? EpisodeId { get; set; }
         public int? EpisodeFileId { get; set; }
     }
@@ -78,5 +86,6 @@ namespace NzbDrone.Core.MediaFiles.Patching
         RomPatchInspectResultModel InspectPatch(RomPatchRequestModel request);
         RomPatchResultModel ApplyPatchToLibrary(RomPatchRequestModel request);
         RomPatchResultModel TryApplyPatchFileForSeries(string patchOrArchivePath, Platform series);
+        Stream TryOpenPatchedDownload(string token, out string fileName);
     }
 }

@@ -13,7 +13,36 @@ namespace NzbDrone.Core.Games.Launcher
 {
     public partial class GameLauncherService : IGameLauncherService
     {
+        private const string DefaultStableEmulatorJsDataPath = "https://cdn.emulatorjs.org/stable/data/";
+        private const string DefaultNightlyEmulatorJsDataPath = "https://cdn.emulatorjs.org/nightly/data/";
+
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
+
+        private static readonly HashSet<string> EmulatorJsDirectCores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "fceumm", "nestopia", "snes9x", "bsnes", "gambatte", "mgba", "beetle_vb",
+            "melonds", "desmume", "desmume2015", "a5200", "mame2003", "mame2003_plus",
+            "fbneo", "fbalpha2012_cps1", "fbalpha2012_cps2", "pcsx_rearmed", "mednafen_psx_hw",
+            "virtualjaguar", "handy", "yabause", "genesis_plus_gx", "genesis_plus_gx_wide",
+            "mupen64plus_next", "parallel_n64", "opera", "prosystem", "stella2014", "picodrive",
+            "smsplus", "puae", "gearcoleco", "mednafen_pce", "mednafen_pcfx", "mednafen_ngp",
+            "mednafen_wswan", "same_cdi", "ppsspp", "azahar", "freeintv", "cap32", "crocods"
+        };
+
+        private static readonly HashSet<string> EmulatorJsNightlyOnlyCores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "azahar", "freeintv", "bsnes", "genesis_plus_gx_wide", "intv", "3ds"
+        };
+
+        private static readonly HashSet<string> EmulatorJsThreadedCores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ppsspp", "psp", "azahar", "3ds", "dosbox_pure", "dos"
+        };
+
+        private static readonly HashSet<string> EmulatorJsWebGl2Cores = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ppsspp", "psp", "azahar", "3ds"
+        };
 
         private sealed class PlatformCoreDef
         {
@@ -23,6 +52,9 @@ namespace NzbDrone.Core.Games.Launcher
             public string DefaultCore { get; set; }
             public string[] AvailableCores { get; set; }
             public bool SupportsWasm { get; set; }
+            public bool RequiresThreads { get; set; }
+            public bool RequiresWebGL2 { get; set; }
+            public bool RequiresNightlyCdn { get; set; }
             public string WasmUnsupportedReason { get; set; } = string.Empty;
             public string EmulatorJsCore { get; set; }
         }
@@ -111,6 +143,16 @@ namespace NzbDrone.Core.Games.Launcher
             },
             new PlatformCoreDef
             {
+                PlatformKey = "Nintendo DSiWare",
+                PlatformName = "Nintendo DSi Shop / DSiWare",
+                Aliases = new[] { "Nintendo DSi Shop", "Nintendo DSiWare", "Nintendo - Nintendo DSi", "DSiWare", "dsiware" },
+                DefaultCore = "melonds",
+                AvailableCores = new[] { "melonds", "desmume" },
+                SupportsWasm = true,
+                EmulatorJsCore = "nds"
+            },
+            new PlatformCoreDef
+            {
                 PlatformKey = "Nintendo DS",
                 PlatformName = "Nintendo DS",
                 Aliases = new[] { "Nintendo DS", "NDS", "Nintendo - Nintendo DS" },
@@ -125,7 +167,7 @@ namespace NzbDrone.Core.Games.Launcher
                 PlatformName = "Sega Genesis / Mega Drive",
                 Aliases = new[] { "Genesis", "Sega Genesis", "Sega - Mega Drive - Genesis", "Mega Drive", "Sega Mega Drive", "md" },
                 DefaultCore = "genesis_plus_gx",
-                AvailableCores = new[] { "genesis_plus_gx", "picodrive", "blastem" },
+                AvailableCores = new[] { "genesis_plus_gx", "genesis_plus_gx_wide", "picodrive", "blastem" },
                 SupportsWasm = true,
                 EmulatorJsCore = "segaMD"
             },
@@ -135,7 +177,7 @@ namespace NzbDrone.Core.Games.Launcher
                 PlatformName = "Sega Master System",
                 Aliases = new[] { "Master System", "Sega Master System", "Sega - Master System - Mark III", "SMS" },
                 DefaultCore = "genesis_plus_gx",
-                AvailableCores = new[] { "genesis_plus_gx", "picodrive", "gearsystem" },
+                AvailableCores = new[] { "genesis_plus_gx", "smsplus", "genesis_plus_gx_wide", "picodrive", "gearsystem" },
                 SupportsWasm = true,
                 EmulatorJsCore = "segaMS"
             },
@@ -145,7 +187,7 @@ namespace NzbDrone.Core.Games.Launcher
                 PlatformName = "Sega Game Gear",
                 Aliases = new[] { "Game Gear", "Sega Game Gear", "Sega - Game Gear", "GG" },
                 DefaultCore = "genesis_plus_gx",
-                AvailableCores = new[] { "genesis_plus_gx", "gearsystem", "picodrive" },
+                AvailableCores = new[] { "genesis_plus_gx", "genesis_plus_gx_wide", "gearsystem", "picodrive" },
                 SupportsWasm = true,
                 EmulatorJsCore = "segaGG"
             },
@@ -155,7 +197,7 @@ namespace NzbDrone.Core.Games.Launcher
                 PlatformName = "Sega CD / Mega-CD",
                 Aliases = new[] { "Sega CD", "Mega-CD", "Sega - Mega-CD - Sega CD", "segacd" },
                 DefaultCore = "genesis_plus_gx",
-                AvailableCores = new[] { "genesis_plus_gx", "picodrive" },
+                AvailableCores = new[] { "genesis_plus_gx", "genesis_plus_gx_wide", "picodrive" },
                 SupportsWasm = true,
                 EmulatorJsCore = "segaCD"
             },
@@ -237,8 +279,10 @@ namespace NzbDrone.Core.Games.Launcher
                 Aliases = new[] { "PlayStation Portable", "Sony PlayStation Portable", "Sony - PlayStation Portable", "PlayStation Portable PSN", "Sony PlayStation Portable PSN", "Sony - PlayStation Portable (PSN)", "PSP", "psp", "psppsn" },
                 DefaultCore = "ppsspp",
                 AvailableCores = new[] { "ppsspp" },
-                SupportsWasm = false,
-                WasmUnsupportedReason = "Sony PlayStation Portable (PPSSPP) requires WebAssembly multi-threading (SharedArrayBuffer with Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers) in EmulatorJS, which is not enabled in the embedded browser player. Launch in Desktop RetroArch using the ppsspp core or standalone PPSSPP.",
+                SupportsWasm = true,
+                RequiresThreads = true,
+                RequiresWebGL2 = true,
+                WasmUnsupportedReason = string.Empty,
                 EmulatorJsCore = "psp"
             },
             new PlatformCoreDef
@@ -380,8 +424,9 @@ namespace NzbDrone.Core.Games.Launcher
                 Aliases = new[] { "Intellivision", "Mattel Intellivision", "Mattel - Intellivision", "intellivision" },
                 DefaultCore = "freeintv",
                 AvailableCores = new[] { "freeintv" },
-                SupportsWasm = false,
-                WasmUnsupportedReason = "Mattel Intellivision (freeintv) is not yet included in EmulatorJS stable (v4.2.3). Launch in Desktop RetroArch using the freeintv core, or switch the Libretro WebAssembly Data URL to an EmulatorJS 4.3+ build once released.",
+                SupportsWasm = true,
+                RequiresNightlyCdn = true,
+                WasmUnsupportedReason = string.Empty,
                 EmulatorJsCore = "intv"
             },
             new PlatformCoreDef
@@ -417,8 +462,8 @@ namespace NzbDrone.Core.Games.Launcher
             new PlatformCoreDef
             {
                 PlatformKey = "Odyssey 2",
-                PlatformName = "Magnavox Odyssey 2",
-                Aliases = new[] { "Odyssey 2", "Magnavox Odyssey 2", "Magnavox - Odyssey2", "odyssey2", "videopac" },
+                PlatformName = "Magnavox Odyssey 2 / Videopac+",
+                Aliases = new[] { "Odyssey 2", "Magnavox Odyssey 2", "Magnavox - Odyssey2", "odyssey2", "videopac", "Philips Videopac+ G7400", "Videopac+", "videopacplus" },
                 DefaultCore = "o2em",
                 AvailableCores = new[] { "o2em" },
                 SupportsWasm = false,
@@ -468,17 +513,18 @@ namespace NzbDrone.Core.Games.Launcher
             {
                 PlatformKey = "GameCube",
                 PlatformName = "Nintendo GameCube / Wii",
-                Aliases = new[] { "GameCube", "Nintendo GameCube", "Wii", "Nintendo Wii", "gamecube", "ngc", "wii" },
+                Aliases = new[] { "GameCube", "Nintendo GameCube", "Wii", "Nintendo Wii", "Nintendo WiiWare", "WiiWare", "wiiware", "Nintendo Wii Virtual Console", "Wii VC", "wiivc", "gamecube", "ngc", "wii" },
                 DefaultCore = "dolphin",
                 AvailableCores = new[] { "dolphin" },
                 SupportsWasm = false,
+                WasmUnsupportedReason = "Nintendo GameCube and Wii (Dolphin) are listed as unavailable in EmulatorJS due to browser performance limits. Launch in Desktop RetroArch using the dolphin core or standalone Dolphin.",
                 EmulatorJsCore = "dolphin"
             },
             new PlatformCoreDef
             {
                 PlatformKey = "Wii U",
                 PlatformName = "Nintendo Wii U",
-                Aliases = new[] { "Wii U", "Nintendo Wii U", "Nintendo - Wii U", "wiiu" },
+                Aliases = new[] { "Wii U", "Nintendo Wii U", "Nintendo - Wii U", "Nintendo Wii U eShop", "Wii U eShop", "wiiueshop", "Nintendo Wii U Virtual Console", "Wii U VC", "wiiuvc", "wiiu" },
                 DefaultCore = "cemu",
                 AvailableCores = new[] { "cemu" },
                 SupportsWasm = false,
@@ -488,18 +534,21 @@ namespace NzbDrone.Core.Games.Launcher
             {
                 PlatformKey = "Nintendo 3DS",
                 PlatformName = "Nintendo 3DS",
-                Aliases = new[] { "Nintendo 3DS", "Nintendo - Nintendo 3DS", "3DS", "3ds" },
+                Aliases = new[] { "Nintendo 3DS", "Nintendo - Nintendo 3DS", "Nintendo 3DS eShop", "Nintendo 3DS Virtual Console", "3DS eShop", "3DS VC", "3dseshop", "3dsvc", "3DS", "3ds" },
                 DefaultCore = "azahar",
                 AvailableCores = new[] { "azahar", "citra" },
-                SupportsWasm = false,
-                WasmUnsupportedReason = "Nintendo 3DS requires WebAssembly multi-threading (SharedArrayBuffer with COOP/COEP headers) and WebGL2 in EmulatorJS. Launch in Desktop RetroArch using the azahar/citra core or standalone Azahar.",
+                SupportsWasm = true,
+                RequiresThreads = true,
+                RequiresWebGL2 = true,
+                RequiresNightlyCdn = true,
+                WasmUnsupportedReason = string.Empty,
                 EmulatorJsCore = "3ds"
             },
             new PlatformCoreDef
             {
                 PlatformKey = "Nintendo Switch",
                 PlatformName = "Nintendo Switch",
-                Aliases = new[] { "Nintendo Switch", "Nintendo - Nintendo Switch", "switch" },
+                Aliases = new[] { "Nintendo Switch", "Nintendo - Nintendo Switch", "Nintendo Switch eShop", "Switch eShop", "switcheshop", "switch" },
                 DefaultCore = "ryujinx",
                 AvailableCores = new[] { "ryujinx" },
                 SupportsWasm = false,
@@ -544,15 +593,102 @@ namespace NzbDrone.Core.Games.Launcher
                 AvailableCores = new[] { "puae" },
                 SupportsWasm = true,
                 EmulatorJsCore = "amiga"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "Amstrad GX4000",
+                PlatformName = "Amstrad GX4000",
+                Aliases = new[] { "Amstrad GX4000", "Amstrad - GX4000", "GX4000", "gx4000" },
+                DefaultCore = "cap32",
+                AvailableCores = new[] { "cap32", "crocods" },
+                SupportsWasm = true,
+                EmulatorJsCore = "cap32"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "PICO-8",
+                PlatformName = "PICO-8",
+                Aliases = new[] { "PICO-8", "pico8" },
+                DefaultCore = "fake08",
+                AvailableCores = new[] { "fake08" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "PICO-8 (fake08) does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the fake08 core or standalone PICO-8.",
+                EmulatorJsCore = "fake08"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "TIC-80",
+                PlatformName = "TIC-80",
+                Aliases = new[] { "TIC-80", "tic80" },
+                DefaultCore = "tic80",
+                AvailableCores = new[] { "tic80" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "TIC-80 does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the tic80 core or standalone TIC-80.",
+                EmulatorJsCore = "tic80"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "WASM-4",
+                PlatformName = "WASM-4",
+                Aliases = new[] { "WASM-4", "wasm4" },
+                DefaultCore = "wasm4",
+                AvailableCores = new[] { "wasm4" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "WASM-4 does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the wasm4 core or standalone WASM-4.",
+                EmulatorJsCore = "wasm4"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "Uzebox",
+                PlatformName = "Uzebox",
+                Aliases = new[] { "Uzebox", "uzebox" },
+                DefaultCore = "uzem",
+                AvailableCores = new[] { "uzem" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "Uzebox (uzem) does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the uzem core.",
+                EmulatorJsCore = "uzem"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "Arduboy",
+                PlatformName = "Arduboy",
+                Aliases = new[] { "Arduboy", "arduboy" },
+                DefaultCore = "arduous",
+                AvailableCores = new[] { "arduous" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "Arduboy (arduous) does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the arduous core.",
+                EmulatorJsCore = "arduous"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "Nintendo Game & Watch",
+                PlatformName = "Nintendo Game & Watch",
+                Aliases = new[] { "Nintendo Game & Watch", "Game & Watch", "Nintendo - Game & Watch", "gameandwatch" },
+                DefaultCore = "gw",
+                AvailableCores = new[] { "gw" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "Nintendo Game & Watch (gw) does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the gw core.",
+                EmulatorJsCore = "gw"
+            },
+            new PlatformCoreDef
+            {
+                PlatformKey = "Watara Supervision",
+                PlatformName = "Watara Supervision",
+                Aliases = new[] { "Watara Supervision", "Watara - Supervision", "Supervision", "supervision" },
+                DefaultCore = "potator",
+                AvailableCores = new[] { "potator" },
+                SupportsWasm = false,
+                WasmUnsupportedReason = "Watara Supervision (potator) does not have a compiled EmulatorJS WebAssembly core. Launch in Desktop RetroArch using the potator core.",
+                EmulatorJsCore = "potator"
             }
         };
 
         private static readonly string[] PreferredRomEntryExtensions = new[]
         {
             ".cue", ".gb", ".gbc", ".gba", ".nes", ".unf", ".fds", ".sfc", ".smc", ".bs", ".st",
-            ".z64", ".n64", ".v64", ".ndd", ".nds", ".dsi", ".md", ".gen", ".smd", ".32x",
+            ".z64", ".n64", ".v64", ".ndd", ".nds", ".dsi", ".3ds", ".cci", ".cia", ".md", ".gen", ".smd", ".32x",
             ".sms", ".sg", ".gg", ".pce", ".sgx", ".vb", ".ws", ".wsc", ".pc2", ".ngp", ".ngc", ".lnx",
-            ".a26", ".a52", ".a78", ".j64", ".jag", ".neo", ".col", ".ccd", ".iso", ".chd", ".pbp", ".cso", ".bin"
+            ".a26", ".a52", ".a78", ".j64", ".jag", ".neo", ".col", ".cpr", ".int", ".ccd", ".iso", ".chd", ".pbp", ".cso", ".bin"
         };
 
         private readonly IAppFolderInfo _appFolderInfo;
@@ -807,6 +943,25 @@ namespace NzbDrone.Core.Games.Launcher
                 : ResolveLibretroCore(safePlatform);
             var supportsWasm = matchedDef != null && matchedDef.SupportsWasm;
             var emulatorJsCore = matchedDef?.EmulatorJsCore ?? core;
+            if (matchedDef != null &&
+                matchedDef.SupportsWasm &&
+                !string.Equals(core, matchedDef.DefaultCore, StringComparison.OrdinalIgnoreCase) &&
+                EmulatorJsDirectCores.Contains(core))
+            {
+                emulatorJsCore = core;
+            }
+
+            var requiresThreads = (matchedDef?.RequiresThreads ?? false) || EmulatorJsThreadedCores.Contains(emulatorJsCore);
+            var requiresWebGl2 = (matchedDef?.RequiresWebGL2 ?? false) || EmulatorJsWebGl2Cores.Contains(emulatorJsCore);
+            var needsNightlyCdn = (matchedDef?.RequiresNightlyCdn ?? false) || EmulatorJsNightlyOnlyCores.Contains(emulatorJsCore);
+            var effectiveDataPath = string.IsNullOrWhiteSpace(config.EmulatorJsDataPath)
+                ? DefaultStableEmulatorJsDataPath
+                : config.EmulatorJsDataPath;
+            if (needsNightlyCdn &&
+                effectiveDataPath.Trim().TrimEnd('/').Equals(DefaultStableEmulatorJsDataPath.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+            {
+                effectiveDataPath = DefaultNightlyEmulatorJsDataPath;
+            }
 
             var encodedRom = Uri.EscapeDataString(safeRomPath);
             var encodedCore = Uri.EscapeDataString(core);
@@ -859,10 +1014,33 @@ namespace NzbDrone.Core.Games.Launcher
                 var biosPath = ResolveBiosFilePath(emulatorJsCore, streamFileName, safeRomPath, series, safePlatform);
                 if (!string.IsNullOrWhiteSpace(biosPath))
                 {
-                    var biosFileName = emulatorJsCore.Equals("amiga", StringComparison.OrdinalIgnoreCase) &&
-                                       TryFindAmigaCd32BiosPair(biosPath, out _, out _)
-                        ? "amiga_cd32_bios.zip"
-                        : Path.GetFileName(biosPath);
+                    string biosFileName;
+                    if (emulatorJsCore.Equals("amiga", StringComparison.OrdinalIgnoreCase) &&
+                        TryFindAmigaCd32BiosPair(biosPath, out _, out _))
+                    {
+                        biosFileName = "amiga_cd32_bios.zip";
+                    }
+                    else if ((emulatorJsCore.Equals("intv", StringComparison.OrdinalIgnoreCase) ||
+                              emulatorJsCore.Equals("freeintv", StringComparison.OrdinalIgnoreCase)) &&
+                             TryFindIntellivisionBiosFiles(biosPath, out var intvFiles) &&
+                             intvFiles.Length >= 2)
+                    {
+                        biosFileName = "intellivision_bios.zip";
+                    }
+                    else if ((emulatorJsCore.Equals("nds", StringComparison.OrdinalIgnoreCase) ||
+                              emulatorJsCore.Equals("melonds", StringComparison.OrdinalIgnoreCase) ||
+                              emulatorJsCore.Equals("desmume", StringComparison.OrdinalIgnoreCase) ||
+                              emulatorJsCore.Equals("desmume2015", StringComparison.OrdinalIgnoreCase)) &&
+                             TryFindNdsBiosFiles(biosPath, out var ndsFiles) &&
+                             ndsFiles.Length >= 2)
+                    {
+                        biosFileName = "nds_bios.zip";
+                    }
+                    else
+                    {
+                        biosFileName = Path.GetFileName(biosPath);
+                    }
+
                     var biosRoute = $"/api/v5/gamelauncher/{resolvedGameId}/bios/{Uri.EscapeDataString(biosFileName)}";
                     biosStreamUrl = streamQueryParts.Count > 0
                         ? $"{biosRoute}?{string.Join("&", streamQueryParts)}"
@@ -885,12 +1063,14 @@ namespace NzbDrone.Core.Games.Launcher
                 LibretroCore = core,
                 EmulatorJsCore = emulatorJsCore,
                 SupportsWebAssembly = supportsWasm,
+                RequiresWebAssemblyThreads = requiresThreads,
+                RequiresWebGL2 = requiresWebGl2,
                 WebAssemblyUnsupportedReason = matchedDef != null && !matchedDef.SupportsWasm
                     ? (matchedDef.WasmUnsupportedReason ?? string.Empty)
                     : string.Empty,
                 PreferredLaunchMode = config.PreferredLaunchMode ?? "web",
                 Shader = config.DefaultShader ?? "none",
-                EmulatorJsDataPath = config.EmulatorJsDataPath ?? "https://cdn.emulatorjs.org/stable/data/",
+                EmulatorJsDataPath = effectiveDataPath,
                 RomStreamUrl = romStreamUrl,
                 BiosStreamUrl = biosStreamUrl,
                 DesktopProtocolUri = $"controllarr://play/{resolvedGameId}?core={encodedCore}&rom={encodedRom}",
@@ -1136,6 +1316,26 @@ namespace NzbDrone.Core.Games.Launcher
                 return BuildBiosZipBundleStream(
                     (mainKickstartPath, "kick40060.CD32"),
                     (extKickstartPath, "kick40060.CD32.ext"));
+            }
+
+            if ((descriptor.EmulatorJsCore.Equals("intv", StringComparison.OrdinalIgnoreCase) ||
+                 descriptor.EmulatorJsCore.Equals("freeintv", StringComparison.OrdinalIgnoreCase)) &&
+                TryFindIntellivisionBiosFiles(biosPath, out var intvBiosFiles) &&
+                intvBiosFiles.Length >= 2)
+            {
+                fileName = "intellivision_bios.zip";
+                return BuildBiosZipBundleStream(intvBiosFiles);
+            }
+
+            if ((descriptor.EmulatorJsCore.Equals("nds", StringComparison.OrdinalIgnoreCase) ||
+                 descriptor.EmulatorJsCore.Equals("melonds", StringComparison.OrdinalIgnoreCase) ||
+                 descriptor.EmulatorJsCore.Equals("desmume", StringComparison.OrdinalIgnoreCase) ||
+                 descriptor.EmulatorJsCore.Equals("desmume2015", StringComparison.OrdinalIgnoreCase)) &&
+                TryFindNdsBiosFiles(biosPath, out var ndsBiosFiles) &&
+                ndsBiosFiles.Length >= 2)
+            {
+                fileName = "nds_bios.zip";
+                return BuildBiosZipBundleStream(ndsBiosFiles);
             }
 
             fileName = Path.GetFileName(biosPath);

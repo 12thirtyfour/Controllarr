@@ -336,6 +336,8 @@ namespace NzbDrone.Host
                     headers["X-Content-Type-Options"] = "nosniff";
                     headers["X-Frame-Options"] = "SAMEORIGIN";
                     headers["Referrer-Policy"] = "no-referrer";
+                    headers["Cross-Origin-Opener-Policy"] = "same-origin";
+                    headers["Cross-Origin-Embedder-Policy"] = "credentialless";
                     return Task.CompletedTask;
                 });
 

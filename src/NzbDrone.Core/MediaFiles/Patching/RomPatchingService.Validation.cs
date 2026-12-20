@@ -24,6 +24,137 @@ namespace NzbDrone.Core.MediaFiles.Patching
                    string.Equals(ext, ".rar", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static string GetPatchedDownloadsDirectory()
+        {
+            return Path.Combine(Path.GetTempPath(), "controllarr_patched_downloads");
+        }
+
+        private static void PurgeExpiredPatchedDownloads()
+        {
+            var cutoff = DateTime.UtcNow - PatchedDownloadTtl;
+            foreach (var kvp in PatchedDownloads)
+            {
+                if (kvp.Value == null || kvp.Value.CreatedUtc < cutoff)
+                {
+                    if (PatchedDownloads.TryRemove(kvp.Key, out var removed) && !string.IsNullOrWhiteSpace(removed?.FilePath))
+                    {
+                        try
+                        {
+                            if (File.Exists(removed.FilePath))
+                            {
+                                File.Delete(removed.FilePath);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            StaticLogger.Trace(ex, "Unable to delete expired patched download {0}", removed.FilePath);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static string StorePatchedDownload(string sourceFilePath, string downloadFileName, string outputExt)
+        {
+            PurgeExpiredPatchedDownloads();
+
+            var downloadsDir = GetPatchedDownloadsDirectory();
+            Directory.CreateDirectory(downloadsDir);
+
+            var token = Guid.NewGuid().ToString("N");
+            var safeExt = string.IsNullOrWhiteSpace(outputExt) ? ".bin" : outputExt;
+            var destinationPath = Path.Combine(downloadsDir, token + safeExt);
+            File.Copy(sourceFilePath, destinationPath, overwrite: true);
+
+            PatchedDownloads[token] = new PatchedDownloadRecord
+            {
+                FilePath = destinationPath,
+                DownloadFileName = downloadFileName,
+                CreatedUtc = DateTime.UtcNow
+            };
+
+            return token;
+        }
+
+        private static bool TryMatchBpsSourceBytes(
+            byte[] bytes,
+            string ext,
+            uint expectedSourceCrc32,
+            long? expectedSourceSize,
+            out byte[] matchedBytes,
+            out uint actualCrc32)
+        {
+            actualCrc32 = ComputeCrc32Uint(bytes, 0, bytes.Length);
+            if (actualCrc32 == expectedSourceCrc32 &&
+                (!expectedSourceSize.HasValue || bytes.LongLength == expectedSourceSize.Value))
+            {
+                matchedBytes = bytes;
+                return true;
+            }
+
+            var isSnesRom = string.Equals(ext, ".sfc", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(ext, ".smc", StringComparison.OrdinalIgnoreCase);
+            if (isSnesRom && bytes.Length > 512 && bytes.Length % 1024 == 512)
+            {
+                var unheaderedLen = bytes.Length - 512;
+                if (!expectedSourceSize.HasValue || unheaderedLen == expectedSourceSize.Value)
+                {
+                    var unheaderedCrc = ComputeCrc32Uint(bytes, 512, unheaderedLen);
+                    if (unheaderedCrc == expectedSourceCrc32)
+                    {
+                        var unheadered = new byte[unheaderedLen];
+                        Buffer.BlockCopy(bytes, 512, unheadered, 0, unheaderedLen);
+                        matchedBytes = unheadered;
+                        actualCrc32 = unheaderedCrc;
+                        return true;
+                    }
+                }
+            }
+
+            matchedBytes = null;
+            return false;
+        }
+
+        private static bool VerifyExpectedBaseChecksums(
+            byte[] bytes,
+            string fileName,
+            RomPatchRequestModel request,
+            out string errorMessage)
+        {
+            errorMessage = null;
+            var expectedCrc = request.ExpectedBaseRomCrc32?.Trim().ToLowerInvariant();
+            var expectedMd5 = request.ExpectedBaseRomMd5?.Trim().ToLowerInvariant();
+            var expectedSha1 = request.ExpectedBaseRomSha1?.Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(expectedCrc) &&
+                string.IsNullOrWhiteSpace(expectedMd5) &&
+                string.IsNullOrWhiteSpace(expectedSha1))
+            {
+                return true;
+            }
+
+            var (actualCrc, actualMd5, actualSha1, _) = ComputeAllHashes(bytes);
+            if (!string.IsNullOrWhiteSpace(expectedCrc) && !string.Equals(actualCrc, expectedCrc, StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = $"Selected base ROM '{fileName}' has CRC32 {actualCrc}, which does not match expected base ROM CRC32 {expectedCrc}.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(expectedMd5) && !string.Equals(actualMd5, expectedMd5, StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = $"Selected base ROM '{fileName}' has MD5 {actualMd5}, which does not match expected base ROM MD5 {expectedMd5}.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(expectedSha1) && !string.Equals(actualSha1, expectedSha1, StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = $"Selected base ROM '{fileName}' has SHA-1 {actualSha1}, which does not match expected base ROM SHA-1 {expectedSha1}.";
+                return false;
+            }
+
+            return true;
+        }
+
         private static bool ValidateBaseRomCompatibility(
             string path,
             string innerExt,

@@ -8,6 +8,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Platforms;
 
@@ -204,6 +205,8 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 });
 
                 result.Success.Should().BeTrue();
+                result.VerifiedInCatalog.Should().BeFalse();
+                result.MatchedCatalogName.Should().BeNull();
                 result.OutputRomPath.Should().Contain("Translations");
                 File.Exists(result.OutputRomPath).Should().BeTrue();
                 File.ReadAllBytes(result.OutputRomPath).Should().Equal(targetBytes);
@@ -596,6 +599,324 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 _mediaFileServiceMock.Verify(
                     m => m.Add(It.Is<RomFile>(f => f.RegionNumber == 6 && f.Games.Value.Contains(targetEpisode))),
                     Times.Once);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_commit_dat_verified_patched_rom_through_rom_intake_pipeline()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "Controllarr_PatchIntake_" + Guid.NewGuid().ToString("N"));
+            var usaDir = Path.Combine(tempDir, "USA");
+            Directory.CreateDirectory(usaDir);
+
+            try
+            {
+                var retailPath = Path.Combine(usaDir, "Super Mario World (USA).sfc");
+                var retailBytes = Encoding.ASCII.GetBytes("SUPER_MARIO_WORLD_RETAIL_BASE");
+                File.WriteAllBytes(retailPath, retailBytes);
+
+                var targetBytes = Encoding.ASCII.GetBytes("SUPER_MARIO_WORLD_VERIFIED_HACK!");
+                var bpsPatch = BuildBpsTargetReadPatch(retailBytes, targetBytes);
+                var targetCrc = RomPatchingService.ComputeCrc32Uint(targetBytes, 0, targetBytes.Length).ToString("x8");
+
+                var series = new Platform { Id = 41, CatalogId = 1002, Title = "SNES", TitleSlug = "snes", Path = tempDir };
+                var destPath = Path.Combine(tempDir, "ROM Hacks", "SMW Verified Hack (USA).sfc");
+
+                var intakeMock = new Mock<IRomIntakePipeline>();
+                var datEntry = new DatEntry { GameName = "SMW Verified Hack (USA).sfc", Crc32 = targetCrc };
+
+                intakeMock
+                    .Setup(i => i.IdentifyFile(It.IsAny<string>(), It.IsAny<RomIntakeContext>()))
+                    .Returns<string, RomIntakeContext>((path, ctx) => new RomIntakeCandidate
+                    {
+                        FilePath = path,
+                        FileName = Path.GetFileName(path),
+                        Status = RomIntakeStatus.Verified,
+                        Hashes = ctx.PrecomputedHashes,
+                        Crc32 = targetCrc,
+                        PlatformSlug = "snes",
+                        ExistingPlatform = series,
+                        DatEntry = datEntry,
+                        GameName = datEntry.GameName,
+                        RegionFolder = "ROM Hacks"
+                    });
+
+                intakeMock
+                    .Setup(i => i.CommitLibraryCandidate(It.IsAny<RomIntakeCandidate>(), series, RomIntakeCommitMode.Move, null))
+                    .Returns(new RomIntakeCommitResult
+                    {
+                        Imported = true,
+                        UsedDirectImportApproved = true,
+                        DestinationPath = destPath,
+                        ImportResults = new List<NzbDrone.Core.MediaFiles.GameImport.ImportResult>()
+                    });
+
+                _seriesServiceMock.Setup(s => s.GetSeries(41)).Returns(series);
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(41)).Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 401, PlatformId = 41, RegionNumber = 1, RelativePath = Path.Combine("USA", "Super Mario World (USA).sfc") }
+                });
+
+                var subjectWithIntake = new RomPatchingService(
+                    null,
+                    _seriesServiceMock.Object,
+                    _episodeServiceMock.Object,
+                    _mediaFileServiceMock.Object,
+                    _datCacheServiceMock.Object,
+                    intakeMock.Object);
+
+                var result = subjectWithIntake.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 41,
+                    PatchFileName = "smw-verified.bps",
+                    PatchBase64Content = Convert.ToBase64String(bpsPatch),
+                    DownloadIfUnverified = true
+                });
+
+                result.Success.Should().BeTrue();
+                result.VerifiedInCatalog.Should().BeTrue();
+                result.ImportedToLibrary.Should().BeTrue();
+                result.DownloadReady.Should().BeFalse();
+                result.MatchedCatalogName.Should().Be("SMW Verified Hack (USA).sfc");
+                result.OutputRomPath.Should().Be(destPath);
+                intakeMock.Verify(
+                    i => i.IdentifyFile(It.IsAny<string>(), It.Is<RomIntakeContext>(c => c.PrecomputedHashes["CRC32"] == targetCrc)),
+                    Times.Once);
+                intakeMock.Verify(
+                    i => i.CommitLibraryCandidate(It.IsAny<RomIntakeCandidate>(), series, RomIntakeCommitMode.Move, null),
+                    Times.Once);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_stage_download_without_touching_library_when_unverified_and_download_if_unverified_enabled()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "Controllarr_PatchDownload_" + Guid.NewGuid().ToString("N"));
+            var usaDir = Path.Combine(tempDir, "USA");
+            Directory.CreateDirectory(usaDir);
+
+            try
+            {
+                var retailPath = Path.Combine(usaDir, "Super Mario World (USA).sfc");
+                var retailBytes = Encoding.ASCII.GetBytes("SMW_UNVERIFIED_RETAIL_BASE");
+                File.WriteAllBytes(retailPath, retailBytes);
+
+                var targetBytes = Encoding.ASCII.GetBytes("SMW_CUSTOM_UNVERIFIED_HACK");
+                var bpsPatch = BuildBpsTargetReadPatch(retailBytes, targetBytes);
+
+                var series = new Platform { Id = 42, CatalogId = 1002, Title = "SNES", TitleSlug = "snes", Path = tempDir };
+                _seriesServiceMock.Setup(s => s.GetSeries(42)).Returns(series);
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(42)).Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 402, PlatformId = 42, RegionNumber = 1, RelativePath = Path.Combine("USA", "Super Mario World (USA).sfc") }
+                });
+
+                var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 42,
+                    PatchFileName = "Kaizo Mario World.bps",
+                    PatchBase64Content = Convert.ToBase64String(bpsPatch),
+                    DownloadIfUnverified = true
+                });
+
+                result.Success.Should().BeTrue();
+                result.VerifiedInCatalog.Should().BeFalse();
+                result.ImportedToLibrary.Should().BeFalse();
+                result.DownloadReady.Should().BeTrue();
+                result.DownloadToken.Should().MatchRegex("^[0-9a-fA-F]{32}$");
+                result.DownloadFileName.Should().Be("Kaizo Mario World.sfc");
+                result.OutputRomPath.Should().BeNull();
+                Directory.Exists(Path.Combine(tempDir, "ROM Hacks")).Should().BeFalse();
+
+                using var stream = _subject.TryOpenPatchedDownload(result.DownloadToken, out var downloadName);
+                stream.Should().NotBeNull();
+                downloadName.Should().Be("Kaizo Mario World.sfc");
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                ms.ToArray().Should().Equal(targetBytes);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_reject_unverified_patched_rom_when_require_dat_verification_is_true()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "Controllarr_PatchStrict_" + Guid.NewGuid().ToString("N"));
+            var usaDir = Path.Combine(tempDir, "USA");
+            Directory.CreateDirectory(usaDir);
+
+            try
+            {
+                var retailPath = Path.Combine(usaDir, "Pokemon - FireRed Version (USA).gba");
+                var retailBytes = Encoding.ASCII.GetBytes("FIRERED_RETAIL_BYTES_0123456");
+                File.WriteAllBytes(retailPath, retailBytes);
+
+                var targetBytes = Encoding.ASCII.GetBytes("UNKNOWN_UNVERIFIED_HACK_DATA");
+                var bpsPatch = BuildBpsTargetReadPatch(retailBytes, targetBytes);
+
+                var series = new Platform { Id = 43, CatalogId = 1011, Title = "GBA", TitleSlug = "gba", Path = tempDir };
+                _seriesServiceMock.Setup(s => s.GetSeries(43)).Returns(series);
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(43)).Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 403, PlatformId = 43, RegionNumber = 1, RelativePath = Path.Combine("USA", "Pokemon - FireRed Version (USA).gba") }
+                });
+
+                var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 43,
+                    PatchFileName = "Mystery Hack.bps",
+                    PatchBase64Content = Convert.ToBase64String(bpsPatch),
+                    RequireDatVerification = true
+                });
+
+                result.Success.Should().BeFalse();
+                result.VerifiedInCatalog.Should().BeFalse();
+                result.Message.Should().Contain("did not match any verified DAT catalog entry");
+                Directory.Exists(Path.Combine(tempDir, "ROM Hacks")).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_enforce_ips_bounds_and_expected_base_checksums_and_reject_noop_and_out_of_bounds_vcdiff()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "Controllarr_PatchGuards_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var smallRomPath = Path.Combine(tempDir, "Combat (USA).a26");
+                File.WriteAllBytes(smallRomPath, new byte[2048]);
+
+                using var oobIps = new MemoryStream();
+                oobIps.Write(Encoding.ASCII.GetBytes("PATCH"));
+                oobIps.Write(new byte[] { 0x08, 0x00, 0x00, 0x00, 0x04, 0x01, 0x02, 0x03, 0x04 });
+                oobIps.Write(Encoding.ASCII.GetBytes("EOF"));
+
+                var ipsBoundsResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    BaseRomPath = smallRomPath,
+                    PatchFileName = "oob.ips",
+                    PatchBase64Content = Convert.ToBase64String(oobIps.ToArray())
+                });
+
+                ipsBoundsResult.Success.Should().BeFalse();
+                ipsBoundsResult.Message.Should().Contain("0x80000");
+
+                var gbaPath = Path.Combine(tempDir, "Base.gba");
+                var gbaBytes = Encoding.ASCII.GetBytes("ACTUAL_GBA_ROM_BYTES_123456");
+                File.WriteAllBytes(gbaPath, gbaBytes);
+
+                var series = new Platform { Id = 44, Title = "GBA", TitleSlug = "gba", Path = tempDir };
+                _seriesServiceMock.Setup(s => s.GetSeries(44)).Returns(series);
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(44)).Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 404, PlatformId = 44, RegionNumber = 1, RelativePath = "Base.gba" }
+                });
+
+                var mismatchResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 44,
+                    BaseEpisodeFileId = 404,
+                    ExpectedBaseRomCrc32 = "deadbeef",
+                    PatchFileName = "hack.ips",
+                    PatchBase64Content = Convert.ToBase64String(BuildSimpleIpsPatch())
+                });
+
+                mismatchResult.Success.Should().BeFalse();
+                mismatchResult.Message.Should().Contain("deadbeef");
+
+                var noopBps = BuildBpsTargetReadPatch(gbaBytes, gbaBytes);
+                var noopResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 44,
+                    BaseEpisodeFileId = 404,
+                    PatchFileName = "noop.bps",
+                    PatchBase64Content = Convert.ToBase64String(noopBps)
+                });
+
+                noopResult.Success.Should().BeFalse();
+                noopResult.Message.Should().Contain("no changes");
+
+                using var badVcdiff = new MemoryStream();
+                badVcdiff.Write(new byte[] { 0xD6, 0xC3, 0xC4, 0x00, 0x00 });
+                badVcdiff.WriteByte(0x01); // Win_Indicator: source segment
+                badVcdiff.WriteByte(0x7F); // segmentLength = 127 (> gbaBytes.Length)
+                badVcdiff.WriteByte(0x00); // segmentPosition = 0
+                badVcdiff.WriteByte(0x05); // deltaEncodingLength = 5
+                badVcdiff.Write(new byte[] { 0x00, 0x00, 0x00, 0x00, 0x00 });
+
+                Action vcdiffAct = () => _subject.ApplyPatch(gbaBytes, badVcdiff.ToArray());
+                vcdiffAct.Should().Throw<InvalidDataException>().WithMessage("*exceeds base ROM size*");
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_prefer_japan_base_rom_for_translations_when_multiple_regions_exist()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "Controllarr_PatchJpBase_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(tempDir, "USA"));
+            Directory.CreateDirectory(Path.Combine(tempDir, "Japan"));
+
+            try
+            {
+                var usaPath = Path.Combine(tempDir, "USA", "Fire Emblem (USA).gba");
+                var jpPath = Path.Combine(tempDir, "Japan", "Fire Emblem (Japan).gba");
+                File.WriteAllBytes(usaPath, Encoding.ASCII.GetBytes("HELLO_RETAIL_USA_DATA"));
+                File.WriteAllBytes(jpPath, Encoding.ASCII.GetBytes("HELLO_RETAIL_JPN_DATA"));
+
+                var series = new Platform { Id = 45, Title = "GBA", TitleSlug = "gba", Path = tempDir };
+                _seriesServiceMock.Setup(s => s.GetSeries(45)).Returns(series);
+                _mediaFileServiceMock.Setup(m => m.GetFilesBySeries(45)).Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 501, PlatformId = 45, RegionNumber = 1, RelativePath = Path.Combine("USA", "Fire Emblem (USA).gba") },
+                    new RomFile { Id = 502, PlatformId = 45, RegionNumber = 3, RelativePath = Path.Combine("Japan", "Fire Emblem (Japan).gba") }
+                });
+
+                var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
+                {
+                    SeriesId = 45,
+                    PatchFileName = "Fire Emblem [T+Eng v1.0].ips",
+                    PatchBase64Content = Convert.ToBase64String(BuildSimpleIpsPatch()),
+                    BaseGameTitleHint = "Fire Emblem"
+                });
+
+                result.Success.Should().BeTrue();
+                result.BaseRomName.Should().Be("Fire Emblem (Japan).gba");
+                result.OutputRomPath.Should().Contain("Translations");
             }
             finally
             {

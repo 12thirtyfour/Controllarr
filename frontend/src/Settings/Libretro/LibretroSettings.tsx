@@ -127,6 +127,15 @@ const FALLBACK_PLATFORMS: LibretroPlatformCoreOption[] = [
     emulatorJsCoreName: 'n64',
   },
   {
+    platformKey: 'Nintendo DSiWare',
+    platformName: 'Nintendo DSi Shop / DSiWare',
+    defaultCore: 'melonds',
+    selectedCore: 'melonds',
+    availableCores: ['melonds', 'desmume'],
+    supportsWebAssembly: true,
+    emulatorJsCoreName: 'nds',
+  },
+  {
     platformKey: 'Nintendo DS',
     platformName: 'Nintendo DS',
     defaultCore: 'melonds',
@@ -191,7 +200,7 @@ const FALLBACK_PLATFORMS: LibretroPlatformCoreOption[] = [
     defaultCore: 'ppsspp',
     selectedCore: 'ppsspp',
     availableCores: ['ppsspp'],
-    supportsWebAssembly: false,
+    supportsWebAssembly: true,
     emulatorJsCoreName: 'psp',
   },
   {
@@ -238,6 +247,24 @@ const FALLBACK_PLATFORMS: LibretroPlatformCoreOption[] = [
     availableCores: ['puae'],
     supportsWebAssembly: true,
     emulatorJsCoreName: 'amiga',
+  },
+  {
+    platformKey: 'Amstrad GX4000',
+    platformName: 'Amstrad GX4000',
+    defaultCore: 'cap32',
+    selectedCore: 'cap32',
+    availableCores: ['cap32', 'crocods'],
+    supportsWebAssembly: true,
+    emulatorJsCoreName: 'cap32',
+  },
+  {
+    platformKey: 'Intellivision',
+    platformName: 'Mattel Intellivision',
+    defaultCore: 'freeintv',
+    selectedCore: 'freeintv',
+    availableCores: ['freeintv'],
+    supportsWebAssembly: true,
+    emulatorJsCoreName: 'intv',
   },
   {
     platformKey: 'Neo Geo CD',
@@ -326,7 +353,7 @@ const FALLBACK_PLATFORMS: LibretroPlatformCoreOption[] = [
     defaultCore: 'azahar',
     selectedCore: 'azahar',
     availableCores: ['azahar', 'citra'],
-    supportsWebAssembly: false,
+    supportsWebAssembly: true,
     emulatorJsCoreName: '3ds',
   },
 ];
@@ -616,7 +643,7 @@ function LibretroSettings() {
 
               <FormRow size={sizes.MEDIUM}>
                 <FormLabel>Auto-Inject Verified Platform BIOS</FormLabel>
-                <FormInputHelpText text="Automatically mount verified BIOS firmware from the platform's /bios folder (PS1, Sega CD, Saturn, PC-FX, Amiga CD32, CD-i, GBA, FDS) when starting a Libretro core" />
+                <FormInputHelpText text="Automatically mount verified BIOS firmware from the platform's /bios folder (PS1, Sega CD, Saturn, PC-FX, Amiga CD32, CD-i, GBA, FDS, Intellivision, NDS/DSi) when starting a Libretro core" />
                 <CheckInput
                   name="autoInjectBios"
                   value={config.autoInjectBios}

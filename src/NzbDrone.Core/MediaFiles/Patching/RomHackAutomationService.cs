@@ -13,6 +13,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Clients.InternetArchive;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Indexers.InternetArchive;
@@ -237,23 +238,29 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 };
             }
 
+            var isTranslation = episode.RegionNumber == GameCatalogProxy.RegionTranslations;
+            var kindLabel = isTranslation ? "translation" : "ROM hack";
+
             var cleanQuery = BuildPatchSearchQuery(episode.Title);
             if (string.IsNullOrWhiteSpace(cleanQuery))
             {
                 return new RomHackAcquireResult
                 {
                     Success = false,
-                    Message = $"Unable to build a clean search query from ROM hack title '{episode.Title}'."
+                    Message = $"Unable to build a clean search query from {kindLabel} title '{episode.Title}'."
                 };
             }
 
-            _logger?.Debug("Searching community patch sources first for ROM hack '{0}' ({1})", cleanQuery, series.Title);
+            _logger?.Debug("Searching community patch sources first for {0} '{1}' ({2})", kindLabel, cleanQuery, series.Title);
 
             var candidates = SearchCommunitySources(cleanQuery, series.TitleSlug, includeHomebrew: false)
                 .Where(c => !c.IsHomebrew)
                 .Where(c => c.HasDirectDownload && c.RelevanceScore >= 40)
                 .Where(c => !c.FileSize.HasValue || c.FileSize.Value <= MaxAutoPatchDownloadBytes)
                 .Where(c => IsSafeAutoPatchTitleMatch(cleanQuery, c.Title, c.PatchFormat, c.BaseRomCrc32))
+                .OrderByDescending(c => IsPreferredPatchType(c, isTranslation))
+                .ThenByDescending(c => c.RelevanceScore)
+                .ThenByDescending(c => GetFormatPriorityScore(c.PatchFormat))
                 .Take(3)
                 .ToList();
 
@@ -262,7 +269,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 return new RomHackAcquireResult
                 {
                     Success = false,
-                    Message = $"No downloadable .bps/.ips patch candidates found for '{cleanQuery}'."
+                    Message = $"No downloadable .bps/.ips/.xdelta {kindLabel} patch candidates found for '{cleanQuery}'."
                 };
             }
 
@@ -308,7 +315,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         series,
                         missingBaseResult.BaseRomCrc32,
                         candidates.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.BaseGameTitle))?.BaseGameTitle,
-                        cleanQuery);
+                        cleanQuery,
+                        preferJapanBase: isTranslation);
                     missingBaseResult.BaseRomSearchQueued = queued;
                 }
 
@@ -490,7 +498,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     BaseGameTitleHint = effectiveBaseGameTitle,
                     ExpectedBaseRomCrc32 = effectiveBaseCrc32,
                     ExpectedBaseRomMd5 = effectiveBaseMd5,
-                    ExpectedBaseRomSha1 = effectiveBaseSha1
+                    ExpectedBaseRomSha1 = effectiveBaseSha1,
+                    RequireDatVerification = true
                 };
 
                 var patchResult = _romPatchingService.ApplyPatchToLibrary(patchRequest)
@@ -525,11 +534,24 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
                 if (isMissingBase && request.SearchMissingBaseRom)
                 {
+                    var targetIsTranslation = false;
+                    if (request.TargetEpisodeId.HasValue && _episodeService != null)
+                    {
+                        var targetEp = (_episodeService.GetEpisodeBySeries(series.Id) ?? new List<Game>())
+                            .FirstOrDefault(e => e.Id == request.TargetEpisodeId.Value);
+                        targetIsTranslation = targetEp?.RegionNumber == GameCatalogProxy.RegionTranslations;
+                    }
+                    else
+                    {
+                        targetIsTranslation = RegionHelper.IsTranslation(request.Title, request.Title);
+                    }
+
                     queuedSearch = TryQueueMissingBaseRomSearch(
                         series,
                         expectedCrc,
                         effectiveBaseGameTitle,
-                        request.Title);
+                        request.Title,
+                        preferJapanBase: targetIsTranslation);
                 }
 
                 return new RomHackAcquireResult
@@ -1046,7 +1068,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             var results = new List<RomHackSearchResult>();
             try
             {
-                var lucene = $"({query}) AND (romhack OR \"rom hack\" OR \"ips patch\" OR \"bps patch\" OR \"rom translation\" OR homebrew) AND mediatype:(software OR data) -mediatype:texts";
+                var lucene = $"({query}) AND (romhack OR \"rom hack\" OR \"ips patch\" OR \"bps patch\" OR xdelta OR translation OR \"english patch\" OR homebrew) AND mediatype:(software OR data) -mediatype:texts";
                 var url = $"https://archive.org/advancedsearch.php?q={Uri.EscapeDataString(lucene)}&fl[]=identifier,title&rows=15&page=1&output=json";
                 var response = _httpClient.Get(BuildHttpRequest(url, HttpAccept.Json));
                 if (response == null || response.StatusCode != HttpStatusCode.OK || string.IsNullOrWhiteSpace(response.Content))
@@ -1343,8 +1365,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             try
             {
                 var q = string.IsNullOrWhiteSpace(platformSlug)
-                    ? $"\"{query}\" (romhack OR \"rom hack\" OR \"ips patch\" OR \"bps patch\")"
-                    : $"\"{query}\" {platformSlug} (romhack OR \"rom hack\" OR ips OR bps)";
+                    ? $"\"{query}\" (romhack OR \"rom hack\" OR translation OR \"english patch\" OR \"ips patch\" OR \"bps patch\" OR xdelta)"
+                    : $"\"{query}\" {platformSlug} (romhack OR \"rom hack\" OR translation OR ips OR bps OR xdelta)";
                 var url = $"https://api.github.com/search/repositories?q={Uri.EscapeDataString(q)}&per_page=5";
                 var request = new HttpRequest(url, HttpAccept.Json)
                 {
@@ -1519,7 +1541,8 @@ namespace NzbDrone.Core.MediaFiles.Patching
             Platform series,
             string expectedBaseCrc32,
             string baseGameTitleHint,
-            string fallbackTitle)
+            string fallbackTitle,
+            bool preferJapanBase = false)
         {
             if (_commandQueueManager == null || _episodeService == null || series == null)
             {
@@ -1544,7 +1567,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 .Where(e => !e.HasFile && e.RegionNumber >= 1 && e.RegionNumber <= 4 && !string.IsNullOrWhiteSpace(e.Title))
                 .ToList();
 
-            var matchingIds = retailEpisodes
+            var matchesQuery = retailEpisodes
                 .Select(e => new
                 {
                     Episode = e,
@@ -1552,8 +1575,13 @@ namespace NzbDrone.Core.MediaFiles.Patching
                 })
                 .Where(x => x.Score >= 50 ||
                             x.Episode.Title.Contains(searchTarget, StringComparison.OrdinalIgnoreCase) ||
-                            (tokens.Count > 0 && tokens.All(t => x.Episode.Title.Contains(t, StringComparison.OrdinalIgnoreCase))))
-                .OrderByDescending(x => x.Score)
+                            (tokens.Count > 0 && tokens.All(t => x.Episode.Title.Contains(t, StringComparison.OrdinalIgnoreCase))));
+
+            var orderedMatches = preferJapanBase
+                ? matchesQuery.OrderByDescending(x => x.Episode.RegionNumber == GameCatalogProxy.RegionJapan).ThenByDescending(x => x.Score)
+                : matchesQuery.OrderByDescending(x => x.Score);
+
+            var matchingIds = orderedMatches
                 .Select(x => x.Episode.Id)
                 .Take(3)
                 .ToList();
@@ -1565,6 +1593,24 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             _commandQueueManager.Push(new GameSearchCommand(matchingIds));
             return true;
+        }
+
+        private static bool IsPreferredPatchType(RomHackSearchResult candidate, bool isTranslation)
+        {
+            if (candidate == null)
+            {
+                return false;
+            }
+
+            var pageUrl = candidate.PageUrl ?? string.Empty;
+            var title = candidate.Title ?? string.Empty;
+            var looksLikeTranslation = pageUrl.Contains("/translations/", StringComparison.OrdinalIgnoreCase) ||
+                                       RegionHelper.IsTranslation(title, candidate.BaseGameTitle) ||
+                                       title.Contains("translation", StringComparison.OrdinalIgnoreCase) ||
+                                       title.Contains("english", StringComparison.OrdinalIgnoreCase) ||
+                                       title.Contains("[t-en", StringComparison.OrdinalIgnoreCase);
+
+            return isTranslation ? looksLikeTranslation : !looksLikeTranslation;
         }
 
         private static bool DetermineIfBaseRomMissing(RomPatchResultModel patchResult)
@@ -1805,6 +1851,11 @@ namespace NzbDrone.Core.MediaFiles.Patching
 
             var withoutExt = Path.GetFileNameWithoutExtension(title.Replace('\\', '/'));
             var stripped = CleanQueryTagRegex.Replace(withoutExt, " ");
+            stripped = Regex.Replace(
+                stripped,
+                @"\s*[-–—]\s*(?:English\s+)?(?:Fan\s+)?Translation(?:\s+Patch)?(?:\s+v?\d+(?:\.\d+)*)?$",
+                string.Empty,
+                RegexOptions.IgnoreCase);
             stripped = Regex.Replace(stripped, @"\s+", " ").Trim(' ', '-', '_');
 
             return string.IsNullOrWhiteSpace(stripped) ? title.Trim() : stripped;

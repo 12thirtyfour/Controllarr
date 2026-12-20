@@ -3,31 +3,26 @@ import { useSearchParams } from 'react-router-dom';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import Form from 'Components/Form/Form';
-import FormInput from 'Components/Form/FormInput';
 import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import SelectInputStyle from 'Components/Form/SelectInput.module.css';
-import Button from 'Components/Link/Button';
 import SpinnerButton from 'Components/Link/SpinnerButton';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
-import { inputTypes, kinds, sizes } from 'Helpers/Props';
+import { kinds, sizes } from 'Helpers/Props';
 import usePlatform from 'Platform/usePlatform';
 import useRomFiles from 'RomFile/useRomFiles';
-import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 
 export interface RomPatchRequest {
   seriesId?: number;
   baseEpisodeFileId?: number;
-  baseRomPath?: string;
-  patchFilePath?: string;
   patchFileName?: string;
   patchBase64Content?: string;
-  outputTitle?: string;
+  downloadIfUnverified?: boolean;
 }
 
 export interface RomPatchResult {
@@ -45,6 +40,11 @@ export interface RomPatchResult {
   outputSha256?: string;
   verifiedInCatalog?: boolean;
   matchedCatalogName?: string;
+  importedToLibrary?: boolean;
+  alreadyInLibrary?: boolean;
+  downloadReady?: boolean;
+  downloadToken?: string;
+  downloadFileName?: string;
 }
 
 export interface RomPatchInspectResult {
@@ -114,15 +114,21 @@ function formatByteSize(bytes?: number) {
   return `${bytes} B`;
 }
 
+function buildPatchedDownloadUrl(token: string) {
+  const urlBase = window.Controllarr?.urlBase ?? '';
+  const apiKey = window.Controllarr?.apiKey ?? '';
+  const query = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : '';
+
+  return `${urlBase}/api/v5/gamemetadata/patches/download/${encodeURIComponent(token)}${query}`;
+}
+
 function RomPatcherPage() {
   const [searchParams] = useSearchParams();
   const initialSeriesIdParam = Number(searchParams.get('seriesId'));
   const initialRomFileIdParam = Number(searchParams.get('romFileId'));
-  const initialTitleParam = searchParams.get('title') ?? '';
 
   const [stagedPatchFileName, setStagedPatchFileName] = useState('');
   const [stagedPatchBase64, setStagedPatchBase64] = useState('');
-  const [patchServerPath, setPatchServerPath] = useState('');
   const [selectedSeriesId, setSelectedSeriesId] = useState<number | undefined>(
     Number.isFinite(initialSeriesIdParam) && initialSeriesIdParam > 0
       ? initialSeriesIdParam
@@ -135,9 +141,6 @@ function RomPatcherPage() {
       ? initialRomFileIdParam
       : undefined
   );
-  const [baseRomFilter, setBaseRomFilter] = useState('');
-  const [baseRomServerPath, setBaseRomServerPath] = useState('');
-  const [patchOutputTitle, setPatchOutputTitle] = useState(initialTitleParam);
   const [inspectResult, setInspectResult] =
     useState<RomPatchInspectResult | null>(null);
   const [patchStatus, setPatchStatus] = useState<RomPatchResult | null>(null);
@@ -166,8 +169,6 @@ function RomPatcherPage() {
   const isIpsPatch = inspectResult?.format?.toUpperCase() === 'IPS';
 
   const retailBaseRomFiles = useMemo(() => {
-    const query = baseRomFilter.trim().toLowerCase();
-
     return platformFiles
       .filter((f) => f.seasonNumber >= 1 && f.seasonNumber <= 4)
       .filter((f) => {
@@ -179,19 +180,10 @@ function RomPatcherPage() {
 
         return !IPS_INCOMPATIBLE_EXTENSIONS.has(ext);
       })
-      .filter((f) => {
-        if (!query) {
-          return true;
-        }
-
-        const target = (f.relativePath || '').toLowerCase();
-
-        return target.includes(query);
-      })
       .sort((a, b) =>
         (a.relativePath || '').localeCompare(b.relativePath || '')
       );
-  }, [platformFiles, isIpsPatch, baseRomFilter]);
+  }, [platformFiles, isIpsPatch]);
 
   const { mutate: inspectRomPatch, isPending: isInspectingPatch } =
     useApiMutation<RomPatchInspectResult, RomPatchRequest>({
@@ -230,6 +222,16 @@ function RomPatcherPage() {
     mutationOptions: {
       onSuccess: (result) => {
         setPatchStatus(result);
+
+        if (result.success && result.downloadReady && result.downloadToken) {
+          const downloadUrl = buildPatchedDownloadUrl(result.downloadToken);
+          const link = document.createElement('a');
+          link.href = downloadUrl;
+          link.download = result.downloadFileName || 'patched.rom';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
       },
       onError: () => {
         setPatchStatus({
@@ -249,7 +251,6 @@ function RomPatcherPage() {
         return;
       }
 
-      setPatchServerPath('');
       setPatchStatus(null);
       setInspectResult(null);
       setSelectedBaseFileId(undefined);
@@ -276,31 +277,6 @@ function RomPatcherPage() {
     [inspectRomPatch, selectedSeriesId]
   );
 
-  const handlePatchServerPathChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      setPatchServerPath(value ?? '');
-
-      if (value && value.trim().length > 0) {
-        setStagedPatchFileName('');
-        setStagedPatchBase64('');
-        setInspectResult(null);
-      }
-    },
-    []
-  );
-
-  const handleInspectServerPatchPress = useCallback(() => {
-    if (!patchServerPath.trim()) {
-      return;
-    }
-
-    setPatchStatus(null);
-    inspectRomPatch({
-      patchFilePath: patchServerPath.trim(),
-      seriesId: selectedSeriesId,
-    });
-  }, [inspectRomPatch, patchServerPath, selectedSeriesId]);
-
   const handlePlatformSelectChange = useCallback(
     (event: ChangeEvent<HTMLSelectElement>) => {
       const raw = event.target.value;
@@ -308,7 +284,6 @@ function RomPatcherPage() {
 
       setSelectedSeriesId(nextId && !Number.isNaN(nextId) ? nextId : undefined);
       setSelectedBaseFileId(undefined);
-      setBaseRomFilter('');
     },
     []
   );
@@ -325,31 +300,8 @@ function RomPatcherPage() {
     []
   );
 
-  const handleBaseRomFilterChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      setBaseRomFilter(value ?? '');
-    },
-    []
-  );
-
-  const handleBaseRomServerPathChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      setBaseRomServerPath(value ?? '');
-    },
-    []
-  );
-
-  const handlePatchOutputTitleChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      setPatchOutputTitle(value ?? '');
-    },
-    []
-  );
-
-  const hasStagedPatch =
-    Boolean(stagedPatchBase64) || Boolean(patchServerPath.trim());
-  const hasExplicitBaseRom =
-    Boolean(selectedBaseFileId) || Boolean(baseRomServerPath.trim());
+  const hasStagedPatch = Boolean(stagedPatchBase64);
+  const hasExplicitBaseRom = Boolean(selectedBaseFileId);
   const canAutoMatch = Boolean(inspectResult?.hasEmbeddedSourceChecksum);
   const canApplyPatch =
     hasStagedPatch &&
@@ -366,22 +318,17 @@ function RomPatcherPage() {
     applyRomPatch({
       seriesId: selectedSeriesId,
       baseEpisodeFileId: selectedBaseFileId,
-      baseRomPath: baseRomServerPath.trim() || undefined,
       patchFileName: stagedPatchFileName || undefined,
       patchBase64Content: stagedPatchBase64 || undefined,
-      patchFilePath: patchServerPath.trim() || undefined,
-      outputTitle: patchOutputTitle.trim() || undefined,
+      downloadIfUnverified: true,
     });
   }, [
     canApplyPatch,
     applyRomPatch,
     selectedSeriesId,
     selectedBaseFileId,
-    baseRomServerPath,
     stagedPatchFileName,
     stagedPatchBase64,
-    patchServerPath,
-    patchOutputTitle,
   ]);
 
   const maxOffsetFormatted = formatByteSize(inspectResult?.maxPatchEndOffset);
@@ -393,6 +340,14 @@ function RomPatcherPage() {
     inspectAlertKind = kinds.DANGER;
   } else if (inspectResult?.requiresManualBaseRom) {
     inspectAlertKind = kinds.WARNING;
+  }
+
+  let patchAlertKind: 'success' | 'danger' | 'info' = kinds.SUCCESS;
+
+  if (patchStatus && !patchStatus.success) {
+    patchAlertKind = kinds.DANGER;
+  } else if (patchStatus?.downloadReady) {
+    patchAlertKind = kinds.INFO;
   }
 
   return (
@@ -411,14 +366,17 @@ function RomPatcherPage() {
           <Alert kind={kinds.INFO}>
             Controllarr&apos;s ROM Patcher inspects .ips, .bps, and .xdelta /
             VCDIFF patches before applying them non-destructively onto a retail
-            ROM in your library. Patched outputs are written into the selected
-            platform&apos;s ROM Hacks or Translations folder without modifying
-            your retail base ROM.
+            ROM in your library. After patching, Controllarr verifies the
+            finished ROM&apos;s hash against your DAT catalogs: verified ROM
+            hacks and translations are imported automatically through the
+            standard library import pipeline, while unverified outputs are
+            downloaded directly with the hack&apos;s title without modifying
+            your library.
           </Alert>
 
           {patchStatus ? (
             <div style={{ marginTop: '16px', marginBottom: '16px' }}>
-              <Alert kind={patchStatus.success ? kinds.SUCCESS : kinds.DANGER}>
+              <Alert kind={patchAlertKind}>
                 <div>
                   <strong>{patchStatus.message}</strong>
                 </div>
@@ -456,6 +414,17 @@ function RomPatcherPage() {
                     </small>
                   </div>
                 ) : null}
+                {patchStatus.downloadReady && patchStatus.downloadToken ? (
+                  <div style={{ marginTop: '8px' }}>
+                    <a
+                      href={buildPatchedDownloadUrl(patchStatus.downloadToken)}
+                      download={patchStatus.downloadFileName || 'patched.rom'}
+                    >
+                      Download{' '}
+                      {patchStatus.downloadFileName || 'Patched ROM'}
+                    </a>
+                  </div>
+                ) : null}
               </Alert>
             </div>
           ) : null}
@@ -464,7 +433,7 @@ function RomPatcherPage() {
             <Form>
               <FieldSet
                 legend="1. Select Patch File"
-                caption="Select a local patch file or enter a path on the Controllarr host server. Selecting a file stages and inspects it without modifying your library."
+                caption="Browse for a local patch file (.ips, .bps, .xdelta, .vcdiff, or .zip). Selecting a file stages and inspects it without modifying your library."
               >
                 <FormRow size={sizes.MEDIUM}>
                   <FormLabel>
@@ -484,32 +453,6 @@ function RomPatcherPage() {
                       </small>
                     </div>
                   ) : null}
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Or Patch Path on Server</FormLabel>
-                  <FormInputHelpText text="Full server path to a .ips, .bps, .xdelta, .vcdiff, or .zip patch file on the host machine" />
-                  <FormInput
-                    type={inputTypes.TEXT}
-                    name="patchServerPath"
-                    value={patchServerPath}
-                    placeholder="/path/to/Super Mario Bros. 3Mix.bps"
-                    onChange={handlePatchServerPathChange}
-                  />
-                  <div style={{ marginTop: '8px' }}>
-                    <Button
-                      kind={kinds.DEFAULT}
-                      size={sizes.SMALL}
-                      isDisabled={
-                        isInspectingPatch ||
-                        isApplyingPatch ||
-                        !patchServerPath.trim()
-                      }
-                      onPress={handleInspectServerPatchPress}
-                    >
-                      {isInspectingPatch ? 'Inspecting...' : 'Inspect Patch'}
-                    </Button>
-                  </div>
                 </FormRow>
 
                 {inspectResult ? (
@@ -568,75 +511,35 @@ function RomPatcherPage() {
                 </FormRow>
 
                 {selectedSeriesId ? (
-                  <>
-                    <FormRow size={sizes.MEDIUM}>
-                      <FormLabel>Filter Retail Base ROMs</FormLabel>
-                      <FormInputHelpText text="Type part of the base game filename (for example: FireRed, Emerald, Super Mario World)" />
-                      <FormInput
-                        type={inputTypes.TEXT}
-                        name="baseRomFilter"
-                        value={baseRomFilter}
-                        placeholder="Filter base ROMs in selected platform..."
-                        onChange={handleBaseRomFilterChange}
-                      />
-                    </FormRow>
-
-                    <FormRow size={sizes.MEDIUM}>
-                      <FormLabel>Retail Base ROM</FormLabel>
-                      <FormInputHelpText
-                        text={
-                          isPlatformFilesFetching
-                            ? 'Loading retail ROM files for selected platform...'
-                            : `${retailBaseRomFiles.length} compatible retail ${
-                                retailBaseRomFiles.length === 1 ? 'ROM' : 'ROMs'
-                              } available`
-                        }
-                      />
-                      <select
-                        aria-label="Retail Base ROM"
-                        className={SelectInputStyle.select}
-                        value={
-                          selectedBaseFileId ? String(selectedBaseFileId) : ''
-                        }
-                        disabled={isApplyingPatch || isPlatformFilesFetching}
-                        onChange={handleBaseFileSelectChange}
-                      >
-                        <option value="">-- Select Retail Base ROM --</option>
-                        {retailBaseRomFiles.map((romFile) => (
-                          <option key={romFile.id} value={String(romFile.id)}>
-                            {getFileNameFromPath(romFile.relativePath)}
-                          </option>
-                        ))}
-                      </select>
-                    </FormRow>
-                  </>
+                  <FormRow size={sizes.MEDIUM}>
+                    <FormLabel>Retail Base ROM</FormLabel>
+                    <FormInputHelpText
+                      text={
+                        isPlatformFilesFetching
+                          ? 'Loading retail ROM files for selected platform...'
+                          : `${retailBaseRomFiles.length} compatible retail ${
+                              retailBaseRomFiles.length === 1 ? 'ROM' : 'ROMs'
+                            } available`
+                      }
+                    />
+                    <select
+                      aria-label="Retail Base ROM"
+                      className={SelectInputStyle.select}
+                      value={
+                        selectedBaseFileId ? String(selectedBaseFileId) : ''
+                      }
+                      disabled={isApplyingPatch || isPlatformFilesFetching}
+                      onChange={handleBaseFileSelectChange}
+                    >
+                      <option value="">-- Select Retail Base ROM --</option>
+                      {retailBaseRomFiles.map((romFile) => (
+                        <option key={romFile.id} value={String(romFile.id)}>
+                          {getFileNameFromPath(romFile.relativePath)}
+                        </option>
+                      ))}
+                    </select>
+                  </FormRow>
                 ) : null}
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Or Explicit Base Retail ROM Server Path</FormLabel>
-                  <FormInputHelpText text="Optional explicit server path if the retail base ROM is not listed in the dropdown above" />
-                  <FormInput
-                    type={inputTypes.TEXT}
-                    name="baseRomServerPath"
-                    value={baseRomServerPath}
-                    placeholder="/roms/Nintendo/Game Boy Advance/USA/Pokemon - FireRed Version (USA, Europe).gba"
-                    onChange={handleBaseRomServerPathChange}
-                  />
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>
-                    Optional Output Hack / Translation Title
-                  </FormLabel>
-                  <FormInputHelpText text="Leave blank to use the matched DAT canonical name or the patch filename" />
-                  <FormInput
-                    type={inputTypes.TEXT}
-                    name="patchOutputTitle"
-                    value={patchOutputTitle}
-                    placeholder="e.g. Pokemon - Orange Islands Beta 5.7 (Hack)"
-                    onChange={handlePatchOutputTitleChange}
-                  />
-                </FormRow>
 
                 <div style={{ marginTop: '16px' }}>
                   <SpinnerButton
