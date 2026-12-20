@@ -937,5 +937,77 @@ namespace NzbDrone.Core.Test.DatTests
             Subject.FindPlatformByHash("425eb893", "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b")?.PlatformSlug.Should().Be("ws");
             Subject.FindPlatformByHash("425eb893", "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b", preferredPlatformSlug: "wonderswan")?.PlatformSlug.Should().Be("ws");
         }
+
+        [Test]
+        public void Should_exclude_and_prune_retired_cross_platform_dats_including_wonderswan_in_wsc()
+        {
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai - WonderSwan Color (No-Intro WonderSwan)",
+                    Description = "wonderswan",
+                    Category = "No-Intro WonderSwan"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "GunPey (Japan)",
+                        RomName = "GunPey (Japan).ws",
+                        Crc32 = "a1b2c3d4",
+                        Sha1 = "1111111111111111111111111111111111111111"
+                    }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai - WonderSwan Color (No-Intro)",
+                    Description = "wonderswan",
+                    Category = "No-Intro"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Final Fantasy (Japan)",
+                        RomName = "Final Fantasy (Japan).wsc",
+                        Crc32 = "deadbeef",
+                        Sha1 = "2222222222222222222222222222222222222222"
+                    }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai WonderSwan (No-Intro)",
+                    Description = "ws",
+                    Category = "No-Intro"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "GunPey (Japan)",
+                        RomName = "GunPey (Japan).ws",
+                        Crc32 = "a1b2c3d4",
+                        Sha1 = "1111111111111111111111111111111111111111"
+                    }
+                });
+
+            var wscFiles = Subject.GetDatFilesForPlatform("wonderswan");
+            wscFiles.Should().ContainSingle(d => d.Name == "Bandai - WonderSwan Color (No-Intro)");
+            wscFiles.Should().NotContain(d => d.Name == "Bandai - WonderSwan Color (No-Intro WonderSwan)");
+
+            Subject.FindPlatformByHash("a1b2c3d4", "1111111111111111111111111111111111111111", preferredPlatformSlug: "wonderswan")?.PlatformSlug.Should().Be("ws");
+
+            var pruned = Subject.PruneRetiredCrossPlatformDatFiles();
+            pruned.Should().Be(1);
+
+            var remaining = Subject.GetAllDatFiles();
+            remaining.Should().HaveCount(2);
+            remaining.Should().Contain(d => d.Name == "Bandai - WonderSwan Color (No-Intro)");
+            remaining.Should().Contain(d => d.Name == "Bandai WonderSwan (No-Intro)");
+        }
     }
 }

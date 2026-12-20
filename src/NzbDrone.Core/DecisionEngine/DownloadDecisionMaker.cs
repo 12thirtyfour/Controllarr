@@ -818,7 +818,8 @@ namespace NzbDrone.Core.DecisionEngine
                 "jaguar" => new[] { "atari jaguar", "jaguar" },
                 "fds" => new[] { "fds", "famicom disk system" },
                 "vb" => new[] { "virtual boy", "flashboy", "vb" },
-                "wonderswan" => new[] { "wonderswan" },
+                "wonderswan" => new[] { "wonderswan color", "wsc" },
+                "ws" => new[] { "wonderswan", "ws" },
                 "neogeo" => new[] { "neosd", "neo geo", "neogeo" },
                 _ => PlatformCompatibilityValidator.GetAliasesForPlatform(targetSlug)
             };

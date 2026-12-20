@@ -3359,6 +3359,9 @@ game (
         [TestCase("ngp", "NGPC RetroHQ/1 NGPC US - A-Z/Metal Slug - 1st Mission (USA).ngc", "Metal Slug - 1st Mission (USA).ngc", true)]
         [TestCase("ws", "WonderSwan/1 WonderSwan A-Z/Gunpey (Japan).ws", "Gunpey (Japan).ws", false)]
         [TestCase("ws", "WonderSwan/1 WonderSwan Color A-Z/Final Fantasy (Japan).wsc", "Final Fantasy (Japan).wsc", true)]
+        [TestCase("ws", "WonderSwan/1 WonderSwan A-Z/Final Fantasy (Japan).wsc", "Final Fantasy (Japan).wsc", true)]
+        [TestCase("wonderswan", "WonderSwan/1 WonderSwan A-Z/Final Fantasy (Japan).wsc", "Final Fantasy (Japan).wsc", false)]
+        [TestCase("ws", "WonderSwan/1 WonderSwan Color A-Z/Gunpey (Japan).ws", "Gunpey (Japan).ws", false)]
         public void should_scope_addon_platforms_to_tier3_and_exclude_audio_packs(string slug, string smdbPath, string romName, bool expectedSkip)
         {
             GameCatalogProxy.ShouldSkipSmdbPathForPlatform(slug, smdbPath, romName).Should().Be(expectedSkip);

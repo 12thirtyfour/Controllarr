@@ -448,5 +448,62 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             deleteResult.ProcessedCount.Should().Be(0);
             File.Exists(binPath).Should().BeTrue();
         }
+
+        [Test]
+        public void should_classify_misfiled_file_already_tracked_in_target_platform_as_duplicate_and_skip_move()
+        {
+            var wsRoot = Path.Combine(_tempDir, "ws_root");
+            var wscRoot = Path.Combine(_tempDir, "wsc_root");
+            Directory.CreateDirectory(Path.Combine(wsRoot, "JPN"));
+            Directory.CreateDirectory(wscRoot);
+
+            var wsBytes = Encoding.UTF8.GetBytes("GUNPEY_MONOCHROME_WS_ROM");
+            var wsSha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(wsBytes)).ToLowerInvariant();
+
+            var trackedZipPath = Path.Combine(wsRoot, "JPN", "GunPey.zip");
+            File.WriteAllBytes(trackedZipPath, new byte[] { 1, 2, 3 });
+
+            var unmappedWsInWsc = Path.Combine(wscRoot, "GunPey (Japan).ws");
+            File.WriteAllBytes(unmappedWsInWsc, wsBytes);
+
+            var wsPlatform = new Platform { Id = 10, Title = "Bandai WonderSwan", TitleSlug = "ws", Path = wsRoot };
+            var wscPlatform = new Platform { Id = 11, Title = "Bandai WonderSwan Color", TitleSlug = "wonderswan", Path = wscRoot };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(10)).Returns(wsPlatform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(11)).Returns(wscPlatform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { wsPlatform, wscPlatform });
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(10))
+                .Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 777, PlatformId = 10, Path = trackedZipPath, RelativePath = Path.Combine("JPN", "GunPey.zip"), ReleaseHash = wsSha1 }
+                });
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(11))
+                .Returns(new List<RomFile>());
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), wsSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "ws",
+                    DatEntry = new DatEntry { GameName = "GunPey (Japan)", RomName = "GunPey (Japan).ws", Sha1 = wsSha1 }
+                });
+
+            var scan = Subject.ScanPlatform(11, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Duplicate);
+            scan.Items[0].DuplicateOfRomFileId.Should().Be(777);
+            scan.Items[0].Reason.Should().Contain("Bandai WonderSwan");
+            scan.MisfiledCount.Should().Be(0);
+            scan.DuplicateCount.Should().Be(1);
+
+            var moveResult = Subject.MoveFilesToPlatform(11, 10, new List<string> { unmappedWsInWsc });
+            moveResult.ProcessedCount.Should().Be(0);
+            moveResult.SkippedCount.Should().Be(1);
+            File.Exists(unmappedWsInWsc).Should().BeTrue();
+            File.Exists(Path.Combine(wsRoot, "GunPey (Japan).ws")).Should().BeFalse();
+        }
     }
 }

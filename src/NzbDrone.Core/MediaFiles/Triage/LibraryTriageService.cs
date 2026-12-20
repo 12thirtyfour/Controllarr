@@ -12,9 +12,11 @@ using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.RootFolders;
 
 namespace NzbDrone.Core.MediaFiles.Triage
@@ -72,6 +74,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IFileHashCacheService _fileHashCacheService;
         private readonly IAddPlatformService _addPlatformService;
         private readonly IRootFolderService _rootFolderService;
+        private readonly IManageCommandQueue _commandQueueManager;
         private readonly object _summaryCacheLock = new object();
         private LibraryTriageGlobalSummary _cachedGlobalSummary;
         private DateTime _cachedGlobalSummaryAtUtc;
@@ -86,7 +89,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
             IRomIntakePipeline romIntakePipeline,
             IFileHashCacheService fileHashCacheService = null,
             IAddPlatformService addPlatformService = null,
-            IRootFolderService rootFolderService = null)
+            IRootFolderService rootFolderService = null,
+            IManageCommandQueue commandQueueManager = null)
         {
             Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
 
@@ -100,6 +104,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
             _addPlatformService = addPlatformService;
             _rootFolderService = rootFolderService;
+            _commandQueueManager = commandQueueManager;
         }
 
         public LibraryTriageGlobalSummary GetGlobalSummary(bool forceRefresh = false)
@@ -193,6 +198,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             var trackedFiles = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
             var trackedPathSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var trackedByHash = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            var targetTrackedByHashCache = new Dictionary<int, Dictionary<string, RomFile>>();
 
             foreach (var rf in trackedFiles)
             {
@@ -208,6 +214,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     trackedByHash.TryAdd("CHD:" + rf.ChdHash.Trim().ToLowerInvariant(), rf);
                 }
             }
+
+            targetTrackedByHashCache[platformId] = trackedByHash;
 
             var allPlatforms = _seriesService.GetAllSeries() ?? new List<Platform>();
             var platformsBySlug = new Dictionary<string, Platform>(StringComparer.OrdinalIgnoreCase);
@@ -262,7 +270,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
                         isIgnored,
                         trackedByHash,
                         unmappedHashSeen,
-                        platformsBySlug);
+                        platformsBySlug,
+                        targetTrackedByHashCache);
                 }
                 catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
                 {
@@ -343,6 +352,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             var sourceRoot = Path.GetFullPath(sourcePlatform.Path);
             var targetRoot = Path.GetFullPath(targetPlatform.Path);
             var trackedSet = BuildTrackedPathSet(sourcePlatformId, sourceRoot);
+            var targetTrackedByHash = BuildTrackedHashMap(targetPlatformId, targetRoot);
 
             foreach (var rawPath in filePaths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
@@ -362,6 +372,38 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     }
 
                     var fileName = Path.GetFileName(fullSource);
+                    if (targetTrackedByHash.Count > 0)
+                    {
+                        var candidate = _romIntakePipeline.IdentifyFile(
+                            fullSource,
+                            new RomIntakeContext
+                            {
+                                PreferredPlatform = targetPlatform,
+                                CheckLibraryDuplicates = false,
+                                AllowDiscConversionVerification = false
+                            });
+
+                        if (candidate != null)
+                        {
+                            var candidateKeys = BuildHashKeys(candidate.Crc32, candidate.Sha1, candidate.ChdSha1);
+                            RomFile existingTargetRom = null;
+                            foreach (var key in candidateKeys)
+                            {
+                                if (targetTrackedByHash.TryGetValue(key, out existingTargetRom))
+                                {
+                                    break;
+                                }
+                            }
+
+                            if (existingTargetRom != null)
+                            {
+                                result.SkippedCount++;
+                                result.Errors.Add($"{fileName}: Already exists in {targetPlatform.Title} ({existingTargetRom.RelativePath}); skipped move.");
+                                continue;
+                            }
+                        }
+                    }
+
                     var destPath = Path.GetFullPath(Path.Combine(targetRoot, fileName));
                     if (!IsWithinRoot(targetRoot, destPath))
                     {
@@ -392,6 +434,11 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     result.FailedCount++;
                     result.Errors.Add($"{Path.GetFileName(rawPath)}: {ex.Message}");
                 }
+            }
+
+            if (result.ProcessedCount > 0)
+            {
+                _commandQueueManager?.Push(new RefreshPlatformCommand(new List<int> { targetPlatformId }, true));
             }
 
             InvalidateGlobalSummaryCache();
@@ -603,7 +650,8 @@ namespace NzbDrone.Core.MediaFiles.Triage
             bool isIgnored,
             Dictionary<string, RomFile> trackedByHash,
             Dictionary<string, string> unmappedHashSeen,
-            Dictionary<string, Platform> platformsBySlug)
+            Dictionary<string, Platform> platformsBySlug,
+            Dictionary<int, Dictionary<string, RomFile>> targetTrackedByHashCache)
         {
             var size = _diskProvider.GetFileSize(fullPath);
             var item = new LibraryTriageItem
@@ -683,6 +731,19 @@ namespace NzbDrone.Core.MediaFiles.Triage
 
                 if (targetPlatform != null)
                 {
+                    var targetTrackedByHash = GetOrBuildTrackedHashMap(targetPlatform, targetTrackedByHashCache);
+                    foreach (var key in hashKeys)
+                    {
+                        if (targetTrackedByHash.TryGetValue(key, out var existingTargetRom))
+                        {
+                            item.Category = LibraryTriageCategory.Duplicate;
+                            item.DuplicateOfRomFileId = existingTargetRom.Id;
+                            item.DuplicateOfRelativePath = $"{targetPlatform.Title}: {existingTargetRom.RelativePath}";
+                            item.Reason = $"Duplicate of tracked file in {targetPlatform.Title}: {existingTargetRom.RelativePath}";
+                            return item;
+                        }
+                    }
+
                     item.Category = LibraryTriageCategory.Misfiled;
                     item.SuggestedPlatformId = targetPlatform.Id;
                     item.SuggestedPlatformName = targetPlatform.Title;
@@ -787,6 +848,50 @@ namespace NzbDrone.Core.MediaFiles.Triage
 
                 // Best-effort index
             }
+        }
+
+        private Dictionary<string, RomFile> GetOrBuildTrackedHashMap(
+            Platform targetPlatform,
+            Dictionary<int, Dictionary<string, RomFile>> cache)
+        {
+            if (targetPlatform == null || targetPlatform.Id <= 0 || string.IsNullOrWhiteSpace(targetPlatform.Path))
+            {
+                return new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            if (cache != null && cache.TryGetValue(targetPlatform.Id, out var existing))
+            {
+                return existing;
+            }
+
+            var map = BuildTrackedHashMap(targetPlatform.Id, Path.GetFullPath(targetPlatform.Path));
+            if (cache != null)
+            {
+                cache[targetPlatform.Id] = map;
+            }
+
+            return map;
+        }
+
+        private Dictionary<string, RomFile> BuildTrackedHashMap(int platformId, string rootPath)
+        {
+            var map = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            var trackedFiles = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
+            foreach (var rf in trackedFiles)
+            {
+                var fullTracked = ResolveTrackedPath(rootPath, rf);
+                if (!string.IsNullOrWhiteSpace(fullTracked))
+                {
+                    IndexTrackedRomHashes(fullTracked, rf, map, _fileHashCacheService);
+                }
+
+                if (!string.IsNullOrWhiteSpace(rf?.ChdHash))
+                {
+                    map.TryAdd("CHD:" + rf.ChdHash.Trim().ToLowerInvariant(), rf);
+                }
+            }
+
+            return map;
         }
 
         private HashSet<string> BuildTrackedPathSet(int platformId, string rootPath)

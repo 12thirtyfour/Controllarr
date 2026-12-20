@@ -26,6 +26,7 @@ namespace NzbDrone.Core.Dat
         List<DatFile> InsertBatch(IReadOnlyList<(DatFile DatFile, List<DatEntry> Entries)> batch);
         int PruneEmptyDatFiles();
         int PruneRedundantDatFilesForPlatform(string platformSlug, bool removeRetiredGameTdb = false);
+        int PruneRetiredCrossPlatformDatFiles();
         List<DatFile> GetAllDatFiles();
         DatFile GetDatFileById(int id);
         List<DatFileEntryStats> GetDatFileEntryStats();

@@ -710,17 +710,55 @@ namespace NzbDrone.Core.MetadataSource.Game
                 case "gbc":
                     return HasSegment("GB with GBC", "3 GB ") || HasExtension(".gb");
                 case "ngp":
-                    return !(HasSegment("3 NGP", "NGP -") || HasExtension(".ngp"));
+                    if (HasExtension(".ngc"))
+                    {
+                        return true;
+                    }
+
+                    if (HasExtension(".ngp"))
+                    {
+                        return false;
+                    }
+
+                    return !HasSegment("3 NGP", "NGP -");
                 case "ngpc":
-                    return HasSegment("3 NGP", "NGP -") || HasExtension(".ngp");
+                    if (HasExtension(".ngc"))
+                    {
+                        return false;
+                    }
+
+                    if (HasExtension(".ngp"))
+                    {
+                        return true;
+                    }
+
+                    return HasSegment("3 NGP", "NGP -");
                 case "ws":
-                    return !(segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
-                                                       !s.Contains("Color", StringComparison.OrdinalIgnoreCase)) ||
-                             HasExtension(".ws"));
+                    if (HasExtension(".wsc"))
+                    {
+                        return true;
+                    }
+
+                    if (HasExtension(".ws"))
+                    {
+                        return false;
+                    }
+
+                    return !segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
+                                                       !s.Contains("Color", StringComparison.OrdinalIgnoreCase));
                 case "wonderswan":
+                    if (HasExtension(".wsc"))
+                    {
+                        return false;
+                    }
+
+                    if (HasExtension(".ws"))
+                    {
+                        return true;
+                    }
+
                     return segments.Skip(1).Any(s => s.Contains("WonderSwan", StringComparison.OrdinalIgnoreCase) &&
-                                                     !s.Contains("Color", StringComparison.OrdinalIgnoreCase)) ||
-                           HasExtension(".ws");
+                                                     !s.Contains("Color", StringComparison.OrdinalIgnoreCase));
                 case "segacd":
                     // Sega CD 32X titles are intentionally kept as versions inside Sega CD
                     return false;

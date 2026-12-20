@@ -6,8 +6,10 @@ using NLog;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Dat.Commands;
+using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Platforms.Commands;
@@ -26,7 +28,7 @@ namespace NzbDrone.Core.Dat
         DatCatalogSyncResultModel SyncLibraryDatCatalogs(List<int> platformTvdbIds = null, bool allPlatforms = false);
     }
 
-    public class DatCatalogUpdateService : IDatCatalogUpdateService, IExecute<UpdateDatCatalogsCommand>
+    public class DatCatalogUpdateService : IDatCatalogUpdateService, IExecute<UpdateDatCatalogsCommand>, IHandle<ApplicationStartedEvent>
     {
         private static int _activeDatUpdates;
 
@@ -35,6 +37,7 @@ namespace NzbDrone.Core.Dat
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IBiosService _biosService;
         private readonly IChdCacheService _chdCacheService;
+        private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
 
         public DatCatalogUpdateService(
@@ -43,7 +46,8 @@ namespace NzbDrone.Core.Dat
             IManageCommandQueue commandQueueManager,
             Logger logger,
             IBiosService biosService = null,
-            IChdCacheService chdCacheService = null)
+            IChdCacheService chdCacheService = null,
+            IDatCacheService datCacheService = null)
         {
             _seriesService = seriesService;
             _gameCatalogService = gameCatalogService;
@@ -51,6 +55,7 @@ namespace NzbDrone.Core.Dat
             _logger = logger;
             _biosService = biosService;
             _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
+            _datCacheService = datCacheService;
         }
 
         public static bool IsUpdating => Volatile.Read(ref _activeDatUpdates) > 0;
@@ -81,6 +86,7 @@ namespace NzbDrone.Core.Dat
 
             using (BeginDatUpdateScope())
             {
+                PruneRetiredCrossPlatformDatsSafe();
                 var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
 
                 var targetSeries = platformTvdbIds != null && platformTvdbIds.Count > 0
@@ -195,6 +201,32 @@ namespace NzbDrone.Core.Dat
                 "Completed scheduled DAT catalog update across {0} platform(s) ({1} verified entries synced).",
                 summary.PlatformsSynced,
                 summary.TotalEntriesSynced);
+        }
+
+        public void Handle(ApplicationStartedEvent message)
+        {
+            PruneRetiredCrossPlatformDatsSafe();
+        }
+
+        private void PruneRetiredCrossPlatformDatsSafe()
+        {
+            if (_datCacheService == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var pruned = _datCacheService.PruneRetiredCrossPlatformDatFiles();
+                if (pruned > 0)
+                {
+                    _logger?.Info("Pruned {0} retired cross-platform DAT cache file(s).", pruned);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.Debug(ex, "Unable to prune retired cross-platform DAT cache files.");
+            }
         }
     }
 }

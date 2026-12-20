@@ -410,48 +410,200 @@ namespace NzbDrone.Core.Dat
                 return 0;
             }
 
-            var platformFiles = GetDatFilesForPlatform(platformSlug);
-            if (platformFiles.Count == 0)
-            {
-                return 0;
-            }
-
-            var hasAuthoritativeRetail = platformFiles.Any(f =>
-                (f.Category != null &&
-                 (f.Category.StartsWith("No-Intro", StringComparison.OrdinalIgnoreCase) ||
-                  f.Category.StartsWith("Redump", StringComparison.OrdinalIgnoreCase))) ||
-                (f.Name != null &&
-                 (f.Name.Contains("(No-Intro", StringComparison.OrdinalIgnoreCase) ||
-                  f.Name.Contains("(Redump", StringComparison.OrdinalIgnoreCase))));
-
-            if (!hasAuthoritativeRetail)
-            {
-                return 0;
-            }
-
-            var redundantIds = platformFiles
-                .Where(f =>
-                    removeRetiredGameTdb &&
-                    (string.Equals(f.Category, "GameTDB", StringComparison.OrdinalIgnoreCase) ||
-                     f.Name?.EndsWith("(GameTDB)", StringComparison.OrdinalIgnoreCase) == true))
-                .Select(f => f.Id)
-                .Where(id => id > 0)
-                .Distinct()
-                .ToList();
-
-            if (redundantIds.Count == 0)
-            {
-                return 0;
-            }
-
-            var idList = string.Join(",", redundantIds);
+            var targetSlug = platformSlug.Trim().ToLowerInvariant();
             using (var connection = _database.OpenConnection())
-            using (var transaction = connection.BeginTransaction())
             {
-                connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
-                var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
-                transaction.Commit();
-                return deleted;
+                var allFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
+                var platformFiles = allFiles
+                    .Where(f => string.Equals(ResolveDatFilePlatformSlug(f), targetSlug, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                if (platformFiles.Count == 0)
+                {
+                    return 0;
+                }
+
+                var retiredCrossPlatformIds = platformFiles
+                    .Where(f => IsRetiredCrossPlatformDatFile(targetSlug, f))
+                    .Select(f => f.Id)
+                    .Where(id => id > 0)
+                    .ToList();
+
+                var activePlatformFiles = platformFiles
+                    .Where(f => !IsRetiredCrossPlatformDatFile(targetSlug, f))
+                    .ToList();
+
+                var hasAuthoritativeRetail = activePlatformFiles.Any(f =>
+                    (f.Category != null &&
+                     (f.Category.StartsWith("No-Intro", StringComparison.OrdinalIgnoreCase) ||
+                      f.Category.StartsWith("Redump", StringComparison.OrdinalIgnoreCase))) ||
+                    (f.Name != null &&
+                     (f.Name.Contains("(No-Intro", StringComparison.OrdinalIgnoreCase) ||
+                      f.Name.Contains("(Redump", StringComparison.OrdinalIgnoreCase))));
+
+                var redundantIds = new List<int>(retiredCrossPlatformIds);
+                if (hasAuthoritativeRetail && removeRetiredGameTdb)
+                {
+                    redundantIds.AddRange(activePlatformFiles
+                        .Where(f =>
+                            string.Equals(f.Category, "GameTDB", StringComparison.OrdinalIgnoreCase) ||
+                            f.Name?.EndsWith("(GameTDB)", StringComparison.OrdinalIgnoreCase) == true)
+                        .Select(f => f.Id)
+                        .Where(id => id > 0));
+                }
+
+                redundantIds = redundantIds.Distinct().ToList();
+                if (redundantIds.Count == 0)
+                {
+                    return 0;
+                }
+
+                var idList = string.Join(",", redundantIds);
+                using (var transaction = connection.BeginTransaction())
+                {
+                    connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
+                    var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
+                    transaction.Commit();
+                    return deleted;
+                }
+            }
+        }
+
+        public int PruneRetiredCrossPlatformDatFiles()
+        {
+            using (var connection = _database.OpenConnection())
+            {
+                var allFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
+                var retiredIds = new List<int>();
+
+                foreach (var file in allFiles)
+                {
+                    var slug = ResolveDatFilePlatformSlug(file);
+                    if (!string.IsNullOrWhiteSpace(slug) && IsRetiredCrossPlatformDatFile(slug, file) && file.Id > 0)
+                    {
+                        retiredIds.Add(file.Id);
+                    }
+                }
+
+                retiredIds = retiredIds.Distinct().ToList();
+                if (retiredIds.Count == 0)
+                {
+                    return 0;
+                }
+
+                var idList = string.Join(",", retiredIds);
+                using (var transaction = connection.BeginTransaction())
+                {
+                    connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
+                    var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
+                    transaction.Commit();
+                    return deleted;
+                }
+            }
+        }
+
+        private static string ResolveDatFilePlatformSlug(DatFile file)
+        {
+            if (file == null)
+            {
+                return null;
+            }
+
+            var desc = file.Description?.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc))
+            {
+                return desc;
+            }
+
+            return PlatformCompatibilityValidator.NormalizePlatformSlug(null, file.Name ?? file.Description);
+        }
+
+        internal static bool IsRetiredCrossPlatformDatFile(string platformSlug, DatFile file)
+        {
+            if (string.IsNullOrWhiteSpace(platformSlug) || file == null)
+            {
+                return false;
+            }
+
+            var slug = platformSlug.Trim().ToLowerInvariant();
+            var name = file.Name?.Trim().ToLowerInvariant() ?? string.Empty;
+            var category = file.Category?.Trim().ToLowerInvariant() ?? string.Empty;
+            var combined = $"{name} {category}";
+
+            switch (slug)
+            {
+                case "wonderswan":
+                    return (category.Contains("no-intro wonderswan") && !category.Contains("color")) ||
+                           (name.Contains("(no-intro wonderswan)") && !name.Contains("(no-intro wonderswan color)")) ||
+                           combined.Contains("pocket challenge");
+                case "ws":
+                    return combined.Contains("wonderswan color") ||
+                           combined.Contains("wsc") ||
+                           combined.Contains("pocket challenge");
+                case "ngpc":
+                    return (category.Contains("no-intro neo geo pocket") && !category.Contains("color")) ||
+                           (name.Contains("(no-intro neo geo pocket)") && !name.Contains("color"));
+                case "ngp":
+                    return combined.Contains("neo geo pocket color") ||
+                           combined.Contains("ngpc");
+                case "tg16":
+                    return combined.Contains("supergrafx") ||
+                           combined.Contains("turbografx-cd") ||
+                           combined.Contains("pc engine cd") ||
+                           combined.Contains("tgcd");
+                case "neogeo":
+                    return combined.Contains("neo geo cd") ||
+                           combined.Contains("neo-geo cd") ||
+                           combined.Contains("neogeocd") ||
+                           combined.Contains("neo geo pocket");
+                case "wii":
+                    return combined.Contains("wiiware") ||
+                           combined.Contains("virtual console") ||
+                           combined.Contains("wii u") ||
+                           combined.Contains("wiiu") ||
+                           combined.Contains("wiivc");
+                case "wiiware":
+                    return combined.Contains("wiiware & vc") ||
+                           combined.Contains("virtual console");
+                case "wiiu":
+                    return combined.Contains("wii u digital") ||
+                           combined.Contains("eshop") ||
+                           combined.Contains("virtual console") ||
+                           combined.Contains("wiiuvc");
+                case "3ds":
+                    return combined.Contains("3ds digital") ||
+                           combined.Contains("eshop") ||
+                           combined.Contains("virtual console") ||
+                           combined.Contains("3dsvc");
+                case "nds":
+                    return combined.Contains("dsiware") ||
+                           combined.Contains("dsi shop") ||
+                           combined.Contains("3ds");
+                case "switch":
+                    return combined.Contains("nswdb") ||
+                           combined.Contains("eshop") ||
+                           combined.Contains("(digital)");
+                case "snes":
+                    return combined.Contains("satellaview") ||
+                           combined.Contains("sufami turbo");
+                case "n64":
+                    return combined.Contains("64dd");
+                case "gb":
+                    return combined.Contains("game boy color") ||
+                           combined.Contains("gbc") ||
+                           combined.Contains("game boy advance") ||
+                           combined.Contains("gba");
+                case "gbc":
+                    return (category.Contains("no-intro game boy") && !category.Contains("color") && !category.Contains("advance")) ||
+                           combined.Contains("game boy advance") ||
+                           combined.Contains("gba");
+                case "genesis":
+                    return combined.Contains("32x") ||
+                           combined.Contains("sega cd") ||
+                           combined.Contains("mega-cd") ||
+                           combined.Contains("mega cd");
+                default:
+                    return false;
             }
         }
 
@@ -583,7 +735,7 @@ namespace NzbDrone.Core.Dat
                 return new List<int>();
             }
 
-            var datFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"" FROM ""DatFiles""").ToList();
+            var datFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
             var matchedFileIds = new List<int>();
 
             foreach (var file in datFiles)
@@ -601,6 +753,11 @@ namespace NzbDrone.Core.Dat
         {
             var desc = (file.Description ?? string.Empty).Trim().ToLowerInvariant();
             var fileName = (file.Name ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (IsRetiredCrossPlatformDatFile(slug, file))
+            {
+                return false;
+            }
 
             if (!string.IsNullOrWhiteSpace(desc) && KnownPlatformSlugs.Contains(desc))
             {
@@ -696,6 +853,8 @@ namespace NzbDrone.Core.Dat
                     return datFileName.Contains("color") || datFileName.Contains("ngpc");
                 case "ws":
                     return datFileName.Contains("color") || datFileName.Contains("wsc") || datFileName.Contains("pocket challenge");
+                case "wonderswan":
+                    return (!datFileName.Contains("color") && !datFileName.Contains("wsc")) || datFileName.Contains("pocket challenge");
                 case "odyssey2":
                     return datFileName.Contains("videopac+");
                 case "cassettevision":
@@ -908,6 +1067,14 @@ namespace NzbDrone.Core.Dat
                 resolved.Add((entry, datFile, slug));
             }
 
+            var nonRetired = resolved
+                .Where(r => !IsRetiredCrossPlatformDatFile(r.PlatformSlug, r.DatFile))
+                .ToList();
+            if (nonRetired.Count > 0)
+            {
+                resolved = nonRetired;
+            }
+
             var shadowedParents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in resolved)
             {
@@ -966,7 +1133,8 @@ namespace NzbDrone.Core.Dat
             static bool IsPrimaryDat((DatEntry Entry, DatFile DatFile, string PlatformSlug) item)
             {
                 return string.IsNullOrWhiteSpace(item.Entry?.SmdbPath) &&
-                       !string.Equals(item.DatFile?.Category, "SMDB", StringComparison.OrdinalIgnoreCase);
+                       (string.IsNullOrWhiteSpace(item.DatFile?.Category) ||
+                        !item.DatFile.Category.Contains("SMDB", StringComparison.OrdinalIgnoreCase));
             }
 
             var winnerPool = filtered;
