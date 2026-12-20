@@ -7,6 +7,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-20
 
 ### Changed & Fixed
+- **Live Endpoint `v1.0.0.221` Log Fixes (`DiscCompressionService.cs`, `ReleaseInfo.cs`, `InternetArchiveParser.cs`, `InternetArchiveIndexer.cs`, `DownloadRejectionReason.cs`, `ManifestHashSpecification.cs`)**:
+  - Pre-inspected `.cue` sheets in `DiscCompressionService.CompressDisc` to skip unsupported `chdman` audio track types (`MP3`, `WMA`, `AAC`, `M4A`, `APE`) cleanly at `Info` level instead of invoking `chdman` and logging repeated errors.
+  - Propagated uncompressed Internet Archive manifest hashes (`ManifestSha1`, `ManifestCrc32`, `ManifestMd5`) on `ReleaseInfo` (never on compressed archives) and added `ManifestHashSpecification` (`DownloadRejectionReason.UnverifiedRomHash` / `AlreadyImportedSameHash`) to reject already-imported duplicate raw ROMs and non-DAT unheadered raw ROMs before downloading.
 - **Live Endpoint `v1.0.0.219` Log Fixes (`InternetArchiveParser.cs`, `InternetArchiveIndexer.cs`, `RomIntakePipeline.cs`, `UnmanagedDiskScanner.cs`, `DownloadedGamesImportService.cs`)**:
   - Blocked ImgBurn Graph Data (`.ibg`) sidecars and other non-ROM extensions from Internet Archive manifest direct-file resolution, skipped `<1KB` stubs, and kept `/compress/{id}` for standalone disc sheets and loose multi-file disc tracks (while still resolving self-contained `.chd`/`.rvz`/`.iso`/archive files directly).
   - Upgraded `RomIntakePipeline.ResolveMatchedGame` (and delegated `UnmanagedDiskScanner.FindMatchingEpisode` to it) with `SelectBestEditionMatch`, matching exact DAT release names in `Overview` first and scoring `FinaleType` disambiguator tokens (`• Songbird`, `• En,Fr,De`, `• Alt 2`, etc.) so multi-edition games no longer collapse onto already-imported `Retail (v1.0)` rows and get falsely blocklisted.

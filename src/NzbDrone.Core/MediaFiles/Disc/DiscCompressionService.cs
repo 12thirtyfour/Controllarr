@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using NLog;
 using NzbDrone.Common.Processes;
@@ -50,6 +51,19 @@ namespace NzbDrone.Core.MediaFiles.Disc
             "psp",
             "playstation portable",
             "sony playstation portable"
+        };
+
+        private static readonly Regex CueFileTypeRegex = new Regex(
+            @"^\s*FILE\s+(?:""[^""]*""|\S+)\s+(?<type>\S+)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static readonly HashSet<string> UnsupportedCueAudioTrackTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "MP3",
+            "WMA",
+            "AAC",
+            "M4A",
+            "APE"
         };
 
         private static readonly HashSet<string> XisoPlatforms = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -150,6 +164,35 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return ("chdman", cdArgs, DiscCompressionFormat.ChdCd, chdOutput);
         }
 
+        private static bool HasUnsupportedCueAudioTracks(string cuePath, out string unsupportedTrackType)
+        {
+            unsupportedTrackType = null;
+            try
+            {
+                foreach (var line in File.ReadLines(cuePath))
+                {
+                    var match = CueFileTypeRegex.Match(line);
+                    if (!match.Success)
+                    {
+                        continue;
+                    }
+
+                    var trackType = match.Groups["type"].Value.Trim();
+                    if (UnsupportedCueAudioTrackTypes.Contains(trackType))
+                    {
+                        unsupportedTrackType = trackType.ToUpperInvariant();
+                        return true;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return false;
+            }
+
+            return false;
+        }
+
         internal static int GetCompressionThreadLimit()
         {
             return Math.Max(1, Environment.ProcessorCount / 2);
@@ -176,6 +219,15 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 }
 
                 return CompressXboxIsoToXiso(sourcePath, targetPath);
+            }
+
+            if (format == DiscCompressionFormat.ChdCd &&
+                string.Equals(Path.GetExtension(sourcePath), ".cue", StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(sourcePath) &&
+                HasUnsupportedCueAudioTracks(sourcePath, out var unsupportedTrackType))
+            {
+                _logger.Info("Skipping CHD disc compression for {0}: CUE sheet references unsupported {1} audio tracks.", sourcePath, unsupportedTrackType);
+                return false;
             }
 
             CompressionGate.Wait();

@@ -65,5 +65,6 @@ public enum DownloadRejectionReason
     DiskCutoffMet,
     DiskUpgradesNotAllowed,
     DiskNotUpgrade,
-    RequiresCredentials
+    RequiresCredentials,
+    UnverifiedRomHash
 }

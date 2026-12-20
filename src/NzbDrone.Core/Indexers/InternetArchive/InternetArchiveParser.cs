@@ -728,6 +728,9 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                         Container = container,
                         ParsedRomInfo = parsedRomInfo,
                         IsDatVerifiedHash = isDatVerified,
+                        ManifestSha1 = !isCompressedFile && !isCollectionSearch && !parsedRomInfo.IsFullSetArchive ? file.Sha1 : null,
+                        ManifestCrc32 = !isCompressedFile && !isCollectionSearch && !parsedRomInfo.IsFullSetArchive ? file.Crc32 : null,
+                        ManifestMd5 = !isCompressedFile && !isCollectionSearch && !parsedRomInfo.IsFullSetArchive ? file.Md5 : null,
                         PrimaryArchiveRank = archiveRank
                     };
 

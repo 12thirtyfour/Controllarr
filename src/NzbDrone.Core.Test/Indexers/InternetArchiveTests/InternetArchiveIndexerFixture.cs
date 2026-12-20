@@ -1265,5 +1265,73 @@ namespace NzbDrone.Core.Test.Indexers.InternetArchiveTests
             releases.Should().ContainSingle();
             releases[0].DownloadUrl.Should().Be("https://archive.org/download/Total_Eclipse_3DO/Total%20Eclipse%20%28USA%29.chd");
         }
+
+        [Test]
+        public async Task should_populate_manifest_hashes_only_for_uncompressed_direct_files()
+        {
+            ((InternetArchiveIndexerSettings)Subject.Definition.Settings).Collections = Array.Empty<string>();
+
+            var searchJson = @"{
+                ""response"": {
+                    ""numFound"": 2,
+                    ""start"": 0,
+                    ""docs"": [
+                        {
+                            ""identifier"": ""aladdin_raw_gba"",
+                            ""title"": ""Aladdin (Gameboy Advance)"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 4194304
+                        },
+                        {
+                            ""identifier"": ""aladdin_zip_gba"",
+                            ""title"": ""Aladdin (GBA Zip)"",
+                            ""mediatype"": ""software"",
+                            ""item_size"": 2097152
+                        }
+                    ]
+                }
+            }";
+
+            var rawManifest = @"{
+                ""result"": [
+                    { ""name"": ""Aladdin (USA).gba"", ""size"": ""4194304"", ""sha1"": ""1111111111111111111111111111111111111111"", ""crc32"": ""aabbccdd"", ""md5"": ""22222222222222222222222222222222"" }
+                ]
+            }";
+
+            var zipManifest = @"{
+                ""result"": [
+                    { ""name"": ""Aladdin (USA).zip"", ""size"": ""2097152"", ""sha1"": ""9999999999999999999999999999999999999999"", ""crc32"": ""11223344"", ""md5"": ""88888888888888888888888888888888"" }
+                ]
+            }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/advancedsearch.php"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), searchJson));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/aladdin_raw_gba/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), rawManifest));
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Url.ToString().Contains("/metadata/aladdin_zip_gba/files"))))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), zipManifest));
+
+            var releases = await Subject.Fetch(new SingleEpisodeSearchCriteria
+            {
+                Series = new Platform { Id = 1, Title = "Nintendo Game Boy Advance", TitleSlug = "gba" },
+                Episodes = new List<Game> { new Game { Title = "Aladdin" } }
+            });
+
+            releases.Should().HaveCount(2);
+            var rawRelease = releases.Single(r => r.Guid == "IA-aladdin_raw_gba");
+            rawRelease.ManifestSha1.Should().Be("1111111111111111111111111111111111111111");
+            rawRelease.ManifestCrc32.Should().Be("aabbccdd");
+            rawRelease.ManifestMd5.Should().Be("22222222222222222222222222222222");
+
+            var zipRelease = releases.Single(r => r.Guid == "IA-aladdin_zip_gba");
+            zipRelease.ManifestSha1.Should().BeNull();
+            zipRelease.ManifestCrc32.Should().BeNull();
+            zipRelease.ManifestMd5.Should().BeNull();
+        }
     }
 }

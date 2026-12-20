@@ -526,6 +526,41 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             success.Should().BeFalse();
         }
 
+        [Test]
+        public void Should_skip_cue_sheet_with_unsupported_mp3_audio_tracks_without_invoking_chdman()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_mp3_cue_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var cuePath = Path.Combine(tempDir, "HideTheBaby_EUR (Homebrew).cue");
+
+            try
+            {
+                File.WriteAllText(
+                    cuePath,
+                    string.Join(
+                        "\n",
+                        "FILE \"Track 01.iso\" BINARY",
+                        "  TRACK 01 MODE1/2048",
+                        "    INDEX 01 00:00:00",
+                        "FILE \"Track 02.mp3\" MP3",
+                        "  TRACK 02 AUDIO",
+                        "    INDEX 01 00:00:00"));
+
+                var success = Subject.CompressDisc(cuePath, "segacd", out _);
+
+                success.Should().BeFalse();
+                Mocker.GetMock<IProcessProvider>()
+                    .Verify(p => p.StartAndCapture(It.IsAny<string>(), It.IsAny<string>(), null), Times.Never());
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
         private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
         {
             var header = new byte[124];

@@ -53,6 +53,15 @@ namespace NzbDrone.Core.Parser.Model
         public bool IsDatVerifiedHash { get; set; }
 
         [JsonIgnore]
+        public string ManifestSha1 { get; set; }
+
+        [JsonIgnore]
+        public string ManifestCrc32 { get; set; }
+
+        [JsonIgnore]
+        public string ManifestMd5 { get; set; }
+
+        [JsonIgnore]
         public int PrimaryArchiveRank { get; set; }
 
         public int Age

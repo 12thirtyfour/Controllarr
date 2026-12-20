@@ -331,6 +331,20 @@ namespace NzbDrone.Core.Indexers.InternetArchive
                             release.IsDatVerifiedHash = true;
                         }
 
+                        var bestExt = Path.GetExtension(bestArchive.File.Name);
+                        var isBestCompressed = !string.IsNullOrWhiteSpace(bestExt) &&
+                                               InternetArchiveParser.CompressedArchiveExtensions.Contains(bestExt);
+                        if (!isCollectionSearch && !isBestCompressed)
+                        {
+                            release.ManifestSha1 = bestArchive.File.Sha1;
+                            release.ManifestCrc32 = bestArchive.File.Crc32;
+                            release.ManifestMd5 = bestArchive.File.Md5;
+                            if (string.IsNullOrWhiteSpace(release.Origin))
+                            {
+                                release.Origin = bestArchive.File.Name;
+                            }
+                        }
+
                         _logger.Debug("Resolved Internet Archive item '{0}' to direct file '{1}' (bypassing /compress/).", identifier, bestArchive.File.Name);
                     }
                 }
