@@ -92,7 +92,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             _logger.Warn("Rejecting ROM with unverified DAT hash: {0}", localEpisode.Path);
             return ImportSpecDecision.Reject(
                 ImportRejectionReason.UnverifiedRomHash,
-                "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or SmokeMonster SMDB DAT entry.");
+                "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or HTGDB DAT entry.");
         }
 
         private bool IsMissingFormatHashException(LocalGame localEpisode, bool hasComputedRomHashes)

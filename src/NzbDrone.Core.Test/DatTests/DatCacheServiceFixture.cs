@@ -1009,5 +1009,55 @@ namespace NzbDrone.Core.Test.DatTests
             remaining.Should().Contain(d => d.Name == "Bandai - WonderSwan Color (No-Intro)");
             remaining.Should().Contain(d => d.Name == "Bandai WonderSwan (No-Intro)");
         }
+
+        [Test]
+        public void Should_normalize_legacy_smokemonster_smdb_labels_to_htgdb()
+        {
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo - Super Nintendo (SmokeMonster SMDB)",
+                    Description = "snes",
+                    Category = "SmokeMonster SMDB"
+                },
+                new List<DatEntry> { new DatEntry { GameName = "Chrono Trigger (USA)", Crc32 = "11111111" } });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai - WonderSwan (SmokeMonster SMDB)",
+                    Description = "ws",
+                    Category = "SmokeMonster SMDB"
+                },
+                new List<DatEntry> { new DatEntry { GameName = "GunPey (Japan)", Crc32 = "22222222" } });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai - WonderSwan (HTGDB)",
+                    Description = "ws",
+                    Category = "HTGDB"
+                },
+                new List<DatEntry> { new DatEntry { GameName = "GunPey (Japan)", Crc32 = "22222222" } });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Nintendo - Game Boy (HTGDB Upload)",
+                    Description = "gb",
+                    Category = "SMDB"
+                },
+                new List<DatEntry> { new DatEntry { GameName = "Tetris (World)", Crc32 = "33333333" } });
+
+            var changed = Subject.NormalizeLegacyHtgdbDatLabels();
+            changed.Should().Be(3);
+
+            var all = Subject.GetAllDatFiles();
+            all.Should().HaveCount(3);
+            all.Should().Contain(d => d.Name == "Nintendo - Super Nintendo (HTGDB)" && d.Category == "HTGDB");
+            all.Should().Contain(d => d.Name == "Bandai - WonderSwan (HTGDB)" && d.Category == "HTGDB");
+            all.Should().Contain(d => d.Name == "Nintendo - Game Boy (HTGDB Upload)" && d.Category == "HTGDB");
+            all.Should().NotContain(d => d.Category == "SmokeMonster SMDB" || d.Category == "SMDB");
+        }
     }
 }

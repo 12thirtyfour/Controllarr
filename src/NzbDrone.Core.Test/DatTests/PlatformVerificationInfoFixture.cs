@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             var info = GameCatalogProxy.GetPlatformVerificationInfo(1034, "atari2600", "Atari 2600");
 
-            info.Databases.Should().Equal("No-Intro", "SMDB");
+            info.Databases.Should().Equal("No-Intro", "HTGDB", "MAME Software List");
             info.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 
@@ -24,7 +24,7 @@ namespace NzbDrone.Core.Test.DatTests
         {
             var info = GameCatalogProxy.GetPlatformVerificationInfo(1042, "atari5200", "Atari 5200");
 
-            info.Databases.Should().Equal("No-Intro", "SMDB");
+            info.Databases.Should().Equal("No-Intro", "HTGDB", "MAME Software List");
             info.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 
@@ -36,11 +36,11 @@ namespace NzbDrone.Core.Test.DatTests
             ps1.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Disc Track Hashing", "CHD Verify");
 
             var segacd = GameCatalogProxy.GetPlatformVerificationInfo(1016, "segacd", "Sega CD");
-            segacd.Databases.Should().Equal("Redump", "SMDB");
+            segacd.Databases.Should().Equal("Redump", "HTGDB");
             segacd.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Disc Track Hashing", "CHD Verify");
 
             var ps2 = GameCatalogProxy.GetPlatformVerificationInfo(1023, "ps2", "Sony PlayStation 2");
-            ps2.Databases.Should().Equal("Redump", "NoPayStation");
+            ps2.Databases.Should().Equal("Redump");
             ps2.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "CHD Verify");
 
             var gamecube = GameCatalogProxy.GetPlatformVerificationInfo(1007, "gamecube", "Nintendo GameCube");
@@ -60,7 +60,7 @@ namespace NzbDrone.Core.Test.DatTests
             nsw.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256");
 
             var neogeo = GameCatalogProxy.GetPlatformVerificationInfo(1038, "neogeo", "SNK Neo Geo");
-            neogeo.Databases.Should().Equal("FBNeo", "No-Intro", "SMDB", "MAME Software List");
+            neogeo.Databases.Should().Equal("FBNeo", "No-Intro", "HTGDB", "MAME Software List");
             neogeo.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Archive Hashing");
         }
 

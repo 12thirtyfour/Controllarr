@@ -27,6 +27,7 @@ namespace NzbDrone.Core.Dat
         int PruneEmptyDatFiles();
         int PruneRedundantDatFilesForPlatform(string platformSlug, bool removeRetiredGameTdb = false);
         int PruneRetiredCrossPlatformDatFiles();
+        int NormalizeLegacyHtgdbDatLabels();
         List<DatFile> GetAllDatFiles();
         DatFile GetDatFileById(int id);
         List<DatFileEntryStats> GetDatFileEntryStats();

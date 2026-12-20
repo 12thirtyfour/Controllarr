@@ -502,6 +502,103 @@ namespace NzbDrone.Core.Dat
             }
         }
 
+        public int NormalizeLegacyHtgdbDatLabels()
+        {
+            using (var connection = _database.OpenConnection())
+            {
+                var allFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
+                if (allFiles.Count == 0)
+                {
+                    return 0;
+                }
+
+                var canonicalKeys = new HashSet<string>(
+                    allFiles
+                        .Where(f => !IsLegacyHtgdbLabel(f))
+                        .Select(f => BuildDatIdentityKey(f.Name, f.Description)),
+                    StringComparer.OrdinalIgnoreCase);
+
+                var idsToDelete = new List<int>();
+                var rowsToUpdate = new List<(int Id, string Name)>();
+
+                foreach (var file in allFiles)
+                {
+                    if (!IsLegacyHtgdbLabel(file))
+                    {
+                        continue;
+                    }
+
+                    var normalizedName = file.Name ?? string.Empty;
+                    var idx = normalizedName.IndexOf("(SmokeMonster SMDB)", StringComparison.OrdinalIgnoreCase);
+                    if (idx >= 0)
+                    {
+                        normalizedName = normalizedName.Remove(idx, "(SmokeMonster SMDB)".Length).Insert(idx, "(HTGDB)");
+                    }
+
+                    var targetKey = BuildDatIdentityKey(normalizedName, file.Description);
+                    if (canonicalKeys.Contains(targetKey))
+                    {
+                        if (file.Id > 0)
+                        {
+                            idsToDelete.Add(file.Id);
+                        }
+
+                        continue;
+                    }
+
+                    canonicalKeys.Add(targetKey);
+                    rowsToUpdate.Add((file.Id, normalizedName));
+                }
+
+                if (idsToDelete.Count == 0 && rowsToUpdate.Count == 0)
+                {
+                    return 0;
+                }
+
+                using (var transaction = connection.BeginTransaction())
+                {
+                    if (idsToDelete.Count > 0)
+                    {
+                        var idList = string.Join(",", idsToDelete.Distinct());
+                        connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
+                        connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
+                    }
+
+                    foreach (var (id, name) in rowsToUpdate)
+                    {
+                        connection.Execute(
+                            @"UPDATE ""DatFiles"" SET ""Name"" = @Name, ""Category"" = 'HTGDB' WHERE ""Id"" = @Id",
+                            new { Id = id, Name = name },
+                            transaction: transaction);
+                    }
+
+                    transaction.Commit();
+                }
+
+                return idsToDelete.Count + rowsToUpdate.Count;
+            }
+        }
+
+        private static bool IsLegacyHtgdbLabel(DatFile file)
+        {
+            if (file == null)
+            {
+                return false;
+            }
+
+            var category = file.Category?.Trim() ?? string.Empty;
+            var name = file.Name ?? string.Empty;
+
+            return string.Equals(category, "SmokeMonster SMDB", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(category, "SMDB", StringComparison.OrdinalIgnoreCase) ||
+                   name.Contains("(SmokeMonster SMDB)", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string BuildDatIdentityKey(string name, string description)
+        {
+            return $"{(name ?? string.Empty).Trim()}|{(description ?? string.Empty).Trim()}";
+        }
+
         private static string ResolveDatFilePlatformSlug(DatFile file)
         {
             if (file == null)
@@ -1134,7 +1231,8 @@ namespace NzbDrone.Core.Dat
             {
                 return string.IsNullOrWhiteSpace(item.Entry?.SmdbPath) &&
                        (string.IsNullOrWhiteSpace(item.DatFile?.Category) ||
-                        !item.DatFile.Category.Contains("SMDB", StringComparison.OrdinalIgnoreCase));
+                        (!item.DatFile.Category.Contains("SMDB", StringComparison.OrdinalIgnoreCase) &&
+                         !item.DatFile.Category.Contains("HTGDB", StringComparison.OrdinalIgnoreCase)));
             }
 
             var winnerPool = filtered;

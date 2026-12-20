@@ -133,7 +133,7 @@ namespace NzbDrone.Core.Test.Download
             var importDecision = new ImportDecision(
                 new LocalGame { Path = @"C:\Downloads\Mixed.Rejection.cue" },
                 new ImportRejection(ImportRejectionReason.GameAlreadyImported, "ROM file already imported"),
-                new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or SmokeMonster SMDB DAT entry."));
+                new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM Hash: Checksum does not match any verified No-Intro, Redump, TOSEC, or HTGDB DAT entry."));
 
             var importResult = new ImportResult(importDecision, "ROM file already imported", "Unverified ROM Hash");
 

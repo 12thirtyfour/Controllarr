@@ -943,7 +943,7 @@ game (
             });
 
             var method = typeof(GameCatalogProxy).GetMethod(
-                "ParseSmokeMonsterSmdbContent",
+                "ParseHtgdbContent",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             method.Should().NotBeNull();
 
@@ -1028,7 +1028,7 @@ game (
                 "ParseLibretroDatContent",
                 System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
             var parseSmdb = typeof(GameCatalogProxy).GetMethod(
-                "ParseSmokeMonsterSmdbContent",
+                "ParseHtgdbContent",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             parseDat.Should().NotBeNull();
             parseSmdb.Should().NotBeNull();

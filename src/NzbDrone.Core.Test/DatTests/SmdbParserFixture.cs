@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Test.DatTests
                 datFile.Should().NotBeNull();
                 datFile.Name.Should().Be("SNES SMDB");
                 datFile.Author.Should().Be("HTGDB");
-                datFile.Category.Should().Be("SMDB");
+                datFile.Category.Should().Be("HTGDB");
 
                 datEntries.Should().HaveCount(2);
 

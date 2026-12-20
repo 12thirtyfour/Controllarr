@@ -477,7 +477,7 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
 
           <FormRow size={sizes.MEDIUM}>
             <FormLabel>Verification Database Template</FormLabel>
-            <FormInputHelpText text="Select a database verification naming template (No-Intro, SmokeMonster, TOSEC, Redump, GoodTools, HTGDB) to prepopulate the folder and ROM naming format below. You can still customize the format after selecting." />
+            <FormInputHelpText text="Select a database verification naming template (No-Intro, Redump, TOSEC, GoodTools, HTGDB) to prepopulate the folder and ROM naming format below. You can still customize the format after selecting." />
             <FormInput
               type={inputTypes.SELECT}
               name="unifiedNamingTemplate"

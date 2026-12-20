@@ -8,14 +8,14 @@ namespace NzbDrone.Core.Dat
 {
     public class SmdbParserService : ISmdbParserService
     {
-        public (DatFile DatFile, List<DatEntry> DatEntries) Parse(Stream stream, string name = "SMDB")
+        public (DatFile DatFile, List<DatEntry> DatEntries) Parse(Stream stream, string name = "HTGDB")
         {
             var datFile = new DatFile
             {
-                Name = string.IsNullOrWhiteSpace(name) ? "SMDB" : name.Trim(),
-                Description = "Hardware Target Game Database (SMDB)",
+                Name = string.IsNullOrWhiteSpace(name) ? "HTGDB" : name.Trim(),
+                Description = "Hardware Target Game Database (HTGDB)",
                 Author = "HTGDB",
-                Category = "SMDB",
+                Category = "HTGDB",
                 CreatedAt = DateTime.UtcNow
             };
 

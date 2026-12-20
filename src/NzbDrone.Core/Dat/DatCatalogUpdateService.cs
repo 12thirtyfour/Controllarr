@@ -150,7 +150,7 @@ namespace NzbDrone.Core.Dat
                             }
                             : series.SeasonType;
 
-                        _logger?.ProgressInfo("Updating No-Intro / Redump / TOSEC / SMDB DAT catalogs for {0}", series.Title);
+                        _logger?.ProgressInfo("Updating No-Intro / Redump / TOSEC / HTGDB DAT catalogs for {0}", series.Title);
                         var syncedCount = _gameCatalogService?.SyncPlatformDatCatalogs(series.CatalogId, true, effectiveSeasonType) ?? 0;
                         result.PlatformsSynced++;
                         result.TotalEntriesSynced += syncedCount;
@@ -221,6 +221,12 @@ namespace NzbDrone.Core.Dat
                 if (pruned > 0)
                 {
                     _logger?.Info("Pruned {0} retired cross-platform DAT cache file(s).", pruned);
+                }
+
+                var normalized = _datCacheService.NormalizeLegacyHtgdbDatLabels();
+                if (normalized > 0)
+                {
+                    _logger?.Info("Normalized {0} legacy SMDB/SmokeMonster DAT label(s) to HTGDB.", normalized);
                 }
             }
             catch (Exception ex)

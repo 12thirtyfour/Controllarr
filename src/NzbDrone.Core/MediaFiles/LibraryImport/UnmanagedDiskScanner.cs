@@ -1227,7 +1227,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     ? (string.IsNullOrWhiteSpace(matchedDatEntry.SmdbPath)
                         ? datCategoryOrName
                         : (string.IsNullOrWhiteSpace(datCategoryOrName)
-                            ? $"SMDB | {matchedDatEntry.SmdbPath}"
+                            ? $"HTGDB | {matchedDatEntry.SmdbPath}"
                             : $"{datCategoryOrName} | {matchedDatEntry.SmdbPath}"))
                     : null;
 

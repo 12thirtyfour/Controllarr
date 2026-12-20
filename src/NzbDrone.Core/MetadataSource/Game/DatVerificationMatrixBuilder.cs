@@ -93,7 +93,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     case "Redump":
                         row.HasRedump = true;
                         break;
-                    case "HTGDB / SMDB":
+                    case "HTGDB":
                         row.HasSmdb = true;
                         break;
                     case "TOSEC":
@@ -253,6 +253,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             var fallbackName = !string.IsNullOrWhiteSpace(desc) &&
+                               !desc.Equals("Hardware Target Game Database (HTGDB)", StringComparison.OrdinalIgnoreCase) &&
                                !desc.Equals("Hardware Target Game Database (SMDB)", StringComparison.OrdinalIgnoreCase)
                 ? desc
                 : (!string.IsNullOrWhiteSpace(name) ? name : $"Database #{datFile.Id}");
@@ -310,7 +311,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 text.Contains("SmokeMonster", StringComparison.OrdinalIgnoreCase) ||
                 text.Contains("HTGDB", StringComparison.OrdinalIgnoreCase))
             {
-                return "HTGDB / SMDB";
+                return "HTGDB";
             }
 
             if (text.Contains("TOSEC", StringComparison.OrdinalIgnoreCase))

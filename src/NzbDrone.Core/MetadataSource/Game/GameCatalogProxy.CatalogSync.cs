@@ -120,7 +120,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         var smdbResponse = _httpClient.Execute(smdbRequest);
                         if (smdbResponse != null && !smdbResponse.HasHttpError && !string.IsNullOrWhiteSpace(smdbResponse.Content))
                         {
-                            var smdbEntries = ParseSmokeMonsterSmdbContent(platform, smdbResponse.Content, releaseYearLookup, seenNames, forceRefresh, seenHashes);
+                            var smdbEntries = ParseHtgdbContent(platform, smdbResponse.Content, releaseYearLookup, seenNames, forceRefresh, seenHashes);
                             if (smdbEntries.Count > 0)
                             {
                                 foreach (var entry in smdbEntries)
@@ -133,7 +133,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
                     catch (Exception ex)
                     {
-                        _logger?.Debug(ex, "Unable to sync SMDB feed for {0}", platform.Name);
+                        _logger?.Debug(ex, "Unable to sync HTGDB feed for {0}", platform.Name);
                     }
                 }
 
@@ -243,7 +243,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
             catch (Exception ex)
             {
-                _logger?.Debug(ex, "Offline or unable to sync remote No-Intro/Redump/SMDB DAT for {0}; using built-in catalog.", platform.Name);
+                _logger?.Debug(ex, "Offline or unable to sync remote No-Intro/Redump/HTGDB DAT for {0}; using built-in catalog.", platform.Name);
             }
 
             if (syncedList.Count > 0)
@@ -801,7 +801,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                    segment.Contains("Fix", StringComparison.OrdinalIgnoreCase);
         }
 
-        private List<GameCatalogEntry> ParseSmokeMonsterSmdbContent(
+        private List<GameCatalogEntry> ParseHtgdbContent(
             PlatformCatalogEntry platform,
             string smdbContent,
             Dictionary<string, ReleaseDateInfo> releaseYearLookup,
@@ -880,7 +880,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var year = smdbDateInfo?.Year ?? platform.ReleaseYear;
                 var releaseDate = smdbDateInfo?.ReleaseDate;
 
-                var smdbCategory = "SmokeMonster HTGDB / SMDB";
+                var smdbCategory = "HTGDB";
 
                 if (pathSegments.Any(s => s.Contains("Tools & Service", StringComparison.OrdinalIgnoreCase) ||
                                           s.Contains("Tools & Test", StringComparison.OrdinalIgnoreCase) ||
@@ -932,7 +932,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 try
                 {
-                    var catalogName = $"{platform.LibretroSystemName} (SmokeMonster SMDB)";
+                    var catalogName = $"{platform.LibretroSystemName} (HTGDB)";
                     var existing = _datCacheService.GetAllDatFiles();
                     if (forceRefresh || existing == null || !existing.Any(d => string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase)))
                     {
@@ -941,7 +941,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                             {
                                 Name = catalogName,
                                 Description = platform.Slug,
-                                Category = "SmokeMonster SMDB",
+                                Category = "HTGDB",
                                 CreatedAt = DateTime.UtcNow
                             },
                             datEntries);
@@ -949,7 +949,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
                 catch (Exception ex)
                 {
-                    _logger?.Trace(ex, "Unable to cache remote SmokeMonster SMDB entries for {0}", platform?.Name);
+                    _logger?.Trace(ex, "Unable to cache remote HTGDB entries for {0}", platform?.Name);
                 }
             }
 

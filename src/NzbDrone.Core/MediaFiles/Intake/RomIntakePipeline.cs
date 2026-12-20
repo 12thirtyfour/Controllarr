@@ -3217,7 +3217,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
             var effectiveVerificationSource = string.IsNullOrWhiteSpace(matchedDatEntry.SmdbPath)
                 ? datCategoryOrName
                 : (string.IsNullOrWhiteSpace(datCategoryOrName)
-                    ? $"SMDB | {matchedDatEntry.SmdbPath}"
+                    ? $"HTGDB | {matchedDatEntry.SmdbPath}"
                     : $"{datCategoryOrName} | {matchedDatEntry.SmdbPath}");
 
             int regionNum;
