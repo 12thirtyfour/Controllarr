@@ -33,6 +33,8 @@ namespace NzbDrone.Core.Download
 
     public class CompletedDownloadService : ICompletedDownloadService
     {
+        private const int MaxDetailedStatusMessages = 20;
+
         private readonly IEventAggregator _eventAggregator;
         private readonly IHistoryService _historyService;
         private readonly IProvideImportItemService _provideImportItemService;
@@ -123,6 +125,22 @@ namespace NzbDrone.Core.Download
             }
 
             if (trackedDownload.State == TrackedDownloadState.ImportBlocked &&
+                trackedDownload.IsImportBlockedDeterministic)
+            {
+                var currentWriteTimeUtc = GetOutputLastWriteTimeUtc(trackedDownload);
+                if (!currentWriteTimeUtc.HasValue ||
+                    !trackedDownload.BlockedOutputWriteTimeUtc.HasValue ||
+                    currentWriteTimeUtc.Value == trackedDownload.BlockedOutputWriteTimeUtc.Value)
+                {
+                    return;
+                }
+
+                _logger.Debug("Output path for previously blocked download '{0}' changed on disk; scheduling import recheck.", trackedDownload.DownloadItem.Title);
+                trackedDownload.IsImportBlockedDeterministic = false;
+                trackedDownload.BlockedOutputWriteTimeUtc = null;
+            }
+
+            if (trackedDownload.State == TrackedDownloadState.ImportBlocked &&
                 trackedDownload.LastImportAttempt.HasValue &&
                 DateTime.UtcNow - trackedDownload.LastImportAttempt.Value < TimeSpan.FromMinutes(5))
             {
@@ -197,6 +215,8 @@ namespace NzbDrone.Core.Download
         public void Import(TrackedDownload trackedDownload)
         {
             trackedDownload.LastImportAttempt = DateTime.UtcNow;
+            trackedDownload.IsImportBlockedDeterministic = false;
+            trackedDownload.BlockedOutputWriteTimeUtc = null;
             SetImportItem(trackedDownload);
 
             if (!ValidatePath(trackedDownload))
@@ -229,6 +249,7 @@ namespace NzbDrone.Core.Download
                 }
                 finally
                 {
+                    trackedDownload.LastImportAttempt = DateTime.UtcNow;
                     _importActivityService?.ClearActivity(trackedDownload.DownloadItem.DownloadId);
                 }
             }
@@ -262,7 +283,7 @@ namespace NzbDrone.Core.Download
                 {
                     if (trackedDownload.State != TrackedDownloadState.FailedPending)
                     {
-                        SetStateToImportBlocked(trackedDownload);
+                        SetStateToImportBlocked(trackedDownload, isDeterministicBlock: !IsTransientImportRejection(firstResult));
                     }
 
                     return;
@@ -271,7 +292,7 @@ namespace NzbDrone.Core.Download
                 if (firstResult.ImportDecision.Rejections.FirstOrDefault()?.Reason == ImportRejectionReason.MultiRegion)
                 {
                     trackedDownload.Warn(new TrackedDownloadStatusMessage(trackedDownload.DownloadItem.Title, firstResult.Errors));
-                    SetStateToImportBlocked(trackedDownload);
+                    SetStateToImportBlocked(trackedDownload, isDeterministicBlock: true);
                     return;
                 }
             }
@@ -317,19 +338,42 @@ namespace NzbDrone.Core.Download
 
             if (importResults.Any(c => c.Result != ImportResultType.Imported))
             {
+                var nonImportedItems = importResults
+                    .Where(v => v.Result != ImportResultType.Imported && v.ImportDecision?.LocalEpisode != null)
+                    .OrderBy(v => v.ImportDecision.LocalEpisode.Path)
+                    .ToList();
+
                 statusMessages.AddRange(
-                    importResults
-                        .Where(v => v.Result != ImportResultType.Imported && v.ImportDecision.LocalEpisode != null)
-                        .OrderBy(v => v.ImportDecision.LocalEpisode.Path)
+                    nonImportedItems
+                        .Take(MaxDetailedStatusMessages)
                         .Select(v =>
                             new TrackedDownloadStatusMessage(Path.GetFileName(v.ImportDecision.LocalEpisode.Path),
                                 v.Errors)));
+
+                if (nonImportedItems.Count > MaxDetailedStatusMessages)
+                {
+                    var omitted = nonImportedItems.Skip(MaxDetailedStatusMessages).ToList();
+                    var summaryReasons = omitted
+                        .SelectMany(v => v.ImportDecision?.Rejections?.Any() == true
+                            ? v.ImportDecision.Rejections.Select(r => r.Reason.ToString())
+                            : (v.Errors?.Any() == true ? new[] { v.Errors.First() } : new[] { "Skipped" }))
+                        .GroupBy(r => r, StringComparer.OrdinalIgnoreCase)
+                        .OrderByDescending(g => g.Count())
+                        .Take(5)
+                        .Select(g => $"{g.Count()}x {g.Key}")
+                        .ConcatToString(", ");
+
+                    statusMessages.Add(new TrackedDownloadStatusMessage(
+                        $"... and {omitted.Count} additional skipped/rejected file(s)",
+                        new List<string> { summaryReasons }));
+                }
             }
 
             if (statusMessages.Any())
             {
+                var isDeterministicBlock = importResults.Any() && !importResults.Any(IsTransientImportRejection);
                 trackedDownload.Warn(statusMessages.ToArray());
-                SetStateToImportBlocked(trackedDownload);
+                SetStateToImportBlocked(trackedDownload, isDeterministicBlock);
             }
         }
 
@@ -512,7 +556,33 @@ namespace NzbDrone.Core.Download
                     ImportRejectionReason.DuplicateLibraryHash or
                     ImportRejectionReason.UnmonitoredDatMatch or
                     ImportRejectionReason.UnsupportedExtension or
-                    ImportRejectionReason.PlatformFormatRejected);
+                    ImportRejectionReason.PlatformFormatRejected or
+                    ImportRejectionReason.NotQualityUpgrade or
+                    ImportRejectionReason.NotRevisionUpgrade or
+                    ImportRejectionReason.InvalidRegionOrGame or
+                    ImportRejectionReason.InvalidFilePath or
+                    ImportRejectionReason.UserRejectedExtension or
+                    ImportRejectionReason.RegionExtra or
+                    ImportRejectionReason.PartialRegion or
+                    ImportRejectionReason.ExistingFileHasMoreGames or
+                    ImportRejectionReason.Sample or
+                    ImportRejectionReason.CrossPlatformMatchImported);
+        }
+
+        private static bool IsTransientImportRejection(ImportResult result)
+        {
+            var rejections = result?.ImportDecision?.Rejections;
+            if (rejections == null || !rejections.Any())
+            {
+                return false;
+            }
+
+            return rejections.Any(rej =>
+                rej.Reason is ImportRejectionReason.FileLocked or
+                    ImportRejectionReason.Unpacking or
+                    ImportRejectionReason.MinimumFreeSpace or
+                    ImportRejectionReason.Error or
+                    ImportRejectionReason.DecisionError);
         }
 
         private static bool IsAutoFailRejectionReason(ImportRejectionReason? reason)
@@ -552,7 +622,7 @@ namespace NzbDrone.Core.Download
 
             if (trackedDownload.State != TrackedDownloadState.FailedPending)
             {
-                SetStateToImportBlocked(trackedDownload);
+                SetStateToImportBlocked(trackedDownload, isDeterministicBlock: true);
             }
 
             return true;
@@ -574,9 +644,12 @@ namespace NzbDrone.Core.Download
             }
         }
 
-        private void SetStateToImportBlocked(TrackedDownload trackedDownload)
+        private void SetStateToImportBlocked(TrackedDownload trackedDownload, bool isDeterministicBlock = false)
         {
             trackedDownload.State = TrackedDownloadState.ImportBlocked;
+            trackedDownload.LastImportAttempt = DateTime.UtcNow;
+            trackedDownload.IsImportBlockedDeterministic = isDeterministicBlock;
+            trackedDownload.BlockedOutputWriteTimeUtc = isDeterministicBlock ? GetOutputLastWriteTimeUtc(trackedDownload) : null;
 
             if (!trackedDownload.HasNotifiedManualInteractionRequired)
             {
@@ -594,6 +667,39 @@ namespace NzbDrone.Core.Download
                 var manualInteractionEvent = new ManualInteractionRequiredEvent(trackedDownload, releaseInfo);
 
                 _eventAggregator.PublishEvent(manualInteractionEvent);
+            }
+        }
+
+        private DateTime? GetOutputLastWriteTimeUtc(TrackedDownload trackedDownload)
+        {
+            if (_diskProvider == null || trackedDownload?.ImportItem?.OutputPath == null || trackedDownload.ImportItem.OutputPath.IsEmpty)
+            {
+                return null;
+            }
+
+            try
+            {
+                var fullPath = trackedDownload.ImportItem.OutputPath.FullPath;
+                DateTime writeTime;
+                if (_diskProvider.FileExists(fullPath))
+                {
+                    writeTime = _diskProvider.FileGetLastWrite(fullPath);
+                }
+                else if (_diskProvider.FolderExists(fullPath))
+                {
+                    writeTime = _diskProvider.FolderGetLastWrite(fullPath);
+                }
+                else
+                {
+                    return null;
+                }
+
+                return writeTime == default ? null : writeTime.ToUniversalTime();
+            }
+            catch (Exception ex)
+            {
+                _logger.Trace(ex, "Unable to inspect last write time for {0}", trackedDownload.ImportItem.OutputPath);
+                return null;
             }
         }
 

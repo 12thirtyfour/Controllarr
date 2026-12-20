@@ -20,6 +20,8 @@ namespace NzbDrone.Core.Download.TrackedDownloads
         public bool HasNotifiedManualInteractionRequired { get; set; }
         public bool SkipBlocklist { get; private set; }
         public DateTime? LastImportAttempt { get; set; }
+        public bool IsImportBlockedDeterministic { get; set; }
+        public DateTime? BlockedOutputWriteTimeUtc { get; set; }
 
         public TrackedDownload()
         {

@@ -895,6 +895,141 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
                   .Verify(v => v.Process(It.IsAny<TrackedDownload>(), It.IsAny<ImportResult>()), Times.Never());
         }
 
+        [Test]
+        public void should_mark_collection_download_imported_when_remaining_files_are_not_quality_upgrade_or_invalid_game()
+        {
+            _trackedDownload.RemoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true };
+            _trackedDownload.RemoteEpisode.Episodes = new List<Game> { _episode1, _episode2, _episode3 };
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(new ImportDecision(new LocalGame { Path = @"C:\TestPath\Imported.a26", Episodes = new List<Game> { _episode1 } })),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\BetaGame (Proto).a26" },
+                              new ImportRejection(ImportRejectionReason.NotQualityUpgrade, "Not an upgrade for existing ROM file(s). Existing quality: VerifiedGoodDump. New Quality BetaProto.")),
+                          "Not an upgrade"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Unmatched.a26" },
+                              new ImportRejection(ImportRejectionReason.InvalidRegionOrGame, "Invalid region or game")),
+                          "Invalid region or game"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Stub.a26" },
+                              new ImportRejection(ImportRejectionReason.PlatformFormatRejected, "File is less than 1KB (corrupt/stub)")),
+                          "File is less than 1KB"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Duplicate.a26" },
+                              new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "ROM hash matches existing library file")),
+                          "Duplicate hash")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            AssertImported();
+        }
+
+        [Test]
+        public void should_not_recheck_deterministically_blocked_download_even_after_cooldown_when_output_unchanged()
+        {
+            var initialWriteTime = new System.DateTime(2026, 12, 20, 10, 0, 0, System.DateTimeKind.Utc);
+            var currentWriteTime = initialWriteTime;
+            var fullPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(fullPath)).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(fullPath)).Returns(false);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileGetLastWrite(fullPath)).Returns(() => currentWriteTime);
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Unmonitored.a26" },
+                              new ImportRejection(ImportRejectionReason.UnmonitoredDatMatch, "Unmonitored ROM")),
+                          "Unmonitored ROM"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Unverified.a26" },
+                              new ImportRejection(ImportRejectionReason.UnverifiedRomHash, "Unverified ROM")),
+                          "Unverified ROM")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportBlocked);
+            _trackedDownload.IsImportBlockedDeterministic.Should().BeTrue();
+            _trackedDownload.BlockedOutputWriteTimeUtc.Should().Be(initialWriteTime);
+
+            _trackedDownload.LastImportAttempt = System.DateTime.UtcNow.AddMinutes(-30);
+            Subject.Check(_trackedDownload);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportBlocked);
+
+            currentWriteTime = initialWriteTime.AddMinutes(5);
+            Subject.Check(_trackedDownload);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+        }
+
+        [Test]
+        public void should_recheck_transiently_blocked_download_after_cooldown_expires()
+        {
+            var fullPath = _trackedDownload.DownloadItem.OutputPath.FullPath;
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(fullPath)).Returns(true);
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(new List<ImportResult>
+                  {
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Locked.a26" },
+                              new ImportRejection(ImportRejectionReason.FileLocked, "File is locked")),
+                          "File is locked"),
+                      new ImportResult(
+                          new ImportDecision(
+                              new LocalGame { Path = @"C:\TestPath\Second.a26" },
+                              new ImportRejection(ImportRejectionReason.FileLocked, "File is locked")),
+                          "File is locked")
+                  });
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportBlocked);
+            _trackedDownload.IsImportBlockedDeterministic.Should().BeFalse();
+
+            _trackedDownload.LastImportAttempt = System.DateTime.UtcNow.AddMinutes(-10);
+            Subject.Check(_trackedDownload);
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportPending);
+        }
+
+        [Test]
+        public void should_cap_and_summarize_status_messages_when_large_multi_file_pack_is_blocked()
+        {
+            var results = Enumerable.Range(1, 60)
+                .Select(i => new ImportResult(
+                    new ImportDecision(
+                        new LocalGame { Path = $@"C:\TestPath\Game_{i:00}.a26" },
+                        new ImportRejection(ImportRejectionReason.UnmonitoredDatMatch, "Held for review (unmonitored ROM)")),
+                    "Held for review (unmonitored ROM)"))
+                .ToList();
+
+            Mocker.GetMock<IDownloadedGamesImportService>()
+                  .Setup(v => v.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Platform>(), It.IsAny<DownloadClientItem>()))
+                  .Returns(results);
+
+            Subject.Import(_trackedDownload);
+
+            _trackedDownload.State.Should().Be(TrackedDownloadState.ImportBlocked);
+            _trackedDownload.StatusMessages.Should().HaveCount(22);
+            _trackedDownload.StatusMessages.Last().Title.Should().Contain("40 additional skipped/rejected file(s)");
+            _trackedDownload.StatusMessages.Last().Messages.Should().ContainSingle().Which.Should().Contain("40x UnmonitoredDatMatch");
+        }
+
         private void GivenNoFilesToImport()
         {
             Mocker.GetMock<IDownloadedGamesImportService>()
