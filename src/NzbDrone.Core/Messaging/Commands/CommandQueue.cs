@@ -282,9 +282,6 @@ namespace NzbDrone.Core.Messaging.Commands
 
             switch (command)
             {
-                case ImportPlatformFilesCommand importPlatform when importPlatform.SeriesId > 0:
-                    platformIds = new HashSet<int> { importPlatform.SeriesId };
-                    return true;
                 case RenameFilesCommand renameFiles when renameFiles.SeriesId > 0:
                     platformIds = new HashSet<int> { renameFiles.SeriesId };
                     return true;

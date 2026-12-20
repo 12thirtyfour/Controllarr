@@ -343,5 +343,102 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
 
             found.Should().Be(matchingHashFile);
         }
+
+        [Test]
+        public void should_mark_corrupt_archive_as_corrupt_during_scan()
+        {
+            var incomingDir = Path.Combine(_tempDir, "incoming");
+            Directory.CreateDirectory(incomingDir);
+
+            var corruptZip = Path.Combine(incomingDir, "BrokenGame (USA).zip");
+            File.WriteAllBytes(corruptZip, new byte[] { 0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00 });
+
+            var scan = Subject.ScanPath(incomingDir, new RomIntakeScanOptions { InspectArchivesInMemory = true });
+
+            scan.TotalFilesScanned.Should().Be(1);
+            scan.Candidates.Should().ContainSingle();
+            scan.Candidates[0].Status.Should().Be(RomIntakeStatus.Corrupt);
+        }
+
+        [Test]
+        public void should_extract_collection_archive_with_bios_and_nested_archives_via_archive_intake_extractor()
+        {
+            const string tiny7zBase64 = "N3q8ryccAAMNfPnNEQAAAAAAAAB8AAAAAAAAAEtTMMAAJxFGq5zdckZaF5///c8gAAEEBgABCREABwsBAAEjAwEBBV0AAIAADAcACAoBVT5cEwAABQERJwBUAGUAcwB0AEcAYQBtAGUAIAAoAFUAUwBBACkALgBuAGUAcwAAABQKAQAmAGLi6X7dARIKAQAmAGLi6X7dARMKAQBx6mLi6X7dARUGAQAggLaBAAA=";
+
+            var nesDir = Path.Combine(_tempDir, "Library", "NES");
+            Directory.CreateDirectory(nesDir);
+
+            var inner7zTemp = Path.Combine(_tempDir, "inner.7z");
+            File.WriteAllBytes(inner7zTemp, Convert.FromBase64String(tiny7zBase64));
+
+            var outerZipPath = Path.Combine(nesDir, "NES_Collection.zip");
+            using (var zip = ZipFile.Open(outerZipPath, ZipArchiveMode.Create))
+            {
+                var biosEntry = zip.CreateEntry("BIOS/bios_test.bin");
+                using (var biosStream = biosEntry.Open())
+                {
+                    biosStream.Write(new byte[] { 0x01, 0x02, 0x03, 0x04 });
+                }
+
+                zip.CreateEntryFromFile(inner7zTemp, "USA/inner.7z");
+            }
+
+            File.Delete(inner7zTemp);
+
+            var nesPlatform = new Platform
+            {
+                Id = 12,
+                Title = "Nintendo Entertainment System",
+                CleanTitle = "nes",
+                TitleSlug = "nes",
+                Path = nesDir,
+                PreferredArchiveFormat = "none"
+            };
+
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.SaveStream(It.IsAny<Stream>(), It.IsAny<string>()))
+                .Callback<Stream, string>((stream, dest) =>
+                {
+                    var dir = Path.GetDirectoryName(dest);
+                    if (!string.IsNullOrWhiteSpace(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    using var fs = File.Create(dest);
+                    stream.CopyTo(fs);
+                });
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.DeleteFile(It.IsAny<string>()))
+                .Callback<string>(p =>
+                {
+                    if (File.Exists(p))
+                    {
+                        File.Delete(p);
+                    }
+                });
+            Mocker.GetMock<IBiosService>()
+                .Setup(b => b.IsKnownBiosFileName("bios_test.bin"))
+                .Returns(true);
+
+            var extracted = ArchiveIntakeExtractor.ExtractCollectionArchive(
+                Mocker.GetMock<IDiskProvider>().Object,
+                outerZipPath,
+                nesPlatform,
+                Mocker.GetMock<IBiosService>().Object,
+                deleteOriginalAfterConversion: true);
+
+            extracted.Should().BeGreaterThan(0);
+            var expectedBios = Path.Combine(nesDir, "BIOS", "bios_test.bin");
+            var expectedRom = Path.Combine(nesDir, "US", "TestGame (USA).nes");
+            File.Exists(expectedBios).Should().BeTrue();
+            File.Exists(expectedRom).Should().BeTrue();
+            File.ReadAllText(expectedRom).Should().Be("NESDATA");
+            File.Exists(outerZipPath).Should().BeFalse();
+            Directory.GetFiles(nesDir, "*.7z", SearchOption.AllDirectories).Should().BeEmpty();
+
+            Mocker.GetMock<IBiosService>()
+                .Verify(b => b.ProcessCandidateBiosFile(expectedBios, nesPlatform, false), Times.Once());
+        }
     }
 }

@@ -7,8 +7,15 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Instrumentation.Extensions;
+using NzbDrone.Core.Bios;
+using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Platforms;
+using SharpCompress.Archives;
 using SharpCompress.Common;
 using SharpCompress.Readers;
 
@@ -128,34 +135,483 @@ namespace NzbDrone.Core.MediaFiles.Intake
             return new List<FileInfo> { archiveFile };
         }
 
-        public static string ResolveCandidateArchivePath(IDiskProvider diskProvider, string path)
+        public static List<string> ListArchiveEntries(string archivePath, IReadOnlyList<FileInfo> volumeFiles = null)
         {
-            if (string.IsNullOrWhiteSpace(path) || diskProvider == null)
+            var entries = new List<string>();
+            if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
             {
-                return string.Empty;
+                return entries;
             }
 
-            if (diskProvider.FileExists(path) &&
-                ArchiveRepackService.IsArchiveExtension(Path.GetExtension(path)))
-            {
-                return path;
-            }
+            var fileName = Path.GetFileName(archivePath);
+            var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
 
-            if (diskProvider.FolderExists(path))
+            if (IsStreamReaderArchiveFormat(fileName, ext))
             {
-                return string.Empty;
-            }
-
-            foreach (var candidateExt in new[] { ".zip", ".7z", ".rar" })
-            {
-                var candidatePath = path + candidateExt;
-                if (diskProvider.FileExists(candidatePath))
+                try
                 {
-                    return candidatePath;
+                    using var fs = File.OpenRead(archivePath);
+                    using var reader = ReaderFactory.OpenReader(fs);
+                    while (reader.MoveToNextEntry())
+                    {
+                        if (reader.Entry.IsDirectory)
+                        {
+                            continue;
+                        }
+
+                        var rawKey = ArchiveRepackService.NormalizeArchiveEntryPath(reader.Entry.Key);
+                        var entryName = Path.GetFileName(rawKey);
+                        if (string.IsNullOrWhiteSpace(rawKey) ||
+                            (string.Equals(entryName, "data", StringComparison.OrdinalIgnoreCase) && ext is ".gz" or ".bz2"))
+                        {
+                            var fallbackName = Path.GetFileNameWithoutExtension(archivePath);
+                            if (string.IsNullOrWhiteSpace(fallbackName))
+                            {
+                                continue;
+                            }
+
+                            rawKey = fallbackName;
+                        }
+
+                        entries.Add(rawKey);
+                    }
+
+                    return entries;
+                }
+                catch when (ext == ".tar")
+                {
+                    entries.Clear();
                 }
             }
 
-            return string.Empty;
+            if (volumeFiles != null && volumeFiles.Count > 1)
+            {
+                using var archive = ArchiveFactory.OpenArchive(volumeFiles);
+                foreach (var entry in archive.Entries)
+                {
+                    if (!entry.IsDirectory && !string.IsNullOrWhiteSpace(entry.Key))
+                    {
+                        entries.Add(entry.Key);
+                    }
+                }
+
+                return entries;
+            }
+
+            return ArchiveRepackService.ListArchiveEntryPaths(archivePath);
+        }
+
+        public static int ExtractCollectionArchive(
+            IDiskProvider diskProvider,
+            string archivePath,
+            Platform platform,
+            IBiosService biosService = null,
+            bool deleteOriginalAfterConversion = false,
+            HashSet<string> rejectedExtensions = null,
+            Logger logger = null,
+            int maxNestedDepth = 5)
+        {
+            if (diskProvider == null ||
+                platform == null ||
+                string.IsNullOrWhiteSpace(platform.Path) ||
+                string.IsNullOrWhiteSpace(archivePath))
+            {
+                return 0;
+            }
+
+            var log = logger ?? StaticLogger;
+            var archiveFileName = Path.GetFileName(archivePath);
+
+            if (ArchiveRepackService.IsSplitChipRomZip(archivePath, platform.TitleSlug))
+            {
+                log.Debug("Skipping collection extraction for split-chip ROMset archive '{0}' ({1})", archiveFileName, platform.Title);
+                return 0;
+            }
+
+            var volumeFiles = File.Exists(archivePath) ? GetArchiveVolumeFiles(new FileInfo(archivePath)) : null;
+            var rawEntryPaths = ListArchiveEntries(archivePath, volumeFiles);
+            if (rawEntryPaths.Count == 0)
+            {
+                return 0;
+            }
+
+            var normalizedEntries = rawEntryPaths
+                .Select(raw => (Raw: raw, Normalized: ArchiveRepackService.NormalizeArchiveEntryPath(raw)))
+                .Where(x => !string.IsNullOrWhiteSpace(x.Normalized))
+                .ToList();
+
+            var biosEntryKeys = new HashSet<string>(
+                normalizedEntries
+                    .Where(x =>
+                    {
+                        var name = Path.GetFileName(x.Normalized);
+                        if (ArchiveRepackService.IsJunkEntry(x.Normalized, name))
+                        {
+                            return false;
+                        }
+
+                        if (biosService != null && biosService.IsKnownBiosFileName(name))
+                        {
+                            return true;
+                        }
+
+                        var segments = x.Normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                        return segments.Any(s => string.Equals(s, "BIOS", StringComparison.OrdinalIgnoreCase));
+                    })
+                    .Select(x => x.Normalized),
+                StringComparer.OrdinalIgnoreCase);
+
+            var validExtensions = MediaFileExtensions.RomExtensions;
+            var gameEntryKeys = normalizedEntries
+                .Where(x =>
+                {
+                    var name = Path.GetFileName(x.Normalized);
+                    if (ArchiveRepackService.IsJunkEntry(x.Normalized, name) ||
+                        ArchiveRepackService.IsNonRomArchiveJunkFile(x.Normalized))
+                    {
+                        return false;
+                    }
+
+                    var ext = Path.GetExtension(name);
+                    return !ShouldSkipExtractedExtension(ext, rejectedExtensions) &&
+                           (validExtensions.Contains(ext) ||
+                            DiscSheetHelper.IsCompanionTrackExtension(ext) ||
+                            IsExtractableArchiveFile(name));
+                })
+                .Select(x => x.Normalized)
+                .ToList();
+
+            var gameEntryKeySet = new HashSet<string>(gameEntryKeys, StringComparer.OrdinalIgnoreCase);
+            var cueEntries = gameEntryKeys.Where(p => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(p))).ToList();
+            var hasNestedArchives = gameEntryKeys.Any(p => IsExtractableArchiveFile(p));
+            var isSingleMultiTrack = cueEntries.Count == 1 && !hasNestedArchives &&
+                gameEntryKeys.Select(p => Path.GetDirectoryName(p.Replace('/', Path.DirectorySeparatorChar)) ?? string.Empty).Distinct().Count() <= 1;
+            var isMultiGame = gameEntryKeys.Count > 1 && !isSingleMultiTrack;
+            var isZipArchive = Path.GetExtension(archivePath).Equals(".zip", StringComparison.OrdinalIgnoreCase);
+
+            var targetDirectory = Path.GetFullPath(platform.Path);
+            if (!targetDirectory.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                targetDirectory += Path.DirectorySeparatorChar;
+            }
+
+            var isInsideSeriesPath = archivePath.StartsWith(targetDirectory, StringComparison.OrdinalIgnoreCase) ||
+                                     platform.Path.IsParentPath(archivePath);
+
+            var shouldExtract = isInsideSeriesPath
+                ? (isMultiGame || isSingleMultiTrack || hasNestedArchives || !isZipArchive || (biosEntryKeys.Count > 0 && gameEntryKeys.Count == 0))
+                : (isMultiGame || isSingleMultiTrack || hasNestedArchives || gameEntryKeys.Count > 0 || biosEntryKeys.Count > 0);
+
+            if (biosEntryKeys.Count == 0 && !shouldExtract)
+            {
+                return 0;
+            }
+
+            if (shouldExtract)
+            {
+                log.ProgressInfo("Extracting {0} ROMs from collection archive: {1}", gameEntryKeys.Count, archiveFileName);
+                if (!diskProvider.FolderExists(targetDirectory))
+                {
+                    diskProvider.CreateFolder(targetDirectory);
+                }
+            }
+
+            var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(platform);
+            var archiveBaseName = Path.GetFileNameWithoutExtension(archivePath);
+            var savedThisRun = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var nestedArchiveQueue = new Queue<(string ArchivePath, int Depth)>();
+            var extractedCount = 0;
+
+            EnumerateArchiveEntries(
+                archivePath,
+                volumeFiles,
+                (rawKey, openStream) =>
+                {
+                    var normalizedKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
+                    var entryName = Path.GetFileName(normalizedKey);
+
+                    if (biosEntryKeys.Contains(normalizedKey))
+                    {
+                        var targetBiosDirectory = Path.Combine(platform.Path, "BIOS");
+                        if (!diskProvider.FolderExists(targetBiosDirectory))
+                        {
+                            diskProvider.CreateFolder(targetBiosDirectory);
+                        }
+
+                        var destBiosPath = Path.Combine(targetBiosDirectory, entryName);
+                        try
+                        {
+                            using (var biosStream = openStream())
+                            {
+                                diskProvider.SaveStream(biosStream, destBiosPath);
+                            }
+
+                            biosService?.ProcessCandidateBiosFile(destBiosPath, platform, move: false);
+                            log.Info("Extracted and verified collection BIOS {0} for {1}", entryName, platform.Title);
+                        }
+                        catch (Exception ex)
+                        {
+                            log.Debug(ex, "Failed to extract collection BIOS entry {0}", rawKey);
+                        }
+                    }
+
+                    if (!shouldExtract || !gameEntryKeySet.Contains(normalizedKey))
+                    {
+                        return;
+                    }
+
+                    var relativeTarget = normalizedKey.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+                    var segments = relativeTarget.Split(Path.DirectorySeparatorChar);
+                    if (segments.Length > 1 &&
+                        (string.Equals(segments[0], archiveBaseName, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(segments[0], platform.Title, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(segments[0], platform.CleanTitle, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(segments[0], platform.TitleSlug, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        relativeTarget = string.Join(Path.DirectorySeparatorChar, segments.Skip(1));
+                    }
+
+                    if (isSingleMultiTrack && !relativeTarget.Contains(Path.DirectorySeparatorChar))
+                    {
+                        relativeTarget = Path.Combine(archiveBaseName, relativeTarget);
+                    }
+                    else if (isMultiGame && cueEntries.Count == 0)
+                    {
+                        var entryFileName = Path.GetFileName(relativeTarget);
+                        var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(normalizedKey, entryFileName);
+                        relativeTarget = Path.Combine(regionFolder, entryFileName);
+                    }
+                    else
+                    {
+                        var currentSegments = relativeTarget.Split(Path.DirectorySeparatorChar);
+                        if (currentSegments.Length > 1 &&
+                            RegionHelper.LegacyRegionFolderMappings.TryGetValue(currentSegments[0], out var canonicalRegionFolder))
+                        {
+                            currentSegments[0] = canonicalRegionFolder;
+                            relativeTarget = string.Join(Path.DirectorySeparatorChar, currentSegments);
+                        }
+                    }
+
+                    var destinationPath = Path.GetFullPath(Path.Combine(targetDirectory, relativeTarget));
+                    if (!destinationPath.StartsWith(targetDirectory, StringComparison.OrdinalIgnoreCase))
+                    {
+                        log.Warn("Archive entry '{0}' attempts path traversal outside target directory. Skipping.", rawKey);
+                        return;
+                    }
+
+                    var destDir = Path.GetDirectoryName(destinationPath);
+                    if (!string.IsNullOrWhiteSpace(destDir) && !diskProvider.FolderExists(destDir))
+                    {
+                        diskProvider.CreateFolder(destDir);
+                    }
+
+                    var destExt = Path.GetExtension(destinationPath);
+                    var isInnerArchive = IsExtractableArchiveFile(destinationPath);
+                    if (isInnerArchive && destinationPath.PathEquals(archivePath))
+                    {
+                        destinationPath = Path.Combine(destDir ?? targetDirectory, Guid.NewGuid().ToString("N")[..8] + "_" + Path.GetFileName(destinationPath));
+                    }
+
+                    if (!diskProvider.FileExists(destinationPath) || savedThisRun.Contains(destinationPath))
+                    {
+                        using (var entryStream = openStream())
+                        {
+                            diskProvider.SaveStream(entryStream, destinationPath);
+                        }
+
+                        savedThisRun.Add(destinationPath);
+                        extractedCount++;
+
+                        if (isInnerArchive)
+                        {
+                            nestedArchiveQueue.Enqueue((destinationPath, 1));
+                        }
+                        else if (DiscSheetHelper.IsDiscSheetExtension(destExt) && File.Exists(destinationPath))
+                        {
+                            DiscSheetHelper.RepairSheetInPlaceIfNeeded(destinationPath);
+                        }
+                        else if (shouldCompress &&
+                                 !isSingleMultiTrack &&
+                                 RomFileMovingService.IsZipCompressibleRom(destExt, platform, destinationPath))
+                        {
+                            ArchiveRepackService.TryCompressFileToZipInPlace(destinationPath, out _, log);
+                        }
+                    }
+                },
+                log);
+
+            if (shouldExtract)
+            {
+                log.Info("Extracted {0} ROMs from collection archive '{1}'", gameEntryKeys.Count, archiveFileName);
+
+                var shouldDeleteSource = (isInsideSeriesPath && (isSingleMultiTrack || hasNestedArchives || !isZipArchive)) ||
+                                         deleteOriginalAfterConversion;
+
+                if (shouldDeleteSource)
+                {
+                    if (volumeFiles != null && volumeFiles.Count > 1)
+                    {
+                        foreach (var volume in volumeFiles)
+                        {
+                            if (diskProvider.FileExists(volume.FullName))
+                            {
+                                diskProvider.DeleteFile(volume.FullName);
+                            }
+                        }
+                    }
+                    else if (diskProvider.FileExists(archivePath))
+                    {
+                        diskProvider.DeleteFile(archivePath);
+                    }
+                }
+            }
+
+            while (nestedArchiveQueue.Count > 0)
+            {
+                var (innerArchivePath, depth) = nestedArchiveQueue.Dequeue();
+                if (!diskProvider.FileExists(innerArchivePath))
+                {
+                    continue;
+                }
+
+                if (ArchiveRepackService.IsSplitChipRomZip(innerArchivePath, platform.TitleSlug))
+                {
+                    log.Debug("Keeping extracted split-chip ROMset archive intact: {0}", innerArchivePath);
+                    continue;
+                }
+
+                try
+                {
+                    var innerVolumeFiles = File.Exists(innerArchivePath) ? GetArchiveVolumeFiles(new FileInfo(innerArchivePath)) : null;
+                    var rawInnerPaths = ListArchiveEntries(innerArchivePath, innerVolumeFiles);
+                    var validInnerPaths = rawInnerPaths
+                        .Select(ArchiveRepackService.NormalizeArchiveEntryPath)
+                        .Where(p =>
+                        {
+                            var name = Path.GetFileName(p);
+                            if (ArchiveRepackService.IsJunkEntry(p, name) ||
+                                ArchiveRepackService.IsNonRomArchiveJunkFile(p))
+                            {
+                                return false;
+                            }
+
+                            var ext = Path.GetExtension(name);
+                            return !ShouldSkipExtractedExtension(ext, rejectedExtensions) &&
+                                   (validExtensions.Contains(ext) ||
+                                    DiscSheetHelper.IsCompanionTrackExtension(ext) ||
+                                    IsExtractableArchiveFile(name));
+                        })
+                        .ToList();
+
+                    if (validInnerPaths.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var validInnerSet = new HashSet<string>(validInnerPaths, StringComparer.OrdinalIgnoreCase);
+                    var innerCueEntries = validInnerPaths.Where(p => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(p))).ToList();
+                    var innerHasNestedArchives = validInnerPaths.Any(p => IsExtractableArchiveFile(p));
+                    var isInnerZip = Path.GetExtension(innerArchivePath).Equals(".zip", StringComparison.OrdinalIgnoreCase);
+
+                    var zipDir = Path.GetDirectoryName(innerArchivePath);
+                    var zipBaseName = Path.GetFileNameWithoutExtension(innerArchivePath);
+
+                    if (!innerHasNestedArchives &&
+                        innerCueEntries.Count == 0 &&
+                        validInnerPaths.Count == 1 &&
+                        isInnerZip &&
+                        shouldCompress &&
+                        RomFileMovingService.IsZipCompressibleRom(Path.GetExtension(validInnerPaths[0]), platform))
+                    {
+                        ArchiveRepackService.SanitizeSingleRomZip(innerArchivePath);
+                        continue;
+                    }
+
+                    var extractIntoSubfolder = !innerHasNestedArchives && (innerCueEntries.Count > 0 || validInnerPaths.Count > 1);
+                    var targetRoot = extractIntoSubfolder ? Path.Combine(zipDir, zipBaseName) : zipDir;
+                    var targetRootFull = Path.GetFullPath(targetRoot);
+                    if (!targetRootFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                    {
+                        targetRootFull += Path.DirectorySeparatorChar;
+                    }
+
+                    if (!diskProvider.FolderExists(targetRoot))
+                    {
+                        diskProvider.CreateFolder(targetRoot);
+                    }
+
+                    var savedNested = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    EnumerateArchiveEntries(
+                        innerArchivePath,
+                        innerVolumeFiles,
+                        (rawKey, openStream) =>
+                        {
+                            var normalizedKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
+                            if (!validInnerSet.Contains(normalizedKey))
+                            {
+                                return;
+                            }
+
+                            var targetFileName = Path.GetFileName(normalizedKey);
+                            var dest = Path.GetFullPath(Path.Combine(targetRootFull, targetFileName));
+                            if (!dest.StartsWith(targetRootFull, StringComparison.OrdinalIgnoreCase))
+                            {
+                                log.Warn("Nested archive entry '{0}' attempts path traversal outside target directory. Skipping.", rawKey);
+                                return;
+                            }
+
+                            var entryExt = Path.GetExtension(targetFileName);
+                            var isInnerMostArchive = IsExtractableArchiveFile(targetFileName);
+
+                            if (isInnerMostArchive && dest.PathEquals(innerArchivePath))
+                            {
+                                dest = Path.Combine(targetRoot, Guid.NewGuid().ToString("N")[..8] + "_" + targetFileName);
+                            }
+
+                            if (!diskProvider.FileExists(dest) || savedNested.Contains(dest))
+                            {
+                                using (var stream = openStream())
+                                {
+                                    diskProvider.SaveStream(stream, dest);
+                                }
+
+                                savedNested.Add(dest);
+                                extractedCount++;
+
+                                if (isInnerMostArchive)
+                                {
+                                    if (depth < maxNestedDepth)
+                                    {
+                                        nestedArchiveQueue.Enqueue((dest, depth + 1));
+                                    }
+                                }
+                                else if (DiscSheetHelper.IsDiscSheetExtension(entryExt) && File.Exists(dest))
+                                {
+                                    DiscSheetHelper.RepairSheetInPlaceIfNeeded(dest);
+                                }
+                                else if (!extractIntoSubfolder &&
+                                         shouldCompress &&
+                                         RomFileMovingService.IsZipCompressibleRom(entryExt, platform, dest))
+                                {
+                                    ArchiveRepackService.TryCompressFileToZipInPlace(dest, out _, log);
+                                }
+                            }
+                        },
+                        log);
+
+                    log.Info("Extracted {0} files from nested archive '{1}'", validInnerPaths.Count, Path.GetFileName(innerArchivePath));
+                    if (diskProvider.FileExists(innerArchivePath))
+                    {
+                        diskProvider.DeleteFile(innerArchivePath);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Debug(ex, "Failed to inspect nested archive '{0}'", innerArchivePath);
+                }
+            }
+
+            return extractedCount;
         }
 
         public static void ExtractArchiveToDirectory(
@@ -343,9 +799,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
             var newlyExtracted = new List<string>();
             var newlyExtractedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            var isStreamReaderFormat = fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                                       fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
-                                       ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar";
+            var isStreamReaderFormat = IsStreamReaderArchiveFormat(fileName, ext);
 
             var extractedViaStreamReader = false;
             if (isStreamReaderFormat)
@@ -535,6 +989,108 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     }
 
                     collectedFiles?.Add(extractedPath);
+                }
+            }
+        }
+
+        private static bool IsStreamReaderArchiveFormat(string fileName, string ext)
+        {
+            return fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
+                   fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
+                   ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar";
+        }
+
+        private static void EnumerateArchiveEntries(
+            string archivePath,
+            IReadOnlyList<FileInfo> volumeFiles,
+            Action<string, Func<Stream>> onEntry,
+            Logger logger)
+        {
+            if (string.IsNullOrWhiteSpace(archivePath) || onEntry == null || !File.Exists(archivePath))
+            {
+                return;
+            }
+
+            var fileName = Path.GetFileName(archivePath);
+            var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
+
+            if (IsStreamReaderArchiveFormat(fileName, ext))
+            {
+                try
+                {
+                    using var fs = File.OpenRead(archivePath);
+                    using var reader = ReaderFactory.OpenReader(fs);
+                    while (reader.MoveToNextEntry())
+                    {
+                        if (reader.Entry.IsDirectory)
+                        {
+                            continue;
+                        }
+
+                        var rawKey = ArchiveRepackService.NormalizeArchiveEntryPath(reader.Entry.Key);
+                        var entryName = Path.GetFileName(rawKey);
+                        if (string.IsNullOrWhiteSpace(rawKey) ||
+                            (string.Equals(entryName, "data", StringComparison.OrdinalIgnoreCase) && ext is ".gz" or ".bz2"))
+                        {
+                            var fallbackName = Path.GetFileNameWithoutExtension(archivePath);
+                            if (string.IsNullOrWhiteSpace(fallbackName))
+                            {
+                                continue;
+                            }
+
+                            rawKey = fallbackName;
+                        }
+
+                        onEntry(rawKey, () => reader.OpenEntryStream());
+                    }
+
+                    return;
+                }
+                catch when (ext == ".tar")
+                {
+                    // Fall back to ArchiveFactory for plain .tar if reader fails
+                }
+            }
+
+            if (!ArchiveRepackService.IsArchiveExtension(ext))
+            {
+                return;
+            }
+
+            try
+            {
+                ArchiveRepackService.ForEachArchiveEntry(archivePath, onEntry, volumeFiles);
+            }
+            catch (Exception) when (ext is ".rar" or ".7z")
+            {
+                var tempFallbackDir = Path.Combine(Path.GetTempPath(), "controllarr_7z_" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(tempFallbackDir);
+                try
+                {
+                    if (!TryExtractArchiveWith7zCli(archivePath, tempFallbackDir))
+                    {
+                        throw;
+                    }
+
+                    foreach (var extractedFile in Directory.GetFiles(tempFallbackDir, "*", SearchOption.AllDirectories))
+                    {
+                        var relativeKey = Path.GetRelativePath(tempFallbackDir, extractedFile);
+                        onEntry(relativeKey, () => File.OpenRead(extractedFile));
+                    }
+                }
+                finally
+                {
+                    try
+                    {
+                        if (Directory.Exists(tempFallbackDir))
+                        {
+                            Directory.Delete(tempFallbackDir, true);
+                        }
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+                    {
+                        logger?.Trace(ex, "Unable to clean up 7z fallback temp directory '{0}'", tempFallbackDir);
+                    }
                 }
             }
         }

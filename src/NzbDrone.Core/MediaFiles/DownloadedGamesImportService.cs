@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Dat;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Games;
@@ -60,17 +60,15 @@ namespace NzbDrone.Core.MediaFiles
                                                IRuntimeInfo runtimeInfo,
                                                IConfigService configService,
                                                IRejectedFileExtensionService rejectedFileExtensionService,
+                                               IRomIntakePipeline romIntakePipeline,
                                                Logger logger,
                                                IRomPatchingService romPatchingService = null,
                                                IBiosService biosService = null,
                                                IImportActivityService importActivityService = null,
-                                               IDatCacheService datCacheService = null,
-                                               IGameService episodeService = null,
-                                               IMediaFileService mediaFileService = null,
-                                               IDiscCompressionService discCompressionService = null,
-                                               ITrackedDownloadService trackedDownloadService = null,
-                                               IRomIntakePipeline romIntakePipeline = null)
+                                               ITrackedDownloadService trackedDownloadService = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _diskProvider = diskProvider;
             _diskScanService = diskScanService;
             _seriesService = seriesService;
@@ -80,23 +78,12 @@ namespace NzbDrone.Core.MediaFiles
             _runtimeInfo = runtimeInfo;
             _configService = configService;
             _rejectedFileExtensionService = rejectedFileExtensionService;
+            _romIntakePipeline = romIntakePipeline;
             _romPatchingService = romPatchingService;
             _biosService = biosService;
             _importActivityService = importActivityService;
             _trackedDownloadService = trackedDownloadService;
             _logger = logger;
-            _romIntakePipeline = romIntakePipeline ?? new RomIntakePipeline(
-                diskProvider,
-                seriesService,
-                episodeService,
-                mediaFileService,
-                datCacheService,
-                logger,
-                importApprovedEpisodes,
-                biosService,
-                discCompressionService,
-                configService,
-                importActivityService);
         }
 
         public List<ImportResult> ProcessRootFolder(DirectoryInfo directoryInfo)

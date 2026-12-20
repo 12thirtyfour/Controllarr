@@ -3,11 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
-using NzbDrone.Core.Bios;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Dat;
-using NzbDrone.Core.MediaFiles.Disc;
-using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Platforms;
@@ -113,39 +109,19 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IPlatformService platformService,
             IAddPlatformService addPlatformService,
             IRootFolderService rootFolderService,
-            IMediaFileService mediaFileService,
-            IDatCacheService datCacheService,
+            IRomIntakePipeline romIntakePipeline,
             Logger logger,
-            IFileHashCacheService fileHashCacheService = null,
-            IChdCacheService chdCacheService = null,
-            IDiscCompressionService discCompressionService = null,
-            IManageCommandQueue commandQueueManager = null,
-            IGameService gameService = null,
-            IImportApprovedGames importApprovedGames = null,
-            IBiosService biosService = null,
-            IConfigService configService = null,
-            IRomIntakePipeline romIntakePipeline = null)
+            IManageCommandQueue commandQueueManager = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _diskProvider = diskProvider;
             _platformService = platformService;
             _addPlatformService = addPlatformService;
             _rootFolderService = rootFolderService;
+            _romIntakePipeline = romIntakePipeline;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
-            _romIntakePipeline = romIntakePipeline ?? new RomIntakePipeline(
-                diskProvider,
-                platformService,
-                gameService,
-                mediaFileService,
-                datCacheService,
-                logger,
-                importApprovedGames,
-                biosService,
-                discCompressionService,
-                configService,
-                importActivityService: null,
-                fileHashCacheService: fileHashCacheService,
-                chdCacheService: chdCacheService);
         }
 
         public SmartImportScanResult ScanFolder(string folderPath)

@@ -6,9 +6,7 @@
 
 ## Phase 1: Structural Refactoring & Internal Hygiene
 
-1. **Unified Intake Pipeline Finalization**:
-   * Consolidate `DiskScanService.ExtractCollectionArchives` onto `ArchiveIntakeExtractor`, retire any remaining legacy `AddPlatformService` incoming-folder pathing once all callers use Smart Intake, and promote `IRomIntakePipeline` from optional (`= null` fallback) to a required DI dependency on `SmartLibraryImportService`, `AddPlatformService`, and `DownloadedGamesImportService`.
-2. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
+1. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
    * Split oversized backend (`GameCatalogProxy.CatalogSync.cs`, `InternetArchive.cs`, `RomHackAutomationService.cs`, `GameCatalogProxy.cs`, `PlatformCatalogService.cs`, `DownloadedGamesImportService.cs`, `FileNameBuilder.cs`, `ManualImportService.cs`, `DiskScanService.cs`) and frontend (`MetadataSettings.tsx`, `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`) files into focused modules, renaming remaining internal C# and TypeScript TV identifiers (`Series`, `Episode`, `Season`, `TvdbId`, `Sonarr`, `AirDate`, `Anime`, `Daily`) in those files during the same pass while preserving V3 API and database migration compatibility.
 
 ---
