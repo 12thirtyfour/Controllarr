@@ -32,7 +32,7 @@ namespace NzbDrone.Core.Test.DatTests
         public void should_return_dynamic_verification_info_for_optical_platforms()
         {
             var ps1 = GameCatalogProxy.GetPlatformVerificationInfo(1022, "ps1", "Sony PlayStation");
-            ps1.Databases.Should().Equal("Redump", "NoPayStation");
+            ps1.Databases.Should().Equal("Redump", "HTGDB", "NoPayStation");
             ps1.Methods.Should().Equal("CRC32", "MD5", "SHA-1", "SHA-256", "Disc Track Hashing", "CHD Verify");
 
             var segacd = GameCatalogProxy.GetPlatformVerificationInfo(1016, "segacd", "Sega CD");

@@ -43,10 +43,71 @@ namespace NzbDrone.Core.MetadataSource.Game
 
                 var datFeeds = BuildDatFeedsForPlatform(platform, escapedSystem, encryptionPreference);
                 var hasAuthoritativeRetailFeed = false;
+                var syncedOfficialRedump = false;
                 var seenTitleRegionVersion = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                var redumpOfficialUrl = GetRedumpOfficialDatUrl(platform.Slug);
+                if (!string.IsNullOrWhiteSpace(redumpOfficialUrl))
+                {
+                    try
+                    {
+                        var redumpBytes = FetchRemoteBytesWithRetry(redumpOfficialUrl, TimeSpan.FromSeconds(45), platform.Name, forceRefresh);
+                        if (redumpBytes != null &&
+                            redumpBytes.Length >= 4 &&
+                            redumpBytes[0] == 0x50 &&
+                            redumpBytes[1] == 0x4B)
+                        {
+                            using var redumpStream = new MemoryStream(redumpBytes);
+                            using var redumpZip = new ZipArchive(redumpStream, ZipArchiveMode.Read);
+                            var datZipEntry = redumpZip.Entries.FirstOrDefault(e =>
+                                !e.FullName.EndsWith("/", StringComparison.Ordinal) &&
+                                (e.Name.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) ||
+                                 e.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)));
+
+                            if (datZipEntry != null)
+                            {
+                                using var entryStream = datZipEntry.Open();
+                                using var reader = new StreamReader(entryStream);
+                                var redumpXml = reader.ReadToEnd();
+                                if (!string.IsNullOrWhiteSpace(redumpXml))
+                                {
+                                    var officialRedumpEntries = ParseRedumpXmlContent(
+                                        platform,
+                                        redumpXml,
+                                        "Redump",
+                                        releaseYearLookup,
+                                        seenNames,
+                                        forceRefresh,
+                                        seenHashes);
+                                    if (officialRedumpEntries.Count > 0)
+                                    {
+                                        foreach (var entry in officialRedumpEntries)
+                                        {
+                                            seenTitleRegionVersion.Add(BuildTitleRegionVersionKey(entry));
+                                            syncedList.Add(entry);
+                                        }
+
+                                        hasAuthoritativeRetailFeed = true;
+                                        syncedOfficialRedump = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Debug(ex, "Unable to sync official redump.org DAT {0} for {1}; falling back to Libretro mirror", redumpOfficialUrl, platform.Name);
+                    }
+                }
 
                 foreach (var feed in datFeeds)
                 {
+                    if (syncedOfficialRedump &&
+                        string.Equals(feed.SourceLabel, "Redump", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
                     if (hasAuthoritativeRetailFeed &&
                         string.Equals(feed.SourceLabel, "Libretro DAT", StringComparison.OrdinalIgnoreCase))
                     {
@@ -106,21 +167,40 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
                 }
 
-                var smdbUrl = GetHtgdbSmdbUrl(platform.Slug);
-                if (!string.IsNullOrWhiteSpace(smdbUrl))
+                var smdbUrls = GetHtgdbSmdbUrls(platform.Slug);
+                if (smdbUrls.Count > 0)
                 {
-                    try
+                    var combinedSmdbContents = new List<string>(smdbUrls.Count);
+                    foreach (var smdbUrl in smdbUrls)
                     {
-                        var smdbRequest = new HttpRequest(smdbUrl)
+                        try
                         {
-                            SuppressHttpError = true,
-                            RequestTimeout = TimeSpan.FromSeconds(15)
-                        };
+                            var smdbRequest = new HttpRequest(smdbUrl)
+                            {
+                                SuppressHttpError = true,
+                                RequestTimeout = TimeSpan.FromSeconds(15)
+                            };
 
-                        var smdbResponse = _httpClient.Execute(smdbRequest);
-                        if (smdbResponse != null && !smdbResponse.HasHttpError && !string.IsNullOrWhiteSpace(smdbResponse.Content))
+                            var smdbResponse = _httpClient.Execute(smdbRequest);
+                            if (smdbResponse != null && !smdbResponse.HasHttpError && !string.IsNullOrWhiteSpace(smdbResponse.Content))
+                            {
+                                combinedSmdbContents.Add(smdbResponse.Content);
+                            }
+                        }
+                        catch (Exception ex)
                         {
-                            var smdbEntries = ParseHtgdbContent(platform, smdbResponse.Content, releaseYearLookup, seenNames, forceRefresh, seenHashes);
+                            _logger?.Debug(ex, "Unable to sync HTGDB feed {0} for {1}", smdbUrl, platform.Name);
+                        }
+                    }
+
+                    if (combinedSmdbContents.Count > 0)
+                    {
+                        try
+                        {
+                            var combinedContent = combinedSmdbContents.Count == 1
+                                ? combinedSmdbContents[0]
+                                : string.Join("\n", combinedSmdbContents);
+                            var smdbEntries = ParseHtgdbContent(platform, combinedContent, releaseYearLookup, seenNames, forceRefresh, seenHashes);
                             if (smdbEntries.Count > 0)
                             {
                                 foreach (var entry in smdbEntries)
@@ -130,10 +210,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                                 }
                             }
                         }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.Debug(ex, "Unable to sync HTGDB feed for {0}", platform.Name);
+                        catch (Exception ex)
+                        {
+                            _logger?.Debug(ex, "Unable to parse HTGDB feed for {0}", platform.Name);
+                        }
                     }
                 }
 
@@ -489,11 +569,63 @@ namespace NzbDrone.Core.MetadataSource.Game
             return feeds;
         }
 
-        internal static string GetHtgdbSmdbUrl(string platformSlug)
+        private static readonly Regex AnyTrackNumberRegex = new Regex(
+            @"(?:[\(\[]\s*Track\s*(?<num>\d+)\s*[\)\]]|(?:^|[\s_\-])Track[-_\s]*(?<num>\d+)(?=\b|$))",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        private static readonly Regex StripTrackTagRegex = new Regex(
+            @"\s*[\(\[]\s*Track\s*\d+\s*[\)\]]|\s*Track[-_\s]*\d+(?=\b|$)",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        private static readonly HashSet<string> RedumpExcludedCategories = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Audio", "Video"
+        };
+
+        internal static string GetRedumpOfficialDatUrl(string platformSlug)
         {
             if (string.IsNullOrWhiteSpace(platformSlug))
             {
                 return null;
+            }
+
+            const string baseUrl = "http://redump.org/datfile/";
+
+            return platformSlug.Trim().ToLowerInvariant() switch
+            {
+                "ps1" => baseUrl + "psx/",
+                "ps2" => baseUrl + "ps2/",
+                "ps3" => baseUrl + "ps3/",
+                "psp" => baseUrl + "psp/",
+                "saturn" => baseUrl + "ss/",
+                "dreamcast" => baseUrl + "dc/",
+                "segacd" => baseUrl + "mcd/",
+                "tgcd" => baseUrl + "pce/",
+                "pcfx" => baseUrl + "pc-fx/",
+                "3do" => baseUrl + "3do/",
+                "neogeocd" => baseUrl + "ngcd/",
+                "cd32" => baseUrl + "cd32/",
+                "cdi" => baseUrl + "cdi/",
+                "jaguarcd" => baseUrl + "ajcd/",
+                "gamecube" => baseUrl + "gc/",
+                "wii" => baseUrl + "wii/",
+                "xbox" => baseUrl + "xbox/",
+                "xbox360" => baseUrl + "xbox360/",
+                _ => null
+            };
+        }
+
+        internal static string GetHtgdbSmdbUrl(string platformSlug)
+        {
+            return GetHtgdbSmdbUrls(platformSlug).FirstOrDefault();
+        }
+
+        internal static List<string> GetHtgdbSmdbUrls(string platformSlug)
+        {
+            var urls = new List<string>();
+            if (string.IsNullOrWhiteSpace(platformSlug))
+            {
+                return urls;
             }
 
             const string baseUrl = "https://raw.githubusercontent.com/frederic-mahe/Hardware-Target-Game-Database/master/EverDrive%20Pack%20SMDBs/";
@@ -501,81 +633,365 @@ namespace NzbDrone.Core.MetadataSource.Game
             switch (platformSlug.ToLowerInvariant())
             {
                 case "nes":
-                    return baseUrl + "EverDrive%20N8%20%26%20PowerPak%20SMDB.txt";
+                    urls.Add(baseUrl + "EverDrive%20N8%20%26%20PowerPak%20SMDB.txt");
+                    urls.Add(baseUrl + "NES2.0%20SMDB.txt");
+                    break;
                 case "fds":
-                    return baseUrl + "Famicom%20Disk%20System%20SMDB.txt";
+                    urls.Add(baseUrl + "Famicom%20Disk%20System%20SMDB.txt");
+                    break;
                 case "snes":
-                    return baseUrl + "Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt";
                 case "satellaview":
                 case "sufamiturbo":
-                    return baseUrl + "Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt";
+                    urls.Add(baseUrl + "Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt");
+                    break;
                 case "n64":
                 case "64dd":
-                    return baseUrl + "EverDrive%2064%20%26%2064drive%20SMDB.txt";
+                    urls.Add(baseUrl + "EverDrive%2064%20%26%2064drive%20SMDB.txt");
+                    break;
                 case "gb":
-                    return baseUrl + "Game%20Boy%20SMDB.txt";
+                    urls.Add(baseUrl + "Game%20Boy%20SMDB.txt");
+                    break;
                 case "gbc":
-                    return baseUrl + "Game%20Boy%20Color%20SMDB.txt";
+                    urls.Add(baseUrl + "Game%20Boy%20Color%20SMDB.txt");
+                    break;
                 case "gba":
-                    return baseUrl + "EverDrive%20GBA%20SMDB.txt";
+                    urls.Add(baseUrl + "EverDrive%20GBA%20SMDB.txt");
+                    break;
                 case "genesis":
-                    return baseUrl + "Mega%20EverDrive%20SMDB.txt";
+                    urls.Add(baseUrl + "Mega%20EverDrive%20SMDB.txt");
+                    break;
                 case "segacd":
-                    return baseUrl + "SegaCD.txt";
+                    urls.Add(baseUrl + "SegaCD.txt");
+                    break;
                 case "32x":
-                    return baseUrl + "Sega%2032X%20SMDB.txt";
+                    urls.Add(baseUrl + "Sega%2032X%20SMDB.txt");
+                    break;
                 case "sms":
-                    return baseUrl + "Master%20EverDrive%20SMDB.txt";
+                    urls.Add(baseUrl + "Master%20EverDrive%20SMDB.txt");
+                    break;
                 case "gg":
-                    return baseUrl + "EverDrive%20GG%20SMDB.txt";
+                    urls.Add(baseUrl + "EverDrive%20GG%20SMDB.txt");
+                    break;
                 case "tg16":
                 case "supergrafx":
-                    return baseUrl + "Turbo%20EverDrive%20%26%20Super%20SD%20System%203%20SMDB.txt";
+                    urls.Add(baseUrl + "Turbo%20EverDrive%20%26%20Super%20SD%20System%203%20SMDB.txt");
+                    break;
                 case "tgcd":
-                    return baseUrl + "PC%20Engine%20CD%20Redump%20Supplement.txt";
+                    urls.Add(baseUrl + "PC%20Engine%20CD%20Redump%20Supplement.txt");
+                    break;
                 case "neogeo":
-                    return baseUrl + "Darksoft%20Neo%20Geo%20SMDB.txt";
+                    urls.Add(baseUrl + "Darksoft%20Neo%20Geo%20SMDB.txt");
+                    urls.Add(baseUrl + "MiSTer%20Neo%20Geo%20Add-On.txt");
+                    break;
                 case "atari2600":
-                    return baseUrl + "Atari%202600%20SMDB.txt";
+                    urls.Add(baseUrl + "Atari%202600%20SMDB.txt");
+                    break;
                 case "atari5200":
-                    return baseUrl + "Atari%205200%20SMDB.txt";
+                    urls.Add(baseUrl + "Atari%205200%20SMDB.txt");
+                    break;
                 case "atari7800":
-                    return baseUrl + "Atari%207800%20SMDB.txt";
+                    urls.Add(baseUrl + "Atari%207800%20SMDB.txt");
+                    break;
                 case "lynx":
-                    return baseUrl + "Atari%20Lynx%20SMDB.txt";
+                    urls.Add(baseUrl + "Atari%20Lynx%20SMDB.txt");
+                    break;
                 case "jaguar":
-                    return baseUrl + "Atari%20Jaguar%20SMDB.txt";
+                    urls.Add(baseUrl + "Atari%20Jaguar%20SMDB.txt");
+                    break;
                 case "vb":
-                    return baseUrl + "Virtual%20Boy%20SMDB.txt";
+                    urls.Add(baseUrl + "Virtual%20Boy%20SMDB.txt");
+                    break;
                 case "ngp":
                 case "ngpc":
-                    return baseUrl + "NGPC%20RetroHQ%20SMDB.txt";
+                    urls.Add(baseUrl + "NGPC%20RetroHQ%20SMDB.txt");
+                    break;
                 case "ws":
                 case "wonderswan":
-                    return baseUrl + "Wonderswan%20SMDB.txt";
+                    urls.Add(baseUrl + "Wonderswan%20SMDB.txt");
+                    break;
                 case "sg1000":
-                    return baseUrl + "Sega%20SG-1000%20SMDB.txt";
+                    urls.Add(baseUrl + "Sega%20SG-1000%20SMDB.txt");
+                    break;
                 case "supervision":
-                    return baseUrl + "Watara%20Supervision%20SMDB.txt";
+                    urls.Add(baseUrl + "Watara%20Supervision%20SMDB.txt");
+                    break;
                 case "colecovision":
                 case "coleco":
-                    return baseUrl + "Colecovision%20SMDB.txt";
+                    urls.Add(baseUrl + "Colecovision%20SMDB.txt");
+                    break;
                 case "channelf":
-                    return baseUrl + "Fairchild%20Channel%20F%20SMDB.txt";
+                    urls.Add(baseUrl + "Fairchild%20Channel%20F%20SMDB.txt");
+                    break;
                 case "vectrex":
-                    return baseUrl + "Vectrex%20SMDB.txt";
+                    urls.Add(baseUrl + "Vectrex%20SMDB.txt");
+                    break;
                 case "dreamcast":
-                    return baseUrl + "Dreamcast%20Supplement.txt";
+                    urls.Add(baseUrl + "Dreamcast%20Supplement.txt");
+                    break;
+                case "ps1":
                 case "psx":
-                    return baseUrl + "PlayStation%20Redump%20Supplement.txt";
+                    urls.Add(baseUrl + "PlayStation%20Redump%20Supplement.txt");
+                    break;
                 case "saturn":
-                    return baseUrl + "Saturn%20Redump%20Supplement.txt";
-                default:
-                    return null;
+                    urls.Add(baseUrl + "Saturn%20Redump%20Supplement.txt");
+                    break;
             }
+
+            return urls;
         }
 
-        private class ReleaseDateInfo
+        internal List<GameCatalogEntry> ParseRedumpXmlContent(
+            PlatformCatalogEntry platform,
+            string xmlContent,
+            string sourceLabel,
+            Dictionary<string, ReleaseDateInfo> releaseYearLookup,
+            HashSet<string> seenNames,
+            bool forceRefresh = false,
+            HashSet<string> seenHashes = null)
+        {
+            var results = new List<GameCatalogEntry>();
+            if (platform == null || string.IsNullOrWhiteSpace(xmlContent))
+            {
+                return results;
+            }
+
+            var datEntries = new List<DatEntry>();
+            var seenCacheHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string headerVersion = null;
+            var slug = (platform.Slug ?? string.Empty).Trim().ToLowerInvariant();
+            var effectiveSourceLabel = string.IsNullOrWhiteSpace(sourceLabel) ? "Redump" : sourceLabel;
+
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Ignore,
+                IgnoreWhitespace = true,
+                IgnoreComments = true
+            };
+
+            using (var stringReader = new StringReader(xmlContent))
+            using (var reader = XmlReader.Create(stringReader, settings))
+            {
+                if (!reader.ReadToFollowing("datafile"))
+                {
+                    return results;
+                }
+
+                reader.Read();
+                while (!reader.EOF)
+                {
+                    if (reader.NodeType == XmlNodeType.Element && reader.Name == "header")
+                    {
+                        var headerEl = (XElement)XNode.ReadFrom(reader);
+                        headerVersion = ((string)headerEl.Element("version"))?.Trim();
+                        continue;
+                    }
+
+                    if (reader.NodeType != XmlNodeType.Element || (reader.Name != "game" && reader.Name != "machine"))
+                    {
+                        reader.Read();
+                        continue;
+                    }
+
+                    var gameEl = (XElement)XNode.ReadFrom(reader);
+                    var blockName = ((string)gameEl.Attribute("name"))?.Trim();
+                    var category = ((string)gameEl.Element("category"))?.Trim();
+                    var isBiosAttr = ((string)gameEl.Attribute("isbios"))?.Trim();
+
+                    if (!string.IsNullOrWhiteSpace(category) && RedumpExcludedCategories.Contains(category))
+                    {
+                        continue;
+                    }
+
+                    var isBios = (!string.IsNullOrWhiteSpace(isBiosAttr) &&
+                                  (isBiosAttr.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
+                                   isBiosAttr.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+                                   isBiosAttr.Equals("1", StringComparison.OrdinalIgnoreCase))) ||
+                                 (!string.IsNullOrWhiteSpace(category) &&
+                                  (category.Equals("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                                   category.Equals("Firmware", StringComparison.OrdinalIgnoreCase) ||
+                                   category.Equals("Boot ROM", StringComparison.OrdinalIgnoreCase))) ||
+                                 (!string.IsNullOrWhiteSpace(blockName) &&
+                                  blockName.StartsWith("[BIOS]", StringComparison.OrdinalIgnoreCase));
+
+                    if (isBios)
+                    {
+                        continue;
+                    }
+
+                    var romItems = new List<DatEntry>();
+                    foreach (var rom in gameEl.Elements("rom"))
+                    {
+                        var romName = ((string)rom.Attribute("name"))?.Trim();
+                        if (!string.IsNullOrWhiteSpace(romName) && romName.EndsWith(".unh", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        var romEntry = new DatEntry
+                        {
+                            RomName = romName,
+                            Size = long.TryParse((string)rom.Attribute("size"), out var parsedSize) && parsedSize > 0 ? parsedSize : 0,
+                            Crc32 = (string)rom.Attribute("crc"),
+                            Md5 = (string)rom.Attribute("md5"),
+                            Sha1 = (string)rom.Attribute("sha1"),
+                            Sha256 = (string)rom.Attribute("sha256"),
+                            Status = (string)rom.Attribute("status")
+                        };
+                        DatEntryHashHelper.NormalizeEntryHashes(romEntry);
+                        if (DatEntryHashHelper.HasAnyHash(romEntry))
+                        {
+                            romItems.Add(romEntry);
+                        }
+                    }
+
+                    if (romItems.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var preferredTrack = SelectPreferredRedumpTrack(slug, romItems);
+                    if (!TryNormalizeDatEntryTitle(
+                        platform,
+                        blockName,
+                        preferredTrack?.RomName,
+                        smdbPath: null,
+                        explicitRegion: null,
+                        sourceLabel: effectiveSourceLabel,
+                        isHackOrHomebrewFeed: false,
+                        allowProseOverride: false,
+                        rejectSecondaryTracks: false,
+                        appendEncryptedTag: false,
+                        out var rawName))
+                    {
+                        continue;
+                    }
+
+                    foreach (var romItem in romItems)
+                    {
+                        if (!HasSeenHash(seenCacheHashes, romItem.Sha256, romItem.Sha1, romItem.Md5, romItem.Crc32))
+                        {
+                            RegisterHashes(seenCacheHashes, romItem.Sha256, romItem.Sha1, romItem.Md5, romItem.Crc32);
+                            romItem.GameName = rawName;
+                            romItem.Region = ResolveCatalogRegionLabel(null, null, null, rawName);
+                            datEntries.Add(romItem);
+                        }
+                    }
+
+                    if (preferredTrack == null ||
+                        HasSeenHash(seenHashes, preferredTrack.Sha256, preferredTrack.Sha1, preferredTrack.Md5, preferredTrack.Crc32) ||
+                        !seenNames.Add(rawName))
+                    {
+                        continue;
+                    }
+
+                    RegisterHashes(seenHashes, preferredTrack.Sha256, preferredTrack.Sha1, preferredTrack.Md5, preferredTrack.Crc32);
+
+                    var year = platform.ReleaseYear;
+                    string releaseDate = null;
+                    var mappedDateInfo = ResolveReleaseDateInfo(releaseYearLookup, preferredTrack.Crc32, rawName, blockName);
+                    if (mappedDateInfo != null)
+                    {
+                        year = mappedDateInfo.Year;
+                        releaseDate = mappedDateInfo.ReleaseDate;
+                    }
+
+                    var entry = CreateCatalogEntryFromNoIntroName(platform, rawName, year, effectiveSourceLabel, customReleaseDate: releaseDate);
+                    if (entry != null)
+                    {
+                        entry.ExpectedCrc32 = preferredTrack.Crc32;
+                        entry.ExpectedMd5 = preferredTrack.Md5;
+                        entry.ExpectedSha1 = preferredTrack.Sha1;
+                        entry.ExpectedSha256 = preferredTrack.Sha256;
+                        results.Add(entry);
+                    }
+                }
+            }
+
+            if (datEntries.Count > 0 && _datCacheService != null)
+            {
+                try
+                {
+                    var catalogName = !string.IsNullOrWhiteSpace(platform.LibretroSystemName)
+                        ? $"{platform.LibretroSystemName} ({effectiveSourceLabel})"
+                        : $"{platform.Name} ({effectiveSourceLabel})";
+                    var existing = _datCacheService.GetAllDatFiles();
+                    var existingFile = existing?.FirstOrDefault(d => string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase));
+                    if (forceRefresh || existingFile == null || !string.Equals(existingFile.Author, "redump.org", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _datCacheService.Insert(
+                            new DatFile
+                            {
+                                Name = catalogName,
+                                Description = platform.Slug,
+                                Version = headerVersion ?? string.Empty,
+                                Author = "redump.org",
+                                Category = effectiveSourceLabel,
+                                CreatedAt = DateTime.UtcNow
+                            },
+                            datEntries);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Trace(ex, "Unable to cache official redump.org DAT entries for {0}", platform.Name);
+                }
+            }
+
+            return results;
+        }
+
+        private static DatEntry SelectPreferredRedumpTrack(string platformSlug, List<DatEntry> romItems)
+        {
+            static bool IsSheetFile(string romName)
+            {
+                if (string.IsNullOrWhiteSpace(romName))
+                {
+                    return false;
+                }
+
+                var ext = Path.GetExtension(romName);
+                return ext.Equals(".cue", StringComparison.OrdinalIgnoreCase) ||
+                       ext.Equals(".gdi", StringComparison.OrdinalIgnoreCase) ||
+                       ext.Equals(".ccd", StringComparison.OrdinalIgnoreCase) ||
+                       ext.Equals(".sbi", StringComparison.OrdinalIgnoreCase);
+            }
+
+            static int ParseTrackNumber(string romName)
+            {
+                if (string.IsNullOrWhiteSpace(romName))
+                {
+                    return 0;
+                }
+
+                var m = AnyTrackNumberRegex.Match(romName);
+                return m.Success && int.TryParse(m.Groups["num"].Value, out var n) ? n : 0;
+            }
+
+            var nonSheet = romItems.Where(r => !IsSheetFile(r.RomName)).ToList();
+            if (nonSheet.Count == 0)
+            {
+                return romItems[0];
+            }
+
+            if (platformSlug is "tgcd" or "pcfx")
+            {
+                return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 2)
+                    ?? nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) != 1)
+                    ?? nonSheet[0];
+            }
+
+            if (platformSlug == "dreamcast")
+            {
+                return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 3)
+                    ?? nonSheet[0];
+            }
+
+            return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 0)
+                ?? nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 1)
+                ?? nonSheet[0];
+        }
+
+        internal class ReleaseDateInfo
         {
             public int Year { get; set; }
             public string ReleaseDate { get; set; }
@@ -801,6 +1217,50 @@ namespace NzbDrone.Core.MetadataSource.Game
                    segment.Contains("Fix", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static string ClassifyHtgdbCategory(string[] pathSegments)
+        {
+            if (pathSegments.Any(s => s.Contains("Tools & Service", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Tools & Test", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Service Test", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Test Carts", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Equals("Utilities", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Equals("Utility", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Equals("Diagnostics", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Utilities";
+            }
+
+            if (pathSegments.Any(IsTranslationSmdbSegment))
+            {
+                return "Translations";
+            }
+
+            if (pathSegments.Any(IsRomHackSmdbSegment))
+            {
+                return "ROM Hacks";
+            }
+
+            if (pathSegments.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Aftermarket";
+            }
+
+            if (pathSegments.Any(s => s.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Atari ST Port", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Homebrew";
+            }
+
+            if (pathSegments.Any(s => s.Contains("Unlicensed", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Pirate", StringComparison.OrdinalIgnoreCase) ||
+                                      s.Contains("Bootleg", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Unlicensed";
+            }
+
+            return "HTGDB";
+        }
+
         private List<GameCatalogEntry> ParseHtgdbContent(
             PlatformCatalogEntry platform,
             string smdbContent,
@@ -813,118 +1273,261 @@ namespace NzbDrone.Core.MetadataSource.Game
             var datEntries = new List<DatEntry>();
             var seenCacheHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var lines = smdbContent.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var slug = (platform?.Slug ?? string.Empty).Trim().ToLowerInvariant();
+            var isOpticalPlatform = PlatformRegistry.Default.IsOpticalRedump(slug);
 
-            foreach (var line in lines)
+            if (isOpticalPlatform)
             {
-                var parts = line.Split('\t');
-                if (parts.Length < 2)
+                var groups = new Dictionary<string, List<(string RawName, string FileName, string SmdbPath, string[] PathSegments, int TrackNum, string Sha256, string Sha1, string Md5, string Crc32, long Size)>>(StringComparer.OrdinalIgnoreCase);
+                var groupOrder = new List<string>();
+
+                foreach (var line in lines)
                 {
-                    continue;
-                }
-
-                var sha256 = parts[0].Trim().ToLowerInvariant();
-                var smdbPath = parts[1].Trim();
-                var sha1 = parts.Length > 2 ? parts[2].Trim().ToLowerInvariant() : string.Empty;
-                var md5 = parts.Length > 3 ? parts[3].Trim().ToLowerInvariant() : string.Empty;
-                var crc32 = parts.Length > 4 ? parts[4].Trim().ToLowerInvariant() : string.Empty;
-
-                var normalizedSmdbPath = smdbPath.Replace('\\', '/');
-                var pathSegments = normalizedSmdbPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
-                var fileName = Path.GetFileName(normalizedSmdbPath);
-
-                if (ShouldSkipSmdbPathForPlatform(platform?.Slug, normalizedSmdbPath, fileName))
-                {
-                    continue;
-                }
-
-                if (!TryNormalizeDatEntryTitle(
-                    platform,
-                    blockOrGameName: null,
-                    romName: fileName,
-                    smdbPath: smdbPath,
-                    explicitRegion: null,
-                    sourceLabel: null,
-                    isHackOrHomebrewFeed: false,
-                    allowProseOverride: false,
-                    rejectSecondaryTracks: true,
-                    appendEncryptedTag: false,
-                    out var rawName))
-                {
-                    continue;
-                }
-
-                if (!HasSeenHash(seenCacheHashes, sha256, sha1, md5, crc32))
-                {
-                    RegisterHashes(seenCacheHashes, sha256, sha1, md5, crc32);
-                    datEntries.Add(new DatEntry
+                    var parts = line.Split('\t');
+                    if (parts.Length < 2)
                     {
-                        GameName = rawName,
-                        RomName = fileName,
-                        SmdbPath = smdbPath,
-                        Sha256 = sha256,
-                        Sha1 = sha1,
-                        Md5 = md5,
-                        Crc32 = crc32
-                    });
+                        continue;
+                    }
+
+                    var sha256 = parts[0].Trim().ToLowerInvariant();
+                    var smdbPath = parts[1].Trim();
+                    var sha1 = parts.Length > 2 ? parts[2].Trim().ToLowerInvariant() : string.Empty;
+                    var md5 = parts.Length > 3 ? parts[3].Trim().ToLowerInvariant() : string.Empty;
+                    var crc32 = parts.Length > 4 ? parts[4].Trim().ToLowerInvariant() : string.Empty;
+                    var size = parts.Length > 5 && long.TryParse(parts[5].Trim(), out var parsedSize) && parsedSize > 0 ? parsedSize : 0L;
+
+                    var normalizedSmdbPath = smdbPath.Replace('\\', '/');
+                    var pathSegments = normalizedSmdbPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                    var fileName = Path.GetFileName(normalizedSmdbPath);
+                    var fileExt = Path.GetExtension(fileName);
+
+                    if (string.IsNullOrWhiteSpace(fileName) ||
+                        ShouldSkipSmdbPathForPlatform(platform?.Slug, normalizedSmdbPath, fileName) ||
+                        (!string.IsNullOrWhiteSpace(fileExt) &&
+                         (NonRomOrAudioExtensions.Contains(fileExt) ||
+                          fileExt.Equals(".cue", StringComparison.OrdinalIgnoreCase) ||
+                          fileExt.Equals(".gdi", StringComparison.OrdinalIgnoreCase) ||
+                          fileExt.Equals(".ccd", StringComparison.OrdinalIgnoreCase) ||
+                          fileExt.Equals(".mds", StringComparison.OrdinalIgnoreCase))) ||
+                        RegionHelper.IsBios(fileName) ||
+                        RegionHelper.IsBios(smdbPath))
+                    {
+                        continue;
+                    }
+
+                    var trackMatch = AnyTrackNumberRegex.Match(fileName);
+                    var trackNum = trackMatch.Success && int.TryParse(trackMatch.Groups["num"].Value, out var parsedTrackNum)
+                        ? parsedTrackNum
+                        : 0;
+
+                    var baseStem = StripKnownRomExtension(fileName);
+                    var rawName = StripTrackTagRegex.Replace(baseStem, string.Empty).Trim();
+                    rawName = RomParser.CleanIndexPrefix(rawName);
+                    if (string.IsNullOrWhiteSpace(rawName) && pathSegments.Length >= 2)
+                    {
+                        rawName = RomParser.CleanIndexPrefix(pathSegments[^2].Trim());
+                    }
+
+                    if (string.IsNullOrWhiteSpace(rawName) ||
+                        RegionHelper.IsBios(rawName) ||
+                        !IsValidGameTitle(rawName))
+                    {
+                        continue;
+                    }
+
+                    var parentDirKey = pathSegments.Length >= 2
+                        ? string.Join("/", pathSegments.Take(pathSegments.Length - 1))
+                        : string.Empty;
+                    var groupKey = $"{parentDirKey}|{rawName}";
+                    if (!groups.TryGetValue(groupKey, out var groupList))
+                    {
+                        groupList = new List<(string, string, string, string[], int, string, string, string, string, long)>();
+                        groups[groupKey] = groupList;
+                        groupOrder.Add(groupKey);
+                    }
+
+                    groupList.Add((rawName, fileName, smdbPath, pathSegments, trackNum, sha256, sha1, md5, crc32, size));
                 }
 
-                if (HasSeenHash(seenHashes, sha256, sha1, md5, crc32) || !seenNames.Add(rawName))
+                foreach (var groupKey in groupOrder)
                 {
-                    continue;
-                }
+                    var groupRows = groups[groupKey];
+                    var selectedRows = new List<(string RawName, string FileName, string SmdbPath, string[] PathSegments, int TrackNum, string Sha256, string Sha1, string Md5, string Crc32, long Size)>();
 
-                RegisterHashes(seenHashes, sha256, sha1, md5, crc32);
+                    var mergedRows = groupRows.Where(r => r.TrackNum == 0).ToList();
+                    var trackRows = groupRows.Where(r => r.TrackNum >= 1).ToList();
+                    selectedRows.AddRange(mergedRows);
 
-                var smdbDateInfo = ResolveReleaseDateInfo(releaseYearLookup, crc32, rawName);
-                var year = smdbDateInfo?.Year ?? platform.ReleaseYear;
-                var releaseDate = smdbDateInfo?.ReleaseDate;
+                    if (trackRows.Count > 0)
+                    {
+                        if (slug is "tgcd" or "pcfx")
+                        {
+                            var track2 = trackRows.Where(r => r.TrackNum == 2).ToList();
+                            if (track2.Count > 0)
+                            {
+                                selectedRows.AddRange(track2);
+                            }
+                            else
+                            {
+                                var track1 = trackRows.Where(r => r.TrackNum == 1).ToList();
+                                selectedRows.AddRange(track1.Count > 0 ? track1 : new[] { trackRows.OrderBy(r => r.TrackNum).First() });
+                            }
+                        }
+                        else if (slug == "dreamcast")
+                        {
+                            var dcTracks = trackRows.Where(r => r.TrackNum == 3 || r.TrackNum == 1).ToList();
+                            selectedRows.AddRange(dcTracks.Count > 0 ? dcTracks : new[] { trackRows.OrderBy(r => r.TrackNum).First() });
+                        }
+                        else
+                        {
+                            var primaryTracks = trackRows.Where(r => r.TrackNum == 1 || r.TrackNum == 2).ToList();
+                            selectedRows.AddRange(primaryTracks.Count > 0 ? primaryTracks : new[] { trackRows.OrderBy(r => r.TrackNum).First() });
+                        }
+                    }
 
-                var smdbCategory = "HTGDB";
+                    foreach (var row in selectedRows)
+                    {
+                        if (!HasSeenHash(seenCacheHashes, row.Sha256, row.Sha1, row.Md5, row.Crc32))
+                        {
+                            RegisterHashes(seenCacheHashes, row.Sha256, row.Sha1, row.Md5, row.Crc32);
+                            datEntries.Add(new DatEntry
+                            {
+                                GameName = row.RawName,
+                                RomName = row.FileName,
+                                SmdbPath = row.SmdbPath,
+                                Size = row.Size,
+                                Sha256 = row.Sha256,
+                                Sha1 = row.Sha1,
+                                Md5 = row.Md5,
+                                Crc32 = row.Crc32
+                            });
+                        }
+                    }
 
-                if (pathSegments.Any(s => s.Contains("Tools & Service", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Contains("Tools & Test", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Contains("Service Test", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Contains("Test Carts", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Equals("Utilities", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Equals("Utility", StringComparison.OrdinalIgnoreCase) ||
-                                          s.Equals("Diagnostics", StringComparison.OrdinalIgnoreCase)))
-                {
-                    smdbCategory = "Utilities";
-                }
-                else if (pathSegments.Any(IsTranslationSmdbSegment))
-                {
-                    smdbCategory = "Translations";
-                }
-                else if (pathSegments.Any(IsRomHackSmdbSegment))
-                {
-                    smdbCategory = "ROM Hacks";
-                }
-                else if (pathSegments.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
-                {
-                    smdbCategory = "Aftermarket";
-                }
-                else if (pathSegments.Any(s => s.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
-                                               s.Contains("Atari ST Port", StringComparison.OrdinalIgnoreCase)))
-                {
-                    smdbCategory = "Homebrew";
-                }
-                else if (pathSegments.Any(s => s.Contains("Unlicensed", StringComparison.OrdinalIgnoreCase) ||
-                                               s.Contains("Pirate", StringComparison.OrdinalIgnoreCase) ||
-                                               s.Contains("Bootleg", StringComparison.OrdinalIgnoreCase)))
-                {
-                    smdbCategory = "Unlicensed";
-                }
+                    if (selectedRows.Count == 0)
+                    {
+                        continue;
+                    }
 
-                var effectiveVerificationSource = string.IsNullOrWhiteSpace(smdbPath) ? smdbCategory : $"{smdbCategory} | {smdbPath}";
-                var entry = CreateCatalogEntryFromNoIntroName(platform, rawName, year, effectiveVerificationSource, customReleaseDate: releaseDate);
-                if (entry != null)
+                    var preferredRow = selectedRows.FirstOrDefault(r => r.TrackNum == 0);
+                    if (string.IsNullOrWhiteSpace(preferredRow.RawName))
+                    {
+                        var preferredTrackNum = slug is "tgcd" or "pcfx" ? 2 : (slug == "dreamcast" ? 3 : 1);
+                        preferredRow = selectedRows.FirstOrDefault(r => r.TrackNum == preferredTrackNum);
+                    }
+
+                    if (string.IsNullOrWhiteSpace(preferredRow.RawName))
+                    {
+                        preferredRow = selectedRows[0];
+                    }
+
+                    if (HasSeenHash(seenHashes, preferredRow.Sha256, preferredRow.Sha1, preferredRow.Md5, preferredRow.Crc32) ||
+                        !seenNames.Add(preferredRow.RawName))
+                    {
+                        continue;
+                    }
+
+                    RegisterHashes(seenHashes, preferredRow.Sha256, preferredRow.Sha1, preferredRow.Md5, preferredRow.Crc32);
+
+                    var smdbDateInfo = ResolveReleaseDateInfo(releaseYearLookup, preferredRow.Crc32, preferredRow.RawName);
+                    var year = smdbDateInfo?.Year ?? platform.ReleaseYear;
+                    var releaseDate = smdbDateInfo?.ReleaseDate;
+                    var smdbCategory = ClassifyHtgdbCategory(preferredRow.PathSegments);
+                    var effectiveVerificationSource = string.IsNullOrWhiteSpace(preferredRow.SmdbPath)
+                        ? smdbCategory
+                        : $"{smdbCategory} | {preferredRow.SmdbPath}";
+                    var entry = CreateCatalogEntryFromNoIntroName(platform, preferredRow.RawName, year, effectiveVerificationSource, customReleaseDate: releaseDate);
+                    if (entry != null)
+                    {
+                        entry.ExpectedSha256 = preferredRow.Sha256;
+                        entry.ExpectedSha1 = preferredRow.Sha1;
+                        entry.ExpectedMd5 = preferredRow.Md5;
+                        entry.ExpectedCrc32 = preferredRow.Crc32;
+                        results.Add(entry);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var line in lines)
                 {
-                    entry.ExpectedSha256 = sha256;
-                    entry.ExpectedSha1 = sha1;
-                    entry.ExpectedMd5 = md5;
-                    entry.ExpectedCrc32 = crc32;
-                    results.Add(entry);
+                    var parts = line.Split('\t');
+                    if (parts.Length < 2)
+                    {
+                        continue;
+                    }
+
+                    var sha256 = parts[0].Trim().ToLowerInvariant();
+                    var smdbPath = parts[1].Trim();
+                    var sha1 = parts.Length > 2 ? parts[2].Trim().ToLowerInvariant() : string.Empty;
+                    var md5 = parts.Length > 3 ? parts[3].Trim().ToLowerInvariant() : string.Empty;
+                    var crc32 = parts.Length > 4 ? parts[4].Trim().ToLowerInvariant() : string.Empty;
+                    var size = parts.Length > 5 && long.TryParse(parts[5].Trim(), out var parsedSize) && parsedSize > 0 ? parsedSize : 0L;
+
+                    var normalizedSmdbPath = smdbPath.Replace('\\', '/');
+                    var pathSegments = normalizedSmdbPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+                    var fileName = Path.GetFileName(normalizedSmdbPath);
+
+                    if (ShouldSkipSmdbPathForPlatform(platform?.Slug, normalizedSmdbPath, fileName))
+                    {
+                        continue;
+                    }
+
+                    if (!TryNormalizeDatEntryTitle(
+                        platform,
+                        blockOrGameName: null,
+                        romName: fileName,
+                        smdbPath: smdbPath,
+                        explicitRegion: null,
+                        sourceLabel: null,
+                        isHackOrHomebrewFeed: false,
+                        allowProseOverride: false,
+                        rejectSecondaryTracks: true,
+                        appendEncryptedTag: false,
+                        out var rawName))
+                    {
+                        continue;
+                    }
+
+                    if (!HasSeenHash(seenCacheHashes, sha256, sha1, md5, crc32))
+                    {
+                        RegisterHashes(seenCacheHashes, sha256, sha1, md5, crc32);
+                        datEntries.Add(new DatEntry
+                        {
+                            GameName = rawName,
+                            RomName = fileName,
+                            SmdbPath = smdbPath,
+                            Size = size,
+                            Sha256 = sha256,
+                            Sha1 = sha1,
+                            Md5 = md5,
+                            Crc32 = crc32
+                        });
+                    }
+
+                    if (HasSeenHash(seenHashes, sha256, sha1, md5, crc32) || !seenNames.Add(rawName))
+                    {
+                        continue;
+                    }
+
+                    RegisterHashes(seenHashes, sha256, sha1, md5, crc32);
+
+                    var smdbDateInfo = ResolveReleaseDateInfo(releaseYearLookup, crc32, rawName);
+                    var year = smdbDateInfo?.Year ?? platform.ReleaseYear;
+                    var releaseDate = smdbDateInfo?.ReleaseDate;
+
+                    var smdbCategory = ClassifyHtgdbCategory(pathSegments);
+                    var effectiveVerificationSource = string.IsNullOrWhiteSpace(smdbPath) ? smdbCategory : $"{smdbCategory} | {smdbPath}";
+                    var entry = CreateCatalogEntryFromNoIntroName(platform, rawName, year, effectiveVerificationSource, customReleaseDate: releaseDate);
+                    if (entry != null)
+                    {
+                        entry.ExpectedSha256 = sha256;
+                        entry.ExpectedSha1 = sha1;
+                        entry.ExpectedMd5 = md5;
+                        entry.ExpectedCrc32 = crc32;
+                        results.Add(entry);
+                    }
                 }
             }
 

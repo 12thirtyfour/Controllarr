@@ -911,6 +911,39 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
                 }
 
+                if (datCacheService != null && slices.Count > 1)
+                {
+                    var singleBinPath = slices[0].FilePath;
+                    var allShareSameFile = !string.IsNullOrWhiteSpace(singleBinPath) &&
+                                           File.Exists(singleBinPath) &&
+                                           slices.All(s => string.Equals(s.FilePath, singleBinPath, StringComparison.OrdinalIgnoreCase));
+
+                    if (allShareSameFile)
+                    {
+                        try
+                        {
+                            using var mergedStream = new FileStream(singleBinPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 2 * 1024 * 1024, FileOptions.SequentialScan);
+                            var mergedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                            ComputeStreamHashes(mergedStream, mergedHashes, computeCrc32: true, computeSha256: true);
+                            if (MatchesAnyDatHash(datCacheService, mergedHashes))
+                            {
+                                foreach (var kvp in mergedHashes)
+                                {
+                                    hashes[kvp.Key] = kvp.Value;
+                                }
+
+                                hashes["ROM_NAME"] = !string.IsNullOrWhiteSpace(originalRomName)
+                                    ? originalRomName
+                                    : Path.GetFileName(sheetPath);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            logger?.Debug(ex, "Unable to compute merged disc BIN hashes for {0}", singleBinPath);
+                        }
+                    }
+                }
+
                 return;
             }
 

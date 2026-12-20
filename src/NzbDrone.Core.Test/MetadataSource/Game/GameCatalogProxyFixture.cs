@@ -3570,5 +3570,143 @@ game (
             tuple.Item2.Should().ContainSingle(e => e.Title == "Supplemental Archive Exclusive" && e.RegionNumber == GameCatalogProxy.RegionUsa);
             tuple.Item2.Should().ContainSingle(e => e.Title == "MAME Only Exclusive" && e.RegionNumber == GameCatalogProxy.RegionUsa);
         }
+
+        [Test]
+        public void should_resolve_official_redump_urls_for_public_optical_platforms_and_exclude_wiiu()
+        {
+            GameCatalogProxy.GetRedumpOfficialDatUrl("ps1").Should().Be("http://redump.org/datfile/psx/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("saturn").Should().Be("http://redump.org/datfile/ss/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("tgcd").Should().Be("http://redump.org/datfile/pce/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("segacd").Should().Be("http://redump.org/datfile/mcd/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("3do").Should().Be("http://redump.org/datfile/3do/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("dreamcast").Should().Be("http://redump.org/datfile/dc/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("gamecube").Should().Be("http://redump.org/datfile/gc/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("wii").Should().Be("http://redump.org/datfile/wii/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("xbox").Should().Be("http://redump.org/datfile/xbox/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("xbox360").Should().Be("http://redump.org/datfile/xbox360/");
+            GameCatalogProxy.GetRedumpOfficialDatUrl("wiiu").Should().BeNull();
+            GameCatalogProxy.GetRedumpOfficialDatUrl("nes").Should().BeNull();
+        }
+
+        [Test]
+        public void should_parse_official_redump_xml_including_demos_betas_and_prefer_platform_data_track()
+        {
+            Subject.TryGetPlatformEntryBySlug("tgcd", out var tgcd).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("saturn", out var saturn).Should().BeTrue();
+
+            NzbDrone.Core.Dat.DatFile capturedTgcdDat = null;
+            List<NzbDrone.Core.Dat.DatEntry> capturedTgcdEntries = null;
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()))
+                .Callback<NzbDrone.Core.Dat.DatFile, List<NzbDrone.Core.Dat.DatEntry>>((df, ents) =>
+                {
+                    if (df.Description == "tgcd")
+                    {
+                        capturedTgcdDat = df;
+                        capturedTgcdEntries = ents;
+                    }
+                });
+
+            const string tgcdXml = @"<?xml version=""1.0""?>
+<datafile>
+  <header>
+    <name>NEC - PC Engine CD &amp; TurboGrafx CD</name>
+    <version>2026-06-14</version>
+    <author>redump.org</author>
+  </header>
+  <game name=""Kisou Louga (Japan) (Demo)"">
+    <category>Demos</category>
+    <rom name=""Kisou Louga (Japan) (Demo).cue"" size=""500"" crc=""aaaaaaaa"" md5=""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"" sha1=""aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"" />
+    <rom name=""Kisou Louga (Japan) (Demo) (Track 01).bin"" size=""1000"" crc=""11111111"" md5=""11111111111111111111111111111111"" sha1=""1111111111111111111111111111111111111111"" />
+    <rom name=""Kisou Louga (Japan) (Demo) (Track 02).bin"" size=""2000"" crc=""22222222"" md5=""22222222222222222222222222222222"" sha1=""2222222222222222222222222222222222222222"" />
+  </game>
+  <game name=""Soundtrack Disc (Japan)"">
+    <category>Audio</category>
+    <rom name=""Soundtrack Disc (Japan).bin"" size=""3000"" crc=""33333333"" md5=""33333333333333333333333333333333"" sha1=""3333333333333333333333333333333333333333"" />
+  </game>
+  <game name=""[BIOS] CD-ROM System (Japan)"">
+    <category>Games</category>
+    <rom name=""[BIOS] CD-ROM System (Japan).bin"" size=""4000"" crc=""44444444"" md5=""44444444444444444444444444444444"" sha1=""4444444444444444444444444444444444444444"" />
+  </game>
+</datafile>";
+
+            var tgcdResults = Subject.ParseRedumpXmlContent(tgcd, tgcdXml, "Redump", null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true);
+            tgcdResults.Should().HaveCount(1);
+            tgcdResults[0].Title.Should().Be("Kisou Louga");
+            tgcdResults[0].ExpectedSha1.Should().Be("2222222222222222222222222222222222222222");
+            capturedTgcdDat.Should().NotBeNull();
+            capturedTgcdDat.Author.Should().Be("redump.org");
+            capturedTgcdDat.Category.Should().Be("Redump");
+            capturedTgcdEntries.Should().HaveCount(3);
+            capturedTgcdEntries.Should().Contain(e => e.RomName.Contains("(Track 02).bin"));
+
+            const string saturnXml = @"<?xml version=""1.0""?>
+<datafile>
+  <header>
+    <name>Sega - Saturn</name>
+    <version>2026-06-14</version>
+    <author>redump.org</author>
+  </header>
+  <game name=""Shining Wisdom (USA) (Beta)"">
+    <category>Preproduction</category>
+    <rom name=""Shining Wisdom (USA) (Beta) (Track 01).bin"" size=""5000"" crc=""55555555"" md5=""55555555555555555555555555555555"" sha1=""5555555555555555555555555555555555555555"" />
+    <rom name=""Shining Wisdom (USA) (Beta) (Track 02).bin"" size=""6000"" crc=""66666666"" md5=""66666666666666666666666666666666"" sha1=""6666666666666666666666666666666666666666"" />
+  </game>
+</datafile>";
+
+            var saturnResults = Subject.ParseRedumpXmlContent(saturn, saturnXml, "Redump", null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true);
+            saturnResults.Should().HaveCount(1);
+            saturnResults[0].Title.Should().Be("Shining Wisdom");
+            saturnResults[0].ExpectedSha1.Should().Be("5555555555555555555555555555555555555555");
+        }
+
+        [Test]
+        public void should_keep_optical_track_02_data_tracks_and_dedupe_single_game_in_htgdb_supplement()
+        {
+            Subject.TryGetPlatformEntryBySlug("tgcd", out var tgcd).Should().BeTrue();
+
+            List<NzbDrone.Core.Dat.DatEntry> capturedEntries = null;
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()))
+                .Callback<NzbDrone.Core.Dat.DatFile, List<NzbDrone.Core.Dat.DatEntry>>((_, ents) => capturedEntries = ents);
+
+            var smdbContent = string.Join("\n", new[]
+            {
+                "1111111111111111111111111111111111111111111111111111111111111111\tPC Engine CD Redump Supplement/PopfulMail (Japan)/PopfulMail (Japan) (Track 01).bin\t1111111111111111111111111111111111111111\t11111111111111111111111111111111\t11111111",
+                "2222222222222222222222222222222222222222222222222222222222222222\tPC Engine CD Redump Supplement/PopfulMail (Japan)/PopfulMail (Japan) (Track 02).bin\t2222222222222222222222222222222222222222\t22222222222222222222222222222222\t22222222",
+                "3333333333333333333333333333333333333333333333333333333333333333\tPC Engine CD Redump Supplement/PopfulMail (Japan)/PopfulMail (Japan) (Track 03).bin\t3333333333333333333333333333333333333333\t33333333333333333333333333333333\t33333333",
+                "4444444444444444444444444444444444444444444444444444444444444444\tPC Engine CD Redump Supplement/@Non-Redump Official/Mahou no Shoujo Silky Lip (Japan) (Prototype Rev 5.0) (Telenet Japan)/Mahou no Shoujo Silky Lip (Japan) (Prototype Rev 5.0) (Telenet Japan).bin\t4444444444444444444444444444444444444444\t44444444444444444444444444444444\t44444444"
+            });
+
+            var method = typeof(GameCatalogProxy).GetMethod(
+                "ParseHtgdbContent",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            method.Should().NotBeNull();
+
+            var seenNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            var entries = (List<GameCatalogEntry>)method.Invoke(
+                Subject,
+                new object[] { tgcd, smdbContent, null, seenNames, true, null });
+
+            entries.Should().HaveCount(2);
+            entries.Should().ContainSingle(e => e.Title == "PopfulMail" && e.ExpectedSha1 == "2222222222222222222222222222222222222222");
+            entries.Should().ContainSingle(e => e.Title == "Mahou no Shoujo Silky Lip" && e.ExpectedSha1 == "4444444444444444444444444444444444444444");
+
+            capturedEntries.Should().NotBeNull();
+            capturedEntries.Should().HaveCount(2);
+            capturedEntries.Should().ContainSingle(e => e.RomName == "PopfulMail (Japan) (Track 02).bin");
+            capturedEntries.Should().ContainSingle(e => e.RomName == "Mahou no Shoujo Silky Lip (Japan) (Prototype Rev 5.0) (Telenet Japan).bin");
+            capturedEntries.Should().NotContain(e => e.RomName.Contains("(Track 01).bin") || e.RomName.Contains("(Track 03).bin"));
+        }
+
+        [Test]
+        public void should_map_ps1_and_multi_feed_htgdb_urls()
+        {
+            GameCatalogProxy.GetHtgdbSmdbUrl("ps1").Should().EndWith("PlayStation%20Redump%20Supplement.txt");
+            GameCatalogProxy.GetHtgdbSmdbUrls("nes").Should().Contain(u => u.EndsWith("EverDrive%20N8%20%26%20PowerPak%20SMDB.txt"));
+            GameCatalogProxy.GetHtgdbSmdbUrls("nes").Should().Contain(u => u.EndsWith("NES2.0%20SMDB.txt"));
+            GameCatalogProxy.GetHtgdbSmdbUrls("neogeo").Should().Contain(u => u.EndsWith("Darksoft%20Neo%20Geo%20SMDB.txt"));
+            GameCatalogProxy.GetHtgdbSmdbUrls("neogeo").Should().Contain(u => u.EndsWith("MiSTer%20Neo%20Geo%20Add-On.txt"));
+        }
     }
 }

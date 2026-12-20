@@ -895,5 +895,153 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             fs.Write(mapHdr);
             fs.Write(mapBits);
         }
+
+        [Test]
+        public void should_verify_multi_track_chd_against_merged_bin_htgdb_hash_in_memory()
+        {
+            const int framesPerHunk = 4;
+            const uint hunkBytes = framesPerHunk * 2448;
+            var chdPath = Path.Combine(_tempRoot, "MergedDisc (Japan) (Prototype).chd");
+
+            var track1AudioLe = new byte[framesPerHunk * 2352];
+            new Random(101).NextBytes(track1AudioLe);
+
+            var track1AudioBe = new byte[track1AudioLe.Length];
+            for (var i = 0; i + 1 < track1AudioLe.Length; i += 2)
+            {
+                track1AudioBe[i] = track1AudioLe[i + 1];
+                track1AudioBe[i + 1] = track1AudioLe[i];
+            }
+
+            var track2Data = new byte[framesPerHunk * 2352];
+            new Random(202).NextBytes(track2Data);
+
+            var mergedBin = new byte[track1AudioLe.Length + track2Data.Length];
+            Buffer.BlockCopy(track1AudioLe, 0, mergedBin, 0, track1AudioLe.Length);
+            Buffer.BlockCopy(track2Data, 0, mergedBin, track1AudioLe.Length, track2Data.Length);
+            var expectedMergedSha1 = Convert.ToHexString(SHA1.HashData(mergedBin)).ToLowerInvariant();
+            var expectedMergedMd5 = Convert.ToHexString(MD5.HashData(mergedBin)).ToLowerInvariant();
+
+            var hunk0 = new byte[hunkBytes];
+            var hunk1 = new byte[hunkBytes];
+            for (var f = 0; f < framesPerHunk; f++)
+            {
+                Buffer.BlockCopy(track1AudioBe, f * 2352, hunk0, f * 2448, 2352);
+                Buffer.BlockCopy(track2Data, f * 2352, hunk1, f * 2448, 2352);
+            }
+
+            var meta1 = Encoding.ASCII.GetBytes("TRACK:1 TYPE:AUDIO SUBTYPE:NONE FRAMES:4 PREGAP:0 PGTYPE:MODE1 PGSUB:RW POSTGAP:0\0");
+            var meta2 = Encoding.ASCII.GetBytes("TRACK:2 TYPE:MODE1_RAW SUBTYPE:NONE FRAMES:4 PREGAP:0 PGTYPE:MODE1 PGSUB:RW POSTGAP:0\0");
+
+            var metaOffset = (ulong)(hunkBytes * 3);
+            var mapOffset = metaOffset + (ulong)(16 + meta1.Length + 16 + meta2.Length);
+
+            using (var fs = new FileStream(chdPath, FileMode.Create, FileAccess.Write))
+            {
+                var header = new byte[124];
+                Encoding.ASCII.GetBytes("MComprHD").CopyTo(header, 0);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8, 4), 124);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(12, 4), 5);
+                BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(32, 8), (ulong)(hunkBytes * 2));
+                BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(40, 8), mapOffset);
+                BinaryPrimitives.WriteUInt64BigEndian(header.AsSpan(48, 8), metaOffset);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(56, 4), hunkBytes);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(60, 4), 2448);
+                fs.Write(header);
+
+                // Pad up to block 1 (offset = hunkBytes)
+                fs.Write(new byte[hunkBytes - 124]);
+                fs.Write(hunk0); // block 1
+                fs.Write(hunk1); // block 2
+
+                var meta1Hdr = new byte[16];
+                BinaryPrimitives.WriteUInt32BigEndian(meta1Hdr.AsSpan(0, 4), 0x43485432);
+                meta1Hdr[4] = 0x01;
+                meta1Hdr[5] = (byte)(meta1.Length >> 16);
+                meta1Hdr[6] = (byte)(meta1.Length >> 8);
+                meta1Hdr[7] = (byte)meta1.Length;
+                BinaryPrimitives.WriteUInt64BigEndian(meta1Hdr.AsSpan(8, 8), metaOffset + 16 + (ulong)meta1.Length);
+                fs.Write(meta1Hdr);
+                fs.Write(meta1);
+
+                var meta2Hdr = new byte[16];
+                BinaryPrimitives.WriteUInt32BigEndian(meta2Hdr.AsSpan(0, 4), 0x43485432);
+                meta2Hdr[4] = 0x01;
+                meta2Hdr[5] = (byte)(meta2.Length >> 16);
+                meta2Hdr[6] = (byte)(meta2.Length >> 8);
+                meta2Hdr[7] = (byte)meta2.Length;
+                fs.Write(meta2Hdr);
+                fs.Write(meta2);
+
+                var mapBytes = new byte[8];
+                BinaryPrimitives.WriteUInt32BigEndian(mapBytes.AsSpan(0, 4), 1);
+                BinaryPrimitives.WriteUInt32BigEndian(mapBytes.AsSpan(4, 4), 2);
+                fs.Write(mapBytes);
+            }
+
+            var ok = ChdCdTrackReader.TryHashCdTracks(
+                chdPath,
+                candidate => candidate.TryGetValue("SHA-1", out var s) && string.Equals(s, expectedMergedSha1, StringComparison.OrdinalIgnoreCase),
+                out var matchedHashes,
+                out var allDataTracksHashed);
+
+            ok.Should().BeTrue();
+            allDataTracksHashed.Should().BeTrue();
+            matchedHashes.Should().NotBeNull();
+            matchedHashes["SHA-1"].Should().Be(expectedMergedSha1);
+            matchedHashes["MD5"].Should().Be(expectedMergedMd5);
+        }
+
+        [Test]
+        public void should_verify_cue_with_merged_bin_against_full_merged_bin_hash_when_individual_tracks_do_not_match()
+        {
+            var mergedBinPath = Path.Combine(_tempRoot, "merged_htgdb.bin");
+            var cuePath = Path.Combine(_tempRoot, "merged_htgdb.cue");
+
+            var track1Audio = new byte[2352 * 4];
+            new Random(303).NextBytes(track1Audio);
+            var track2Data = new byte[2352 * 4];
+            new Random(404).NextBytes(track2Data);
+
+            var merged = new byte[track1Audio.Length + track2Data.Length];
+            Buffer.BlockCopy(track1Audio, 0, merged, 0, track1Audio.Length);
+            Buffer.BlockCopy(track2Data, 0, merged, track1Audio.Length, track2Data.Length);
+            File.WriteAllBytes(mergedBinPath, merged);
+
+            File.WriteAllText(cuePath, string.Join(
+                "\n",
+                "FILE \"merged_htgdb.bin\" BINARY",
+                "  TRACK 01 AUDIO",
+                "    INDEX 01 00:00:00",
+                "  TRACK 02 MODE1/2352",
+                "    INDEX 01 00:00:04"));
+
+            var expectedMergedHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(mergedBinPath);
+            var expectedSha1 = expectedMergedHashes["SHA-1"];
+            var expectedMd5 = expectedMergedHashes["MD5"];
+            var expectedCrc = expectedMergedHashes["CRC32"];
+
+            var datCacheMock = new Mock<IDatCacheService>();
+            datCacheMock
+                .Setup(d => d.FindBestMatch(expectedCrc, expectedMd5, expectedSha1, It.IsAny<string>(), null, null))
+                .Returns(new DatEntry
+                {
+                    GameName = "Merged HTGDB Disc (Japan)",
+                    RomName = "Merged HTGDB Disc (Japan).bin",
+                    Crc32 = expectedCrc,
+                    Md5 = expectedMd5,
+                    Sha1 = expectedSha1,
+                    Sha256 = expectedMergedHashes.GetValueOrDefault("SHA-256")
+                });
+
+            var computedCueHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                cuePath,
+                new[] { ".cue" },
+                datCacheMock.Object);
+
+            computedCueHashes["SHA-1"].Should().Be(expectedSha1);
+            computedCueHashes["MD5"].Should().Be(expectedMd5);
+            computedCueHashes["CRC32"].Should().Be(expectedCrc);
+        }
     }
 }

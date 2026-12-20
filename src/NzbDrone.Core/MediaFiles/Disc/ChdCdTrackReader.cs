@@ -249,6 +249,25 @@ namespace NzbDrone.Core.MediaFiles.Disc
                     }
 
                     allDataTracksHashed = decodedCount == Math.Min(MaxDataTracksToCheck, dataTracks.Count);
+                    if (allDataTracksHashed &&
+                        tracks.Count > 1 &&
+                        isDatMatch != null &&
+                        TryHashMergedDiscStream(
+                            stream,
+                            header,
+                            mapEntries,
+                            tracks,
+                            framesPerHunk,
+                            hunkBuffer,
+                            ref cachedHunkIndex,
+                            isDatMatch,
+                            onDiagnostic,
+                            out var mergedMatch))
+                    {
+                        matchedHashes = mergedMatch;
+                        return true;
+                    }
+
                     return false;
                 }
                 finally
@@ -546,6 +565,171 @@ namespace NzbDrone.Core.MediaFiles.Disc
             }
 
             return true;
+        }
+
+        private static bool TryHashMergedDiscStream(
+            Stream stream,
+            ChdV5Header header,
+            MapEntry[] mapEntries,
+            List<CdTrackEntry> tracks,
+            int framesPerHunk,
+            byte[] hunkBuffer,
+            ref int cachedHunkIndex,
+            Func<Dictionary<string, string>, bool> isDatMatch,
+            Action<string> onDiagnostic,
+            out Dictionary<string, string> matchedHashes)
+        {
+            matchedHashes = null;
+
+            var hasVirtualPregap = false;
+            for (var tIdx = 0; tIdx < tracks.Count; tIdx++)
+            {
+                var tr = tracks[tIdx];
+                if (tr.Pregap > 0 &&
+                    tr.Pregap < tr.Frames &&
+                    !string.IsNullOrWhiteSpace(tr.PgType) &&
+                    tr.PgType.StartsWith("V", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasVirtualPregap = true;
+                    break;
+                }
+            }
+
+            using var fullSha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            using var fullSha1 = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+            using var fullMd5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+            var fullCrc = 0xFFFFFFFFu;
+
+            using var trimmedSha256 = hasVirtualPregap ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
+            using var trimmedSha1 = hasVirtualPregap ? IncrementalHash.CreateHash(HashAlgorithmName.SHA1) : null;
+            using var trimmedMd5 = hasVirtualPregap ? IncrementalHash.CreateHash(HashAlgorithmName.MD5) : null;
+            var trimmedCrc = 0xFFFFFFFFu;
+
+            var maxSectorSize = 0;
+            for (var tIdx = 0; tIdx < tracks.Count; tIdx++)
+            {
+                if (tracks[tIdx].SectorSize > maxSectorSize)
+                {
+                    maxSectorSize = tracks[tIdx].SectorSize;
+                }
+            }
+
+            var swappedBuffer = maxSectorSize > 0 ? ArrayPool<byte>.Shared.Rent(maxSectorSize) : null;
+            try
+            {
+                for (var tIdx = 0; tIdx < tracks.Count; tIdx++)
+                {
+                    var track = tracks[tIdx];
+                    var isVirtualPregapTrack = track.Pregap > 0 &&
+                                               track.Pregap < track.Frames &&
+                                               !string.IsNullOrWhiteSpace(track.PgType) &&
+                                               track.PgType.StartsWith("V", StringComparison.OrdinalIgnoreCase);
+                    var swapBytes = !track.IsDataTrack;
+
+                    for (var i = 0; i < track.Frames; i++)
+                    {
+                        var chdFrame = track.ChdStartFrame + i;
+                        var hunkIdx = chdFrame / framesPerHunk;
+                        var frameInHunk = chdFrame % framesPerHunk;
+
+                        if (hunkIdx < 0 || hunkIdx >= mapEntries.Length)
+                        {
+                            onDiagnostic?.Invoke($"merged-disc hunk {hunkIdx} out of range (count={mapEntries.Length})");
+                            return false;
+                        }
+
+                        if (hunkIdx != cachedHunkIndex)
+                        {
+                            if (!TryDecompressHunk(stream, header, mapEntries, hunkIdx, framesPerHunk, hunkBuffer, 0))
+                            {
+                                onDiagnostic?.Invoke($"merged-disc failed to decompress hunk {hunkIdx} on track {track.TrackNumber}");
+                                cachedHunkIndex = -1;
+                                return false;
+                            }
+
+                            cachedHunkIndex = hunkIdx;
+                        }
+
+                        var frameOffset = frameInHunk * CdFrameBytes;
+                        var sectorSpan = hunkBuffer.AsSpan(frameOffset, track.SectorSize);
+                        ReadOnlySpan<byte> payloadSpan;
+
+                        if (swapBytes && swappedBuffer != null)
+                        {
+                            var dest = swappedBuffer.AsSpan(0, track.SectorSize);
+                            for (var b = 0; b + 1 < track.SectorSize; b += 2)
+                            {
+                                dest[b] = sectorSpan[b + 1];
+                                dest[b + 1] = sectorSpan[b];
+                            }
+
+                            if ((track.SectorSize & 1) == 1)
+                            {
+                                dest[track.SectorSize - 1] = sectorSpan[track.SectorSize - 1];
+                            }
+
+                            payloadSpan = dest;
+                        }
+                        else
+                        {
+                            payloadSpan = sectorSpan;
+                        }
+
+                        fullSha256.AppendData(payloadSpan);
+                        fullSha1.AppendData(payloadSpan);
+                        fullMd5.AppendData(payloadSpan);
+                        fullCrc = UpdateCrc32(fullCrc, payloadSpan);
+
+                        if (hasVirtualPregap && (!isVirtualPregapTrack || i >= track.Pregap))
+                        {
+                            trimmedSha256.AppendData(payloadSpan);
+                            trimmedSha1.AppendData(payloadSpan);
+                            trimmedMd5.AppendData(payloadSpan);
+                            trimmedCrc = UpdateCrc32(trimmedCrc, payloadSpan);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (swappedBuffer != null)
+                {
+                    ArrayPool<byte>.Shared.Return(swappedBuffer);
+                }
+            }
+
+            var fullHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["SHA-256"] = Convert.ToHexString(fullSha256.GetHashAndReset()).ToLowerInvariant(),
+                ["SHA-1"] = Convert.ToHexString(fullSha1.GetHashAndReset()).ToLowerInvariant(),
+                ["MD5"] = Convert.ToHexString(fullMd5.GetHashAndReset()).ToLowerInvariant(),
+                ["CRC32"] = (~fullCrc).ToString("x8").ToLowerInvariant()
+            };
+
+            if (isDatMatch(fullHashes))
+            {
+                matchedHashes = fullHashes;
+                return true;
+            }
+
+            if (hasVirtualPregap)
+            {
+                var trimmedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["SHA-256"] = Convert.ToHexString(trimmedSha256.GetHashAndReset()).ToLowerInvariant(),
+                    ["SHA-1"] = Convert.ToHexString(trimmedSha1.GetHashAndReset()).ToLowerInvariant(),
+                    ["MD5"] = Convert.ToHexString(trimmedMd5.GetHashAndReset()).ToLowerInvariant(),
+                    ["CRC32"] = (~trimmedCrc).ToString("x8").ToLowerInvariant()
+                };
+
+                if (isDatMatch(trimmedHashes))
+                {
+                    matchedHashes = trimmedHashes;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool TryReadV5Header(Stream stream, out ChdV5Header header)
