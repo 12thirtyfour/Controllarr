@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -930,16 +931,61 @@ namespace NzbDrone.Core.Dat
                 }
             }
 
-            var winner = filtered[0];
+            if (filtered.Count > 1)
+            {
+                var extCompatible = filtered
+                    .Where(r => string.IsNullOrWhiteSpace(r.Entry?.RomName) ||
+                                string.IsNullOrWhiteSpace(r.PlatformSlug) ||
+                                PlatformCompatibilityValidator.IsLocalFileCompatible(r.Entry.RomName, r.PlatformSlug))
+                    .ToList();
+
+                if (extCompatible.Count > 0)
+                {
+                    filtered = extCompatible;
+                }
+
+                if (filtered.Count > 1)
+                {
+                    var extPreferred = filtered
+                        .Where(r =>
+                        {
+                            var ext = !string.IsNullOrWhiteSpace(r.Entry?.RomName) ? Path.GetExtension(r.Entry.RomName) : null;
+                            var inferredSlug = PlatformCompatibilityValidator.GetPlatformByExtension(ext);
+                            return !string.IsNullOrWhiteSpace(inferredSlug) &&
+                                   string.Equals(r.PlatformSlug, inferredSlug, StringComparison.OrdinalIgnoreCase);
+                        })
+                        .ToList();
+
+                    if (extPreferred.Count > 0)
+                    {
+                        filtered = extPreferred;
+                    }
+                }
+            }
+
+            static bool IsPrimaryDat((DatEntry Entry, DatFile DatFile, string PlatformSlug) item)
+            {
+                return string.IsNullOrWhiteSpace(item.Entry?.SmdbPath) &&
+                       !string.Equals(item.DatFile?.Category, "SMDB", StringComparison.OrdinalIgnoreCase);
+            }
+
+            var winnerPool = filtered;
             if (!string.IsNullOrWhiteSpace(preferredPlatformSlug))
             {
-                var preferred = filtered.FirstOrDefault(r =>
-                    string.Equals(r.PlatformSlug, preferredPlatformSlug, StringComparison.OrdinalIgnoreCase));
+                var preferredMatches = filtered
+                    .Where(r => string.Equals(r.PlatformSlug, preferredPlatformSlug, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
 
-                if (preferred.Entry != null)
+                if (preferredMatches.Count > 0)
                 {
-                    winner = preferred;
+                    winnerPool = preferredMatches;
                 }
+            }
+
+            var winner = winnerPool.FirstOrDefault(IsPrimaryDat);
+            if (winner.Entry == null)
+            {
+                winner = winnerPool[0];
             }
 
             return new DatEntryWithPlatform

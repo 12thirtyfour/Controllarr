@@ -417,5 +417,36 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             moveResult.ProcessedCount.Should().Be(1);
             File.Exists(Path.Combine(ddRoot, "F-Zero X Expansion Kit.ndd")).Should().BeTrue();
         }
+
+        [Test]
+        public void should_exclude_and_protect_companion_bin_tracks_for_tracked_cue_sheet()
+        {
+            var ps1Root = Path.Combine(_tempDir, "ps1_cue");
+            var gameDir = Path.Combine(ps1Root, "US", "Metal Gear Solid");
+            Directory.CreateDirectory(gameDir);
+
+            var cuePath = Path.Combine(gameDir, "Metal Gear Solid (USA).cue");
+            var binPath = Path.Combine(gameDir, "Metal Gear Solid (USA) (Track 1).bin");
+            File.WriteAllText(cuePath, "FILE \"Metal Gear Solid (USA) (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+            File.WriteAllBytes(binPath, new byte[] { 1, 2, 3, 4, 5, 6 });
+
+            var ps1Platform = new Platform { Id = 70, Title = "Sony PlayStation", TitleSlug = "ps1", Path = ps1Root, PreferredArchiveFormat = "none" };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(70)).Returns(ps1Platform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { ps1Platform });
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(70))
+                .Returns(new List<RomFile>
+                {
+                    new RomFile { Id = 500, PlatformId = 70, Path = cuePath, RelativePath = Path.Combine("US", "Metal Gear Solid", "Metal Gear Solid (USA).cue") }
+                });
+
+            var scan = Subject.ScanPlatform(70, includeIgnored: true);
+            scan.Items.Should().BeEmpty();
+
+            var deleteResult = Subject.DeleteFiles(70, new List<string> { binPath });
+            deleteResult.SkippedCount.Should().Be(1);
+            deleteResult.ProcessedCount.Should().Be(0);
+            File.Exists(binPath).Should().BeTrue();
+        }
     }
 }

@@ -124,12 +124,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
 
             if (context.CheckLibraryDuplicates)
             {
-                candidate.DuplicateLibraryFile = FindMatchingLibraryFile(
-                    filePath,
-                    size,
-                    hashes,
-                    allowDiskBackfill: context.AllowBackfillLibraryHash,
-                    context.LibraryFilesByPlatformCache);
+                candidate.DuplicateLibraryFile = FindMatchingLibraryFileForContext(filePath, size, hashes, context);
             }
 
             var preferredSlug = context.PreferredPlatform != null
@@ -257,11 +252,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 ? (_diskProvider.GetFiles(path, true) ?? Array.Empty<string>()).ToList()
                 : new List<string> { path };
 
-            var sheetDirs = new HashSet<string>(
-                allFiles
-                    .Where(f => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(f)))
-                    .Select(f => Path.GetDirectoryName(f) ?? string.Empty),
-                StringComparer.OrdinalIgnoreCase);
+            var companionTrackFiles = DiscSheetHelper.FindCompanionTrackFiles(allFiles);
 
             var allFileSet = new HashSet<string>(allFiles, StringComparer.OrdinalIgnoreCase);
             var context = new RomIntakeContext
@@ -288,6 +279,11 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     continue;
                 }
 
+                if (!File.Exists(filePath) && !_diskProvider.FileExists(filePath))
+                {
+                    continue;
+                }
+
                 var isBios = IsBiosFile(fileName, filePath);
                 if (isBios)
                 {
@@ -301,8 +297,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     continue;
                 }
 
-                if (DiscSheetHelper.IsCompanionTrackExtension(ext) &&
-                    sheetDirs.Contains(Path.GetDirectoryName(filePath) ?? string.Empty))
+                if (companionTrackFiles.Contains(filePath))
                 {
                     continue;
                 }
@@ -362,11 +357,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 ? Directory.GetFiles(path, "*", SearchOption.AllDirectories)
                 : new[] { path };
 
-            var sheetDirs = new HashSet<string>(
-                allFiles
-                    .Where(f => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(f)))
-                    .Select(f => Path.GetDirectoryName(f) ?? string.Empty),
-                StringComparer.OrdinalIgnoreCase);
+            var companionTrackFiles = DiscSheetHelper.FindCompanionTrackFiles(allFiles);
 
             var context = new RomIntakeContext
             {
@@ -389,8 +380,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     continue;
                 }
 
-                if (DiscSheetHelper.IsCompanionTrackExtension(ext) &&
-                    sheetDirs.Contains(Path.GetDirectoryName(filePath) ?? string.Empty))
+                if (companionTrackFiles.Contains(filePath))
                 {
                     continue;
                 }
@@ -917,9 +907,29 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     return result;
                 }
 
-                var importMode = effectiveMode == RomIntakeCommitMode.Copy ? ImportMode.Copy : ImportMode.Move;
+                var importMode = tempExtractDir != null
+                    ? ImportMode.Move
+                    : (effectiveMode == RomIntakeCommitMode.Copy ? ImportMode.Copy : ImportMode.Move);
 
-                if (candidate.MatchedGame != null && _importApprovedGames != null && tempExtractDir == null)
+                if (candidate.MatchedGame == null &&
+                    targetPlatform.Id > 0 &&
+                    _gameService != null &&
+                    candidate.DatEntry != null)
+                {
+                    var games = _gameService.GetEpisodeBySeries(targetPlatform.Id) ?? new List<Game>();
+                    if (games.Count > 0)
+                    {
+                        var resolveContext = new RomIntakeContext { PreferredPlatform = targetPlatform };
+                        var matchWrapper = new DatEntryWithPlatform
+                        {
+                            DatEntry = candidate.DatEntry,
+                            PlatformSlug = candidate.PlatformSlug ?? targetPlatform.TitleSlug
+                        };
+                        candidate.MatchedGame = ResolveMatchedGame(candidate, matchWrapper, targetPlatform, PlatformGameIndex.Build(games), resolveContext);
+                    }
+                }
+
+                if (candidate.MatchedGame != null && _importApprovedGames != null)
                 {
                     var localGame = BuildLocalGameForCandidate(candidate, effectivePath, targetPlatform, existingFile: false);
                     var importResults = _importApprovedGames.Import(
@@ -940,60 +950,35 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         return result;
                     }
 
-                    if (result.ImportResults.Any(r =>
-                        r.ImportDecision?.Rejections?.Any(rej =>
-                            rej.Reason is ImportRejectionReason.DuplicateLibraryHash or ImportRejectionReason.GameAlreadyImported) == true))
+                    if (result.ImportResults.Any(IsDuplicateImportResult))
                     {
                         result.SkippedDuplicate = true;
                         return result;
                     }
 
-                    if (downloadClientItem != null)
-                    {
-                        var rejectedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Rejected);
-                        if (rejectedItem != null)
-                        {
-                            result.Failed = true;
-                            result.Error = rejectedItem.Errors?.FirstOrDefault()
-                                ?? rejectedItem.ImportDecision?.Rejections?.FirstOrDefault()?.Message
-                                ?? "Import rejected";
-                            return result;
-                        }
-                    }
+                    var rejectedItem = result.ImportResults.FirstOrDefault(r => r.Result != ImportResultType.Imported);
+                    result.Failed = true;
+                    result.Error = rejectedItem?.Errors?.FirstOrDefault()
+                        ?? rejectedItem?.ImportDecision?.Rejections?.FirstOrDefault()?.Message
+                        ?? "Import rejected";
+                    return result;
                 }
 
-                if (candidate.MatchedGame != null && _importApprovedGames != null && tempExtractDir != null)
+                var existingPlatformHashes = RomHashHelper.GetExistingPlatformHashes(_mediaFileService, targetPlatform.Id, null);
+                if (RomHashHelper.MatchesHashSet(candidate.Hashes, existingPlatformHashes))
                 {
-                    var localGame = BuildLocalGameForCandidate(candidate, effectivePath, targetPlatform, existingFile: false);
-                    var importResults = _importApprovedGames.Import(
-                        new List<ImportDecision> { new ImportDecision(localGame) },
-                        true,
-                        downloadClientItem,
-                        ImportMode.Move);
+                    result.SkippedDuplicate = true;
+                    return result;
+                }
 
-                    result.ImportResults = importResults ?? new List<ImportResult>();
-                    var importedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Imported);
-                    if (importedItem != null)
+                if (candidate.MatchedGame == null && targetPlatform.Id > 0 && _gameService != null)
+                {
+                    var targetGames = _gameService.GetEpisodeBySeries(targetPlatform.Id);
+                    if (targetGames != null && targetGames.Count > 0)
                     {
-                        result.Imported = true;
-                        result.UsedDirectImportApproved = true;
-                        result.DestinationPath = importedItem.EpisodeFile != null && !string.IsNullOrWhiteSpace(importedItem.EpisodeFile.RelativePath)
-                            ? Path.Combine(targetPlatform.Path, importedItem.EpisodeFile.RelativePath)
-                            : targetPlatform.Path;
+                        result.Failed = true;
+                        result.Error = $"Verified ROM '{candidate.FileName}' has no matching game entry in '{targetPlatform.Title}' catalog.";
                         return result;
-                    }
-
-                    if (downloadClientItem != null)
-                    {
-                        var rejectedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Rejected);
-                        if (rejectedItem != null)
-                        {
-                            result.Failed = true;
-                            result.Error = rejectedItem.Errors?.FirstOrDefault()
-                                ?? rejectedItem.ImportDecision?.Rejections?.FirstOrDefault()?.Message
-                                ?? "Import rejected";
-                            return result;
-                        }
                     }
                 }
 
@@ -1018,6 +1003,10 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     return result;
                 }
 
+                var shouldCompressTarget = RomFileMovingService.IsPlatformCompressionEnabled(targetPlatform) &&
+                                           !isDisc &&
+                                           RomFileMovingService.IsZipCompressibleRom(Path.GetExtension(destPath), targetPlatform, destPath);
+
                 if (_diskProvider.FileExists(destPath))
                 {
                     result.SkippedDuplicate = true;
@@ -1025,7 +1014,26 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     return result;
                 }
 
+                if (shouldCompressTarget)
+                {
+                    var expectedZipPath = Path.ChangeExtension(destPath, ".zip");
+                    if (_diskProvider.FileExists(expectedZipPath))
+                    {
+                        result.SkippedDuplicate = true;
+                        result.DestinationPath = expectedZipPath;
+                        return result;
+                    }
+                }
+
                 TransferItemWithCompanions(effectivePath, destPath, effectiveMode);
+
+                if (shouldCompressTarget &&
+                    File.Exists(destPath) &&
+                    ArchiveRepackService.TryCompressFileToZipInPlace(destPath, out var zippedPath, _logger) &&
+                    !string.IsNullOrWhiteSpace(zippedPath))
+                {
+                    destPath = zippedPath;
+                }
 
                 result.Imported = true;
                 result.NeedsPlatformRefresh = true;
@@ -1065,18 +1073,61 @@ namespace NzbDrone.Core.MediaFiles.Intake
             {
                 context.PlatformsBySlugCache ??= BuildPlatformsBySlugCache();
                 var validExtensions = MediaFileExtensions.RomExtensions;
+                var rawArchiveEntries = ArchiveIntakeExtractor.ListArchiveEntries(archivePath);
+                var sheetDirsInArchive = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var rawEntry in rawArchiveEntries)
+                {
+                    var normEntry = ArchiveRepackService.NormalizeArchiveEntryPath(rawEntry);
+                    var normName = Path.GetFileName(normEntry);
+                    if (string.IsNullOrWhiteSpace(normName) ||
+                        normName.StartsWith("._", StringComparison.Ordinal) ||
+                        ArchiveRepackService.IsJunkEntry(normEntry, normName) ||
+                        ArchiveRepackService.IsNonRomArchiveJunkFile(normEntry))
+                    {
+                        continue;
+                    }
+
+                    if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(normName)))
+                    {
+                        sheetDirsInArchive.Add(GetArchiveEntryDirectory(normEntry));
+                    }
+                }
+
+                var deferredDiscSheets = new List<(string EntryKey, string EntryName, string EntryDir, long EntrySize, List<string> TrackRefs, Dictionary<string, string> FallbackHashes)>();
+                var trackEntriesByDir = new Dictionary<string, Dictionary<string, (Dictionary<string, string> Hashes, long Size)>>(StringComparer.OrdinalIgnoreCase);
+                var trackTotalSizeByDir = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+
+                RomIntakeContext CreateEntryContext(Dictionary<string, string> entryHashes) => new RomIntakeContext
+                {
+                    PreferredPlatform = context.PreferredPlatform,
+                    PrecomputedHashes = entryHashes,
+                    CheckLibraryDuplicates = context.CheckLibraryDuplicates,
+                    AllowBackfillLibraryHash = false,
+                    AllowDiscConversionVerification = false,
+                    TreatNullDatCacheAsVerified = context.TreatNullDatCacheAsVerified,
+                    SeenBatchHashesBySlug = context.SeenBatchHashesBySlug,
+                    ExistingHashesByPlatform = context.ExistingHashesByPlatform,
+                    LibraryFilesByPlatformCache = context.LibraryFilesByPlatformCache,
+                    LibraryFileByHashCache = context.LibraryFileByHashCache,
+                    PlatformsBySlugCache = context.PlatformsBySlugCache,
+                    GamesByPlatformCache = context.GamesByPlatformCache,
+                    GameIndexByPlatformCache = context.GameIndexByPlatformCache,
+                    DatFileByIdCache = context.DatFileByIdCache
+                };
+
                 ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
                 {
                     var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
                     var entryName = Path.GetFileName(entryKey);
                     var entryExt = Path.GetExtension(entryName);
+                    var entryDir = GetArchiveEntryDirectory(entryKey);
 
                     if (string.IsNullOrWhiteSpace(entryName) ||
                         entryName.StartsWith("._", StringComparison.Ordinal) ||
                         ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
                         ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey) ||
-                        ArchiveIntakeExtractor.ShouldSkipExtractedExtension(entryExt, options.UserRejectedExtensions) ||
-                        DiscSheetHelper.IsCompanionTrackExtension(entryExt))
+                        ArchiveIntakeExtractor.ShouldSkipExtractedExtension(entryExt, options.UserRejectedExtensions))
                     {
                         return;
                     }
@@ -1094,8 +1145,62 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         return;
                     }
 
+                    if (DiscSheetHelper.IsCompanionTrackExtension(entryExt) && sheetDirsInArchive.Contains(entryDir))
+                    {
+                        var trackHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        long trackSize = 0;
+                        var isDataTrackCandidate = entryExt.ToLowerInvariant() is ".bin" or ".img" or ".iso" or ".raw" or ".mdf";
+
+                        using (var trackStream = openStream())
+                        {
+                            if (isDataTrackCandidate)
+                            {
+                                RomStreamHasher.ComputeStreamHashes(trackStream, trackHashes, computeCrc32: true, computeSha256: true);
+                            }
+
+                            if (trackStream.CanSeek)
+                            {
+                                trackSize = trackStream.Length;
+                            }
+                        }
+
+                        if (!trackEntriesByDir.TryGetValue(entryDir, out var dirTracks))
+                        {
+                            dirTracks = new Dictionary<string, (Dictionary<string, string>, long)>(StringComparer.OrdinalIgnoreCase);
+                            trackEntriesByDir[entryDir] = dirTracks;
+                        }
+
+                        dirTracks[entryName] = (trackHashes, trackSize);
+                        trackTotalSizeByDir[entryDir] = trackTotalSizeByDir.GetValueOrDefault(entryDir) + trackSize;
+                        return;
+                    }
+
+                    if (DiscSheetHelper.IsDiscSheetExtension(entryExt))
+                    {
+                        var sheetHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        long sheetSize = 0;
+                        var trackRefs = new List<string>();
+
+                        using (var stream = openStream())
+                        using (var memStream = new MemoryStream())
+                        {
+                            stream.CopyTo(memStream);
+                            sheetSize = memStream.Length;
+                            memStream.Position = 0;
+                            RomStreamHasher.ComputeStreamHashes(memStream, sheetHashes, computeCrc32: true, computeSha256: true);
+
+                            if (sheetSize <= 512 * 1024)
+                            {
+                                var sheetText = System.Text.Encoding.UTF8.GetString(memStream.ToArray());
+                                trackRefs = DiscSheetHelper.ParseTrackReferencesFromText(entryExt, entryName, sheetText);
+                            }
+                        }
+
+                        deferredDiscSheets.Add((entryKey, entryName, entryDir, sheetSize, trackRefs, sheetHashes));
+                        return;
+                    }
+
                     if (!validExtensions.Contains(entryExt) &&
-                        !DiscSheetHelper.IsDiscSheetExtension(entryExt) &&
                         !entryExt.Equals(".zip", StringComparison.OrdinalIgnoreCase))
                     {
                         return;
@@ -1146,24 +1251,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         }
                     }
 
-                    var entryContext = new RomIntakeContext
-                    {
-                        PreferredPlatform = context.PreferredPlatform,
-                        PrecomputedHashes = hashes,
-                        CheckLibraryDuplicates = false,
-                        AllowBackfillLibraryHash = false,
-                        AllowDiscConversionVerification = false,
-                        TreatNullDatCacheAsVerified = context.TreatNullDatCacheAsVerified,
-                        SeenBatchHashesBySlug = context.SeenBatchHashesBySlug,
-                        ExistingHashesByPlatform = context.ExistingHashesByPlatform,
-                        LibraryFilesByPlatformCache = context.LibraryFilesByPlatformCache,
-                        PlatformsBySlugCache = context.PlatformsBySlugCache,
-                        GamesByPlatformCache = context.GamesByPlatformCache,
-                        GameIndexByPlatformCache = context.GameIndexByPlatformCache,
-                        DatFileByIdCache = context.DatFileByIdCache
-                    };
-
-                    var candidate = IdentifyFile(entryKey, entryContext);
+                    var candidate = IdentifyFile(entryKey, CreateEntryContext(hashes));
                     candidate.FilePath = $"{archivePath}#{entryKey}";
                     candidate.SourceArchivePath = archivePath;
                     candidate.ArchiveEntryPath = entryKey;
@@ -1171,6 +1259,50 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     candidate.Size = entrySize;
                     candidates.Add(candidate);
                 });
+
+                foreach (var (entryKey, entryName, entryDir, sheetSize, trackRefs, fallbackHashes) in deferredDiscSheets)
+                {
+                    var selectedHashes = fallbackHashes;
+                    var effectiveSize = sheetSize + trackTotalSizeByDir.GetValueOrDefault(entryDir);
+
+                    if (trackEntriesByDir.TryGetValue(entryDir, out var dirTracks) && dirTracks.Count > 0)
+                    {
+                        Dictionary<string, string> resolvedHashes = null;
+                        foreach (var rawRef in trackRefs)
+                        {
+                            var refFileName = Path.GetFileName(rawRef.Replace('\\', '/'));
+                            if (!string.IsNullOrWhiteSpace(refFileName) &&
+                                dirTracks.TryGetValue(refFileName, out var refTrack) &&
+                                RomHashHelper.HasAnyComputedHash(refTrack.Hashes))
+                            {
+                                resolvedHashes = refTrack.Hashes;
+                                break;
+                            }
+                        }
+
+                        if (resolvedHashes == null)
+                        {
+                            var largestTrack = dirTracks.Values
+                                .Where(t => RomHashHelper.HasAnyComputedHash(t.Hashes))
+                                .OrderByDescending(t => t.Size)
+                                .FirstOrDefault();
+                            resolvedHashes = largestTrack.Hashes;
+                        }
+
+                        if (RomHashHelper.HasAnyComputedHash(resolvedHashes))
+                        {
+                            selectedHashes = resolvedHashes;
+                        }
+                    }
+
+                    var candidate = IdentifyFile(entryKey, CreateEntryContext(selectedHashes));
+                    candidate.FilePath = $"{archivePath}#{entryKey}";
+                    candidate.SourceArchivePath = archivePath;
+                    candidate.ArchiveEntryPath = entryKey;
+                    candidate.FileName = entryName;
+                    candidate.Size = effectiveSize;
+                    candidates.Add(candidate);
+                }
             }
             catch (Exception ex)
             {
@@ -1302,9 +1434,10 @@ namespace NzbDrone.Core.MediaFiles.Intake
             }
 
             Game matchedGame = null;
+            PlatformGameIndex gameIndex = null;
             if (existingPlatform != null && _gameService != null)
             {
-                if (!context.GameIndexByPlatformCache.TryGetValue(existingPlatform.Id, out var gameIndex))
+                if (!context.GameIndexByPlatformCache.TryGetValue(existingPlatform.Id, out gameIndex))
                 {
                     if (!context.GamesByPlatformCache.TryGetValue(existingPlatform.Id, out var games))
                     {
@@ -1359,8 +1492,25 @@ namespace NzbDrone.Core.MediaFiles.Intake
             candidate.RegionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(
                 candidate.FilePath,
                 match.DatEntry.RomName ?? match.DatEntry.GameName ?? candidate.FileName);
-            candidate.Status = isDuplicate ? RomIntakeStatus.Duplicate : RomIntakeStatus.Verified;
-            candidate.Reason = isDuplicate ? "Duplicate of existing or batch ROM" : "Verified DAT match";
+            if (isDuplicate)
+            {
+                candidate.Status = RomIntakeStatus.Duplicate;
+                candidate.Reason = "Duplicate of existing or batch ROM";
+            }
+            else if (context.CheckLibraryDuplicates &&
+                     existingPlatform != null &&
+                     matchedGame == null &&
+                     gameIndex != null &&
+                     gameIndex.Games.Count > 0)
+            {
+                candidate.Status = RomIntakeStatus.Unverified;
+                candidate.Reason = $"Verified DAT match has no matching game entry in '{existingPlatform.Title}' catalog";
+            }
+            else
+            {
+                candidate.Status = RomIntakeStatus.Verified;
+                candidate.Reason = "Verified DAT match";
+            }
 
             return candidate;
         }
@@ -1506,9 +1656,115 @@ namespace NzbDrone.Core.MediaFiles.Intake
                    RegionHelper.IsBios(fileName, null, null, filePath);
         }
 
+        private RomFile FindMatchingLibraryFileForContext(
+            string filePath,
+            long fileSize,
+            Dictionary<string, string> hashes,
+            RomIntakeContext context)
+        {
+            if (context.AllowBackfillLibraryHash)
+            {
+                return FindMatchingLibraryFile(
+                    filePath,
+                    fileSize,
+                    hashes,
+                    allowDiskBackfill: true,
+                    context.LibraryFilesByPlatformCache);
+            }
+
+            if (_mediaFileService == null || hashes == null || hashes.Count == 0)
+            {
+                return null;
+            }
+
+            if (context.LibraryFileByHashCache == null)
+            {
+                context.LibraryFileByHashCache = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+                context.PlatformsBySlugCache ??= BuildPlatformsBySlugCache();
+
+                var platformIds = context.PlatformsBySlugCache.Values
+                    .Where(p => p != null && p.Id > 0)
+                    .Select(p => p.Id)
+                    .Distinct()
+                    .ToList();
+
+                if (platformIds.Count > 0)
+                {
+                    var libraryFiles = _mediaFileService.GetFilesBySeriesIds(platformIds);
+                    if (libraryFiles != null)
+                    {
+                        foreach (var rf in libraryFiles)
+                        {
+                            if (rf == null)
+                            {
+                                continue;
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(rf.ReleaseHash))
+                            {
+                                context.LibraryFileByHashCache.TryAdd(rf.ReleaseHash.Trim(), rf);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(rf.ChdHash))
+                            {
+                                context.LibraryFileByHashCache.TryAdd(rf.ChdHash.Trim(), rf);
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (context.LibraryFileByHashCache.Count == 0)
+            {
+                return null;
+            }
+
+            foreach (var key in new[] { "SHA-256", "SHA-1", "MD5", "CRC32", "CHD-SHA1" })
+            {
+                if (hashes.TryGetValue(key, out var val) &&
+                    !string.IsNullOrWhiteSpace(val) &&
+                    context.LibraryFileByHashCache.TryGetValue(val.Trim(), out var match))
+                {
+                    return match;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsDuplicateImportResult(ImportResult importResult)
+        {
+            if (importResult == null)
+            {
+                return false;
+            }
+
+            if (importResult.ImportDecision?.Rejections?.Any(rej =>
+                rej.Reason is ImportRejectionReason.DuplicateLibraryHash or ImportRejectionReason.GameAlreadyImported) == true)
+            {
+                return true;
+            }
+
+            return importResult.Errors?.Any(err =>
+                !string.IsNullOrWhiteSpace(err) &&
+                (err.Contains("already been imported", StringComparison.OrdinalIgnoreCase) ||
+                 err.Contains("matching hash", StringComparison.OrdinalIgnoreCase))) == true;
+        }
+
+        private static string GetArchiveEntryDirectory(string normalizedEntryKey)
+        {
+            if (string.IsNullOrWhiteSpace(normalizedEntryKey))
+            {
+                return string.Empty;
+            }
+
+            var lastSlash = normalizedEntryKey.LastIndexOf('/');
+            return lastSlash > 0 ? normalizedEntryKey.Substring(0, lastSlash) : string.Empty;
+        }
+
         private long GetSafeFileSize(string filePath)
         {
-            if (string.IsNullOrWhiteSpace(filePath) || _diskProvider == null)
+            if (string.IsNullOrWhiteSpace(filePath) || _diskProvider == null || !Path.IsPathRooted(filePath))
             {
                 return 0;
             }

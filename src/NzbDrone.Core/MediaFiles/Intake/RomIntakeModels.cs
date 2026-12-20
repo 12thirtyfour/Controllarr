@@ -257,6 +257,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         public Dictionary<string, HashSet<string>> SeenBatchHashesBySlug { get; set; } = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<int, HashSet<string>> ExistingHashesByPlatform { get; set; } = new Dictionary<int, HashSet<string>>();
         public Dictionary<int, List<RomFile>> LibraryFilesByPlatformCache { get; set; } = new Dictionary<int, List<RomFile>>();
+        public Dictionary<string, RomFile> LibraryFileByHashCache { get; set; }
         public Dictionary<string, Platform> PlatformsBySlugCache { get; set; }
         public Dictionary<int, List<Game>> GamesByPlatformCache { get; set; } = new Dictionary<int, List<Game>>();
         public Dictionary<int, PlatformGameIndex> GameIndexByPlatformCache { get; set; } = new Dictionary<int, PlatformGameIndex>();

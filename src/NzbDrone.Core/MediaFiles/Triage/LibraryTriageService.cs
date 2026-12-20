@@ -9,6 +9,7 @@ using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles.Archive;
+using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.MetadataSource.Game;
@@ -198,7 +199,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 var fullTracked = ResolveTrackedPath(rootPath, rf);
                 if (!string.IsNullOrWhiteSpace(fullTracked))
                 {
-                    trackedPathSet.Add(fullTracked);
+                    AddTrackedPathAndCompanions(trackedPathSet, fullTracked);
                     IndexTrackedRomHashes(fullTracked, rf, trackedByHash, _fileHashCacheService);
                 }
 
@@ -708,6 +709,11 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 }
             }
 
+            if (candidate.DatEntry != null)
+            {
+                item.Reason = $"DAT-verified ROM ({candidate.DatEntry.GameName ?? candidate.FileName}) is not linked to a library game entry";
+            }
+
             return item;
         }
 
@@ -792,11 +798,33 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 var full = ResolveTrackedPath(rootPath, rf);
                 if (!string.IsNullOrWhiteSpace(full))
                 {
-                    set.Add(full);
+                    AddTrackedPathAndCompanions(set, full);
                 }
             }
 
             return set;
+        }
+
+        private static void AddTrackedPathAndCompanions(HashSet<string> trackedPathSet, string fullTrackedPath)
+        {
+            if (trackedPathSet == null || string.IsNullOrWhiteSpace(fullTrackedPath))
+            {
+                return;
+            }
+
+            trackedPathSet.Add(fullTrackedPath);
+            if (!DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(fullTrackedPath)) || !File.Exists(fullTrackedPath))
+            {
+                return;
+            }
+
+            foreach (var trackPath in DiscSheetHelper.ResolveTrackFiles(fullTrackedPath))
+            {
+                if (!string.IsNullOrWhiteSpace(trackPath))
+                {
+                    trackedPathSet.Add(Path.GetFullPath(trackPath));
+                }
+            }
         }
 
         private static string ResolveTrackedPath(string rootPath, RomFile romFile)

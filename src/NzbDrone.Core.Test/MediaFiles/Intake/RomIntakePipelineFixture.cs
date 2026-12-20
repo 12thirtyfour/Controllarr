@@ -684,5 +684,209 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
             Mocker.GetMock<IGameService>().Verify(s => s.GetEpisodeBySeries(184), Times.Once());
             Mocker.GetMock<IGameService>().Verify(s => s.FindEpisodeByTitle(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>()), Times.Never());
         }
+
+        [Test]
+        public void should_detect_existing_library_duplicates_inside_multi_game_zip_and_not_pass_relative_entry_paths_to_disk_provider()
+        {
+            var zipPath = Path.Combine(_tempDir, "NestedPack.zip");
+            var dupBytes = new byte[] { 101, 102, 103, 104, 105, 106, 107, 108 };
+            var newBytes = new byte[] { 111, 112, 113, 114, 115, 116, 117, 118 };
+            var dupSha1 = Convert.ToHexString(SHA1.HashData(dupBytes)).ToLowerInvariant();
+            var newSha1 = Convert.ToHexString(SHA1.HashData(newBytes)).ToLowerInvariant();
+
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s1 = zip.CreateEntry("4 Betas, Prototypes, Revisions/Prototypes/Game1.nes").Open())
+                {
+                    s1.Write(dupBytes);
+                }
+
+                using (var s2 = zip.CreateEntry("4 Betas, Prototypes, Revisions/Prototypes/Game2.nes").Open())
+                {
+                    s2.Write(newBytes);
+                }
+            }
+
+            var nesPlatform = new Platform { Id = 30, CatalogId = 1001, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "NES") };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>()))
+                .Returns(new List<RomFile> { new RomFile { Id = 55, PlatformId = 30, ReleaseHash = dupSha1, RelativePath = "US/Game1.nes" } });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(30)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), dupSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Game1 (USA)", RomName = "Game1.nes", Sha1 = dupSha1 }
+                });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), newSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Game2 (USA)", RomName = "Game2.nes", Sha1 = newSha1 }
+                });
+
+            var scan = Subject.ScanPath(zipPath, new RomIntakeScanOptions { InspectArchivesInMemory = true });
+
+            scan.Candidates.Should().HaveCount(2);
+            scan.Candidates.Find(c => c.FileName == "Game1.nes").Status.Should().Be(RomIntakeStatus.Duplicate);
+            scan.Candidates.Find(c => c.FileName == "Game2.nes").Status.Should().Be(RomIntakeStatus.Verified);
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.GetFileSize(It.Is<string>(p => !Path.IsPathRooted(p))), Times.Never());
+        }
+
+        [Test]
+        public void should_not_fall_through_to_raw_copy_when_import_approved_rejects_duplicate_from_archive()
+        {
+            var zipPath = Path.Combine(_tempDir, "DupPack.zip");
+            var romBytes = new byte[] { 121, 122, 123, 124, 125, 126, 127, 128 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s = zip.CreateEntry("Game (USA).nes").Open())
+                {
+                    s.Write(romBytes);
+                }
+            }
+
+            var nesPath = Path.Combine(_tempDir, "Library", "NES_Dup");
+            var nesPlatform = new Platform { Id = 31, CatalogId = 1001, Title = "NES", TitleSlug = "nes", Path = nesPath };
+            var game = new Game { Id = 88, PlatformId = 31, Title = "Game", RegionNumber = 1, GameNumber = 1 };
+
+            var candidate = new RomIntakeCandidate
+            {
+                FilePath = $"{zipPath}#Game (USA).nes",
+                SourceArchivePath = zipPath,
+                ArchiveEntryPath = "Game (USA).nes",
+                FileName = "Game (USA).nes",
+                Status = RomIntakeStatus.Verified,
+                MatchedGame = game,
+                RegionFolder = "US",
+                Sha1 = sha1,
+                Hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["SHA-1"] = sha1 }
+            };
+
+            Mocker.GetMock<IImportApprovedGames>()
+                .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), true, null, ImportMode.Move))
+                .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                    new List<ImportResult>
+                    {
+                        new ImportResult(
+                            new ImportDecision(d[0].LocalEpisode, new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, "ROM with matching hash has already been imported")),
+                            "ROM with matching hash has already been imported")
+                    });
+
+            var commit = Subject.CommitLibraryCandidate(candidate, nesPlatform, RomIntakeCommitMode.Move);
+
+            commit.Imported.Should().BeFalse();
+            commit.SkippedDuplicate.Should().BeTrue();
+            Directory.Exists(nesPath).Should().BeFalse();
+        }
+
+        [Test]
+        public void should_compress_staged_rom_when_platform_compression_enabled_on_empty_catalog_platform()
+        {
+            var romPath = Path.Combine(_tempDir, "NewGame (USA).nes");
+            var romBytes = new byte[] { 131, 132, 133, 134, 135, 136, 137, 138 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            File.WriteAllBytes(romPath, romBytes);
+
+            var nesPath = Path.Combine(_tempDir, "Library", "NES_Zip");
+            var nesPlatform = new Platform
+            {
+                Id = 32,
+                CatalogId = 1001,
+                Title = "Nintendo Entertainment System",
+                TitleSlug = "nes",
+                Path = nesPath,
+                PreferredArchiveFormat = "zip"
+            };
+
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(32)).Returns(new List<Game>());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(32)).Returns(new List<RomFile>());
+
+            var candidate = new RomIntakeCandidate
+            {
+                FilePath = romPath,
+                FileName = "NewGame (USA).nes",
+                Status = RomIntakeStatus.Verified,
+                RegionFolder = "US",
+                Sha1 = sha1,
+                Hashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["SHA-1"] = sha1 }
+            };
+
+            var commit = Subject.CommitLibraryCandidate(candidate, nesPlatform, RomIntakeCommitMode.Move);
+
+            commit.Imported.Should().BeTrue();
+            File.Exists(Path.Combine(nesPath, "US", "NewGame (USA).zip")).Should().BeTrue();
+            File.Exists(Path.Combine(nesPath, "US", "NewGame (USA).nes")).Should().BeFalse();
+        }
+
+        [Test]
+        public void should_scan_standalone_bin_roms_and_cue_bin_pairs_inside_archive_using_data_track_hash()
+        {
+            var zipPath = Path.Combine(_tempDir, "MixedDiscAndCart.zip");
+            var track1Bytes = new byte[] { 1, 3, 5, 7, 9, 11, 13, 15 };
+            var sonicBytes = new byte[] { 2, 4, 6, 8, 10, 12, 14, 16 };
+            var track1Sha1 = Convert.ToHexString(SHA1.HashData(track1Bytes)).ToLowerInvariant();
+            var sonicSha1 = Convert.ToHexString(SHA1.HashData(sonicBytes)).ToLowerInvariant();
+            var cueText = "FILE \"Game (USA) (Track 1).bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n";
+
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s = zip.CreateEntry("Disc1/Game (USA).cue").Open())
+                {
+                    var cueBytes = System.Text.Encoding.UTF8.GetBytes(cueText);
+                    s.Write(cueBytes);
+                }
+
+                using (var s = zip.CreateEntry("Disc1/Game (USA) (Track 1).bin").Open())
+                {
+                    s.Write(track1Bytes);
+                }
+
+                using (var s = zip.CreateEntry("Carts/Sonic (USA).bin").Open())
+                {
+                    s.Write(sonicBytes);
+                }
+            }
+
+            var ps1 = new Platform { Id = 40, CatalogId = 1010, Title = "Sony PlayStation", TitleSlug = "ps1", Path = Path.Combine(_tempDir, "Library", "PS1") };
+            var genesis = new Platform { Id = 41, CatalogId = 1011, Title = "Sega Genesis", TitleSlug = "genesis", Path = Path.Combine(_tempDir, "Library", "Genesis") };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { ps1, genesis });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>())).Returns(new List<RomFile>());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(It.IsAny<int>())).Returns(new List<RomFile>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), track1Sha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "ps1",
+                    DatEntry = new DatEntry { GameName = "Game (USA)", RomName = "Game (USA) (Track 1).bin", Sha1 = track1Sha1 }
+                });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sonicSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "genesis",
+                    DatEntry = new DatEntry { GameName = "Sonic (USA)", RomName = "Sonic (USA).bin", Sha1 = sonicSha1 }
+                });
+
+            var scan = Subject.ScanPath(zipPath, new RomIntakeScanOptions { InspectArchivesInMemory = true });
+
+            scan.Candidates.Should().HaveCount(2);
+            var cueCandidate = scan.Candidates.Find(c => c.FileName == "Game (USA).cue");
+            cueCandidate.Should().NotBeNull();
+            cueCandidate.Status.Should().Be(RomIntakeStatus.Verified);
+            cueCandidate.PlatformSlug.Should().Be("ps1");
+            cueCandidate.Sha1.Should().Be(track1Sha1);
+
+            var binCandidate = scan.Candidates.Find(c => c.FileName == "Sonic (USA).bin");
+            binCandidate.Should().NotBeNull();
+            binCandidate.Status.Should().Be(RomIntakeStatus.Verified);
+            binCandidate.PlatformSlug.Should().Be("genesis");
+        }
     }
 }

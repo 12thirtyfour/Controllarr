@@ -738,30 +738,81 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 return actualPath;
             }
 
+            var isDiscSheet = DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(targetFileName));
+            var normalizedDir = Path.GetDirectoryName(normalizedTarget)?.Replace('\\', '/') ?? string.Empty;
+            var tempExtractRoot = Path.GetFullPath(tempExtractDir);
+            if (!tempExtractRoot.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                tempExtractRoot += Path.DirectorySeparatorChar;
+            }
+
             string extractedPath = null;
+            var extractedCompanions = new List<string>();
             ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
             {
-                if (extractedPath != null)
-                {
-                    return;
-                }
-
                 var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                if (!string.Equals(entryKey, normalizedTarget, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(Path.GetFileName(entryKey), targetFileName, StringComparison.OrdinalIgnoreCase))
+                var entryName = Path.GetFileName(entryKey);
+                var isTarget = extractedPath == null &&
+                               (string.Equals(entryKey, normalizedTarget, StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(entryName, targetFileName, StringComparison.OrdinalIgnoreCase));
+
+                if (isTarget)
+                {
+                    using var entryStream = openStream();
+                    using var outputStream = File.Create(actualPath);
+                    entryStream.CopyTo(outputStream);
+                    extractedPath = actualPath;
+                    return;
+                }
+
+                if (!isDiscSheet)
                 {
                     return;
                 }
 
-                using var entryStream = openStream();
-                using var outputStream = File.Create(actualPath);
-                entryStream.CopyTo(outputStream);
-                extractedPath = actualPath;
+                if (string.IsNullOrWhiteSpace(entryName) ||
+                    ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
+                    ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey) ||
+                    !DiscSheetHelper.IsCompanionTrackExtension(Path.GetExtension(entryName)))
+                {
+                    return;
+                }
+
+                var entryDir = Path.GetDirectoryName(entryKey)?.Replace('\\', '/') ?? string.Empty;
+                var isSameSubtree = string.Equals(entryDir, normalizedDir, StringComparison.OrdinalIgnoreCase) ||
+                                    (!string.IsNullOrEmpty(normalizedDir) &&
+                                     entryDir.StartsWith(normalizedDir + "/", StringComparison.OrdinalIgnoreCase));
+                if (!isSameSubtree)
+                {
+                    return;
+                }
+
+                var relativeSibling = !string.IsNullOrEmpty(normalizedDir) &&
+                                      entryKey.StartsWith(normalizedDir + "/", StringComparison.OrdinalIgnoreCase)
+                    ? entryKey.Substring(normalizedDir.Length + 1)
+                    : entryName;
+
+                var destPath = Path.GetFullPath(Path.Combine(tempExtractRoot, relativeSibling.Replace('/', Path.DirectorySeparatorChar)));
+                if (!destPath.StartsWith(tempExtractRoot, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                var destParent = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrWhiteSpace(destParent) && !Directory.Exists(destParent))
+                {
+                    Directory.CreateDirectory(destParent);
+                }
+
+                using var companionStream = openStream();
+                using var companionOutput = File.Create(destPath);
+                companionStream.CopyTo(companionOutput);
+                extractedCompanions.Add(rawKey);
             });
 
-            if (!string.IsNullOrWhiteSpace(extractedPath) &&
-                DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(extractedPath)))
+            if (!string.IsNullOrWhiteSpace(extractedPath) && isDiscSheet)
             {
+                companionEntries = extractedCompanions;
                 DiscSheetHelper.RepairSheetInPlaceIfNeeded(extractedPath);
             }
 

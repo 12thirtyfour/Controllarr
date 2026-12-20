@@ -83,6 +83,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 2 * 1024 * 1024, FileOptions.SequentialScan);
                         ComputeStreamHashes(stream, hashes, computeCrc32: true, computeSha256: false);
                     }
+                    catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                    {
+                        logger?.Debug("Skipping hash computation for vanished file {0}: {1}", filePath, ex.Message);
+                    }
                     catch (Exception ex)
                     {
                         logger?.Error(ex, $"Failed to compute hashes for {filePath}");
@@ -95,6 +99,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 {
                     using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 2 * 1024 * 1024, FileOptions.SequentialScan);
                     ComputeStreamHashes(stream, hashes, computeCrc32: true, computeSha256: computeSha256);
+                }
+                catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                {
+                    logger?.Debug("Skipping hash computation for vanished file {0}: {1}", filePath, ex.Message);
                 }
                 catch (Exception ex)
                 {
@@ -154,7 +162,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
             catch (Exception ex)
             {
-                if (IsCorruptArchiveException(ex))
+                if (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                {
+                    logger?.Debug("Skipping archive hash inspection for vanished file {0}: {1}", filePath, ex.Message);
+                }
+                else if (IsCorruptArchiveException(ex))
                 {
                     hashes["CORRUPT_ARCHIVE"] = ex.Message;
                     logger?.Warn(ex, "Detected corrupt archive {0}: {1}", filePath, ex.Message);

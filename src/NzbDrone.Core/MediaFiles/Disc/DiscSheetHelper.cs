@@ -127,6 +127,92 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return references;
         }
 
+        public static List<string> ParseTrackReferencesFromText(string sheetExtension, string sheetFileName, string content)
+        {
+            var ext = (sheetExtension ?? Path.GetExtension(sheetFileName) ?? string.Empty).ToLowerInvariant();
+            if (ext == ".ccd")
+            {
+                var baseName = Path.GetFileNameWithoutExtension(sheetFileName);
+                return string.IsNullOrWhiteSpace(baseName)
+                    ? new List<string>()
+                    : new List<string> { baseName + ".img", baseName + ".sub" };
+            }
+
+            if (ext == ".mds")
+            {
+                var baseName = Path.GetFileNameWithoutExtension(sheetFileName);
+                return string.IsNullOrWhiteSpace(baseName)
+                    ? new List<string>()
+                    : new List<string> { baseName + ".mdf" };
+            }
+
+            if (string.IsNullOrWhiteSpace(content) || (ext != ".cue" && ext != ".gdi"))
+            {
+                return new List<string>();
+            }
+
+            if (ext == ".gdi")
+            {
+                var gdiRefs = new List<string>();
+                var gdiSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using var reader = new StringReader(content);
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    var trackRef = TryParseGdiFileReference(line);
+                    if (!string.IsNullOrWhiteSpace(trackRef) && gdiSeen.Add(trackRef))
+                    {
+                        gdiRefs.Add(trackRef);
+                    }
+                }
+
+                return gdiRefs;
+            }
+
+            var cueBlocks = new List<(string Reference, bool IsDataTrack)>();
+            using (var reader = new StringReader(content))
+            {
+                string line;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    var fileRef = TryParseCueFileReference(line);
+                    if (!string.IsNullOrWhiteSpace(fileRef))
+                    {
+                        cueBlocks.Add((fileRef, false));
+                        continue;
+                    }
+
+                    if (cueBlocks.Count > 0 && IsCueDataTrackLine(line))
+                    {
+                        var lastIndex = cueBlocks.Count - 1;
+                        cueBlocks[lastIndex] = (cueBlocks[lastIndex].Reference, true);
+                    }
+                }
+            }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var dataTracks = new List<string>();
+            var otherTracks = new List<string>();
+            foreach (var (reference, isDataTrack) in cueBlocks)
+            {
+                if (!seen.Add(reference))
+                {
+                    continue;
+                }
+
+                if (isDataTrack)
+                {
+                    dataTracks.Add(reference);
+                }
+                else
+                {
+                    otherTracks.Add(reference);
+                }
+            }
+
+            return dataTracks.Concat(otherTracks).ToList();
+        }
+
         public static List<string> ResolveTrackFiles(string sheetPath)
         {
             var resolved = new List<string>();

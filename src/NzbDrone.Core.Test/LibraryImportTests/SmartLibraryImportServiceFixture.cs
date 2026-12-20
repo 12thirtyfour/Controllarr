@@ -156,7 +156,8 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             result.PlatformsProvisionedCount.Should().Be(1);
             result.AffectedPlatformIds.Should().ContainSingle(id => id == 55);
 
-            File.Exists(Path.Combine(ddDestRoot, "JPN", "Doshin.ndd")).Should().BeTrue();
+            File.Exists(Path.Combine(ddDestRoot, "JPN", "Doshin.zip")).Should().BeTrue();
+            File.Exists(Path.Combine(ddDestRoot, "JPN", "Doshin.ndd")).Should().BeFalse();
             File.Exists(unknownPath).Should().BeTrue();
 
             Mocker.GetMock<IManageCommandQueue>().Verify(

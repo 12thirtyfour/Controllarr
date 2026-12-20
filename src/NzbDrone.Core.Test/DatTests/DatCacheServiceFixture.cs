@@ -893,5 +893,49 @@ namespace NzbDrone.Core.Test.DatTests
             Subject.FindPlatformByHash("abcd1234", "abcd1234abcd1234abcd1234abcd1234abcd1234", preferredPlatformSlug: "gbc")?.PlatformSlug.Should().Be("gbc");
             Subject.FindPlatformByHash("abcd1234", "abcd1234abcd1234abcd1234abcd1234abcd1234", preferredPlatformSlug: "gb")?.PlatformSlug.Should().Be("gb");
         }
+
+        [Test]
+        public void Should_route_monochrome_ws_rom_to_ws_instead_of_wonderswan_color_smdb()
+        {
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "WonderSwan Color (SmokeMonster SMDB)",
+                    Description = "wonderswan",
+                    Category = "SMDB"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Anchorz Field (Japan)",
+                        RomName = "Anchorz Field (Japan).ws",
+                        SmdbPath = "1 WonderSwan/Anchorz Field (Japan).ws",
+                        Crc32 = "425eb893",
+                        Sha1 = "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b"
+                    }
+                });
+
+            Subject.Insert(
+                new DatFile
+                {
+                    Name = "Bandai - WonderSwan (No-Intro)",
+                    Description = "ws",
+                    Category = "No-Intro"
+                },
+                new List<DatEntry>
+                {
+                    new DatEntry
+                    {
+                        GameName = "Anchorz Field (Japan)",
+                        RomName = "Anchorz Field (Japan).ws",
+                        Crc32 = "425eb893",
+                        Sha1 = "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b"
+                    }
+                });
+
+            Subject.FindPlatformByHash("425eb893", "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b")?.PlatformSlug.Should().Be("ws");
+            Subject.FindPlatformByHash("425eb893", "06447c248afce04c4f4a1c3b5f7a4ab6f383c94b", preferredPlatformSlug: "wonderswan")?.PlatformSlug.Should().Be("ws");
+        }
     }
 }
