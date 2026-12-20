@@ -37,13 +37,19 @@ export const useImportFolders = () => {
   };
 };
 
-export const useImportFolder = (id: number, timeout: boolean) => {
+export const useImportFolder = (
+  id: number,
+  timeout: boolean,
+  enabled = true
+) => {
   const result = useApiQuery<ImportFolder>({
     path: `/importfolder/${id}`,
     queryParams: { timeout },
     queryOptions: {
       refetchOnWindowFocus: false,
       refetchOnMount: 'always',
+      enabled,
+      retry: false,
     },
   });
 

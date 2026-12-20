@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import Alert from 'Components/Alert';
+import FormLabel from 'Components/Form/FormLabel';
+import PathInput from 'Components/Form/PathInput';
 import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import SpinnerButton from 'Components/Link/SpinnerButton';
@@ -14,6 +16,8 @@ import useImportFolders, {
   useImportFolder,
 } from 'ImportFolder/useImportFolders';
 import useRootFolders, { useRootFolder } from 'RootFolder/useRootFolders';
+import { useIsWindows } from 'System/Status/useSystemStatus';
+import { InputChanged } from 'typings/inputs';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import styles from './ImportPlatform.module.css';
@@ -71,6 +75,9 @@ function ImportPlatform() {
     rootFolderId: string;
   }>();
   const sourceFolderId = parseInt(sourceFolderIdString, 10);
+  const hasSourceFolderId =
+    Number.isFinite(sourceFolderId) && sourceFolderId > 0;
+  const isWindows = useIsWindows();
 
   const {
     isFetching: importFoldersFetching,
@@ -84,38 +91,74 @@ function ImportPlatform() {
     isFetched: importFolderFetched,
     error: importFolderError,
     data: detailedImportFolder,
-  } = useImportFolder(sourceFolderId, false);
+  } = useImportFolder(sourceFolderId, false, hasSourceFolderId);
 
   const { data: fallbackRootFolder } = useRootFolder(
     sourceFolderId,
     false,
-    Boolean(importFolderError)
+    hasSourceFolderId && Boolean(importFolderError)
   );
 
   const { data: rootFolders = [] } = useRootFolders();
 
   const isLoading =
-    (importFoldersFetching && !importFoldersFetched && !detailedImportFolder) ||
-    (importFolderFetching && !importFolderFetched && !detailedImportFolder);
+    hasSourceFolderId &&
+    ((importFoldersFetching && !importFoldersFetched && !detailedImportFolder) ||
+      (importFolderFetching && !importFolderFetched && !detailedImportFolder));
   const isReady =
-    importFoldersFetched || importFolderFetched || !!fallbackRootFolder;
-  const loadError = importFolderError ?? importFoldersError;
+    !hasSourceFolderId ||
+    importFoldersFetched ||
+    importFolderFetched ||
+    !!fallbackRootFolder;
+  const loadError = hasSourceFolderId
+    ? (importFolderError ?? importFoldersError)
+    : null;
 
-  const path = useMemo(() => {
+  const initialFolderPath = useMemo(() => {
+    if (!hasSourceFolderId) {
+      return '';
+    }
+
     const importFolder =
       detailedImportFolder ??
       importFolders.find((r) => r.id === sourceFolderId) ??
       fallbackRootFolder;
 
     return importFolder?.path ?? '';
-  }, [detailedImportFolder, fallbackRootFolder, importFolders, sourceFolderId]);
+  }, [
+    detailedImportFolder,
+    fallbackRootFolder,
+    hasSourceFolderId,
+    importFolders,
+    sourceFolderId,
+  ]);
 
+  const [scanFolderPath, setScanFolderPath] = useState('');
+  const hasUserEditedPathRef = useRef(false);
+  const previousRouteIdRef = useRef(sourceFolderIdString);
   const [importMode, setImportMode] = useState<'Move' | 'Copy' | 'AdoptInPlace'>('Move');
   const [selectedRootFolder, setSelectedRootFolder] = useState<string>('');
   const [autoAddMissing, setAutoAddMissing] = useState(true);
   const [scanResult, setScanResult] = useState<SmartImportScanResult | null>(null);
   const [executeResult, setExecuteResult] = useState<SmartImportExecuteResult | null>(null);
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (previousRouteIdRef.current !== sourceFolderIdString) {
+      previousRouteIdRef.current = sourceFolderIdString;
+      hasUserEditedPathRef.current = false;
+      setScanFolderPath('');
+      setScanResult(null);
+      setExecuteResult(null);
+      setExpandedSlug(null);
+    }
+  }, [sourceFolderIdString]);
+
+  useEffect(() => {
+    if (initialFolderPath && !hasUserEditedPathRef.current) {
+      setScanFolderPath(initialFolderPath);
+    }
+  }, [initialFolderPath]);
 
   useEffect(() => {
     if (!selectedRootFolder && rootFolders.length > 0) {
@@ -154,39 +197,59 @@ function ImportPlatform() {
     path: '/import/smart/execute',
     method: 'POST',
     mutationOptions: {
-      onSuccess: (data) => {
+      onSuccess: (data, variables) => {
         setExecuteResult(data);
-        if (path) {
-          runSmartScan({ folderPath: path });
+        if (variables.folderPath) {
+          runSmartScan({ folderPath: variables.folderPath });
         }
       },
     },
   });
 
-  useEffect(() => {
-    if (isReady && path && !scanResult && !isScanning) {
-      runSmartScan({ folderPath: path });
-    }
-  }, [isReady, path, scanResult, isScanning, runSmartScan]);
+  const handleScanFolderChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      hasUserEditedPathRef.current = true;
+      setScanFolderPath(value ?? '');
+      setScanResult(null);
+      setExecuteResult(null);
+      setExpandedSlug(null);
+    },
+    []
+  );
 
-  const handleRescan = useCallback(() => {
-    if (path) {
-      runSmartScan({ folderPath: path });
+  const handleSelectSavedFolder = useCallback((folderPath: string) => {
+    hasUserEditedPathRef.current = true;
+    setScanFolderPath(folderPath);
+    setScanResult(null);
+    setExecuteResult(null);
+    setExpandedSlug(null);
+  }, []);
+
+  const handleScanFolder = useCallback(() => {
+    const trimmedPath = scanFolderPath.trim();
+    if (!trimmedPath) {
+      return;
     }
-  }, [path, runSmartScan]);
+
+    runSmartScan({ folderPath: trimmedPath });
+  }, [runSmartScan, scanFolderPath]);
 
   const handleImportAll = useCallback(() => {
-    if (!path) {
+    const trimmedPath = scanFolderPath.trim();
+    if (!trimmedPath) {
       return;
     }
 
     runSmartExecute({
-      folderPath: path,
+      folderPath: trimmedPath,
       rootFolderPath: selectedRootFolder,
       mode: importMode,
       autoAddMissingPlatforms: autoAddMissing,
     });
-  }, [path, selectedRootFolder, importMode, autoAddMissing, runSmartExecute]);
+  }, [scanFolderPath, selectedRootFolder, importMode, autoAddMissing, runSmartExecute]);
+
+  const trimmedScanPath = scanFolderPath.trim();
+  const folderPlaceholder = isWindows ? 'C:\\staging\\roms' : '/staging/roms';
 
   return (
     <PageContent title={translate('ImportPlatform')}>
@@ -194,7 +257,7 @@ function ImportPlatform() {
         <div className={styles.content}>
           <PageHeading
             scope="Hash-First Smart Import"
-            title={path ? path : translate('ImportPlatform')}
+            title={trimmedScanPath ? trimmedScanPath : translate('ImportPlatform')}
           />
 
           {isLoading ? <LoadingIndicator /> : null}
@@ -233,85 +296,141 @@ function ImportPlatform() {
             </div>
           ) : null}
 
-          {!loadError && isReady && path ? (
+          {!loadError && isReady ? (
             <div
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
+                display: 'grid',
                 gap: 12,
-                alignItems: 'center',
                 marginBottom: 16,
                 padding: 12,
                 borderRadius: 6,
                 background: 'rgba(255,255,255,0.03)',
               }}
             >
-              <label>
-                <span style={{ marginRight: 6 }}>Mode:</span>
-                <select
-                  value={importMode}
-                  disabled={isScanning || isImporting}
-                  onChange={(e) =>
-                    setImportMode(e.target.value as 'Move' | 'Copy' | 'AdoptInPlace')
-                  }
-                >
-                  <option value="Move">Move to Library</option>
-                  <option value="Copy">Copy to Library</option>
-                  <option value="AdoptInPlace">Adopt In-Place</option>
-                </select>
-              </label>
-
-              {rootFolders.length > 0 ? (
-                <label>
-                  <span style={{ marginRight: 6 }}>Target Root:</span>
-                  <select
-                    value={selectedRootFolder}
-                    disabled={isScanning || isImporting}
-                    onChange={(e) => setSelectedRootFolder(e.target.value)}
+              <div style={{ display: 'grid', gap: 6 }}>
+                <FormLabel>Base Folder to Scan</FormLabel>
+                <PathInput
+                  name="scanFolderPath"
+                  value={scanFolderPath}
+                  placeholder={folderPlaceholder}
+                  includeFiles={false}
+                  onChange={handleScanFolderChange}
+                />
+                {importFolders.length > 0 ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 8,
+                      alignItems: 'center',
+                      fontSize: 12,
+                    }}
                   >
-                    {rootFolders.map((rf) => (
-                      <option key={rf.id} value={rf.path}>
-                        {rf.path}
-                      </option>
+                    <span style={{ opacity: 0.75 }}>Saved source folders:</span>
+                    {importFolders.map((folder) => (
+                      <Button
+                        key={folder.id}
+                        kind={
+                          trimmedScanPath === folder.path
+                            ? kinds.PRIMARY
+                            : kinds.DEFAULT
+                        }
+                        isDisabled={isScanning || isImporting}
+                        onPress={() => handleSelectSavedFolder(folder.path)}
+                      >
+                        {folder.path}
+                      </Button>
                     ))}
+                  </div>
+                ) : null}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 12,
+                  alignItems: 'center',
+                }}
+              >
+                <label>
+                  <span style={{ marginRight: 6 }}>Mode:</span>
+                  <select
+                    value={importMode}
+                    disabled={isScanning || isImporting}
+                    onChange={(e) =>
+                      setImportMode(
+                        e.target.value as 'Move' | 'Copy' | 'AdoptInPlace'
+                      )
+                    }
+                  >
+                    <option value="Move">Move to Library</option>
+                    <option value="Copy">Copy to Library</option>
+                    <option value="AdoptInPlace">Adopt In-Place</option>
                   </select>
                 </label>
-              ) : null}
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
-                  type="checkbox"
-                  checked={autoAddMissing}
-                  disabled={isScanning || isImporting}
-                  onChange={(e) => setAutoAddMissing(e.target.checked)}
-                />
-                <span>Auto-add missing platforms</span>
-              </label>
+                {rootFolders.length > 0 ? (
+                  <label>
+                    <span style={{ marginRight: 6 }}>Target Root:</span>
+                    <select
+                      value={selectedRootFolder}
+                      disabled={isScanning || isImporting}
+                      onChange={(e) => setSelectedRootFolder(e.target.value)}
+                    >
+                      {rootFolders.map((rf) => (
+                        <option key={rf.id} value={rf.path}>
+                          {rf.path}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
 
-              <SpinnerButton
-                kind={kinds.DEFAULT}
-                isSpinning={isScanning}
-                isDisabled={isImporting}
-                onPress={handleRescan}
-              >
-                <Icon name={icons.REFRESH} />
-                {isScanning ? 'Scanning...' : 'Scan with Hash Index'}
-              </SpinnerButton>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={autoAddMissing}
+                    disabled={isScanning || isImporting}
+                    onChange={(e) => setAutoAddMissing(e.target.checked)}
+                  />
+                  <span>Auto-add missing platforms</span>
+                </label>
 
-              {scanResult && scanResult.verifiedCount > 0 ? (
                 <SpinnerButton
-                  kind={kinds.PRIMARY}
-                  isSpinning={isImporting}
-                  isDisabled={isScanning}
-                  onPress={handleImportAll}
+                  kind={scanResult ? kinds.DEFAULT : kinds.PRIMARY}
+                  isSpinning={isScanning}
+                  isDisabled={!trimmedScanPath || isImporting}
+                  onPress={handleScanFolder}
                 >
-                  <Icon name={icons.ADD} />
-                  {isImporting
-                    ? 'Importing...'
-                    : `Import ${scanResult.verifiedCount} Verified ROM(s)`}
+                  <Icon name={icons.REFRESH} />
+                  {isScanning ? 'Scanning...' : 'Scan Folder'}
                 </SpinnerButton>
-              ) : null}
+
+                {scanResult && scanResult.verifiedCount > 0 ? (
+                  <SpinnerButton
+                    kind={kinds.PRIMARY}
+                    isSpinning={isImporting}
+                    isDisabled={isScanning || !trimmedScanPath}
+                    onPress={handleImportAll}
+                  >
+                    <Icon name={icons.ADD} />
+                    {isImporting
+                      ? 'Importing...'
+                      : `Import ${scanResult.verifiedCount} Verified ROM(s)`}
+                  </SpinnerButton>
+                ) : null}
+              </div>
             </div>
+          ) : null}
+
+          {!loadError && isReady && !scanResult && !isScanning ? (
+            <Alert kind={kinds.INFO}>
+              Select or browse for the base folder you want to scan, then click{' '}
+              <strong>Scan Folder</strong>. Controllarr will recursively hash
+              ROMs and archives against your DAT catalogs without modifying any
+              files until you click <strong>Import</strong>.
+            </Alert>
           ) : null}
 
           {isScanning && !scanResult ? <LoadingIndicator /> : null}

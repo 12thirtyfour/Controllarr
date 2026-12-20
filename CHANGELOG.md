@@ -4,6 +4,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-20
+
+### Changed & Fixed
+- **Library Import Base Folder Prompt (`ImportPlatform.tsx`, `useImportFolders.ts`, `AppRoutes.tsx`)**:
+  - Updated `/add/import` to route directly to `ImportPlatform` with an editable **Base Folder to Scan** `PathInput` (plus quick-fill buttons for any saved import source folders), guarded `useImportFolder` with an optional `enabled` flag so `/add/import` never calls `/importfolder/NaN`, removed automatic mount scanning (eliminating retry loops on scan error), cleared stale scan results whenever the base folder changes, and refreshed the last-scanned folder after import execution.
+
+---
+
 ## 2026-12-19
 
 ### Added & Improved

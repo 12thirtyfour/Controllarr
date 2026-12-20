@@ -16,10 +16,6 @@ const AddNewPlatform = lazy(
 const ImportPlatform = lazy(
   () => import('AddPlatform/ImportPlatform/Import/ImportPlatform')
 );
-const ImportPlatformSelectFolder = lazy(
-  () =>
-    import('AddPlatform/ImportPlatform/SelectFolder/ImportPlatformSelectFolder')
-);
 const RomPatcherPage = lazy(() => import('RomPatcher/RomPatcherPage'));
 const ExportToSdPage = lazy(() => import('ExportToSd/ExportToSdPage'));
 const BiosSettings = lazy(() => import('Settings/Bios/BiosSettings'));
@@ -79,7 +75,7 @@ export function appRouteElements() {
 
       <Route path="/add/new" element={<AddNewPlatform />} />
 
-      <Route path="/add/import" element={<ImportPlatformSelectFolder />} />
+      <Route path="/add/import" element={<ImportPlatform />} />
 
       <Route path="/add/import/:rootFolderId" element={<ImportPlatform />} />
 
