@@ -1,17 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
-using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Bios;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
-using NzbDrone.Core.Games;
-using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
-using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Platforms.Commands;
 using NzbDrone.Core.RootFolders;
@@ -106,12 +104,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         private readonly IPlatformService _platformService;
         private readonly IAddPlatformService _addPlatformService;
         private readonly IRootFolderService _rootFolderService;
-        private readonly IMediaFileService _mediaFileService;
-        private readonly IDatCacheService _datCacheService;
-        private readonly IFileHashCacheService _fileHashCacheService;
-        private readonly IChdCacheService _chdCacheService;
-        private readonly IDiscCompressionService _discCompressionService;
         private readonly IManageCommandQueue _commandQueueManager;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public SmartLibraryImportService(
@@ -125,210 +119,45 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IFileHashCacheService fileHashCacheService = null,
             IChdCacheService chdCacheService = null,
             IDiscCompressionService discCompressionService = null,
-            IManageCommandQueue commandQueueManager = null)
+            IManageCommandQueue commandQueueManager = null,
+            IGameService gameService = null,
+            IImportApprovedGames importApprovedGames = null,
+            IBiosService biosService = null,
+            IConfigService configService = null,
+            IRomIntakePipeline romIntakePipeline = null)
         {
             _diskProvider = diskProvider;
             _platformService = platformService;
             _addPlatformService = addPlatformService;
             _rootFolderService = rootFolderService;
-            _mediaFileService = mediaFileService;
-            _datCacheService = datCacheService;
-            _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
-            _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
-            _discCompressionService = discCompressionService;
             _commandQueueManager = commandQueueManager;
             _logger = logger;
+            _romIntakePipeline = romIntakePipeline ?? new RomIntakePipeline(
+                diskProvider,
+                platformService,
+                gameService,
+                mediaFileService,
+                datCacheService,
+                logger,
+                importApprovedGames,
+                biosService,
+                discCompressionService,
+                configService,
+                importActivityService: null,
+                fileHashCacheService: fileHashCacheService,
+                chdCacheService: chdCacheService);
         }
 
         public SmartImportScanResult ScanFolder(string folderPath)
         {
-            var result = new SmartImportScanResult { FolderPath = folderPath };
-            if (string.IsNullOrWhiteSpace(folderPath) || !_diskProvider.FolderExists(folderPath))
+            var scan = _romIntakePipeline.ScanPath(folderPath, new RomIntakeScanOptions
             {
-                return result;
-            }
+                InspectArchivesInMemory = true,
+                IncludeBios = true,
+                AllowDiscConversionVerification = true
+            });
 
-            var allPlatforms = _platformService.GetAllSeries() ?? new List<Platform>();
-            var existingBySlug = new Dictionary<string, Platform>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in allPlatforms)
-            {
-                if (!string.IsNullOrWhiteSpace(p.TitleSlug))
-                {
-                    existingBySlug.TryAdd(p.TitleSlug, p);
-                }
-            }
-
-            var existingHashesByPlatform = new Dictionary<int, HashSet<string>>();
-            var seenBatchHashesBySlug = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-            var groupsBySlug = new Dictionary<string, SmartImportPlatformGroup>(StringComparer.OrdinalIgnoreCase);
-
-            var allFiles = (_diskProvider.GetFiles(folderPath, true) ?? Array.Empty<string>()).ToList();
-            var sheetDirs = new HashSet<string>(
-                allFiles
-                    .Where(f => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(f)))
-                    .Select(f => Path.GetDirectoryName(f) ?? string.Empty),
-                StringComparer.OrdinalIgnoreCase);
-
-            foreach (var filePath in allFiles)
-            {
-                var fileName = Path.GetFileName(filePath);
-                var ext = Path.GetExtension(fileName);
-                if (string.IsNullOrWhiteSpace(fileName) ||
-                    ArchiveRepackService.IsJunkEntry(filePath, fileName) ||
-                    RegionHelper.IsBios(fileName, null, null, filePath))
-                {
-                    continue;
-                }
-
-                if (DiscSheetHelper.IsCompanionTrackExtension(ext) &&
-                    sheetDirs.Contains(Path.GetDirectoryName(filePath) ?? string.Empty))
-                {
-                    continue;
-                }
-
-                if (!MediaFileExtensions.RomExtensions.Contains(ext) &&
-                    !ArchiveRepackService.IsArchiveExtension(ext) &&
-                    !DiscSheetHelper.IsDiscSheetExtension(ext))
-                {
-                    continue;
-                }
-
-                result.TotalFilesScanned++;
-                var size = _diskProvider.GetFileSize(filePath);
-
-                var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
-                    filePath,
-                    MediaFileExtensions.RomExtensions,
-                    _datCacheService,
-                    _logger,
-                    _discCompressionService,
-                    _fileHashCacheService,
-                    _chdCacheService);
-
-                hashes.TryGetValue("CRC32", out var crc32);
-                hashes.TryGetValue("SHA-1", out var sha1);
-                hashes.TryGetValue("MD5", out var md5);
-                hashes.TryGetValue("SHA-256", out var sha256);
-                hashes.TryGetValue("CHD-SHA1", out var chdSha1);
-
-                DatEntryWithPlatform match = null;
-                if (_datCacheService != null && !hashes.ContainsKey("CORRUPT_ARCHIVE"))
-                {
-                    match = !string.IsNullOrWhiteSpace(chdSha1)
-                        ? _datCacheService.FindPlatformByChdSha1(chdSha1)
-                        : _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256);
-                }
-
-                if (match?.DatEntry == null || string.IsNullOrWhiteSpace(match.PlatformSlug))
-                {
-                    result.UnverifiedCount++;
-                    result.UnverifiedItems.Add(new SmartImportScanItem
-                    {
-                        FilePath = filePath,
-                        FileName = fileName,
-                        Size = size,
-                        Status = SmartImportItemStatus.Unverified,
-                        Crc32 = crc32,
-                        Sha1 = sha1,
-                        ChdSha1 = chdSha1,
-                        Reason = hashes.ContainsKey("CORRUPT_ARCHIVE")
-                            ? "Corrupt or unreadable archive"
-                            : "No verified DAT hash match found"
-                    });
-                    continue;
-                }
-
-                var slug = match.PlatformSlug;
-                existingBySlug.TryGetValue(slug, out var existingPlatform);
-
-                var platformName = existingPlatform?.Title ?? slug;
-                var platformCatalogId = existingPlatform?.CatalogId ?? 0;
-                if (GameCatalogProxy.TryResolveBuiltInPlatform(0, slug, null, out var builtIn))
-                {
-                    platformName = existingPlatform?.Title ?? builtIn.Name;
-                    platformCatalogId = builtIn.CatalogId;
-                    slug = builtIn.Slug;
-                }
-
-                if (!groupsBySlug.TryGetValue(slug, out var group))
-                {
-                    group = new SmartImportPlatformGroup
-                    {
-                        PlatformSlug = slug,
-                        PlatformName = platformName,
-                        PlatformCatalogId = platformCatalogId,
-                        ExistingPlatformId = existingPlatform?.Id
-                    };
-                    groupsBySlug[slug] = group;
-                }
-
-                var isDuplicate = false;
-                if (existingPlatform != null)
-                {
-                    var libHashes = GetExistingHashes(existingPlatform.Id, existingHashesByPlatform);
-                    isDuplicate = MatchesHashSet(hashes, libHashes);
-                }
-
-                if (!isDuplicate)
-                {
-                    if (!seenBatchHashesBySlug.TryGetValue(slug, out var batchSet))
-                    {
-                        batchSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                        seenBatchHashesBySlug[slug] = batchSet;
-                    }
-
-                    if (MatchesHashSet(hashes, batchSet))
-                    {
-                        isDuplicate = true;
-                    }
-                    else
-                    {
-                        AddHashes(hashes, batchSet);
-                    }
-                }
-
-                var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(
-                    filePath,
-                    match.DatEntry.RomName ?? match.DatEntry.GameName ?? fileName);
-
-                var scanItem = new SmartImportScanItem
-                {
-                    FilePath = filePath,
-                    FileName = fileName,
-                    Size = size,
-                    Status = isDuplicate ? SmartImportItemStatus.Duplicate : SmartImportItemStatus.Verified,
-                    PlatformSlug = slug,
-                    PlatformName = platformName,
-                    ExistingPlatformId = existingPlatform?.Id,
-                    PlatformCatalogId = platformCatalogId,
-                    GameName = match.DatEntry.GameName ?? Path.GetFileNameWithoutExtension(fileName),
-                    RegionFolder = regionFolder,
-                    Crc32 = crc32,
-                    Sha1 = sha1,
-                    ChdSha1 = chdSha1,
-                    Reason = isDuplicate ? "Duplicate of existing or batch ROM" : "Verified DAT match"
-                };
-
-                group.Items.Add(scanItem);
-                if (isDuplicate)
-                {
-                    group.DuplicateCount++;
-                    result.DuplicateCount++;
-                }
-                else
-                {
-                    group.VerifiedCount++;
-                    group.VerifiedBytes += size;
-                    result.VerifiedCount++;
-                }
-            }
-
-            result.Platforms = groupsBySlug.Values
-                .OrderByDescending(g => g.VerifiedCount)
-                .ThenBy(g => g.PlatformName, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            return result;
+            return BuildScanResult(folderPath, scan);
         }
 
         public SmartImportExecuteResult ExecuteImport(SmartImportExecuteRequest request)
@@ -339,7 +168,14 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 return result;
             }
 
-            var scan = ScanFolder(request.FolderPath);
+            var intakeScan = _romIntakePipeline.ScanPath(request.FolderPath, new RomIntakeScanOptions
+            {
+                InspectArchivesInMemory = true,
+                IncludeBios = true,
+                AllowDiscConversionVerification = true
+            });
+
+            var scan = BuildScanResult(request.FolderPath, intakeScan);
             result.SkippedDuplicateCount = scan.DuplicateCount;
             result.SkippedUnverifiedCount = scan.UnverifiedCount;
 
@@ -357,33 +193,47 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
             var affectedPlatformIds = new HashSet<int>();
+            var platformsNeedingRefresh = new HashSet<int>();
+            var totalCandidatesByArchive = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var importedCandidatesByArchive = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var group in scan.Platforms)
+            foreach (var c in intakeScan.Candidates.Where(c => !string.IsNullOrWhiteSpace(c.SourceArchivePath)))
             {
-                var verifiedItems = group.Items
-                    .Where(i => i.Status == SmartImportItemStatus.Verified &&
-                                (selectedSet == null || selectedSet.Contains(i.FilePath)))
-                    .ToList();
+                totalCandidatesByArchive[c.SourceArchivePath] = totalCandidatesByArchive.GetValueOrDefault(c.SourceArchivePath) + 1;
+            }
 
-                if (verifiedItems.Count == 0)
-                {
-                    continue;
-                }
+            var commitMode = request.Mode switch
+            {
+                SmartImportMode.Copy => RomIntakeCommitMode.Copy,
+                SmartImportMode.AdoptInPlace => RomIntakeCommitMode.AdoptInPlace,
+                _ => RomIntakeCommitMode.Move
+            };
 
-                if (!platformsBySlug.TryGetValue(group.PlatformSlug, out var targetPlatform))
+            var groupedCandidates = intakeScan.Candidates
+                .Where(c => (c.Status is RomIntakeStatus.Verified or RomIntakeStatus.Bios) &&
+                            !string.IsNullOrWhiteSpace(c.PlatformSlug) &&
+                            (selectedSet == null || selectedSet.Contains(c.FilePath)))
+                .GroupBy(c => c.PlatformSlug, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var group in groupedCandidates)
+            {
+                var candidates = group.ToList();
+                var sample = candidates[0];
+
+                if (!platformsBySlug.TryGetValue(sample.PlatformSlug, out var targetPlatform))
                 {
-                    if (!request.AutoAddMissingPlatforms || group.PlatformCatalogId <= 0 || string.IsNullOrWhiteSpace(effectiveRoot))
+                    if (!request.AutoAddMissingPlatforms || sample.PlatformCatalogId <= 0 || string.IsNullOrWhiteSpace(effectiveRoot))
                     {
-                        result.FailedCount += verifiedItems.Count;
-                        result.Errors.Add($"Platform '{group.PlatformName}' is not in library and could not be auto-provisioned.");
+                        result.FailedCount += candidates.Count;
+                        result.Errors.Add($"Platform '{sample.PlatformName}' is not in library and could not be auto-provisioned.");
                         continue;
                     }
 
                     targetPlatform = _addPlatformService.AddSeries(new Platform
                     {
-                        CatalogId = group.PlatformCatalogId,
-                        Title = group.PlatformName,
-                        TitleSlug = group.PlatformSlug,
+                        CatalogId = sample.PlatformCatalogId,
+                        Title = sample.PlatformName,
+                        TitleSlug = sample.PlatformSlug,
                         RootFolderPath = effectiveRoot,
                         Monitored = true,
                         RegionFolder = true,
@@ -392,160 +242,164 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     if (targetPlatform == null || string.IsNullOrWhiteSpace(targetPlatform.Path))
                     {
-                        result.FailedCount += verifiedItems.Count;
-                        result.Errors.Add($"Failed to provision platform '{group.PlatformName}'.");
+                        result.FailedCount += candidates.Count;
+                        result.Errors.Add($"Failed to provision platform '{sample.PlatformName}'.");
                         continue;
                     }
 
-                    platformsBySlug[group.PlatformSlug] = targetPlatform;
+                    platformsBySlug[sample.PlatformSlug] = targetPlatform;
                     result.PlatformsProvisionedCount++;
+                    platformsNeedingRefresh.Add(targetPlatform.Id);
                 }
 
                 affectedPlatformIds.Add(targetPlatform.Id);
 
-                foreach (var item in verifiedItems)
+                foreach (var candidate in candidates)
                 {
-                    try
+                    var commitResult = _romIntakePipeline.CommitLibraryCandidate(candidate, targetPlatform, commitMode);
+                    if (commitResult.Imported)
                     {
-                        var regionDir = Path.Combine(targetPlatform.Path, item.RegionFolder ?? "Other Regions");
-                        var isDisc = FileNameBuilder.IsDiscBasedGame(targetPlatform, MediaFileExtensions.GetRomExtension(item.FilePath), item.GameName);
-                        var targetDir = isDisc
-                            ? Path.Combine(regionDir, FileNameBuilder.CleanFolderName(Path.GetFileNameWithoutExtension(item.FileName)))
-                            : regionDir;
-
-                        if (!_diskProvider.FolderExists(targetDir))
-                        {
-                            _diskProvider.CreateFolder(targetDir);
-                        }
-
-                        var destPath = Path.Combine(targetDir, item.FileName);
-                        if (item.FilePath.PathEquals(destPath))
-                        {
-                            result.ImportedCount++;
-                            continue;
-                        }
-
-                        if (_diskProvider.FileExists(destPath))
-                        {
-                            result.SkippedDuplicateCount++;
-                            continue;
-                        }
-
-                        TransferItemWithCompanions(item.FilePath, destPath, request.Mode);
                         result.ImportedCount++;
+                        if (commitResult.NeedsPlatformRefresh)
+                        {
+                            platformsNeedingRefresh.Add(targetPlatform.Id);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(candidate.SourceArchivePath))
+                        {
+                            importedCandidatesByArchive[candidate.SourceArchivePath] =
+                                importedCandidatesByArchive.GetValueOrDefault(candidate.SourceArchivePath) + 1;
+                        }
                     }
-                    catch (Exception ex)
+                    else if (commitResult.SkippedDuplicate)
                     {
-                        _logger.Warn(ex, "Smart import failed for '{0}'", item.FilePath);
+                        result.SkippedDuplicateCount++;
+                    }
+                    else
+                    {
                         result.FailedCount++;
-                        result.Errors.Add($"{item.FileName}: {ex.Message}");
+                        if (!string.IsNullOrWhiteSpace(commitResult.Error))
+                        {
+                            result.Errors.Add($"{candidate.FileName}: {commitResult.Error}");
+                        }
+                    }
+                }
+            }
+
+            if (commitMode == RomIntakeCommitMode.Move)
+            {
+                foreach (var (archivePath, totalCount) in totalCandidatesByArchive)
+                {
+                    if (importedCandidatesByArchive.GetValueOrDefault(archivePath) == totalCount &&
+                        _diskProvider.FileExists(archivePath))
+                    {
+                        try
+                        {
+                            _diskProvider.DeleteFile(archivePath);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Debug(ex, "Unable to delete source archive '{0}' after smart import", archivePath);
+                        }
                     }
                 }
             }
 
             result.AffectedPlatformIds = affectedPlatformIds.OrderBy(id => id).ToList();
-            if (result.AffectedPlatformIds.Count > 0)
+            if (platformsNeedingRefresh.Count > 0)
             {
-                _commandQueueManager?.Push(new RefreshPlatformCommand(result.AffectedPlatformIds, true));
+                _commandQueueManager?.Push(new RefreshPlatformCommand(platformsNeedingRefresh.OrderBy(id => id).ToList(), true));
             }
 
             return result;
         }
 
-        private void TransferItemWithCompanions(string sourcePath, string destPath, SmartImportMode mode)
+        private static SmartImportScanResult BuildScanResult(string folderPath, RomIntakeScanResult intakeScan)
         {
-            var filesToTransfer = new List<(string Src, string Dst)> { (sourcePath, destPath) };
-            var ext = Path.GetExtension(sourcePath);
-
-            if (DiscSheetHelper.IsDiscSheetExtension(ext))
+            var result = new SmartImportScanResult
             {
-                var sourceDir = Path.GetDirectoryName(sourcePath) ?? string.Empty;
-                var destDir = Path.GetDirectoryName(destPath) ?? string.Empty;
-                foreach (var trackPath in DiscSheetHelper.ResolveTrackFiles(sourcePath))
-                {
-                    if (_diskProvider.FileExists(trackPath))
-                    {
-                        var rel = Path.GetRelativePath(sourceDir, trackPath);
-                        filesToTransfer.Add((trackPath, Path.Combine(destDir, rel)));
-                    }
-                }
+                FolderPath = folderPath,
+                TotalFilesScanned = intakeScan?.TotalFilesScanned ?? 0
+            };
+
+            if (intakeScan?.Candidates == null)
+            {
+                return result;
             }
 
-            foreach (var (src, dst) in filesToTransfer)
+            var groupsBySlug = new Dictionary<string, SmartImportPlatformGroup>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var candidate in intakeScan.Candidates)
             {
-                var dstDir = Path.GetDirectoryName(dst);
-                if (!string.IsNullOrWhiteSpace(dstDir) && !_diskProvider.FolderExists(dstDir))
+                if (candidate.Status is RomIntakeStatus.Unverified or RomIntakeStatus.Corrupt ||
+                    string.IsNullOrWhiteSpace(candidate.PlatformSlug))
                 {
-                    _diskProvider.CreateFolder(dstDir);
+                    result.UnverifiedCount++;
+                    result.UnverifiedItems.Add(new SmartImportScanItem
+                    {
+                        FilePath = candidate.FilePath,
+                        FileName = candidate.FileName,
+                        Size = candidate.Size,
+                        Status = SmartImportItemStatus.Unverified,
+                        Crc32 = candidate.Crc32,
+                        Sha1 = candidate.Sha1,
+                        ChdSha1 = candidate.ChdSha1,
+                        Reason = candidate.Reason
+                    });
+                    continue;
                 }
 
-                if (mode == SmartImportMode.Copy)
+                if (!groupsBySlug.TryGetValue(candidate.PlatformSlug, out var group))
                 {
-                    _diskProvider.CopyFile(src, dst, false);
+                    group = new SmartImportPlatformGroup
+                    {
+                        PlatformSlug = candidate.PlatformSlug,
+                        PlatformName = candidate.PlatformName,
+                        PlatformCatalogId = candidate.PlatformCatalogId,
+                        ExistingPlatformId = candidate.ExistingPlatform?.Id
+                    };
+                    groupsBySlug[candidate.PlatformSlug] = group;
+                }
+
+                var isDuplicate = candidate.Status == RomIntakeStatus.Duplicate;
+                var scanItem = new SmartImportScanItem
+                {
+                    FilePath = candidate.FilePath,
+                    FileName = candidate.FileName,
+                    Size = candidate.Size,
+                    Status = isDuplicate ? SmartImportItemStatus.Duplicate : SmartImportItemStatus.Verified,
+                    PlatformSlug = candidate.PlatformSlug,
+                    PlatformName = candidate.PlatformName,
+                    ExistingPlatformId = candidate.ExistingPlatform?.Id,
+                    PlatformCatalogId = candidate.PlatformCatalogId,
+                    GameName = candidate.GameName,
+                    RegionFolder = candidate.RegionFolder,
+                    Crc32 = candidate.Crc32,
+                    Sha1 = candidate.Sha1,
+                    ChdSha1 = candidate.ChdSha1,
+                    Reason = candidate.Reason
+                };
+
+                group.Items.Add(scanItem);
+                if (isDuplicate)
+                {
+                    group.DuplicateCount++;
+                    result.DuplicateCount++;
                 }
                 else
                 {
-                    _diskProvider.MoveFile(src, dst, false);
-                }
-            }
-        }
-
-        private HashSet<string> GetExistingHashes(int platformId, Dictionary<int, HashSet<string>> cache)
-        {
-            if (cache.TryGetValue(platformId, out var set))
-            {
-                return set;
-            }
-
-            set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var files = _mediaFileService?.GetFilesBySeries(platformId);
-            if (files != null)
-            {
-                foreach (var f in files)
-                {
-                    if (!string.IsNullOrWhiteSpace(f?.ReleaseHash))
-                    {
-                        set.Add(f.ReleaseHash.Trim());
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(f?.ChdHash))
-                    {
-                        set.Add(f.ChdHash.Trim());
-                    }
+                    group.VerifiedCount++;
+                    group.VerifiedBytes += candidate.Size;
+                    result.VerifiedCount++;
                 }
             }
 
-            cache[platformId] = set;
-            return set;
-        }
+            result.Platforms = groupsBySlug.Values
+                .OrderByDescending(g => g.VerifiedCount)
+                .ThenBy(g => g.PlatformName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-        private static bool MatchesHashSet(Dictionary<string, string> hashes, HashSet<string> set)
-        {
-            if (hashes == null || set == null || set.Count == 0)
-            {
-                return false;
-            }
-
-            foreach (var key in new[] { "CRC32", "SHA-1", "MD5", "SHA-256", "CHD-SHA1", "CHD-RAW-SHA1" })
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val) && set.Contains(val.Trim()))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static void AddHashes(Dictionary<string, string> hashes, HashSet<string> set)
-        {
-            foreach (var key in new[] { "CRC32", "SHA-1", "MD5", "SHA-256", "CHD-SHA1", "CHD-RAW-SHA1" })
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    set.Add(val.Trim());
-                }
-            }
+            return result;
         }
     }
 }

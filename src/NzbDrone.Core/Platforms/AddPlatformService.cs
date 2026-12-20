@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using FluentValidation;
 using FluentValidation.Results;
@@ -10,14 +8,15 @@ using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Bios;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
-using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.Game;
@@ -48,8 +47,7 @@ namespace NzbDrone.Core.Platforms
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IConfigService _configService;
         private readonly IRefreshGameService _refreshGameService;
-        private readonly IMediaFileService _mediaFileService;
-        private readonly IDatCacheService _datCacheService;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public AddPlatformService(IPlatformService seriesService,
@@ -66,7 +64,11 @@ namespace NzbDrone.Core.Platforms
                                 IConfigService configService = null,
                                 IRefreshGameService refreshGameService = null,
                                 IMediaFileService mediaFileService = null,
-                                IDatCacheService datCacheService = null)
+                                IDatCacheService datCacheService = null,
+                                IBiosService biosService = null,
+                                IDiscCompressionService discCompressionService = null,
+                                IImportApprovedGames importApprovedGames = null,
+                                IRomIntakePipeline romIntakePipeline = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -80,9 +82,18 @@ namespace NzbDrone.Core.Platforms
             _commandQueueManager = commandQueueManager;
             _configService = configService;
             _refreshGameService = refreshGameService;
-            _mediaFileService = mediaFileService;
-            _datCacheService = datCacheService;
             _logger = logger;
+            _romIntakePipeline = romIntakePipeline ?? new RomIntakePipeline(
+                diskProvider,
+                seriesService,
+                episodeService,
+                mediaFileService,
+                datCacheService,
+                logger,
+                importApprovedGames,
+                biosService,
+                discCompressionService,
+                configService);
         }
 
         public void Execute(ImportPlatformFilesCommand message)
@@ -380,40 +391,7 @@ namespace NzbDrone.Core.Platforms
 
         private void ImportIncomingFilesToPlatform(Platform series, string incomingSourcePath, HashSet<int> routedPlatformIds = null)
         {
-            if (_diskProvider == null || string.IsNullOrWhiteSpace(series?.Path))
-            {
-                return;
-            }
-
-            try
-            {
-                var platformHashesCache = new Dictionary<int, HashSet<string>>();
-                var candidateArchive = ResolveCandidateArchive(incomingSourcePath);
-                if (string.IsNullOrWhiteSpace(candidateArchive))
-                {
-                    candidateArchive = ResolveCandidateArchive(series.Path);
-                }
-
-                if (!string.IsNullOrWhiteSpace(candidateArchive) && _diskProvider.FileExists(candidateArchive))
-                {
-                    ExtractArchiveToDirectory(candidateArchive, series.Path, series, platformHashesCache);
-                }
-                else if (!string.IsNullOrWhiteSpace(incomingSourcePath) &&
-                         _diskProvider.FolderExists(incomingSourcePath) &&
-                         !incomingSourcePath.PathEquals(series.Path))
-                {
-                    CopyFolderContent(incomingSourcePath, series.Path, series, routedPlatformIds, platformHashesCache);
-                }
-
-                if (_diskProvider.FolderExists(series.Path))
-                {
-                    OrganizeLooseFilesInPlatformDirectory(series.Path, series, routedPlatformIds, platformHashesCache);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Unable to import incoming files for {0} from {1}", series.Title, incomingSourcePath);
-            }
+            _romIntakePipeline.ImportIncomingToPlatform(series, incomingSourcePath, routedPlatformIds);
         }
 
         private Platform AddGameOrParentPlatform(Platform newSeries, GameCatalogEntry gameEntry)
@@ -563,42 +541,6 @@ namespace NzbDrone.Core.Platforms
             }
         }
 
-        private string ResolveCandidateArchive(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path) || _diskProvider == null)
-            {
-                return string.Empty;
-            }
-
-            if (_diskProvider.FileExists(path) &&
-                ArchiveRepackService.IsArchiveExtension(Path.GetExtension(path)))
-            {
-                return path;
-            }
-
-            if (_diskProvider.FolderExists(path))
-            {
-                return string.Empty;
-            }
-
-            if (_diskProvider.FileExists(path + ".zip"))
-            {
-                return path + ".zip";
-            }
-
-            if (_diskProvider.FileExists(path + ".7z"))
-            {
-                return path + ".7z";
-            }
-
-            if (_diskProvider.FileExists(path + ".rar"))
-            {
-                return path + ".rar";
-            }
-
-            return string.Empty;
-        }
-
         private void ImportIncomingContentToExistingPlatform(Platform incoming, Platform existing)
         {
             try
@@ -635,651 +577,6 @@ namespace NzbDrone.Core.Platforms
             catch (Exception ex)
             {
                 _logger.Warn(ex, "Failed to import incoming content for existing platform {0}", existing.Title);
-            }
-        }
-
-        private void ExtractArchiveToDirectory(string archivePath, string destinationDirectory, Platform platform, Dictionary<int, HashSet<string>> platformHashesCache = null)
-        {
-            if (!_diskProvider.FolderExists(destinationDirectory))
-            {
-                _diskProvider.CreateFolder(destinationDirectory);
-            }
-
-            platformHashesCache ??= new Dictionary<int, HashSet<string>>();
-
-            var archiveExt = Path.GetExtension(archivePath);
-            if (!ArchiveRepackService.IsArchiveExtension(archiveExt))
-            {
-                _logger.Warn("Skipping unsupported archive format '{0}' for platform '{1}'", archivePath, platform?.Title);
-                return;
-            }
-
-            var archiveFileName = Path.GetFileName(archivePath);
-            var stopwatch = Stopwatch.StartNew();
-            var extractedCount = 0;
-            var lastProgressLogMs = 0L;
-
-            _logger.Info("Extracting archive '{0}' into platform directory '{1}'...", archiveFileName, destinationDirectory);
-
-            try
-            {
-                const int maxNestedArchiveDepth = 5;
-                var validExtensions = MediaFileExtensions.RomExtensions;
-                var nestedArchiveQueue = new Queue<(string ArchivePath, string OuterEntryPath, int Depth)>();
-                var savedThisRun = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(platform);
-
-                void ProcessExtractedEntry(string entryFullName, Func<Stream> openEntryStream, string sourceVirtualPrefix, int currentDepth, string multiTrackGameDir)
-                {
-                    var normalizedFullName = ArchiveRepackService.NormalizeArchiveEntryPath(entryFullName);
-                    var entryFileName = Path.GetFileName(normalizedFullName);
-                    if (string.IsNullOrWhiteSpace(entryFileName) ||
-                        ArchiveRepackService.IsJunkEntry(normalizedFullName, entryFileName) ||
-                        ArchiveRepackService.IsNonRomArchiveJunkFile(normalizedFullName))
-                    {
-                        return;
-                    }
-
-                    var ext = Path.GetExtension(entryFileName);
-                    var isArchive = ArchiveRepackService.IsArchiveExtension(ext);
-                    var isValidRomOrTrack = validExtensions.Contains(ext) || DiscSheetHelper.IsCompanionTrackExtension(ext);
-                    if (!isArchive && !isValidRomOrTrack)
-                    {
-                        return;
-                    }
-
-                    var virtualPath = string.IsNullOrWhiteSpace(sourceVirtualPrefix)
-                        ? normalizedFullName
-                        : sourceVirtualPrefix + "/" + normalizedFullName;
-
-                    var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(virtualPath, entryFileName);
-                    var targetRegionDir = !string.IsNullOrWhiteSpace(multiTrackGameDir) && !regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) && !isArchive
-                        ? multiTrackGameDir
-                        : Path.Combine(destinationDirectory, regionFolder);
-
-                    if (!_diskProvider.FolderExists(targetRegionDir))
-                    {
-                        _diskProvider.CreateFolder(targetRegionDir);
-                    }
-
-                    var destFile = Path.Combine(targetRegionDir, entryFileName);
-                    if (isArchive && (_diskProvider.FileExists(destFile) && !savedThisRun.Contains(destFile)))
-                    {
-                        destFile = Path.Combine(targetRegionDir, Guid.NewGuid().ToString("N")[..8] + "_" + entryFileName);
-                    }
-
-                    var wroteFile = false;
-                    if (!_diskProvider.FileExists(destFile) || savedThisRun.Contains(destFile))
-                    {
-                        using var stream = openEntryStream();
-                        _diskProvider.SaveStream(stream, destFile);
-                        savedThisRun.Add(destFile);
-                        wroteFile = true;
-                    }
-
-                    if (isArchive)
-                    {
-                        if (currentDepth < maxNestedArchiveDepth)
-                        {
-                            nestedArchiveQueue.Enqueue((destFile, virtualPath, currentDepth + 1));
-                        }
-
-                        return;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(multiTrackGameDir) &&
-                        !regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) &&
-                        File.Exists(destFile))
-                    {
-                        var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(destFile, validExtensions, _datCacheService, _logger);
-                        if (!IsVerifiedInDatCache(hashes, platform))
-                        {
-                            _logger.Warn("Skipping extracted ROM '{0}' with no verified DAT hash", entryFileName);
-                            if (wroteFile && _diskProvider.FileExists(destFile))
-                            {
-                                _diskProvider.DeleteFile(destFile);
-                            }
-
-                            return;
-                        }
-
-                        var targetHashes = GetExistingHashesForPlatform(platform?.Id ?? 0, platformHashesCache);
-                        if (HasAnyMatchingHash(hashes, targetHashes))
-                        {
-                            _logger.Debug("Skipping extracted duplicate ROM '{0}'; hash already exists in {1}", entryFileName, platform?.Title ?? "library");
-                            if (wroteFile && _diskProvider.FileExists(destFile))
-                            {
-                                _diskProvider.DeleteFile(destFile);
-                            }
-
-                            return;
-                        }
-
-                        AddHashesToSet(hashes, targetHashes);
-                    }
-
-                    if (shouldCompress &&
-                        string.IsNullOrWhiteSpace(multiTrackGameDir) &&
-                        !regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) &&
-                        RomFileMovingService.IsZipCompressibleRom(ext, platform, destFile))
-                    {
-                        ArchiveRepackService.TryCompressFileToZipInPlace(destFile, out _, _logger);
-                    }
-
-                    extractedCount++;
-                    var elapsedMs = stopwatch.ElapsedMilliseconds;
-                    if (extractedCount % 100 == 0 || elapsedMs - lastProgressLogMs >= 30000)
-                    {
-                        lastProgressLogMs = elapsedMs;
-                        _logger.Info("Extracting '{0}': {1} ROM file(s) extracted so far ({2:F1}s elapsed)...", archiveFileName, extractedCount, stopwatch.Elapsed.TotalSeconds);
-                    }
-                }
-
-                ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
-                    ProcessExtractedEntry(rawKey, openStream, null, 0, null));
-
-                while (nestedArchiveQueue.Count > 0)
-                {
-                    var (innerArchivePath, outerEntryFullName, depth) = nestedArchiveQueue.Dequeue();
-                    if (!_diskProvider.FileExists(innerArchivePath))
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        var innerEntryPaths = ArchiveRepackService.ListArchiveEntryPaths(innerArchivePath);
-                        var validEntries = innerEntryPaths
-                            .Select(ArchiveRepackService.NormalizeArchiveEntryPath)
-                            .Where(p =>
-                            {
-                                var name = Path.GetFileName(p);
-                                var ext = Path.GetExtension(name);
-                                return !ArchiveRepackService.IsJunkEntry(p, name) &&
-                                       !ArchiveRepackService.IsNonRomArchiveJunkFile(p) &&
-                                       (ArchiveRepackService.IsArchiveExtension(ext) ||
-                                        validExtensions.Contains(ext) ||
-                                        DiscSheetHelper.IsCompanionTrackExtension(ext));
-                            })
-                            .ToList();
-
-                        if (validEntries.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        var innerExtOfArchive = Path.GetExtension(innerArchivePath);
-                        var hasNestedArchives = validEntries.Any(p => ArchiveRepackService.IsArchiveExtension(Path.GetExtension(p)));
-                        var hasCueSheet = validEntries.Any(p => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(p)));
-                        var singleEntryPath = !hasNestedArchives && !hasCueSheet && validEntries.Count == 1 ? validEntries[0] : null;
-                        var singleEntryName = singleEntryPath != null ? Path.GetFileName(singleEntryPath) : null;
-                        var singleEntryExt = singleEntryName != null ? Path.GetExtension(singleEntryName) : null;
-                        var singleVirtualPath = singleEntryName != null ? outerEntryFullName + "/" + singleEntryPath : null;
-                        var singleRegionFolder = singleEntryName != null
-                            ? GameCatalogProxy.ResolveCanonicalRegionFolderForRom(singleVirtualPath, singleEntryName)
-                            : null;
-
-                        var keptAsCleanSingleZip = false;
-                        if (singleEntryName != null &&
-                            innerExtOfArchive.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                            shouldCompress &&
-                            !singleRegionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) &&
-                            RomFileMovingService.IsZipCompressibleRom(singleEntryExt, platform))
-                        {
-                            try
-                            {
-                                using var testZip = ZipFile.OpenRead(innerArchivePath);
-                                var matchingZipEntry = testZip.Entries.FirstOrDefault(e =>
-                                    !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\") &&
-                                    !e.FullName.Contains('/') && !e.FullName.Contains('\\') &&
-                                    string.Equals(e.Name, singleEntryName, StringComparison.OrdinalIgnoreCase));
-
-                                if (matchingZipEntry != null)
-                                {
-                                    testZip.Dispose();
-
-                                    if (File.Exists(innerArchivePath))
-                                    {
-                                        var zipHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(innerArchivePath, validExtensions, _datCacheService, _logger);
-                                        var targetHashes = GetExistingHashesForPlatform(platform?.Id ?? 0, platformHashesCache);
-                                        if (!IsVerifiedInDatCache(zipHashes, platform) || HasAnyMatchingHash(zipHashes, targetHashes))
-                                        {
-                                            _logger.Debug("Skipping nested ROM archive '{0}' (missing hash or duplicate)", Path.GetFileName(innerArchivePath));
-                                            if (_diskProvider.FileExists(innerArchivePath))
-                                            {
-                                                _diskProvider.DeleteFile(innerArchivePath);
-                                            }
-
-                                            keptAsCleanSingleZip = true;
-                                            continue;
-                                        }
-
-                                        AddHashesToSet(zipHashes, targetHashes);
-                                    }
-
-                                    var singleRegionDir = Path.Combine(destinationDirectory, singleRegionFolder);
-                                    if (!_diskProvider.FolderExists(singleRegionDir))
-                                    {
-                                        _diskProvider.CreateFolder(singleRegionDir);
-                                    }
-
-                                    var targetZipName = Path.ChangeExtension(singleEntryName, ".zip");
-                                    var targetZipPath = Path.Combine(singleRegionDir, targetZipName);
-                                    if (!innerArchivePath.PathEquals(targetZipPath))
-                                    {
-                                        if (!_diskProvider.FileExists(targetZipPath))
-                                        {
-                                            _diskProvider.MoveFile(innerArchivePath, targetZipPath);
-                                        }
-                                        else
-                                        {
-                                            _diskProvider.DeleteFile(innerArchivePath);
-                                        }
-                                    }
-
-                                    ArchiveRepackService.SanitizeSingleRomZip(targetZipPath);
-                                    keptAsCleanSingleZip = true;
-                                }
-                            }
-                            catch (InvalidDataException)
-                            {
-                                // Extract via SharpCompress and recompress cleanly below
-                            }
-                        }
-
-                        if (!keptAsCleanSingleZip)
-                        {
-                            string multiTrackGameDir = null;
-                            if (hasCueSheet)
-                            {
-                                var sheetPath = validEntries.First(p => DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(p)));
-                                var sheetName = Path.GetFileName(sheetPath);
-                                var discRegion = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(outerEntryFullName + "/" + sheetPath, sheetName);
-                                var discRegionDir = Path.Combine(destinationDirectory, discRegion);
-                                var gameFolderName = Path.GetFileNameWithoutExtension(innerArchivePath);
-                                multiTrackGameDir = Path.Combine(discRegionDir, gameFolderName);
-                            }
-
-                            ArchiveRepackService.ForEachArchiveEntry(innerArchivePath, (rawKey, openStream) =>
-                                ProcessExtractedEntry(rawKey, openStream, outerEntryFullName, depth, multiTrackGameDir));
-
-                            if (_diskProvider.FileExists(innerArchivePath))
-                            {
-                                _diskProvider.DeleteFile(innerArchivePath);
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Failed to process nested archive '{0}'", innerArchivePath);
-                    }
-                }
-
-                if ((_configService == null || _configService.DeleteOriginalAfterConversion) &&
-                    _diskProvider.FileExists(archivePath))
-                {
-                    _diskProvider.DeleteFile(archivePath);
-                }
-
-                _logger.Info("Extracted {0} ROM file(s) from archive '{1}' into platform directory '{2}' ({3:F1}s)", extractedCount, archiveFileName, destinationDirectory, stopwatch.Elapsed.TotalSeconds);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Failed to extract archive '{0}' to '{1}'", archivePath, destinationDirectory);
-            }
-        }
-
-        private void CopyFolderContent(string sourceDirectory, string destinationDirectory, Platform platform, HashSet<int> routedPlatformIds = null, Dictionary<int, HashSet<string>> platformHashesCache = null)
-        {
-            try
-            {
-                if (!_diskProvider.FolderExists(destinationDirectory))
-                {
-                    _diskProvider.CreateFolder(destinationDirectory);
-                }
-
-                var files = _diskProvider.GetFiles(sourceDirectory, true).ToList();
-                _logger.Info("Organizing {0} file(s) from '{1}' into platform directory '{2}'", files.Count, sourceDirectory, destinationDirectory);
-                OrganizeRomFilesIntoRegions(files, destinationDirectory, platform, routedPlatformIds, platformHashesCache);
-
-                if (!sourceDirectory.PathEquals(destinationDirectory) && _diskProvider.FolderExists(sourceDirectory))
-                {
-                    CleanupSourceDirectoryAfterMove(sourceDirectory);
-                }
-
-                _logger.Info("Finished organizing incoming folder '{0}' for platform '{1}'", sourceDirectory, platform?.Title);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Failed to move folder contents from '{0}' to '{1}'", sourceDirectory, destinationDirectory);
-            }
-        }
-
-        private void OrganizeLooseFilesInPlatformDirectory(string platformDirectory, Platform platform, HashSet<int> routedPlatformIds = null, Dictionary<int, HashSet<string>> platformHashesCache = null)
-        {
-            try
-            {
-                var directFiles = _diskProvider.GetFiles(platformDirectory, false);
-                OrganizeRomFilesIntoRegions(directFiles, platformDirectory, platform, routedPlatformIds, platformHashesCache);
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to organize loose files in platform directory '{0}'", platformDirectory);
-            }
-        }
-
-        private void OrganizeRomFilesIntoRegions(IEnumerable<string> files, string destinationDirectory, Platform platform, HashSet<int> routedPlatformIds = null, Dictionary<int, HashSet<string>> platformHashesCache = null)
-        {
-            var validExtensions = MediaFileExtensions.RomExtensions;
-            platformHashesCache ??= new Dictionary<int, HashSet<string>>();
-            Dictionary<string, Platform> libraryPlatformsBySlug = null;
-
-            foreach (var file in files)
-            {
-                var fileName = Path.GetFileName(file);
-                if (string.IsNullOrWhiteSpace(fileName) ||
-                    ArchiveRepackService.IsJunkEntry(file, fileName))
-                {
-                    continue;
-                }
-
-                var ext = Path.GetExtension(file);
-                if (!validExtensions.Contains(ext) && !ArchiveRepackService.IsArchiveExtension(ext))
-                {
-                    continue;
-                }
-
-                if (ArchiveRepackService.IsArchiveExtension(ext) &&
-                    File.Exists(file) &&
-                    (ArchiveRepackService.IsMultiGameArchive(file, null, platform?.TitleSlug) ||
-                     ArchiveRepackService.HasNestedArchiveEntries(file) ||
-                     !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
-                     !RomFileMovingService.IsPlatformCompressionEnabled(platform)))
-                {
-                    ExtractArchiveToDirectory(file, destinationDirectory, platform, platformHashesCache);
-                    continue;
-                }
-
-                var effectivePlatform = platform;
-                var effectiveDestinationDir = destinationDirectory;
-                var regionFolder = GameCatalogProxy.ResolveCanonicalRegionFolderForRom(file, fileName);
-                var isBios = regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) ||
-                             RegionHelper.IsBios(fileName, null, null, file);
-
-                if (!isBios && File.Exists(file))
-                {
-                    var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(file, validExtensions, _datCacheService, _logger);
-                    if (!IsVerifiedInDatCache(hashes, platform))
-                    {
-                        _logger.Warn("Skipping incoming ROM '{0}' with no verified DAT hash", fileName);
-                        continue;
-                    }
-
-                    var targetHashes = GetExistingHashesForPlatform(platform?.Id ?? 0, platformHashesCache);
-                    if (HasAnyMatchingHash(hashes, targetHashes))
-                    {
-                        _logger.Debug("Skipping incoming duplicate ROM '{0}'; hash already exists in {1}", fileName, platform?.Title ?? "library");
-                        continue;
-                    }
-
-                    var routedPlatform = TryResolveCrossPlatformLibraryTarget(hashes, platform, ref libraryPlatformsBySlug);
-                    if (routedPlatform != null)
-                    {
-                        var routedHashes = GetExistingHashesForPlatform(routedPlatform.Id, platformHashesCache);
-                        if (HasAnyMatchingHash(hashes, routedHashes))
-                        {
-                            _logger.Debug("Skipping incoming cross-platform duplicate ROM '{0}'; hash already exists in {1}", fileName, routedPlatform.Title);
-                            continue;
-                        }
-
-                        _logger.Info("Routing cross-platform ROM '{0}' to '{1}' based on verified DAT hash", fileName, routedPlatform.Title);
-                        effectivePlatform = routedPlatform;
-                        effectiveDestinationDir = routedPlatform.Path;
-                        routedPlatformIds?.Add(routedPlatform.Id);
-                    }
-
-                    var effectiveHashes = GetExistingHashesForPlatform(effectivePlatform?.Id ?? 0, platformHashesCache);
-                    AddHashesToSet(hashes, effectiveHashes);
-                }
-
-                var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(effectivePlatform);
-                var targetRegionDir = Path.Combine(effectiveDestinationDir, regionFolder);
-                if (!_diskProvider.FolderExists(targetRegionDir))
-                {
-                    _diskProvider.CreateFolder(targetRegionDir);
-                }
-
-                var destFile = Path.Combine(targetRegionDir, fileName);
-                if (!file.PathEquals(destFile))
-                {
-                    if (!_diskProvider.FileExists(destFile))
-                    {
-                        _diskProvider.MoveFile(file, destFile);
-                    }
-                    else
-                    {
-                        _diskProvider.DeleteFile(file);
-                    }
-                }
-
-                if (shouldCompress &&
-                    !ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                    !regionFolder.Equals("BIOS", StringComparison.OrdinalIgnoreCase) &&
-                    RomFileMovingService.IsZipCompressibleRom(ext, effectivePlatform, destFile))
-                {
-                    ArchiveRepackService.TryCompressFileToZipInPlace(destFile, out _, _logger);
-                }
-            }
-        }
-
-        private HashSet<string> GetExistingHashesForPlatform(int seriesId, Dictionary<int, HashSet<string>> cache)
-        {
-            if (cache.TryGetValue(seriesId, out var existing))
-            {
-                return existing;
-            }
-
-            existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (_mediaFileService != null && seriesId > 0)
-            {
-                var files = _mediaFileService.GetFilesBySeries(seriesId);
-                if (files != null)
-                {
-                    foreach (var f in files)
-                    {
-                        if (!string.IsNullOrWhiteSpace(f?.ReleaseHash))
-                        {
-                            existing.Add(f.ReleaseHash.Trim());
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(f?.ChdHash))
-                        {
-                            existing.Add(f.ChdHash.Trim());
-                        }
-                    }
-                }
-            }
-
-            cache[seriesId] = existing;
-            return existing;
-        }
-
-        private static readonly string[] CryptographicHashKeys =
-        {
-            "CRC32",
-            "SHA-1",
-            "MD5",
-            "SHA-256",
-            "CHD-SHA1",
-            "CHD-RAW-SHA1"
-        };
-
-        private bool IsVerifiedInDatCache(Dictionary<string, string> hashes, Platform platform)
-        {
-            if (!HasAnyComputedHash(hashes))
-            {
-                return false;
-            }
-
-            if (_datCacheService == null)
-            {
-                return true;
-            }
-
-            hashes.TryGetValue("CRC32", out var crc32);
-            hashes.TryGetValue("SHA-1", out var sha1);
-            hashes.TryGetValue("MD5", out var md5);
-            hashes.TryGetValue("SHA-256", out var sha256);
-            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
-
-            var match = !string.IsNullOrWhiteSpace(chdSha1)
-                ? _datCacheService.FindPlatformByChdSha1(chdSha1, platform?.TitleSlug)
-                : _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256, platform?.TitleSlug);
-
-            return match?.DatEntry != null;
-        }
-
-        private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
-        {
-            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
-            {
-                return false;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static void AddHashesToSet(Dictionary<string, string> hashes, HashSet<string> targetHashes)
-        {
-            if (hashes == null || targetHashes == null)
-            {
-                return;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    targetHashes.Add(val.Trim());
-                }
-            }
-        }
-
-        private static bool HasAnyMatchingHash(Dictionary<string, string> hashes, HashSet<string> existingHashes)
-        {
-            if (hashes == null || hashes.Count == 0 || existingHashes == null || existingHashes.Count == 0)
-            {
-                return false;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) &&
-                    !string.IsNullOrWhiteSpace(val) &&
-                    existingHashes.Contains(val.Trim()))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private Platform TryResolveCrossPlatformLibraryTarget(
-            Dictionary<string, string> hashes,
-            Platform currentPlatform,
-            ref Dictionary<string, Platform> libraryPlatformsBySlug)
-        {
-            if (_datCacheService == null || hashes == null || hashes.Count == 0)
-            {
-                return null;
-            }
-
-            hashes.TryGetValue("CRC32", out var crc32);
-            hashes.TryGetValue("MD5", out var md5);
-            hashes.TryGetValue("SHA-1", out var sha1);
-            hashes.TryGetValue("SHA-256", out var sha256);
-            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
-
-            var currentSlug = currentPlatform != null
-                ? PlatformCompatibilityValidator.NormalizePlatformSlug(currentPlatform.TitleSlug, currentPlatform.Title)
-                : null;
-
-            if (!string.IsNullOrWhiteSpace(currentSlug))
-            {
-                var currentMatch = _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, currentSlug, currentPlatform.Title);
-                if (currentMatch != null)
-                {
-                    return null;
-                }
-            }
-
-            var matched = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256) ??
-                          (!string.IsNullOrWhiteSpace(chdSha1) ? _datCacheService.FindPlatformByChdSha1(chdSha1) : null);
-            if (matched == null)
-            {
-                return null;
-            }
-
-            var matchedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(
-                matched.PlatformSlug ?? matched.DatFile?.Name,
-                matched.DatFile?.Name);
-            if (string.IsNullOrWhiteSpace(matchedSlug) ||
-                string.Equals(matchedSlug, currentSlug, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            if (libraryPlatformsBySlug == null)
-            {
-                libraryPlatformsBySlug = new Dictionary<string, Platform>(StringComparer.OrdinalIgnoreCase);
-                var allPlatforms = _seriesService?.GetAllSeries();
-                if (allPlatforms != null)
-                {
-                    foreach (var p in allPlatforms)
-                    {
-                        var slug = PlatformCompatibilityValidator.NormalizePlatformSlug(p.TitleSlug, p.Title);
-                        if (!string.IsNullOrWhiteSpace(slug))
-                        {
-                            libraryPlatformsBySlug.TryAdd(slug, p);
-                        }
-                    }
-                }
-            }
-
-            if (libraryPlatformsBySlug.TryGetValue(matchedSlug, out var targetPlatform) &&
-                targetPlatform != null &&
-                (currentPlatform == null || targetPlatform.Id != currentPlatform.Id) &&
-                !string.IsNullOrWhiteSpace(targetPlatform.Path))
-            {
-                return targetPlatform;
-            }
-
-            return null;
-        }
-
-        private void CleanupSourceDirectoryAfterMove(string sourceDirectory)
-        {
-            try
-            {
-                if (_configService != null &&
-                    _configService.DeleteEmptyFolders &&
-                    _diskProvider.GetFiles(sourceDirectory, true).Empty())
-                {
-                    _diskProvider.DeleteFolder(sourceDirectory, true);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to clean up source directory '{0}' after import", sourceDirectory);
             }
         }
 
@@ -1428,7 +725,7 @@ namespace NzbDrone.Core.Platforms
             }
             else if (newSeries.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
                      newSeries.Path.EndsWith(".7z", StringComparison.OrdinalIgnoreCase) ||
-                     !string.IsNullOrWhiteSpace(ResolveCandidateArchive(incomingSourcePath ?? newSeries.Path)))
+                     !string.IsNullOrWhiteSpace(ArchiveIntakeExtractor.ResolveCandidateArchivePath(_diskProvider, incomingSourcePath ?? newSeries.Path)))
             {
                 AssignLibraryDestination(newSeries, incomingSourcePath ?? newSeries.Path, Path.GetFileNameWithoutExtension(newSeries.Path));
             }

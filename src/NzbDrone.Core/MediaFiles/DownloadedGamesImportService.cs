@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
@@ -16,14 +15,12 @@ using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport;
-using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.Patching;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Queue;
-using SharpCompress.Common;
-using SharpCompress.Readers;
 
 namespace NzbDrone.Core.MediaFiles
 {
@@ -38,20 +35,6 @@ namespace NzbDrone.Core.MediaFiles
     {
         private const int MaxArchiveExtractionDepth = 5;
 
-        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
-
-        private static readonly Regex SecondaryPartRarRegex = new Regex(
-            @"\.part(?!0*1\.rar$)\d+\.rar$",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-        private static readonly Regex MultiPartRarRegex = new Regex(
-            @"^(?<base>.+?)\.part\d+\.rar$",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-        private static readonly Regex LegacyRarPartRegex = new Regex(
-            @"\.(?:rar|r\d{2,})$",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskScanService _diskScanService;
         private readonly IPlatformService _seriesService;
@@ -64,11 +47,8 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IRomPatchingService _romPatchingService;
         private readonly IBiosService _biosService;
         private readonly IImportActivityService _importActivityService;
-        private readonly IDatCacheService _datCacheService;
-        private readonly IGameService _episodeService;
-        private readonly IMediaFileService _mediaFileService;
-        private readonly IDiscCompressionService _discCompressionService;
         private readonly ITrackedDownloadService _trackedDownloadService;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public DownloadedGamesImportService(IDiskProvider diskProvider,
@@ -88,7 +68,8 @@ namespace NzbDrone.Core.MediaFiles
                                                IGameService episodeService = null,
                                                IMediaFileService mediaFileService = null,
                                                IDiscCompressionService discCompressionService = null,
-                                               ITrackedDownloadService trackedDownloadService = null)
+                                               ITrackedDownloadService trackedDownloadService = null,
+                                               IRomIntakePipeline romIntakePipeline = null)
         {
             _diskProvider = diskProvider;
             _diskScanService = diskScanService;
@@ -102,12 +83,20 @@ namespace NzbDrone.Core.MediaFiles
             _romPatchingService = romPatchingService;
             _biosService = biosService;
             _importActivityService = importActivityService;
-            _datCacheService = datCacheService;
-            _episodeService = episodeService;
-            _mediaFileService = mediaFileService;
-            _discCompressionService = discCompressionService;
             _trackedDownloadService = trackedDownloadService;
             _logger = logger;
+            _romIntakePipeline = romIntakePipeline ?? new RomIntakePipeline(
+                diskProvider,
+                seriesService,
+                episodeService,
+                mediaFileService,
+                datCacheService,
+                logger,
+                importApprovedEpisodes,
+                biosService,
+                discCompressionService,
+                configService,
+                importActivityService);
         }
 
         public List<ImportResult> ProcessRootFolder(DirectoryInfo directoryInfo)
@@ -219,6 +208,15 @@ namespace NzbDrone.Core.MediaFiles
         {
             var cleanedUpName = GetCleanedUpFolderName(directoryInfo.Name);
             var series = _parsingService.GetSeries(cleanedUpName);
+
+            if (series == null)
+            {
+                series = _romIntakePipeline.IdentifyPlatformForPath(directoryInfo.FullName);
+                if (series != null)
+                {
+                    _logger.Info("Resolved unknown folder '{0}' to platform '{1}' via DAT hash match", cleanedUpName, series.Title);
+                }
+            }
 
             if (series == null)
             {
@@ -470,6 +468,15 @@ namespace NzbDrone.Core.MediaFiles
 
             if (series == null)
             {
+                series = _romIntakePipeline.IdentifyPlatformForPath(fileInfo.FullName);
+                if (series != null)
+                {
+                    _logger.Info("Resolved unknown file '{0}' to platform '{1}' via DAT hash match", fileInfo.Name, series.Title);
+                }
+            }
+
+            if (series == null)
+            {
                 _logger.Debug("Unknown Platform for file: {0}", fileInfo.Name);
 
                 return new List<ImportResult>
@@ -548,7 +555,7 @@ namespace NzbDrone.Core.MediaFiles
             if (extension.IsNullOrWhiteSpace() || !MediaFileExtensions.Extensions.Contains(extension))
             {
                 if (archiveDepth < MaxArchiveExtractionDepth &&
-                    IsExtractableArchiveFile(fileInfo.FullName) &&
+                    ArchiveIntakeExtractor.IsExtractableArchiveFile(fileInfo.FullName) &&
                     !ArchiveRepackService.IsNonRomArchiveJunkFile(fileInfo.FullName) &&
                     File.Exists(fileInfo.FullName))
                 {
@@ -748,7 +755,17 @@ namespace NzbDrone.Core.MediaFiles
 
                 var rejectedExtensions = FileExtensions.ParseUserRejectedExtensions(_configService?.UserRejectedExtensions ?? string.Empty);
                 var extractedFiles = new List<string>();
-                ExtractArchiveEntriesForSingleGame(archivePath, extractDir, 0, 5, rejectedExtensions, extractedFiles);
+                ArchiveIntakeExtractor.ExtractArchiveToDirectory(
+                    archivePath,
+                    extractDir,
+                    volumeFiles: null,
+                    rejectedExtensions,
+                    recursive: true,
+                    maxDepth: 5,
+                    deleteNestedSourceArchives: true,
+                    collectedFiles: extractedFiles,
+                    logger: _logger,
+                    filterNonRomJunkFiles: false);
 
                 var biosFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var extractedFile in extractedFiles)
@@ -906,136 +923,31 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private static void ExtractArchiveEntriesForSingleGame(
-            string archivePath,
-            string targetDir,
-            int depth,
-            int maxDepth,
-            HashSet<string> rejectedExtensions,
-            List<string> collectedFiles)
-        {
-            if (depth > maxDepth || !File.Exists(archivePath))
-            {
-                return;
-            }
-
-            Directory.CreateDirectory(targetDir);
-            var targetDirFull = Path.GetFullPath(targetDir);
-            if (!targetDirFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            {
-                targetDirFull += Path.DirectorySeparatorChar;
-            }
-
-            var ext = Path.GetExtension(archivePath);
-            var newlyExtracted = new List<string>();
-            var newlyExtractedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            if (ArchiveRepackService.IsArchiveExtension(ext))
-            {
-                ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
-                {
-                    var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                    var entryName = Path.GetFileName(entryKey);
-                    if (ArchiveRepackService.IsJunkEntry(entryKey, entryName))
-                    {
-                        return;
-                    }
-
-                    var entryExt = Path.GetExtension(entryName);
-                    if (ShouldSkipExtractedExtension(entryExt, rejectedExtensions))
-                    {
-                        return;
-                    }
-
-                    var destPath = ArchiveRepackService.ToSafeExtractPath(targetDirFull, entryKey, preserveRelativePaths: true);
-                    if (string.IsNullOrWhiteSpace(destPath))
-                    {
-                        return;
-                    }
-
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent) && !Directory.Exists(destParent))
-                    {
-                        Directory.CreateDirectory(destParent);
-                    }
-
-                    using (var entryStream = openStream())
-                    using (var outputStream = File.Create(destPath))
-                    {
-                        entryStream.CopyTo(outputStream);
-                    }
-
-                    if (newlyExtractedSet.Add(destPath))
-                    {
-                        newlyExtracted.Add(destPath);
-                    }
-                });
-            }
-
-            foreach (var extractedPath in newlyExtracted)
-            {
-                if (IsExtractableArchiveFile(extractedPath))
-                {
-                    if (depth < maxDepth)
-                    {
-                        var nestedDir = Path.Combine(Path.GetDirectoryName(extractedPath) ?? targetDir, "nested_" + Guid.NewGuid().ToString("N")[..8]);
-                        ExtractArchiveEntriesForSingleGame(extractedPath, nestedDir, depth + 1, maxDepth, rejectedExtensions, collectedFiles);
-                    }
-
-                    try
-                    {
-                        if (File.Exists(extractedPath))
-                        {
-                            File.Delete(extractedPath);
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                    {
-                        StaticLogger.Trace(ex, "Unable to remove partial extracted file {0}", extractedPath);
-                    }
-                }
-                else
-                {
-                    collectedFiles.Add(extractedPath);
-                }
-            }
-        }
-
-        private static bool ShouldSkipExtractedExtension(string ext, HashSet<string> rejectedExtensions)
-        {
-            if (string.IsNullOrWhiteSpace(ext))
-            {
-                return false;
-            }
-
-            return FileExtensions.DangerousExtensions.Contains(ext) ||
-                   FileExtensions.ExecutableExtensions.Contains(ext) ||
-                   (rejectedExtensions != null && rejectedExtensions.Contains(ext));
-        }
-
         private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Platform targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalGame existingLocalEpisode)
         {
-            if ((_datCacheService == null && _mediaFileService == null) || fileInfo == null || !fileInfo.Exists || downloadClientItem == null)
+            if (fileInfo == null || !fileInfo.Exists || downloadClientItem == null)
             {
                 return null;
             }
 
             try
             {
-                var hashes = existingLocalEpisode?.RomHashes != null && existingLocalEpisode.RomHashes.Count > 0
-                    ? existingLocalEpisode.RomHashes
-                    : UnmanagedDiskScanner.ComputeFileOrArchiveHashes(fileInfo.FullName, MediaFileExtensions.RomExtensions, _datCacheService, _logger, _discCompressionService);
+                var candidate = _romIntakePipeline.IdentifyFile(
+                    fileInfo.FullName,
+                    new RomIntakeContext
+                    {
+                        PreferredPlatform = targetSeries,
+                        PrecomputedHashes = existingLocalEpisode?.RomHashes,
+                        CheckLibraryDuplicates = true,
+                        AllowBackfillLibraryHash = true,
+                        AllowDiscConversionVerification = false
+                    });
 
-                hashes.TryGetValue("CRC32", out var crc32);
-                hashes.TryGetValue("SHA-1", out var sha1);
-                hashes.TryGetValue("MD5", out var md5);
-                hashes.TryGetValue("SHA-256", out var sha256);
-                hashes.TryGetValue("CHD-SHA1", out var chdSha1);
+                var hashes = candidate.Hashes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-                var duplicateLibraryFile = TryFindMatchingLibraryFile(fileInfo, hashes);
-                if (duplicateLibraryFile != null)
+                if (candidate.DuplicateLibraryFile != null)
                 {
-                    var duplicateMessage = $"File '{fileInfo.Name}' failed verification and its hash matches already-imported library file '{duplicateLibraryFile.RelativePath ?? duplicateLibraryFile.Path}'. Failing and blocklisting download.";
+                    var duplicateMessage = $"File '{fileInfo.Name}' failed verification and its hash matches already-imported library file '{candidate.DuplicateLibraryFile.RelativePath ?? candidate.DuplicateLibraryFile.Path}'. Failing and blocklisting download.";
                     _logger.Info(duplicateMessage);
 
                     return new List<ImportResult>
@@ -1048,33 +960,14 @@ namespace NzbDrone.Core.MediaFiles
                     };
                 }
 
-                if (_datCacheService == null)
+                if (candidate.DatEntry == null)
                 {
                     return null;
                 }
 
-                var matchedWithPlatform = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256) ??
-                                          (!string.IsNullOrWhiteSpace(chdSha1) ? _datCacheService.FindPlatformByChdSha1(chdSha1) : null);
-                var matchedEntry = matchedWithPlatform?.DatEntry;
-                if (matchedEntry == null)
-                {
-                    return null;
-                }
-
-                var rawPlatformSlug = matchedWithPlatform.PlatformSlug ?? matchedWithPlatform.DatFile?.Name;
-                var matchedPlatformSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(rawPlatformSlug, matchedWithPlatform.DatFile?.Name);
-                var allPlatforms = _seriesService.GetAllSeries();
-                var matchedPlatform = allPlatforms.FirstOrDefault(s =>
-                    string.Equals(PlatformCompatibilityValidator.NormalizePlatformSlug(s.TitleSlug, s.Title), matchedPlatformSlug, StringComparison.OrdinalIgnoreCase));
-
-                Game matchedEpisode = null;
-                if (matchedPlatform != null && _episodeService != null)
-                {
-                    var games = _episodeService.GetEpisodeBySeries(matchedPlatform.Id);
-                    var normalizedTargetName = CleanTitleForMatch(matchedEntry.GameName ?? matchedEntry.RomName);
-                    matchedEpisode = games.FirstOrDefault(g =>
-                        string.Equals(CleanTitleForMatch(g.Title), normalizedTargetName, StringComparison.OrdinalIgnoreCase));
-                }
+                var matchedPlatform = candidate.ExistingPlatform;
+                var matchedEpisode = candidate.MatchedGame;
+                var matchedPlatformSlug = candidate.PlatformSlug;
 
                 if (matchedPlatform != null && matchedEpisode != null && matchedEpisode.HasFile)
                 {
@@ -1147,8 +1040,8 @@ namespace NzbDrone.Core.MediaFiles
                     };
                 }
 
-                var matchedLabel = matchedEpisode.Title ?? matchedEntry.GameName ?? matchedEntry.RomName ?? fileInfo.Name;
-                var platformLabel = matchedPlatform.Title ?? matchedWithPlatform.DatFile?.Name ?? matchedWithPlatform.PlatformSlug ?? "Unknown Platform";
+                var matchedLabel = matchedEpisode.Title ?? candidate.DatEntry.GameName ?? candidate.DatEntry.RomName ?? fileInfo.Name;
+                var platformLabel = matchedPlatform.Title ?? candidate.DatFileName ?? candidate.PlatformSlug ?? "Unknown Platform";
                 var isSamePlatform = targetSeries != null &&
                     (matchedPlatform.Id == targetSeries.Id ||
                      string.Equals(
@@ -1221,7 +1114,7 @@ namespace NzbDrone.Core.MediaFiles
             DownloadClientItem downloadClientItem,
             ParsedGameInfo downloadClientItemInfo)
         {
-            if (_discCompressionService == null || fileInfo == null || !fileInfo.Exists)
+            if (fileInfo == null || !fileInfo.Exists)
             {
                 return null;
             }
@@ -1232,26 +1125,16 @@ namespace NzbDrone.Core.MediaFiles
                 return null;
             }
 
-            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-disc-verify-" + Guid.NewGuid().ToString("N"));
             try
             {
-                Directory.CreateDirectory(tempDir);
-                _importActivityService?.SetCurrentActivity($"Converting {fileInfo.Name} for hash verification...");
-
-                if (!_discCompressionService.DecompressDisc(
-                        fileInfo.FullName,
-                        tempDir,
-                        out var primaryOutputPath,
-                        Path.GetFileNameWithoutExtension(fileInfo.Name),
-                        series?.TitleSlug) ||
-                    string.IsNullOrWhiteSpace(primaryOutputPath) ||
-                    !File.Exists(primaryOutputPath))
+                using var verifiedDisc = _romIntakePipeline.TryDecompressAndVerifyDisc(fileInfo.FullName, series);
+                if (verifiedDisc == null || !verifiedDisc.Success || string.IsNullOrWhiteSpace(verifiedDisc.PrimaryOutputPath))
                 {
                     return null;
                 }
 
                 var convertedDecisions = _importDecisionMaker.GetImportDecisions(
-                    new List<string> { primaryOutputPath },
+                    new List<string> { verifiedDisc.PrimaryOutputPath },
                     series,
                     downloadClientItem,
                     downloadClientItemInfo,
@@ -1267,7 +1150,7 @@ namespace NzbDrone.Core.MediaFiles
                     "Verified disc download '{0}' after converting from {1} to {2}.",
                     fileInfo.Name,
                     ext,
-                    Path.GetExtension(primaryOutputPath));
+                    Path.GetExtension(verifiedDisc.PrimaryOutputPath));
 
                 var effectiveMode = importMode == ImportMode.Copy ? ImportMode.Copy : ImportMode.Move;
                 var results = _importApprovedEpisodes.Import(convertedDecisions, true, downloadClientItem, effectiveMode);
@@ -1295,179 +1178,6 @@ namespace NzbDrone.Core.MediaFiles
                 _logger.Debug(ex, "Unable to convert and verify disc file '{0}'", fileInfo.FullName);
                 return null;
             }
-            finally
-            {
-                if (Directory.Exists(tempDir))
-                {
-                    try
-                    {
-                        Directory.Delete(tempDir, true);
-                    }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                    {
-                        _logger.Trace(ex, "Unable to clean up disc verification temp directory '{0}'", tempDir);
-                    }
-                }
-            }
-        }
-
-        private RomFile TryFindMatchingLibraryFile(FileInfo fileInfo, Dictionary<string, string> hashes)
-        {
-            if (_mediaFileService == null || hashes == null || hashes.Count == 0)
-            {
-                return null;
-            }
-
-            var allPlatforms = _seriesService?.GetAllSeries();
-            if (allPlatforms == null || allPlatforms.Count == 0)
-            {
-                return null;
-            }
-
-            var platformIds = allPlatforms.Select(s => s.Id).ToList();
-            var libraryFiles = _mediaFileService.GetFilesBySeriesIds(platformIds);
-            if (libraryFiles == null || libraryFiles.Count == 0)
-            {
-                return null;
-            }
-
-            var platformById = allPlatforms.ToDictionary(s => s.Id);
-            hashes.TryGetValue("CRC32", out var crc32);
-            hashes.TryGetValue("SHA-1", out var sha1);
-            hashes.TryGetValue("MD5", out var md5);
-            hashes.TryGetValue("SHA-256", out var sha256);
-            hashes.TryGetValue("CHD-SHA1", out var chdSha1);
-
-            foreach (var libraryFile in libraryFiles)
-            {
-                if (!string.IsNullOrWhiteSpace(libraryFile.ReleaseHash) &&
-                    (string.Equals(libraryFile.ReleaseHash, crc32, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, sha1, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, md5, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, sha256, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return libraryFile;
-                }
-
-                if (!string.IsNullOrWhiteSpace(libraryFile.ChdHash) &&
-                    !string.IsNullOrWhiteSpace(chdSha1) &&
-                    string.Equals(libraryFile.ChdHash, chdSha1, StringComparison.OrdinalIgnoreCase))
-                {
-                    return libraryFile;
-                }
-
-                var hasComparableReleaseHash = !string.IsNullOrWhiteSpace(libraryFile.ReleaseHash) &&
-                                               (!string.IsNullOrWhiteSpace(crc32) ||
-                                                !string.IsNullOrWhiteSpace(sha1) ||
-                                                !string.IsNullOrWhiteSpace(md5) ||
-                                                !string.IsNullOrWhiteSpace(sha256));
-                var hasComparableChdHash = !string.IsNullOrWhiteSpace(libraryFile.ChdHash) &&
-                                           !string.IsNullOrWhiteSpace(chdSha1);
-
-                if (hasComparableReleaseHash || hasComparableChdHash)
-                {
-                    continue;
-                }
-
-                if (libraryFile.Size != fileInfo.Length)
-                {
-                    continue;
-                }
-
-                platformById.TryGetValue(libraryFile.PlatformId, out var platform);
-                var candidatePath = !string.IsNullOrWhiteSpace(libraryFile.Path) && Path.IsPathRooted(libraryFile.Path)
-                    ? libraryFile.Path
-                    : (platform != null && !string.IsNullOrWhiteSpace(platform.Path) && !string.IsNullOrWhiteSpace(libraryFile.RelativePath)
-                        ? Path.Combine(platform.Path, libraryFile.RelativePath)
-                        : null);
-
-                if (string.IsNullOrWhiteSpace(candidatePath) || !_diskProvider.FileExists(candidatePath))
-                {
-                    continue;
-                }
-
-                var candidateHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(candidatePath, MediaFileExtensions.RomExtensions, _datCacheService, _logger, _discCompressionService);
-
-                var updatedHash = false;
-                if (string.IsNullOrWhiteSpace(libraryFile.ReleaseHash))
-                {
-                    if (candidateHashes.TryGetValue("SHA-1", out var candidateSha1) && !string.IsNullOrWhiteSpace(candidateSha1))
-                    {
-                        libraryFile.ReleaseHash = candidateSha1;
-                        updatedHash = true;
-                    }
-                    else if (candidateHashes.TryGetValue("CRC32", out var candidateCrc32) && !string.IsNullOrWhiteSpace(candidateCrc32))
-                    {
-                        libraryFile.ReleaseHash = candidateCrc32;
-                        updatedHash = true;
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(libraryFile.ChdHash))
-                {
-                    if (candidateHashes.TryGetValue("CHD-SHA1", out var candidateChdSha1) && !string.IsNullOrWhiteSpace(candidateChdSha1))
-                    {
-                        libraryFile.ChdHash = candidateChdSha1;
-                        updatedHash = true;
-                    }
-                    else if (candidateHashes.TryGetValue("CHD-RAW-SHA1", out var candidateChdRawSha1) && !string.IsNullOrWhiteSpace(candidateChdRawSha1))
-                    {
-                        libraryFile.ChdHash = candidateChdRawSha1;
-                        updatedHash = true;
-                    }
-                }
-
-                if (updatedHash)
-                {
-                    try
-                    {
-                        _mediaFileService.Update(libraryFile);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Failed to backfill hash metadata for library file {0}", libraryFile);
-                    }
-                }
-
-                if (HashesMatch(hashes, candidateHashes))
-                {
-                    return libraryFile;
-                }
-            }
-
-            return null;
-        }
-
-        private static bool HashesMatch(Dictionary<string, string> left, Dictionary<string, string> right)
-        {
-            if (left == null || right == null)
-            {
-                return false;
-            }
-
-            foreach (var key in new[] { "SHA-256", "SHA-1", "MD5", "CRC32" })
-            {
-                if (left.TryGetValue(key, out var leftVal) &&
-                    right.TryGetValue(key, out var rightVal) &&
-                    !string.IsNullOrWhiteSpace(leftVal) &&
-                    string.Equals(leftVal, rightVal, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static string CleanTitleForMatch(string title)
-        {
-            if (string.IsNullOrWhiteSpace(title))
-            {
-                return string.Empty;
-            }
-
-            var noExt = Path.GetFileNameWithoutExtension(title);
-            return System.Text.RegularExpressions.Regex.Replace(noExt, @"\s*[(\[][^)\]]*[)\]]", string.Empty).Trim();
         }
 
         private static bool IsSupportedMultiGameArchiveExtension(string extension)
@@ -1676,7 +1386,7 @@ namespace NzbDrone.Core.MediaFiles
 
             var decisionPath = decision.LocalEpisode?.Path;
             if (string.IsNullOrWhiteSpace(decisionPath) ||
-                !IsExtractableArchiveFile(decisionPath) ||
+                !ArchiveIntakeExtractor.IsExtractableArchiveFile(decisionPath) ||
                 ArchiveRepackService.IsNonRomArchiveJunkFile(decisionPath) ||
                 ArchiveRepackService.IsSplitChipRomZip(decisionPath, decision.LocalEpisode?.Series?.TitleSlug) ||
                 !File.Exists(decisionPath))
@@ -1702,23 +1412,6 @@ namespace NzbDrone.Core.MediaFiles
             return true;
         }
 
-        private static bool IsExtractableArchiveFile(string filePath)
-        {
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                return false;
-            }
-
-            if (filePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                filePath.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            var ext = Path.GetExtension(filePath);
-            return !string.IsNullOrWhiteSpace(ext) && FileExtensions.ArchiveExtensions.Contains(ext);
-        }
-
         private List<string> GetUnhandledArchiveFiles(string folderPath, IEnumerable<string> alreadyHandledFiles, string platformSlug = null)
         {
             var allFiles = (_diskProvider.GetFiles(folderPath, true) ?? Array.Empty<string>()).ToList();
@@ -1741,75 +1434,21 @@ namespace NzbDrone.Core.MediaFiles
                     (_biosService != null && _biosService.IsKnownBiosFileName(Path.GetFileName(file))) ||
                     ArchiveRepackService.IsNonRomArchiveJunkFile(file) ||
                     ArchiveRepackService.IsSplitChipRomZip(file, platformSlug) ||
-                    !IsExtractableArchiveFile(file) ||
+                    !ArchiveIntakeExtractor.IsExtractableArchiveFile(file) ||
                     !File.Exists(file))
                 {
                     continue;
                 }
 
-                if (SecondaryPartRarRegex.IsMatch(file))
+                if (ArchiveIntakeExtractor.IsSecondaryMultiPartRar(file, allFileSet))
                 {
                     continue;
-                }
-
-                var ext = Path.GetExtension(file);
-                if (string.Equals(ext, ".r00", StringComparison.OrdinalIgnoreCase))
-                {
-                    var matchingRar = Path.ChangeExtension(file, ".rar");
-                    if (allFileSet.Contains(matchingRar))
-                    {
-                        continue;
-                    }
                 }
 
                 archives.Add(file);
             }
 
             return archives;
-        }
-
-        private static List<FileInfo> GetArchiveVolumeFiles(FileInfo archiveFile)
-        {
-            var dir = archiveFile.DirectoryName;
-            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
-            {
-                return new List<FileInfo> { archiveFile };
-            }
-
-            var partMatch = MultiPartRarRegex.Match(archiveFile.Name);
-            if (partMatch.Success)
-            {
-                var baseName = partMatch.Groups["base"].Value;
-                return Directory.GetFiles(dir)
-                    .Where(f =>
-                    {
-                        var m = MultiPartRarRegex.Match(Path.GetFileName(f));
-                        return m.Success && string.Equals(m.Groups["base"].Value, baseName, StringComparison.OrdinalIgnoreCase);
-                    })
-                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-                    .Select(f => new FileInfo(f))
-                    .ToList();
-            }
-
-            if (string.Equals(archiveFile.Extension, ".rar", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(archiveFile.Extension, ".r00", StringComparison.OrdinalIgnoreCase))
-            {
-                var stem = Path.GetFileNameWithoutExtension(archiveFile.Name);
-                var volumes = Directory.GetFiles(dir)
-                    .Where(f => string.Equals(Path.GetFileNameWithoutExtension(f), stem, StringComparison.OrdinalIgnoreCase) &&
-                                LegacyRarPartRegex.IsMatch(f))
-                    .OrderBy(f => string.Equals(Path.GetExtension(f), ".rar", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-                    .ThenBy(f => f, StringComparer.OrdinalIgnoreCase)
-                    .Select(f => new FileInfo(f))
-                    .ToList();
-
-                if (volumes.Count > 0)
-                {
-                    return volumes;
-                }
-            }
-
-            return new List<FileInfo> { archiveFile };
         }
 
         private List<ImportResult> ProcessExtractedArchiveFile(
@@ -1852,8 +1491,8 @@ namespace NzbDrone.Core.MediaFiles
                     Directory.CreateDirectory(extractDir);
                 }
 
-                var volumeFiles = GetArchiveVolumeFiles(archiveFile);
-                ExtractArchiveToDirectory(archiveFile, volumeFiles, extractDir);
+                var volumeFiles = ArchiveIntakeExtractor.GetArchiveVolumeFiles(archiveFile);
+                ArchiveIntakeExtractor.ExtractArchiveToDirectory(archiveFile.FullName, extractDir, volumeFiles, logger: _logger);
 
                 var parsedArchiveInfo = parentFolderInfo ?? Parser.Parser.ParseTitle(Path.GetFileNameWithoutExtension(archiveFile.Name));
                 var folderResults = ProcessFolder(new DirectoryInfo(extractDir), effectiveImportMode, series, downloadClientItem, archiveDepth + 1, parsedArchiveInfo, isTemporaryExtractDir: true);
@@ -1921,169 +1560,6 @@ namespace NzbDrone.Core.MediaFiles
                     }
                 }
             }
-        }
-
-        private static void ExtractArchiveToDirectory(FileInfo archiveFile, IReadOnlyList<FileInfo> volumeFiles, string destinationDirectory)
-        {
-            var destRootFull = Path.GetFullPath(destinationDirectory);
-            if (!destRootFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            {
-                destRootFull += Path.DirectorySeparatorChar;
-            }
-
-            var fileName = archiveFile.Name;
-            var ext = archiveFile.Extension?.ToLowerInvariant() ?? string.Empty;
-
-            var isStreamReaderFormat = fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                                       fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
-                                       ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar";
-
-            if (isStreamReaderFormat)
-            {
-                try
-                {
-                    using var fs = File.OpenRead(archiveFile.FullName);
-                    using var reader = ReaderFactory.OpenReader(fs);
-                    while (reader.MoveToNextEntry())
-                    {
-                        if (reader.Entry.IsDirectory)
-                        {
-                            continue;
-                        }
-
-                        var rawKey = ArchiveRepackService.NormalizeArchiveEntryPath(reader.Entry.Key);
-                        var entryName = Path.GetFileName(rawKey);
-                        if (string.IsNullOrWhiteSpace(rawKey) || (string.Equals(entryName, "data", StringComparison.OrdinalIgnoreCase) && ext is ".gz" or ".bz2"))
-                        {
-                            var fallbackName = Path.GetFileNameWithoutExtension(archiveFile.Name);
-                            if (string.IsNullOrWhiteSpace(fallbackName))
-                            {
-                                continue;
-                            }
-
-                            rawKey = fallbackName;
-                            entryName = fallbackName;
-                        }
-
-                        if (ArchiveRepackService.IsJunkEntry(rawKey, entryName))
-                        {
-                            continue;
-                        }
-
-                        var destPath = ArchiveRepackService.ToSafeExtractPath(destRootFull, rawKey, preserveRelativePaths: true);
-                        if (string.IsNullOrWhiteSpace(destPath))
-                        {
-                            continue;
-                        }
-
-                        var destParent = Path.GetDirectoryName(destPath);
-                        if (!string.IsNullOrWhiteSpace(destParent))
-                        {
-                            Directory.CreateDirectory(destParent);
-                        }
-
-                        reader.WriteEntryToFile(destPath, new ExtractionOptions { ExtractFullPath = false, Overwrite = true });
-                    }
-
-                    return;
-                }
-                catch when (ext == ".tar")
-                {
-                    // Fall back to ArchiveFactory for plain .tar if reader fails
-                }
-            }
-
-            try
-            {
-                ArchiveRepackService.ForEachArchiveEntry(
-                    archiveFile.FullName,
-                    (rawKey, openStream) =>
-                    {
-                        var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                        var entryName = Path.GetFileName(entryKey);
-                        if (ArchiveRepackService.IsJunkEntry(entryKey, entryName))
-                        {
-                            return;
-                        }
-
-                        var destPath = ArchiveRepackService.ToSafeExtractPath(destRootFull, entryKey, preserveRelativePaths: true);
-                        if (string.IsNullOrWhiteSpace(destPath))
-                        {
-                            return;
-                        }
-
-                        var destParent = Path.GetDirectoryName(destPath);
-                        if (!string.IsNullOrWhiteSpace(destParent))
-                        {
-                            Directory.CreateDirectory(destParent);
-                        }
-
-                        using var entryStream = openStream();
-                        using var outputStream = File.Create(destPath);
-                        entryStream.CopyTo(outputStream);
-                    },
-                    volumeFiles);
-            }
-            catch (Exception) when (ext is ".rar" or ".7z")
-            {
-                if (!TryExtractArchiveWith7zCli(archiveFile.FullName, destRootFull))
-                {
-                    throw;
-                }
-            }
-        }
-
-        private static bool TryExtractArchiveWith7zCli(string archivePath, string destinationDirectory)
-        {
-            foreach (var exe in new[] { "7z", "7zz", "7za" })
-            {
-                try
-                {
-                    var psi = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = exe,
-                        Arguments = $"x -y -o\"{destinationDirectory.TrimEnd('\\', '/')}\" \"{archivePath}\"",
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                        CreateNoWindow = true
-                    };
-
-                    using var proc = System.Diagnostics.Process.Start(psi);
-                    if (proc == null)
-                    {
-                        continue;
-                    }
-
-                    proc.WaitForExit(120000);
-                    if (proc.ExitCode == 0)
-                    {
-                        foreach (var file in Directory.GetFiles(destinationDirectory, "*", SearchOption.AllDirectories))
-                        {
-                            var fileName = Path.GetFileName(file);
-                            if (ArchiveRepackService.IsJunkEntry(file, fileName))
-                            {
-                                try
-                                {
-                                    File.Delete(file);
-                                }
-                                catch (Exception)
-                                {
-                                    // Best effort junk cleanup
-                                }
-                            }
-                        }
-
-                        return true;
-                    }
-                }
-                catch (Exception)
-                {
-                    // Try next 7z binary candidate
-                }
-            }
-
-            return false;
         }
 
         private void LogInaccessiblePathError(string path)

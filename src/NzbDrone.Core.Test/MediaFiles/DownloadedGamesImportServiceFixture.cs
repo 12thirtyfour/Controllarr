@@ -17,6 +17,7 @@ using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
@@ -54,6 +55,7 @@ namespace NzbDrone.Core.Test.MediaFiles
                   .Returns(new List<ImportResult>());
 
             Mocker.SetConstant<IRejectedFileExtensionService>(Mocker.Resolve<RejectedFileExtensionService>());
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
 
             var downloadItem = Builder<DownloadClientItem>.CreateNew()
                 .With(v => v.DownloadId = "sab1")
@@ -1506,6 +1508,64 @@ namespace NzbDrone.Core.Test.MediaFiles
                 if (File.Exists(tempFile))
                 {
                     File.Delete(tempFile);
+                }
+            }
+        }
+
+        [Test]
+        public void should_resolve_unknown_folder_name_via_dat_hash_and_import()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "dgi_hash_folder_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                var romBytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+                var sha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+                var romPath = Path.Combine(tempDir, "mystery.sfc");
+                File.WriteAllBytes(romPath, romBytes);
+
+                var platform = new Platform
+                {
+                    Id = 25,
+                    Title = "Super Nintendo Entertainment System",
+                    TitleSlug = "snes",
+                    Path = Path.Combine(tempDir, "Library", "SNES")
+                };
+                var game = new Game { Id = 91, PlatformId = 25, Title = "Chrono Trigger", RegionNumber = 1, GameNumber = 1 };
+
+                Mocker.GetMock<IParsingService>().Setup(s => s.GetSeries(It.IsAny<string>())).Returns((Platform)null);
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { platform });
+                Mocker.GetMock<IDatCacheService>()
+                    .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                    .Returns(new DatEntryWithPlatform
+                    {
+                        PlatformSlug = "snes",
+                        DatEntry = new DatEntry { GameName = "Chrono Trigger (USA)", RomName = "Chrono Trigger (USA).sfc", Sha1 = sha1 }
+                    });
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(tempDir)).Returns(true);
+                Mocker.GetMock<IDiskProvider>().Setup(c => c.GetFiles(tempDir, true)).Returns(new[] { romPath });
+                Mocker.GetMock<IDiskScanService>().Setup(c => c.GetVideoFiles(tempDir, It.IsAny<bool>())).Returns(new[] { romPath });
+                Mocker.GetMock<IMakeImportDecision>()
+                    .Setup(m => m.GetImportDecisions(It.IsAny<List<string>>(), platform, null, null, It.IsAny<ParsedGameInfo>(), true))
+                    .Returns(new List<ImportDecision>
+                    {
+                        new ImportDecision(new LocalGame { Path = romPath, Series = platform, Episodes = new List<Game> { game }, RomHashVerified = true })
+                    });
+                Mocker.GetMock<IImportApprovedGames>()
+                    .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), true, null, ImportMode.Auto))
+                    .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((d, _, _, _) =>
+                        d.Select(x => new ImportResult(x)).ToList());
+
+                var results = Subject.ProcessPath(tempDir);
+
+                results.Should().ContainSingle().Which.Result.Should().Be(ImportResultType.Imported);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
                 }
             }
         }

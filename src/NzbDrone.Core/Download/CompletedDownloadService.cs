@@ -13,6 +13,7 @@ using NzbDrone.Core.History;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser;
@@ -47,6 +48,7 @@ namespace NzbDrone.Core.Download
         private readonly IImportActivityService _importActivityService;
         private readonly IDiskProvider _diskProvider;
         private readonly IManageCommandQueue _commandQueueManager;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public CompletedDownloadService(IEventAggregator eventAggregator,
@@ -65,7 +67,8 @@ namespace NzbDrone.Core.Download
                                         Logger logger,
                                         IImportActivityService importActivityService = null,
                                         IDiskProvider diskProvider = null,
-                                        IManageCommandQueue commandQueueManager = null)
+                                        IManageCommandQueue commandQueueManager = null,
+                                        IRomIntakePipeline romIntakePipeline = null)
         {
             _eventAggregator = eventAggregator;
             _historyService = historyService;
@@ -83,6 +86,7 @@ namespace NzbDrone.Core.Download
             _importActivityService = importActivityService;
             _diskProvider = diskProvider;
             _commandQueueManager = commandQueueManager;
+            _romIntakePipeline = romIntakePipeline;
             _logger = logger;
         }
 
@@ -145,6 +149,21 @@ namespace NzbDrone.Core.Download
                     series = _seriesService.GetSeries(historyItem.PlatformId);
                 }
 
+                if (series == null && historyItem == null && _romIntakePipeline != null)
+                {
+                    series = _romIntakePipeline.IdentifyPlatformForPath(trackedDownload.ImportItem.OutputPath.FullPath);
+                    if (series != null)
+                    {
+                        _logger.Info("Resolved completed download '{0}' to platform '{1}' via DAT hash match", trackedDownload.DownloadItem.Title, series.Title);
+                        trackedDownload.RemoteEpisode ??= new RemoteGame
+                        {
+                            Series = series,
+                            Episodes = new List<Game>()
+                        };
+                        trackedDownload.RemoteEpisode.Series ??= series;
+                    }
+                }
+
                 if (series == null)
                 {
                     trackedDownload.Warn("Platform title mismatch; automatic import is not possible. Check the download troubleshooting entry on the wiki for common causes.");
@@ -153,16 +172,19 @@ namespace NzbDrone.Core.Download
                     return;
                 }
 
-                Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.SERIES_MATCH_TYPE, PlatformMatchType.Unknown.ToString()), out PlatformMatchType platformMatchType);
-                Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.RELEASE_SOURCE, ReleaseSourceType.Unknown.ToString()), out ReleaseSourceType releaseSource);
-
-                // Show a warning if the release was matched by ID and the source is not interactive search
-                if (platformMatchType == PlatformMatchType.Id && releaseSource != ReleaseSourceType.InteractiveSearch)
+                if (historyItem != null)
                 {
-                    trackedDownload.Warn("Found matching platform via grab history, but release was matched to platform by ID. Automatic import is not possible. See the FAQ for details.");
-                    SetStateToImportBlocked(trackedDownload);
+                    Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.SERIES_MATCH_TYPE, PlatformMatchType.Unknown.ToString()), out PlatformMatchType platformMatchType);
+                    Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.RELEASE_SOURCE, ReleaseSourceType.Unknown.ToString()), out ReleaseSourceType releaseSource);
 
-                    return;
+                    // Show a warning if the release was matched by ID and the source is not interactive search
+                    if (platformMatchType == PlatformMatchType.Id && releaseSource != ReleaseSourceType.InteractiveSearch)
+                    {
+                        trackedDownload.Warn("Found matching platform via grab history, but release was matched to platform by ID. Automatic import is not possible. See the FAQ for details.");
+                        SetStateToImportBlocked(trackedDownload);
+
+                        return;
+                    }
                 }
             }
 

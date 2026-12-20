@@ -11,6 +11,7 @@ using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.Organizer;
@@ -34,6 +35,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                 .CreateNew()
                 .With(s => s.Path = null)
                 .Build();
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
         }
 
         private void GivenValidSeries(int tvdbId)

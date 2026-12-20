@@ -8,6 +8,7 @@ using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Platforms;
@@ -27,6 +28,7 @@ namespace NzbDrone.Core.Test.LibraryImportTests
         {
             _tempDir = Path.Combine(Path.GetTempPath(), "smart_import_test_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
         }
 
         [TearDown]

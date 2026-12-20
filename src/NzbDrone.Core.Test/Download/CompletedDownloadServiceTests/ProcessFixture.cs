@@ -9,6 +9,7 @@ using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
@@ -195,6 +196,30 @@ namespace NzbDrone.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Check(_trackedDownload);
 
             _trackedDownload.State.Should().Be(TrackedDownloadState.Ignored);
+        }
+
+        [Test]
+        public void should_resolve_unmatched_category_download_platform_via_hash_intake_pipeline()
+        {
+            var resolvedPlatform = new Platform { Id = 12, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
+
+            _trackedDownload.DownloadItem.Category = "roms";
+            _trackedDownload.RemoteEpisode = null;
+            GivenNoGrabbedHistory();
+
+            Mocker.GetMock<IParsingService>()
+                  .Setup(s => s.GetSeries("Drone.S01E01.HDTV"))
+                  .Returns((Platform)null);
+
+            Mocker.GetMock<IRomIntakePipeline>()
+                  .Setup(p => p.IdentifyPlatformForPath(_trackedDownload.DownloadItem.OutputPath.FullPath))
+                  .Returns(resolvedPlatform);
+
+            Subject.Check(_trackedDownload);
+
+            AssertReadyToImport();
+            _trackedDownload.RemoteEpisode.Should().NotBeNull();
+            _trackedDownload.RemoteEpisode.Series.Should().Be(resolvedPlatform);
         }
 
         private void AssertNotReadyToImport()

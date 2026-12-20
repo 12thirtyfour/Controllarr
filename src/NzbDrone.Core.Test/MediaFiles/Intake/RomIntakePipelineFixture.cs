@@ -1,0 +1,347 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+using NzbDrone.Common.Disk;
+using NzbDrone.Core.Bios;
+using NzbDrone.Core.Dat;
+using NzbDrone.Core.Download;
+using NzbDrone.Core.Games;
+using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MediaFiles.GameImport;
+using NzbDrone.Core.MediaFiles.Intake;
+using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.MediaFiles.Intake
+{
+    [TestFixture]
+    public class RomIntakePipelineFixture : CoreTest<RomIntakePipeline>
+    {
+        private string _tempDir;
+
+        [SetUp]
+        public void Setup()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), "rom_intake_test_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns<string>(Directory.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.CreateFolder(It.IsAny<string>())).Callback<string>(p => Directory.CreateDirectory(p));
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFileSize(It.IsAny<string>())).Returns<string>(p => File.Exists(p) ? new FileInfo(p).Length : 0);
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.GetFiles(It.IsAny<string>(), It.IsAny<bool>()))
+                .Returns<string, bool>((p, rec) => Directory.Exists(p)
+                    ? Directory.GetFiles(p, "*", rec ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
+                    : Array.Empty<string>());
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .Callback<string, string, bool>((src, dst, overwrite) =>
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    File.Move(src, dst, overwrite);
+                });
+            Mocker.GetMock<IDiskProvider>()
+                .Setup(d => d.CopyFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()))
+                .Callback<string, string, bool>((src, dst, overwrite) =>
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    File.Copy(src, dst, overwrite);
+                });
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, true);
+            }
+        }
+
+        [Test]
+        public void should_identify_platform_by_dat_hash_for_garbled_folder_name()
+        {
+            var dropFolder = Path.Combine(_tempDir, "x9f2a1_random_drop");
+            Directory.CreateDirectory(dropFolder);
+
+            var romBytes = new byte[] { 10, 11, 12, 13, 14, 15, 16, 17 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            File.WriteAllBytes(Path.Combine(dropFolder, "mystery.rom"), romBytes);
+            File.WriteAllBytes(Path.Combine(dropFolder, "mystery.sfc"), romBytes);
+
+            var snesPlatform = new Platform
+            {
+                Id = 7,
+                CatalogId = 1005,
+                Title = "Super Nintendo Entertainment System",
+                TitleSlug = "snes",
+                Path = Path.Combine(_tempDir, "Library", "SNES")
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { snesPlatform });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "snes",
+                    DatEntry = new DatEntry { GameName = "Chrono Trigger (USA)", RomName = "Chrono Trigger (USA).sfc", Sha1 = sha1 }
+                });
+
+            var resolved = Subject.IdentifyPlatformForPath(dropFolder);
+
+            resolved.Should().NotBeNull();
+            resolved.Id.Should().Be(7);
+        }
+
+        [Test]
+        public void should_scan_multi_game_zip_in_memory_and_commit_selected_entry()
+        {
+            var zipPath = Path.Combine(_tempDir, "MultiPack.zip");
+            var rom1 = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+            var rom2 = new byte[] { 21, 22, 23, 24, 25, 26, 27, 28 };
+            var sha1First = Convert.ToHexString(SHA1.HashData(rom1)).ToLowerInvariant();
+            var sha1Second = Convert.ToHexString(SHA1.HashData(rom2)).ToLowerInvariant();
+
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s1 = zip.CreateEntry("Game One (USA).nes").Open())
+                {
+                    s1.Write(rom1);
+                }
+
+                using (var s2 = zip.CreateEntry("Game Two (Europe).nes").Open())
+                {
+                    s2.Write(rom2);
+                }
+            }
+
+            var nesPath = Path.Combine(_tempDir, "Library", "NES");
+            var nesPlatform = new Platform
+            {
+                Id = 3,
+                CatalogId = 1001,
+                Title = "Nintendo Entertainment System",
+                TitleSlug = "nes",
+                Path = nesPath,
+                PreferredArchiveFormat = "none"
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(3)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1First, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Game One (USA)", RomName = "Game One (USA).nes", Sha1 = sha1First }
+                });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1Second, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Game Two (Europe)", RomName = "Game Two (Europe).nes", Sha1 = sha1Second }
+                });
+
+            var scan = Subject.ScanPath(zipPath, new RomIntakeScanOptions { InspectArchivesInMemory = true });
+
+            scan.TotalFilesScanned.Should().Be(2);
+            scan.Candidates.Should().HaveCount(2);
+            scan.Candidates.Should().OnlyContain(c => c.SourceArchivePath == zipPath && c.Status == RomIntakeStatus.Verified);
+
+            var selected = scan.Candidates.Find(c => c.FileName == "Game One (USA).nes");
+            var commit = Subject.CommitLibraryCandidate(selected, nesPlatform, RomIntakeCommitMode.Move);
+
+            commit.Imported.Should().BeTrue();
+            commit.NeedsPlatformRefresh.Should().BeTrue();
+            File.Exists(Path.Combine(nesPath, "US", "Game One (USA).nes")).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_commit_verified_rom_directly_via_import_approved_games_when_game_exists()
+        {
+            var romPath = Path.Combine(_tempDir, "Super Mario Bros. (USA).nes");
+            var romBytes = new byte[] { 31, 32, 33, 34, 35, 36, 37, 38 };
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+            File.WriteAllBytes(romPath, romBytes);
+
+            var nesPlatform = new Platform
+            {
+                Id = 4,
+                CatalogId = 1001,
+                Title = "Nintendo Entertainment System",
+                TitleSlug = "nes",
+                Path = Path.Combine(_tempDir, "Library", "NES")
+            };
+            var game = new Game { Id = 44, PlatformId = 4, Title = "Super Mario Bros.", RegionNumber = 1, GameNumber = 1 };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(4)).Returns(new List<Game> { game });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(4)).Returns(new List<RomFile>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Super Mario Bros. (USA)", RomName = "Super Mario Bros. (USA).nes", Sha1 = sha1 }
+                });
+            Mocker.GetMock<IImportApprovedGames>()
+                .Setup(i => i.Import(It.IsAny<List<ImportDecision>>(), true, null, ImportMode.Move))
+                .Returns<List<ImportDecision>, bool, DownloadClientItem, ImportMode>((decisions, _, _, _) =>
+                    new List<ImportResult>
+                    {
+                        new ImportResult(decisions[0], new RomFile { PlatformId = 4, RelativePath = "US/Super Mario Bros. (USA).nes" })
+                    });
+
+            var candidate = Subject.IdentifyFile(romPath);
+            var commit = Subject.CommitLibraryCandidate(candidate, nesPlatform, RomIntakeCommitMode.Move);
+
+            commit.Imported.Should().BeTrue();
+            commit.UsedDirectImportApproved.Should().BeTrue();
+            commit.NeedsPlatformRefresh.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_keep_file_in_place_when_adopt_in_place_and_already_under_platform_path()
+        {
+            var platformPath = Path.Combine(_tempDir, "Library", "NES");
+            var regionDir = Path.Combine(platformPath, "US");
+            Directory.CreateDirectory(regionDir);
+
+            var romPath = Path.Combine(regionDir, "Zelda.nes");
+            File.WriteAllBytes(romPath, new byte[] { 1, 2, 3, 4 });
+
+            var nesPlatform = new Platform { Id = 5, Title = "Nintendo Entertainment System", TitleSlug = "nes", Path = platformPath };
+            var candidate = new RomIntakeCandidate
+            {
+                FilePath = romPath,
+                FileName = "Zelda.nes",
+                Status = RomIntakeStatus.Verified,
+                ExistingPlatform = nesPlatform,
+                RegionFolder = "US"
+            };
+
+            var commit = Subject.CommitLibraryCandidate(candidate, nesPlatform, RomIntakeCommitMode.AdoptInPlace);
+
+            commit.Imported.Should().BeTrue();
+            commit.DestinationPath.Should().Be(romPath);
+            File.Exists(romPath).Should().BeTrue();
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.MoveFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.CopyFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        }
+
+        [Test]
+        public void should_route_bios_file_to_platform_bios_folder()
+        {
+            var biosPath = Path.Combine(_tempDir, "scph1001.bin");
+            File.WriteAllBytes(biosPath, new byte[] { 0xAA, 0xBB, 0xCC });
+
+            var psxPlatform = new Platform
+            {
+                Id = 9,
+                Title = "Sony PlayStation",
+                TitleSlug = "psx",
+                Path = Path.Combine(_tempDir, "Library", "PSX")
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { psxPlatform });
+            Mocker.GetMock<IBiosService>().Setup(b => b.IsKnownBiosFileName("scph1001.bin")).Returns(true);
+            var expectedBios = new BiosFile { FileName = "scph1001.bin", GamePlatform = "psx", Description = "PS1 BIOS" };
+            Mocker.GetMock<IBiosService>()
+                .Setup(b => b.TryGetBiosFile("scph1001.bin", out expectedBios, It.IsAny<string>()))
+                .Returns(true);
+            Mocker.GetMock<IBiosService>()
+                .Setup(b => b.ProcessCandidateBiosFile(biosPath, psxPlatform, true))
+                .Returns(true);
+
+            var candidate = Subject.IdentifyFile(biosPath);
+            candidate.Status.Should().Be(RomIntakeStatus.Bios);
+            candidate.ExistingPlatform.Should().Be(psxPlatform);
+
+            var commit = Subject.CommitLibraryCandidate(candidate, psxPlatform, RomIntakeCommitMode.Move);
+            commit.Imported.Should().BeTrue();
+            commit.DestinationPath.Should().Be(Path.Combine(psxPlatform.Path, "BIOS", "scph1001.bin"));
+        }
+
+        [Test]
+        public void should_decompress_and_verify_rvz_disc_via_disc_compression_service()
+        {
+            var rvzPath = Path.Combine(_tempDir, "Melee.rvz");
+            File.WriteAllBytes(rvzPath, new byte[] { 1, 2, 3, 4 });
+
+            var isoBytes = new byte[] { 50, 51, 52, 53, 54, 55, 56, 57 };
+            var isoSha1 = Convert.ToHexString(SHA1.HashData(isoBytes)).ToLowerInvariant();
+
+            Mocker.GetMock<IDiscCompressionService>()
+                .Setup(d => d.DecompressDisc(rvzPath, It.IsAny<string>(), out It.Ref<string>.IsAny, "Melee", "gamecube"))
+                .Callback((string _, string outDir, out string outPath, string _, string _) =>
+                {
+                    outPath = Path.Combine(outDir, "Melee.iso");
+                    File.WriteAllBytes(outPath, isoBytes);
+                })
+                .Returns(true);
+
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), isoSha1, It.IsAny<string>(), It.IsAny<string>(), "gamecube"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "gamecube",
+                    DatEntry = new DatEntry { GameName = "Super Smash Bros. Melee (USA)", RomName = "Super Smash Bros. Melee (USA).iso", Sha1 = isoSha1 }
+                });
+
+            var gcPlatform = new Platform { Id = 15, Title = "Nintendo GameCube", TitleSlug = "gamecube" };
+
+            using var verification = Subject.TryDecompressAndVerifyDisc(rvzPath, gcPlatform);
+
+            verification.Should().NotBeNull();
+            verification.Success.Should().BeTrue();
+            verification.DatMatch.Should().NotBeNull();
+            verification.DatMatch.PlatformSlug.Should().Be("gamecube");
+        }
+
+        [Test]
+        public void should_detect_library_duplicate_and_skip_rehash_when_stored_hash_differs()
+        {
+            var romPath = Path.Combine(_tempDir, "sample.nes");
+            File.WriteAllBytes(romPath, new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+
+            var nesPlatform = new Platform { Id = 1, Title = "NES", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "NES") };
+            var differentHashFile = new RomFile { PlatformId = 1, RelativePath = "Other.nes", Size = 8, ReleaseHash = "2222222222222222222222222222222222222222" };
+            var matchingHashFile = new RomFile { PlatformId = 1, RelativePath = "Same.nes", Size = 999, ReleaseHash = "1111111111111111111111111111111111111111" };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>()))
+                .Returns(new List<RomFile> { differentHashFile });
+
+            var noMatch = Subject.FindMatchingLibraryFile(
+                romPath,
+                8,
+                new Dictionary<string, string> { ["SHA-1"] = "1111111111111111111111111111111111111111" },
+                allowDiskBackfill: true);
+
+            noMatch.Should().BeNull();
+            Mocker.GetMock<IDiskProvider>()
+                .Verify(d => d.FileExists(It.Is<string>(p => p.EndsWith("Other.nes", StringComparison.OrdinalIgnoreCase))), Times.Never);
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeriesIds(It.IsAny<List<int>>()))
+                .Returns(new List<RomFile> { matchingHashFile });
+
+            var found = Subject.FindMatchingLibraryFile(
+                romPath,
+                8,
+                new Dictionary<string, string> { ["SHA-1"] = "1111111111111111111111111111111111111111" },
+                allowDiskBackfill: true);
+
+            found.Should().Be(matchingHashFile);
+        }
+    }
+}

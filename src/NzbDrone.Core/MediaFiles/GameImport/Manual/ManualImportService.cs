@@ -16,6 +16,7 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport.Aggregation;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
@@ -23,8 +24,6 @@ using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Qualities;
-using SharpCompress.Common;
-using SharpCompress.Readers;
 
 namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 {
@@ -52,7 +51,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
         private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
         private readonly IBiosService _biosService;
         private readonly IConfigService _configService;
-        private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
         private readonly Logger _logger;
 
         public ManualImportService(IDiskProvider diskProvider,
@@ -151,7 +149,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 }
 
                 var ext = Path.GetExtension(path);
-                var isArchiveFile = IsExtractableArchiveFile(path);
+                var isArchiveFile = ArchiveIntakeExtractor.IsExtractableArchiveFile(path);
 
                 if (isArchiveFile &&
                     !ArchiveRepackService.HasNestedArchiveEntries(path) &&
@@ -199,7 +197,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     try
                     {
                         var topArchives = Directory.GetFiles(path, "*", SearchOption.TopDirectoryOnly)
-                            .Where(f => IsExtractableArchiveFile(f) && !ArchiveRepackService.IsNonRomArchiveJunkFile(f))
+                            .Where(f => ArchiveIntakeExtractor.IsExtractableArchiveFile(f) && !ArchiveRepackService.IsNonRomArchiveJunkFile(f))
                             .ToList();
 
                         foreach (var topArchive in topArchives)
@@ -559,7 +557,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     }
                 }
 
-                var itemHashes = ExtractItemHashes(item.Hashes);
+                var itemHashes = RomHashHelper.ExtractCryptographicHashes(item.Hashes);
                 if (itemHashes.Count == 0)
                 {
                     item.Rejections = AppendRejection(
@@ -577,7 +575,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         ? item.Series.Path.GetRelativePath(item.Path)
                         : null;
 
-                    var existingHashes = BuildPlatformHashSet(existingFiles, excludeRelativePath);
+                    var existingHashes = RomHashHelper.BuildPlatformHashSet(existingFiles, excludeRelativePath);
                     if (itemHashes.Any(h => existingHashes.Contains(h)))
                     {
                         if (filterExistingFiles)
@@ -936,7 +934,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 if (File.Exists(actualPath) &&
                     !localGame.IsCorruptArchive &&
-                    !HasAnyComputedHash(localGame.RomHashes) &&
+                    !RomHashHelper.HasAnyComputedHash(localGame.RomHashes) &&
                     string.IsNullOrWhiteSpace(localGame.ReleaseHash) &&
                     string.IsNullOrWhiteSpace(localGame.ChdHash))
                 {
@@ -945,7 +943,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     {
                         localGame.IsCorruptArchive = true;
                     }
-                    else if (HasAnyComputedHash(computedHashes))
+                    else if (RomHashHelper.HasAnyComputedHash(computedHashes))
                     {
                         localGame.RomHashes = computedHashes;
                         if (computedHashes.TryGetValue("SHA-1", out var sha1) && !string.IsNullOrWhiteSpace(sha1))
@@ -970,7 +968,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
 
                 if (File.Exists(actualPath) &&
                     (localGame.IsCorruptArchive ||
-                     (!HasAnyComputedHash(localGame.RomHashes) &&
+                     (!RomHashHelper.HasAnyComputedHash(localGame.RomHashes) &&
                       string.IsNullOrWhiteSpace(localGame.ReleaseHash) &&
                       string.IsNullOrWhiteSpace(localGame.ChdHash))))
                 {
@@ -986,7 +984,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                     continue;
                 }
 
-                var localHashes = ExtractRomHashes(localGame);
+                var localHashes = RomHashHelper.ExtractCryptographicHashes(localGame?.RomHashes, localGame?.ReleaseHash, localGame?.ChdHash);
                 var platformKey = platform?.Id ?? 0;
                 if (localHashes.Count > 0)
                 {
@@ -1000,7 +998,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                         ? platform.Path.GetRelativePath(file.Path)
                         : null;
                     var existingPlatformHashes = platform != null && platform.Id > 0
-                        ? BuildPlatformHashSet(GetExistingFilesForSeries(platform.Id, existingFilesBySeries), excludeRelPath)
+                        ? RomHashHelper.BuildPlatformHashSet(GetExistingFilesForSeries(platform.Id, existingFilesBySeries), excludeRelPath)
                         : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                     if (localHashes.Any(h => batchHashes.Contains(h) || existingPlatformHashes.Contains(h)))
@@ -1261,7 +1259,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 if (Directory.Exists(extractDir) && Directory.EnumerateFiles(extractDir, "*", SearchOption.AllDirectories).Any())
                 {
                     var existingArchives = Directory.GetFiles(extractDir, "*", SearchOption.AllDirectories)
-                        .Where(f => IsExtractableArchiveFile(f) && !ArchiveRepackService.IsNonRomArchiveJunkFile(f))
+                        .Where(f => ArchiveIntakeExtractor.IsExtractableArchiveFile(f) && !ArchiveRepackService.IsNonRomArchiveJunkFile(f))
                         .ToList();
 
                     if (existingArchives.Count == 0)
@@ -1273,7 +1271,16 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 Directory.CreateDirectory(extractDir);
                 var rejectedExtensions = FileExtensions.ParseUserRejectedExtensions(_configService?.UserRejectedExtensions ?? string.Empty);
                 var extractedFiles = new List<string>();
-                ExtractArchiveRecursiveForManualImport(archivePath, extractDir, 0, 5, rejectedExtensions, extractedFiles, deleteSourceArchive: false);
+                ArchiveIntakeExtractor.ExtractArchiveToDirectory(
+                    archivePath,
+                    extractDir,
+                    volumeFiles: null,
+                    rejectedExtensions,
+                    recursive: true,
+                    maxDepth: 5,
+                    deleteNestedSourceArchives: true,
+                    collectedFiles: extractedFiles,
+                    logger: _logger);
 
                 if (extractedFiles.Count == 0)
                 {
@@ -1300,198 +1307,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
                 _logger.Debug(ex, "Unable to extract archive '{0}' for manual import", archivePath);
                 return null;
             }
-        }
-
-        private static void ExtractArchiveRecursiveForManualImport(
-            string archivePath,
-            string targetDir,
-            int depth,
-            int maxDepth,
-            HashSet<string> rejectedExtensions,
-            List<string> collectedFiles,
-            bool deleteSourceArchive)
-        {
-            if (depth > maxDepth || string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
-            {
-                return;
-            }
-
-            Directory.CreateDirectory(targetDir);
-            var targetDirFull = Path.GetFullPath(targetDir);
-            if (!targetDirFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            {
-                targetDirFull += Path.DirectorySeparatorChar;
-            }
-
-            var fileName = Path.GetFileName(archivePath);
-            var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
-            var newlyExtracted = new List<string>();
-            var newlyExtractedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var isStreamReaderFormat = fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                                       fileName.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase) ||
-                                       ext is ".tgz" or ".tbz2" or ".tb2" or ".gz" or ".bz2" or ".tar";
-
-            if (isStreamReaderFormat)
-            {
-                using var fs = File.OpenRead(archivePath);
-                using var reader = ReaderFactory.OpenReader(fs);
-                while (reader.MoveToNextEntry())
-                {
-                    if (reader.Entry.IsDirectory)
-                    {
-                        continue;
-                    }
-
-                    var rawKey = ArchiveRepackService.NormalizeArchiveEntryPath(reader.Entry.Key);
-                    var entryName = Path.GetFileName(rawKey);
-                    if (string.IsNullOrWhiteSpace(rawKey) || (string.Equals(entryName, "data", StringComparison.OrdinalIgnoreCase) && ext is ".gz" or ".bz2"))
-                    {
-                        var fallbackName = Path.GetFileNameWithoutExtension(archivePath);
-                        if (string.IsNullOrWhiteSpace(fallbackName))
-                        {
-                            continue;
-                        }
-
-                        rawKey = fallbackName;
-                        entryName = fallbackName;
-                    }
-
-                    if (ArchiveRepackService.IsJunkEntry(rawKey, entryName) ||
-                        ArchiveRepackService.IsNonRomArchiveJunkFile(rawKey))
-                    {
-                        continue;
-                    }
-
-                    var entryExt = Path.GetExtension(entryName);
-                    if (ShouldSkipExtractedExtensionForManualImport(entryExt, rejectedExtensions))
-                    {
-                        continue;
-                    }
-
-                    var destPath = ArchiveRepackService.ToSafeExtractPath(targetDirFull, rawKey, preserveRelativePaths: true);
-                    if (string.IsNullOrWhiteSpace(destPath))
-                    {
-                        continue;
-                    }
-
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent) && !Directory.Exists(destParent))
-                    {
-                        Directory.CreateDirectory(destParent);
-                    }
-
-                    reader.WriteEntryToFile(destPath, new ExtractionOptions { ExtractFullPath = false, Overwrite = true });
-                    if (newlyExtractedSet.Add(destPath))
-                    {
-                        newlyExtracted.Add(destPath);
-                    }
-                }
-            }
-            else if (ArchiveRepackService.IsArchiveExtension(ext))
-            {
-                ArchiveRepackService.ForEachArchiveEntry(archivePath, (rawKey, openStream) =>
-                {
-                    var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                    var entryName = Path.GetFileName(entryKey);
-                    if (ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
-                        ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey))
-                    {
-                        return;
-                    }
-
-                    var entryExt = Path.GetExtension(entryName);
-                    if (ShouldSkipExtractedExtensionForManualImport(entryExt, rejectedExtensions))
-                    {
-                        return;
-                    }
-
-                    var destPath = ArchiveRepackService.ToSafeExtractPath(targetDirFull, entryKey, preserveRelativePaths: true);
-                    if (string.IsNullOrWhiteSpace(destPath))
-                    {
-                        return;
-                    }
-
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent) && !Directory.Exists(destParent))
-                    {
-                        Directory.CreateDirectory(destParent);
-                    }
-
-                    using (var entryStream = openStream())
-                    using (var outputStream = File.Create(destPath))
-                    {
-                        entryStream.CopyTo(outputStream);
-                    }
-
-                    if (newlyExtractedSet.Add(destPath))
-                    {
-                        newlyExtracted.Add(destPath);
-                    }
-                });
-            }
-
-            if (deleteSourceArchive && File.Exists(archivePath))
-            {
-                try
-                {
-                    File.Delete(archivePath);
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                {
-                    StaticLogger.Trace(ex, "Unable to delete nested archive {0} after extraction", archivePath);
-                }
-            }
-
-            foreach (var extractedPath in newlyExtracted)
-            {
-                if (IsExtractableArchiveFile(extractedPath) && depth < maxDepth)
-                {
-                    var extractedDir = Path.GetDirectoryName(extractedPath) ?? targetDir;
-                    var nestedTargetDir = Path.Combine(
-                        extractedDir,
-                        Path.GetFileNameWithoutExtension(extractedPath) + "_extracted");
-                    if (File.Exists(nestedTargetDir))
-                    {
-                        nestedTargetDir = Path.Combine(extractedDir, Path.GetFileNameWithoutExtension(extractedPath) + "_extracted_" + Guid.NewGuid().ToString("N")[..6]);
-                    }
-
-                    ExtractArchiveRecursiveForManualImport(extractedPath, nestedTargetDir, depth + 1, maxDepth, rejectedExtensions, collectedFiles, deleteSourceArchive: true);
-                }
-                else
-                {
-                    collectedFiles.Add(extractedPath);
-                }
-            }
-        }
-
-        private static bool IsExtractableArchiveFile(string filePath)
-        {
-            if (string.IsNullOrWhiteSpace(filePath))
-            {
-                return false;
-            }
-
-            if (filePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase) ||
-                filePath.EndsWith(".tar.bz2", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            var ext = Path.GetExtension(filePath);
-            return !string.IsNullOrWhiteSpace(ext) && FileExtensions.ArchiveExtensions.Contains(ext);
-        }
-
-        private static bool ShouldSkipExtractedExtensionForManualImport(string ext, HashSet<string> rejectedExtensions)
-        {
-            if (string.IsNullOrWhiteSpace(ext))
-            {
-                return false;
-            }
-
-            return FileExtensions.DangerousExtensions.Contains(ext) ||
-                   FileExtensions.ExecutableExtensions.Contains(ext) ||
-                   (rejectedExtensions != null && rejectedExtensions.Contains(ext));
         }
 
         private long GetItemFileSize(string path)
@@ -1633,69 +1448,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             }
         }
 
-        private static readonly string[] CryptographicHashKeys =
-        {
-            "CRC32",
-            "SHA-1",
-            "MD5",
-            "SHA-256",
-            "CHD-SHA1",
-            "CHD-RAW-SHA1"
-        };
-
-        private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
-        {
-            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
-            {
-                return false;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static HashSet<string> ExtractItemHashes(Dictionary<string, string> hashes)
-        {
-            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
-            {
-                return result;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    result.Add(val.Trim());
-                }
-            }
-
-            return result;
-        }
-
-        private static HashSet<string> ExtractRomHashes(LocalGame localGame)
-        {
-            var result = ExtractItemHashes(localGame?.RomHashes);
-            if (!string.IsNullOrWhiteSpace(localGame?.ReleaseHash))
-            {
-                result.Add(localGame.ReleaseHash.Trim());
-            }
-
-            if (!string.IsNullOrWhiteSpace(localGame?.ChdHash))
-            {
-                result.Add(localGame.ChdHash.Trim());
-            }
-
-            return result;
-        }
-
         private List<RomFile> GetExistingFilesForSeries(int seriesId, Dictionary<int, List<RomFile>> cache)
         {
             if (_mediaFileService == null || seriesId <= 0)
@@ -1710,42 +1462,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Manual
             }
 
             return existingFiles;
-        }
-
-        private static HashSet<string> BuildPlatformHashSet(List<RomFile> existingFiles, string excludeRelativePath)
-        {
-            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (existingFiles == null)
-            {
-                return result;
-            }
-
-            foreach (var f in existingFiles)
-            {
-                if (f == null)
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(excludeRelativePath) &&
-                    !string.IsNullOrWhiteSpace(f.RelativePath) &&
-                    f.RelativePath.PathEquals(excludeRelativePath))
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(f.ReleaseHash))
-                {
-                    result.Add(f.ReleaseHash.Trim());
-                }
-
-                if (!string.IsNullOrWhiteSpace(f.ChdHash))
-                {
-                    result.Add(f.ChdHash.Trim());
-                }
-            }
-
-            return result;
         }
 
         private static List<ImportRejection> AppendRejection(IEnumerable<ImportRejection> existing, ImportRejection rejection)

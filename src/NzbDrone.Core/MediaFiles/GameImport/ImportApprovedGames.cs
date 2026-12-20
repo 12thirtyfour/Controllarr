@@ -12,6 +12,7 @@ using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.Events;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Organizer;
@@ -93,7 +94,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                         continue;
                     }
 
-                    var localHashes = ExtractRomHashes(localGame);
+                    var localHashes = RomHashHelper.ExtractCryptographicHashes(localGame?.RomHashes, localGame?.ReleaseHash, localGame?.ChdHash);
                     if (IsRomFile(localGame.Path))
                     {
                         if (localHashes.Count == 0 && !localGame.RomHashVerified)
@@ -338,16 +339,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             return false;
         }
 
-        private static readonly string[] CryptographicHashKeys =
-        {
-            "CRC32",
-            "SHA-1",
-            "MD5",
-            "SHA-256",
-            "CHD-SHA1",
-            "CHD-RAW-SHA1"
-        };
-
         private static bool IsRomFile(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
@@ -364,44 +355,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             return MediaFileExtensions.RomExtensions.Contains(ext) || DiscSheetHelper.IsDiscSheetExtension(ext);
         }
 
-        private static HashSet<string> ExtractRomHashes(LocalGame localGame)
-        {
-            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (localGame == null)
-            {
-                return result;
-            }
-
-            if (!string.IsNullOrWhiteSpace(localGame.ReleaseHash))
-            {
-                result.Add(localGame.ReleaseHash.Trim());
-            }
-
-            if (!string.IsNullOrWhiteSpace(localGame.ChdHash))
-            {
-                result.Add(localGame.ChdHash.Trim());
-            }
-
-            if (localGame.RomHashes != null && !localGame.RomHashes.ContainsKey("CORRUPT_ARCHIVE"))
-            {
-                foreach (var key in CryptographicHashKeys)
-                {
-                    if (localGame.RomHashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                    {
-                        result.Add(val.Trim());
-                    }
-                }
-            }
-
-            return result;
-        }
-
         private HashSet<string> GetExistingPlatformHashes(int seriesId, string excludeRelativePath, Dictionary<int, List<RomFile>> cache)
         {
-            var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (_mediaFileService == null || seriesId <= 0)
             {
-                return result;
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             }
 
             if (!cache.TryGetValue(seriesId, out var files))
@@ -410,32 +368,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                 cache[seriesId] = files;
             }
 
-            foreach (var f in files)
-            {
-                if (f == null)
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(excludeRelativePath) &&
-                    !string.IsNullOrWhiteSpace(f.RelativePath) &&
-                    f.RelativePath.PathEquals(excludeRelativePath))
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(f.ReleaseHash))
-                {
-                    result.Add(f.ReleaseHash.Trim());
-                }
-
-                if (!string.IsNullOrWhiteSpace(f.ChdHash))
-                {
-                    result.Add(f.ChdHash.Trim());
-                }
-            }
-
-            return result;
+            return RomHashHelper.BuildPlatformHashSet(files, excludeRelativePath);
         }
     }
 }

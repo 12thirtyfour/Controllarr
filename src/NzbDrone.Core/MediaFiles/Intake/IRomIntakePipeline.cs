@@ -1,0 +1,17 @@
+using System.Collections.Generic;
+using NzbDrone.Core.Download;
+using NzbDrone.Core.Platforms;
+
+namespace NzbDrone.Core.MediaFiles.Intake
+{
+    public interface IRomIntakePipeline
+    {
+        RomIntakeCandidate IdentifyFile(string filePath, RomIntakeContext context = null);
+        RomIntakeScanResult ScanPath(string path, RomIntakeScanOptions options = null);
+        Platform IdentifyPlatformForPath(string path);
+        DiscVerificationResult TryDecompressAndVerifyDisc(string filePath, Platform preferredPlatform = null);
+        RomFile FindMatchingLibraryFile(string filePath, long fileSize, Dictionary<string, string> hashes, bool allowDiskBackfill = true, Dictionary<int, List<RomFile>> libraryFilesByPlatformCache = null);
+        RomIntakeCommitResult CommitLibraryCandidate(RomIntakeCandidate candidate, Platform targetPlatform, RomIntakeCommitMode mode, DownloadClientItem downloadClientItem = null);
+        void ImportIncomingToPlatform(Platform targetPlatform, string incomingSourcePath, HashSet<int> routedPlatformIds = null);
+    }
+}
