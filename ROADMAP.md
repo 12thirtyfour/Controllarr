@@ -8,7 +8,7 @@
 
 1. **ROM Patcher Menu Overhaul & Post-Patch Verification (#14, #16)**:
    * Streamline `RomPatcherPage.tsx`: remove *"Or Patch Path on Server"*, *"Explicit Base Retail ROM Server Path"*, *"Filter Retail Base ROMs"*, and *"Optional Output / Translation Title"* sections, keeping file-browse for patches.
-   * Verify ROM+patch pairing and validate the **patched output hash** against DAT catalogs *after* patching: auto-import verified hacked/translated ROMs through the standard library import pipeline, or auto-download unverified patched ROMs directly with the hack title.
+   * Verify ROM+patch pairing and validate the **patched output hash** via `IRomIntakePipeline` against DAT catalogs *after* patching: auto-import verified hacked/translated ROMs directly through `IRomIntakePipeline.CommitLibraryCandidate` (instead of routing through `IDownloadedGamesImportService`), or auto-download unverified patched ROMs directly with the hack title.
    * Ensure translations share the exact same search, download, and auto-patch pipeline as ROM hacks.
 2. **Expanded EmulatorJS Core Support (#15)**:
    * Audit `https://emulatorjs.org/docs4devs/cores/` and add supported EmulatorJS cores for all covered platforms in the built-in Web Player.
@@ -17,8 +17,10 @@
 
 ## Phase 2: Structural Refactoring & Internal Hygiene
 
-1. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
-   * Split oversized backend (`GameCatalogProxy.CatalogSync.cs`, `RomHackAutomationService.cs`, `InternetArchive.cs`, `DownloadedGamesImportService.cs`, `GameCatalogProxy.cs`, `PlatformCatalogService.cs`, `FileNameBuilder.cs`) and frontend (`MetadataSettings.tsx`, `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`, `SetupWizardModalContent.tsx`) files into focused modules, renaming remaining internal C# and TypeScript TV identifiers (`Series`, `Episode`, `Season`, `TvdbId`, `Sonarr`, `AirDate`, `Anime`, `Daily`) in those files during the same pass while preserving V3 API and database migration compatibility.
+1. **Unified Intake Pipeline Finalization**:
+   * Consolidate `DiskScanService.ExtractCollectionArchives` onto `ArchiveIntakeExtractor`, retire any remaining legacy `AddPlatformService` incoming-folder pathing once all callers use Smart Intake, and promote `IRomIntakePipeline` from optional (`= null` fallback) to a required DI dependency on `SmartLibraryImportService`, `AddPlatformService`, and `DownloadedGamesImportService`.
+2. **God-File Decomposition + Opportunistic Internal TV Symbol Renaming**:
+   * Split oversized backend (`GameCatalogProxy.CatalogSync.cs`, `InternetArchive.cs`, `RomHackAutomationService.cs`, `GameCatalogProxy.cs`, `PlatformCatalogService.cs`, `DownloadedGamesImportService.cs`, `FileNameBuilder.cs`, `ManualImportService.cs`, `DiskScanService.cs`) and frontend (`MetadataSettings.tsx`, `PlatformDetails.tsx`, `PlatformDetailsRegion.tsx`) files into focused modules, renaming remaining internal C# and TypeScript TV identifiers (`Series`, `Episode`, `Season`, `TvdbId`, `Sonarr`, `AirDate`, `Anime`, `Daily`) in those files during the same pass while preserving V3 API and database migration compatibility.
 
 ---
 
