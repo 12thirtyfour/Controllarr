@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Threading.Tasks;
 using NLog;
@@ -10,6 +9,8 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Intake;
+using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
@@ -467,74 +468,37 @@ namespace NzbDrone.Core.RootFolders
                 return resolvedPlatform;
             }
 
-            if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+            if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) ||
+                ext.Equals(".7z", StringComparison.OrdinalIgnoreCase))
             {
                 try
                 {
-                    using var archive = ZipFile.OpenRead(filePath);
-
-                    var nativeEntry = archive.Entries.FirstOrDefault(e =>
-                        !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\") &&
-                        MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(e.Name)) &&
-                        !Path.GetExtension(e.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                        !Path.GetExtension(e.Name).Equals(".7z", StringComparison.OrdinalIgnoreCase));
-
-                    if (nativeEntry != null)
+                    var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(filePath, MediaFileExtensions.RomExtensions, _datCacheService, _logger);
+                    if (hashes != null && hashes.TryGetValue("ROM_NAME", out var innerRomName) && !string.IsNullOrWhiteSpace(innerRomName))
                     {
-                        var entryExt = Path.GetExtension(nativeEntry.Name);
-                        resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(nativeEntry.Name, entryExt);
-
-                        if (string.IsNullOrWhiteSpace(resolvedPlatform) && _datCacheService != null)
-                        {
-                            var crc = nativeEntry.Crc32.ToString("x8").ToLowerInvariant();
-                            var match = _datCacheService.FindPlatformByHash(crc);
-                            if (match != null && !string.IsNullOrWhiteSpace(match.PlatformSlug))
-                            {
-                                resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(match.PlatformSlug);
-                            }
-                        }
-
+                        var innerExt = Path.GetExtension(innerRomName);
+                        resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(innerRomName, innerExt);
                         if (!string.IsNullOrWhiteSpace(resolvedPlatform))
                         {
                             return resolvedPlatform;
                         }
                     }
 
-                    var nestedZipEntry = archive.Entries.FirstOrDefault(e =>
-                        !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\") &&
-                        Path.GetExtension(e.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase));
-
-                    if (nestedZipEntry != null)
+                    if (_datCacheService != null && RomHashHelper.HasAnyComputedHash(hashes))
                     {
-                        var nestedNamePlatform = PlatformCompatibilityValidator.ResolvePlatformName(nestedZipEntry.Name);
-                        if (!string.IsNullOrWhiteSpace(nestedNamePlatform))
+                        hashes.TryGetValue("CHD-SHA1", out var chdSha1);
+                        hashes.TryGetValue("CRC32", out var crc32);
+                        hashes.TryGetValue("SHA-1", out var sha1);
+                        hashes.TryGetValue("MD5", out var md5);
+                        hashes.TryGetValue("SHA-256", out var sha256);
+
+                        var match = !string.IsNullOrWhiteSpace(chdSha1)
+                            ? _datCacheService.FindPlatformByChdSha1(chdSha1)
+                            : _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256);
+
+                        if (match != null && !string.IsNullOrWhiteSpace(match.PlatformSlug))
                         {
-                            return nestedNamePlatform;
-                        }
-
-                        using var nestedStream = nestedZipEntry.Open();
-                        using var innerArchive = new ZipArchive(nestedStream, ZipArchiveMode.Read);
-                        var innerRomEntry = innerArchive.Entries.FirstOrDefault(e =>
-                            !e.FullName.EndsWith("/") && !e.FullName.EndsWith("\\") &&
-                            MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(e.Name)) &&
-                            !Path.GetExtension(e.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                            !Path.GetExtension(e.Name).Equals(".7z", StringComparison.OrdinalIgnoreCase));
-
-                        if (innerRomEntry != null)
-                        {
-                            var innerExt = Path.GetExtension(innerRomEntry.Name);
-                            resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(innerRomEntry.Name, innerExt);
-
-                            if (string.IsNullOrWhiteSpace(resolvedPlatform) && _datCacheService != null)
-                            {
-                                var innerCrc = innerRomEntry.Crc32.ToString("x8").ToLowerInvariant();
-                                var match = _datCacheService.FindPlatformByHash(innerCrc);
-                                if (match != null && !string.IsNullOrWhiteSpace(match.PlatformSlug))
-                                {
-                                    resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(match.PlatformSlug);
-                                }
-                            }
-
+                            resolvedPlatform = PlatformCompatibilityValidator.ResolvePlatformName(match.PlatformSlug);
                             if (!string.IsNullOrWhiteSpace(resolvedPlatform))
                             {
                                 return resolvedPlatform;

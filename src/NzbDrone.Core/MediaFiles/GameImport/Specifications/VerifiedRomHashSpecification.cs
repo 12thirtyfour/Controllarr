@@ -6,6 +6,7 @@ using NLog;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Dat.Events;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
 
@@ -61,7 +62,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 return ImportSpecDecision.Accept();
             }
 
-            var hasComputedRomHashes = HasAnyComputedHash(localEpisode.RomHashes);
+            var hasComputedRomHashes = RomHashHelper.HasAnyComputedHash(localEpisode.RomHashes);
             if (hasComputedRomHashes)
             {
                 localEpisode.RomHashes.TryGetValue("SHA-256", out var sha256);
@@ -71,8 +72,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
                 localEpisode.RomHashes.TryGetValue("CHD-SHA1", out var chdSha1);
 
                 var matchedDat = _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title);
-                if (IsValidDatEntry(matchedDat) ||
-                    (chdSha1 != null && IsValidDatEntry(_datCacheService.FindByChdSha1(chdSha1, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title))))
+                if (RomHashHelper.IsMeaningfulDatMatch(matchedDat) ||
+                    (chdSha1 != null && RomHashHelper.IsMeaningfulDatMatch(_datCacheService.FindByChdSha1(chdSha1, localEpisode.Series?.TitleSlug, localEpisode.Series?.Title))))
                 {
                     localEpisode.RomHashVerified = true;
                     return ImportSpecDecision.Accept();
@@ -170,47 +171,6 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             }
 
             return !cachedPlatformInfo.HashedExtensions.Contains(extension);
-        }
-
-        private static readonly string[] CryptographicHashKeys =
-        {
-            "CRC32",
-            "MD5",
-            "SHA-1",
-            "SHA-256",
-            "CHD-SHA1",
-            "CHD-RAW-SHA1"
-        };
-
-        private static bool HasAnyComputedHash(Dictionary<string, string> hashes)
-        {
-            if (hashes == null || hashes.Count == 0 || hashes.ContainsKey("CORRUPT_ARCHIVE"))
-            {
-                return false;
-            }
-
-            foreach (var key in CryptographicHashKeys)
-            {
-                if (hashes.TryGetValue(key, out var val) && !string.IsNullOrWhiteSpace(val))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool IsValidDatEntry(DatEntry entry)
-        {
-            return entry != null &&
-                   (entry.Id > 0 ||
-                    !string.IsNullOrWhiteSpace(entry.GameName) ||
-                    !string.IsNullOrWhiteSpace(entry.RomName) ||
-                    !string.IsNullOrWhiteSpace(entry.Crc32) ||
-                    !string.IsNullOrWhiteSpace(entry.Sha1) ||
-                    !string.IsNullOrWhiteSpace(entry.ChdSha1) ||
-                    !string.IsNullOrWhiteSpace(entry.Md5) ||
-                    !string.IsNullOrWhiteSpace(entry.Sha256));
         }
     }
 }

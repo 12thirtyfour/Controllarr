@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NzbDrone.Core.Download;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.MediaFiles.Intake
@@ -12,5 +13,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         DiscVerificationResult TryDecompressAndVerifyDisc(string filePath, Platform preferredPlatform = null);
         RomFile FindMatchingLibraryFile(string filePath, long fileSize, Dictionary<string, string> hashes, bool allowDiskBackfill = true, Dictionary<int, List<RomFile>> libraryFilesByPlatformCache = null);
         RomIntakeCommitResult CommitLibraryCandidate(RomIntakeCandidate candidate, Platform targetPlatform, RomIntakeCommitMode mode, DownloadClientItem downloadClientItem = null);
+        void EnrichLocalGame(LocalGame localGame);
+        void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series);
     }
 }

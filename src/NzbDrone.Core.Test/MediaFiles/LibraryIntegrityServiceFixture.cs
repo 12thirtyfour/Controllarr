@@ -13,6 +13,7 @@ using NzbDrone.Core.HealthCheck;
 using NzbDrone.Core.HealthCheck.Checks;
 using NzbDrone.Core.Localization;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
@@ -29,6 +30,7 @@ namespace NzbDrone.Core.Test.MediaFiles
         {
             _tempDir = Path.Combine(Path.GetTempPath(), "lib_integrity_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
         }
 
         [TearDown]

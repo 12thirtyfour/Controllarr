@@ -4,16 +4,15 @@ using System.ComponentModel;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Common.Processes;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
-using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Commands;
-using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Parser;
@@ -67,6 +66,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IDatCacheService _datCacheService;
         private readonly IMoveRomFiles _romFileMovingService;
         private readonly IFileHashCacheService _fileHashCacheService;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
         private readonly object _reportLock = new object();
         private LibraryIntegrityReport _lastReport;
@@ -77,16 +77,20 @@ namespace NzbDrone.Core.MediaFiles
             IDiskProvider diskProvider,
             IProcessProvider processProvider,
             Logger logger,
+            IRomIntakePipeline romIntakePipeline,
             IGameService gameService = null,
             IDatCacheService datCacheService = null,
             IMoveRomFiles romFileMovingService = null,
             IFileHashCacheService fileHashCacheService = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _platformService = platformService;
             _mediaFileService = mediaFileService;
             _diskProvider = diskProvider;
             _processProvider = processProvider;
             _logger = logger;
+            _romIntakePipeline = romIntakePipeline;
             _gameService = gameService;
             _datCacheService = datCacheService;
             _romFileMovingService = romFileMovingService;
@@ -217,28 +221,51 @@ namespace NzbDrone.Core.MediaFiles
                     var datMatched = false;
                     if (!isFileCorrupt && _datCacheService != null && platformGames.Count > 0)
                     {
-                        if (TryGetOrComputeRomHashes(fullPath, out var crc32, out var md5, out var sha1, out var sha256, out var chdSha1))
+                        var shouldSkipLargeLooseFile = false;
+                        if (!string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(ext, ".chd", StringComparison.OrdinalIgnoreCase))
                         {
-                            var datEntry = !string.IsNullOrWhiteSpace(chdSha1)
-                                ? _datCacheService.FindByChdSha1(chdSha1, platform.TitleSlug, platform.Title)
-                                : _datCacheService.FindBestMatch(crc32, md5, sha1, sha256, platform.TitleSlug, platform.Title);
+                            var fileInfo = new FileInfo(fullPath);
+                            shouldSkipLargeLooseFile = fileInfo.Exists &&
+                                                       fileInfo.Length > 512L * 1024 * 1024 &&
+                                                       !(_fileHashCacheService != null &&
+                                                         _fileHashCacheService.TryGet(fullPath, fileInfo.Length, fileInfo.LastWriteTimeUtc.Ticks, false, out var cachedLarge) &&
+                                                         cachedLarge != null &&
+                                                         cachedLarge.Count > 0);
+                        }
 
-                            var verifiedHash = !string.IsNullOrWhiteSpace(sha1) ? sha1 : (!string.IsNullOrWhiteSpace(chdSha1) ? chdSha1 : crc32);
-                            if (string.IsNullOrWhiteSpace(romFile.ReleaseHash) && !string.IsNullOrWhiteSpace(verifiedHash))
-                            {
-                                romFile.ReleaseHash = verifiedHash;
-                                _mediaFileService.Update(romFile);
-                            }
-
-                            if (datEntry != null)
-                            {
-                                datMatched = true;
-                                var linkedGames = gamesByFileId[romFile.Id].ToList();
-                                var datTitles = BuildDatTitleSet(datEntry);
-                                if (linkedGames.Count > 0 && datTitles.Count > 0 && !linkedGames.Any(g => DoesGameMatchDatTitles(g, datTitles)))
+                        if (!shouldSkipLargeLooseFile)
+                        {
+                            var candidate = _romIntakePipeline.IdentifyFile(
+                                fullPath,
+                                new RomIntakeContext
                                 {
-                                    var targetGame = ResolveTargetGameForDatEntry(platformGames, datEntry, datTitles);
-                                    mislinkedRepairs.Add((romFile, linkedGames, targetGame, datEntry));
+                                    PreferredPlatform = platform,
+                                    CheckLibraryDuplicates = false,
+                                    AllowDiscConversionVerification = false
+                                });
+
+                            if (candidate != null && RomHashHelper.HasAnyComputedHash(candidate.Hashes))
+                            {
+                                var verifiedHash = !string.IsNullOrWhiteSpace(candidate.Sha1)
+                                    ? candidate.Sha1
+                                    : (!string.IsNullOrWhiteSpace(candidate.ChdSha1) ? candidate.ChdSha1 : candidate.Crc32);
+                                if (string.IsNullOrWhiteSpace(romFile.ReleaseHash) && !string.IsNullOrWhiteSpace(verifiedHash))
+                                {
+                                    romFile.ReleaseHash = verifiedHash;
+                                    _mediaFileService.Update(romFile);
+                                }
+
+                                if (candidate.DatEntry != null)
+                                {
+                                    datMatched = true;
+                                    var linkedGames = gamesByFileId[romFile.Id].ToList();
+                                    var datTitles = BuildDatTitleSet(candidate.DatEntry);
+                                    if (linkedGames.Count > 0 && datTitles.Count > 0 && !linkedGames.Any(g => DoesGameMatchDatTitles(g, datTitles)))
+                                    {
+                                        var targetGame = ResolveTargetGameForDatEntry(platformGames, candidate.DatEntry, datTitles);
+                                        mislinkedRepairs.Add((romFile, linkedGames, targetGame, candidate.DatEntry));
+                                    }
                                 }
                             }
                         }
@@ -367,150 +394,6 @@ namespace NzbDrone.Core.MediaFiles
                         _logger.Warn(ex, "Re-linked ROM file {0} for {1}, but failed to rename/move it to its target path", romFile.RelativePath, platform.Title);
                     }
                 }
-            }
-        }
-
-        private bool TryGetOrComputeRomHashes(
-            string fullPath,
-            out string crc32,
-            out string md5,
-            out string sha1,
-            out string sha256,
-            out string chdSha1)
-        {
-            crc32 = null;
-            md5 = null;
-            sha1 = null;
-            sha256 = null;
-            chdSha1 = null;
-
-            try
-            {
-                var info = new FileInfo(fullPath);
-                if (!info.Exists)
-                {
-                    return false;
-                }
-
-                if (_fileHashCacheService != null &&
-                    _fileHashCacheService.TryGet(fullPath, info.Length, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
-                    cached != null)
-                {
-                    cached.TryGetValue("CRC32", out crc32);
-                    cached.TryGetValue("MD5", out md5);
-                    if (!cached.TryGetValue("SHA1", out sha1))
-                    {
-                        cached.TryGetValue("SHA-1", out sha1);
-                    }
-
-                    if (!cached.TryGetValue("SHA256", out sha256))
-                    {
-                        cached.TryGetValue("SHA-256", out sha256);
-                    }
-
-                    if (!cached.TryGetValue("CHDSHA1", out chdSha1))
-                    {
-                        cached.TryGetValue("CHD-SHA1", out chdSha1);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(crc32) ||
-                        !string.IsNullOrWhiteSpace(sha1) ||
-                        !string.IsNullOrWhiteSpace(md5) ||
-                        !string.IsNullOrWhiteSpace(sha256) ||
-                        !string.IsNullOrWhiteSpace(chdSha1))
-                    {
-                        return true;
-                    }
-                }
-
-                var ext = Path.GetExtension(fullPath);
-                if (string.Equals(ext, ".chd", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (ChdHeaderReader.TryReadV5Sha1Hashes(fullPath, out _, out var dataSha1) &&
-                        !string.IsNullOrWhiteSpace(dataSha1))
-                    {
-                        chdSha1 = dataSha1;
-                        _fileHashCacheService?.Set(
-                            fullPath,
-                            info.Length,
-                            info.LastWriteTimeUtc.Ticks,
-                            false,
-                            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["CHDSHA1"] = chdSha1 });
-                        return true;
-                    }
-
-                    return false;
-                }
-
-                var computed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                if (string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase))
-                {
-                    using var stream = File.OpenRead(fullPath);
-                    using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-                    var romEntries = archive.Entries
-                        .Where(e => !string.IsNullOrEmpty(e.Name) && !ArchiveRepackService.IsJunkEntry(e.FullName, e.Name))
-                        .ToList();
-
-                    if (romEntries.Count != 1)
-                    {
-                        return false;
-                    }
-
-                    using var entryStream = romEntries[0].Open();
-                    RomStreamHasher.ComputeStreamHashes(entryStream, computed);
-                }
-                else
-                {
-                    // Skip very large loose disc images if not already cached to keep integrity checks responsive.
-                    if (info.Length > 512L * 1024 * 1024)
-                    {
-                        return false;
-                    }
-
-                    using var stream = File.OpenRead(fullPath);
-                    RomStreamHasher.ComputeStreamHashes(stream, computed);
-                }
-
-                computed.TryGetValue("CRC32", out crc32);
-                computed.TryGetValue("MD5", out md5);
-                computed.TryGetValue("SHA-1", out sha1);
-                computed.TryGetValue("SHA-256", out sha256);
-
-                if (_fileHashCacheService != null && computed.Count > 0)
-                {
-                    var cacheDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    if (!string.IsNullOrWhiteSpace(crc32))
-                    {
-                        cacheDict["CRC32"] = crc32;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(md5))
-                    {
-                        cacheDict["MD5"] = md5;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(sha1))
-                    {
-                        cacheDict["SHA1"] = sha1;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(sha256))
-                    {
-                        cacheDict["SHA256"] = sha256;
-                    }
-
-                    _fileHashCacheService.Set(fullPath, info.Length, info.LastWriteTimeUtc.Ticks, false, cacheDict);
-                }
-
-                return !string.IsNullOrWhiteSpace(crc32) ||
-                       !string.IsNullOrWhiteSpace(sha1) ||
-                       !string.IsNullOrWhiteSpace(md5) ||
-                       !string.IsNullOrWhiteSpace(sha256);
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to compute ROM hashes for '{0}' during integrity check", fullPath);
-                return false;
             }
         }
 
@@ -697,57 +580,21 @@ namespace NzbDrone.Core.MediaFiles
 
         private static string ComputeHashForLength(Stream stream, int expectedLength)
         {
-            switch (expectedLength)
+            var computed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            RomStreamHasher.ComputeStreamHashes(
+                stream,
+                computed,
+                computeCrc32: expectedLength == 8,
+                computeSha256: expectedLength == 64);
+
+            return expectedLength switch
             {
-                case 40:
-                    using (var sha1 = SHA1.Create())
-                    {
-                        return Convert.ToHexString(sha1.ComputeHash(stream)).ToLowerInvariant();
-                    }
-
-                case 32:
-                    using (var md5 = MD5.Create())
-                    {
-                        return Convert.ToHexString(md5.ComputeHash(stream)).ToLowerInvariant();
-                    }
-
-                case 64:
-                    using (var sha256 = SHA256.Create())
-                    {
-                        return Convert.ToHexString(sha256.ComputeHash(stream)).ToLowerInvariant();
-                    }
-
-                case 8:
-                    return ComputeCrc32Hex(stream);
-
-                default:
-                    using (var sha1 = SHA1.Create())
-                    {
-                        return Convert.ToHexString(sha1.ComputeHash(stream)).ToLowerInvariant();
-                    }
-            }
-        }
-
-        private static string ComputeCrc32Hex(Stream stream)
-        {
-            const uint polynomial = 0xEDB88320u;
-            var crc = 0xFFFFFFFFu;
-            var buffer = new byte[81920];
-            int bytesRead;
-
-            while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                for (var i = 0; i < bytesRead; i++)
-                {
-                    crc ^= buffer[i];
-                    for (var bit = 0; bit < 8; bit++)
-                    {
-                        crc = (crc & 1) != 0 ? (crc >> 1) ^ polynomial : crc >> 1;
-                    }
-                }
-            }
-
-            return (~crc).ToString("x8");
+                40 => computed.TryGetValue("SHA-1", out var sha1) ? sha1 : null,
+                32 => computed.TryGetValue("MD5", out var md5) ? md5 : null,
+                64 => computed.TryGetValue("SHA-256", out var sha256) ? sha256 : null,
+                8 => computed.TryGetValue("CRC32", out var crc32) ? crc32 : null,
+                _ => computed.TryGetValue("SHA-1", out var fallbackSha1) ? fallbackSha1 : null
+            };
         }
     }
 }

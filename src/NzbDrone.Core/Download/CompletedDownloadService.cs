@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
@@ -65,11 +66,13 @@ namespace NzbDrone.Core.Download
                                         IProvideDownloadClient downloadClientProvider,
                                         IFailedDownloadService failedDownloadService,
                                         Logger logger,
+                                        IRomIntakePipeline romIntakePipeline,
                                         IImportActivityService importActivityService = null,
                                         IDiskProvider diskProvider = null,
-                                        IManageCommandQueue commandQueueManager = null,
-                                        IRomIntakePipeline romIntakePipeline = null)
+                                        IManageCommandQueue commandQueueManager = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _eventAggregator = eventAggregator;
             _historyService = historyService;
             _provideImportItemService = provideImportItemService;
@@ -83,10 +86,10 @@ namespace NzbDrone.Core.Download
             _rejectedFileExtensionService = rejectedFileExtensionService;
             _downloadClientProvider = downloadClientProvider;
             _failedDownloadService = failedDownloadService;
+            _romIntakePipeline = romIntakePipeline;
             _importActivityService = importActivityService;
             _diskProvider = diskProvider;
             _commandQueueManager = commandQueueManager;
-            _romIntakePipeline = romIntakePipeline;
             _logger = logger;
         }
 
@@ -149,7 +152,7 @@ namespace NzbDrone.Core.Download
                     series = _seriesService.GetSeries(historyItem.PlatformId);
                 }
 
-                if (series == null && historyItem == null && _romIntakePipeline != null)
+                if (series == null && historyItem == null)
                 {
                     series = _romIntakePipeline.IdentifyPlatformForPath(trackedDownload.ImportItem.OutputPath.FullPath);
                     if (series != null)

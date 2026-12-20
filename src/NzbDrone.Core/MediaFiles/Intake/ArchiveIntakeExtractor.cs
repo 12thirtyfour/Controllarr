@@ -879,7 +879,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
                             var entryName = Path.GetFileName(entryKey);
                             if (ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
-                                (recursive && filterNonRomJunkFiles && ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey)))
+                                (filterNonRomJunkFiles && ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey)))
                             {
                                 return;
                             }

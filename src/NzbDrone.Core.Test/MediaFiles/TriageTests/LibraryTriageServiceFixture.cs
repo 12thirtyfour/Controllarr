@@ -10,6 +10,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.Triage;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
@@ -82,6 +83,8 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             Mocker.GetMock<IDiskProvider>()
                 .Setup(d => d.DeleteFile(It.IsAny<string>()))
                 .Callback((string p) => File.Delete(p));
+
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
         }
 
         [TearDown]
@@ -113,7 +116,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(corruptZipPath, Encoding.UTF8.GetBytes("NOT_A_VALID_ZIP_ARCHIVE"));
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<string>()))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns((string crc, string sha1, string _, string __, string preferredSlug) =>
                 {
                     if (crc != null && Path.GetFileName(misfiledPath) == "Pokemon Crystal.gbc")
@@ -240,7 +243,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(misfiledPath, misfiledBytes);
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<string>()))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns(new DatEntryWithPlatform
                 {
                     PlatformSlug = "gbc",
@@ -297,7 +300,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(ddFile, new byte[] { 10, 20, 30, 40, 50 });
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "64dd"))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), "64dd"))
                 .Returns(new DatEntryWithPlatform
                 {
                     PlatformSlug = "64dd",
@@ -347,7 +350,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(misplacedDdFile, new byte[] { 10, 20, 30, 40, 50 });
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "n64"))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), "n64"))
                 .Returns(new DatEntryWithPlatform
                 {
                     PlatformSlug = "64dd",
@@ -388,7 +391,7 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.WriteAllBytes(misplacedDdFile, new byte[] { 1, 2, 3, 4, 5 });
 
             Mocker.GetMock<IDatCacheService>()
-                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), null, null, "n64"))
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), "n64"))
                 .Returns(new DatEntryWithPlatform
                 {
                     PlatformSlug = "64dd",

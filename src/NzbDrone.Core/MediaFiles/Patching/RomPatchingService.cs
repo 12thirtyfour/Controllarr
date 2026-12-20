@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
@@ -72,20 +73,22 @@ namespace NzbDrone.Core.MediaFiles.Patching
         private readonly Logger _logger;
 
         public RomPatchingService(
+            IRomIntakePipeline romIntakePipeline,
             IDiskProvider diskProvider = null,
             IPlatformService seriesService = null,
             IGameService episodeService = null,
             IMediaFileService mediaFileService = null,
             IDatCacheService datCacheService = null,
-            IRomIntakePipeline romIntakePipeline = null,
             Logger logger = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
+            _romIntakePipeline = romIntakePipeline;
             _diskProvider = diskProvider;
             _seriesService = seriesService;
             _episodeService = episodeService;
             _mediaFileService = mediaFileService;
             _datCacheService = datCacheService;
-            _romIntakePipeline = romIntakePipeline;
             _logger = logger;
         }
 
@@ -207,7 +210,7 @@ namespace NzbDrone.Core.MediaFiles.Patching
             {
                 SeriesId = series.Id,
                 PatchFilePath = patchOrArchivePath,
-                RequireDatVerification = _romIntakePipeline != null || (_datCacheService?.GetAllDatFiles()?.Any() ?? false)
+                RequireDatVerification = true
             });
         }
 
@@ -494,25 +497,20 @@ namespace NzbDrone.Core.MediaFiles.Patching
                     var stagedPath = Path.Combine(stageDir, SanitizeFileName(provisionalTitle) + outputExt);
                     File.WriteAllBytes(stagedPath, patchedBytes);
 
-                    RomIntakeCandidate intakeCandidate = null;
-                    if (_romIntakePipeline != null)
+                    var intakeCandidate = _romIntakePipeline.IdentifyFile(stagedPath, new RomIntakeContext
                     {
-                        intakeCandidate = _romIntakePipeline.IdentifyFile(stagedPath, new RomIntakeContext
-                        {
-                            PreferredPlatform = series,
-                            PrecomputedHashes = patchedHashes,
-                            CheckLibraryDuplicates = true,
-                            AllowDiscConversionVerification = false,
-                            TreatNullDatCacheAsVerified = false
-                        });
-                    }
+                        PreferredPlatform = series,
+                        PrecomputedHashes = patchedHashes,
+                        CheckLibraryDuplicates = true,
+                        AllowDiscConversionVerification = false,
+                        TreatNullDatCacheAsVerified = false
+                    });
 
-                    var matchedDat = intakeCandidate?.DatEntry ?? _datCacheService?.FindBestMatch(crc32Hex, md5Hex, sha1Hex, sha256Hex);
-                    var verifiedInCatalog = (intakeCandidate != null &&
-                                             (intakeCandidate.Status == RomIntakeStatus.Verified || intakeCandidate.Status == RomIntakeStatus.Duplicate) &&
-                                             intakeCandidate.DatEntry != null) ||
+                    var matchedDat = intakeCandidate?.DatEntry;
+                    var verifiedInCatalog = intakeCandidate != null &&
+                                            (intakeCandidate.Status == RomIntakeStatus.Verified || intakeCandidate.Status == RomIntakeStatus.Duplicate) &&
                                             matchedDat != null;
-                    var matchedCatalogName = intakeCandidate?.DatEntry?.GameName ?? matchedDat?.GameName;
+                    var matchedCatalogName = matchedDat?.GameName;
 
                     var rawHackTitle = !string.IsNullOrWhiteSpace(request.OutputTitle)
                         ? request.OutputTitle.Trim()
@@ -594,42 +592,16 @@ namespace NzbDrone.Core.MediaFiles.Patching
                         int? createdEpisodeId = null;
                         int? createdFileId = null;
 
-                        if (_romIntakePipeline != null && targetPlatform != null && !string.IsNullOrWhiteSpace(targetPlatform.Path))
+                        if (targetPlatform != null && !string.IsNullOrWhiteSpace(targetPlatform.Path))
                         {
-                            if (intakeCandidate == null)
+                            if (intakeCandidate.MatchedGame == null && resolvedTargetEpisode != null)
                             {
-                                intakeCandidate = new RomIntakeCandidate
-                                {
-                                    FilePath = stagedPath,
-                                    FileName = Path.GetFileName(stagedPath),
-                                    Size = patchedBytes.LongLength,
-                                    Status = RomIntakeStatus.Verified,
-                                    Hashes = patchedHashes,
-                                    Crc32 = crc32Hex,
-                                    Md5 = md5Hex,
-                                    Sha1 = sha1Hex,
-                                    Sha256 = sha256Hex,
-                                    PlatformSlug = targetPlatform.TitleSlug,
-                                    PlatformName = targetPlatform.Title,
-                                    PlatformCatalogId = targetPlatform.CatalogId,
-                                    ExistingPlatform = targetPlatform,
-                                    MatchedGame = resolvedTargetEpisode,
-                                    DatEntry = matchedDat,
-                                    GameName = matchedCatalogName ?? cleanLibraryTitle,
-                                    RegionFolder = targetRegionFolder
-                                };
+                                intakeCandidate.MatchedGame = resolvedTargetEpisode;
                             }
-                            else
-                            {
-                                if (intakeCandidate.MatchedGame == null && resolvedTargetEpisode != null)
-                                {
-                                    intakeCandidate.MatchedGame = resolvedTargetEpisode;
-                                }
 
-                                if (string.IsNullOrWhiteSpace(intakeCandidate.RegionFolder))
-                                {
-                                    intakeCandidate.RegionFolder = targetRegionFolder;
-                                }
+                            if (string.IsNullOrWhiteSpace(intakeCandidate.RegionFolder))
+                            {
+                                intakeCandidate.RegionFolder = targetRegionFolder;
                             }
 
                             var commitResult = _romIntakePipeline.CommitLibraryCandidate(intakeCandidate, targetPlatform, RomIntakeCommitMode.Move);
@@ -699,24 +671,6 @@ namespace NzbDrone.Core.MediaFiles.Patching
                                 createdEpisodeId = epId;
                                 createdFileId = fileId;
                             }
-                        }
-                        else if (targetPlatform != null && !string.IsNullOrWhiteSpace(targetPlatform.Path))
-                        {
-                            var romHacksFolder = Path.Combine(targetPlatform.Path, targetRegionFolder);
-                            Directory.CreateDirectory(romHacksFolder);
-
-                            outputRomPath = Path.Combine(romHacksFolder, SanitizeFileName(cleanLibraryTitle) + outputExt);
-                            File.WriteAllBytes(outputRomPath, patchedBytes);
-
-                            var (epId, fileId) = RegisterPatchedRomInLibrary(
-                                targetPlatform,
-                                cleanLibraryTitle,
-                                outputRomPath,
-                                patchedBytes.LongLength,
-                                request.TargetEpisodeId,
-                                targetRegionNumber);
-                            createdEpisodeId = epId;
-                            createdFileId = fileId;
                         }
                         else if (!string.IsNullOrWhiteSpace(baseRomPath))
                         {

@@ -15,7 +15,11 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.Intake;
+using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
+using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Test.Framework;
 
 namespace NzbDrone.Core.Test.MediaFiles.Intake
@@ -439,6 +443,115 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
 
             Mocker.GetMock<IBiosService>()
                 .Verify(b => b.ProcessCandidateBiosFile(expectedBios, nesPlatform, false), Times.Once());
+        }
+
+        [Test]
+        public void should_enrich_local_game_matching_region_and_revision_via_dat_hash()
+        {
+            var romPath = Path.Combine(_tempDir, "Super Mario World (USA) (Rev 1).sfc");
+            var romBytes = new byte[] { 41, 42, 43, 44, 45, 46, 47, 48 };
+            File.WriteAllBytes(romPath, romBytes);
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var snesPlatform = new Platform { Id = 20, CatalogId = 1002, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = Path.Combine(_tempDir, "Library", "SNES") };
+            var usaV1 = new Game { Id = 201, PlatformId = 20, RegionNumber = 1, GameNumber = 1, Title = "Super Mario World", FinaleType = "Retail (v1.0)" };
+            var usaRev1 = new Game { Id = 202, PlatformId = 20, RegionNumber = 1, GameNumber = 2, Title = "Super Mario World", FinaleType = "Rev 1" };
+            var japanV1 = new Game { Id = 203, PlatformId = 20, RegionNumber = 3, GameNumber = 1, Title = "Super Mario World", FinaleType = "Retail (v1.0)" };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { snesPlatform });
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodeBySeries(20)).Returns(new List<Game> { japanV1, usaV1, usaRev1 });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), "snes"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "snes",
+                    DatEntry = new DatEntry
+                    {
+                        GameName = "Super Mario World (USA) (Rev 1)",
+                        RomName = "Super Mario World (USA) (Rev 1).sfc",
+                        Region = "USA",
+                        Sha1 = sha1
+                    }
+                });
+
+            var localGame = new LocalGame
+            {
+                Path = romPath,
+                Series = snesPlatform,
+                FileEpisodeInfo = new ParsedGameInfo()
+            };
+
+            Subject.EnrichLocalGame(localGame);
+
+            localGame.RomHashVerified.Should().BeTrue();
+            localGame.ReleaseHash.Should().Be(sha1);
+            localGame.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
+            localGame.Episodes.Should().ContainSingle().Which.Id.Should().Be(202);
+            localGame.FileEpisodeInfo.SeasonNumber.Should().Be(1);
+            localGame.FileEpisodeInfo.EpisodeNumbers.Should().Equal(2);
+        }
+
+        [Test]
+        public void should_enrich_local_game_via_game_catalog_service_hash_lookup_first()
+        {
+            var romPath = Path.Combine(_tempDir, "UnusualFilename.nes");
+            var romBytes = new byte[] { 51, 52, 53, 54, 55, 56, 57, 58 };
+            File.WriteAllBytes(romPath, romBytes);
+            var sha1 = Convert.ToHexString(SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var nesPlatform = new Platform { Id = 21, CatalogId = 1001, Title = "NES", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "NES") };
+            var catalogMatchedGame = new Game { Id = 301, PlatformId = 21, CatalogId = 999111, RegionNumber = 1, GameNumber = 7, Title = "Exact Catalog Game" };
+            var otherGame = new Game { Id = 302, PlatformId = 21, CatalogId = 999222, RegionNumber = 1, GameNumber = 8, Title = "Other Game" };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { nesPlatform });
+            Mocker.GetMock<IGameService>().Setup(s => s.GetEpisodeBySeries(21)).Returns(new List<Game> { otherGame, catalogMatchedGame });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), "nes"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "nes",
+                    DatEntry = new DatEntry { GameName = "Other Game (USA)", RomName = "Other Game (USA).nes", Sha1 = sha1 }
+                });
+
+            var catalogEntry = new GameCatalogEntry { CatalogId = 999111, Title = "Exact Catalog Game" };
+            Mocker.GetMock<IGameCatalogService>()
+                .Setup(c => c.TryFindGameByHash(1001, It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), out catalogEntry))
+                .Returns(true);
+
+            var localGame = new LocalGame { Path = romPath, Series = nesPlatform };
+
+            Subject.EnrichLocalGame(localGame);
+
+            localGame.RomHashVerified.Should().BeTrue();
+            localGame.Episodes.Should().ContainSingle().Which.Id.Should().Be(301);
+        }
+
+        [Test]
+        public void should_flag_corrupt_archive_during_enrich_local_game_and_precompute_hashes()
+        {
+            var corruptZip = Path.Combine(_tempDir, "Corrupt (USA).zip");
+            File.WriteAllBytes(corruptZip, new byte[] { 0x50, 0x4B, 0x03, 0x04, 0xFF, 0x00 });
+
+            var rom1 = Path.Combine(_tempDir, "Pre1.nes");
+            var rom2 = Path.Combine(_tempDir, "Pre2.nes");
+            File.WriteAllBytes(rom1, new byte[] { 1, 2, 3, 4 });
+            File.WriteAllBytes(rom2, new byte[] { 5, 6, 7, 8 });
+
+            var nesPlatform = new Platform { Id = 22, Title = "NES", TitleSlug = "nes", Path = Path.Combine(_tempDir, "Library", "NES") };
+
+            var localCorrupt = new LocalGame { Path = corruptZip, Series = nesPlatform };
+            Subject.EnrichLocalGame(localCorrupt);
+            localCorrupt.IsCorruptArchive.Should().BeTrue();
+            localCorrupt.RomHashVerified.Should().BeFalse();
+
+            var cacheMock = Mocker.GetMock<IFileHashCacheService>();
+            Subject.PrecomputeHashes(new List<string> { rom1, rom2 }, nesPlatform);
+            cacheMock.Verify(
+                c => c.Set(rom1, It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<Dictionary<string, string>>()),
+                Times.AtLeastOnce());
+            cacheMock.Verify(
+                c => c.Set(rom2, It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<Dictionary<string, string>>()),
+                Times.AtLeastOnce());
         }
     }
 }

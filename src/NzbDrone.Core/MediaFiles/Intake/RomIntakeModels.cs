@@ -37,6 +37,18 @@ namespace NzbDrone.Core.MediaFiles.Intake
             return false;
         }
 
+        public static bool IsMeaningfulDatMatch(DatEntry datEntry)
+        {
+            return datEntry != null &&
+                   (!string.IsNullOrWhiteSpace(datEntry.GameName) ||
+                    !string.IsNullOrWhiteSpace(datEntry.RomName) ||
+                    !string.IsNullOrWhiteSpace(datEntry.Sha1) ||
+                    !string.IsNullOrWhiteSpace(datEntry.ChdSha1) ||
+                    !string.IsNullOrWhiteSpace(datEntry.Md5) ||
+                    !string.IsNullOrWhiteSpace(datEntry.Sha256) ||
+                    !string.IsNullOrWhiteSpace(datEntry.Crc32));
+        }
+
         public static HashSet<string> ExtractCryptographicHashes(
             Dictionary<string, string> hashes,
             string releaseHash = null,

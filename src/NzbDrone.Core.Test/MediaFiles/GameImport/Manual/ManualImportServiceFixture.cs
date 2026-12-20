@@ -13,6 +13,7 @@ using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.MediaFiles.GameImport.Manual;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
@@ -32,6 +33,7 @@ namespace NzbDrone.Core.Test.MediaFiles.GameImport.Manual
         {
             _tempDir = Path.Combine(Path.GetTempPath(), "mis_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
+            Mocker.SetConstant<IRomIntakePipeline>(Mocker.Resolve<RomIntakePipeline>());
         }
 
         [TearDown]

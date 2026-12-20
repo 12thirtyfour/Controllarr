@@ -5,7 +5,9 @@ using System.IO.Compression;
 using System.Text;
 using FluentAssertions;
 using Moq;
+using NLog;
 using NUnit.Framework;
+using NzbDrone.Common.Disk;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Intake;
@@ -32,12 +34,18 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
             _datCacheServiceMock = new Mock<IDatCacheService>();
 
             _subject = new RomPatchingService(
+                new RomIntakePipeline(
+                    new Mock<IDiskProvider>().Object,
+                    _seriesServiceMock.Object,
+                    _episodeServiceMock.Object,
+                    _mediaFileServiceMock.Object,
+                    _datCacheServiceMock.Object,
+                    LogManager.GetCurrentClassLogger()),
                 null,
                 _seriesServiceMock.Object,
                 _episodeServiceMock.Object,
                 _mediaFileServiceMock.Object,
-                _datCacheServiceMock.Object,
-                null);
+                _datCacheServiceMock.Object);
         }
 
         [Test]
@@ -665,12 +673,12 @@ namespace NzbDrone.Core.Test.MediaFiles.Patching
                 });
 
                 var subjectWithIntake = new RomPatchingService(
+                    intakeMock.Object,
                     null,
                     _seriesServiceMock.Object,
                     _episodeServiceMock.Object,
                     _mediaFileServiceMock.Object,
-                    _datCacheServiceMock.Object,
-                    intakeMock.Object);
+                    _datCacheServiceMock.Object);
 
                 var result = subjectWithIntake.ApplyPatchToLibrary(new RomPatchRequestModel
                 {

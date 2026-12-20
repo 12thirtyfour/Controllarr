@@ -979,22 +979,40 @@ namespace NzbDrone.Core.MediaFiles
                         matchedEpisode.Title,
                         matchedPlatform.Title);
 
-                    var matchedLocalEpisode = new LocalGame
+                    bool crossImported;
+                    if (!ShouldExtractSingleGameArchiveForImport(fileInfo.FullName, matchedPlatform))
                     {
-                        Path = fileInfo.FullName,
-                        Size = fileInfo.Length,
-                        Series = matchedPlatform,
-                        Episodes = new List<Game> { matchedEpisode },
-                        RomHashes = hashes,
-                        RomHashVerified = true
-                    };
+                        var commitMode = importMode == ImportMode.Copy
+                            ? RomIntakeCommitMode.Copy
+                            : (importMode == ImportMode.Move
+                                ? RomIntakeCommitMode.Move
+                                : ((downloadClientItem == null || downloadClientItem.CanMoveFiles)
+                                    ? RomIntakeCommitMode.Move
+                                    : RomIntakeCommitMode.Copy));
+                        var commitResult = _romIntakePipeline.CommitLibraryCandidate(candidate, matchedPlatform, commitMode, downloadClientItem);
+                        crossImported = commitResult.Imported;
+                    }
+                    else
+                    {
+                        var matchedLocalEpisode = new LocalGame
+                        {
+                            Path = fileInfo.FullName,
+                            Size = fileInfo.Length,
+                            Series = matchedPlatform,
+                            Episodes = new List<Game> { matchedEpisode },
+                            RomHashes = hashes,
+                            RomHashVerified = true
+                        };
 
-                    var importResults = ImportDecisionsWithArchiveExtraction(
-                        new List<ImportDecision> { new ImportDecision(matchedLocalEpisode) },
-                        importMode,
-                        matchedPlatform,
-                        downloadClientItem);
-                    if (importResults.Any(r => r.Result == ImportResultType.Imported))
+                        var importResults = ImportDecisionsWithArchiveExtraction(
+                            new List<ImportDecision> { new ImportDecision(matchedLocalEpisode) },
+                            importMode,
+                            matchedPlatform,
+                            downloadClientItem);
+                        crossImported = importResults.Any(r => r.Result == ImportResultType.Imported);
+                    }
+
+                    if (crossImported)
                     {
                         CancelPendingDownloadsForImportedGame(matchedEpisode.Id, downloadClientItem?.DownloadId);
 
@@ -1192,38 +1210,17 @@ namespace NzbDrone.Core.MediaFiles
                 _logger.Info("Extracting multi-game archive {0} to {1} for collection import", fileInfo.FullName, extractDir);
                 _diskProvider.EnsureFolder(extractDir);
 
-                var fullExtractRoot = Path.GetFullPath(extractDir);
-                if (!fullExtractRoot.EndsWith(Path.DirectorySeparatorChar.ToString()))
-                {
-                    fullExtractRoot += Path.DirectorySeparatorChar;
-                }
-
-                ArchiveRepackService.ForEachArchiveEntry(fileInfo.FullName, (rawKey, openStream) =>
-                {
-                    var entryKey = ArchiveRepackService.NormalizeArchiveEntryPath(rawKey);
-                    var entryName = Path.GetFileName(entryKey);
-                    if (ArchiveRepackService.IsJunkEntry(entryKey, entryName) ||
-                        ArchiveRepackService.IsNonRomArchiveJunkFile(entryKey))
-                    {
-                        return;
-                    }
-
-                    var destPath = ArchiveRepackService.ToSafeExtractPath(fullExtractRoot, entryKey, preserveRelativePaths: true);
-                    if (string.IsNullOrWhiteSpace(destPath))
-                    {
-                        return;
-                    }
-
-                    var destParent = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrWhiteSpace(destParent))
-                    {
-                        _diskProvider.EnsureFolder(destParent);
-                    }
-
-                    using var entryStream = openStream();
-                    using var outputStream = File.Create(destPath);
-                    entryStream.CopyTo(outputStream);
-                });
+                ArchiveIntakeExtractor.ExtractArchiveToDirectory(
+                    fileInfo.FullName,
+                    extractDir,
+                    volumeFiles: null,
+                    rejectedExtensions: null,
+                    recursive: false,
+                    maxDepth: 0,
+                    deleteNestedSourceArchives: false,
+                    collectedFiles: null,
+                    logger: _logger,
+                    filterNonRomJunkFiles: true);
 
                 var parsedArchiveInfo = Parser.Parser.ParseTitle(Path.GetFileNameWithoutExtension(fileInfo.Name));
                 var folderResults = ProcessFolder(new DirectoryInfo(extractDir), importMode, series, downloadClientItem, archiveDepth + 1, parsedArchiveInfo, isTemporaryExtractDir: true);

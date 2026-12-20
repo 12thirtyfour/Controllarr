@@ -4,13 +4,14 @@ using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Disc;
 using NzbDrone.Core.MediaFiles.GameImport.Aggregation;
-using NzbDrone.Core.MediaFiles.LibraryImport;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
@@ -33,7 +34,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
         private readonly IAggregationService _aggregationService;
         private readonly IDiskProvider _diskProvider;
         private readonly ITrackedDownloadService _trackedDownloadService;
-        private readonly IUnmanagedDiskScanner _unmanagedDiskScanner;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
 
         public ImportDecisionMaker(IEnumerable<IImportDecisionEngineSpecification> specifications,
@@ -42,15 +43,17 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                                    IDiskProvider diskProvider,
                                    ITrackedDownloadService trackedDownloadService,
                                    Logger logger,
-                                   IUnmanagedDiskScanner unmanagedDiskScanner)
+                                   IRomIntakePipeline romIntakePipeline)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _specifications = specifications;
             _mediaFileService = mediaFileService;
             _aggregationService = aggregationService;
             _diskProvider = diskProvider;
             _trackedDownloadService = trackedDownloadService;
             _logger = logger;
-            _unmanagedDiskScanner = unmanagedDiskScanner;
+            _romIntakePipeline = romIntakePipeline;
         }
 
         public List<ImportDecision> GetImportDecisions(List<string> videoFiles, Platform series)
@@ -80,7 +83,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
 
             if (newFiles.Count > 1)
             {
-                _unmanagedDiskScanner?.PrecomputeHashes(newFiles, series);
+                _romIntakePipeline.PrecomputeHashes(newFiles, series);
             }
 
             foreach (var file in newFiles)
@@ -160,7 +163,7 @@ namespace NzbDrone.Core.MediaFiles.GameImport
                                            ReleaseType.Unknown;
 
                 _aggregationService.Augment(localEpisode, downloadClientItem);
-                _unmanagedDiskScanner?.VerifyAndEnrichLocalEpisode(localEpisode);
+                _romIntakePipeline.EnrichLocalGame(localEpisode);
 
                 if (!otherFiles && localEpisode.Episodes.Empty() && trackedDownload?.RemoteEpisode?.Episodes?.Any() == true)
                 {

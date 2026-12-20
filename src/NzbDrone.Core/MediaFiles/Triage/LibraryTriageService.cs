@@ -1,17 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using Newtonsoft.Json;
 using NLog;
 using NzbDrone.Common.Disk;
+using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.MediaFiles.Archive;
+using NzbDrone.Core.MediaFiles.Intake;
 using NzbDrone.Core.MediaFiles.LibraryImport;
 using NzbDrone.Core.MetadataSource.Game;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.RootFolders;
 
@@ -58,15 +59,6 @@ namespace NzbDrone.Core.MediaFiles.Triage
             ".diz"
         };
 
-        private static readonly HashSet<string> ZipSidecarExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ".txt",
-            ".nfo",
-            ".xml",
-            ".diz"
-        };
-
-        private static readonly uint[] Crc32Table = BuildCrc32Table();
         private static readonly object IgnoreFileLock = new object();
 
         private readonly IPlatformService _seriesService;
@@ -74,6 +66,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
         private readonly IDatCacheService _datCacheService;
         private readonly IDiskProvider _diskProvider;
         private readonly IAppFolderInfo _appFolderInfo;
+        private readonly IRomIntakePipeline _romIntakePipeline;
         private readonly Logger _logger;
         private readonly IFileHashCacheService _fileHashCacheService;
         private readonly IAddPlatformService _addPlatformService;
@@ -89,15 +82,19 @@ namespace NzbDrone.Core.MediaFiles.Triage
             IDiskProvider diskProvider,
             IAppFolderInfo appFolderInfo,
             Logger logger,
+            IRomIntakePipeline romIntakePipeline,
             IFileHashCacheService fileHashCacheService = null,
             IAddPlatformService addPlatformService = null,
             IRootFolderService rootFolderService = null)
         {
+            Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
+
             _seriesService = seriesService;
             _mediaFileService = mediaFileService;
             _datCacheService = datCacheService;
             _diskProvider = diskProvider;
             _appFolderInfo = appFolderInfo;
+            _romIntakePipeline = romIntakePipeline;
             _logger = logger;
             _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
             _addPlatformService = addPlatformService;
@@ -619,18 +616,31 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 Reason = "Not matched to a verified DAT entry for this platform"
             };
 
-            if (!TryComputeHashes(fullPath, size, out var crc32, out var sha1, out var chdSha1, out var corruptReason))
+            var candidate = _romIntakePipeline.IdentifyFile(
+                fullPath,
+                new RomIntakeContext
+                {
+                    PreferredPlatform = platform,
+                    CheckLibraryDuplicates = false,
+                    AllowDiscConversionVerification = false
+                });
+
+            if (candidate == null ||
+                candidate.Status == RomIntakeStatus.Corrupt ||
+                (ArchiveRepackService.IsArchiveExtension(Path.GetExtension(fullPath)) &&
+                 candidate.Status != RomIntakeStatus.Bios &&
+                 !RomHashHelper.HasAnyComputedHash(candidate.Hashes)))
             {
                 item.Category = LibraryTriageCategory.Corrupt;
-                item.Reason = corruptReason ?? "Corrupt or unreadable archive";
+                item.Reason = candidate?.Reason ?? "Corrupt or unreadable archive";
                 return item;
             }
 
-            item.Crc32 = crc32;
-            item.Sha1 = sha1;
-            item.ChdSha1 = chdSha1;
+            item.Crc32 = candidate.Crc32;
+            item.Sha1 = candidate.Sha1;
+            item.ChdSha1 = candidate.ChdSha1;
 
-            var hashKeys = BuildHashKeys(crc32, sha1, chdSha1);
+            var hashKeys = BuildHashKeys(candidate.Crc32, candidate.Sha1, candidate.ChdSha1);
             foreach (var key in hashKeys)
             {
                 if (trackedByHash.TryGetValue(key, out var existingRom))
@@ -659,224 +669,46 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 unmappedHashSeen.TryAdd(key, relativePath);
             }
 
-            var crossMatch = !string.IsNullOrWhiteSpace(chdSha1)
-                ? _datCacheService.FindPlatformByChdSha1(chdSha1, platform.TitleSlug)
-                : _datCacheService.FindPlatformByHash(crc32, sha1, preferredPlatformSlug: platform.TitleSlug);
-
-            if (crossMatch?.PlatformSlug != null &&
-                !string.Equals(crossMatch.PlatformSlug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase))
+            if (candidate.DatEntry != null &&
+                !string.IsNullOrWhiteSpace(candidate.PlatformSlug) &&
+                !string.Equals(candidate.PlatformSlug, platform.TitleSlug, StringComparison.OrdinalIgnoreCase) &&
+                !PlatformCompatibilityValidator.IsPlatformMatch(candidate.PlatformSlug, platform.TitleSlug))
             {
-                if (platformsBySlug.TryGetValue(crossMatch.PlatformSlug, out var targetPlatform))
+                var targetPlatform = candidate.ExistingPlatform;
+                if (targetPlatform == null)
+                {
+                    platformsBySlug.TryGetValue(candidate.PlatformSlug, out targetPlatform);
+                }
+
+                if (targetPlatform != null)
                 {
                     item.Category = LibraryTriageCategory.Misfiled;
                     item.SuggestedPlatformId = targetPlatform.Id;
                     item.SuggestedPlatformName = targetPlatform.Title;
                     item.SuggestedPlatformSlug = targetPlatform.TitleSlug;
-                    item.SuggestedGameName = crossMatch.DatEntry?.GameName;
-                    item.Reason = !string.IsNullOrWhiteSpace(crossMatch.DatEntry?.GameName)
-                        ? $"Hash matches {targetPlatform.Title}: {crossMatch.DatEntry.GameName}"
+                    item.SuggestedGameName = candidate.DatEntry.GameName;
+                    item.Reason = !string.IsNullOrWhiteSpace(candidate.DatEntry.GameName)
+                        ? $"Hash matches {targetPlatform.Title}: {candidate.DatEntry.GameName}"
                         : $"Hash matches {targetPlatform.Title}";
                     return item;
                 }
 
-                if (GameCatalogProxy.TryResolveBuiltInPlatform(0, crossMatch.PlatformSlug, null, out var builtInPlatform))
+                if (GameCatalogProxy.TryResolveBuiltInPlatform(0, candidate.PlatformSlug, null, out var builtInPlatform))
                 {
                     item.Category = LibraryTriageCategory.Misfiled;
                     item.SuggestedPlatformId = null;
                     item.SuggestedPlatformName = builtInPlatform.Name;
                     item.SuggestedPlatformSlug = builtInPlatform.Slug;
                     item.SuggestedPlatformCatalogId = builtInPlatform.CatalogId;
-                    item.SuggestedGameName = crossMatch.DatEntry?.GameName;
-                    item.Reason = !string.IsNullOrWhiteSpace(crossMatch.DatEntry?.GameName)
-                        ? $"Hash matches {builtInPlatform.Name} (not yet in library): {crossMatch.DatEntry.GameName}"
+                    item.SuggestedGameName = candidate.DatEntry.GameName;
+                    item.Reason = !string.IsNullOrWhiteSpace(candidate.DatEntry.GameName)
+                        ? $"Hash matches {builtInPlatform.Name} (not yet in library): {candidate.DatEntry.GameName}"
                         : $"Hash matches {builtInPlatform.Name} (not yet in library)";
                     return item;
                 }
             }
 
             return item;
-        }
-
-        private bool TryComputeHashes(
-            string fullPath,
-            long fileSize,
-            out string crc32,
-            out string sha1,
-            out string chdSha1,
-            out string corruptReason)
-        {
-            crc32 = null;
-            sha1 = null;
-            chdSha1 = null;
-            corruptReason = null;
-
-            try
-            {
-                var info = new FileInfo(fullPath);
-                if (_fileHashCacheService.TryGet(fullPath, fileSize, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
-                    cached != null)
-                {
-                    cached.TryGetValue("CRC32", out crc32);
-                    cached.TryGetValue("SHA1", out sha1);
-                    cached.TryGetValue("CHDSHA1", out chdSha1);
-                    if (!string.IsNullOrWhiteSpace(crc32) || !string.IsNullOrWhiteSpace(sha1) || !string.IsNullOrWhiteSpace(chdSha1))
-                    {
-                        return true;
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-            {
-                _logger.Trace(ex, "Unable to read FileHashCache for {0}", fullPath);
-
-                // Ignore cache errors and hash directly
-            }
-
-            var ext = Path.GetExtension(fullPath);
-            if (string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    using var stream = _diskProvider.OpenReadStream(fullPath);
-                    using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: false);
-                    var entry = archive.Entries
-                        .Where(e => !string.IsNullOrEmpty(e.Name) && !ZipSidecarExtensions.Contains(Path.GetExtension(e.Name)))
-                        .OrderByDescending(e => e.Length)
-                        .FirstOrDefault();
-
-                    if (entry == null)
-                    {
-                        corruptReason = "ZIP archive contains no ROM entries";
-                        return false;
-                    }
-
-                    using var entryStream = entry.Open();
-                    ComputeStreamHashes(entryStream, out crc32, out sha1);
-                    return true;
-                }
-                catch (InvalidDataException)
-                {
-                    corruptReason = "Corrupt or truncated ZIP archive";
-                    return false;
-                }
-                catch (IOException ex)
-                {
-                    corruptReason = $"Unreadable ZIP archive: {ex.Message}";
-                    return false;
-                }
-            }
-
-            if (string.Equals(ext, ".chd", StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    chdSha1 = ReadChdHeaderSha1(fullPath);
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    corruptReason = $"Unreadable CHD header: {ex.Message}";
-                    return false;
-                }
-            }
-
-            try
-            {
-                using var stream = _diskProvider.OpenReadStream(fullPath);
-                ComputeStreamHashes(stream, out crc32, out sha1);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                corruptReason = $"Unreadable file: {ex.Message}";
-                return false;
-            }
-        }
-
-        private string ReadChdHeaderSha1(string fullPath)
-        {
-            using var stream = _diskProvider.OpenReadStream(fullPath);
-            var header = new byte[124];
-            var read = stream.Read(header, 0, header.Length);
-            if (read < 104 || Encoding.ASCII.GetString(header, 0, 8) != "MComprHD")
-            {
-                return null;
-            }
-
-            var version = (uint)((header[12] << 24) | (header[13] << 16) | (header[14] << 8) | header[15]);
-            if (version != 5)
-            {
-                return null;
-            }
-
-            var dataSha1 = ToHexOrNull(header, 84, 20);
-            return dataSha1 ?? ToHexOrNull(header, 64, 20);
-        }
-
-        private static string ToHexOrNull(byte[] buffer, int offset, int length)
-        {
-            var allZero = true;
-            for (var i = 0; i < length; i++)
-            {
-                if (buffer[offset + i] != 0)
-                {
-                    allZero = false;
-                    break;
-                }
-            }
-
-            if (allZero)
-            {
-                return null;
-            }
-
-            var sb = new StringBuilder(length * 2);
-            for (var i = 0; i < length; i++)
-            {
-                sb.Append(buffer[offset + i].ToString("x2"));
-            }
-
-            return sb.ToString();
-        }
-
-        private static void ComputeStreamHashes(Stream stream, out string crc32Hex, out string sha1Hex)
-        {
-            var buffer = new byte[81920];
-            var crc = 0xFFFFFFFFu;
-            using var sha1 = SHA1.Create();
-
-            int bytesRead;
-            while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                sha1.TransformBlock(buffer, 0, bytesRead, null, 0);
-                for (var i = 0; i < bytesRead; i++)
-                {
-                    crc = (crc >> 8) ^ Crc32Table[(crc ^ buffer[i]) & 0xFF];
-                }
-            }
-
-            sha1.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-            crc ^= 0xFFFFFFFFu;
-
-            crc32Hex = crc.ToString("x8");
-            sha1Hex = Convert.ToHexString(sha1.Hash ?? Array.Empty<byte>()).ToLowerInvariant();
-        }
-
-        private static uint[] BuildCrc32Table()
-        {
-            var table = new uint[256];
-            for (uint i = 0; i < 256; i++)
-            {
-                var c = i;
-                for (var k = 0; k < 8; k++)
-                {
-                    c = (c & 1) != 0 ? (0xEDB88320u ^ (c >> 1)) : (c >> 1);
-                }
-
-                table[i] = c;
-            }
-
-            return table;
         }
 
         private static List<string> BuildHashKeys(string crc32, string sha1, string chdSha1)
@@ -910,12 +742,32 @@ namespace NzbDrone.Core.MediaFiles.Triage
                     return;
                 }
 
+                if (!string.IsNullOrWhiteSpace(romFile?.ReleaseHash))
+                {
+                    var releaseHash = romFile.ReleaseHash.Trim().ToLowerInvariant();
+                    if (releaseHash.Length == 40)
+                    {
+                        trackedByHash.TryAdd("SHA1:" + releaseHash, romFile);
+                    }
+                    else if (releaseHash.Length == 8)
+                    {
+                        trackedByHash.TryAdd("CRC32:" + releaseHash, romFile);
+                    }
+                }
+
                 if ((fileHashCacheService ?? FileHashCacheStore.DefaultInstance).TryGet(fullPath, info.Length, info.LastWriteTimeUtc.Ticks, false, out var cached) &&
                     cached != null)
                 {
                     cached.TryGetValue("CRC32", out var crc);
-                    cached.TryGetValue("SHA1", out var sha1);
-                    cached.TryGetValue("CHDSHA1", out var chd);
+                    if (!cached.TryGetValue("SHA1", out var sha1))
+                    {
+                        cached.TryGetValue("SHA-1", out sha1);
+                    }
+
+                    if (!cached.TryGetValue("CHDSHA1", out var chd))
+                    {
+                        cached.TryGetValue("CHD-SHA1", out chd);
+                    }
 
                     foreach (var key in BuildHashKeys(crc, sha1, chd))
                     {

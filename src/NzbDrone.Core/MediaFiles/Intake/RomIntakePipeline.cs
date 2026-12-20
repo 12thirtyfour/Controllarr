@@ -4,7 +4,9 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using NLog;
+using NzbDrone.Common;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Bios;
@@ -40,6 +42,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         private readonly IImportActivityService _importActivityService;
         private readonly IFileHashCacheService _fileHashCacheService;
         private readonly IChdCacheService _chdCacheService;
+        private readonly IGameCatalogService _gameCatalogService;
         private readonly Logger _logger;
 
         public RomIntakePipeline(
@@ -55,7 +58,8 @@ namespace NzbDrone.Core.MediaFiles.Intake
             IConfigService configService = null,
             IImportActivityService importActivityService = null,
             IFileHashCacheService fileHashCacheService = null,
-            IChdCacheService chdCacheService = null)
+            IChdCacheService chdCacheService = null,
+            IGameCatalogService gameCatalogService = null)
         {
             _diskProvider = diskProvider;
             _platformService = platformService;
@@ -69,6 +73,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
             _importActivityService = importActivityService;
             _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
             _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
+            _gameCatalogService = gameCatalogService;
             _logger = logger;
         }
 
@@ -138,20 +143,67 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     ? _datCacheService.FindPlatformByChdSha1(candidate.ChdSha1, preferredSlug)
                     : _datCacheService.FindPlatformByHash(candidate.Crc32, candidate.Sha1, candidate.Md5, candidate.Sha256, preferredSlug);
 
-                if (match?.DatEntry == null &&
+                if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry))
+                {
+                    match = null;
+                }
+
+                if (match == null &&
                     !string.IsNullOrWhiteSpace(candidate.ChdSha1) &&
                     (!string.IsNullOrWhiteSpace(candidate.Crc32) || !string.IsNullOrWhiteSpace(candidate.Sha1)))
                 {
                     match = _datCacheService.FindPlatformByHash(candidate.Crc32, candidate.Sha1, candidate.Md5, candidate.Sha256, preferredSlug);
+                    if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry))
+                    {
+                        match = null;
+                    }
                 }
 
-                if (match?.DatEntry == null &&
+                if (match == null && context.PreferredPlatform != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(candidate.ChdSha1))
+                    {
+                        var chdEntry = _datCacheService.FindByChdSha1(
+                            candidate.ChdSha1,
+                            context.PreferredPlatform.TitleSlug,
+                            context.PreferredPlatform.Title);
+                        if (RomHashHelper.IsMeaningfulDatMatch(chdEntry))
+                        {
+                            match = new DatEntryWithPlatform
+                            {
+                                DatEntry = chdEntry,
+                                PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
+                            };
+                        }
+                    }
+
+                    if (match == null)
+                    {
+                        var bestEntry = _datCacheService.FindBestMatch(
+                            candidate.Crc32,
+                            candidate.Md5,
+                            candidate.Sha1,
+                            candidate.Sha256,
+                            context.PreferredPlatform.TitleSlug,
+                            context.PreferredPlatform.Title);
+                        if (RomHashHelper.IsMeaningfulDatMatch(bestEntry))
+                        {
+                            match = new DatEntryWithPlatform
+                            {
+                                DatEntry = bestEntry,
+                                PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
+                            };
+                        }
+                    }
+                }
+
+                if (match == null &&
                     context.AllowDiscConversionVerification &&
                     _discCompressionService != null &&
                     IsConvertibleDiscExtension(Path.GetExtension(filePath)))
                 {
                     using var discVerification = TryDecompressAndVerifyDisc(filePath, context.PreferredPlatform);
-                    if (discVerification is { Success: true, DatMatch.DatEntry: not null })
+                    if (discVerification is { Success: true } && RomHashHelper.IsMeaningfulDatMatch(discVerification.DatMatch?.DatEntry))
                     {
                         match = discVerification.DatMatch;
                         hashes = discVerification.Hashes ?? hashes;
@@ -603,6 +655,177 @@ namespace NzbDrone.Core.MediaFiles.Intake
             return null;
         }
 
+        public void PrecomputeHashes(IReadOnlyList<string> filePaths, Platform series)
+        {
+            if (filePaths == null || filePaths.Count < 2)
+            {
+                return;
+            }
+
+            var validExtensions = MediaFileExtensions.RomExtensions;
+            var eligibleFiles = filePaths
+                .Where(p => !string.IsNullOrWhiteSpace(p) &&
+                            !p.Contains(".zip#") &&
+                            validExtensions.Contains(Path.GetExtension(p)) &&
+                            File.Exists(p) &&
+                            (series == null || PlatformCompatibilityValidator.IsLocalFileCompatible(p, series.TitleSlug, series.Title)))
+                .Distinct(PathEqualityComparer.Instance)
+                .ToList();
+
+            if (eligibleFiles.Count < 2)
+            {
+                return;
+            }
+
+            var maxParallelism = Math.Clamp(Environment.ProcessorCount / 2, 2, 4);
+            Parallel.ForEach(
+                eligibleFiles,
+                new ParallelOptions { MaxDegreeOfParallelism = maxParallelism },
+                path =>
+                {
+                    try
+                    {
+                        UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                            path,
+                            validExtensions,
+                            _datCacheService,
+                            _logger,
+                            _discCompressionService,
+                            _fileHashCacheService,
+                            _chdCacheService);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Debug(ex, "Parallel hash precomputation failed for {0}", path);
+                    }
+                });
+
+            FileHashCacheStore.Flush();
+        }
+
+        public void EnrichLocalGame(LocalGame localGame)
+        {
+            if (localGame == null || string.IsNullOrWhiteSpace(localGame.Path))
+            {
+                return;
+            }
+
+            try
+            {
+                if (localGame.Series != null &&
+                    !PlatformCompatibilityValidator.IsLocalFileCompatible(localGame.Path, localGame.Series.TitleSlug, localGame.Series.Title))
+                {
+                    _logger.Debug("Skipping ROM hash calculation for {0}: format not compatible with platform {1}", localGame.Path, localGame.Series.Title);
+                    return;
+                }
+
+                RomIntakeCandidate candidate = null;
+                if (localGame.Path.Contains(".zip#"))
+                {
+                    var parts = localGame.Path.Split(new[] { ".zip#" }, StringSplitOptions.None);
+                    var zipPath = parts[0] + ".zip";
+                    var entryName = parts[1];
+
+                    if (!File.Exists(zipPath))
+                    {
+                        return;
+                    }
+
+                    using var archive = ZipFile.OpenRead(zipPath);
+                    var entry = archive.GetEntry(entryName) ?? archive.Entries.FirstOrDefault(e => e.FullName == entryName || e.Name == Path.GetFileName(entryName));
+                    if (entry == null)
+                    {
+                        return;
+                    }
+
+                    var crc32 = entry.Crc32.ToString("x8").ToLowerInvariant();
+                    var resolvedName = Path.GetFileName(entry.Name);
+                    candidate = IdentifyFile(
+                        resolvedName,
+                        new RomIntakeContext
+                        {
+                            PreferredPlatform = localGame.Series,
+                            PrecomputedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["CRC32"] = crc32 },
+                            CheckLibraryDuplicates = false,
+                            AllowDiscConversionVerification = false
+                        });
+                }
+                else
+                {
+                    if (!File.Exists(localGame.Path))
+                    {
+                        return;
+                    }
+
+                    candidate = IdentifyFile(
+                        localGame.Path,
+                        new RomIntakeContext
+                        {
+                            PreferredPlatform = localGame.Series,
+                            CheckLibraryDuplicates = false,
+                            AllowDiscConversionVerification = false
+                        });
+                }
+
+                if (candidate == null)
+                {
+                    return;
+                }
+
+                if (candidate.Status == RomIntakeStatus.Corrupt)
+                {
+                    localGame.IsCorruptArchive = true;
+                    return;
+                }
+
+                localGame.RomHashes = candidate.Hashes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (string.IsNullOrWhiteSpace(localGame.ReleaseHash))
+                {
+                    if (localGame.RomHashes.TryGetValue("SHA-1", out var s1) && !string.IsNullOrWhiteSpace(s1))
+                    {
+                        localGame.ReleaseHash = s1;
+                    }
+                    else if (localGame.RomHashes.TryGetValue("CRC32", out var c32) && !string.IsNullOrWhiteSpace(c32))
+                    {
+                        localGame.ReleaseHash = c32;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(localGame.ChdHash))
+                {
+                    if (localGame.RomHashes.TryGetValue("CHD-SHA1", out var chdSha1) && !string.IsNullOrWhiteSpace(chdSha1))
+                    {
+                        localGame.ChdHash = chdSha1;
+                    }
+                    else if (localGame.RomHashes.TryGetValue("CHD-RAW-SHA1", out var chdRawSha1) && !string.IsNullOrWhiteSpace(chdRawSha1))
+                    {
+                        localGame.ChdHash = chdRawSha1;
+                    }
+                }
+
+                localGame.RomHashVerified = candidate.DatEntry != null;
+                if (localGame.RomHashVerified && (localGame.Quality == null || localGame.Quality.Quality == Quality.Unknown))
+                {
+                    localGame.Quality = new QualityModel(Quality.VerifiedGoodDump);
+                }
+
+                localGame.Series ??= candidate.ExistingPlatform;
+                if (localGame.RomHashVerified && candidate.MatchedGame != null)
+                {
+                    localGame.Episodes = new List<Game> { candidate.MatchedGame };
+                    if (localGame.FileEpisodeInfo != null)
+                    {
+                        localGame.FileEpisodeInfo.SeasonNumber = candidate.MatchedGame.RegionNumber;
+                        localGame.FileEpisodeInfo.EpisodeNumbers = new[] { candidate.MatchedGame.GameNumber };
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to verify and enrich local game {0}", localGame.Path);
+            }
+        }
+
         public RomIntakeCommitResult CommitLibraryCandidate(
             RomIntakeCandidate candidate,
             Platform targetPlatform,
@@ -718,6 +941,19 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         result.SkippedDuplicate = true;
                         return result;
                     }
+
+                    if (downloadClientItem != null)
+                    {
+                        var rejectedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Rejected);
+                        if (rejectedItem != null)
+                        {
+                            result.Failed = true;
+                            result.Error = rejectedItem.Errors?.FirstOrDefault()
+                                ?? rejectedItem.ImportDecision?.Rejections?.FirstOrDefault()?.Message
+                                ?? "Import rejected";
+                            return result;
+                        }
+                    }
                 }
 
                 if (candidate.MatchedGame != null && _importApprovedGames != null && tempExtractDir != null)
@@ -739,6 +975,19 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             ? Path.Combine(targetPlatform.Path, importedItem.EpisodeFile.RelativePath)
                             : targetPlatform.Path;
                         return result;
+                    }
+
+                    if (downloadClientItem != null)
+                    {
+                        var rejectedItem = result.ImportResults.FirstOrDefault(r => r.Result == ImportResultType.Rejected);
+                        if (rejectedItem != null)
+                        {
+                            result.Failed = true;
+                            result.Error = rejectedItem.Errors?.FirstOrDefault()
+                                ?? rejectedItem.ImportDecision?.Rejections?.FirstOrDefault()?.Message
+                                ?? "Import rejected";
+                            return result;
+                        }
                     }
                 }
 
@@ -1052,36 +1301,35 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     context.GamesByPlatformCache[existingPlatform.Id] = games;
                 }
 
-                var normalizedTargetName = CleanTitleForMatch(match.DatEntry.GameName ?? match.DatEntry.RomName);
-                if (!string.IsNullOrWhiteSpace(normalizedTargetName))
-                {
-                    matchedGame = games.FirstOrDefault(g =>
-                        string.Equals(CleanTitleForMatch(g.Title), normalizedTargetName, StringComparison.OrdinalIgnoreCase));
-                }
+                matchedGame = ResolveMatchedGame(candidate, match, existingPlatform, games);
             }
 
-            var isDuplicate = candidate.DuplicateLibraryFile != null || (matchedGame != null && matchedGame.HasFile);
-            if (!isDuplicate && existingPlatform != null)
+            var isDuplicate = false;
+            if (context.CheckLibraryDuplicates)
             {
-                var libHashes = RomHashHelper.GetExistingPlatformHashes(_mediaFileService, existingPlatform.Id, context.ExistingHashesByPlatform);
-                isDuplicate = RomHashHelper.MatchesHashSet(hashes, libHashes);
-            }
-
-            if (!isDuplicate)
-            {
-                if (!context.SeenBatchHashesBySlug.TryGetValue(slug ?? string.Empty, out var batchSet))
+                isDuplicate = candidate.DuplicateLibraryFile != null || (matchedGame != null && matchedGame.HasFile);
+                if (!isDuplicate && existingPlatform != null)
                 {
-                    batchSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    context.SeenBatchHashesBySlug[slug ?? string.Empty] = batchSet;
+                    var libHashes = RomHashHelper.GetExistingPlatformHashes(_mediaFileService, existingPlatform.Id, context.ExistingHashesByPlatform);
+                    isDuplicate = RomHashHelper.MatchesHashSet(hashes, libHashes);
                 }
 
-                if (RomHashHelper.MatchesHashSet(hashes, batchSet))
+                if (!isDuplicate)
                 {
-                    isDuplicate = true;
-                }
-                else
-                {
-                    RomHashHelper.AddHashesToSet(hashes, batchSet);
+                    if (!context.SeenBatchHashesBySlug.TryGetValue(slug ?? string.Empty, out var batchSet))
+                    {
+                        batchSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        context.SeenBatchHashesBySlug[slug ?? string.Empty] = batchSet;
+                    }
+
+                    if (RomHashHelper.MatchesHashSet(hashes, batchSet))
+                    {
+                        isDuplicate = true;
+                    }
+                    else
+                    {
+                        RomHashHelper.AddHashesToSet(hashes, batchSet);
+                    }
                 }
             }
 
@@ -1285,6 +1533,230 @@ namespace NzbDrone.Core.MediaFiles.Intake
             candidate.Md5 = md5;
             candidate.Sha256 = sha256;
             candidate.ChdSha1 = chdSha1;
+        }
+
+        private Game ResolveMatchedGame(
+            RomIntakeCandidate candidate,
+            DatEntryWithPlatform match,
+            Platform existingPlatform,
+            List<Game> games)
+        {
+            var matchedDatEntry = match?.DatEntry;
+            if (matchedDatEntry == null || existingPlatform == null || games == null)
+            {
+                return null;
+            }
+
+            if (_gameCatalogService != null)
+            {
+                var lookupSha256 = candidate.Sha256 ?? matchedDatEntry.Sha256;
+                var lookupSha1 = candidate.Sha1 ?? matchedDatEntry.Sha1;
+                var lookupMd5 = candidate.Md5 ?? matchedDatEntry.Md5;
+                var lookupCrc = candidate.Crc32 ?? matchedDatEntry.Crc32;
+
+                if (_gameCatalogService.TryFindGameByHash(existingPlatform.CatalogId, lookupSha256, lookupSha1, lookupMd5, lookupCrc, out var catalogMatch) &&
+                    catalogMatch != null)
+                {
+                    var hashMatchedGame = games.FirstOrDefault(g => g.CatalogId > 0 && g.CatalogId == catalogMatch.CatalogId);
+                    if (hashMatchedGame != null)
+                    {
+                        return hashMatchedGame;
+                    }
+                }
+            }
+
+            var romName = candidate.FileName ?? string.Empty;
+            var candidateTitles = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
+
+            var fileNameNoExt = Path.GetFileNameWithoutExtension(romName);
+            if (!string.IsNullOrWhiteSpace(fileNameNoExt))
+            {
+                candidateTitles.Add(fileNameNoExt);
+                var spaceNormalized = fileNameNoExt.Replace('_', ' ');
+                if (!string.IsNullOrWhiteSpace(spaceNormalized))
+                {
+                    candidateTitles.Add(spaceNormalized);
+                }
+            }
+
+            var rawFileName = Path.GetFileName(romName);
+            var parsedRom = !string.IsNullOrWhiteSpace(rawFileName)
+                ? (RomParser.ParseRomName(rawFileName) ?? RomParser.ParseRomName(rawFileName.Replace('_', ' ')))
+                : null;
+            if (!string.IsNullOrWhiteSpace(parsedRom?.GameTitle))
+            {
+                candidateTitles.Add(parsedRom.GameTitle);
+                var parsedSpaceNormalized = parsedRom.GameTitle.Replace('_', ' ');
+                if (!string.IsNullOrWhiteSpace(parsedSpaceNormalized))
+                {
+                    candidateTitles.Add(parsedSpaceNormalized);
+                }
+
+                var normalizedArticle = RomParser.NormalizeTitleArticle(parsedSpaceNormalized);
+                if (!string.IsNullOrWhiteSpace(normalizedArticle))
+                {
+                    candidateTitles.Add(normalizedArticle);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(matchedDatEntry.GameName))
+            {
+                candidateTitles.Add(matchedDatEntry.GameName);
+                var normalizedDatArticle = RomParser.NormalizeTitleArticle(matchedDatEntry.GameName);
+                if (!string.IsNullOrWhiteSpace(normalizedDatArticle))
+                {
+                    candidateTitles.Add(normalizedDatArticle);
+                }
+
+                var parsedDatTitle = RomParser.ParseRomName(matchedDatEntry.GameName)?.GameTitle;
+                if (!string.IsNullOrWhiteSpace(parsedDatTitle))
+                {
+                    candidateTitles.Add(parsedDatTitle);
+                    var normalizedParsedDat = RomParser.NormalizeTitleArticle(parsedDatTitle);
+                    if (!string.IsNullOrWhiteSpace(normalizedParsedDat))
+                    {
+                        candidateTitles.Add(normalizedParsedDat);
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(matchedDatEntry.RomName))
+            {
+                var datRomNoExt = Path.GetFileNameWithoutExtension(matchedDatEntry.RomName);
+                if (!string.IsNullOrWhiteSpace(datRomNoExt))
+                {
+                    candidateTitles.Add(datRomNoExt);
+                    var normalizedRomArticle = RomParser.NormalizeTitleArticle(datRomNoExt);
+                    if (!string.IsNullOrWhiteSpace(normalizedRomArticle))
+                    {
+                        candidateTitles.Add(normalizedRomArticle);
+                    }
+                }
+
+                var parsedDatRom = RomParser.ParseRomName(matchedDatEntry.RomName)?.GameTitle;
+                if (!string.IsNullOrWhiteSpace(parsedDatRom))
+                {
+                    candidateTitles.Add(parsedDatRom);
+                    var normalizedParsedRom = RomParser.NormalizeTitleArticle(parsedDatRom);
+                    if (!string.IsNullOrWhiteSpace(normalizedParsedRom))
+                    {
+                        candidateTitles.Add(normalizedParsedRom);
+                    }
+                }
+            }
+
+            var cleanCandidates = candidateTitles
+                .Select(c => c.CleanSeriesTitle())
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
+
+            var datRawName = !string.IsNullOrWhiteSpace(matchedDatEntry.GameName)
+                ? matchedDatEntry.GameName
+                : (!string.IsNullOrWhiteSpace(matchedDatEntry.RomName)
+                    ? Path.GetFileNameWithoutExtension(matchedDatEntry.RomName)
+                    : null);
+            var parsedDat = !string.IsNullOrWhiteSpace(datRawName)
+                ? RomParser.ParseRomName(datRawName)
+                : null;
+            var datTitle = !string.IsNullOrWhiteSpace(parsedDat?.GameTitle)
+                ? RomParser.NormalizeTitleArticle(parsedDat.GameTitle)
+                : (!string.IsNullOrWhiteSpace(datRawName)
+                    ? RomParser.NormalizeTitleArticle(datRawName)
+                    : null);
+            var bestTitle = !string.IsNullOrWhiteSpace(datTitle)
+                ? datTitle
+                : (!string.IsNullOrWhiteSpace(parsedRom?.GameTitle)
+                    ? RomParser.NormalizeTitleArticle(parsedRom.GameTitle)
+                    : fileNameNoExt);
+
+            var matchedDatFile = match.DatFile ??
+                (matchedDatEntry.DatFileId > 0 && _datCacheService != null
+                    ? _datCacheService.GetDatFileById(matchedDatEntry.DatFileId)
+                    : null);
+            var datCategoryOrName = !string.IsNullOrWhiteSpace(matchedDatFile?.Category)
+                ? matchedDatFile.Category
+                : matchedDatFile?.Name;
+            var effectiveVerificationSource = string.IsNullOrWhiteSpace(matchedDatEntry.SmdbPath)
+                ? datCategoryOrName
+                : (string.IsNullOrWhiteSpace(datCategoryOrName)
+                    ? $"SMDB | {matchedDatEntry.SmdbPath}"
+                    : $"{datCategoryOrName} | {matchedDatEntry.SmdbPath}");
+
+            int regionNum;
+            bool hasExplicitRegion;
+            if (RegionHelper.IsBios(bestTitle, datRawName ?? romName, parsedDat?.DumpTags ?? parsedRom?.DumpTags, effectiveVerificationSource))
+            {
+                regionNum = GameCatalogProxy.RegionBios;
+                hasExplicitRegion = true;
+            }
+            else
+            {
+                regionNum = GameCatalogProxy.ClassifyRegionAndCategoryDetailed(
+                    datRawName ?? fileNameNoExt,
+                    parsedDat,
+                    effectiveVerificationSource,
+                    allowMagazinesAndBooks: true,
+                    explicitDatRegion: matchedDatEntry.Region,
+                    out hasExplicitRegion);
+            }
+
+            var targetVersion = !string.IsNullOrWhiteSpace(datRawName)
+                ? GameCatalogProxy.ExtractRevisionTag(datRawName, parsedDat, regionNum)
+                : GameCatalogProxy.ExtractRevisionTag(rawFileName, parsedRom, regionNum);
+
+            var regionMatches = games.Where(g => g.Title != null &&
+                g.RegionNumber == regionNum &&
+                (candidateTitles.Contains(g.Title) ||
+                 cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
+
+            var matched = regionMatches.FirstOrDefault(g =>
+                string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
+                regionMatches.FirstOrDefault();
+
+            if (matched == null && !hasExplicitRegion)
+            {
+                var crossRegionMatches = games.Where(g => g.Title != null &&
+                    (candidateTitles.Contains(g.Title) ||
+                     cleanCandidates.Contains(g.Title.CleanSeriesTitle()))).ToList();
+
+                matched = crossRegionMatches.FirstOrDefault(g =>
+                    string.Equals(g.FinaleType ?? "Retail (v1.0)", targetVersion, StringComparison.OrdinalIgnoreCase)) ??
+                    crossRegionMatches.FirstOrDefault();
+            }
+
+            if (matched != null)
+            {
+                return matched;
+            }
+
+            foreach (var cand in candidateTitles)
+            {
+                var ep = _gameService.FindEpisodeByTitle(existingPlatform.Id, regionNum, cand);
+                if (ep != null)
+                {
+                    return ep;
+                }
+            }
+
+            var fuzzyMatched = games.FirstOrDefault(g => g.Title != null &&
+                g.RegionNumber == regionNum &&
+                cleanCandidates.Any(c => !string.IsNullOrWhiteSpace(c) && c.Length >= 4 &&
+                    (string.Equals(g.Title.CleanSeriesTitle(), c, StringComparison.OrdinalIgnoreCase) ||
+                     (Math.Abs(g.Title.CleanSeriesTitle().Length - c.Length) <= 3 &&
+                      (g.Title.CleanSeriesTitle().StartsWith(c) || c.StartsWith(g.Title.CleanSeriesTitle()))))));
+            if (fuzzyMatched != null)
+            {
+                return fuzzyMatched;
+            }
+
+            var normalizedTargetName = CleanTitleForMatch(matchedDatEntry.GameName ?? matchedDatEntry.RomName);
+            if (!string.IsNullOrWhiteSpace(normalizedTargetName))
+            {
+                return games.FirstOrDefault(g =>
+                    string.Equals(CleanTitleForMatch(g.Title), normalizedTargetName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return null;
         }
 
         private static string CleanTitleForMatch(string title)
