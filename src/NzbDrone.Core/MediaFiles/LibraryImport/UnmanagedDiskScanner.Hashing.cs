@@ -9,6 +9,7 @@ using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MediaFiles.Archive;
 using NzbDrone.Core.MediaFiles.Disc;
+using NzbDrone.Core.Parser;
 using SharpCompress.Archives;
 
 namespace NzbDrone.Core.MediaFiles.LibraryImport
@@ -241,28 +242,40 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     if (datCacheService != null)
                     {
-                        foreach (var fallbackEntry in archive.Entries.Where(e => IsBasicArchiveHashCandidate(e.FullName, e.Name, allowNestedArchives: false)))
+                        var fallbackEntries = archive.Entries
+                            .Where(e => IsBasicArchiveHashCandidate(e.FullName, e.Name, allowNestedArchives: false) && e.Crc32 != 0)
+                            .ToList();
+
+                        if (fallbackEntries.Count == 1)
                         {
+                            var fallbackEntry = fallbackEntries[0];
                             var crc32Hex = fallbackEntry.Crc32.ToString("x8").ToLowerInvariant();
                             var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                            if (!IsMeaningfulDatMatch(datMatch))
+                            if (IsHeaderCrcDatMatchPlausible(datMatch, fallbackEntry.Length, fallbackEntry.Name, allowCrc32Only: false))
                             {
-                                continue;
-                            }
+                                var verifiedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                                using (var entryStream = fallbackEntry.Open())
+                                {
+                                    ComputeStreamHashes(entryStream, verifiedHashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(fallbackEntry.Name)));
+                                }
 
-                            hashes["CRC32"] = crc32Hex;
-                            hashes["ROM_NAME"] = fallbackEntry.Name;
-                            if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
-                            {
-                                CopyHashesFromDatEntry(datMatch, hashes);
-                            }
-                            else
-                            {
-                                using var entryStream = fallbackEntry.Open();
-                                ComputeStreamHashes(entryStream, hashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(fallbackEntry.Name)));
-                            }
+                                if (StreamHashesMatchDatEntry(verifiedHashes, datMatch))
+                                {
+                                    hashes["CRC32"] = crc32Hex;
+                                    hashes["ROM_NAME"] = fallbackEntry.Name;
+                                    if (fallbackEntry.Length > 0)
+                                    {
+                                        hashes["ROM_SIZE"] = fallbackEntry.Length.ToString();
+                                    }
 
-                            return;
+                                    foreach (var kvp in verifiedHashes)
+                                    {
+                                        hashes[kvp.Key] = kvp.Value;
+                                    }
+
+                                    return;
+                                }
+                            }
                         }
                     }
 
@@ -273,15 +286,25 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 {
                     foreach (var candidate in romEntries)
                     {
+                        if (candidate.Crc32 == 0)
+                        {
+                            continue;
+                        }
+
                         var crc32Hex = candidate.Crc32.ToString("x8").ToLowerInvariant();
                         var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                        if (!IsMeaningfulDatMatch(datMatch))
+                        if (!IsHeaderCrcDatMatchPlausible(datMatch, candidate.Length, candidate.Name, allowCrc32Only: true))
                         {
                             continue;
                         }
 
                         hashes["CRC32"] = crc32Hex;
                         hashes["ROM_NAME"] = candidate.Name;
+                        if (candidate.Length > 0)
+                        {
+                            hashes["ROM_SIZE"] = candidate.Length.ToString();
+                        }
+
                         if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
                         {
                             CopyHashesFromDatEntry(datMatch, hashes);
@@ -299,9 +322,17 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 var primary = romEntries[0];
                 hashes["CRC32"] = primary.Crc32.ToString("x8").ToLowerInvariant();
                 hashes["ROM_NAME"] = primary.Name;
+                if (primary.Length > 0)
+                {
+                    hashes["ROM_SIZE"] = primary.Length.ToString();
+                }
 
-                var primaryDat = datCacheService?.FindBestMatch(hashes["CRC32"]) ?? datCacheService?.FindByCrc32(hashes["CRC32"]);
-                if (primaryDat != null && (!string.IsNullOrWhiteSpace(primaryDat.Sha1) || !string.IsNullOrWhiteSpace(primaryDat.Md5) || !string.IsNullOrWhiteSpace(primaryDat.Sha256)))
+                var primaryDat = primary.Crc32 != 0
+                    ? (datCacheService?.FindBestMatch(hashes["CRC32"]) ?? datCacheService?.FindByCrc32(hashes["CRC32"]))
+                    : null;
+                if (primary.Crc32 != 0 &&
+                    IsHeaderCrcDatMatchPlausible(primaryDat, primary.Length, primary.Name, allowCrc32Only: true) &&
+                    (!string.IsNullOrWhiteSpace(primaryDat.Sha1) || !string.IsNullOrWhiteSpace(primaryDat.Md5) || !string.IsNullOrWhiteSpace(primaryDat.Sha256)))
                 {
                     CopyHashesFromDatEntry(primaryDat, hashes);
                 }
@@ -358,12 +389,13 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             IDatCacheService datCacheService,
             Dictionary<string, string> hashes)
         {
+            List<(string FullName, string Name, long Size, long Crc)> nonDirEntries;
             List<(string FullName, string Name, long Size, long Crc)> romEntries;
             bool hasNestedArchive;
 
             using (var archive = ArchiveFactory.OpenArchive(filePath))
             {
-                var nonDirEntries = archive.Entries
+                nonDirEntries = archive.Entries
                     .Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key))
                     .Select(e =>
                     {
@@ -395,36 +427,49 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                 if (datCacheService != null)
                 {
-                    using var archive = ArchiveFactory.OpenArchive(filePath);
-                    foreach (var entry in archive.Entries.Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key) && e.Crc != 0))
+                    var fallbackEntries = nonDirEntries
+                        .Where(x => x.Crc != 0 && IsBasicArchiveHashCandidate(x.FullName, x.Name, allowNestedArchives: false))
+                        .ToList();
+
+                    if (fallbackEntries.Count == 1)
                     {
-                        var fullKey = ArchiveRepackService.NormalizeArchiveEntryPath(entry.Key);
-                        var entryName = Path.GetFileName(fullKey);
-                        if (!IsBasicArchiveHashCandidate(fullKey, entryName, allowNestedArchives: false))
-                        {
-                            continue;
-                        }
-
-                        var crc32Hex = ((uint)entry.Crc).ToString("x8").ToLowerInvariant();
+                        var fallbackCandidate = fallbackEntries[0];
+                        var crc32Hex = ((uint)fallbackCandidate.Crc).ToString("x8").ToLowerInvariant();
                         var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                        if (!IsMeaningfulDatMatch(datMatch))
+                        if (IsHeaderCrcDatMatchPlausible(datMatch, fallbackCandidate.Size, fallbackCandidate.Name, allowCrc32Only: false))
                         {
-                            continue;
-                        }
+                            using var archive = ArchiveFactory.OpenArchive(filePath);
+                            var entry = archive.Entries.FirstOrDefault(e =>
+                                !e.IsDirectory &&
+                                !string.IsNullOrWhiteSpace(e.Key) &&
+                                string.Equals(ArchiveRepackService.NormalizeArchiveEntryPath(e.Key), fallbackCandidate.FullName, StringComparison.OrdinalIgnoreCase));
 
-                        hashes["CRC32"] = crc32Hex;
-                        hashes["ROM_NAME"] = entryName;
-                        if (!string.IsNullOrWhiteSpace(datMatch.Sha1) || !string.IsNullOrWhiteSpace(datMatch.Md5) || !string.IsNullOrWhiteSpace(datMatch.Sha256))
-                        {
-                            CopyHashesFromDatEntry(datMatch, hashes);
-                        }
-                        else
-                        {
-                            using var entryStream = entry.OpenEntryStream();
-                            ComputeStreamHashes(entryStream, hashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(entryName)));
-                        }
+                            if (entry != null)
+                            {
+                                var verifiedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                                using (var entryStream = entry.OpenEntryStream())
+                                {
+                                    ComputeStreamHashes(entryStream, verifiedHashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(fallbackCandidate.Name)));
+                                }
 
-                        return;
+                                if (StreamHashesMatchDatEntry(verifiedHashes, datMatch))
+                                {
+                                    hashes["CRC32"] = crc32Hex;
+                                    hashes["ROM_NAME"] = fallbackCandidate.Name;
+                                    if (fallbackCandidate.Size > 0)
+                                    {
+                                        hashes["ROM_SIZE"] = fallbackCandidate.Size.ToString();
+                                    }
+
+                                    foreach (var kvp in verifiedHashes)
+                                    {
+                                        hashes[kvp.Key] = kvp.Value;
+                                    }
+
+                                    return;
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -442,7 +487,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     var crc32Hex = ((uint)candidate.Crc).ToString("x8").ToLowerInvariant();
                     var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                    if (!IsMeaningfulDatMatch(datMatch))
+                    if (!IsHeaderCrcDatMatchPlausible(datMatch, candidate.Size, candidate.Name, allowCrc32Only: true))
                     {
                         continue;
                     }
@@ -453,6 +498,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     {
                         hashes["CRC32"] = crc32Hex;
                         hashes["ROM_NAME"] = candidate.Name;
+                        if (candidate.Size > 0)
+                        {
+                            hashes["ROM_SIZE"] = candidate.Size.ToString();
+                        }
+
                         CopyHashesFromDatEntry(datMatch, hashes);
                         return;
                     }
@@ -994,6 +1044,109 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     !string.IsNullOrWhiteSpace(datEntry.Md5) ||
                     !string.IsNullOrWhiteSpace(datEntry.Sha256) ||
                     !string.IsNullOrWhiteSpace(datEntry.Crc32));
+        }
+
+        private static bool IsHeaderCrcDatMatchPlausible(DatEntry datMatch, long entrySize, string entryName, bool allowCrc32Only)
+        {
+            if (!IsMeaningfulDatMatch(datMatch))
+            {
+                return false;
+            }
+
+            if (datMatch.Size > 0 && entrySize > 0 && datMatch.Size != entrySize)
+            {
+                return false;
+            }
+
+            var isCrc32Only = string.IsNullOrWhiteSpace(datMatch.Sha256) &&
+                              string.IsNullOrWhiteSpace(datMatch.Sha1) &&
+                              string.IsNullOrWhiteSpace(datMatch.Md5) &&
+                              string.IsNullOrWhiteSpace(datMatch.ChdSha1);
+
+            if (isCrc32Only && !allowCrc32Only)
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(entryName))
+            {
+                var datExt = !string.IsNullOrWhiteSpace(datMatch.RomName) ? Path.GetExtension(datMatch.RomName) : null;
+                var datSlug = !string.IsNullOrWhiteSpace(datExt) ? PlatformCompatibilityValidator.GetPlatformByExtension(datExt) : null;
+                if (!string.IsNullOrWhiteSpace(datSlug))
+                {
+                    if (!PlatformCompatibilityValidator.IsLocalFileCompatible(entryName, datSlug))
+                    {
+                        return false;
+                    }
+
+                    if (isCrc32Only && PlatformCatalogService.CartridgePlatforms.Contains(datSlug))
+                    {
+                        var entryExt = Path.GetExtension(entryName);
+                        if (string.IsNullOrWhiteSpace(entryExt))
+                        {
+                            return false;
+                        }
+
+                        var matchesDatExt = string.Equals(entryExt, datExt, StringComparison.OrdinalIgnoreCase);
+                        var matchesExclusive = PlatformCatalogService.ExclusiveExtensionsByPlatform.TryGetValue(datSlug, out var exts) &&
+                                               exts.Contains(entryExt);
+                        if (!matchesDatExt && !matchesExclusive)
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static bool StreamHashesMatchDatEntry(Dictionary<string, string> computedHashes, DatEntry datMatch)
+        {
+            if (computedHashes == null || datMatch == null)
+            {
+                return false;
+            }
+
+            var matchedAny = false;
+
+            if (!string.IsNullOrWhiteSpace(datMatch.Sha256) &&
+                computedHashes.TryGetValue("SHA-256", out var sha256) &&
+                !string.IsNullOrWhiteSpace(sha256))
+            {
+                if (!string.Equals(sha256.Trim(), datMatch.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                matchedAny = true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(datMatch.Sha1) &&
+                computedHashes.TryGetValue("SHA-1", out var sha1) &&
+                !string.IsNullOrWhiteSpace(sha1))
+            {
+                if (!string.Equals(sha1.Trim(), datMatch.Sha1.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                matchedAny = true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(datMatch.Md5) &&
+                computedHashes.TryGetValue("MD5", out var md5) &&
+                !string.IsNullOrWhiteSpace(md5))
+            {
+                if (!string.Equals(md5.Trim(), datMatch.Md5.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                matchedAny = true;
+            }
+
+            return matchedAny;
         }
 
         private static bool MatchesAnyDatHash(IDatCacheService datCacheService, Dictionary<string, string> hashes)

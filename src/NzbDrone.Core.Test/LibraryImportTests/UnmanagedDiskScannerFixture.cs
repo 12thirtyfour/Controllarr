@@ -738,5 +738,89 @@ namespace NzbDrone.Core.Test.LibraryImportTests
             hashes.Should().ContainKey("MD5").WhoseValue.Should().Be(expectedMd5);
             hashes.Should().ContainKey("ROM_NAME").WhoseValue.Should().Be("TestGame (USA).nes");
         }
+
+        [Test]
+        public void ComputeFileOrArchiveHashes_MultiFileNonConsoleSpectrumZip_ShouldReturnEmptyHashesEvenOnDatCrcCollision()
+        {
+            var zipPath = Path.Combine(_tempPath, "@MiSTer Pack Add-on - Spectrum 2020-04-15.zip");
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s = zip.CreateEntry("Game1.tap").Open())
+                {
+                    s.Write(Encoding.UTF8.GetBytes("TAP1"));
+                }
+
+                using (var s = zip.CreateEntry("Game2.tzx").Open())
+                {
+                    s.Write(Encoding.UTF8.GetBytes("TZX2"));
+                }
+
+                using (var s = zip.CreateEntry("Game3.z80").Open())
+                {
+                    s.Write(Encoding.UTF8.GetBytes("Z803"));
+                }
+            }
+
+            string collidingCrc;
+            using (var readZip = ZipFile.OpenRead(zipPath))
+            {
+                collidingCrc = readZip.Entries[0].Crc32.ToString("x8").ToLowerInvariant();
+            }
+
+            var collidingEntry = new DatEntry
+            {
+                GameName = "Party Golf (US)",
+                RomName = "Party Golf (US).nsp",
+                Crc32 = collidingCrc,
+                Size = 0
+            };
+
+            var datCache = new Mock<IDatCacheService>();
+            datCache.Setup(d => d.FindBestMatch(collidingCrc, null, null, null, null, null)).Returns(collidingEntry);
+            datCache.Setup(d => d.FindByCrc32(collidingCrc)).Returns(collidingEntry);
+
+            var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipPath, new[] { ".nes", ".nsp" }, datCache.Object);
+
+            hashes.Should().BeEmpty();
+        }
+
+        [Test]
+        public void ComputeFileOrArchiveHashes_ZipHeaderCrcWithMismatchedDatSize_ShouldNotCopyDatHashes()
+        {
+            var payload = Encoding.UTF8.GetBytes("REAL_NES_ROM_BYTES");
+            var rawRomPath = Path.Combine(_tempPath, "Real.nes");
+            File.WriteAllBytes(rawRomPath, payload);
+            var actualHashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(rawRomPath, new[] { ".nes" });
+            var actualCrc = actualHashes["CRC32"];
+            var actualSha1 = actualHashes["SHA-1"];
+
+            var zipPath = Path.Combine(_tempPath, "Colliding.zip");
+            using (var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                using (var s = zip.CreateEntry("Real.nes").Open())
+                {
+                    s.Write(payload);
+                }
+            }
+
+            var fakeDatEntry = new DatEntry
+            {
+                GameName = "Wrong Game (USA)",
+                RomName = "Wrong Game (USA).nes",
+                Crc32 = actualCrc,
+                Sha1 = "0123456789abcdef0123456789abcdef01234567",
+                Md5 = "fedcba9876543210fedcba9876543210",
+                Size = payload.Length + 1024
+            };
+
+            var datCache = new Mock<IDatCacheService>();
+            datCache.Setup(d => d.FindBestMatch(actualCrc, null, null, null, null, null)).Returns(fakeDatEntry);
+            datCache.Setup(d => d.FindByCrc32(actualCrc)).Returns(fakeDatEntry);
+
+            var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(zipPath, new[] { ".nes" }, datCache.Object);
+
+            hashes.Should().ContainKey("CRC32").WhoseValue.Should().Be(actualCrc);
+            hashes.Should().ContainKey("SHA-1").WhoseValue.Should().Be(actualSha1);
+        }
     }
 }

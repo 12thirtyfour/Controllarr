@@ -965,5 +965,127 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
                 new RomIntakeScanOptions { CancellationToken = cts.Token });
             cancelledAct.Should().Throw<OperationCanceledException>();
         }
+
+        [Test]
+        public void should_normalize_relative_paths_in_build_platform_hash_set_without_throwing()
+        {
+            var existingFiles = new List<RomFile>
+            {
+                new RomFile
+                {
+                    RelativePath = "US/101-in-1 Explosive Megamix.wad",
+                    ReleaseHash = "deadbeef"
+                },
+                new RomFile
+                {
+                    RelativePath = "EUR/Pokemon Rumble.wad",
+                    ReleaseHash = "cafebabe"
+                }
+            };
+
+            var hashSet = RomHashHelper.BuildPlatformHashSet(existingFiles, @"US\101-in-1 Explosive Megamix.wad");
+
+            hashSet.Should().NotContain("deadbeef");
+            hashSet.Should().Contain("cafebabe");
+        }
+
+        [Test]
+        public void should_not_decompress_chd_via_disc_compression_service_when_inner_tracks_were_already_hashed()
+        {
+            var chdPath = Path.Combine(_tempDir, "NiGHTS into Dreams... (USA) (Demo).chd");
+            File.WriteAllBytes(chdPath, new byte[] { 1, 2, 3, 4 });
+
+            var chdSha1 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+            var context = new RomIntakeContext
+            {
+                AllowDiscConversionVerification = true,
+                PrecomputedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["CHD-SHA1"] = chdSha1,
+                    ["INNER_TRACKS_HASHED"] = "true"
+                }
+            };
+
+            var candidate = Subject.IdentifyFile(chdPath, context);
+
+            candidate.Status.Should().Be(RomIntakeStatus.Unverified);
+            Mocker.GetMock<IDiscCompressionService>().Verify(
+                s => s.DecompressDisc(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    out It.Ref<string>.IsAny,
+                    It.IsAny<string>(),
+                    It.IsAny<string>()),
+                Times.Never());
+        }
+
+        [Test]
+        public void should_reject_crc32_collision_from_non_console_spectrum_zip_against_switch_eshop_nswdb()
+        {
+            var spectrumZipPath = Path.Combine(_tempDir, "@MiSTer Pack Add-on - Spectrum 2020-04-15.zip");
+            string collidingCrc;
+
+            using (var zip = ZipFile.Open(spectrumZipPath, ZipArchiveMode.Create))
+            {
+                var tap = zip.CreateEntry("Game1.tap");
+                using (var s = tap.Open())
+                {
+                    s.Write(new byte[] { 10, 20, 30, 40 });
+                }
+
+                var tzx = zip.CreateEntry("Game2.tzx");
+                using (var s = tzx.Open())
+                {
+                    s.Write(new byte[] { 50, 60, 70, 80 });
+                }
+
+                var z80 = zip.CreateEntry("Game3.z80");
+                using (var s = z80.Open())
+                {
+                    s.Write(new byte[] { 90, 100, 110, 120 });
+                }
+            }
+
+            using (var readZip = ZipFile.OpenRead(spectrumZipPath))
+            {
+                collidingCrc = readZip.Entries[0].Crc32.ToString("x8").ToLowerInvariant();
+            }
+
+            var collidingEntry = new DatEntry
+            {
+                GameName = "Party Golf (US)",
+                RomName = "Party Golf (US).nsp",
+                Crc32 = collidingCrc,
+                Size = 0
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform>());
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(collidingCrc, null, null, null, null, null))
+                .Returns(collidingEntry);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindByCrc32(collidingCrc))
+                .Returns(collidingEntry);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(collidingCrc, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "switcheshop",
+                    DatFile = new DatFile { Name = "Nintendo Switch eShop (NSWDB)", Category = "NSWDB" },
+                    DatEntry = collidingEntry
+                });
+
+            var zipCandidate = Subject.IdentifyFile(spectrumZipPath);
+            zipCandidate.Status.Should().Be(RomIntakeStatus.Unverified);
+
+            var scan = Subject.ScanPath(spectrumZipPath, new RomIntakeScanOptions { InspectArchivesInMemory = true });
+            scan.Candidates.Should().OnlyContain(c => c.Status == RomIntakeStatus.Unverified);
+
+            var genuineNspPath = Path.Combine(_tempDir, "Party Golf (US).nsp");
+            File.WriteAllBytes(genuineNspPath, new byte[] { 10, 20, 30, 40 });
+            var nspCandidate = Subject.IdentifyFile(genuineNspPath);
+            nspCandidate.Status.Should().Be(RomIntakeStatus.Verified);
+            nspCandidate.PlatformSlug.Should().Be("switcheshop");
+        }
     }
 }

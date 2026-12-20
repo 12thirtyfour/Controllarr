@@ -52,7 +52,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         {
             ".txt", ".nfo", ".url", ".xml", ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".db", ".ini",
             ".mkv", ".mp4", ".avi", ".wmv", ".mov", ".flv", ".webm", ".ts", ".m2ts", ".srt", ".sub", ".idx",
-            ".exe", ".bat", ".cmd", ".sh", ".html", ".htm", ".pdf", ".doc", ".docx", ".torrent", ".rtf", ".log"
+            ".exe", ".bat", ".cmd", ".sh", ".html", ".htm", ".pdf", ".doc", ".docx", ".torrent", ".rtf", ".log",
+            ".msi", ".com", ".appimage", ".dmg", ".apk", ".ipa", ".rbxl", ".rbxm",
+            ".atr", ".xfd", ".dcm", ".cas", ".jar", ".jad", ".sis", ".sisx",
+            ".z80", ".tzx", ".tap", ".sna", ".szx", ".trd", ".scl",
+            ".woz", ".2mg", ".nib", ".d64", ".t64", ".prg", ".g64", ".d81",
+            ".scr", ".mgl", ".rbf", ".vhd"
         };
 
         internal static void ClearFileHashCache() => FileHashCacheStore.Clear();

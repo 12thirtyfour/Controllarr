@@ -141,7 +141,8 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     ? _datCacheService.FindPlatformByChdSha1(candidate.ChdSha1, preferredSlug)
                     : _datCacheService.FindPlatformByHash(candidate.Crc32, candidate.Sha1, candidate.Md5, candidate.Sha256, preferredSlug);
 
-                if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry))
+                if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry) ||
+                    !IsDatMatchCompatibleWithCandidate(match, filePath, hashes, size))
                 {
                     match = null;
                 }
@@ -151,7 +152,8 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     (!string.IsNullOrWhiteSpace(candidate.Crc32) || !string.IsNullOrWhiteSpace(candidate.Sha1)))
                 {
                     match = _datCacheService.FindPlatformByHash(candidate.Crc32, candidate.Sha1, candidate.Md5, candidate.Sha256, preferredSlug);
-                    if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry))
+                    if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry) ||
+                        !IsDatMatchCompatibleWithCandidate(match, filePath, hashes, size))
                     {
                         match = null;
                     }
@@ -167,11 +169,15 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             context.PreferredPlatform.Title);
                         if (RomHashHelper.IsMeaningfulDatMatch(chdEntry))
                         {
-                            match = new DatEntryWithPlatform
+                            var candidateMatch = new DatEntryWithPlatform
                             {
                                 DatEntry = chdEntry,
                                 PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
                             };
+                            if (IsDatMatchCompatibleWithCandidate(candidateMatch, filePath, hashes, size))
+                            {
+                                match = candidateMatch;
+                            }
                         }
                     }
 
@@ -186,22 +192,29 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             context.PreferredPlatform.Title);
                         if (RomHashHelper.IsMeaningfulDatMatch(bestEntry))
                         {
-                            match = new DatEntryWithPlatform
+                            var candidateMatch = new DatEntryWithPlatform
                             {
                                 DatEntry = bestEntry,
                                 PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
                             };
+                            if (IsDatMatchCompatibleWithCandidate(candidateMatch, filePath, hashes, size))
+                            {
+                                match = candidateMatch;
+                            }
                         }
                     }
                 }
 
                 if (match == null &&
                     context.AllowDiscConversionVerification &&
+                    !hashes.ContainsKey("INNER_TRACKS_HASHED") &&
                     _discCompressionService != null &&
                     IsConvertibleDiscExtension(Path.GetExtension(filePath)))
                 {
                     using var discVerification = TryDecompressAndVerifyDisc(filePath, context.PreferredPlatform);
-                    if (discVerification is { Success: true } && RomHashHelper.IsMeaningfulDatMatch(discVerification.DatMatch?.DatEntry))
+                    if (discVerification is { Success: true } &&
+                        RomHashHelper.IsMeaningfulDatMatch(discVerification.DatMatch?.DatEntry) &&
+                        IsDatMatchCompatibleWithCandidate(discVerification.DatMatch, filePath, discVerification.Hashes ?? hashes, size))
                     {
                         match = discVerification.DatMatch;
                         hashes = discVerification.Hashes ?? hashes;
@@ -2228,6 +2241,21 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 : null;
 
             var crcMatch = _datCacheService.FindPlatformByHash(headerCrc, preferredPlatformSlug: preferredSlug);
+            var headerCheckHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["CRC32"] = headerCrc,
+                ["ROM_NAME"] = entryName
+            };
+            if (entrySize > 0)
+            {
+                headerCheckHashes["ROM_SIZE"] = entrySize.ToString();
+            }
+
+            if (crcMatch != null && !IsDatMatchCompatibleWithCandidate(crcMatch, entryName, headerCheckHashes, entrySize))
+            {
+                crcMatch = null;
+            }
+
             if (!RomHashHelper.IsMeaningfulDatMatch(crcMatch?.DatEntry))
             {
                 if (canSkipUnmatchedByCrc32 &&
@@ -3051,6 +3079,144 @@ namespace NzbDrone.Core.MediaFiles.Intake
         {
             return !string.IsNullOrWhiteSpace(ext) &&
                    ext.ToLowerInvariant() is ".rvz" or ".chd";
+        }
+
+        private static bool IsCrc32OnlyDatEntry(DatEntry entry)
+        {
+            return entry != null &&
+                   !string.IsNullOrWhiteSpace(entry.Crc32) &&
+                   string.IsNullOrWhiteSpace(entry.Sha256) &&
+                   string.IsNullOrWhiteSpace(entry.Sha1) &&
+                   string.IsNullOrWhiteSpace(entry.Md5) &&
+                   string.IsNullOrWhiteSpace(entry.ChdSha1);
+        }
+
+        private static bool IsDatMatchCompatibleWithCandidate(
+            DatEntryWithPlatform match,
+            string filePath,
+            Dictionary<string, string> hashes,
+            long fileSize)
+        {
+            if (!RomHashHelper.IsMeaningfulDatMatch(match?.DatEntry))
+            {
+                return false;
+            }
+
+            var rawSlug = match.PlatformSlug ?? match.DatFile?.Name;
+            var matchedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(rawSlug, match.DatFile?.Name);
+            if (string.IsNullOrWhiteSpace(matchedSlug))
+            {
+                matchedSlug = rawSlug;
+            }
+
+            var innerRomName = hashes != null &&
+                               hashes.TryGetValue("ROM_NAME", out var rn) &&
+                               !string.IsNullOrWhiteSpace(rn)
+                ? rn
+                : null;
+            var effectiveNameOrPath = !string.IsNullOrWhiteSpace(innerRomName) ? innerRomName : filePath;
+            var effectiveExt = Path.GetExtension(effectiveNameOrPath)?.ToLowerInvariant() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(matchedSlug))
+            {
+                if (!string.IsNullOrWhiteSpace(effectiveNameOrPath) &&
+                    !PlatformCompatibilityValidator.IsLocalFileCompatible(effectiveNameOrPath, matchedSlug))
+                {
+                    return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(filePath) &&
+                    File.Exists(filePath) &&
+                    ArchiveRepackService.IsArchiveExtension(Path.GetExtension(filePath)) &&
+                    !PlatformCompatibilityValidator.IsLocalFileCompatible(filePath, matchedSlug))
+                {
+                    return false;
+                }
+            }
+
+            if (IsCrc32OnlyDatEntry(match.DatEntry))
+            {
+                if (string.IsNullOrWhiteSpace(effectiveExt) ||
+                    ArchiveRepackService.IsArchiveExtension(effectiveExt))
+                {
+                    return false;
+                }
+
+                if (!MediaFileExtensions.RomExtensions.Contains(effectiveExt) &&
+                    !DiscSheetHelper.IsDiscSheetExtension(effectiveExt) &&
+                    !DiscSheetHelper.IsCompanionTrackExtension(effectiveExt))
+                {
+                    return false;
+                }
+
+                long knownSize = 0;
+                if (hashes != null &&
+                    hashes.TryGetValue("ROM_SIZE", out var romSizeStr) &&
+                    long.TryParse(romSizeStr, out var parsedRomSize) &&
+                    parsedRomSize > 0)
+                {
+                    knownSize = parsedRomSize;
+                }
+                else if (!ArchiveRepackService.IsArchiveExtension(Path.GetExtension(filePath)) && fileSize > 0)
+                {
+                    knownSize = fileSize;
+                }
+
+                if (match.DatEntry.Size > 0 && knownSize > 0 && knownSize != match.DatEntry.Size)
+                {
+                    return false;
+                }
+
+                if (!string.IsNullOrWhiteSpace(matchedSlug) &&
+                    GameCatalogProxy.TryResolveBuiltInPlatform(0, matchedSlug, null, out var builtIn) &&
+                    builtIn?.Extensions != null &&
+                    builtIn.Extensions.Count > 0)
+                {
+                    var allowedExts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var ext in builtIn.Extensions)
+                    {
+                        if (!string.IsNullOrWhiteSpace(ext))
+                        {
+                            allowedExts.Add(ext.StartsWith(".", StringComparison.Ordinal) ? ext : "." + ext);
+                        }
+                    }
+
+                    var datRomExt = !string.IsNullOrWhiteSpace(match.DatEntry.RomName)
+                        ? Path.GetExtension(match.DatEntry.RomName)
+                        : null;
+                    if (!string.IsNullOrWhiteSpace(datRomExt))
+                    {
+                        allowedExts.Add(datRomExt);
+                    }
+
+                    if (PlatformCatalogService.ExclusiveExtensionsByPlatform.TryGetValue(matchedSlug, out var exclusiveExts))
+                    {
+                        foreach (var ext in exclusiveExts)
+                        {
+                            allowedExts.Add(ext);
+                        }
+                    }
+
+                    if (!PlatformCatalogService.CartridgePlatforms.Contains(matchedSlug))
+                    {
+                        allowedExts.Add(".chd");
+                        allowedExts.Add(".cue");
+                        allowedExts.Add(".gdi");
+                        allowedExts.Add(".ccd");
+                        allowedExts.Add(".bin");
+                        allowedExts.Add(".img");
+                        allowedExts.Add(".iso");
+                        allowedExts.Add(".rvz");
+                    }
+
+                    if (!allowedExts.Contains(effectiveExt))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private static void PopulateHashFields(RomIntakeCandidate candidate, Dictionary<string, string> hashes)

@@ -7,6 +7,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-20
 
 ### Changed & Fixed
+- **Live Endpoint `v1.0.0.228` Log Fixes (`RomIntakeModels.cs`, `RomIntakePipeline.cs`, `UnmanagedDiskScanner.cs`, `UnmanagedDiskScanner.Hashing.cs`)**:
+  - Fixed `RomHashHelper.BuildPlatformHashSet` throwing `ArgumentException` on relative paths during `ImportApprovedGames` on Linux by comparing normalized relative paths instead of calling `PathExtensions.PathEquals`.
+  - Fixed false 32-bit CRC32 collision mis-imports on multi-file non-console archives (e.g., ZX Spectrum MiSTer packs colliding with CRC32-only Switch eShop NSWDB entries) by extending `ExcludedNonGameExtensions` with non-console home-computer/mobile/MiSTer extensions, blocking multi-file unknown-extension fallback probing, verifying file sizes and stream hashes on ZIP/7z header-CRC fast paths, and enforcing platform/extension compatibility on CRC32-only DAT matches.
+  - Fixed redundant `chdman` decompression during Smart Library Import when `ChdCdTrackReader` already hashed all CD tracks in memory (`INNER_TRACKS_HASHED`).
 - **Standardized HTGDB Naming Across DAT Labels, Verification Badges, UI & Docs (`IDatCacheService.cs`, `DatCacheService.cs`, `DatCatalogUpdateService.cs`, `ISmdbParserService.cs`, `SmdbParserService.cs`, `GameCatalogProxy.CatalogSync.cs`, `GameCatalogProxy.Platforms.cs`, `DatVerificationMatrixBuilder.cs`, `VerifiedRomHashSpecification.cs`, `RomIntakePipeline.cs`, `UnmanagedDiskScanner.cs`, `Naming.tsx`, `README.md`, `THIRD_PARTY_NOTICES.md`)**:
   - Replaced user-facing legacy `"SmokeMonster SMDB"`, `"SmokeMonster HTGDB / SMDB"`, `"HTGDB / SMDB"`, and `"SMDB"` labels with `"HTGDB"`, renamed `ParseSmokeMonsterSmdbContent` → `ParseHtgdbContent`, and treated any category containing `"HTGDB"` or `"SMDB"` as non-primary/supplemental in `DatCacheService.IsPrimaryDat`.
   - Added `DatCacheService.NormalizeLegacyHtgdbDatLabels()` (run automatically on startup and before DAT syncs via `DatCatalogUpdateService`) to rename legacy cached rows to `(HTGDB)` / `Category = 'HTGDB'` and deduplicate if a canonical `(HTGDB)` row already exists.

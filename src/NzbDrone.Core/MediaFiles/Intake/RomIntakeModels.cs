@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.MediaFiles.GameImport;
 using NzbDrone.Core.Parser;
@@ -156,7 +155,10 @@ namespace NzbDrone.Core.MediaFiles.Intake
 
                 if (!string.IsNullOrWhiteSpace(excludeRelativePath) &&
                     !string.IsNullOrWhiteSpace(f.RelativePath) &&
-                    f.RelativePath.PathEquals(excludeRelativePath))
+                    string.Equals(
+                        NormalizeRelativePathForComparison(f.RelativePath),
+                        NormalizeRelativePathForComparison(excludeRelativePath),
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -200,6 +202,13 @@ namespace NzbDrone.Core.MediaFiles.Intake
             }
 
             return set;
+        }
+
+        private static string NormalizeRelativePathForComparison(string path)
+        {
+            return string.IsNullOrWhiteSpace(path)
+                ? string.Empty
+                : path.Trim().Replace('\\', '/').TrimStart('/');
         }
     }
 

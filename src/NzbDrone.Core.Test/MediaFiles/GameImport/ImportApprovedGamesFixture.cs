@@ -444,5 +444,47 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport
             results.Should().ContainSingle(r => r.Result == ImportResultType.Skipped);
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Never());
         }
+
+        [Test]
+        public void should_not_throw_when_excluding_relative_path_on_existing_platform_files()
+        {
+            GivenExistingFileOnDisk();
+
+            var series = _approvedDecisions[0].LocalEpisode.Series;
+            var existingFiles = new List<RomFile>
+            {
+                new RomFile
+                {
+                    PlatformId = series.Id,
+                    RelativePath = "US/101-in-1 Explosive Megamix.wad",
+                    ReleaseHash = "deadbeef"
+                },
+                new RomFile
+                {
+                    PlatformId = series.Id,
+                    RelativePath = "EUR/Pokemon Rumble.wad",
+                    ReleaseHash = "cafebabe"
+                }
+            };
+
+            Mocker.GetMock<IMediaFileService>()
+                .Setup(m => m.GetFilesBySeries(series.Id))
+                .Returns(existingFiles);
+
+            var selfFileDecision = _approvedDecisions[0];
+            selfFileDecision.LocalEpisode.Path = Path.Combine(series.Path, "US", "101-in-1 Explosive Megamix.wad");
+            selfFileDecision.LocalEpisode.ReleaseHash = "deadbeef";
+
+            var duplicateDecision = _approvedDecisions[1];
+            duplicateDecision.LocalEpisode.Path = Path.Combine(series.Path, "US", "Another Copy.wad");
+            duplicateDecision.LocalEpisode.ReleaseHash = "cafebabe";
+
+            var results = Subject.Import(new List<ImportDecision> { selfFileDecision, duplicateDecision }, false);
+
+            results.Should().HaveCount(2);
+            results[0].Result.Should().Be(ImportResultType.Imported);
+            results[1].Result.Should().Be(ImportResultType.Skipped);
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Once());
+        }
     }
 }
