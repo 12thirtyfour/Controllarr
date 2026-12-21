@@ -1087,5 +1087,50 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
             nspCandidate.Status.Should().Be(RomIntakeStatus.Verified);
             nspCandidate.PlatformSlug.Should().Be("switcheshop");
         }
+
+        [Test]
+        public void should_preserve_actual_dat_file_platform_slug_on_find_best_match_fallback_and_allow_sfc_for_sufamiturbo()
+        {
+            NzbDrone.Core.Parser.PlatformCompatibilityValidator.IsLocalFileCompatible("Sailor Moon.sfc", "sufamiturbo").Should().BeTrue();
+
+            var romPath = Path.Combine(_tempDir, "Sailor Moon.sfc");
+            var romBytes = new byte[] { 1, 3, 5, 7, 9, 11, 13, 15 };
+            File.WriteAllBytes(romPath, romBytes);
+            var sha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var satellaview = new Platform { Id = 240, CatalogId = 1004, Title = "Nintendo Satellaview", TitleSlug = "satellaview" };
+            var sufami = new Platform { Id = 273, CatalogId = 1090, Title = "Bandai Sufami Turbo", TitleSlug = "sufamiturbo" };
+            var sufamiDatFile = new DatFile { Id = 1621, Name = "Nintendo - Sufami Turbo (HTGDB)", Description = "sufamiturbo", Category = "HTGDB" };
+            var sufamiEntry = new DatEntry
+            {
+                DatFileId = 1621,
+                GameName = "Bishoujo Senshi Sailor Moon Sailor Stars - Fuwafuwa Panic 2 (Japan)",
+                RomName = "Bishoujo Senshi Sailor Moon Sailor Stars - Fuwafuwa Panic 2 (Japan).sfc",
+                Sha1 = sha1
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { satellaview, sufami });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), "satellaview"))
+                .Returns((DatEntryWithPlatform)null);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindBestMatch(It.IsAny<string>(), It.IsAny<string>(), sha1, It.IsAny<string>(), "satellaview", "Nintendo Satellaview"))
+                .Returns(sufamiEntry);
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.GetDatFileById(1621))
+                .Returns(sufamiDatFile);
+
+            var candidate = Subject.IdentifyFile(romPath, new RomIntakeContext
+            {
+                PreferredPlatform = satellaview,
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false
+            });
+
+            candidate.Status.Should().Be(RomIntakeStatus.Verified);
+            candidate.PlatformSlug.Should().Be("sufamiturbo");
+            candidate.ExistingPlatform.Should().NotBeNull();
+            candidate.ExistingPlatform.Id.Should().Be(273);
+        }
     }
 }

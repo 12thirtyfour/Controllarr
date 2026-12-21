@@ -505,5 +505,167 @@ namespace NzbDrone.Core.Test.MediaFiles.TriageTests
             File.Exists(unmappedWsInWsc).Should().BeTrue();
             File.Exists(Path.Combine(wsRoot, "GunPey (Japan).ws")).Should().BeFalse();
         }
+
+        [Test]
+        public void should_classify_same_platform_matched_game_with_file_and_empty_release_hash_as_duplicate()
+        {
+            var genesisRoot = Path.Combine(_tempDir, "genesis_dup_root");
+            Directory.CreateDirectory(Path.Combine(genesisRoot, "US"));
+            Directory.CreateDirectory(Path.Combine(genesisRoot, "Other Regions"));
+
+            var romBytes = Encoding.UTF8.GetBytes("GENESIS_PROTO_DUPLICATE_TEST");
+            var romSha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var trackedPath = Path.Combine(genesisRoot, "US", "Revenge of Shinobi.zip");
+            File.WriteAllBytes(trackedPath, new byte[] { 9, 8, 7 });
+
+            var unmappedDupPath = Path.Combine(genesisRoot, "Other Regions", "The Revenge of Shinobi (proto).bin");
+            File.WriteAllBytes(unmappedDupPath, romBytes);
+
+            var genesisPlatform = new Platform { Id = 226, CatalogId = 1026, Title = "Sega Genesis", TitleSlug = "genesis", Path = genesisRoot };
+            var existingGame = new Game
+            {
+                Id = 557499,
+                PlatformId = 226,
+                CatalogId = 557499,
+                Title = "The Revenge of Shinobi",
+                RegionNumber = 1,
+                GameNumber = 1,
+                RomFileId = 243789
+            };
+            var trackedRomFile = new RomFile
+            {
+                Id = 243789,
+                PlatformId = 226,
+                Path = trackedPath,
+                RelativePath = Path.Combine("US", "Revenge of Shinobi.zip"),
+                ReleaseHash = string.Empty
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(226)).Returns(genesisPlatform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { genesisPlatform });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(226)).Returns(new List<RomFile> { trackedRomFile });
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(226)).Returns(new List<Game> { existingGame });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), romSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "genesis",
+                    DatEntry = new DatEntry { GameName = "Revenge of Shinobi, The (USA, Europe) (Rev A) (Beta)", RomName = "Revenge of Shinobi, The (USA, Europe) (Rev A) (Beta).md", Sha1 = romSha1 }
+                });
+
+            var scan = Subject.ScanPlatform(226, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Duplicate);
+            scan.Items[0].DuplicateOfRomFileId.Should().Be(243789);
+            scan.Items[0].DuplicateOfRelativePath.Should().Be(Path.Combine("US", "Revenge of Shinobi.zip"));
+            scan.Items[0].Reason.Should().Contain("Duplicate of tracked library file");
+            scan.UnverifiedCount.Should().Be(0);
+            scan.DuplicateCount.Should().Be(1);
+        }
+
+        [Test]
+        public void should_classify_cross_platform_matched_game_with_file_and_empty_release_hash_as_duplicate()
+        {
+            var satellaviewRoot = Path.Combine(_tempDir, "satellaview_root");
+            var sufamiRoot = Path.Combine(_tempDir, "sufami_root");
+            Directory.CreateDirectory(satellaviewRoot);
+            Directory.CreateDirectory(Path.Combine(sufamiRoot, "JPN"));
+
+            var romBytes = Encoding.UTF8.GetBytes("SUFAMI_TURBO_CROSS_DUP");
+            var romSha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var trackedSufamiPath = Path.Combine(sufamiRoot, "JPN", "Sailor Moon.zip");
+            File.WriteAllBytes(trackedSufamiPath, new byte[] { 1, 2, 3 });
+
+            var unmappedInSatellaview = Path.Combine(satellaviewRoot, "Sailor Moon.sfc");
+            File.WriteAllBytes(unmappedInSatellaview, romBytes);
+
+            var satellaview = new Platform { Id = 240, CatalogId = 1004, Title = "Nintendo Satellaview", TitleSlug = "satellaview", Path = satellaviewRoot };
+            var sufami = new Platform { Id = 273, CatalogId = 1090, Title = "Bandai Sufami Turbo", TitleSlug = "sufamiturbo", Path = sufamiRoot };
+            var trackedSufamiFile = new RomFile
+            {
+                Id = 266645,
+                PlatformId = 273,
+                Path = trackedSufamiPath,
+                RelativePath = Path.Combine("JPN", "Sailor Moon.zip"),
+                ReleaseHash = string.Empty
+            };
+            var sufamiGame = new Game
+            {
+                Id = 9001,
+                PlatformId = 273,
+                CatalogId = 9001,
+                Title = "Bishoujo Senshi Sailor Moon Sailor Stars - Fuwafuwa Panic 2",
+                RegionNumber = 3,
+                GameNumber = 1,
+                RomFileId = 266645
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(240)).Returns(satellaview);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(273)).Returns(sufami);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { satellaview, sufami });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(240)).Returns(new List<RomFile>());
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(273)).Returns(new List<RomFile> { trackedSufamiFile });
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(273)).Returns(new List<Game> { sufamiGame });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), romSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "sufamiturbo",
+                    DatEntry = new DatEntry { GameName = "Bishoujo Senshi Sailor Moon Sailor Stars - Fuwafuwa Panic 2 (Japan)", RomName = "Bishoujo Senshi Sailor Moon Sailor Stars - Fuwafuwa Panic 2 (Japan).st", Sha1 = romSha1 }
+                });
+
+            var scan = Subject.ScanPlatform(240, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Duplicate);
+            scan.Items[0].DuplicateOfRomFileId.Should().Be(266645);
+            scan.Items[0].Reason.Should().Contain("Bandai Sufami Turbo");
+            scan.MisfiledCount.Should().Be(0);
+            scan.UnverifiedCount.Should().Be(0);
+            scan.DuplicateCount.Should().Be(1);
+        }
+
+        [Test]
+        public void should_report_unlinked_library_game_message_when_matched_game_has_no_file()
+        {
+            var wiiwareRoot = Path.Combine(_tempDir, "wiiware_unlinked_root");
+            Directory.CreateDirectory(wiiwareRoot);
+
+            var romBytes = Encoding.UTF8.GetBytes("WIIWARE_UNLINKED_GAME_BYTES");
+            var romSha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var wadPath = Path.Combine(wiiwareRoot, "Viral Survival.wad");
+            File.WriteAllBytes(wadPath, romBytes);
+
+            var wiiware = new Platform { Id = 221, CatalogId = 1051, Title = "Nintendo WiiWare", TitleSlug = "wiiware", Path = wiiwareRoot };
+            var unlinkedGame = new Game
+            {
+                Id = 721698,
+                PlatformId = 221,
+                CatalogId = 638289,
+                Title = "Viral Survival",
+                RegionNumber = 2,
+                GameNumber = 341,
+                RomFileId = 0
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(221)).Returns(wiiware);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { wiiware });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(221)).Returns(new List<RomFile>());
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(221)).Returns(new List<Game> { unlinkedGame });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), romSha1, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "wiiware",
+                    DatEntry = new DatEntry { GameName = "Viral Survival (Europe) (WiiWare)", RomName = "Viral Survival (Europe) (WiiWare).wad", Sha1 = romSha1 }
+                });
+
+            var scan = Subject.ScanPlatform(221, includeIgnored: true);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Unverified);
+            scan.Items[0].Reason.Should().Contain("matches unlinked library game 'Viral Survival'");
+        }
     }
 }

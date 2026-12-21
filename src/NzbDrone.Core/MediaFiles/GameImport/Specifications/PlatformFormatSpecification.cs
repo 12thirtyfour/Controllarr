@@ -29,8 +29,8 @@ namespace NzbDrone.Core.MediaFiles.GameImport.Specifications
             var extension = Path.GetExtension(localEpisode.Path)?.ToLowerInvariant() ?? string.Empty;
             var effectiveLength = fileInfo.Exists ? DiscSheetHelper.GetEffectiveFileSize(localEpisode.Path) : fileInfo.Length;
 
-            // Zero-byte/corrupt stub rejection
-            if (effectiveLength < 1024)
+            // Zero-byte/corrupt stub rejection (allow verified small retro ROMs < 1KB such as VC 4000 titles)
+            if (effectiveLength <= 0 || (!localEpisode.RomHashVerified && effectiveLength < 1024))
             {
                 _logger.Debug("Rejecting file {0}: Size is less than 1KB ({1} bytes)", localEpisode.Path, effectiveLength);
                 return ImportSpecDecision.Reject(ImportRejectionReason.PlatformFormatRejected, "File is less than 1KB (corrupt/stub)");

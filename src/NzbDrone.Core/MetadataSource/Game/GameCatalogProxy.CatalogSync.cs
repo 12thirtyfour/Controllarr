@@ -485,8 +485,27 @@ namespace NzbDrone.Core.MetadataSource.Game
                         SyncedCacheEvictionOrder.Enqueue(cacheKey);
                     }
 
+                    var assignedIds = new Dictionary<int, string>();
                     foreach (var entry in syncedList)
                     {
+                        var entryKey = entry.NoIntroName ?? entry.Title ?? string.Empty;
+                        if (assignedIds.TryGetValue(entry.CatalogId, out var existingEntryKey) &&
+                            !string.Equals(existingEntryKey, entryKey, StringComparison.OrdinalIgnoreCase))
+                        {
+                            var attempt = 1;
+                            int resolvedId;
+                            do
+                            {
+                                resolvedId = ComputeCollisionFallbackGameId(platform.Slug, entryKey, attempt++);
+                            }
+                            while (assignedIds.ContainsKey(resolvedId) ||
+                                   (DynamicGames.TryGetValue(resolvedId, out var existingDyn) &&
+                                    existingDyn.PlatformCatalogId != platform.CatalogId));
+
+                            entry.CatalogId = resolvedId;
+                        }
+
+                        assignedIds.TryAdd(entry.CatalogId, entryKey);
                         DynamicGames[entry.CatalogId] = entry;
                     }
 
@@ -1030,7 +1049,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         continue;
                     }
 
-                    var preferredTrack = SelectPreferredRedumpTrack(slug, romItems);
+                    var preferredTrack = SelectPreferredUniqueRedumpTrack(slug, romItems, seenHashes);
                     if (!TryNormalizeDatEntryTitle(
                         platform,
                         blockName,
@@ -1125,34 +1144,58 @@ namespace NzbDrone.Core.MetadataSource.Game
             return results;
         }
 
+        private static bool IsOpticalSheetFile(string romName)
+        {
+            if (string.IsNullOrWhiteSpace(romName))
+            {
+                return false;
+            }
+
+            var ext = Path.GetExtension(romName);
+            return ext.Equals(".cue", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".gdi", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".ccd", StringComparison.OrdinalIgnoreCase) ||
+                   ext.Equals(".sbi", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static int ParseOpticalTrackNumber(string romName)
+        {
+            if (string.IsNullOrWhiteSpace(romName))
+            {
+                return 0;
+            }
+
+            var m = AnyTrackNumberRegex.Match(romName);
+            return m.Success && int.TryParse(m.Groups["num"].Value, out var n) ? n : 0;
+        }
+
+        private static DatEntry SelectPreferredUniqueRedumpTrack(string platformSlug, List<DatEntry> romItems, HashSet<string> seenHashes)
+        {
+            var preferred = SelectPreferredRedumpTrack(platformSlug, romItems);
+            if (preferred == null ||
+                seenHashes == null ||
+                !HasSeenHash(seenHashes, preferred.Sha256, preferred.Sha1, preferred.Md5, preferred.Crc32))
+            {
+                return preferred;
+            }
+
+            var unseenNonSheet = romItems
+                .Where(r => !IsOpticalSheetFile(r.RomName) &&
+                            !HasSeenHash(seenHashes, r.Sha256, r.Sha1, r.Md5, r.Crc32))
+                .ToList();
+
+            if (unseenNonSheet.Count == 0)
+            {
+                return preferred;
+            }
+
+            return unseenNonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) == 2)
+                ?? unseenNonSheet.OrderBy(r => ParseOpticalTrackNumber(r.RomName) == 0 ? int.MaxValue : ParseOpticalTrackNumber(r.RomName)).First();
+        }
+
         private static DatEntry SelectPreferredRedumpTrack(string platformSlug, List<DatEntry> romItems)
         {
-            static bool IsSheetFile(string romName)
-            {
-                if (string.IsNullOrWhiteSpace(romName))
-                {
-                    return false;
-                }
-
-                var ext = Path.GetExtension(romName);
-                return ext.Equals(".cue", StringComparison.OrdinalIgnoreCase) ||
-                       ext.Equals(".gdi", StringComparison.OrdinalIgnoreCase) ||
-                       ext.Equals(".ccd", StringComparison.OrdinalIgnoreCase) ||
-                       ext.Equals(".sbi", StringComparison.OrdinalIgnoreCase);
-            }
-
-            static int ParseTrackNumber(string romName)
-            {
-                if (string.IsNullOrWhiteSpace(romName))
-                {
-                    return 0;
-                }
-
-                var m = AnyTrackNumberRegex.Match(romName);
-                return m.Success && int.TryParse(m.Groups["num"].Value, out var n) ? n : 0;
-            }
-
-            var nonSheet = romItems.Where(r => !IsSheetFile(r.RomName)).ToList();
+            var nonSheet = romItems.Where(r => !IsOpticalSheetFile(r.RomName)).ToList();
             if (nonSheet.Count == 0)
             {
                 return romItems[0];
@@ -1160,19 +1203,19 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             if (platformSlug is "tgcd" or "pcfx")
             {
-                return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 2)
-                    ?? nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) != 1)
+                return nonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) == 2)
+                    ?? nonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) != 1)
                     ?? nonSheet[0];
             }
 
             if (platformSlug == "dreamcast")
             {
-                return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 3)
+                return nonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) == 3)
                     ?? nonSheet[0];
             }
 
-            return nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 0)
-                ?? nonSheet.FirstOrDefault(r => ParseTrackNumber(r.RomName) == 1)
+            return nonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) == 0)
+                ?? nonSheet.FirstOrDefault(r => ParseOpticalTrackNumber(r.RomName) == 1)
                 ?? nonSheet[0];
         }
 
@@ -1703,6 +1746,20 @@ namespace NzbDrone.Core.MetadataSource.Game
                     if (string.IsNullOrWhiteSpace(preferredRow.RawName))
                     {
                         preferredRow = selectedRows[0];
+                    }
+
+                    if (HasSeenHash(seenHashes, preferredRow.Sha256, preferredRow.Sha1, preferredRow.Md5, preferredRow.Crc32))
+                    {
+                        var preferredTrackNum = slug is "tgcd" or "pcfx" ? 2 : (slug == "dreamcast" ? 3 : 1);
+                        var unseenFallback = groupRows
+                            .Where(r => !HasSeenHash(seenHashes, r.Sha256, r.Sha1, r.Md5, r.Crc32))
+                            .OrderBy(r => r.TrackNum == preferredTrackNum ? 0 : (r.TrackNum == 2 ? 1 : 2))
+                            .ThenBy(r => r.TrackNum == 0 ? int.MaxValue : r.TrackNum)
+                            .FirstOrDefault();
+                        if (!string.IsNullOrWhiteSpace(unseenFallback.RawName))
+                        {
+                            preferredRow = unseenFallback;
+                        }
                     }
 
                     if (HasSeenHash(seenHashes, preferredRow.Sha256, preferredRow.Sha1, preferredRow.Md5, preferredRow.Crc32) ||
@@ -3634,13 +3691,15 @@ namespace NzbDrone.Core.MetadataSource.Game
                 if (!string.IsNullOrWhiteSpace(romName))
                 {
                     var romClean = StripKnownRomExtension(Path.GetFileName(romName.Replace('\\', '/')));
+                    var romHasExtraTag =
+                        !string.IsNullOrWhiteSpace(rawName) &&
+                        ((romClean.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase) && !rawName.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase)) ||
+                         (romClean.Contains("(Unl)", StringComparison.OrdinalIgnoreCase) && !rawName.Contains("(Unl)", StringComparison.OrdinalIgnoreCase)) ||
+                         (romClean.Contains("(Pirate)", StringComparison.OrdinalIgnoreCase) && !rawName.Contains("(Pirate)", StringComparison.OrdinalIgnoreCase)) ||
+                         (romClean.Contains("(Homebrew)", StringComparison.OrdinalIgnoreCase) && !rawName.Contains("(Homebrew)", StringComparison.OrdinalIgnoreCase)));
                     if (string.IsNullOrWhiteSpace(rawName) ||
                         DatParserService.LooksLikeProseDescription(rawName) ||
-                        (!rawName.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase) &&
-                         (romClean.Contains("(Aftermarket)", StringComparison.OrdinalIgnoreCase) ||
-                          romClean.Contains("(Unl)", StringComparison.OrdinalIgnoreCase) ||
-                          romClean.Contains("(Pirate)", StringComparison.OrdinalIgnoreCase) ||
-                          romClean.Contains("(Homebrew)", StringComparison.OrdinalIgnoreCase))))
+                        (romHasExtraTag && (rejectSecondaryTracks || !SecondaryTrackRegex.IsMatch(romClean))))
                     {
                         rawName = romClean;
                     }

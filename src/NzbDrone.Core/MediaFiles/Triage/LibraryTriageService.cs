@@ -198,10 +198,17 @@ namespace NzbDrone.Core.MediaFiles.Triage
             var trackedFiles = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
             var trackedPathSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var trackedByHash = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            var trackedById = new Dictionary<int, RomFile>();
             var targetTrackedByHashCache = new Dictionary<int, Dictionary<string, RomFile>>();
+            var targetTrackedByIdCache = new Dictionary<int, Dictionary<int, RomFile>>();
 
             foreach (var rf in trackedFiles)
             {
+                if (rf != null && rf.Id > 0)
+                {
+                    trackedById[rf.Id] = rf;
+                }
+
                 var fullTracked = ResolveTrackedPath(rootPath, rf);
                 if (!string.IsNullOrWhiteSpace(fullTracked))
                 {
@@ -216,6 +223,7 @@ namespace NzbDrone.Core.MediaFiles.Triage
             }
 
             targetTrackedByHashCache[platformId] = trackedByHash;
+            targetTrackedByIdCache[platformId] = trackedById;
 
             var allPlatforms = _seriesService.GetAllSeries() ?? new List<Platform>();
             var platformsBySlug = new Dictionary<string, Platform>(StringComparer.OrdinalIgnoreCase);
@@ -269,9 +277,11 @@ namespace NzbDrone.Core.MediaFiles.Triage
                         relativePath,
                         isIgnored,
                         trackedByHash,
+                        trackedById,
                         unmappedHashSeen,
                         platformsBySlug,
-                        targetTrackedByHashCache);
+                        targetTrackedByHashCache,
+                        targetTrackedByIdCache);
                 }
                 catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
                 {
@@ -649,9 +659,11 @@ namespace NzbDrone.Core.MediaFiles.Triage
             string relativePath,
             bool isIgnored,
             Dictionary<string, RomFile> trackedByHash,
+            Dictionary<int, RomFile> trackedById,
             Dictionary<string, string> unmappedHashSeen,
             Dictionary<string, Platform> platformsBySlug,
-            Dictionary<int, Dictionary<string, RomFile>> targetTrackedByHashCache)
+            Dictionary<int, Dictionary<string, RomFile>> targetTrackedByHashCache,
+            Dictionary<int, Dictionary<int, RomFile>> targetTrackedByIdCache)
         {
             var size = _diskProvider.GetFileSize(fullPath);
             var item = new LibraryTriageItem
@@ -744,6 +756,29 @@ namespace NzbDrone.Core.MediaFiles.Triage
                         }
                     }
 
+                    if (candidate.MatchedGame != null &&
+                        candidate.MatchedGame.HasFile &&
+                        (candidate.MatchedGame.PlatformId == 0 || candidate.MatchedGame.PlatformId == targetPlatform.Id))
+                    {
+                        var targetTrackedById = GetOrBuildTrackedIdMap(targetPlatform, targetTrackedByIdCache);
+                        RomFile existingTargetRom = null;
+                        if (candidate.MatchedGame.RomFileId > 0 &&
+                            !targetTrackedById.TryGetValue(candidate.MatchedGame.RomFileId, out existingTargetRom))
+                        {
+                            existingTargetRom = _mediaFileService.Get(candidate.MatchedGame.RomFileId);
+                        }
+
+                        item.Category = LibraryTriageCategory.Duplicate;
+                        item.DuplicateOfRomFileId = existingTargetRom?.Id ?? (candidate.MatchedGame.RomFileId > 0 ? candidate.MatchedGame.RomFileId : (int?)null);
+                        item.DuplicateOfRelativePath = existingTargetRom != null
+                            ? $"{targetPlatform.Title}: {existingTargetRom.RelativePath}"
+                            : $"{targetPlatform.Title}: {candidate.MatchedGame.Title}";
+                        item.Reason = existingTargetRom != null
+                            ? $"Duplicate of tracked file in {targetPlatform.Title}: {existingTargetRom.RelativePath}"
+                            : $"Duplicate of tracked game in {targetPlatform.Title}: {candidate.MatchedGame.Title}";
+                        return item;
+                    }
+
                     item.Category = LibraryTriageCategory.Misfiled;
                     item.SuggestedPlatformId = targetPlatform.Id;
                     item.SuggestedPlatformName = targetPlatform.Title;
@@ -770,9 +805,31 @@ namespace NzbDrone.Core.MediaFiles.Triage
                 }
             }
 
+            if (candidate.MatchedGame != null &&
+                candidate.MatchedGame.HasFile &&
+                (candidate.MatchedGame.PlatformId == 0 || candidate.MatchedGame.PlatformId == platform.Id))
+            {
+                RomFile existingRom = null;
+                if (candidate.MatchedGame.RomFileId > 0 &&
+                    !trackedById.TryGetValue(candidate.MatchedGame.RomFileId, out existingRom))
+                {
+                    existingRom = _mediaFileService.Get(candidate.MatchedGame.RomFileId);
+                }
+
+                item.Category = LibraryTriageCategory.Duplicate;
+                item.DuplicateOfRomFileId = existingRom?.Id ?? (candidate.MatchedGame.RomFileId > 0 ? candidate.MatchedGame.RomFileId : (int?)null);
+                item.DuplicateOfRelativePath = existingRom?.RelativePath;
+                item.Reason = existingRom != null
+                    ? $"Duplicate of tracked library file: {existingRom.RelativePath}"
+                    : $"Duplicate of tracked library game: {candidate.MatchedGame.Title}";
+                return item;
+            }
+
             if (candidate.DatEntry != null)
             {
-                item.Reason = $"DAT-verified ROM ({candidate.DatEntry.GameName ?? candidate.FileName}) is not linked to a library game entry";
+                item.Reason = candidate.MatchedGame != null && !candidate.MatchedGame.HasFile
+                    ? $"DAT-verified ROM ({candidate.DatEntry.GameName ?? candidate.FileName}) matches unlinked library game '{candidate.MatchedGame.Title}' — run platform refresh/disk scan to link"
+                    : $"DAT-verified ROM ({candidate.DatEntry.GameName ?? candidate.FileName}) is not linked to a library game entry";
             }
 
             return item;
@@ -848,6 +905,38 @@ namespace NzbDrone.Core.MediaFiles.Triage
 
                 // Best-effort index
             }
+        }
+
+        private Dictionary<int, RomFile> GetOrBuildTrackedIdMap(
+            Platform targetPlatform,
+            Dictionary<int, Dictionary<int, RomFile>> cache)
+        {
+            if (targetPlatform == null || targetPlatform.Id <= 0)
+            {
+                return new Dictionary<int, RomFile>();
+            }
+
+            if (cache != null && cache.TryGetValue(targetPlatform.Id, out var existing))
+            {
+                return existing;
+            }
+
+            var map = new Dictionary<int, RomFile>();
+            var trackedFiles = _mediaFileService.GetFilesBySeries(targetPlatform.Id) ?? new List<RomFile>();
+            foreach (var rf in trackedFiles)
+            {
+                if (rf != null && rf.Id > 0)
+                {
+                    map[rf.Id] = rf;
+                }
+            }
+
+            if (cache != null)
+            {
+                cache[targetPlatform.Id] = map;
+            }
+
+            return map;
         }
 
         private Dictionary<string, RomFile> GetOrBuildTrackedHashMap(

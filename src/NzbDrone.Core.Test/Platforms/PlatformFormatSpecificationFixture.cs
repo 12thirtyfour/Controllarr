@@ -186,5 +186,19 @@ namespace NzbDrone.Core.Test.Platforms
                 }
             }
         }
+
+        [Test]
+        public void should_accept_hash_verified_small_retro_rom_under_1kb_and_reject_zero_byte_file()
+        {
+            File.WriteAllBytes(_testFilePath, new byte[586]);
+            _localEpisode.RomHashVerified = false;
+            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
+
+            _localEpisode.RomHashVerified = true;
+            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
+
+            File.WriteAllBytes(_testFilePath, Array.Empty<byte>());
+            Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
+        }
     }
 }

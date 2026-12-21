@@ -4212,5 +4212,130 @@ game (
             var ds3AddonFeeds = GameCatalogProxy.BuildSiblingAddonDatFeedsForRetailPlatform("3ds");
             ds3AddonFeeds.Select(f => f.SourceLabel).Distinct().Should().HaveCount(2);
         }
+
+        [Test]
+        public void should_assign_deterministic_fallback_catalog_id_on_primary_hash_collision_for_snes_and_gb()
+        {
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntryBySlug("snes", out var snesPlatform).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("gb", out var gbPlatform).Should().BeTrue();
+
+            var snesDatFile = new NzbDrone.Core.Dat.DatFile { Id = 9101, Name = "Nintendo - Super Nintendo Entertainment System (HTGDB)", Category = "HTGDB" };
+            var gbDatFile = new NzbDrone.Core.Dat.DatFile { Id = 9102, Name = "Nintendo - Game Boy (ROM Hacks & Translations)", Category = "ROM Hacks & Translations" };
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetAllDatFiles())
+                .Returns(new List<NzbDrone.Core.Dat.DatFile> { snesDatFile, gbDatFile });
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("snes", snesPlatform.Name, snesPlatform.LibretroSystemName))
+                .Returns(new List<NzbDrone.Core.Dat.DatEntry>
+                {
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 9101, GameName = "Seiken Densetsu 2 (Japan)", RomName = "Seiken Densetsu 2 (Japan).sfc", Crc32 = "1111aaaa" },
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 9101, GameName = "Star Ocean (J) T+Eng v1.0 DeJap", RomName = "Star Ocean (J) T+Eng v1.0 DeJap.sfc", Crc32 = "6ba9e08d" }
+                });
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("gb", gbPlatform.Name, gbPlatform.LibretroSystemName))
+                .Returns(new List<NzbDrone.Core.Dat.DatEntry>
+                {
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 9102, GameName = "Popeye (Japan) (En)", RomName = "Popeye (Japan) (En).gb", Crc32 = "2222bbbb" },
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 9102, GameName = "Little Master - Raikuban no Densetsu (Japan) [T-En by Zatos Hacks]", RomName = "Little Master - Raikuban no Densetsu (Japan).gb", Crc32 = "eff41b9c" }
+                });
+
+            var snesTuple = Subject.GetSeriesInfo(snesPlatform.CatalogId, Language.English, null);
+            snesTuple.Item2.Should().Contain(g => g.Overview.Contains("Seiken Densetsu 2 (Japan)"));
+            snesTuple.Item2.Should().Contain(g => g.Overview.Contains("Star Ocean (J) T+Eng v1.0 DeJap"));
+            var starOcean = snesTuple.Item2.Single(g => g.Overview.Contains("Star Ocean (J) T+Eng v1.0 DeJap"));
+            var seiken = snesTuple.Item2.Single(g => g.Overview.Contains("Seiken Densetsu 2 (Japan)"));
+            starOcean.CatalogId.Should().NotBe(seiken.CatalogId);
+            starOcean.CatalogId.Should().BeGreaterOrEqualTo(1000000);
+            Subject.TryFindGameByHash(snesPlatform.CatalogId, null, null, null, "6ba9e08d", out var foundStarOcean).Should().BeTrue();
+            foundStarOcean.CatalogId.Should().Be(starOcean.CatalogId);
+
+            var gbTuple = Subject.GetSeriesInfo(gbPlatform.CatalogId, Language.English, null);
+            gbTuple.Item2.Should().Contain(g => g.Overview.Contains("Popeye (Japan) (En)"));
+            gbTuple.Item2.Should().Contain(g => g.Overview.Contains("Little Master - Raikuban no Densetsu (Japan) [T-En by Zatos Hacks]"));
+            var littleMaster = gbTuple.Item2.Single(g => g.Overview.Contains("Little Master - Raikuban no Densetsu (Japan) [T-En by Zatos Hacks]"));
+            var popeye = gbTuple.Item2.Single(g => g.Overview.Contains("Popeye (Japan) (En)"));
+            littleMaster.CatalogId.Should().NotBe(popeye.CatalogId);
+            littleMaster.CatalogId.Should().BeGreaterOrEqualTo(1000000);
+            Subject.TryFindGameByHash(gbPlatform.CatalogId, null, null, null, "eff41b9c", out var foundLittleMaster).Should().BeTrue();
+            foundLittleMaster.CatalogId.Should().Be(littleMaster.CatalogId);
+        }
+
+        [Test]
+        public void should_rescue_jaguarcd_shared_track_1_games_in_redump_xml_and_cached_dats()
+        {
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntryBySlug("jaguarcd", out var jagPlatform).Should().BeTrue();
+
+            var xml = @"<datafile>
+  <header><name>Atari - Jaguar CD</name><version>2026-12-20</version></header>
+  <game name=""Ants (USA) (Unl)"">
+    <category>Games</category>
+    <rom name=""Ants (USA) (Unl).cue"" size=""200"" crc=""10000001"" sha1=""0000000000000000000000000000000000000001"" />
+    <rom name=""Ants (USA) (Unl) (Track 1).bin"" size=""7869792"" crc=""4782c4bf"" sha1=""8c0b136243a96d22a10b7179e4ee9c9b0737b976"" />
+    <rom name=""Ants (USA) (Unl) (Track 2).bin"" size=""100000"" crc=""10000002"" sha1=""0000000000000000000000000000000000000002"" />
+  </game>
+  <game name=""Klax (USA) (Unl)"">
+    <category>Games</category>
+    <rom name=""Klax (USA) (Unl).cue"" size=""554"" crc=""3c092a9f"" sha1=""ad1c49d88937f6a8c7be5f15757f91be2a7ea01d"" />
+    <rom name=""Klax (USA) (Unl) (Track 1).bin"" size=""7869792"" crc=""4782c4bf"" sha1=""8c0b136243a96d22a10b7179e4ee9c9b0737b976"" />
+    <rom name=""Klax (USA) (Unl) (Track 2).bin"" size=""2102688"" crc=""5689b8ad"" sha1=""70315cb154d30c56e3e33c030e22a4cab06f56bf"" />
+  </game>
+  <game name=""Elansar (Europe) (En,Fr,De,Es) (Unl)"">
+    <category>Games</category>
+    <rom name=""Elansar (Europe) (En,Fr,De,Es) (Unl).cue"" size=""200"" crc=""20000001"" sha1=""0000000000000000000000000000000000000011"" />
+    <rom name=""Elansar (Europe) (En,Fr,De,Es) (Unl) (Track 1).bin"" size=""15883056"" crc=""cdadfb66"" sha1=""f7a1079848ec374a4732bb66efeb3d19d4b2add9"" />
+  </game>
+  <game name=""Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)"">
+    <category>Games</category>
+    <rom name=""Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl).cue"" size=""2206"" crc=""079ef411"" sha1=""a967313d32e8e38ed8b8ade3944775148184dad3"" />
+    <rom name=""Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl) (Track 01).bin"" size=""15883056"" crc=""cdadfb66"" sha1=""f7a1079848ec374a4732bb66efeb3d19d4b2add9"" />
+    <rom name=""Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl) (Track 02).bin"" size=""710304"" crc=""4e98da56"" sha1=""0920187f3ad5c230f7a98bceae3407bcd558ce45"" />
+  </game>
+</datafile>";
+
+            var parsed = Subject.ParseRedumpXmlContent(
+                jagPlatform,
+                xml,
+                "Redump",
+                releaseYearLookup: null,
+                seenNames: new HashSet<string>(System.StringComparer.OrdinalIgnoreCase),
+                forceRefresh: false,
+                seenHashes: new HashSet<string>(System.StringComparer.OrdinalIgnoreCase));
+
+            parsed.Select(g => g.NoIntroName).Should().Contain(new[]
+            {
+                "Ants (USA) (Unl)",
+                "Klax (USA) (Unl)",
+                "Elansar (Europe) (En,Fr,De,Es) (Unl)",
+                "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)"
+            });
+            parsed.Single(g => g.NoIntroName == "Klax (USA) (Unl)").ExpectedCrc32.Should().Be("5689b8ad");
+            parsed.Single(g => g.NoIntroName == "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)").ExpectedCrc32.Should().Be("4e98da56");
+
+            var redumpDatFile = new NzbDrone.Core.Dat.DatFile { Id = 1595, Name = "Atari - Jaguar CD (Redump)", Category = "Redump" };
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetAllDatFiles())
+                .Returns(new List<NzbDrone.Core.Dat.DatFile> { redumpDatFile });
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.GetEntriesForPlatform("jaguarcd", jagPlatform.Name, jagPlatform.LibretroSystemName))
+                .Returns(new List<NzbDrone.Core.Dat.DatEntry>
+                {
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 1595, GameName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)", RomName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl).cue", Crc32 = "079ef411" },
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 1595, GameName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)", RomName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl) (Track 02).bin", Crc32 = "4e98da56" },
+                    new NzbDrone.Core.Dat.DatEntry { DatFileId = 1595, GameName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl)", RomName = "Philia - The Sequel to Elansar (Europe) (En,Fr) (Unl) (Track 03).bin", Crc32 = "e94fede8" }
+                });
+
+            var cachedTuple = Subject.GetSeriesInfo(jagPlatform.CatalogId, Language.English, null);
+            cachedTuple.Item2.Where(g => g.Overview.Contains("Philia - The Sequel to Elansar")).Should().ContainSingle();
+        }
+
+        [Test]
+        public void should_strip_wad_extension_in_strip_known_rom_extension()
+        {
+            GameCatalogProxy.StripKnownRomExtension("Viral Survival (Europe) (WiiWare).wad")
+                .Should().Be("Viral Survival (Europe) (WiiWare)");
+        }
     }
 }

@@ -3,6 +3,8 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Http;
@@ -238,7 +240,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             ".cue", ".bin", ".iso", ".chd", ".rvz", ".gcm", ".ciso", ".wbfs", ".wua", ".wux", ".wud", ".rpx", ".gdi", ".cdi",
             ".cso", ".pbp", ".pkg", ".edat", ".rap", ".vpk", ".xiso", ".xex", ".god", ".gpd", ".a26", ".a52", ".a78", ".lnx", ".j64",
             ".jag", ".neo", ".ngp", ".ngc", ".ws", ".wsc", ".vb", ".col", ".int", ".vec", ".min", ".o2", ".chf",
-            ".st2", ".cpr", ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm", ".mgw", ".pc2", ".ccd", ".rom", ".gam", ".zip", ".7z"
+            ".st2", ".cpr", ".sv", ".tgc", ".fxe", ".gxb", ".hex", ".arduboy", ".pdx", ".p8", ".tic", ".pop", ".uze", ".wasm", ".mgw", ".pc2", ".ccd", ".rom", ".gam", ".zip", ".7z",
+            ".wad", ".gnw", ".zso", ".xcz", ".xbe", ".nrg"
         };
 
         private static readonly Regex OpaqueTokenTitleRegex = new Regex(
@@ -969,19 +972,38 @@ namespace NzbDrone.Core.MetadataSource.Game
                     return false;
                 }
 
-                if (seenIds.TryGetValue(candidate.CatalogId, out var existingById))
-                {
-                    MergeMissingHashes(existingById, candidate, seenHashes);
-                    IndexEntryByHashes(existingById);
-                    return false;
-                }
-
                 var candidateKeyName = candidate.NoIntroName ?? candidate.Title;
                 if (seenNames.TryGetValue(candidateKeyName, out var existingByName))
                 {
                     MergeMissingHashes(existingByName, candidate, seenHashes);
                     IndexEntryByHashes(existingByName);
                     return false;
+                }
+
+                if (seenIds.TryGetValue(candidate.CatalogId, out var existingById))
+                {
+                    var existingKeyName = existingById.NoIntroName ?? existingById.Title;
+                    var isSameGame = string.Equals(existingKeyName, candidateKeyName, StringComparison.OrdinalIgnoreCase) ||
+                                     (HasAnyHash(existingById) && HasAnyHash(candidate) && HasMatchingHash(existingById, candidate));
+                    if (isSameGame)
+                    {
+                        MergeMissingHashes(existingById, candidate, seenHashes);
+                        IndexEntryByHashes(existingById);
+                        return false;
+                    }
+
+                    // Distinct game suffered a deterministic CatalogId hash collision; assign a deterministic collision-free fallback ID.
+                    var attempt = 1;
+                    int resolvedId;
+                    do
+                    {
+                        resolvedId = ComputeCollisionFallbackGameId(platform.Slug, candidateKeyName, attempt++);
+                    }
+                    while (seenIds.ContainsKey(resolvedId) ||
+                           (DynamicGames.TryGetValue(resolvedId, out var existingDyn) &&
+                            existingDyn.PlatformCatalogId != platform.CatalogId));
+
+                    candidate.CatalogId = resolvedId;
                 }
 
                 // Cross-reference verification hashes so identical ROM dumps with scrambled/alternate titles (e.g. "Action Replay Pro" vs "Pro Action Replay") do not double up,
@@ -1067,14 +1089,16 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 if (TryRegisterCrossReferencedGame(synced))
                 {
+                    DynamicGames[synced.CatalogId] = synced;
                     platformGames.Add(synced);
                 }
             }
 
-            foreach (var dynamicGame in DynamicGames.Values.Where(g => g.PlatformCatalogId == platform.CatalogId))
+            foreach (var dynamicGame in DynamicGames.Values.Where(g => g.PlatformCatalogId == platform.CatalogId).ToList())
             {
                 if (TryRegisterCrossReferencedGame(dynamicGame))
                 {
+                    DynamicGames[dynamicGame.CatalogId] = dynamicGame;
                     platformGames.Add(dynamicGame);
                 }
             }
@@ -1114,6 +1138,38 @@ namespace NzbDrone.Core.MetadataSource.Game
                              (df.Name != null &&
                               (df.Name.Contains("(No-Intro", StringComparison.OrdinalIgnoreCase) ||
                                df.Name.Contains("(Redump", StringComparison.OrdinalIgnoreCase)))));
+
+                    var opticalGroupsWithPrimaryTrack = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var rescuedOpticalGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var isOpticalPlatformSlug = PlatformRegistry.Default.IsOpticalRedump(platform.Slug);
+                    foreach (var probeEntry in cachedDatEntries)
+                    {
+                        if (probeEntry == null || string.IsNullOrWhiteSpace(probeEntry.GameName) || string.IsNullOrWhiteSpace(probeEntry.RomName))
+                        {
+                            continue;
+                        }
+
+                        var probeIsOpticalDat = isOpticalPlatformSlug ||
+                                                (datFileMap.TryGetValue(probeEntry.DatFileId, out var probeDf) &&
+                                                 ((probeDf.Category?.StartsWith("Redump", StringComparison.OrdinalIgnoreCase) == true) ||
+                                                  (probeDf.Name?.Contains("(Redump", StringComparison.OrdinalIgnoreCase) == true)));
+                        if (!probeIsOpticalDat)
+                        {
+                            continue;
+                        }
+
+                        var probeFileName = Path.GetFileName(probeEntry.RomName.Replace('\\', '/'));
+                        var probeExt = Path.GetExtension(probeFileName);
+                        if (!string.IsNullOrWhiteSpace(probeExt) && NonRomOrAudioExtensions.Contains(probeExt))
+                        {
+                            continue;
+                        }
+
+                        if (!IsSecondaryDiscTrack(probeFileName))
+                        {
+                            opticalGroupsWithPrimaryTrack.Add($"{probeEntry.DatFileId}|{probeEntry.GameName}");
+                        }
+                    }
 
                     foreach (var datEntry in cachedDatEntries)
                     {
@@ -1179,6 +1235,23 @@ namespace NzbDrone.Core.MetadataSource.Game
                               cachedDatFile.Name?.Contains("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true ||
                               cachedDatFile.Name?.Contains("(MAME Software List)", StringComparison.OrdinalIgnoreCase) == true));
 
+                        var isOpticalEntry = isOpticalPlatformSlug ||
+                                             (datFileMap.TryGetValue(datEntry.DatFileId, out var opticalDf) &&
+                                              ((opticalDf.Category?.StartsWith("Redump", StringComparison.OrdinalIgnoreCase) == true) ||
+                                               (opticalDf.Name?.Contains("(Redump", StringComparison.OrdinalIgnoreCase) == true)));
+                        var opticalGroupKey = isOpticalEntry && !string.IsNullOrWhiteSpace(datEntry.GameName)
+                            ? $"{datEntry.DatFileId}|{datEntry.GameName}"
+                            : null;
+                        var datRomFileName = !string.IsNullOrWhiteSpace(datEntry.RomName)
+                            ? Path.GetFileName(datEntry.RomName.Replace('\\', '/'))
+                            : string.Empty;
+                        var datRomExt = Path.GetExtension(datRomFileName);
+                        var isRescuableSecondaryTrack = opticalGroupKey != null &&
+                                                        !opticalGroupsWithPrimaryTrack.Contains(opticalGroupKey) &&
+                                                        !rescuedOpticalGroups.Contains(opticalGroupKey) &&
+                                                        (string.IsNullOrWhiteSpace(datRomExt) || !NonRomOrAudioExtensions.Contains(datRomExt)) &&
+                                                        IsSecondaryDiscTrack(datRomFileName);
+
                         if (!TryNormalizeDatEntryTitle(
                             platform,
                             datEntry.GameName,
@@ -1188,7 +1261,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                             sourceLabel: null,
                             isHackOrHomebrewFeed: false,
                             allowProseOverride: true,
-                            rejectSecondaryTracks: true,
+                            rejectSecondaryTracks: !isRescuableSecondaryTrack,
                             appendEncryptedTag: false,
                             out var rawName,
                             allowBadDumpTags: !string.IsNullOrWhiteSpace(datEntry.SmdbPath)))
@@ -1313,6 +1386,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                             {
                                 DynamicGames[converted.CatalogId] = converted;
                                 platformGames.Add(converted);
+                                if (isRescuableSecondaryTrack && opticalGroupKey != null)
+                                {
+                                    rescuedOpticalGroups.Add(opticalGroupKey);
+                                }
                             }
                         }
                     }
@@ -1761,8 +1838,17 @@ namespace NzbDrone.Core.MetadataSource.Game
                     hash = (hash * 31) + ch;
                 }
 
-                return 200000 + (Math.Abs(hash) % 700000);
+                var absHash = hash == int.MinValue ? 0 : Math.Abs(hash);
+                return 200000 + (absHash % 700000);
             }
+        }
+
+        internal static int ComputeCollisionFallbackGameId(string platformSlug, string title, int attempt)
+        {
+            var input = $"{platformSlug}:{title}#{attempt}".ToLowerInvariant();
+            var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+            var raw = BitConverter.ToInt32(hashBytes, 0) & 0x7FFFFFFF;
+            return 1000000 + (raw % (int.MaxValue - 1000000));
         }
 
         private static string NormalizeSearchText(string input)

@@ -169,11 +169,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             context.PreferredPlatform.Title);
                         if (RomHashHelper.IsMeaningfulDatMatch(chdEntry))
                         {
-                            var candidateMatch = new DatEntryWithPlatform
-                            {
-                                DatEntry = chdEntry,
-                                PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
-                            };
+                            var candidateMatch = BuildFallbackDatMatch(chdEntry, preferredSlug, context.PreferredPlatform, context);
                             if (IsDatMatchCompatibleWithCandidate(candidateMatch, filePath, hashes, size))
                             {
                                 match = candidateMatch;
@@ -192,11 +188,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                             context.PreferredPlatform.Title);
                         if (RomHashHelper.IsMeaningfulDatMatch(bestEntry))
                         {
-                            var candidateMatch = new DatEntryWithPlatform
-                            {
-                                DatEntry = bestEntry,
-                                PlatformSlug = preferredSlug ?? context.PreferredPlatform.TitleSlug
-                            };
+                            var candidateMatch = BuildFallbackDatMatch(bestEntry, preferredSlug, context.PreferredPlatform, context);
                             if (IsDatMatchCompatibleWithCandidate(candidateMatch, filePath, hashes, size))
                             {
                                 match = candidateMatch;
@@ -3102,6 +3094,58 @@ namespace NzbDrone.Core.MediaFiles.Intake
                    string.IsNullOrWhiteSpace(entry.Sha1) &&
                    string.IsNullOrWhiteSpace(entry.Md5) &&
                    string.IsNullOrWhiteSpace(entry.ChdSha1);
+        }
+
+        private DatEntryWithPlatform BuildFallbackDatMatch(
+            DatEntry entry,
+            string preferredSlug,
+            Platform preferredPlatform,
+            RomIntakeContext context)
+        {
+            DatFile datFile = null;
+            string resolvedSlug = null;
+
+            if (entry != null && entry.DatFileId > 0 && _datCacheService != null)
+            {
+                if (context?.DatFileByIdCache != null && context.DatFileByIdCache.TryGetValue(entry.DatFileId, out var cachedDatFile))
+                {
+                    datFile = cachedDatFile;
+                }
+                else
+                {
+                    datFile = _datCacheService.GetDatFileById(entry.DatFileId);
+                    if (context?.DatFileByIdCache != null)
+                    {
+                        context.DatFileByIdCache[entry.DatFileId] = datFile;
+                    }
+                }
+
+                if (datFile != null)
+                {
+                    var desc = datFile.Description?.Trim();
+                    if (!string.IsNullOrWhiteSpace(desc) && PlatformCatalogService.KnownPlatformSlugs.Contains(desc))
+                    {
+                        resolvedSlug = desc.ToLowerInvariant();
+                    }
+                    else
+                    {
+                        var normalized = PlatformCompatibilityValidator.NormalizePlatformSlug(null, datFile.Name ?? datFile.Description);
+                        if (!string.IsNullOrWhiteSpace(normalized) && PlatformCatalogService.KnownPlatformSlugs.Contains(normalized))
+                        {
+                            resolvedSlug = normalized;
+                        }
+                    }
+                }
+            }
+
+            return new DatEntryWithPlatform
+            {
+                DatEntry = entry,
+                DatFile = datFile,
+                PlatformSlug = !string.IsNullOrWhiteSpace(resolvedSlug)
+                    ? resolvedSlug
+                    : (preferredSlug ?? preferredPlatform.TitleSlug)
+            };
         }
 
         private static bool IsDatMatchCompatibleWithCandidate(

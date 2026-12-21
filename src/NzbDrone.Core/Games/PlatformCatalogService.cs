@@ -1218,7 +1218,7 @@ namespace NzbDrone.Core.Games
             ["fds"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".fds" },
             ["snes"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".sfc", ".smc" },
             ["satellaview"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".bs", ".sfc", ".smc" },
-            ["sufamiturbo"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".st" },
+            ["sufamiturbo"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".st", ".sfc", ".smc" },
             ["n64"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".z64", ".n64", ".v64" },
             ["64dd"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".ndd", ".z64", ".n64", ".v64" },
             ["gb"] = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".gb" },
