@@ -64,6 +64,12 @@ namespace NzbDrone.Core.Parser.Model
         [JsonIgnore]
         public int PrimaryArchiveRank { get; set; }
 
+        [JsonIgnore]
+        public List<int> Categories { get; set; }
+
+        [JsonIgnore]
+        public string CategoryText { get; set; }
+
         public int Age
         {
             get

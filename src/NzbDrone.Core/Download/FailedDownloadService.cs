@@ -238,8 +238,20 @@ namespace NzbDrone.Core.Download
         private List<GameHistory> GetGrabbedHistory(string downloadId)
         {
             // Sort by date so items are always in the same order
-            return _historyService.Find(downloadId, GameHistoryEventType.Grabbed)
+            var ordered = _historyService.Find(downloadId, GameHistoryEventType.Grabbed)
                 .OrderByDescending(h => h.Date)
+                .ToList();
+
+            if (ordered.Count <= 1)
+            {
+                return ordered;
+            }
+
+            var latest = ordered[0];
+            return ordered
+                .Where(h => (latest.Date - h.Date).Duration() <= TimeSpan.FromSeconds(5) &&
+                            h.PlatformId == latest.PlatformId &&
+                            string.Equals(h.SourceTitle, latest.SourceTitle, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
     }

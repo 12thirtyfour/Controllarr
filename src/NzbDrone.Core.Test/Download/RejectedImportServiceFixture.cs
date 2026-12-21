@@ -82,6 +82,35 @@ namespace NzbDrone.Core.Test.Download
         }
 
         [Test]
+        public void should_fail_download_when_rejection_is_hidden_region()
+        {
+            var trackedDownload = new TrackedDownload
+            {
+                DownloadItem = new DownloadClientItem
+                {
+                    Title = "Hidden.Region.ROM",
+                    DownloadId = "dl-hidden-1"
+                },
+                RemoteEpisode = new RemoteGame
+                {
+                    Release = null
+                }
+            };
+
+            var importDecision = new ImportDecision(
+                new LocalGame { Path = @"C:\Downloads\Hidden.Region.sfc" },
+                new ImportRejection(ImportRejectionReason.HiddenRegion, "Region is hidden in Collection Settings"));
+
+            var importResult = new ImportResult(importDecision, "Region is hidden in Collection Settings");
+
+            var handled = Subject.Process(trackedDownload, importResult);
+
+            handled.Should().BeTrue();
+            trackedDownload.State.Should().Be(TrackedDownloadState.FailedPending);
+            trackedDownload.DownloadItem.CanBeRemoved.Should().BeTrue();
+        }
+
+        [Test]
         public void should_fail_unverified_download_even_when_release_metadata_is_null()
         {
             var trackedDownload = new TrackedDownload

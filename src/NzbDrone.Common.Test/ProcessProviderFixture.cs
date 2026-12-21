@@ -190,6 +190,9 @@ namespace NzbDrone.Common.Test
         [TestCase("chdman.exe", "Compression complete ... final ratio = 45.4%", true)]
         [TestCase("chdman", "Verifying, 5.8% complete...", true)]
         [TestCase("chdman", "Error opening input file", false)]
+        [TestCase("dolphin-tool", "Warning: Converting an NKit file, output will still be NKit! Continuing anyway.", true)]
+        [TestCase("dolphin-tool", "sh: 1: xdg-mime: not found", true)]
+        [TestCase("dolphin-tool", "Error: Unable to open disc image", false)]
         [TestCase("7z", "Compressing, 7.6% complete...", false)]
         public void IsBenignStderrLine_should_downgrade_chdman_progress_only(string processName, string line, bool expected)
         {

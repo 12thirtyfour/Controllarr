@@ -51,6 +51,13 @@ namespace NzbDrone.Common.Processes
             "chdman - MAME Compressed Hunks of Data"
         };
 
+        private static readonly string[] BenignDolphinToolStderrPrefixes =
+        {
+            "Warning:",
+            "sh: 1: xdg-mime:",
+            "xdg-mime:"
+        };
+
         private readonly Logger _logger;
 
         public const string CONTROLLARR_PROCESS_NAME = "Controllarr";
@@ -232,18 +239,37 @@ namespace NzbDrone.Common.Processes
             }
 
             var baseName = Path.GetFileNameWithoutExtension(processName);
-            if (!string.Equals(baseName, "chdman", StringComparison.OrdinalIgnoreCase))
+            var trimmed = line.Trim();
+
+            if (string.Equals(baseName, "chdman", StringComparison.OrdinalIgnoreCase))
             {
+                foreach (var prefix in BenignChdmanStderrPrefixes)
+                {
+                    if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
                 return false;
             }
 
-            var trimmed = line.Trim();
-            foreach (var prefix in BenignChdmanStderrPrefixes)
+            if (string.Equals(baseName, "dolphin-tool", StringComparison.OrdinalIgnoreCase))
             {
-                if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                if (trimmed.Contains("xdg-mime: not found", StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
+
+                foreach (var prefix in BenignDolphinToolStderrPrefixes)
+                {
+                    if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             return false;

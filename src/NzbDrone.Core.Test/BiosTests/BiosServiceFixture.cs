@@ -15,6 +15,7 @@ using NzbDrone.Core.Dat;
 using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Platforms;
 using NzbDrone.Core.Test.Framework;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.BiosTests
 {
@@ -65,6 +66,26 @@ namespace NzbDrone.Core.Test.BiosTests
 
             Subject.VerifyBios(biosPath, expectedMd5, expectedSha1).Should().BeTrue();
             Subject.VerifyBios(biosPath, "bad_md5", expectedSha1).Should().BeFalse();
+        }
+
+        [Test]
+        public void Should_skip_ps3_disc_bundled_firmware_updater_without_warning()
+        {
+            var updateDir = Path.Combine(_tempDir, "BLUS31572", "PS3_UPDATE");
+            Directory.CreateDirectory(updateDir);
+            var pupPath = Path.Combine(updateDir, "PS3UPDAT.PUP");
+            File.WriteAllBytes(pupPath, Encoding.UTF8.GetBytes("disc_update_payload"));
+
+            var ps3 = new Platform
+            {
+                Id = 1,
+                Title = "PlayStation 3",
+                TitleSlug = "ps3",
+                Path = Path.Combine(_tempDir, "Library", "PS3")
+            };
+
+            Subject.ProcessCandidateBiosFile(pupPath, ps3, move: false).Should().BeFalse();
+            ExceptionVerification.ExpectedWarns(0);
         }
 
         [Test]

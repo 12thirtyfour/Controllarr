@@ -95,32 +95,37 @@ namespace NzbDrone.Core.Indexers.Newznab
 
         protected override ReleaseInfo ProcessItem(XElement item, ReleaseInfo releaseInfo)
         {
+            var catAttrs = TryGetMultipleNewznabAttributes(item, "category");
+            var categoryElements = item.Elements("category").Select(e => e.Value).ToList();
+
+            var parsedCatIds = new List<int>();
+            foreach (var attr in catAttrs)
+            {
+                if (int.TryParse(attr, out var catId))
+                {
+                    parsedCatIds.Add(catId);
+                }
+            }
+
+            var nonNumericCategoryElements = new List<string>();
+            foreach (var catText in categoryElements)
+            {
+                if (int.TryParse(catText, out var catId))
+                {
+                    parsedCatIds.Add(catId);
+                }
+                else if (!string.IsNullOrWhiteSpace(catText))
+                {
+                    nonNumericCategoryElements.Add(catText.Trim());
+                }
+            }
+
             if (FilterNonGameCategories)
             {
                 if (PlatformCompatibilityValidator.IsTvOrVideoRelease(item.Title()))
                 {
                     _logger.Debug("Filtering out non-game TV/video release from Newznab: '{0}'", item.Title());
                     return null;
-                }
-
-                var catAttrs = TryGetMultipleNewznabAttributes(item, "category");
-                var categoryElements = item.Elements("category").Select(e => e.Value).ToList();
-
-                var parsedCatIds = new List<int>();
-                foreach (var attr in catAttrs)
-                {
-                    if (int.TryParse(attr, out var catId))
-                    {
-                        parsedCatIds.Add(catId);
-                    }
-                }
-
-                foreach (var catText in categoryElements)
-                {
-                    if (int.TryParse(catText, out var catId))
-                    {
-                        parsedCatIds.Add(catId);
-                    }
                 }
 
                 if (parsedCatIds.Any())
@@ -160,6 +165,15 @@ namespace NzbDrone.Core.Indexers.Newznab
 
             releaseInfo.TvdbId = GetTvdbId(item);
             releaseInfo.IndexerFlags = GetFlags(item);
+            if (parsedCatIds.Any())
+            {
+                releaseInfo.Categories = parsedCatIds.Distinct().ToList();
+            }
+
+            if (nonNumericCategoryElements.Any())
+            {
+                releaseInfo.CategoryText = string.Join(" ", nonNumericCategoryElements);
+            }
 
             var ext = Path.GetExtension(releaseInfo.Title);
             if (string.IsNullOrWhiteSpace(ext))

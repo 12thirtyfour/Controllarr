@@ -547,9 +547,10 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     throw new DownloadClientRejectedReleaseException(remoteEpisode?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
                 }
 
+                var downloadId = $"ia_{Guid.NewGuid():N}";
                 state = new InternetArchiveDownloadState
                 {
-                    DownloadId = downloadPath,
+                    DownloadId = downloadId,
                     Title = rawTitle,
                     SourceUrl = url,
                     OutputPath = downloadPath,
@@ -559,7 +560,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     Status = DownloadItemStatus.Queued
                 };
 
-                TrackedItems[downloadPath] = state;
+                TrackedItems[downloadId] = state;
             }
 
             var isBackgroundRun = remoteEpisode?.Series != null &&
@@ -569,9 +570,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             {
                 _diskProvider.EnsureFolder(workingFolder);
                 GetMaxConcurrentDownloads();
-                EnqueueBackgroundJob(downloadPath, state, () => StreamDownloadToDiskAsync(url, filename, downloadPath, state));
+                EnqueueBackgroundJob(state.DownloadId, state, () => StreamDownloadToDiskAsync(url, filename, downloadPath, state));
                 PersistTrackedItems();
-                return downloadPath;
+                return state.DownloadId;
             }
 
             PersistTrackedItems();
@@ -1336,7 +1337,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         {
                             state.Status = DownloadItemStatus.Failed;
                             state.ErrorMessage = "Empty response from HTTPS server";
-                            TrackedItems.TryRemove(downloadPath, out _);
+                            TrackedItems.TryRemove(state.DownloadId ?? downloadPath, out _);
                             PersistTrackedItems(immediate: true);
                             throw new DownloadClientException(state.ErrorMessage);
                         }
@@ -1356,7 +1357,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     state.SpeedBytesPerSec = totalBytes / elapsedDirectSec;
                     state.Status = DownloadItemStatus.Completed;
                     PersistTrackedItems(immediate: true);
-                    return state.OutputPath ?? downloadPath;
+                    return state.DownloadId ?? downloadPath;
                 }
 
                 var response = await ExecuteSingleHttpGetAsync(remoteEpisode, indexer, url, downloadPath, state, s3AccessKey, s3SecretKey, hasS3Auth).ConfigureAwait(false);
@@ -1382,12 +1383,12 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     state.Status = DownloadItemStatus.Completed;
                     PersistTrackedItems(immediate: true);
                     _logger.Debug("Downloaded archive {0} to {1}", filename, downloadPath);
-                    return downloadPath;
+                    return state.DownloadId ?? downloadPath;
                 }
 
                 state.Status = DownloadItemStatus.Failed;
                 state.ErrorMessage = "Empty response from HTTPS server";
-                TrackedItems.TryRemove(downloadPath, out _);
+                TrackedItems.TryRemove(state.DownloadId ?? downloadPath, out _);
                 PersistTrackedItems(immediate: true);
                 throw new DownloadClientException(state.ErrorMessage);
             }
@@ -1495,7 +1496,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         _logger.Warn("InternetArchive anonymous request also failed with {0}.", response.StatusCode);
                         state.Status = DownloadItemStatus.Failed;
                         state.ErrorMessage = $"HTTP {(int)response.StatusCode} ({response.StatusCode}) - Authentication required. Please configure S3 Access and Secret keys.";
-                        TrackedItems.TryRemove(downloadPath, out _);
+                        TrackedItems.TryRemove(state.DownloadId ?? downloadPath, out _);
                         throw new DownloadClientException(state.ErrorMessage);
                     }
                 }
@@ -1504,7 +1505,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     _logger.Warn("InternetArchive request failed with {0}.", response.StatusCode);
                     state.Status = DownloadItemStatus.Failed;
                     state.ErrorMessage = $"HTTP {(int)response.StatusCode} ({response.StatusCode}) - Authentication required. Please configure S3 Access and Secret keys.";
-                    TrackedItems.TryRemove(downloadPath, out _);
+                    TrackedItems.TryRemove(state.DownloadId ?? downloadPath, out _);
                     throw new DownloadClientException(state.ErrorMessage);
                 }
             }
@@ -1822,7 +1823,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                     if (filePath.EndsWith(".ia.part", StringComparison.OrdinalIgnoreCase))
                     {
                         var targetPath = filePath[..^8];
-                        if (!TrackedItems.TryGetValue(targetPath, out var activeState) ||
+                        if (!TryGetTrackedByOutputPath(targetPath, out var activeState) ||
                             activeState.Status is not (DownloadItemStatus.Downloading or DownloadItemStatus.Queued))
                         {
                             _logger.Info("Deleting stale Internet Archive partial download '{0}'", filePath);
@@ -1833,7 +1834,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         continue;
                     }
 
-                    if (TrackedItems.ContainsKey(filePath) || _downloadHistoryService == null)
+                    if (TryGetTrackedByOutputPath(filePath, out _) || _downloadHistoryService == null)
                     {
                         continue;
                     }
@@ -1912,7 +1913,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
                         foreach (var ext in candidateExtensions)
                         {
                             var candidatePath = Path.Combine(workingFolder, baseName + ext);
-                            if (TrackedItems.ContainsKey(candidatePath))
+                            if (TryGetTrackedByOutputPath(candidatePath, out _))
                             {
                                 isTrackedOrCleaned = true;
                                 break;
@@ -1942,6 +1943,27 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
             }
 
             return changed;
+        }
+
+        private static bool TryGetTrackedByOutputPath(string path, out InternetArchiveDownloadState state)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                state = null;
+                return false;
+            }
+
+            if (TrackedItems.TryGetValue(path, out state))
+            {
+                return true;
+            }
+
+            state = TrackedItems.Values.FirstOrDefault(s =>
+                s != null &&
+                !string.IsNullOrWhiteSpace(s.OutputPath) &&
+                string.Equals(s.OutputPath, path, StringComparison.OrdinalIgnoreCase));
+
+            return state != null;
         }
 
         private bool ShouldAutoDeleteByHistory(DownloadHistory history)

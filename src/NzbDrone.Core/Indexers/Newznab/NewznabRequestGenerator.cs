@@ -7,6 +7,7 @@ using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.ThingiProvider;
 
 namespace NzbDrone.Core.Indexers.Newznab
@@ -210,7 +211,16 @@ namespace NzbDrone.Core.Indexers.Newznab
 
         private IList<int> GetSearchCategories(SearchCriteriaBase searchCriteria)
         {
-            return Settings?.Categories?.Distinct().ToList() ?? new List<int>();
+            var configured = Settings?.Categories?.Distinct().ToList() ?? new List<int>();
+            if (configured.Count == 0 || searchCriteria?.Series == null)
+            {
+                return configured;
+            }
+
+            return PlatformCompatibilityValidator.ScopeNewznabCategoriesForPlatform(
+                configured,
+                searchCriteria.Series.TitleSlug,
+                searchCriteria.Series.Title);
         }
 
         private static readonly Regex SearchHostilePunctuationRegex = new(

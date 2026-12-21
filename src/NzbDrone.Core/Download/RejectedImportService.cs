@@ -66,6 +66,7 @@ public class RejectedImportService : IRejectedImportService
         var autoFailReason = reasons.FirstOrDefault(r =>
             r is ImportRejectionReason.CrossPlatformMatchImported or
                 ImportRejectionReason.ArchiveFile or
+                ImportRejectionReason.HiddenRegion or
                 ImportRejectionReason.UnverifiedRomHash or
                 ImportRejectionReason.PlatformFormatRejected or
                 ImportRejectionReason.UnsupportedExtension);

@@ -281,6 +281,13 @@ namespace NzbDrone.Core.Bios
             }
 
             var fileName = Path.GetFileName(sourceFilePath);
+            if (string.Equals(fileName, "PS3UPDAT.PUP", StringComparison.OrdinalIgnoreCase) &&
+                IsInsidePs3DiscUpdateDirectory(sourceFilePath))
+            {
+                _logger.Debug("Skipping PS3 disc bundled firmware updater '{0}' (not a standalone system BIOS).", sourceFilePath);
+                return false;
+            }
+
             if (TryGetBiosFile(fileName, out var biosFile, series.TitleSlug))
             {
                 var isValid = VerifyBios(sourceFilePath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
@@ -328,6 +335,17 @@ namespace NzbDrone.Core.Bios
             }
 
             return InstallVerifiedBiosFile(sourceFilePath, matchedBios, series, move, sourceFilePath);
+        }
+
+        private static bool IsInsidePs3DiscUpdateDirectory(string filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+            {
+                return false;
+            }
+
+            var normalized = filePath.Replace('\\', '/');
+            return normalized.Contains("/PS3_UPDATE/", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool InstallVerifiedBiosFile(string sourceFilePath, BiosFile biosFile, Platform series, bool move, string historySourcePath)

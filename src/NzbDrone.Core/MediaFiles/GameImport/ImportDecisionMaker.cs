@@ -234,6 +234,11 @@ namespace NzbDrone.Core.MediaFiles.GameImport
             {
                 decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.UnableToParse, "Unable to parse file"));
             }
+            catch (FileNotFoundException)
+            {
+                _logger.Debug("Skipping import decision for missing file: {0}", localEpisode.Path);
+                decision = new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.InvalidFilePath, "File no longer exists on disk"));
+            }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Couldn't import file. {0}", localEpisode.Path);

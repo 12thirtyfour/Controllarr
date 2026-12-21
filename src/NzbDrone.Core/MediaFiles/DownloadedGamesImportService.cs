@@ -340,16 +340,24 @@ namespace NzbDrone.Core.MediaFiles
                     MediaFileExtensions.PatchExtensions.Contains(ext))
                 {
                     var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(candidateFile, series);
+                    handledPaths.Add(candidateFile);
                     if (patchOutcome != null && patchOutcome.Success)
                     {
-                        handledPaths.Add(candidateFile);
                         patchResults.Add(new ImportResult(new ImportDecision(new LocalGame
                         {
                             Path = patchOutcome.OutputRomPath ?? candidateFile,
                             Series = series
                         })));
-                        continue;
                     }
+                    else
+                    {
+                        var patchMessage = !string.IsNullOrWhiteSpace(patchOutcome?.Message)
+                            ? patchOutcome.Message
+                            : $"Patch file '{Path.GetFileName(candidateFile)}' could not be applied to a matching base ROM in your library";
+                        patchResults.Add(RejectionResult(ImportRejectionReason.UnsupportedExtension, patchMessage));
+                    }
+
+                    continue;
                 }
 
                 remainingVideoFiles.Add(candidateFile);

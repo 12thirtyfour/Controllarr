@@ -130,6 +130,22 @@ namespace NzbDrone.Core.DecisionEngine
                             continue;
                         }
 
+                        if (!PlatformCompatibilityValidator.IsReleaseCategoryCompatibleWithPlatform(
+                                report.Categories,
+                                report.CategoryText,
+                                report.Title,
+                                searchCriteria.Series.TitleSlug,
+                                searchCriteria.Series.Title))
+                        {
+                            _logger.Debug(
+                                "Skipping release '{0}' because indexer category [{1}] does not match platform '{2}'",
+                                report.Title,
+                                report.Categories != null && report.Categories.Count > 0 ? string.Join(",", report.Categories) : report.CategoryText,
+                                searchCriteria.Series.Title);
+                            reportNumber++;
+                            continue;
+                        }
+
                         searchSeriesCompatible = true;
                     }
 

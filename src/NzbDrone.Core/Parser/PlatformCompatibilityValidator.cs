@@ -33,6 +33,100 @@ namespace NzbDrone.Core.Parser
             return !string.IsNullOrWhiteSpace(targetSlug) && ArcadePlatforms.Contains(targetSlug);
         }
 
+        private static readonly Dictionary<int, string[]> NewznabConsoleCategoryMap = new()
+        {
+            { 1010, new[] { "nds" } },
+            { 1020, new[] { "psp" } },
+            { 1030, new[] { "wii" } },
+            { 1040, new[] { "xbox" } },
+            { 1050, new[] { "xbox360" } },
+            { 1060, new[] { "wiiware", "wiivc" } },
+            { 1070, new[] { "xbox360" } },
+            { 1080, new[] { "ps3" } },
+            { 1110, new[] { "3ds", "3dseshop", "3dsvc" } },
+            { 1120, new[] { "psvita" } },
+            { 1130, new[] { "wiiu", "wiiueshop", "wiiuvc" } },
+            { 1140, new[] { "xboxone" } },
+            { 1180, new[] { "ps4" } }
+        };
+
+        public static IList<int> ScopeNewznabCategoriesForPlatform(IEnumerable<int> configuredCategories, string platformSlug, string platformTitle)
+        {
+            var original = configuredCategories?.Distinct().ToList() ?? new List<int>();
+            if (original.Count == 0 || (string.IsNullOrWhiteSpace(platformSlug) && string.IsNullOrWhiteSpace(platformTitle)))
+            {
+                return original;
+            }
+
+            var targetSlug = NormalizePlatformSlug(platformSlug, platformTitle);
+            if (string.IsNullOrWhiteSpace(targetSlug))
+            {
+                return original;
+            }
+
+            var matchingSubcategories = original
+                .Where(c => NewznabConsoleCategoryMap.TryGetValue(c, out var slugs) &&
+                            slugs.Any(s => IsPlatformMatch(s, targetSlug)))
+                .ToList();
+
+            if (matchingSubcategories.Count > 0)
+            {
+                if (original.Contains(1090) && !matchingSubcategories.Contains(1090))
+                {
+                    matchingSubcategories.Add(1090);
+                }
+
+                return matchingSubcategories;
+            }
+
+            var nonSpecific = original
+                .Where(c => !NewznabConsoleCategoryMap.ContainsKey(c))
+                .ToList();
+
+            return nonSpecific.Count > 0 ? nonSpecific : original;
+        }
+
+        public static bool IsReleaseCategoryCompatibleWithPlatform(
+            IEnumerable<int> categories,
+            string categoryText,
+            string releaseTitle,
+            string platformSlug,
+            string platformTitle)
+        {
+            var targetSlug = NormalizePlatformSlug(platformSlug, platformTitle);
+            if (string.IsNullOrWhiteSpace(targetSlug))
+            {
+                return true;
+            }
+
+            if (categories != null)
+            {
+                var specificCats = categories
+                    .Where(c => NewznabConsoleCategoryMap.ContainsKey(c))
+                    .Distinct()
+                    .ToList();
+
+                if (specificCats.Count > 0 &&
+                    !specificCats.Any(c => NewznabConsoleCategoryMap[c].Any(s => IsPlatformMatch(s, targetSlug))))
+                {
+                    return false;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(categoryText))
+            {
+                var catPlatforms = DetectPlatforms(categoryText);
+                if (catPlatforms.Count > 0 &&
+                    !catPlatforms.Any(p => IsPlatformMatch(p, targetSlug)) &&
+                    !DetectPlatforms(releaseTitle).Any(p => IsPlatformMatch(p, targetSlug)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private static readonly HashSet<string> DiscExclusiveExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".iso", ".chd", ".cso", ".cue", ".gdi", ".cdi", ".rvz", ".wbfs", ".wua", ".wux", ".wud"
