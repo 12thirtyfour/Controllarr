@@ -37,6 +37,15 @@ namespace NzbDrone.Core.Platforms
 
         public void SetGameMonitoredStatus(Platform platform, MonitoringOptions monitoringOptions)
         {
+            var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
+            if (hiddenRegions.Count > 0 && platform.Seasons != null)
+            {
+                foreach (var hiddenSeason in platform.Seasons.Where(s => hiddenRegions.Contains(s.SeasonNumber)))
+                {
+                    hiddenSeason.Monitored = false;
+                }
+            }
+
             // Update the platform without changing the games
             if (monitoringOptions == null)
             {
@@ -52,7 +61,7 @@ namespace NzbDrone.Core.Platforms
 
                 foreach (var game in games)
                 {
-                    game.Monitored = selectedGameIds.Contains(game.CatalogId);
+                    game.Monitored = !hiddenRegions.Contains(game.RegionNumber) && selectedGameIds.Contains(game.CatalogId);
                     if (game.Monitored)
                     {
                         activeRegions.Add(game.RegionNumber);
@@ -66,7 +75,7 @@ namespace NzbDrone.Core.Platforms
 
                 foreach (var region in platform.Seasons)
                 {
-                    if (activeRegions.Contains(region.SeasonNumber))
+                    if (!hiddenRegions.Contains(region.SeasonNumber) && activeRegions.Contains(region.SeasonNumber))
                     {
                         region.Monitored = true;
                     }
@@ -107,6 +116,12 @@ namespace NzbDrone.Core.Platforms
             foreach (var region in platform.Seasons)
             {
                 var regionNumber = region.SeasonNumber;
+
+                if (hiddenRegions.Contains(regionNumber))
+                {
+                    region.Monitored = false;
+                    continue;
+                }
 
                 if (monitoringOptions.Monitor == MonitorTypes.None)
                 {
@@ -185,6 +200,7 @@ namespace NzbDrone.Core.Platforms
                     {
                         item.Monitored = item.RegionNumber >= 0 &&
                                          item.RegionNumber != GameCatalogProxy.RegionBios &&
+                                         !hiddenRegions.Contains(item.RegionNumber) &&
                                          item.RomFileId == 0;
                     }
                 }

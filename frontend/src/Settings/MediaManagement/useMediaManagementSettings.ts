@@ -28,6 +28,7 @@ export interface MediaManagementSettingsModel {
   seasonPackUpgrade: string;
   seasonPackUpgradeThreshold: number;
   autoDownloadRequiredBios: boolean;
+  hiddenRegions?: string;
   gitHubToken?: string;
 }
 

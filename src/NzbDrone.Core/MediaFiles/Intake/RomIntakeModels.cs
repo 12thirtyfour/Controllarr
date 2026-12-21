@@ -218,7 +218,8 @@ namespace NzbDrone.Core.MediaFiles.Intake
         Duplicate = 1,
         Unverified = 2,
         Corrupt = 3,
-        Bios = 4
+        Bios = 4,
+        HiddenRegion = 5
     }
 
     public enum RomIntakeCommitMode
@@ -251,6 +252,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
         public DatEntry DatEntry { get; set; }
         public string DatFileName { get; set; }
         public string GameName { get; set; }
+        public int? RegionNumber { get; set; }
         public string RegionFolder { get; set; }
         public RomFile DuplicateLibraryFile { get; set; }
         public bool VerifiedViaDiscConversion { get; set; }
@@ -590,6 +592,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
     {
         public bool Imported { get; set; }
         public bool SkippedDuplicate { get; set; }
+        public bool SkippedHiddenRegion { get; set; }
         public bool Failed { get; set; }
         public bool UsedDirectImportApproved { get; set; }
         public bool NeedsPlatformRefresh { get; set; }

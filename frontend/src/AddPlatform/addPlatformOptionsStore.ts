@@ -97,6 +97,38 @@ export function normalizeRegionOrder(order?: number[]): number[] {
   return result;
 }
 
+export function parseHiddenRegions(raw?: string | number[] | null): number[] {
+  const validIds = new Set(DEFAULT_REGION_ORDER);
+  const result = new Set<number>();
+
+  const tokens = Array.isArray(raw)
+    ? raw.map((id) => Number(id))
+    : typeof raw === 'string'
+      ? raw
+          .split(',')
+          .map((token) => token.trim())
+          .filter(Boolean)
+          .map((token) => Number(token))
+      : [];
+
+  for (const num of tokens) {
+    if (!Number.isFinite(num)) {
+      continue;
+    }
+
+    const canonical = num === 99 ? -1 : num;
+    if (validIds.has(canonical)) {
+      result.add(canonical);
+    }
+  }
+
+  return Array.from(result).sort((a, b) => a - b);
+}
+
+export function serializeHiddenRegions(ids: number[]): string {
+  return parseHiddenRegions(ids).join(',');
+}
+
 export interface AddPlatformOptions {
   rootFolderPath: string;
   importMode?: string;

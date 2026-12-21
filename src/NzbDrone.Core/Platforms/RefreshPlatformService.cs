@@ -165,6 +165,12 @@ namespace NzbDrone.Core.Platforms
             foreach (var season in seasons)
             {
                 season.Title = GameCatalogProxy.GetRegionDisplayName(season.SeasonNumber);
+                if (HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+                {
+                    season.Monitored = false;
+                    continue;
+                }
+
                 var existingSeason = series.Seasons?.FirstOrDefault(s => s.SeasonNumber == season.SeasonNumber);
 
                 if (existingSeason == null)

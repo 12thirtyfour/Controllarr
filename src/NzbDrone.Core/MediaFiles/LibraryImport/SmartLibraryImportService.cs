@@ -379,6 +379,13 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     return;
                 }
 
+                if (candidate.Status == RomIntakeStatus.HiddenRegion)
+                {
+                    jobRecord?.SyncCounters(processedCount, result);
+                    MaybeEmitProgressLog(jobRecord, processedCount, ref lastProgressLogUtc);
+                    return;
+                }
+
                 if (candidate.Status == RomIntakeStatus.Duplicate)
                 {
                     result.SkippedDuplicateCount++;
@@ -484,6 +491,10 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 else if (commitResult.SkippedDuplicate)
                 {
                     result.SkippedDuplicateCount++;
+                }
+                else if (commitResult.SkippedHiddenRegion)
+                {
+                    // Intentionally skipped because region is hidden in Collection Settings
                 }
                 else
                 {
@@ -1015,6 +1026,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
             foreach (var candidate in intakeScan.Candidates)
             {
+                if (candidate.Status == RomIntakeStatus.HiddenRegion)
+                {
+                    continue;
+                }
+
                 if (candidate.Status is RomIntakeStatus.Unverified or RomIntakeStatus.Corrupt ||
                     string.IsNullOrWhiteSpace(candidate.PlatformSlug))
                 {
@@ -1232,6 +1248,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 lock (_lock)
                 {
                     _processedCount++;
+                    if (candidate?.Status == RomIntakeStatus.HiddenRegion)
+                    {
+                        return;
+                    }
+
                     if (candidate == null ||
                         candidate.Status is RomIntakeStatus.Unverified or RomIntakeStatus.Corrupt ||
                         string.IsNullOrWhiteSpace(candidate.PlatformSlug))

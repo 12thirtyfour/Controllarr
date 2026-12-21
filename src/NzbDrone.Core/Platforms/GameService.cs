@@ -225,6 +225,12 @@ namespace NzbDrone.Core.Platforms
         public void SetEpisodeMonitored(int episodeId, bool monitored)
         {
             var episode = _episodeRepository.Get(episodeId);
+            if (monitored && HiddenRegionsHelper.IsRegionHidden(_configService, episode.RegionNumber))
+            {
+                _logger.Debug("Keeping Game:{0} unmonitored because region {1} is hidden.", episodeId, episode.RegionNumber);
+                monitored = false;
+            }
+
             _episodeRepository.SetMonitoredFlat(episode, monitored);
 
             _logger.Debug("Monitored flag for Episode:{0} was set to {1}", episodeId, monitored);
@@ -232,17 +238,52 @@ namespace NzbDrone.Core.Platforms
 
         public void SetMonitored(IEnumerable<int> ids, bool monitored)
         {
+            if (monitored)
+            {
+                var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
+                if (hiddenRegions.Count > 0)
+                {
+                    var games = GetEpisodes(ids);
+                    var allowedIds = games.Where(g => !hiddenRegions.Contains(g.RegionNumber)).Select(g => g.Id).ToList();
+                    if (allowedIds.Count == 0)
+                    {
+                        return;
+                    }
+
+                    _episodeRepository.SetMonitored(allowedIds, true);
+                    return;
+                }
+            }
+
             _episodeRepository.SetMonitored(ids, monitored);
         }
 
         public void SetEpisodeMonitoredBySeason(int seriesId, int seasonNumber, bool monitored)
         {
+            if (monitored && HiddenRegionsHelper.IsRegionHidden(_configService, seasonNumber))
+            {
+                _logger.Debug("Keeping region {0} on platform {1} unmonitored because it is hidden.", seasonNumber, seriesId);
+                monitored = false;
+            }
+
             _episodeRepository.SetMonitoredBySeason(seriesId, seasonNumber, monitored);
         }
 
         public List<int> SetEpisodeMonitoredBySeries(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason)
         {
-            return _episodeRepository.SetMonitored(seriesId, monitor, firstSeason, lastSeason);
+            var monitoredRegions = _episodeRepository.SetMonitored(seriesId, monitor, firstSeason, lastSeason) ?? new List<int>();
+            var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
+            if (hiddenRegions.Count > 0)
+            {
+                foreach (var region in hiddenRegions.Where(r => r >= 0))
+                {
+                    _episodeRepository.SetMonitoredBySeason(seriesId, region, false);
+                }
+
+                monitoredRegions = monitoredRegions.Where(r => !hiddenRegions.Contains(r)).ToList();
+            }
+
+            return monitoredRegions;
         }
 
         public void UpdateEpisodes(List<Game> episodes)

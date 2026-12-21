@@ -8,6 +8,7 @@ using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.MetadataSource;
@@ -35,6 +36,7 @@ namespace NzbDrone.Core.Platforms
         private readonly IAddPlatformValidator _addSeriesValidator;
         private readonly IDiskProvider _diskProvider;
         private readonly IRootFolderService _rootFolderService;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public AddPlatformService(IPlatformService seriesService,
@@ -46,7 +48,8 @@ namespace NzbDrone.Core.Platforms
                                 IAddPlatformValidator addSeriesValidator,
                                 IDiskProvider diskProvider,
                                 IRootFolderService rootFolderService,
-                                Logger logger)
+                                Logger logger,
+                                IConfigService configService = null)
         {
             _seriesService = seriesService;
             _episodeService = episodeService;
@@ -57,6 +60,7 @@ namespace NzbDrone.Core.Platforms
             _addSeriesValidator = addSeriesValidator;
             _diskProvider = diskProvider;
             _rootFolderService = rootFolderService;
+            _configService = configService;
             _logger = logger;
         }
 
@@ -217,11 +221,17 @@ namespace NzbDrone.Core.Platforms
                     e.CatalogId == gameEntry.CatalogId ||
                     string.Equals(e.Title, gameEntry.Title, StringComparison.OrdinalIgnoreCase));
 
+                var isRegionHidden = HiddenRegionsHelper.IsRegionHidden(_configService, gameEntry.RegionNumber);
+
                 if (matchingEpisode != null)
                 {
-                    if (!matchingEpisode.Monitored)
+                    if (!isRegionHidden && !matchingEpisode.Monitored)
                     {
                         _episodeService.SetEpisodeMonitored(matchingEpisode.Id, true);
+                    }
+                    else if (isRegionHidden && matchingEpisode.Monitored)
+                    {
+                        _episodeService.SetEpisodeMonitored(matchingEpisode.Id, false);
                     }
                 }
                 else if (_episodeService != null)
@@ -233,17 +243,24 @@ namespace NzbDrone.Core.Platforms
                         .Max() + 1;
 
                     gameEntry.GameNumber = nextEpisodeNum;
-                    var newEpisode = _gameCatalogService.CreateEpisodeForGame(gameEntry, existingPlatform.Id, true);
+                    var newEpisode = _gameCatalogService.CreateEpisodeForGame(gameEntry, existingPlatform.Id, !isRegionHidden);
                     _episodeService.InsertMany(new List<Game> { newEpisode });
                 }
 
                 var regionSeason = existingPlatform.Seasons?.FirstOrDefault(s => s.SeasonNumber == gameEntry.RegionNumber);
-                if (regionSeason != null && !regionSeason.Monitored)
+                if (regionSeason != null)
                 {
-                    regionSeason.Monitored = true;
+                    if (isRegionHidden)
+                    {
+                        regionSeason.Monitored = false;
+                    }
+                    else if (!regionSeason.Monitored)
+                    {
+                        regionSeason.Monitored = true;
+                    }
                 }
 
-                if (!existingPlatform.Monitored)
+                if (!isRegionHidden && !existingPlatform.Monitored)
                 {
                     existingPlatform.Monitored = true;
                 }
@@ -311,10 +328,13 @@ namespace NzbDrone.Core.Platforms
                     _diskProvider.CreateFolder(series.Path);
                 }
 
-                var biosPath = Path.Combine(series.Path, "BIOS");
-                if (!_diskProvider.FolderExists(biosPath))
+                if (!HiddenRegionsHelper.IsBiosHidden(_configService))
                 {
-                    _diskProvider.CreateFolder(biosPath);
+                    var biosPath = Path.Combine(series.Path, "BIOS");
+                    if (!_diskProvider.FolderExists(biosPath))
+                    {
+                        _diskProvider.CreateFolder(biosPath);
+                    }
                 }
 
                 if (series.RegionFolder && series.Seasons != null)
@@ -502,6 +522,17 @@ namespace NzbDrone.Core.Platforms
                          newSeries.AddOptions.Monitor != MonitorTypes.Skip)
                 {
                     newSeries.Monitored = true;
+                }
+            }
+
+            if (newSeries.Seasons != null)
+            {
+                foreach (var season in newSeries.Seasons)
+                {
+                    if (HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+                    {
+                        season.Monitored = false;
+                    }
                 }
             }
 

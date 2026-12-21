@@ -2,6 +2,7 @@ using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.PlatformPass;
@@ -12,11 +13,16 @@ public class PlatformPassController : Controller
 {
     private readonly IPlatformService _seriesService;
     private readonly IGameMonitoredService _episodeMonitoredService;
+    private readonly IConfigService? _configService;
 
-    public PlatformPassController(IPlatformService seriesService, IGameMonitoredService episodeMonitoredService)
+    public PlatformPassController(
+        IPlatformService seriesService,
+        IGameMonitoredService episodeMonitoredService,
+        IConfigService? configService = null)
     {
         _seriesService = seriesService;
         _episodeMonitoredService = episodeMonitoredService;
+        _configService = configService;
     }
 
     [HttpPost]
@@ -42,7 +48,7 @@ public class PlatformPassController : Controller
 
                     if (season != null)
                     {
-                        seriesSeason.Monitored = season.Monitored;
+                        seriesSeason.Monitored = !HiddenRegionsHelper.IsRegionHidden(_configService, seriesSeason.SeasonNumber) && season.Monitored;
                     }
                 }
             }

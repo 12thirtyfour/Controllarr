@@ -62,12 +62,18 @@ namespace NzbDrone.Core.Configuration
                     continue;
                 }
 
-                var equal = configValue.Value.ToString().Equals(currentValue.ToString());
+                var rawNewValue = configValue.Value.ToString();
+                if (string.Equals(configValue.Key, nameof(HiddenRegions), StringComparison.OrdinalIgnoreCase))
+                {
+                    rawNewValue = HiddenRegionsHelper.NormalizeHiddenRegionsString(rawNewValue);
+                }
+
+                var equal = rawNewValue.Equals(currentValue.ToString());
 
                 if (!equal)
                 {
                     hasUpdated = true;
-                    SetValue(configValue.Key, configValue.Value.ToString());
+                    SetValue(configValue.Key, rawNewValue);
                 }
             }
 
@@ -362,6 +368,13 @@ namespace NzbDrone.Core.Configuration
             get { return GetValueBoolean("AutoDownloadRequiredBios", false); }
 
             set { SetValue("AutoDownloadRequiredBios", value); }
+        }
+
+        public string HiddenRegions
+        {
+            get { return GetValue("HiddenRegions", string.Empty); }
+
+            set { SetValue("HiddenRegions", HiddenRegionsHelper.NormalizeHiddenRegionsString(value)); }
         }
 
         public bool SetupWizardCompleted

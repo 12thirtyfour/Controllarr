@@ -55,6 +55,8 @@ public class MediaManagementSettingsResource : RestResource
     public bool RequireUserConfirmationForBatchConversions { get; set; }
 
     public bool AutoDownloadRequiredBios { get; set; }
+
+    public string? HiddenRegions { get; set; }
 }
 
 public static class MediaManagementConfigResourceMapper
@@ -89,7 +91,8 @@ public static class MediaManagementConfigResourceMapper
             AutoCompressDiscsToChd = model.AutoCompressDiscsToChd,
             DeleteOriginalAfterConversion = model.DeleteOriginalAfterConversion,
             RequireUserConfirmationForBatchConversions = model.RequireUserConfirmationForBatchConversions,
-            AutoDownloadRequiredBios = model.AutoDownloadRequiredBios
+            AutoDownloadRequiredBios = model.AutoDownloadRequiredBios,
+            HiddenRegions = model.HiddenRegions
         };
     }
 }

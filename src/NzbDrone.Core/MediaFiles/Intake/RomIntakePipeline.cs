@@ -890,6 +890,19 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 return result;
             }
 
+            var candidateRegion = candidate.Status == RomIntakeStatus.Bios
+                ? GameCatalogProxy.RegionBios
+                : (candidate.MatchedGame?.RegionNumber ?? candidate.RegionNumber);
+            if (candidate.Status == RomIntakeStatus.HiddenRegion ||
+                (candidateRegion.HasValue && HiddenRegionsHelper.IsRegionHidden(_configService, candidateRegion.Value)))
+            {
+                result.SkippedHiddenRegion = true;
+                result.Error = candidateRegion.HasValue
+                    ? $"Region '{GameCatalogProxy.GetRegionDisplayName(candidateRegion.Value)}' is hidden in Collection Settings"
+                    : "Region is hidden in Collection Settings";
+                return result;
+            }
+
             string tempExtractDir = null;
             try
             {
@@ -1042,6 +1055,14 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         PlatformSlug = candidate.PlatformSlug ?? targetPlatform.TitleSlug
                     };
                     candidate.MatchedGame = ResolveMatchedGame(candidate, matchWrapper, targetPlatform, cachedGameIndex, resolveContext);
+                }
+
+                if (candidate.MatchedGame != null &&
+                    HiddenRegionsHelper.IsRegionHidden(_configService, candidate.MatchedGame.RegionNumber))
+                {
+                    result.SkippedHiddenRegion = true;
+                    result.Error = $"Region '{GameCatalogProxy.GetRegionDisplayName(candidate.MatchedGame.RegionNumber)}' is hidden in Collection Settings";
+                    return result;
                 }
 
                 if (candidate.MatchedGame != null && _importApprovedGames != null)
@@ -2620,19 +2641,21 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 slug = builtIn.Slug;
             }
 
+            var isBiosHidden = HiddenRegionsHelper.IsBiosHidden(_configService);
             return new RomIntakeCandidate
             {
                 FilePath = filePath,
                 FileName = fileName,
                 Size = size,
-                Status = RomIntakeStatus.Bios,
+                Status = isBiosHidden ? RomIntakeStatus.HiddenRegion : RomIntakeStatus.Bios,
+                RegionNumber = GameCatalogProxy.RegionBios,
                 PlatformSlug = slug,
                 PlatformName = name,
                 PlatformCatalogId = catalogId,
                 ExistingPlatform = matchedPlatform,
                 RegionFolder = "BIOS",
                 GameName = biosFile?.Description ?? fileName,
-                Reason = "Verified BIOS file"
+                Reason = isBiosHidden ? "Region 'BIOS' is hidden in Collection Settings" : "Verified BIOS file"
             };
         }
 
@@ -2728,6 +2751,24 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 matchedGame = ResolveMatchedGame(candidate, match, existingPlatform, gameIndex, context);
             }
 
+            var resolvedRegion = ResolveCandidateRegionNumber(candidate, match, matchedGame, context);
+            candidate.RegionNumber = resolvedRegion;
+            if (HiddenRegionsHelper.IsRegionHidden(_configService, resolvedRegion))
+            {
+                candidate.DatEntry = match.DatEntry;
+                candidate.DatFileName = match.DatFile?.Name;
+                candidate.PlatformSlug = slug;
+                candidate.PlatformName = platformName;
+                candidate.PlatformCatalogId = platformCatalogId;
+                candidate.ExistingPlatform = existingPlatform;
+                candidate.MatchedGame = matchedGame;
+                candidate.GameName = match.DatEntry.GameName ?? Path.GetFileNameWithoutExtension(candidate.FileName);
+                candidate.RegionFolder = GameCatalogProxy.GetRegionFolderName(resolvedRegion);
+                candidate.Status = RomIntakeStatus.HiddenRegion;
+                candidate.Reason = $"Region '{GameCatalogProxy.GetRegionDisplayName(resolvedRegion)}' is hidden in Collection Settings";
+                return candidate;
+            }
+
             var isDuplicate = false;
             if (context.CheckLibraryDuplicates)
             {
@@ -2789,6 +2830,84 @@ namespace NzbDrone.Core.MediaFiles.Intake
             }
 
             return candidate;
+        }
+
+        private int ResolveCandidateRegionNumber(
+            RomIntakeCandidate candidate,
+            DatEntryWithPlatform match,
+            Game matchedGame,
+            RomIntakeContext context)
+        {
+            if (candidate?.Status == RomIntakeStatus.Bios)
+            {
+                return GameCatalogProxy.RegionBios;
+            }
+
+            if (matchedGame != null)
+            {
+                return matchedGame.RegionNumber;
+            }
+
+            if (match?.DatEntry != null)
+            {
+                var matchedDatEntry = match.DatEntry;
+                var rawFileName = candidate?.FileName ?? string.Empty;
+                var fileNameNoExt = Path.GetFileNameWithoutExtension(rawFileName);
+                var romName = matchedDatEntry.RomName;
+                var datRawName = ResolvePreferredDatRawName(matchedDatEntry);
+                var parsedRom = RomParser.ParseRomName(rawFileName);
+                var parsedDat = !string.IsNullOrWhiteSpace(datRawName) ? RomParser.ParseRomName(datRawName) : null;
+                var bestTitle = !string.IsNullOrWhiteSpace(matchedDatEntry.GameName)
+                    ? matchedDatEntry.GameName
+                    : (parsedRom?.GameTitle ?? fileNameNoExt);
+
+                var matchedDatFile = match.DatFile;
+                if (matchedDatFile == null && matchedDatEntry.DatFileId > 0 && _datCacheService != null && context != null)
+                {
+                    if (!context.DatFileByIdCache.TryGetValue(matchedDatEntry.DatFileId, out matchedDatFile))
+                    {
+                        matchedDatFile = _datCacheService.GetDatFileById(matchedDatEntry.DatFileId);
+                        context.DatFileByIdCache[matchedDatEntry.DatFileId] = matchedDatFile;
+                    }
+                }
+
+                var datCategoryOrName = !string.IsNullOrWhiteSpace(matchedDatFile?.Category)
+                    ? matchedDatFile.Category
+                    : matchedDatFile?.Name;
+                var effectiveVerificationSource = string.IsNullOrWhiteSpace(matchedDatEntry.SmdbPath)
+                    ? datCategoryOrName
+                    : (string.IsNullOrWhiteSpace(datCategoryOrName)
+                        ? $"HTGDB | {matchedDatEntry.SmdbPath}"
+                        : $"{datCategoryOrName} | {matchedDatEntry.SmdbPath}");
+
+                if (RegionHelper.IsBios(bestTitle, datRawName ?? romName, parsedDat?.DumpTags ?? parsedRom?.DumpTags, effectiveVerificationSource))
+                {
+                    return GameCatalogProxy.RegionBios;
+                }
+
+                return GameCatalogProxy.ClassifyRegionAndCategoryDetailed(
+                    datRawName ?? fileNameNoExt,
+                    parsedDat,
+                    effectiveVerificationSource,
+                    allowMagazinesAndBooks: true,
+                    explicitDatRegion: matchedDatEntry.Region,
+                    out _);
+            }
+
+            return candidate?.RegionFolder?.Trim().ToUpperInvariant() switch
+            {
+                "BIOS" => GameCatalogProxy.RegionBios,
+                "US" => GameCatalogProxy.RegionUsa,
+                "EUR" => GameCatalogProxy.RegionEurope,
+                "JPN" => GameCatalogProxy.RegionJapan,
+                "UNLICENSED" => GameCatalogProxy.RegionUnlicensed,
+                "AFTERMARKET & HOMEBREW" => GameCatalogProxy.RegionAftermarketAndHomebrew,
+                "ROM HACKS" => GameCatalogProxy.RegionRomHacks,
+                "UTILITIES" => GameCatalogProxy.RegionUtilities,
+                "MISCELLANEOUS" => GameCatalogProxy.RegionBooksMagazinesAndSamplers,
+                "TRANSLATIONS" => GameCatalogProxy.RegionTranslations,
+                _ => GameCatalogProxy.RegionOtherRegions
+            };
         }
 
         private RomIntakeCommitResult CommitBiosCandidate(

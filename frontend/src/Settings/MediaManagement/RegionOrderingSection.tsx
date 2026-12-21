@@ -19,22 +19,65 @@ import styles from './RegionOrderingSection.module.css';
 interface SortableRegionRowProps {
   item: PlatformRegionItem;
   index: number;
+  isHidden: boolean;
+  onToggleHide: (regionId: number, hidden: boolean) => void;
 }
 
-function SortableRegionRow({ item, index }: SortableRegionRowProps) {
+function SortableRegionRow({
+  item,
+  index,
+  isHidden,
+  onToggleHide,
+}: SortableRegionRowProps) {
   const { ref, handleRef, isDragging } = useSortable({
     id: String(item.id),
     index,
   });
 
+  const handleCheckboxChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      onToggleHide(item.id, event.target.checked);
+    },
+    [item.id, onToggleHide]
+  );
+
+  const stopPropagation = useCallback(
+    (event: React.SyntheticEvent<HTMLElement>) => {
+      event.stopPropagation();
+    },
+    []
+  );
+
   return (
     <div ref={ref} className={styles.rowContainer}>
-      <div className={classNames(styles.row, isDragging && styles.isDragging)}>
+      <div
+        className={classNames(
+          styles.row,
+          isDragging && styles.isDragging,
+          isHidden && styles.isHidden
+        )}
+      >
         <span className={styles.rankBadge}>#{index + 1}</span>
         <div className={styles.info}>
           <span className={styles.label}>{item.label}</span>
           <span className={styles.description}>{item.description}</span>
         </div>
+        <label
+          className={styles.hideToggle}
+          title="Hide this region from platform pages and prevent monitoring or importing"
+          onPointerDown={stopPropagation}
+          onMouseDown={stopPropagation}
+          onClick={stopPropagation}
+        >
+          <input
+            type="checkbox"
+            className={styles.hideCheckbox}
+            checked={isHidden}
+            aria-label={`Hide ${item.label}`}
+            onChange={handleCheckboxChange}
+          />
+          <span className={styles.hideLabel}>Hide</span>
+        </label>
         <div
           ref={handleRef}
           className={styles.dragHandle}
@@ -48,14 +91,39 @@ function SortableRegionRow({ item, index }: SortableRegionRowProps) {
 }
 
 interface RegionOrderingSectionProps {
+  hiddenRegions?: number[];
+  onHiddenRegionsChange?: (hiddenRegions: number[]) => void;
   onOrderChange?: () => void;
 }
 
-function RegionOrderingSection({ onOrderChange }: RegionOrderingSectionProps) {
+function RegionOrderingSection({
+  hiddenRegions = [],
+  onHiddenRegionsChange,
+  onOrderChange,
+}: RegionOrderingSectionProps) {
   const storedOrder = useAddPlatformOption('regionOrder');
   const normalizedOrder = useMemo(
     () => normalizeRegionOrder(storedOrder),
     [storedOrder]
+  );
+  const hiddenSet = useMemo(() => new Set(hiddenRegions), [hiddenRegions]);
+
+  const handleToggleHide = useCallback(
+    (regionId: number, hidden: boolean) => {
+      if (!onHiddenRegionsChange) {
+        return;
+      }
+
+      const next = new Set(hiddenRegions);
+      if (hidden) {
+        next.add(regionId);
+      } else {
+        next.delete(regionId);
+      }
+
+      onHiddenRegionsChange(Array.from(next).sort((a, b) => a - b));
+    },
+    [hiddenRegions, onHiddenRegionsChange]
   );
 
   const [localIds, setLocalIds] = useState<string[] | null>(null);
@@ -107,7 +175,7 @@ function RegionOrderingSection({ onOrderChange }: RegionOrderingSectionProps) {
   return (
     <FieldSet
       legend="Platform Region & Section Ordering (Drag & Drop)"
-      caption="Drag and drop the sections below to customize the display order on every Platform page and set your global 1G1R regional priority."
+      caption="Drag and drop the sections below to customize the display order on every Platform page and set your global 1G1R regional priority. Check Hide on any region to hide it from platform pages and prevent anything in that region from being monitored or imported."
     >
       <div className={styles.container}>
         <div className={styles.headerRow}>
@@ -131,7 +199,13 @@ function RegionOrderingSection({ onOrderChange }: RegionOrderingSectionProps) {
         >
           <div className={styles.list}>
             {displayedItems.map((item, index) => (
-              <SortableRegionRow key={item.id} item={item} index={index} />
+              <SortableRegionRow
+                key={item.id}
+                item={item}
+                index={index}
+                isHidden={hiddenSet.has(item.id)}
+                onToggleHide={handleToggleHide}
+              />
             ))}
           </div>
         </DragDropProvider>

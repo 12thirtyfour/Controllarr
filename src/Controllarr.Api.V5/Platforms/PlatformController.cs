@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.TPL;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Dat;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Datastore.Events;
@@ -48,6 +49,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     private readonly IRootFolderService _rootFolderService;
     private readonly ISearchForNewPlatforms _searchProxy;
     private readonly IDatCacheService? _datCacheService;
+    private readonly IConfigService? _configService;
     private readonly InlineValidator<AddAllPlatformsResource> _addAllValidator = new();
 
     private readonly LockByIdPool _seriesLockPool = new();
@@ -73,7 +75,8 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
                         RootFolderExistsValidator rootFolderExistsValidator,
                         SeriesFolderAsRootFolderValidator seriesFolderAsRootFolderValidator,
                         SeriesSeasonTypeValidator seriesSeasonTypeValidator,
-                        IDatCacheService? datCacheService = null)
+                        IDatCacheService? datCacheService = null,
+                        IConfigService? configService = null)
         : base(signalRBroadcaster)
     {
         _seriesService = seriesService;
@@ -85,6 +88,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         _rootFolderService = rootFolderService;
         _searchProxy = searchProxy;
         _datCacheService = datCacheService;
+        _configService = configService;
 
         _addAllValidator.RuleFor(s => s.RootFolderPath).Cascade(CascadeMode.Stop)
             .NotEmpty()
@@ -244,6 +248,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     public Results<Created<SeriesResource>, NotFound> AddSeries([FromBody] SeriesResource seriesResource)
     {
         var series = _addSeriesService.AddSeries(seriesResource.ToModel());
+        InvalidateAllSeriesCache();
 
         return TypedCreated(series.Id);
     }
@@ -390,6 +395,11 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             }
         }
 
+        if (addedPlatforms.Count > 0)
+        {
+            InvalidateAllSeriesCache();
+        }
+
         return TypedResults.Ok(addedPlatforms.ToResource());
     }
 
@@ -425,10 +435,23 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
                 return TypedResults.NotFound();
             }
 
-            season.Monitored = seasonResource.Monitored;
+            var desiredMonitored = seasonResource.Monitored;
+            if (desiredMonitored && HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+            {
+                desiredMonitored = false;
+            }
+
+            season.Monitored = desiredMonitored;
 
             _seriesService.UpdateSeries(series);
 
+            if (desiredMonitored && !series.Monitored)
+            {
+                series.Monitored = true;
+                _seriesService.UpdateSeries(series, updateEpisodesToMatchSeason: false);
+            }
+
+            InvalidateAllSeriesCache();
             BroadcastResourceChange(ModelAction.Updated, GetSeriesResource(series, false)!);
 
             return TypedResults.Ok(season.ToResource());
@@ -618,6 +641,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     [NonAction]
     public void Handle(GameImportedEvent message)
     {
+        InvalidateAllSeriesCache();
         BroadcastResourceChange(ModelAction.Updated, message.ImportedEpisode.PlatformId);
     }
 
@@ -629,18 +653,21 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             return;
         }
 
+        InvalidateAllSeriesCache();
         BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.PlatformId);
     }
 
     [NonAction]
     public void Handle(PlatformUpdatedEvent message)
     {
+        InvalidateAllSeriesCache();
         BroadcastResourceChange(ModelAction.Updated, message.Series.Id);
     }
 
     [NonAction]
     public void Handle(PlatformEditedEvent message)
     {
+        InvalidateAllSeriesCache();
         var resource = GetSeriesResource(message.Series, false);
 
         if (resource == null)

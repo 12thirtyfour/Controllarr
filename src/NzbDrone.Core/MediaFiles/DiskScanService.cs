@@ -247,7 +247,7 @@ namespace NzbDrone.Core.MediaFiles
 
             ExtractCollectionArchives(series, existingMappedFiles);
 
-            if (_biosService != null)
+            if (_biosService != null && !HiddenRegionsHelper.IsBiosHidden(_configService))
             {
                 try
                 {
@@ -858,7 +858,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (hadLegacyFolder && series.RegionFolder && series.Seasons != null)
             {
-                foreach (var season in series.Seasons.Where(s => s.Monitored))
+                foreach (var season in series.Seasons.Where(s => s.Monitored && !HiddenRegionsHelper.IsRegionHidden(_configService, s.SeasonNumber)))
                 {
                     var regionName = MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(season.SeasonNumber);
                     if (!string.IsNullOrWhiteSpace(regionName))

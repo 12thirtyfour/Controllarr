@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Lifecycle;
 using NzbDrone.Core.Messaging;
@@ -53,6 +54,7 @@ namespace NzbDrone.Core.Platforms
         private static readonly ConcurrentDictionary<int, bool> DeletedSeriesWithFiles = new();
 
         private readonly IManageCommandQueue _commandQueueManager;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public PlatformService(ISeriesRepository seriesRepository,
@@ -60,13 +62,15 @@ namespace NzbDrone.Core.Platforms
                              IGameService episodeService,
                              IBuildSeriesPaths seriesPathBuilder,
                              IManageCommandQueue commandQueueManager,
-                             Logger logger)
+                             Logger logger,
+                             IConfigService configService = null)
         {
             _seriesRepository = seriesRepository;
             _eventAggregator = eventAggregator;
             _episodeService = episodeService;
             _seriesPathBuilder = seriesPathBuilder;
             _commandQueueManager = commandQueueManager;
+            _configService = configService;
             _logger = logger;
         }
 
@@ -237,6 +241,18 @@ namespace NzbDrone.Core.Platforms
         public Platform UpdateSeries(Platform series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true)
         {
             var storedSeries = GetSeries(series.Id);
+            var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
+
+            if (hiddenRegions.Count > 0 && series.Seasons != null)
+            {
+                foreach (var season in series.Seasons)
+                {
+                    if (hiddenRegions.Contains(season.SeasonNumber))
+                    {
+                        season.Monitored = false;
+                    }
+                }
+            }
 
             var episodeMonitoredChanged = false;
 
@@ -250,6 +266,14 @@ namespace NzbDrone.Core.Platforms
                         {
                             foreach (var season in series.Seasons)
                             {
+                                if (hiddenRegions.Contains(season.SeasonNumber))
+                                {
+                                    season.Monitored = false;
+                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, false);
+                                    episodeMonitoredChanged = true;
+                                    continue;
+                                }
+
                                 season.Monitored = true;
                                 _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, true);
                                 episodeMonitoredChanged = true;
@@ -289,6 +313,18 @@ namespace NzbDrone.Core.Platforms
                         foreach (var season in series.Seasons)
                         {
                             var storedSeason = storedSeries?.Seasons?.FirstOrDefault(s => s.SeasonNumber == season.SeasonNumber);
+
+                            if (hiddenRegions.Contains(season.SeasonNumber))
+                            {
+                                season.Monitored = false;
+                                if (storedSeason?.Monitored == true)
+                                {
+                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, false);
+                                    episodeMonitoredChanged = true;
+                                }
+
+                                continue;
+                            }
 
                             if (storedSeason != null && season.Monitored != storedSeason.Monitored)
                             {
@@ -337,8 +373,9 @@ namespace NzbDrone.Core.Platforms
                 return;
             }
 
+            var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
             var monitoredSeasonSet = series.Seasons != null
-                ? series.Seasons.Where(s => s.Monitored).Select(s => s.SeasonNumber).ToHashSet()
+                ? series.Seasons.Where(s => s.Monitored && !hiddenRegions.Contains(s.SeasonNumber)).Select(s => s.SeasonNumber).ToHashSet()
                 : new HashSet<int>();
             var preferInitial = series.RevisionPreference == RevisionPreference.InitialRelease;
             var encryptionPref = series.EncryptionPreference;
@@ -538,7 +575,8 @@ namespace NzbDrone.Core.Platforms
                 return;
             }
 
-            foreach (var group in games.Where(g => g != null && g.PlatformId > 0).GroupBy(g => g.PlatformId))
+            var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
+            foreach (var group in games.Where(g => g != null && g.PlatformId > 0 && !hiddenRegions.Contains(g.RegionNumber)).GroupBy(g => g.PlatformId))
             {
                 var series = _seriesRepository.Get(group.Key);
                 if (series == null)

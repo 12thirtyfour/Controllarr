@@ -39,5 +39,6 @@ public enum ImportRejectionReason
     UnverifiedRomHash,
     CrossPlatformMatchImported,
     UnmonitoredDatMatch,
-    DuplicateLibraryHash
+    DuplicateLibraryHash,
+    HiddenRegion
 }

@@ -1,5 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  parseHiddenRegions,
+  serializeHiddenRegions,
   setAddPlatformOption,
   useAddPlatformOptions,
 } from 'AddPlatform/addPlatformOptionsStore';
@@ -13,6 +16,7 @@ import SelectInput, { SelectInputOption } from 'Components/Form/SelectInput';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import { inputTypes, sizes } from 'Helpers/Props';
+import usePrevious from 'Helpers/Hooks/usePrevious';
 import RegionOrderingSection from 'Settings/MediaManagement/RegionOrderingSection';
 import { useManageMediaManagementSettings } from 'Settings/MediaManagement/useMediaManagementSettings';
 import settingsStyles from 'Settings/Settings.module.css';
@@ -46,6 +50,7 @@ const defaultRevisionPreferenceOptions: SelectInputOption[] = [
 ];
 
 function CollectionSettings() {
+  const queryClient = useQueryClient();
   const addOptions = useAddPlatformOptions();
   const [hasPendingChanges, setHasPendingChanges] = useState(false);
   const {
@@ -55,6 +60,27 @@ function CollectionSettings() {
     saveSettings: saveMediaManagementSettings,
     updateSetting,
   } = useManageMediaManagementSettings();
+  const wasSavingMedia = usePrevious(isSavingMedia);
+
+  useEffect(() => {
+    if (wasSavingMedia && !isSavingMedia) {
+      queryClient.invalidateQueries({ queryKey: ['/platform'] });
+      queryClient.invalidateQueries({ queryKey: ['/game'] });
+      queryClient.invalidateQueries({ queryKey: ['/wanted'] });
+    }
+  }, [wasSavingMedia, isSavingMedia, queryClient]);
+
+  const hiddenRegionIds = useMemo(
+    () => parseHiddenRegions(mediaSettings.hiddenRegions?.value),
+    [mediaSettings.hiddenRegions?.value]
+  );
+
+  const handleHiddenRegionsChange = useCallback(
+    (nextHiddenIds: number[]) => {
+      updateSetting('hiddenRegions', serializeHiddenRegions(nextHiddenIds));
+    },
+    [updateSetting]
+  );
   const [onePerRegion1g1r, setOnePerRegion1g1r] = useState<boolean>(
     () =>
       String(addOptions.collectionStrategy) === 'oneGamePerRegionPerConsole' ||
@@ -331,7 +357,11 @@ function CollectionSettings() {
             </Form>
           </FieldSet>
 
-          <RegionOrderingSection onOrderChange={markDirty} />
+          <RegionOrderingSection
+            hiddenRegions={hiddenRegionIds}
+            onHiddenRegionsChange={handleHiddenRegionsChange}
+            onOrderChange={markDirty}
+          />
         </div>
       </PageContentBody>
     </SettingsPage>

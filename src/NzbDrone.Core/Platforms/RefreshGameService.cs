@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource.Game;
@@ -19,12 +20,14 @@ namespace NzbDrone.Core.Platforms
     {
         private readonly IGameService _gameService;
         private readonly IEventAggregator _eventAggregator;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
-        public RefreshGameService(IGameService gameService, IEventAggregator eventAggregator, Logger logger)
+        public RefreshGameService(IGameService gameService, IEventAggregator eventAggregator, Logger logger, IConfigService configService = null)
         {
             _gameService = gameService;
             _eventAggregator = eventAggregator;
+            _configService = configService;
             _logger = logger;
         }
 
@@ -230,7 +233,16 @@ namespace NzbDrone.Core.Platforms
                     }
 
                     var newTitle = game.Title ?? "TBA";
+                    var mustUnmonitorHidden = !isNewGame &&
+                                              gameToUpdate.Monitored &&
+                                              HiddenRegionsHelper.IsRegionHidden(_configService, game.RegionNumber);
+                    if (mustUnmonitorHidden)
+                    {
+                        gameToUpdate.Monitored = false;
+                    }
+
                     var changed = isNewGame ||
+                                  mustUnmonitorHidden ||
                                   gameToUpdate.PlatformId != platform.Id ||
                                   gameToUpdate.CatalogId != game.CatalogId ||
                                   gameToUpdate.GameNumber != game.GameNumber ||
@@ -349,6 +361,11 @@ namespace NzbDrone.Core.Platforms
 
         private bool GetMonitoredStatus(Game game, IEnumerable<Region> regions)
         {
+            if (HiddenRegionsHelper.IsRegionHidden(_configService, game.RegionNumber))
+            {
+                return false;
+            }
+
             if (game.GameNumber == 0 && game.RegionNumber != 1)
             {
                 return false;

@@ -961,6 +961,23 @@ namespace NzbDrone.Core.MediaFiles
                     };
                 }
 
+                if (candidate.Status == RomIntakeStatus.HiddenRegion)
+                {
+                    var hiddenMessage = string.IsNullOrWhiteSpace(candidate.Reason)
+                        ? $"File '{fileInfo.Name}' belongs to a hidden region in Collection Settings and will not be imported."
+                        : candidate.Reason;
+                    _logger.Info("No Wasted Downloads: {0}", hiddenMessage);
+
+                    return new List<ImportResult>
+                    {
+                        new ImportResult(
+                            new ImportDecision(
+                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
+                                new ImportRejection(ImportRejectionReason.HiddenRegion, hiddenMessage)),
+                            hiddenMessage)
+                    };
+                }
+
                 if (candidate.DatEntry == null)
                 {
                     return null;

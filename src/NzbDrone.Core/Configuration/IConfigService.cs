@@ -68,6 +68,7 @@ namespace NzbDrone.Core.Configuration
         bool EnableColorImpairedMode { get; set; }
         string ConsoleRegion { get; set; }
         bool AutoDownloadRequiredBios { get; set; }
+        string HiddenRegions { get; set; }
         string GitHubToken { get; set; }
         bool SetupWizardCompleted { get; set; }
         int UILanguage { get; set; }

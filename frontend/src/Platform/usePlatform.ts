@@ -621,7 +621,7 @@ export const useDeletePlatform = (
   const queryClient = useQueryClient();
 
   const { mutate, isPending, error } = useApiMutation<unknown, void>({
-    path: `/series/${seriesId}`,
+    path: `/platform/${seriesId}`,
     queryParams: {
       ...options,
     },
@@ -705,29 +705,25 @@ export const useToggleSeasonMonitored = (seriesId: number) => {
   const queryClient = useQueryClient();
 
   const { mutate, isPending, error } = useApiMutation<
-    Series,
+    Season,
     ToggleSeasonMonitoredPayload
   >({
-    path: `/series/${seriesId}/season`,
+    path: `/platform/${seriesId}/season`,
     method: 'PUT',
     mutationOptions: {
-      onSuccess: (updatedSeries) => {
-        queryClient.invalidateQueries({ queryKey: ['/game'] });
+      onSuccess: (updatedSeason) => {
         queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
 
           return oldSeries.map((series) => {
-            if (series.id === updatedSeries.id) {
+            if (series.id === seriesId) {
               return {
                 ...series,
+                monitored: updatedSeason.monitored ? true : series.monitored,
                 seasons: series.seasons.map((season) => {
-                  const updatedSeason = updatedSeries.seasons.find(
-                    (s) => s.seasonNumber === season.seasonNumber
-                  );
-
-                  if (updatedSeason) {
+                  if (season.seasonNumber === updatedSeason.seasonNumber) {
                     return {
                       ...season,
                       ...updatedSeason,

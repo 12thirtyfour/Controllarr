@@ -57,6 +57,7 @@ namespace NzbDrone.Core.Platforms
         private void TriggerAutoDownloadRequiredBios(string platformSlug)
         {
             if (_configService?.AutoDownloadRequiredBios != true ||
+                HiddenRegionsHelper.IsBiosHidden(_configService) ||
                 _biosService == null ||
                 string.IsNullOrWhiteSpace(platformSlug))
             {

@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import {
   normalizeRegionOrder,
+  parseHiddenRegions,
   useAddPlatformOption,
 } from 'AddPlatform/addPlatformOptionsStore';
 import CommandNames from 'Commands/CommandNames';
@@ -61,6 +62,7 @@ import usePlatform, {
   useToggleSeriesMonitored,
 } from 'Platform/usePlatform';
 import useRomFiles from 'RomFile/useRomFiles';
+import { useMediaManagementSettingsValues } from 'Settings/MediaManagement/useMediaManagementSettings';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import sortByProp from 'Utilities/Array/sortByProp';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
@@ -299,6 +301,11 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
     seasons: {},
   });
   const storedRegionOrder = useAddPlatformOption('regionOrder');
+  const mediaSettings = useMediaManagementSettingsValues();
+  const hiddenRegionSet = useMemo(
+    () => new Set(parseHiddenRegions(mediaSettings?.hiddenRegions)),
+    [mediaSettings?.hiddenRegions]
+  );
   const orderedRegionIds = useMemo(
     () => normalizeRegionOrder(storedRegionOrder),
     [storedRegionOrder]
@@ -1139,6 +1146,10 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
             {isPopulated && !!seasons.length ? (
               <div>
                 {orderedRegionIds.map((regionId) => {
+                  if (hiddenRegionSet.has(regionId)) {
+                    return null;
+                  }
+
                   if (regionId === -1) {
                     return (
                       <PlatformBiosSection
@@ -1174,6 +1185,8 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                   .filter(
                     (s) =>
                       !orderedRegionIds.includes(s.seasonNumber) &&
+                      !hiddenRegionSet.has(s.seasonNumber) &&
+                      !(s.seasonNumber === 99 && hiddenRegionSet.has(-1)) &&
                       (!s.statistics || s.statistics.totalGameCount > 0)
                   )
                   .map((season) => (

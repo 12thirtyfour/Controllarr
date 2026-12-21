@@ -4,6 +4,19 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-21
+
+### Fixed & Added
+- **Fixed Region Monitor Toggle (`usePlatform.ts`, `PlatformController.cs`)**:
+  - Updated `useToggleSeasonMonitored` (and `useDeletePlatform`) from the stale `/series/{id}` routes to `/platform/{id}/season` and `/platform/{id}`, matched the response type to `Season` so cache updates preserve sibling regions and enable parent platform monitoring when a region is turned on, and invalidated the 5-second `/api/v5/platform` response cache in `PlatformController` after region toggles, adds, imports, deletes, and updates/edits.
+  - Updated `PlatformController.UpdateSeasonMonitored` to enable parent `platform.Monitored = true` using `updateEpisodesToMatchSeason: false` when toggling a region on so sibling regions are not unexpectedly monitored.
+- **Hidden Regions Setting & Full Monitoring/Import Enforcement (`HiddenRegionsHelper.cs`, `IConfigService.cs`, `ConfigService.cs`, `MediaManagementSettingsResource.cs`, `HiddenRegionsEnforcementService.cs`, `PlatformController.cs`, `PlatformPassController.cs`, `PlatformService.cs`, `GameMonitoredService.cs`, `GameService.cs`, `RefreshPlatformService.cs`, `RefreshGameService.cs`, `AddPlatformService.cs`, `PlatformAddedHandler.cs`, `ImportRejectionReason.cs`, `HiddenRegionSpecification.cs`, `DiskScanService.cs`, `RomIntakeModels.cs`, `RomIntakePipeline.cs`, `SmartLibraryImportService.cs`, `DownloadedGamesImportService.cs`, `addPlatformOptionsStore.ts`, `useMediaManagementSettings.ts`, `RegionOrderingSection.tsx`, `RegionOrderingSection.module.css`, `CollectionSettings.tsx`, `PlatformDetails.tsx`, `RegionDetails.tsx`)**:
+  - Added a **Hide** checkbox next to each row in **Settings → Collection Settings → Platform Region & Section Ordering** (dimmed when hidden, drag-safe click handling), persisted on the backend as normalized `HiddenRegions` (treating frontend BIOS ID `-1` and backend `99` equivalently) and refreshed cleanly across cached platform/game/wanted queries on save.
+  - Hidden regions are excluded from Platform Details and Region Pass views, automatically unmonitored on save via `HiddenRegionsEnforcementService`, and strictly prevented from being marked monitored across `PlatformController`, `PlatformPassController`, `PlatformService`, `GameMonitoredService`, `GameService`, `RefreshPlatformService`, `RefreshGameService`, `AddPlatformService`, and `PlatformAddedHandler`.
+  - Hidden regions and hidden BIOS files are rejected/skipped from importing across `HiddenRegionSpecification` (disk scan & download import decisions), `DiskScanService` (BIOS scan & folder creation), `RomIntakePipeline` (`IdentifyFile`, `FinalizeMatchedCandidate`, and `CommitLibraryCandidate`), `SmartLibraryImportService` (preview & execute), and `DownloadedGamesImportService` (no-wasted-download cross-match).
+
+---
+
 ## 2026-12-20
 
 ### Changed & Fixed
