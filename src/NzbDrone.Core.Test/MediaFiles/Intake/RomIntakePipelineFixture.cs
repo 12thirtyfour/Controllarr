@@ -1132,5 +1132,77 @@ namespace NzbDrone.Core.Test.MediaFiles.Intake
             candidate.ExistingPlatform.Should().NotBeNull();
             candidate.ExistingPlatform.Id.Should().Be(273);
         }
+
+        [Test]
+        public void should_prefer_more_specific_dat_rom_name_when_multiple_editions_share_game_name()
+        {
+            var romPath = Path.Combine(_tempDir, "Disney's The Lion King - Simba's Big Adventure (Alt).bin");
+            var romBytes = new byte[] { 2, 4, 6, 8, 10, 12, 14, 16 };
+            File.WriteAllBytes(romPath, romBytes);
+            var sha1 = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(romBytes)).ToLowerInvariant();
+
+            var vsmile = new Platform { Id = 263, CatalogId = 1091, Title = "VTech V.Smile", TitleSlug = "vsmile" };
+            var altEdition = new Game
+            {
+                Id = 637291,
+                PlatformId = 263,
+                CatalogId = 637291,
+                Title = "Disney's The Lion King - Simba's Big Adventure",
+                RegionNumber = 1,
+                GameNumber = 1,
+                FinaleType = "Alt",
+                Overview = "Verified VTech V.Smile release (Disney's The Lion King - Simba's Big Adventure (USA) (Alt)) [US • Alt].",
+                RomFileId = 267626
+            };
+            var edition2004 = new Game
+            {
+                Id = 637292,
+                PlatformId = 263,
+                CatalogId = 637292,
+                Title = "Disney's The Lion King - Simba's Big Adventure",
+                RegionNumber = 1,
+                GameNumber = 2,
+                FinaleType = "Retail (v1.0) • 2004",
+                Overview = "Verified VTech V.Smile release (Disney's The Lion King - Simba's Big Adventure (USA) (2004)) [US • Retail (v1.0)].",
+                RomFileId = 0
+            };
+            var baseEdition = new Game
+            {
+                Id = 637293,
+                PlatformId = 263,
+                CatalogId = 637293,
+                Title = "Disney's The Lion King - Simba's Big Adventure",
+                RegionNumber = 1,
+                GameNumber = 3,
+                FinaleType = "Retail (v1.0) • Alt 2",
+                Overview = "Verified VTech V.Smile release (Disney's The Lion King - Simba's Big Adventure (USA)) [US • Retail (v1.0)].",
+                RomFileId = 0
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { vsmile });
+            Mocker.GetMock<IGameService>().Setup(g => g.GetEpisodeBySeries(263)).Returns(new List<Game> { altEdition, edition2004, baseEdition });
+            Mocker.GetMock<IDatCacheService>()
+                .Setup(d => d.FindPlatformByHash(It.IsAny<string>(), sha1, It.IsAny<string>(), It.IsAny<string>(), "vsmile"))
+                .Returns(new DatEntryWithPlatform
+                {
+                    PlatformSlug = "vsmile",
+                    DatEntry = new DatEntry
+                    {
+                        GameName = "Disney's The Lion King - Simba's Big Adventure (USA)",
+                        RomName = "Disney's The Lion King - Simba's Big Adventure (USA) (Alt).bin",
+                        Sha1 = sha1
+                    }
+                });
+
+            var candidate = Subject.IdentifyFile(romPath, new RomIntakeContext
+            {
+                PreferredPlatform = vsmile,
+                CheckLibraryDuplicates = false,
+                AllowDiscConversionVerification = false
+            });
+
+            candidate.MatchedGame.Should().NotBeNull();
+            candidate.MatchedGame.Id.Should().Be(637291);
+        }
     }
 }

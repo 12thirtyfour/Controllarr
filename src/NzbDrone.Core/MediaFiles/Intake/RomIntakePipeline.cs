@@ -3405,11 +3405,7 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 .Where(c => !string.IsNullOrWhiteSpace(c))
                 .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
 
-            var datRawName = !string.IsNullOrWhiteSpace(matchedDatEntry.GameName)
-                ? matchedDatEntry.GameName
-                : (!string.IsNullOrWhiteSpace(matchedDatEntry.RomName)
-                    ? Path.GetFileNameWithoutExtension(matchedDatEntry.RomName)
-                    : null);
+            var datRawName = ResolvePreferredDatRawName(matchedDatEntry);
             var parsedDat = !string.IsNullOrWhiteSpace(datRawName)
                 ? RomParser.ParseRomName(datRawName)
                 : null;
@@ -3613,6 +3609,37 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 datRawName,
                 $@"(?:^|[^A-Za-z0-9]){Regex.Escape(token)}(?:$|[^A-Za-z0-9])",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
+
+        private static string ResolvePreferredDatRawName(DatEntry matchedDatEntry)
+        {
+            if (matchedDatEntry == null)
+            {
+                return null;
+            }
+
+            var gameName = matchedDatEntry.GameName?.Trim();
+            var strippedRomName = !string.IsNullOrWhiteSpace(matchedDatEntry.RomName)
+                ? GameCatalogProxy.StripKnownRomExtension(Path.GetFileName(matchedDatEntry.RomName.Replace('\\', '/')))
+                : null;
+
+            if (string.IsNullOrWhiteSpace(gameName))
+            {
+                return !string.IsNullOrWhiteSpace(strippedRomName) ? strippedRomName : null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(strippedRomName) &&
+                strippedRomName.Length > gameName.Length &&
+                (strippedRomName.Contains(' ') || strippedRomName.Contains('(')) &&
+                GameCatalogProxy.IsValidGameTitle(strippedRomName) &&
+                !strippedRomName.Contains("(Track", StringComparison.OrdinalIgnoreCase) &&
+                !strippedRomName.Contains("[Track", StringComparison.OrdinalIgnoreCase) &&
+                !GameCatalogProxy.IsSecondaryDiscTrack(strippedRomName))
+            {
+                return strippedRomName;
+            }
+
+            return gameName;
         }
 
         internal static string CleanTitleForMatch(string title)
