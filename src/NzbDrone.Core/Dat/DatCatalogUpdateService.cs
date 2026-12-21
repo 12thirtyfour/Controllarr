@@ -37,6 +37,7 @@ namespace NzbDrone.Core.Dat
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IBiosService _biosService;
         private readonly IChdCacheService _chdCacheService;
+        private readonly IFileHashCacheService _fileHashCacheService;
         private readonly IDatCacheService _datCacheService;
         private readonly Logger _logger;
 
@@ -47,7 +48,8 @@ namespace NzbDrone.Core.Dat
             Logger logger,
             IBiosService biosService = null,
             IChdCacheService chdCacheService = null,
-            IDatCacheService datCacheService = null)
+            IDatCacheService datCacheService = null,
+            IFileHashCacheService fileHashCacheService = null)
         {
             _seriesService = seriesService;
             _gameCatalogService = gameCatalogService;
@@ -55,6 +57,7 @@ namespace NzbDrone.Core.Dat
             _logger = logger;
             _biosService = biosService;
             _chdCacheService = chdCacheService ?? UnmanagedDiskScanner.DefaultChdCache;
+            _fileHashCacheService = fileHashCacheService ?? FileHashCacheStore.DefaultInstance;
             _datCacheService = datCacheService;
         }
 
@@ -184,11 +187,13 @@ namespace NzbDrone.Core.Dat
             if (refreshedSeriesIds.Count > 0 && _commandQueueManager != null)
             {
                 _chdCacheService.ClearUnverifiedChdCache();
+                _fileHashCacheService?.PurgeUnverifiedChdEntries();
                 _commandQueueManager.Push(new RefreshPlatformCommand(refreshedSeriesIds, false));
             }
             else
             {
                 _chdCacheService.ClearUnverifiedChdCache();
+                _fileHashCacheService?.PurgeUnverifiedChdEntries();
             }
 
             return result;
@@ -206,6 +211,7 @@ namespace NzbDrone.Core.Dat
         public void Handle(ApplicationStartedEvent message)
         {
             PruneRetiredCrossPlatformDatsSafe();
+            _fileHashCacheService?.PurgeUnverifiedChdEntries();
         }
 
         private void PruneRetiredCrossPlatformDatsSafe()

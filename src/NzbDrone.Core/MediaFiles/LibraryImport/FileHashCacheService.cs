@@ -275,6 +275,81 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
         }
 
+        public void PurgeUnverifiedChdEntries()
+        {
+            lock (_persistLock)
+            {
+                var keysToRemove = new List<string>();
+                foreach (var kvp in _memoryCache)
+                {
+                    if (kvp.Key != null &&
+                        kvp.Key.EndsWith(".chd", StringComparison.OrdinalIgnoreCase) &&
+                        !HasTrackHash(kvp.Value?.Hashes))
+                    {
+                        keysToRemove.Add(kvp.Key);
+                    }
+                }
+
+                foreach (var key in keysToRemove)
+                {
+                    _memoryCache.TryRemove(key, out _);
+                }
+
+                var dirtyKeysToRemove = new List<string>();
+                foreach (var kvp in _dirtyEntries)
+                {
+                    if (kvp.Key != null &&
+                        kvp.Key.EndsWith(".chd", StringComparison.OrdinalIgnoreCase) &&
+                        !HasTrackHash(kvp.Value?.Hashes))
+                    {
+                        dirtyKeysToRemove.Add(kvp.Key);
+                    }
+                }
+
+                foreach (var key in dirtyKeysToRemove)
+                {
+                    _dirtyEntries.TryRemove(key, out _);
+                }
+
+                var db = _database;
+                if (db != null)
+                {
+                    try
+                    {
+                        using var connection = db.OpenConnection();
+                        connection?.Execute(
+                            @"DELETE FROM ""FileHashCache""
+                              WHERE LOWER(""FilePath"") LIKE '%.chd'
+                                AND ""HashesJson"" NOT LIKE '%""SHA-1""%'
+                                AND ""HashesJson"" NOT LIKE '%""CRC32""%'
+                                AND ""HashesJson"" NOT LIKE '%""MD5""%'
+                                AND ""HashesJson"" NOT LIKE '%""SHA-256""%'");
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Debug(ex, "FileHashCache unverified CHD purge failed");
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(_legacyJsonPath) && _legacyJsonLoaded)
+                {
+                    FlushToLegacyJson();
+                }
+            }
+        }
+
+        private static bool HasTrackHash(Dictionary<string, string> hashes)
+        {
+            if (hashes == null || hashes.Count == 0)
+            {
+                return false;
+            }
+
+            return (hashes.TryGetValue("CRC32", out var crc) && !string.IsNullOrWhiteSpace(crc)) ||
+                   (hashes.TryGetValue("MD5", out var md5) && !string.IsNullOrWhiteSpace(md5)) ||
+                   (hashes.TryGetValue("SHA-1", out var sha1) && !string.IsNullOrWhiteSpace(sha1)) ||
+                   (hashes.TryGetValue("SHA-256", out var sha256) && !string.IsNullOrWhiteSpace(sha256));
+        }
+
         public void Clear()
         {
             lock (_persistLock)

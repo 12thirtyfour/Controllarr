@@ -53,7 +53,20 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                     if (effectiveFileHashCache.TryGet(filePath, fileLength, lastWriteTicks, computeSha256, out var cachedHashes))
                     {
-                        return cachedHashes;
+                        if (extension.Equals(".chd", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (HasAnyCryptographicHash(cachedHashes) &&
+                                (HasTrackHash(cachedHashes) ||
+                                 datCacheService == null ||
+                                 effectiveChdCache.IsUnverifiedChdUnchanged(filePath, fileLength, lastWriteTicks)))
+                            {
+                                return cachedHashes;
+                            }
+                        }
+                        else if (HasAnyCryptographicHash(cachedHashes))
+                        {
+                            return cachedHashes;
+                        }
                     }
                 }
             }
@@ -131,12 +144,40 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 }
             }
 
-            if (fileLength >= 0 && hashes.Count > 0 && !hashes.ContainsKey("CORRUPT_ARCHIVE"))
+            if (fileLength >= 0 &&
+                HasAnyCryptographicHash(hashes) &&
+                (!extension.Equals(".chd", StringComparison.OrdinalIgnoreCase) || HasTrackHash(hashes)) &&
+                !hashes.ContainsKey("CORRUPT_ARCHIVE"))
             {
                 effectiveFileHashCache.Set(filePath, fileLength, lastWriteTicks, computeSha256, hashes);
             }
 
             return hashes;
+        }
+
+        private static bool HasAnyCryptographicHash(Dictionary<string, string> hashes)
+        {
+            if (hashes == null || hashes.Count == 0)
+            {
+                return false;
+            }
+
+            return HasTrackHash(hashes) ||
+                   (hashes.TryGetValue("CHD-SHA1", out var chdSha1) && !string.IsNullOrWhiteSpace(chdSha1)) ||
+                   (hashes.TryGetValue("CHD-RAW-SHA1", out var chdRawSha1) && !string.IsNullOrWhiteSpace(chdRawSha1));
+        }
+
+        private static bool HasTrackHash(Dictionary<string, string> hashes)
+        {
+            if (hashes == null || hashes.Count == 0)
+            {
+                return false;
+            }
+
+            return (hashes.TryGetValue("CRC32", out var crc) && !string.IsNullOrWhiteSpace(crc)) ||
+                   (hashes.TryGetValue("MD5", out var md5) && !string.IsNullOrWhiteSpace(md5)) ||
+                   (hashes.TryGetValue("SHA-1", out var sha1) && !string.IsNullOrWhiteSpace(sha1)) ||
+                   (hashes.TryGetValue("SHA-256", out var sha256) && !string.IsNullOrWhiteSpace(sha256));
         }
 
         private static void ComputeArchiveHashes(

@@ -83,6 +83,13 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             // Priority 2: Explicit Region column/attribute from the verification DAT/DB (e.g. No-Intro/Redump/NSWDB/GameTDB XML).
+            if (allowMagazinesAndBooks &&
+                string.Equals(explicitDatRegion?.Trim(), "Miscellaneous", StringComparison.OrdinalIgnoreCase))
+            {
+                hasExplicitRegion = true;
+                return RegionBooksMagazinesAndSamplers;
+            }
+
             if (!string.IsNullOrWhiteSpace(explicitDatRegion) &&
                 TryResolveRetailRegionFromTokens(SplitRegionTokens(explicitDatRegion), out var datRegion))
             {

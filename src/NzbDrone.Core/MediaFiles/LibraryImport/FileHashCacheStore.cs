@@ -39,6 +39,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
         internal static void Remove(IEnumerable<string> filePaths) => DefaultInstance.Remove(filePaths);
 
+        internal static void PurgeUnverifiedChdEntries() => DefaultInstance.PurgeUnverifiedChdEntries();
+
         internal static void Clear() => DefaultInstance.Clear();
 
         internal static void ClearMemoryOnlyForTests() => DefaultInstance.ClearMemoryOnlyForTests();

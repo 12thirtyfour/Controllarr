@@ -19,6 +19,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             Dictionary<string, string> hashes);
 
         void Remove(IEnumerable<string> filePaths);
+        void PurgeUnverifiedChdEntries();
         void Flush();
         void Clear();
     }

@@ -470,6 +470,36 @@ namespace NzbDrone.Core.Games
             return false;
         }
 
+        private static string ExtractVerificationCategoryPrefix(string verificationSource)
+        {
+            if (string.IsNullOrWhiteSpace(verificationSource))
+            {
+                return verificationSource;
+            }
+
+            var pipeIndex = verificationSource.IndexOf('|');
+            return pipeIndex >= 0 ? verificationSource.Substring(0, pipeIndex).Trim() : verificationSource.Trim();
+        }
+
+        private static bool IsGenericHtgdbCategoryPrefix(string verificationSource)
+        {
+            if (string.IsNullOrWhiteSpace(verificationSource) || verificationSource.IndexOf('|') < 0)
+            {
+                return false;
+            }
+
+            var prefix = ExtractVerificationCategoryPrefix(verificationSource);
+            return string.Equals(prefix, "HTGDB", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(prefix, "SMDB", StringComparison.OrdinalIgnoreCase) ||
+                   prefix.StartsWith("SmokeMonster", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsSufamiTurboBundledBiosGame(string value)
+        {
+            return !string.IsNullOrWhiteSpace(value) &&
+                   value.Contains("+ ST BIOS", StringComparison.OrdinalIgnoreCase);
+        }
+
         public static bool IsAftermarket(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
             if (dumpTags != null && dumpTags.Any(t => t.Equals("Aftermarket", StringComparison.OrdinalIgnoreCase)))
@@ -496,6 +526,11 @@ namespace NzbDrone.Core.Games
                 }
             }
 
+            if (IsDedicatedGameDemo(title, releaseTitle) && IsGenericHtgdbCategoryPrefix(verificationSource))
+            {
+                return false;
+            }
+
             if (!string.IsNullOrWhiteSpace(verificationSource) &&
                 verificationSource.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase) &&
                 !verificationSource.Contains("Homebrew", StringComparison.OrdinalIgnoreCase))
@@ -508,13 +543,6 @@ namespace NzbDrone.Core.Games
 
         public static bool IsHomebrew(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
-            if (!string.IsNullOrWhiteSpace(verificationSource) && (
-                verificationSource.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Public Domain", StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
-
             var texts = new[] { title, releaseTitle };
             foreach (var text in texts)
             {
@@ -545,6 +573,18 @@ namespace NzbDrone.Core.Games
                 }
             }
 
+            if (IsDedicatedGameDemo(title, releaseTitle) && IsGenericHtgdbCategoryPrefix(verificationSource))
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(verificationSource) && (
+                verificationSource.Contains("Homebrew", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Public Domain", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+
             return false;
         }
 
@@ -556,14 +596,6 @@ namespace NzbDrone.Core.Games
 
         public static bool IsUnlicensed(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
-            if (!string.IsNullOrWhiteSpace(verificationSource) && (
-                verificationSource.Contains("Unlicensed", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Pirate", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Bootleg", StringComparison.OrdinalIgnoreCase)))
-            {
-                return true;
-            }
-
             var texts = new[] { title, releaseTitle };
             foreach (var text in texts)
             {
@@ -597,6 +629,19 @@ namespace NzbDrone.Core.Games
                 }
             }
 
+            if (IsDedicatedGameDemo(title, releaseTitle) && IsGenericHtgdbCategoryPrefix(verificationSource))
+            {
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(verificationSource) && (
+                verificationSource.Contains("Unlicensed", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Pirate", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("Bootleg", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+
             return false;
         }
 
@@ -610,16 +655,24 @@ namespace NzbDrone.Core.Games
 
         public static bool IsBios(string title, string releaseTitle = null, IEnumerable<string> dumpTags = null, string verificationSource = null)
         {
-            if (!string.IsNullOrWhiteSpace(verificationSource) &&
-                (verificationSource.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("Boot ROM", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("BootROM", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("Boot Image", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("System ROM", StringComparison.OrdinalIgnoreCase) ||
-                 verificationSource.Contains("System Software", StringComparison.OrdinalIgnoreCase)))
+            if (!string.IsNullOrWhiteSpace(verificationSource))
             {
-                return true;
+                var sourceForCheck = IsSufamiTurboBundledBiosGame(verificationSource) &&
+                                     !verificationSource.Contains("/BIOS/", StringComparison.OrdinalIgnoreCase) &&
+                                     !verificationSource.Contains("\\BIOS\\", StringComparison.OrdinalIgnoreCase)
+                    ? verificationSource.Replace("+ ST BIOS", string.Empty, StringComparison.OrdinalIgnoreCase)
+                    : verificationSource;
+
+                if (sourceForCheck.Contains("BIOS", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("Firmware", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("Boot ROM", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("BootROM", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("Boot Image", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("System ROM", StringComparison.OrdinalIgnoreCase) ||
+                    sourceForCheck.Contains("System Software", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
             }
 
             if (dumpTags != null && dumpTags.Any(t =>
@@ -633,12 +686,18 @@ namespace NzbDrone.Core.Games
             }
 
             var texts = new[] { title, releaseTitle };
-            foreach (var text in texts)
+            foreach (var rawText in texts)
             {
-                if (string.IsNullOrWhiteSpace(text))
+                if (string.IsNullOrWhiteSpace(rawText))
                 {
                     continue;
                 }
+
+                var text = IsSufamiTurboBundledBiosGame(rawText) &&
+                           !rawText.Contains("/BIOS/", StringComparison.OrdinalIgnoreCase) &&
+                           !rawText.Contains("\\BIOS\\", StringComparison.OrdinalIgnoreCase)
+                    ? rawText.Replace("+ ST BIOS", string.Empty, StringComparison.OrdinalIgnoreCase)
+                    : rawText;
 
                 if (text.StartsWith("[BIOS]", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("(BIOS)", StringComparison.OrdinalIgnoreCase) ||

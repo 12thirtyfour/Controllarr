@@ -952,9 +952,10 @@ game (
                 Subject,
                 new object[] { vbPlatform, smdbContent, null, seenNames, false, null });
 
-            entries.Should().HaveCount(2);
+            entries.Should().HaveCount(3);
             entries.Should().Contain(e => e.Title == "3-D Tetris" && e.NoIntroName == "3-D Tetris (USA)" && e.RegionNumber == GameCatalogProxy.RegionUsa);
             entries.Should().Contain(e => e.NoIntroName.Contains("VB Sound Tester") && e.RegionNumber == GameCatalogProxy.RegionUtilities);
+            entries.Should().Contain(e => e.NoIntroName.Contains("Hello, World! Demo") && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
         }
 
         [Test]
@@ -1228,13 +1229,46 @@ game (
         }
 
         [Test]
-        public void should_skip_smdb_demos_while_cataloging_tools_folders()
+        public void should_keep_smdb_demos_and_route_homebrew_demos_vs_retail_demos_while_cataloging_tools_folders()
         {
-            GameCatalogProxy.ShouldSkipSmdbPath("Atari 7800/4 Homebrew/Demos/3D Test Demo 1 (PAL).a78").Should().BeTrue();
+            GameCatalogProxy.ShouldSkipSmdbPath("Atari 7800/4 Homebrew/Demos/3D Test Demo 1 (PAL).a78").Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPath("SD2SNES/2 Unlicensed & Homebrew/Demos & Intros/2.68 MHz Demo (PD) Abandon.sfc").Should().BeFalse();
             GameCatalogProxy.ShouldSkipSmdbPath("Atari 7800/5 Tools & Service Test Carts/320D Font Test (20190705).a78").Should().BeFalse();
             GameCatalogProxy.ShouldSkipSmdbPath("Atari 7800/1 NTSC A-Z/Food Fight (NTSC) (Atari) (1987).a78").Should().BeFalse();
             GameCatalogProxy.ShouldSkipSmdbPath("Atari Jaguar/2 Jaguar CD/Baldies.j64").Should().BeTrue();
             GameCatalogProxy.ShouldSkipSmdbPath("Atari Jaguar/5 Tools & Test Carts/Memory Test.j64").Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPath("SD2SNES/3 BS-X Satellaview & Sufami Turbo/Sufami Turbo/Bishoujo Senshi Sailor Moon S - Fuwa Fuwa Panic 2 + ST BIOS (ST) [h1].sfc").Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPath("SD2SNES/5 Tools & Service Test Carts/BIOS/sgb_bios.sfc").Should().BeTrue();
+
+            Subject.TryGetPlatformEntryBySlug("snes", out var snes).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("atari7800", out var atari7800).Should().BeTrue();
+
+            var smdbMethod = typeof(GameCatalogProxy).GetMethod(
+                "ParseHtgdbContent",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            smdbMethod.Should().NotBeNull();
+
+            var snesSmdb = string.Join("\n", new[]
+            {
+                "1111111111111111111111111111111111111111111111111111111111111111\tSD2SNES/2 Unlicensed & Homebrew/Demos & Intros/2.68 MHz Demo (PD) Abandon.sfc\t1111111111111111111111111111111111111111\t11111111111111111111111111111111\t11111111",
+                "2222222222222222222222222222222222222222222222222222222222222222\tSD2SNES/2 Unlicensed & Homebrew/Demos & Intros/Alien Cat 2 (World) (Demo) (Aftermarket) (Unl).sfc\t2222222222222222222222222222222222222222\t22222222222222222222222222222222\t22222222",
+                "3333333333333333333333333333333333333333333333333333333333333333\tSD2SNES/2 Unlicensed & Homebrew/Demos & Intros/Squaresoft Mode 7 Demo (USA) (Demo).sfc\t3333333333333333333333333333333333333333\t33333333333333333333333333333333\t33333333"
+            });
+
+            var snesEntries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { snes, snesSmdb, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, null });
+
+            snesEntries.Should().ContainSingle(e => e.Title.Contains("2.68 MHz Demo") && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            snesEntries.Should().ContainSingle(e => e.Title == "Alien Cat 2" && e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+            snesEntries.Should().ContainSingle(e => e.Title == "Squaresoft Mode 7 Demo" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+
+            var a78Smdb = "4444444444444444444444444444444444444444444444444444444444444444\tAtari 7800/4 Homebrew/Demos/3D Test Demo 1 (PAL).a78\t4444444444444444444444444444444444444444\t44444444444444444444444444444444\t44444444";
+            var a78Entries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { atari7800, a78Smdb, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, null });
+
+            a78Entries.Should().ContainSingle(e => e.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
         }
 
         [Test]
@@ -3707,6 +3741,267 @@ game (
             GameCatalogProxy.GetHtgdbSmdbUrls("nes").Should().Contain(u => u.EndsWith("NES2.0%20SMDB.txt"));
             GameCatalogProxy.GetHtgdbSmdbUrls("neogeo").Should().Contain(u => u.EndsWith("Darksoft%20Neo%20Geo%20SMDB.txt"));
             GameCatalogProxy.GetHtgdbSmdbUrls("neogeo").Should().Contain(u => u.EndsWith("MiSTer%20Neo%20Geo%20Add-On.txt"));
+        }
+
+        [Test]
+        public void should_include_redump_video_discs_in_miscellaneous_while_excluding_audio()
+        {
+            Subject.TryGetPlatformEntryBySlug("cdi", out var cdi).Should().BeTrue();
+
+            List<NzbDrone.Core.Dat.DatEntry> capturedEntries = null;
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(d => d.Insert(Moq.It.IsAny<NzbDrone.Core.Dat.DatFile>(), Moq.It.IsAny<List<NzbDrone.Core.Dat.DatEntry>>()))
+                .Callback<NzbDrone.Core.Dat.DatFile, List<NzbDrone.Core.Dat.DatEntry>>((df, ents) =>
+                {
+                    if (df.Description == "cdi")
+                    {
+                        capturedEntries = ents;
+                    }
+                });
+
+            const string cdiXml = @"<?xml version=""1.0""?>
+<datafile>
+  <header>
+    <name>Philips - CD-i</name>
+    <version>2026-05-03</version>
+    <author>redump.org</author>
+  </header>
+  <game name=""Cure - Show (Europe) (Disc 1)"">
+    <category>Video</category>
+    <rom name=""Cure - Show (Europe) (Disc 1).bin"" size=""1000"" crc=""11111111"" md5=""11111111111111111111111111111111"" sha1=""1111111111111111111111111111111111111111"" />
+  </game>
+  <game name=""Soundtrack Disc (Europe)"">
+    <category>Audio</category>
+    <rom name=""Soundtrack Disc (Europe).bin"" size=""2000"" crc=""22222222"" md5=""22222222222222222222222222222222"" sha1=""2222222222222222222222222222222222222222"" />
+  </game>
+</datafile>";
+
+            var results = Subject.ParseRedumpXmlContent(cdi, cdiXml, "Redump", null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true);
+            results.Should().ContainSingle(e => e.Title == "Cure - Show" && e.RegionNumber == GameCatalogProxy.RegionBooksMagazinesAndSamplers);
+            capturedEntries.Should().ContainSingle(e => e.RomName == "Cure - Show (Europe) (Disc 1).bin" && e.Region == "Miscellaneous");
+            capturedEntries.Should().NotContain(e => e.RomName.Contains("Soundtrack Disc"));
+        }
+
+        [Test]
+        public void should_not_suppress_official_retail_release_when_unlicensed_entry_shares_same_title()
+        {
+            Subject.TryGetPlatformEntryBySlug("atari2600", out var atari).Should().BeTrue();
+
+            var noIntroDat = new NzbDrone.Core.Dat.DatFile
+            {
+                Id = 9201,
+                Name = "Atari - 2600 (No-Intro)",
+                Category = "No-Intro"
+            };
+
+            var datEntries = new List<NzbDrone.Core.Dat.DatEntry>
+            {
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = 9201,
+                    GameName = "Barnstorming (Brazil) (En) (Unl)",
+                    RomName = "Barnstorming (Brazil) (En) (Unl).a26",
+                    Sha1 = "1111111111111111111111111111111111111111",
+                    Crc32 = "11111111"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = 9201,
+                    GameName = "Barnstorming (USA)",
+                    RomName = "Barnstorming (USA).a26",
+                    Sha1 = "2222222222222222222222222222222222222222",
+                    Crc32 = "22222222"
+                }
+            };
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(s => s.GetAllDatFiles())
+                .Returns(new List<NzbDrone.Core.Dat.DatFile> { noIntroDat });
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(s => s.GetEntriesForPlatform(atari.Slug, atari.Name, atari.LibretroSystemName))
+                .Returns(datEntries);
+
+            var tuple = Subject.GetSeriesInfo(atari.CatalogId, Language.English, null);
+
+            tuple.Item2.Should().Contain(e => e.Title == "Barnstorming" && e.RegionNumber == GameCatalogProxy.RegionUnlicensed);
+            tuple.Item2.Should().Contain(e => e.Title == "Barnstorming" && e.RegionNumber == GameCatalogProxy.RegionUsa);
+        }
+
+        [Test]
+        public void should_prioritize_htgdb_before_tosec_and_prevent_tosec_hash_poisoning()
+        {
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntryBySlug("snes", out var snes).Should().BeTrue();
+
+            const string noIntroDat = @"clrmamepro (
+	name ""Nintendo - Super Nintendo Entertainment System""
+)
+game (
+	name ""Super Mario World (USA)""
+	rom ( name ""Super Mario World (USA).sfc"" size 524288 crc 11111111 )
+)";
+
+            const string tosecDat = @"clrmamepro (
+	name ""Nintendo - Super Nintendo Entertainment System""
+)
+game (
+	name ""Super Mario World (1991)(Nintendo)(US)[h75]""
+	rom ( name ""Super Mario World (1991)(Nintendo)(US)[h75].sfc"" size 524288 crc 22222222 )
+)";
+
+            const string snesSmdb = "3333333333333333333333333333333333333333333333333333333333333333\tSD2SNES/4 Hacks/Hacks - S-Z/Super Mario World Hacks/SMW Dark Man Edition (SMW Hack).sfc\t3333333333333333333333333333333333333333\t33333333333333333333333333333333\t22222222";
+
+            Mocker.GetMock<NzbDrone.Common.Http.IHttpClient>()
+                .Setup(c => c.Execute(Moq.It.IsAny<NzbDrone.Common.Http.HttpRequest>()))
+                .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                {
+                    var uri = req.Url.ToString();
+                    if (uri.Contains("/metadat/no-intro/", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), noIntroDat);
+                    }
+
+                    if (uri.Contains("/metadat/tosec/", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), tosecDat);
+                    }
+
+                    if (uri.Contains("Super%20EverDrive%20%26%20SD2SNES%20SMDB.txt", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), snesSmdb);
+                    }
+
+                    return new NzbDrone.Common.Http.HttpResponse(req, new NzbDrone.Common.Http.HttpHeader(), string.Empty, System.Net.HttpStatusCode.NotFound);
+                });
+
+            var tuple = Subject.GetSeriesInfo(snes.CatalogId, Language.English, null);
+
+            tuple.Item2.Should().Contain(e => e.Title == "SMW Dark Man Edition" && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
+            tuple.Item2.Should().NotContain(e => e.Title == "Super Mario World" && e.FinaleType.Contains("h75"));
+        }
+
+        [Test]
+        public void should_populate_unique_retroachievements_entries_when_missing_from_other_dats()
+        {
+            Subject.InvalidatePlatformCache();
+            Subject.TryGetPlatformEntryBySlug("uzebox", out var uzebox).Should().BeTrue();
+
+            var libretroDat = new NzbDrone.Core.Dat.DatFile
+            {
+                Id = 9301,
+                Name = "Uzebox (Libretro DAT)",
+                Category = "Libretro DAT"
+            };
+            var raDat = new NzbDrone.Core.Dat.DatFile
+            {
+                Id = 9302,
+                Name = "Uzebox (RetroAchievements)",
+                Category = "RetroAchievements"
+            };
+
+            var datEntries = new List<NzbDrone.Core.Dat.DatEntry>
+            {
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = 9301,
+                    GameName = "2048",
+                    RomName = "2048.uze",
+                    Sha1 = "1111111111111111111111111111111111111111",
+                    Crc32 = "11111111"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = 9302,
+                    GameName = "2048",
+                    RomName = "2048.uze",
+                    Sha1 = "1111111111111111111111111111111111111111",
+                    Crc32 = "11111111"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    DatFileId = 9302,
+                    GameName = "Bomber",
+                    RomName = "Bomber.uze",
+                    Sha1 = "2222222222222222222222222222222222222222",
+                    Crc32 = "22222222"
+                }
+            };
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(s => s.GetAllDatFiles())
+                .Returns(new List<NzbDrone.Core.Dat.DatFile> { libretroDat, raDat });
+
+            Mocker.GetMock<NzbDrone.Core.Dat.IDatCacheService>()
+                .Setup(s => s.GetEntriesForPlatform(uzebox.Slug, uzebox.Name, uzebox.LibretroSystemName))
+                .Returns(datEntries);
+
+            var tuple = Subject.GetSeriesInfo(uzebox.CatalogId, Language.English, null);
+
+            tuple.Item2.Should().ContainSingle(e => e.Title == "2048");
+            tuple.Item2.Should().ContainSingle(e => e.Title == "Bomber");
+        }
+
+        [Test]
+        public void should_filter_virtual_console_and_wiiware_entries_from_shared_digital_dat_cache()
+        {
+            var sharedEntries = new List<NzbDrone.Core.Dat.DatEntry>
+            {
+                new NzbDrone.Core.Dat.DatEntry { GameName = "Super Mario 64 (USA) (N64) (Virtual Console)", RomName = "sm64.wad", Crc32 = "11111111" },
+                new NzbDrone.Core.Dat.DatEntry { GameName = "Viral Survival (Europe) (WiiWare)", RomName = "viral.wad", Crc32 = "22222222" },
+                new NzbDrone.Core.Dat.DatEntry { GameName = "Pop'n Music - DLC 2 (Japan) (Virtual Console) (DLC)", RomName = "pop_dlc.wad", Crc32 = "33333333" }
+            };
+
+            var wiiVcFiltered = GameCatalogProxy.FilterAddonEntriesFromRemoteDatCache("wiivc", "No-Intro Wii Virtual Console", sharedEntries);
+            wiiVcFiltered.Should().ContainSingle(e => e.Crc32 == "11111111");
+
+            var wiiWareFiltered = GameCatalogProxy.FilterAddonEntriesFromRemoteDatCache("wiiware", "No-Intro WiiWare", sharedEntries);
+            wiiWareFiltered.Should().ContainSingle(e => e.Crc32 == "22222222");
+        }
+
+        [Test]
+        public void should_route_sufamiturbo_st_bios_and_satellaview_bad_dumps_accurately()
+        {
+            const string sufamiBiosPath = "SD2SNES/3 BS-X Satellaview & Sufami Turbo/Sufami Turbo/Bishoujo Senshi Sailor Moon S - Fuwa Fuwa Panic 2 + ST BIOS (ST) [h1].sfc";
+            const string sufamiBiosName = "Bishoujo Senshi Sailor Moon S - Fuwa Fuwa Panic 2 + ST BIOS (ST) [h1].sfc";
+            const string sufamiOverdumpPath = "SD2SNES/3 BS-X Satellaview & Sufami Turbo/Sufami Turbo/Crayon Shin-chan - Nagagutsu Dobon!! (ST) [o1].sfc";
+            const string sufamiOverdumpName = "Crayon Shin-chan - Nagagutsu Dobon!! (ST) [o1].sfc";
+            const string bsBadDumpPath = "SD2SNES/3 BS-X Satellaview & Sufami Turbo/BS-X Unpatched - SD2SNES-Only/BS Dragon Quest I (Japan) (SoundLink) [b].bs";
+            const string bsBadDumpName = "BS Dragon Quest I (Japan) (SoundLink) [b].bs";
+
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("sufamiturbo", sufamiBiosPath, sufamiBiosName).Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("satellaview", sufamiBiosPath, sufamiBiosName).Should().BeTrue();
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("snes", sufamiBiosPath, sufamiBiosName).Should().BeTrue();
+
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("sufamiturbo", sufamiOverdumpPath, sufamiOverdumpName).Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("satellaview", bsBadDumpPath, bsBadDumpName).Should().BeFalse();
+            GameCatalogProxy.ShouldSkipSmdbPathForPlatform("sufamiturbo", bsBadDumpPath, bsBadDumpName).Should().BeTrue();
+
+            NzbDrone.Core.Games.RegionHelper.IsBios(sufamiBiosName, null, null, sufamiBiosPath).Should().BeFalse();
+            GameCatalogProxy.IsValidGameTitle(sufamiOverdumpName, allowBadDumpTags: true).Should().BeTrue();
+            GameCatalogProxy.IsValidGameTitle(bsBadDumpName, allowBadDumpTags: true).Should().BeTrue();
+            GameCatalogProxy.IsValidGameTitle(bsBadDumpName, allowBadDumpTags: false).Should().BeFalse();
+
+            Subject.TryGetPlatformEntryBySlug("satellaview", out var satellaview).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("sufamiturbo", out var sufamiturbo).Should().BeTrue();
+
+            var smdbMethod = typeof(GameCatalogProxy).GetMethod(
+                "ParseHtgdbContent",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            smdbMethod.Should().NotBeNull();
+
+            var stLine = $"1111111111111111111111111111111111111111111111111111111111111111\t{sufamiBiosPath}\t1111111111111111111111111111111111111111\t11111111111111111111111111111111\t11111111\n" +
+                         $"2222222222222222222222222222222222222222222222222222222222222222\t{sufamiOverdumpPath}\t2222222222222222222222222222222222222222\t22222222222222222222222222222222\t22222222";
+            var stEntries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { sufamiturbo, stLine, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, null });
+            stEntries.Should().HaveCount(2);
+
+            var bsLine = $"3333333333333333333333333333333333333333333333333333333333333333\t{bsBadDumpPath}\t3333333333333333333333333333333333333333\t33333333333333333333333333333333\t33333333";
+            var bsEntries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { satellaview, bsLine, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, null });
+            bsEntries.Should().ContainSingle(e => e.Title == "BS Dragon Quest I" && !e.IsLatestRevision);
         }
     }
 }

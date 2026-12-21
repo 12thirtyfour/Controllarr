@@ -549,7 +549,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             return !string.IsNullOrWhiteSpace(label) && ExcludedReleaseEditionLabelRegex.IsMatch(label);
         }
 
-        public static bool IsValidGameTitle(string title)
+        public static bool IsValidGameTitle(string title, bool allowBadDumpTags = false)
         {
             if (string.IsNullOrWhiteSpace(title))
             {
@@ -615,7 +615,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            if (AudioStemRegex.IsMatch(trimmed) || BadDumpTagRegex.IsMatch(trimmed))
+            if (AudioStemRegex.IsMatch(trimmed) || (!allowBadDumpTags && BadDumpTagRegex.IsMatch(trimmed)))
             {
                 return false;
             }
@@ -680,9 +680,11 @@ namespace NzbDrone.Core.MetadataSource.Game
             string verificationSource,
             string customSummary = null,
             string customReleaseDate = null,
-            string explicitDatRegion = null)
+            string explicitDatRegion = null,
+            bool allowBadDumpTags = false)
         {
-            if (!IsValidGameTitle(noIntroName))
+            var effectiveAllowBadDumpTags = allowBadDumpTags || IsSmdbOrHtgdbSource(verificationSource);
+            if (!IsValidGameTitle(noIntroName, effectiveAllowBadDumpTags))
             {
                 return null;
             }
@@ -697,7 +699,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             var cleanNoIntroForParse = RomParser.CleanIndexPrefix(noIntroName.Replace(" (Encrypted)", string.Empty, StringComparison.OrdinalIgnoreCase).Trim());
-            if (!IsValidGameTitle(cleanNoIntroForParse))
+            if (!IsValidGameTitle(cleanNoIntroForParse, effectiveAllowBadDumpTags))
             {
                 return null;
             }
@@ -710,7 +712,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             baseTitle = RomParser.CleanIndexPrefix(baseTitle);
             baseTitle = CleanResidualRevisions(baseTitle);
 
-            if (!IsValidGameTitle(baseTitle))
+            if (!IsValidGameTitle(baseTitle, effectiveAllowBadDumpTags))
             {
                 return null;
             }
@@ -727,7 +729,8 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var tvdbId = ComputeDeterministicGameId(platform.Slug, noIntroName);
             var regionName = GetRegionDisplayName(regionNumber);
-            var isPreRelease = regionNumber != RegionBooksMagazinesAndSamplers && IsPreReleaseVersion(revisionTag, noIntroName);
+            var isPreRelease = regionNumber != RegionBooksMagazinesAndSamplers &&
+                               (IsPreReleaseVersion(revisionTag, noIntroName) || BadDumpTagRegex.IsMatch(noIntroName));
             var isEncrypted = IsEncryptedVersion(revisionTag, noIntroName);
             var isValidYear = year >= 1970 && year <= 2035;
             var effectiveYear = isValidYear ? year : platform.ReleaseYear;

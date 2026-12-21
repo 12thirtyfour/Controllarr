@@ -121,5 +121,36 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
             hashes["SHA-1"].Should().Be("f7c3bc1d808e04732adf679965ccc34ca7ae3441");
             hashes["SHA-256"].Should().Be("15e2b0d3c33891ebb0f1ef609ec419420c20e320ce94c65fbc8c3312448eb225");
         }
+
+        [Test]
+        public void should_purge_unverified_chd_entries_while_preserving_verified_chd_and_non_chd_entries()
+        {
+            const string unverifiedChd = "/roms/ps1/Einhander.chd";
+            const string verifiedChd = "/roms/ps1/Castlevania.chd";
+            const string cartRom = "/roms/snes/Super Metroid.sfc";
+
+            FileHashCacheStore.Set(unverifiedChd, 1000, 12345, includedSha256: false, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["INNER_TRACKS_HASHED"] = "true"
+            });
+            FileHashCacheStore.Set(verifiedChd, 2000, 12345, includedSha256: false, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["CRC32"] = "1234abcd",
+                ["SHA-1"] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                ["INNER_TRACKS_HASHED"] = "true"
+            });
+            FileHashCacheStore.Set(cartRom, 3000, 12345, includedSha256: true, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["CRC32"] = "d63ed5f8"
+            });
+            FileHashCacheStore.Flush();
+
+            FileHashCacheStore.PurgeUnverifiedChdEntries();
+            FileHashCacheStore.ClearMemoryOnlyForTests();
+
+            FileHashCacheStore.TryGet(unverifiedChd, 1000, 12345, requireSha256: false, out _).Should().BeFalse();
+            FileHashCacheStore.TryGet(verifiedChd, 2000, 12345, requireSha256: false, out _).Should().BeTrue();
+            FileHashCacheStore.TryGet(cartRom, 3000, 12345, requireSha256: true, out _).Should().BeTrue();
+        }
     }
 }

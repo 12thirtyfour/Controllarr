@@ -988,5 +988,87 @@ namespace NzbDrone.Core.Test.MediaFiles.LibraryImport
                 }
             }
         }
+
+        [Test]
+        public void should_ignore_stale_hashless_chd_file_hash_cache_entry_and_not_persist_hashless_chd()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_chd_poison_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+
+                var chdPath = Path.Combine(tempDir, "Einhander (USA).chd");
+                File.WriteAllBytes(chdPath, new byte[] { 0x4D, 0x43, 0x6F, 0x6D, 0x70, 0x48, 0x44, 0x00 });
+                var info = new FileInfo(chdPath);
+
+                FileHashCacheStore.Set(
+                    chdPath,
+                    info.Length,
+                    info.LastWriteTimeUtc.Ticks,
+                    includedSha256: false,
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["INNER_TRACKS_HASHED"] = "true"
+                    });
+
+                var datCacheMock = new Mock<IDatCacheService>();
+                var chdCacheMock = new Mock<IChdCacheService>();
+                chdCacheMock
+                    .Setup(c => c.IsUnverifiedChdUnchanged(chdPath, info.Length, info.LastWriteTimeUtc.Ticks))
+                    .Returns(false);
+
+                var trackBytes = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
+                var discMock = new Mock<IDiscCompressionService>();
+                discMock
+                    .Setup(c => c.ExtractChdTracksForVerification(It.IsAny<string>(), It.IsAny<string>(), out It.Ref<string>.IsAny))
+                    .Returns(new ExtractChdTracksDelegate((string src, string targetDir, out string cueOut) =>
+                    {
+                        Directory.CreateDirectory(targetDir);
+                        File.WriteAllBytes(Path.Combine(targetDir, "disc (Track 1).bin"), trackBytes);
+                        cueOut = Path.Combine(targetDir, "disc.cue");
+                        File.WriteAllText(cueOut, "FILE \"disc (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00");
+                        return true;
+                    }));
+
+                var hashes = UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                    chdPath,
+                    null,
+                    datCacheMock.Object,
+                    null,
+                    discMock.Object,
+                    FileHashCacheStore.DefaultInstance,
+                    chdCacheMock.Object);
+
+                discMock.Verify(c => c.ExtractChdTracksForVerification(chdPath, It.IsAny<string>(), out It.Ref<string>.IsAny), Times.Once());
+                hashes.Should().NotContainKey("CRC32");
+
+                // Unverified CHD should not overwrite FileHashCache with a hashless INNER_TRACKS_HASHED entry
+                var chdPath2 = Path.Combine(tempDir, "Unverified (USA).chd");
+                File.WriteAllBytes(chdPath2, new byte[] { 0x4D, 0x43, 0x6F, 0x6D, 0x70, 0x48, 0x44, 0x00 });
+                var info2 = new FileInfo(chdPath2);
+                UnmanagedDiskScanner.ClearFileHashCache();
+
+                UnmanagedDiskScanner.ComputeFileOrArchiveHashes(
+                    chdPath2,
+                    null,
+                    datCacheMock.Object,
+                    null,
+                    discMock.Object,
+                    FileHashCacheStore.DefaultInstance,
+                    chdCacheMock.Object);
+
+                FileHashCacheStore.TryGet(chdPath2, info2.Length, info2.LastWriteTimeUtc.Ticks, requireSha256: false, out _).Should().BeFalse();
+            }
+            finally
+            {
+                UnmanagedDiskScanner.ClearFileHashCache();
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

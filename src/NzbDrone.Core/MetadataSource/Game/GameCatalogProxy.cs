@@ -847,7 +847,6 @@ namespace NzbDrone.Core.MetadataSource.Game
             var seenCanonicalEntries = new Dictionary<string, GameCatalogEntry>(StringComparer.OrdinalIgnoreCase);
             var seenHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var entriesByHash = new Dictionary<string, GameCatalogEntry>(StringComparer.OrdinalIgnoreCase);
-            var seenSpecialCategoryTitles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             void IndexEntryByHashes(GameCatalogEntry entry)
             {
@@ -962,20 +961,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                     {
                         hashMatchedSpecial.RegionNumber = candidate.RegionNumber;
                         hashMatchedSpecial.RegionName = candidate.RegionName;
-                        if (candidate.RegionNumber != RegionRomHacks && candidate.RegionNumber != RegionTranslations)
-                        {
-                            seenSpecialCategoryTitles.Add(NormalizeCanonicalCrossRefTitle(hashMatchedSpecial.BaseTitle ?? hashMatchedSpecial.Title));
-                        }
                     }
 
                     MergeMissingHashes(hashMatchedSpecial, candidate, seenHashes);
                     IndexEntryByHashes(hashMatchedSpecial);
-                    return false;
-                }
-
-                if ((candidate.RegionNumber == RegionUsa || candidate.RegionNumber == RegionOtherRegions || candidate.RegionNumber == RegionEurope) &&
-                    seenSpecialCategoryTitles.Contains(canonicalTitle))
-                {
                     return false;
                 }
 
@@ -1058,14 +1047,6 @@ namespace NzbDrone.Core.MetadataSource.Game
                     DisambiguateCollidingEntries(existingCanonical, candidate, platformGames, canonicalTitle);
                     canonicalRev = NormalizeCanonicalRevisionForKey(candidate.RevisionTag);
                     canonicalKey = $"{candidate.RegionNumber}:{canonicalTitle}:{canonicalRev}";
-                }
-
-                if (candidate.RegionNumber == RegionAftermarketAndHomebrew ||
-                    candidate.RegionNumber == RegionUnlicensed ||
-                    candidate.RegionNumber == RegionUtilities ||
-                    candidate.RegionNumber == RegionBooksMagazinesAndSamplers)
-                {
-                    seenSpecialCategoryTitles.Add(canonicalTitle);
                 }
 
                 seenCanonicalEntries.TryAdd(canonicalKey, candidate);
@@ -1176,22 +1157,26 @@ namespace NzbDrone.Core.MetadataSource.Game
                             continue;
                         }
 
-                        if ((syncedGames.Count > 0 || hasAuthoritativeRetailCatalog) &&
+                        var isRetroAchievementsDat =
                             datFileMap.TryGetValue(datEntry.DatFileId, out var raDatFile) &&
                             (string.Equals(raDatFile.Category, "RetroAchievements", StringComparison.OrdinalIgnoreCase) ||
-                             (raDatFile.Name?.Contains("(RetroAchievements)", StringComparison.OrdinalIgnoreCase) == true)))
+                             (raDatFile.Name?.Contains("(RetroAchievements)", StringComparison.OrdinalIgnoreCase) == true));
+
+                        if (isRetroAchievementsDat &&
+                            HasSeenHash(seenHashes, datEntry.Sha256, datEntry.Sha1, datEntry.Md5, datEntry.Crc32))
                         {
                             continue;
                         }
 
-                        var isSupplementalCachedDat = hasAuthoritativeRetailCatalog &&
-                            datFileMap.TryGetValue(datEntry.DatFileId, out var cachedDatFile) &&
-                            (string.Equals(cachedDatFile.Category, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(cachedDatFile.Category, "Libretro DAT", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(cachedDatFile.Category, "MAME Software List", StringComparison.OrdinalIgnoreCase) ||
-                             cachedDatFile.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true ||
-                             cachedDatFile.Name?.Contains("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true ||
-                             cachedDatFile.Name?.Contains("(MAME Software List)", StringComparison.OrdinalIgnoreCase) == true);
+                        var isSupplementalCachedDat = isRetroAchievementsDat ||
+                            (hasAuthoritativeRetailCatalog &&
+                             datFileMap.TryGetValue(datEntry.DatFileId, out var cachedDatFile) &&
+                             (string.Equals(cachedDatFile.Category, "TOSEC", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(cachedDatFile.Category, "Libretro DAT", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(cachedDatFile.Category, "MAME Software List", StringComparison.OrdinalIgnoreCase) ||
+                              cachedDatFile.Name?.Contains("(TOSEC)", StringComparison.OrdinalIgnoreCase) == true ||
+                              cachedDatFile.Name?.Contains("(Libretro DAT)", StringComparison.OrdinalIgnoreCase) == true ||
+                              cachedDatFile.Name?.Contains("(MAME Software List)", StringComparison.OrdinalIgnoreCase) == true));
 
                         if (!TryNormalizeDatEntryTitle(
                             platform,
@@ -1204,7 +1189,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                             allowProseOverride: true,
                             rejectSecondaryTracks: true,
                             appendEncryptedTag: false,
-                            out var rawName))
+                            out var rawName,
+                            allowBadDumpTags: !string.IsNullOrWhiteSpace(datEntry.SmdbPath)))
                         {
                             continue;
                         }
@@ -1218,6 +1204,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                         if (!string.IsNullOrWhiteSpace(datEntry.SmdbPath))
                         {
                             var smdbParts = datEntry.SmdbPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                            var smdbDirParts = smdbParts.Take(Math.Max(0, smdbParts.Length - 1)).ToArray();
+                            var smdbFileName = smdbParts.Length > 0 ? smdbParts[^1] : (datEntry.RomName ?? datEntry.GameName);
                             if (smdbParts.Any(s => s.Contains("Tools & Service", StringComparison.OrdinalIgnoreCase) ||
                                                    s.Contains("Tools & Test", StringComparison.OrdinalIgnoreCase) ||
                                                    s.Contains("Service Test", StringComparison.OrdinalIgnoreCase) ||
@@ -1235,6 +1223,22 @@ namespace NzbDrone.Core.MetadataSource.Game
                             else if (smdbParts.Any(IsRomHackSmdbSegment))
                             {
                                 effectiveCategory = "ROM Hacks";
+                            }
+                            else if (smdbDirParts.Any(s => s.Contains("Demos & Intros", StringComparison.OrdinalIgnoreCase) ||
+                                                           s.Equals("Demos", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                if (IsRetailGameDemoInSmdb(smdbFileName))
+                                {
+                                    effectiveCategory = "HTGDB";
+                                }
+                                else if (RegionHelper.IsAftermarket(smdbFileName))
+                                {
+                                    effectiveCategory = "Aftermarket";
+                                }
+                                else
+                                {
+                                    effectiveCategory = "Homebrew";
+                                }
                             }
                             else if (smdbParts.Any(s => s.Contains("Aftermarket", StringComparison.OrdinalIgnoreCase)))
                             {
@@ -1289,7 +1293,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                             ? effectiveCategory
                             : $"{effectiveCategory} | {datEntry.SmdbPath}";
 
-                        var converted = CreateCatalogEntryFromNoIntroName(platform, rawName, cachedYear, effectiveVerificationSource, customReleaseDate: cachedReleaseDate, explicitDatRegion: datEntry.Region);
+                        var converted = CreateCatalogEntryFromNoIntroName(platform, rawName, cachedYear, effectiveVerificationSource, customReleaseDate: cachedReleaseDate, explicitDatRegion: datEntry.Region, allowBadDumpTags: !string.IsNullOrWhiteSpace(datEntry.SmdbPath));
                         if (converted != null)
                         {
                             converted.ExpectedSha256 = datEntry.Sha256?.Trim().ToLowerInvariant();
