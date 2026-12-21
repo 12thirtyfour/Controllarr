@@ -255,8 +255,12 @@ namespace NzbDrone.Core.MetadataSource.Igdb
 
             try
             {
-                var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
-                var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                var devId = !string.IsNullOrWhiteSpace(_configService?.ScreenScraperDevId)
+                    ? _configService.ScreenScraperDevId.Trim()
+                    : Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
+                var devPass = !string.IsNullOrWhiteSpace(_configService?.ScreenScraperDevPassword)
+                    ? _configService.ScreenScraperDevPassword.Trim()
+                    : Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
                 var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
                     ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
                     : string.Empty;
@@ -297,7 +301,7 @@ namespace NzbDrone.Core.MetadataSource.Igdb
                         trimmedContent.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
                     {
                         _screenScraperCooldownUntilUtc = DateTime.UtcNow.AddHours(6);
-                        _logger.Warn("ScreenScraper.fr rejected login credentials ('{0}'); pausing ScreenScraper metadata search for 6 hours. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", trimmedContent);
+                        _logger.Warn("ScreenScraper.fr rejected login credentials ('{0}'); pausing ScreenScraper metadata search for 6 hours. ScreenScraper API v2 requires registered developer credentials — configure Developer ID / Developer Password under Settings -> Metadata -> ScreenScraper.fr (or CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", trimmedContent);
                     }
 
                     return results;

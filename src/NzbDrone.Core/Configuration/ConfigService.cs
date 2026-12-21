@@ -470,6 +470,18 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("ScreenScraperPassword", value); }
         }
 
+        public string ScreenScraperDevId
+        {
+            get { return GetValue("ScreenScraperDevId", string.Empty); }
+            set { SetValue("ScreenScraperDevId", value); }
+        }
+
+        public string ScreenScraperDevPassword
+        {
+            get { return GetValue("ScreenScraperDevPassword", string.Empty); }
+            set { SetValue("ScreenScraperDevPassword", value); }
+        }
+
         public bool EnableTheGamesDb
         {
             get { return GetValueBoolean("EnableTheGamesDb", false); }

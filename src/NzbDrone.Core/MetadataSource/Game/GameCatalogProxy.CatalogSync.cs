@@ -544,6 +544,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             return TryFetchRemoteWithRetry(url, timeout, platformName, forceRefresh).Bytes;
         }
 
+        internal static TimeSpan RemoteFetchRetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
+
         private (byte[] Bytes, string Content) TryFetchRemoteWithRetry(string url, TimeSpan timeout, string platformName, bool forceRefresh = false)
         {
             if (_httpClient == null || string.IsNullOrWhiteSpace(url))
@@ -562,8 +564,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                 RemoteArchiveCache.TryRemove(clientKey, out _);
             }
 
+            const int maxAttempts = 3;
             Exception lastEx = null;
-            for (var attempt = 1; attempt <= 2; attempt++)
+            for (var attempt = 1; attempt <= maxAttempts; attempt++)
             {
                 try
                 {
@@ -606,15 +609,29 @@ namespace NzbDrone.Core.MetadataSource.Game
                         return (response.ResponseData, response.Content);
                     }
 
-                    if (response != null && response.HasHttpError)
+                    if (response == null)
                     {
-                        _logger?.Warn("Catalog sync HTTP {0} from {1} for {2} (attempt {3}/2)", response.StatusCode, url, platformName, attempt);
+                        break;
+                    }
+
+                    if (response.HasHttpError)
+                    {
+                        _logger?.Warn("Catalog sync HTTP {0} from {1} for {2} (attempt {3}/{4})", response.StatusCode, url, platformName, attempt, maxAttempts);
+                        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        {
+                            break;
+                        }
                     }
                 }
                 catch (Exception ex)
                 {
                     lastEx = ex;
-                    _logger?.Warn(ex, "Catalog sync failed fetching {0} for {1} (attempt {2}/2)", url, platformName, attempt);
+                    _logger?.Warn(ex, "Catalog sync failed fetching {0} for {1} (attempt {2}/{3})", url, platformName, attempt, maxAttempts);
+                }
+
+                if (attempt < maxAttempts && RemoteFetchRetryBaseDelay > TimeSpan.Zero)
+                {
+                    System.Threading.Thread.Sleep(TimeSpan.FromMilliseconds(RemoteFetchRetryBaseDelay.TotalMilliseconds * attempt));
                 }
             }
 

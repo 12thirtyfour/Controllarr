@@ -107,6 +107,8 @@ namespace NzbDrone.Core.Configuration
         bool EnableScreenScraper { get; set; }
         string ScreenScraperUsername { get; set; }
         string ScreenScraperPassword { get; set; }
+        string ScreenScraperDevId { get; set; }
+        string ScreenScraperDevPassword { get; set; }
         bool EnableTheGamesDb { get; set; }
         string TheGamesDbApiKey { get; set; }
         bool MetadataBoxArt2d { get; set; }

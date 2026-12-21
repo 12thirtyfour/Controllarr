@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -28,7 +29,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         IHandle<PlatformScannedEvent>,
         IHandle<PlatformRenamedEvent>,
         IHandle<RomFileDeletedEvent>,
-        IHandle<GameImportedEvent>
+        IHandleAsync<GameImportedEvent>
     {
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
@@ -38,6 +39,9 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         private readonly ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>> _pendingScanImports =
             new ConcurrentDictionary<int, ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>>();
+        private readonly ConcurrentQueue<(Platform Series, RomFile ImportedFile, Platforms.Game FirstEpisode)> _pendingDownloadImports =
+            new ConcurrentQueue<(Platform Series, RomFile ImportedFile, Platforms.Game FirstEpisode)>();
+        private int _downloadImportWorkerActive;
 
         private static readonly Dictionary<string, string[]> AllowedAssetExtensionsByType =
             new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
@@ -136,6 +140,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                                 def.Priority = match.Priority > 0 ? match.Priority : def.Priority;
                                 def.Username = match.Username ?? def.Username;
                                 def.Password = match.Password ?? def.Password;
+                                def.DevId = !string.IsNullOrEmpty(match.DevId) ? match.DevId : def.DevId;
+                                def.DevPassword = !string.IsNullOrEmpty(match.DevPassword) ? match.DevPassword : def.DevPassword;
                                 def.ClientId = match.ClientId ?? def.ClientId;
                                 def.ClientSecret = match.ClientSecret ?? def.ClientSecret;
                                 def.ApiKey = match.ApiKey ?? def.ApiKey;
@@ -193,6 +199,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                     _configService.EnableScreenScraper = ss.Enabled;
                     _configService.ScreenScraperUsername = ss.Username?.Trim() ?? string.Empty;
                     _configService.ScreenScraperPassword = ss.Password?.Trim() ?? string.Empty;
+                    _configService.ScreenScraperDevId = ss.DevId?.Trim() ?? string.Empty;
+                    _configService.ScreenScraperDevPassword = ss.DevPassword?.Trim() ?? string.Empty;
                 }
 
                 var igdb = model.Scrapers.FirstOrDefault(s => string.Equals(s.Id, "igdb", StringComparison.OrdinalIgnoreCase));
@@ -280,8 +288,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                         };
                     }
 
-                    var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
-                    var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                    var (devId, devPass) = ResolveScreenScraperDevCredentials(scraper.DevId, scraper.DevPassword);
                     var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
                         ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
                         : string.Empty;
@@ -298,10 +305,18 @@ namespace NzbDrone.Core.MetadataSource.Game
                     if (!trimmed.StartsWith("{", StringComparison.Ordinal))
                     {
                         var singleLine = trimmed.Replace("\r", " ").Replace("\n", " ").Trim();
+                        var message = string.IsNullOrWhiteSpace(singleLine) ? $"HTTP {(int)resp.StatusCode}" : singleLine;
+                        if ((string.IsNullOrWhiteSpace(devId) || string.IsNullOrWhiteSpace(devPass)) &&
+                            (singleLine.Contains("Erreur de login", StringComparison.OrdinalIgnoreCase) ||
+                             singleLine.Contains("identifiants", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            message += " (ScreenScraper API v2 requires a Developer ID and Developer Password in addition to your account credentials.)";
+                        }
+
                         return new MetadataScraperTestResultModel
                         {
                             Success = false,
-                            Message = string.IsNullOrWhiteSpace(singleLine) ? $"HTTP {(int)resp.StatusCode}" : singleLine
+                            Message = message
                         };
                     }
 
@@ -460,6 +475,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                 EnableScreenScraper = _configService.EnableScreenScraper,
                 ScreenScraperUsername = _configService.ScreenScraperUsername ?? string.Empty,
                 ScreenScraperPassword = _configService.ScreenScraperPassword ?? string.Empty,
+                ScreenScraperDevId = _configService.ScreenScraperDevId ?? string.Empty,
+                ScreenScraperDevPassword = _configService.ScreenScraperDevPassword ?? string.Empty,
                 EnableTheGamesDb = _configService.EnableTheGamesDb,
                 TheGamesDbApiKey = _configService.TheGamesDbApiKey ?? string.Empty
             };
@@ -479,6 +496,8 @@ namespace NzbDrone.Core.MetadataSource.Game
             _configService.EnableScreenScraper = config.EnableScreenScraper;
             _configService.ScreenScraperUsername = config.ScreenScraperUsername?.Trim() ?? string.Empty;
             _configService.ScreenScraperPassword = config.ScreenScraperPassword?.Trim() ?? string.Empty;
+            _configService.ScreenScraperDevId = config.ScreenScraperDevId?.Trim() ?? string.Empty;
+            _configService.ScreenScraperDevPassword = config.ScreenScraperDevPassword?.Trim() ?? string.Empty;
             _configService.EnableTheGamesDb = config.EnableTheGamesDb;
             _configService.TheGamesDbApiKey = config.TheGamesDbApiKey?.Trim() ?? string.Empty;
 
@@ -491,6 +510,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                     ss.Enabled = _configService.EnableScreenScraper;
                     ss.Username = _configService.ScreenScraperUsername;
                     ss.Password = _configService.ScreenScraperPassword;
+                    ss.DevId = _configService.ScreenScraperDevId;
+                    ss.DevPassword = _configService.ScreenScraperDevPassword;
                 }
 
                 var igdb = unified.Scrapers.FirstOrDefault(s => string.Equals(s.Id, "igdb", StringComparison.OrdinalIgnoreCase));
@@ -992,30 +1013,94 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public void Handle(GameImportedEvent message)
+        public void HandleAsync(GameImportedEvent message)
         {
-            if (message?.EpisodeInfo?.Series != null)
+            if (message?.EpisodeInfo?.Series == null)
             {
-                var firstEpisode = message.EpisodeInfo.Episodes?.FirstOrDefault();
-                if (!message.NewDownload)
+                return;
+            }
+
+            var firstEpisode = message.EpisodeInfo.Episodes?.FirstOrDefault();
+            if (!message.NewDownload)
+            {
+                var queue = _pendingScanImports.GetOrAdd(
+                    message.EpisodeInfo.Series.Id,
+                    _ => new ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>());
+                queue.Enqueue((message.ImportedEpisode, firstEpisode));
+                return;
+            }
+
+            _pendingDownloadImports.Enqueue((message.EpisodeInfo.Series, message.ImportedEpisode, firstEpisode));
+            EnsureDownloadImportWorkerRunning();
+        }
+
+        private void EnsureDownloadImportWorkerRunning()
+        {
+            if (Interlocked.CompareExchange(ref _downloadImportWorkerActive, 1, 0) != 0)
+            {
+                return;
+            }
+
+            Task.Run(ProcessDownloadImportQueue);
+        }
+
+        private void ProcessDownloadImportQueue()
+        {
+            try
+            {
+                var dirtyPlatforms = new Dictionary<int, Platform>();
+                while (_pendingDownloadImports.TryDequeue(out var item))
                 {
-                    var queue = _pendingScanImports.GetOrAdd(
-                        message.EpisodeInfo.Series.Id,
-                        _ => new ConcurrentQueue<(RomFile ImportedFile, Platforms.Game FirstEpisode)>());
-                    queue.Enqueue((message.ImportedEpisode, firstEpisode));
-                    return;
+                    try
+                    {
+                        ScrapeMediaAssetsForImportedRom(item.Series, item.ImportedFile, item.FirstEpisode);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Warn(ex, "Unable to scrape metadata assets after ROM import for {0}", item.Series?.Title);
+                    }
+
+                    if (item.Series != null)
+                    {
+                        dirtyPlatforms[item.Series.Id] = item.Series;
+                    }
                 }
 
-                try
+                foreach (var platform in dirtyPlatforms.Values)
                 {
-                    ScrapeMediaAssetsForImportedRom(message.EpisodeInfo.Series, message.ImportedEpisode, firstEpisode);
-                    GeneratePlatformGamelistXml(message.EpisodeInfo.Series);
-                }
-                catch (Exception ex)
-                {
-                    _logger?.Warn(ex, "Unable to post-process metadata assets after ROM import for {0}", message.EpisodeInfo.Series.Title);
+                    try
+                    {
+                        GeneratePlatformGamelistXml(platform);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Warn(ex, "Unable to update gamelist.xml after ROM import for {0}", platform?.Title);
+                    }
                 }
             }
+            finally
+            {
+                Interlocked.Exchange(ref _downloadImportWorkerActive, 0);
+                if (!_pendingDownloadImports.IsEmpty)
+                {
+                    EnsureDownloadImportWorkerRunning();
+                }
+            }
+        }
+
+        private (string DevId, string DevPassword) ResolveScreenScraperDevCredentials(string overrideDevId = null, string overrideDevPassword = null)
+        {
+            var devId = !string.IsNullOrWhiteSpace(overrideDevId)
+                ? overrideDevId.Trim()
+                : (!string.IsNullOrWhiteSpace(_configService?.ScreenScraperDevId)
+                    ? _configService.ScreenScraperDevId.Trim()
+                    : Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim());
+            var devPass = !string.IsNullOrWhiteSpace(overrideDevPassword)
+                ? overrideDevPassword.Trim()
+                : (!string.IsNullOrWhiteSpace(_configService?.ScreenScraperDevPassword)
+                    ? _configService.ScreenScraperDevPassword.Trim()
+                    : Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim());
+            return (devId, devPass);
         }
 
         private List<MetadataScraperConfigModel> BuildDefaultScrapers()
@@ -1032,6 +1117,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                     Priority = 1,
                     Username = _configService.ScreenScraperUsername ?? string.Empty,
                     Password = _configService.ScreenScraperPassword ?? string.Empty,
+                    DevId = _configService.ScreenScraperDevId ?? string.Empty,
+                    DevPassword = _configService.ScreenScraperDevPassword ?? string.Empty,
                     PublishingMetadata = true,
                     BoxArt2d = true,
                     BoxArt3d = true,

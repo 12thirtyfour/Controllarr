@@ -4337,5 +4337,66 @@ game (
             GameCatalogProxy.StripKnownRomExtension("Viral Survival (Europe) (WiiWare).wad")
                 .Should().Be("Viral Survival (Europe) (WiiWare)");
         }
+
+        [Test]
+        public void should_retry_transient_aborts_three_times_and_fail_fast_on_404()
+        {
+            var prevDelay = GameCatalogProxy.RemoteFetchRetryBaseDelay;
+            try
+            {
+                GameCatalogProxy.RemoteFetchRetryBaseDelay = System.TimeSpan.Zero;
+                var retryMethod = typeof(GameCatalogProxy).GetMethod(
+                    "TryFetchRemoteWithRetry",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                retryMethod.Should().NotBeNull();
+
+                var transientAttempts = 0;
+                Mocker.GetMock<NzbDrone.Common.Http.IHttpClient>()
+                    .Setup(h => h.Execute(Moq.It.Is<NzbDrone.Common.Http.HttpRequest>(r => r.Url.FullUri.Contains("PSP_DLCS.tsv"))))
+                    .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                    {
+                        transientAttempts++;
+                        if (transientAttempts < 3)
+                        {
+                            throw new System.Net.Http.HttpRequestException("The request was aborted.");
+                        }
+
+                        return new NzbDrone.Common.Http.HttpResponse(
+                            req,
+                            new NzbDrone.Common.Http.HttpHeader(),
+                            "ok-tsv",
+                            System.Net.HttpStatusCode.OK);
+                    });
+
+                var okTuple = ((byte[] Bytes, string Content))retryMethod.Invoke(
+                    Subject,
+                    new object[] { "https://nopaystation.com/tsv/PSP_DLCS.tsv", System.TimeSpan.FromSeconds(5), "PSP", true });
+                transientAttempts.Should().Be(3);
+                okTuple.Content.Should().Be("ok-tsv");
+
+                var notFoundAttempts = 0;
+                Mocker.GetMock<NzbDrone.Common.Http.IHttpClient>()
+                    .Setup(h => h.Execute(Moq.It.Is<NzbDrone.Common.Http.HttpRequest>(r => r.Url.FullUri.Contains("MISSING_404.tsv"))))
+                    .Returns((NzbDrone.Common.Http.HttpRequest req) =>
+                    {
+                        notFoundAttempts++;
+                        return new NzbDrone.Common.Http.HttpResponse(
+                            req,
+                            new NzbDrone.Common.Http.HttpHeader(),
+                            "not found",
+                            System.Net.HttpStatusCode.NotFound);
+                    });
+
+                var nfTuple = ((byte[] Bytes, string Content))retryMethod.Invoke(
+                    Subject,
+                    new object[] { "https://nopaystation.com/tsv/MISSING_404.tsv", System.TimeSpan.FromSeconds(5), "PSP", true });
+                notFoundAttempts.Should().Be(1);
+                nfTuple.Content.Should().BeNull();
+            }
+            finally
+            {
+                GameCatalogProxy.RemoteFetchRetryBaseDelay = prevDelay;
+            }
+        }
     }
 }

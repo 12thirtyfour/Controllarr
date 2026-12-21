@@ -129,8 +129,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                      !string.IsNullOrWhiteSpace(scraper.Username) &&
                      !string.IsNullOrWhiteSpace(scraper.Password))
             {
-                var devId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID")?.Trim();
-                var devPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD")?.Trim();
+                var (devId, devPass) = ResolveScreenScraperDevCredentials(scraper.DevId, scraper.DevPassword);
                 var devParams = !string.IsNullOrWhiteSpace(devId) && !string.IsNullOrWhiteSpace(devPass)
                     ? $"&devid={Uri.EscapeDataString(devId)}&devpassword={Uri.EscapeDataString(devPass)}"
                     : string.Empty;
@@ -437,7 +436,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 if (singleLine.Contains("Erreur de login", StringComparison.OrdinalIgnoreCase) ||
                     singleLine.Contains("identifiants", StringComparison.OrdinalIgnoreCase))
                 {
-                    _logger?.Warn("Scraper {0} rejected login credentials ('{1}'); pausing for 6 hours and cascading to next priority scraper. ScreenScraper API v2 requires registered developer credentials (CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", scraperName, singleLine);
+                    _logger?.Warn("Scraper {0} rejected login credentials ('{1}'); pausing for 6 hours and cascading to next priority scraper. ScreenScraper API v2 requires registered developer credentials — configure Developer ID / Developer Password under Settings -> Metadata -> ScreenScraper.fr (or CONTROLLARR_SCREENSCRAPER_DEVID / CONTROLLARR_SCREENSCRAPER_DEVPASSWORD).", scraperName, singleLine);
                     _rateLimitService.RegisterScraperCooldown(scraperId, TimeSpan.FromHours(6), "Authentication failed — check credentials");
                     return false;
                 }

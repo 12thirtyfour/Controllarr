@@ -37,7 +37,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
         private const int MaxFinishedJobsRetained = 20;
         private const int MaxCachedScans = 5;
         private static readonly TimeSpan ScanCacheTtl = TimeSpan.FromMinutes(30);
-        private static readonly TimeSpan ProgressLogInterval = TimeSpan.FromMilliseconds(500);
+        private static readonly TimeSpan ProgressLogInterval = TimeSpan.FromSeconds(15);
 
         private readonly IDiskProvider _diskProvider;
         private readonly IPlatformService _platformService;
@@ -943,7 +943,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
 
             var now = DateTime.UtcNow;
-            if (processedCount % 10 != 0 && now - lastProgressLogUtc < ProgressLogInterval)
+            if (now - lastProgressLogUtc < ProgressLogInterval)
             {
                 return;
             }

@@ -31,6 +31,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         public int Priority { get; set; } = 1;
         public string Username { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
+        public string DevId { get; set; } = string.Empty;
+        public string DevPassword { get; set; } = string.Empty;
         public string ClientId { get; set; } = string.Empty;
         public string ClientSecret { get; set; } = string.Empty;
         public string ApiKey { get; set; } = string.Empty;
@@ -70,6 +72,8 @@ namespace NzbDrone.Core.MetadataSource.Game
         public bool EnableScreenScraper { get; set; }
         public string ScreenScraperUsername { get; set; } = string.Empty;
         public string ScreenScraperPassword { get; set; } = string.Empty;
+        public string ScreenScraperDevId { get; set; } = string.Empty;
+        public string ScreenScraperDevPassword { get; set; } = string.Empty;
         public bool EnableTheGamesDb { get; set; }
         public string TheGamesDbApiKey { get; set; } = string.Empty;
         public bool EnableLaunchBox { get; set; } = true;

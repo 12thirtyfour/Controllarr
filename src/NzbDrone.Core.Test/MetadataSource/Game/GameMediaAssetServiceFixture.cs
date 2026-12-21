@@ -1285,7 +1285,7 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
                     .Setup(e => e.GetEpisodeBySeries(777))
                     .Returns(new List<NzbDrone.Core.Platforms.Game> { game });
 
-                Subject.Handle(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(localEpisode, importedFile, new List<DeletedRomFile>(), newDownload: false, downloadClientItem: null));
+                Subject.HandleAsync(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(localEpisode, importedFile, new List<DeletedRomFile>(), newDownload: false, downloadClientItem: null));
 
                 var gamelistPath = Path.Combine(tempPlatformDir, "gamelist.xml");
                 Mocker.GetMock<IDiskProvider>().Verify(d => d.WriteAllText(gamelistPath, It.IsAny<string>()), Times.Never);
@@ -1410,6 +1410,158 @@ namespace NzbDrone.Core.Test.MetadataSource.Game
             var response = new HttpResponse(new HttpRequest("https://api.screenscraper.fr/api2/ssuserInfos.php"), headers, utf8Bytes, HttpStatusCode.OK);
 
             GameMediaAssetService.DecodeUtf8ResponseContent(response).Should().Be(expected);
+        }
+
+        [Test]
+        public void should_persist_and_send_screenscraper_dev_credentials_from_settings_without_env_vars()
+        {
+            var tempAppDir = Path.Combine(Path.GetTempPath(), "Controllarr_SS_Dev_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempAppDir);
+
+            var prevDevId = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID");
+            var prevDevPass = Environment.GetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD");
+            try
+            {
+                Environment.SetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID", null);
+                Environment.SetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD", null);
+
+                var storedDevId = string.Empty;
+                var storedDevPass = string.Empty;
+                var storedUser = string.Empty;
+                var storedPass = string.Empty;
+
+                Mocker.GetMock<IAppFolderInfo>().SetupGet(a => a.AppDataFolder).Returns(tempAppDir);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableScreenScraper).Returns(true);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.ScreenScraperUsername).Returns(() => storedUser);
+                Mocker.GetMock<IConfigService>().SetupSet(c => c.ScreenScraperUsername = It.IsAny<string>()).Callback<string>(v => storedUser = v);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.ScreenScraperPassword).Returns(() => storedPass);
+                Mocker.GetMock<IConfigService>().SetupSet(c => c.ScreenScraperPassword = It.IsAny<string>()).Callback<string>(v => storedPass = v);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.ScreenScraperDevId).Returns(() => storedDevId);
+                Mocker.GetMock<IConfigService>().SetupSet(c => c.ScreenScraperDevId = It.IsAny<string>()).Callback<string>(v => storedDevId = v);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.ScreenScraperDevPassword).Returns(() => storedDevPass);
+                Mocker.GetMock<IConfigService>().SetupSet(c => c.ScreenScraperDevPassword = It.IsAny<string>()).Callback<string>(v => storedDevPass = v);
+
+                var saved = Subject.SaveUnifiedSettings(new UnifiedMetadataSettingsModel
+                {
+                    Scrapers = new List<MetadataScraperConfigModel>
+                    {
+                        new MetadataScraperConfigModel
+                        {
+                            Id = "screenscraper",
+                            Enabled = true,
+                            Priority = 1,
+                            Username = "memberuser",
+                            Password = "memberpass",
+                            DevId = "mydevid",
+                            DevPassword = "mydevpass"
+                        }
+                    }
+                });
+
+                storedDevId.Should().Be("mydevid");
+                storedDevPass.Should().Be("mydevpass");
+                var loadedSs = saved.Scrapers.First(s => s.Id == "screenscraper");
+                loadedSs.DevId.Should().Be("mydevid");
+                loadedSs.DevPassword.Should().Be("mydevpass");
+
+                string capturedTestUrl = null;
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("ssuserInfos.php"))))
+                    .Callback<HttpRequest>(req => capturedTestUrl = req.Url.FullUri)
+                    .Returns((HttpRequest req) => new HttpResponse(
+                        req,
+                        new HttpHeader(),
+                        "{\"response\":{\"ssuser\":{\"id\":\"memberuser\",\"requeststoday\":\"1\",\"maxrequestsperday\":\"20000\",\"maxthreads\":\"1\"}}}",
+                        HttpStatusCode.OK));
+
+                var testResult = Subject.TestScraperConnection(loadedSs);
+                testResult.Success.Should().BeTrue();
+                capturedTestUrl.Should().Contain("devid=mydevid");
+                capturedTestUrl.Should().Contain("devpassword=mydevpass");
+
+                string capturedScrapeUrl = null;
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.Is<HttpRequest>(r => r.Url.FullUri.Contains("jeuRecherche.php"))))
+                    .Callback<HttpRequest>(req => capturedScrapeUrl = req.Url.FullUri)
+                    .Returns((HttpRequest req) => new HttpResponse(req, new HttpHeader(), "{\"response\":{\"jeux\":[]}}", HttpStatusCode.OK));
+
+                var platform = new Platform { Id = 42, Title = "Super Nintendo Entertainment System", TitleSlug = "snes", Path = tempAppDir };
+                var romFile = new RomFile { Id = 1, PlatformId = 42, RelativePath = "US/Test.sfc" };
+                var game = new NzbDrone.Core.Platforms.Game { Id = 1, PlatformId = 42, Title = "Test Game" };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+                capturedScrapeUrl.Should().Contain("devid=mydevid");
+                capturedScrapeUrl.Should().Contain("devpassword=mydevpass");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVID", prevDevId);
+                Environment.SetEnvironmentVariable("CONTROLLARR_SCREENSCRAPER_DEVPASSWORD", prevDevPass);
+                NzbDrone.Core.MetadataSource.Game.GameMediaAssetService.ResetScraperCooldownsForTests();
+                if (Directory.Exists(tempAppDir))
+                {
+                    Directory.Delete(tempAppDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_coalesce_async_download_import_gamelist_writes_per_platform()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_AsyncImport_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                var platform = new Platform
+                {
+                    Id = 888,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = tempPlatformDir
+                };
+                var rf1 = new RomFile { Id = 1, PlatformId = 888, RelativePath = "US/Game One.zip" };
+                var rf2 = new RomFile { Id = 2, PlatformId = 888, RelativePath = "US/Game Two.zip" };
+                var game1 = new NzbDrone.Core.Platforms.Game { Id = 1, PlatformId = 888, RomFileId = 1, Title = "Game One", RegionNumber = 1, GameNumber = 1 };
+                var game2 = new NzbDrone.Core.Platforms.Game { Id = 2, PlatformId = 888, RomFileId = 2, Title = "Game Two", RegionNumber = 1, GameNumber = 2 };
+
+                var gamelistWriteDone = new System.Threading.ManualResetEventSlim(false);
+                var writeCount = 0;
+
+                Mocker.GetMock<IAppFolderInfo>().SetupGet(a => a.AppDataFolder).Returns(tempPlatformDir);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.MetadataGenerateGamelistXml).Returns(true);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableScreenScraper).Returns(false);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableIgdb).Returns(false);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableTheGamesDb).Returns(false);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableLaunchBox).Returns(false);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(tempPlatformDir)).Returns(true);
+                Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(888)).Returns(new List<RomFile> { rf1, rf2 });
+                Mocker.GetMock<IGameService>().Setup(e => e.GetEpisodeBySeries(888)).Returns(new List<NzbDrone.Core.Platforms.Game> { game1, game2 });
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.WriteAllText(Path.Combine(tempPlatformDir, "gamelist.xml"), It.IsAny<string>()))
+                    .Callback(() =>
+                    {
+                        System.Threading.Interlocked.Increment(ref writeCount);
+                        gamelistWriteDone.Set();
+                    });
+
+                var local1 = new NzbDrone.Core.Parser.Model.LocalGame { Series = platform, Episodes = new List<NzbDrone.Core.Platforms.Game> { game1 }, Path = Path.Combine(tempPlatformDir, rf1.RelativePath) };
+                var local2 = new NzbDrone.Core.Parser.Model.LocalGame { Series = platform, Episodes = new List<NzbDrone.Core.Platforms.Game> { game2 }, Path = Path.Combine(tempPlatformDir, rf2.RelativePath) };
+
+                Subject.HandleAsync(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(local1, rf1, new List<DeletedRomFile>(), newDownload: true, downloadClientItem: null));
+                Subject.HandleAsync(new NzbDrone.Core.MediaFiles.Events.GameImportedEvent(local2, rf2, new List<DeletedRomFile>(), newDownload: true, downloadClientItem: null));
+
+                gamelistWriteDone.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
+                System.Threading.Thread.Sleep(150);
+                writeCount.Should().BeInRange(1, 2);
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
         }
     }
 }

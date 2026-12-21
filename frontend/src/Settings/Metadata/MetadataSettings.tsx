@@ -269,6 +269,8 @@ function MetadataSettings() {
       } else if (
         field === 'username' ||
         field === 'password' ||
+        field === 'devId' ||
+        field === 'devPassword' ||
         field === 'clientId' ||
         field === 'clientSecret' ||
         field === 'apiKey'
@@ -1211,6 +1213,30 @@ function MetadataSettings() {
                             name={`${editingScraper.id}_password`}
                             value={editingScraper.password}
                             placeholder="ScreenScraper password"
+                            onChange={handleScraperFieldChange}
+                          />
+                        </FormRow>
+
+                        <FormRow size={sizes.MEDIUM}>
+                          <FormLabel>ScreenScraper Developer ID</FormLabel>
+                          <FormInputHelpText text="Registered developer ID (devid) required by ScreenScraper API v2 (falls back to CONTROLLARR_SCREENSCRAPER_DEVID if empty)" />
+                          <FormInput
+                            type={inputTypes.TEXT}
+                            name={`${editingScraper.id}_devId`}
+                            value={editingScraper.devId}
+                            placeholder="ScreenScraper Developer ID"
+                            onChange={handleScraperFieldChange}
+                          />
+                        </FormRow>
+
+                        <FormRow size={sizes.MEDIUM}>
+                          <FormLabel>ScreenScraper Developer Password</FormLabel>
+                          <FormInputHelpText text="Registered developer password (devpassword) required by ScreenScraper API v2 (falls back to CONTROLLARR_SCREENSCRAPER_DEVPASSWORD if empty)" />
+                          <FormInput
+                            type={inputTypes.PASSWORD}
+                            name={`${editingScraper.id}_devPassword`}
+                            value={editingScraper.devPassword}
+                            placeholder="ScreenScraper Developer Password"
                             onChange={handleScraperFieldChange}
                           />
                         </FormRow>

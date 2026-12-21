@@ -90,6 +90,8 @@ export interface MetadataScraperConfig {
   priority: number;
   username: string;
   password: string;
+  devId: string;
+  devPassword: string;
   clientId: string;
   clientSecret: string;
   apiKey: string;
@@ -130,6 +132,8 @@ export const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     priority: 1,
     username: '',
     password: '',
+    devId: '',
+    devPassword: '',
     clientId: '',
     clientSecret: '',
     apiKey: '',
@@ -152,6 +156,8 @@ export const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     priority: 2,
     username: '',
     password: '',
+    devId: '',
+    devPassword: '',
     clientId: '',
     clientSecret: '',
     apiKey: '',
@@ -174,6 +180,8 @@ export const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     priority: 3,
     username: '',
     password: '',
+    devId: '',
+    devPassword: '',
     clientId: '',
     clientSecret: '',
     apiKey: '',
@@ -196,6 +204,8 @@ export const DEFAULT_SCRAPERS: MetadataScraperConfig[] = [
     priority: 4,
     username: '',
     password: '',
+    devId: '',
+    devPassword: '',
     clientId: '',
     clientSecret: '',
     apiKey: '',
