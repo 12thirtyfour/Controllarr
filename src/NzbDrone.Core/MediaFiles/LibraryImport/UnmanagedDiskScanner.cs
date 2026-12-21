@@ -57,7 +57,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             ".atr", ".xfd", ".dcm", ".cas", ".jar", ".jad", ".sis", ".sisx",
             ".z80", ".tzx", ".tap", ".sna", ".szx", ".trd", ".scl",
             ".woz", ".2mg", ".nib", ".d64", ".t64", ".prg", ".g64", ".d81",
-            ".scr", ".mgl", ".rbf", ".vhd"
+            ".scr", ".mgl", ".rbf", ".vhd", ".pcm", ".msu", ".bml"
         };
 
         internal static void ClearFileHashCache() => FileHashCacheStore.Clear();

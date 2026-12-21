@@ -666,6 +666,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 Overview = source.Overview,
                 PosterUrl = source.PosterUrl,
                 VerificationSource = source.VerificationSource,
+                TitleId = source.TitleId,
                 ExpectedCrc32 = source.ExpectedCrc32,
                 ExpectedMd5 = source.ExpectedMd5,
                 ExpectedSha1 = source.ExpectedSha1,

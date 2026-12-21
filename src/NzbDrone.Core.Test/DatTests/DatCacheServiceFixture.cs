@@ -1059,5 +1059,25 @@ namespace NzbDrone.Core.Test.DatTests
             all.Should().Contain(d => d.Name == "Nintendo - Game Boy (HTGDB Upload)" && d.Category == "HTGDB");
             all.Should().NotContain(d => d.Category == "SmokeMonster SMDB" || d.Category == "SMDB");
         }
+
+        [Test]
+        public void Should_keep_switch_nswdb_and_retire_switch_eshop_nswdb_on_switch_platform()
+        {
+            var retailNswdb = new DatFile
+            {
+                Name = "Nintendo Switch (NSWDB)",
+                Description = "switch",
+                Category = "NSWDB"
+            };
+            var eshopNswdb = new DatFile
+            {
+                Name = "Nintendo Switch eShop (NSWDB)",
+                Description = "switcheshop",
+                Category = "NSWDB"
+            };
+
+            DatCacheService.IsRetiredCrossPlatformDatFile("switch", retailNswdb).Should().BeFalse();
+            DatCacheService.IsRetiredCrossPlatformDatFile("switch", eshopNswdb).Should().BeTrue();
+        }
     }
 }

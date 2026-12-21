@@ -270,10 +270,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                     continue;
                 }
 
-                var baseTid = ExtractTitleIdTag(game.NoIntroName);
-                if (!string.IsNullOrWhiteSpace(baseTid) && !baseTitleByTitleId.ContainsKey(baseTid))
+                var baseTids = ExtractPairingTitleIds(game);
+                foreach (var baseTid in baseTids)
                 {
-                    baseTitleByTitleId[baseTid] = candidateTitle;
+                    if (!baseTitleByTitleId.ContainsKey(baseTid))
+                    {
+                        baseTitleByTitleId[baseTid] = candidateTitle;
+                    }
                 }
 
                 var key = NormalizeCanonicalCrossRefTitle(candidateTitle);
@@ -398,8 +401,16 @@ namespace NzbDrone.Core.MetadataSource.Game
                     }
                 }
 
-                var entryTid = ExtractTitleIdTag(entry.NoIntroName);
-                if (!string.IsNullOrWhiteSpace(entryTid) && baseTitleByTitleId.TryGetValue(entryTid, out var titleIdBaseTitle))
+                string titleIdBaseTitle = null;
+                foreach (var entryTid in ExtractPairingTitleIds(entry))
+                {
+                    if (baseTitleByTitleId.TryGetValue(entryTid, out titleIdBaseTitle))
+                    {
+                        break;
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(titleIdBaseTitle))
                 {
                     var suffix = currentTitle.StartsWith(titleIdBaseTitle, StringComparison.OrdinalIgnoreCase)
                         ? currentTitle.Substring(titleIdBaseTitle.Length).TrimStart(' ', '-', ':', '\u2013')
@@ -412,11 +423,128 @@ namespace NzbDrone.Core.MetadataSource.Game
                     ApplyPairedDlcMetadata(entry, titleIdBaseTitle, suffix);
                     AlignPairedRegion(entry, titleIdBaseTitle, baseRegionsByKey, primaryRegionByKey);
                     pairedEntries.Add(entry);
+                    continue;
+                }
+
+                if (TryClassifyStandaloneThemeOrAvatar(entry))
+                {
+                    pairedEntries.Add(entry);
                 }
             }
 
             // Never leave standalone/orphaned Updates or DLC floating in the library without their base game
             games.RemoveAll(g => g != null && !IsNonRetailSpecialRegion(g.RegionNumber) && IsUpdateVersion(g.RevisionTag, g.NoIntroName) && !pairedEntries.Contains(g));
+        }
+
+        private static readonly Regex SonyTitleIdRegex = new Regex(
+            @"\b(?:PCS[ABEFGH]|NP[A-Z]{2}|B[CL][A-Z]{2}|U[CL][A-Z]{2}|S[CL][A-Z]{2})\d{5}\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex WiiUTitleIdRegex = new Regex(
+            @"\b0005000[02CE]([0-9A-Fa-f]{8})\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex SwitchTitleIdRegex = new Regex(
+            @"\b(0100[0-9A-Fa-f]{12})\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex ThemeTagRegex = new Regex(
+            @"\(\s*Theme\s*\)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex AvatarTagRegex = new Regex(
+            @"\(\s*Avatar\s*\)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static readonly Regex NonThemeAddonTagRegex = new Regex(
+            @"\(\s*(?:DLC|Add-?on|Unlock\s+Key|Additional\s+Content|Downloadable\s+Content|Season\s+Pass|Update|Title\s+Update|Patch|UPD)\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private static bool TryClassifyStandaloneThemeOrAvatar(GameCatalogEntry entry)
+        {
+            if (entry == null)
+            {
+                return false;
+            }
+
+            var noIntro = entry.NoIntroName ?? string.Empty;
+            var rev = entry.RevisionTag ?? string.Empty;
+            if (NonThemeAddonTagRegex.IsMatch(noIntro) || NonThemeAddonTagRegex.IsMatch(rev))
+            {
+                return false;
+            }
+
+            var isTheme = ThemeTagRegex.IsMatch(noIntro) || string.Equals(rev.Trim(), "Theme", StringComparison.OrdinalIgnoreCase);
+            var isAvatar = AvatarTagRegex.IsMatch(noIntro) || string.Equals(rev.Trim(), "Avatar", StringComparison.OrdinalIgnoreCase);
+            if (!isTheme && !isAvatar)
+            {
+                return false;
+            }
+
+            entry.RegionNumber = RegionBooksMagazinesAndSamplers;
+            entry.RegionName = GetRegionDisplayName(RegionBooksMagazinesAndSamplers);
+            entry.RevisionTag = isTheme ? "Theme" : "Avatar";
+            return true;
+        }
+
+        private static List<string> ExtractPairingTitleIds(GameCatalogEntry entry)
+        {
+            var ids = new List<string>();
+            if (entry == null)
+            {
+                return ids;
+            }
+
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void AddId(string key)
+            {
+                if (!string.IsNullOrWhiteSpace(key) && seen.Add(key))
+                {
+                    ids.Add(key);
+                }
+            }
+
+            foreach (var source in new[] { entry.TitleId, entry.NoIntroName })
+            {
+                if (string.IsNullOrWhiteSpace(source))
+                {
+                    continue;
+                }
+
+                var xboxTid = ExtractTitleIdTag(source);
+                if (!string.IsNullOrWhiteSpace(xboxTid))
+                {
+                    AddId($"X360:{xboxTid}");
+                }
+
+                foreach (Match sonyMatch in SonyTitleIdRegex.Matches(source))
+                {
+                    if (sonyMatch.Success)
+                    {
+                        AddId($"SONY:{sonyMatch.Value.ToUpperInvariant()}");
+                    }
+                }
+
+                foreach (Match wiiuMatch in WiiUTitleIdRegex.Matches(source))
+                {
+                    if (wiiuMatch.Success)
+                    {
+                        AddId($"WIIU:{wiiuMatch.Groups[1].Value.ToUpperInvariant()}");
+                    }
+                }
+
+                foreach (Match switchMatch in SwitchTitleIdRegex.Matches(source))
+                {
+                    if (switchMatch.Success &&
+                        ulong.TryParse(switchMatch.Groups[1].Value, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out var switchTid))
+                    {
+                        var baseTid = switchTid & ~0x1FFFUL;
+                        AddId($"NSW:{baseTid:X16}");
+                    }
+                }
+            }
+
+            return ids;
         }
 
         private static string ExtractTitleIdTag(string noIntroName)
@@ -561,6 +689,28 @@ namespace NzbDrone.Core.MetadataSource.Game
         {
             entry.Title = matchedBaseTitle;
             entry.BaseTitle = matchedBaseTitle;
+
+            var isPatchUpdate = IsPatchUpdateVersion(entry.RevisionTag, entry.NoIntroName);
+            if (isPatchUpdate)
+            {
+                if (string.IsNullOrWhiteSpace(entry.RevisionTag) ||
+                    string.Equals(entry.RevisionTag, "Retail (v1.0)", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(entry.RevisionTag, "Update", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(entry.RevisionTag, "Title Update", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(entry.RevisionTag, "Patch", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(entry.RevisionTag, "UPD", StringComparison.OrdinalIgnoreCase))
+                {
+                    entry.RevisionTag = $"Update • {dlcSuffix}";
+                }
+                else if (!entry.RevisionTag.Contains(dlcSuffix, StringComparison.OrdinalIgnoreCase))
+                {
+                    entry.RevisionTag = entry.RevisionTag.Contains("Update", StringComparison.OrdinalIgnoreCase)
+                        ? $"{entry.RevisionTag} • {dlcSuffix}"
+                        : $"Update • {dlcSuffix} • {entry.RevisionTag}";
+                }
+
+                return;
+            }
 
             if (string.IsNullOrWhiteSpace(entry.RevisionTag) ||
                 string.Equals(entry.RevisionTag, "Retail (v1.0)", StringComparison.OrdinalIgnoreCase) ||

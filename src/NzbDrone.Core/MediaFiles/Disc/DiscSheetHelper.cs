@@ -27,6 +27,35 @@ namespace NzbDrone.Core.MediaFiles.Disc
             ".bin", ".img", ".iso"
         };
 
+        private static readonly HashSet<string> AudioTrackExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".wav", ".mp3", ".ogg", ".flac", ".ape", ".pcm"
+        };
+
+        private static readonly HashSet<string> Msu1RomExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".sfc", ".smc"
+        };
+
+        private static readonly HashSet<string> MdPlusRomExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".md", ".gen", ".smd"
+        };
+
+        public static bool IsAudioOnlyCueSheet(string cuePath)
+        {
+            if (string.IsNullOrWhiteSpace(cuePath) ||
+                !string.Equals(Path.GetExtension(cuePath), ".cue", StringComparison.OrdinalIgnoreCase) ||
+                !File.Exists(cuePath))
+            {
+                return false;
+            }
+
+            var references = ParseTrackReferences(cuePath);
+            return references.Count > 0 &&
+                   references.All(r => AudioTrackExtensions.Contains(Path.GetExtension(r) ?? string.Empty));
+        }
+
         public static bool IsDiscSheetExtension(string extension)
         {
             return !string.IsNullOrWhiteSpace(extension) && DiscSheetExtensions.Contains(extension);
@@ -606,17 +635,16 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 return companions;
             }
 
-            var sheets = filePaths
-                .Where(f => !string.IsNullOrWhiteSpace(f) && IsDiscSheetExtension(Path.GetExtension(f)) && File.Exists(f))
+            var existingFiles = filePaths
+                .Where(f => !string.IsNullOrWhiteSpace(f) && File.Exists(f))
                 .Distinct(PathEqualityComparer.Instance)
+                .ToList();
+
+            var sheets = existingFiles
+                .Where(f => IsDiscSheetExtension(Path.GetExtension(f)))
                 .OrderBy(f => GetDiscSheetPriority(Path.GetExtension(f)))
                 .ThenBy(f => f, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-
-            if (sheets.Count == 0)
-            {
-                return companions;
-            }
 
             var claimedTracksByFullPath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -648,6 +676,153 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 if (sharesTracksWithHigherPrioritySheet)
                 {
                     companions.Add(sheet);
+                }
+            }
+
+            foreach (var dirGroup in existingFiles.GroupBy(f => Path.GetDirectoryName(f) ?? string.Empty, StringComparer.OrdinalIgnoreCase))
+            {
+                var dirFiles = dirGroup.ToList();
+                var hasMsu1Rom = dirFiles.Any(f => Msu1RomExtensions.Contains(Path.GetExtension(f) ?? string.Empty));
+                var hasMsuFile = dirFiles.Any(f => string.Equals(Path.GetExtension(f), ".msu", StringComparison.OrdinalIgnoreCase));
+
+                if (hasMsu1Rom && hasMsuFile)
+                {
+                    foreach (var file in dirFiles)
+                    {
+                        var ext = Path.GetExtension(file) ?? string.Empty;
+                        if (ext.Equals(".msu", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".pcm", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".bml", StringComparison.OrdinalIgnoreCase))
+                        {
+                            companions.Add(file);
+                        }
+                    }
+                }
+
+                var mdRoms = dirFiles
+                    .Where(f => MdPlusRomExtensions.Contains(Path.GetExtension(f) ?? string.Empty))
+                    .ToList();
+                if (mdRoms.Count > 0)
+                {
+                    var mdStems = new HashSet<string>(
+                        mdRoms.Select(Path.GetFileNameWithoutExtension).Where(s => !string.IsNullOrWhiteSpace(s)),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var file in dirFiles)
+                    {
+                        if (!string.Equals(Path.GetExtension(file), ".cue", StringComparison.OrdinalIgnoreCase) ||
+                            !IsAudioOnlyCueSheet(file))
+                        {
+                            continue;
+                        }
+
+                        var cueStem = Path.GetFileNameWithoutExtension(file);
+                        if (mdRoms.Count == 1 || (!string.IsNullOrWhiteSpace(cueStem) && mdStems.Contains(cueStem)))
+                        {
+                            companions.Add(file);
+                            foreach (var audioTrack in ResolveTrackFiles(file))
+                            {
+                                companions.Add(audioTrack);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return companions;
+        }
+
+        public static List<string> ResolveRomCompanionFiles(string romPath)
+        {
+            var companions = new List<string>();
+            if (string.IsNullOrWhiteSpace(romPath) || !File.Exists(romPath))
+            {
+                return companions;
+            }
+
+            var romDir = Path.GetDirectoryName(romPath);
+            if (string.IsNullOrWhiteSpace(romDir) || !Directory.Exists(romDir))
+            {
+                return companions;
+            }
+
+            var ext = Path.GetExtension(romPath) ?? string.Empty;
+            var stem = Path.GetFileNameWithoutExtension(romPath) ?? string.Empty;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var dirFiles = Directory.GetFiles(romDir);
+
+            void AddCompanion(string path)
+            {
+                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                {
+                    return;
+                }
+
+                var fullPath = Path.GetFullPath(path);
+                if (!string.Equals(fullPath, Path.GetFullPath(romPath), StringComparison.OrdinalIgnoreCase) && seen.Add(fullPath))
+                {
+                    companions.Add(fullPath);
+                }
+            }
+
+            if (Msu1RomExtensions.Contains(ext))
+            {
+                var hasMsuFile = dirFiles.Any(f => string.Equals(Path.GetExtension(f), ".msu", StringComparison.OrdinalIgnoreCase));
+                if (!hasMsuFile)
+                {
+                    return companions;
+                }
+
+                var snesRomCount = dirFiles.Count(f => Msu1RomExtensions.Contains(Path.GetExtension(f) ?? string.Empty));
+                foreach (var file in dirFiles)
+                {
+                    var fileExt = Path.GetExtension(file) ?? string.Empty;
+                    var fileName = Path.GetFileName(file);
+                    if (!fileExt.Equals(".msu", StringComparison.OrdinalIgnoreCase) &&
+                        !fileExt.Equals(".pcm", StringComparison.OrdinalIgnoreCase) &&
+                        !fileExt.Equals(".bml", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (snesRomCount == 1)
+                    {
+                        AddCompanion(file);
+                        continue;
+                    }
+
+                    var fileStem = Path.GetFileNameWithoutExtension(file);
+                    if ((fileExt.Equals(".msu", StringComparison.OrdinalIgnoreCase) && string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase)) ||
+                        (fileExt.Equals(".pcm", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(stem) && fileStem.StartsWith(stem + "-", StringComparison.OrdinalIgnoreCase)) ||
+                        (fileExt.Equals(".bml", StringComparison.OrdinalIgnoreCase) && (string.Equals(fileStem, stem, StringComparison.OrdinalIgnoreCase) || string.Equals(fileName, "manifest.bml", StringComparison.OrdinalIgnoreCase))))
+                    {
+                        AddCompanion(file);
+                    }
+                }
+
+                return companions;
+            }
+
+            if (MdPlusRomExtensions.Contains(ext))
+            {
+                var mdRomCount = dirFiles.Count(f => MdPlusRomExtensions.Contains(Path.GetExtension(f) ?? string.Empty));
+                foreach (var file in dirFiles)
+                {
+                    if (!string.Equals(Path.GetExtension(file), ".cue", StringComparison.OrdinalIgnoreCase) ||
+                        !IsAudioOnlyCueSheet(file))
+                    {
+                        continue;
+                    }
+
+                    var cueStem = Path.GetFileNameWithoutExtension(file);
+                    if (mdRomCount == 1 || string.Equals(cueStem, stem, StringComparison.OrdinalIgnoreCase))
+                    {
+                        AddCompanion(file);
+                        foreach (var audioTrack in ResolveTrackFiles(file))
+                        {
+                            AddCompanion(audioTrack);
+                        }
+                    }
                 }
             }
 

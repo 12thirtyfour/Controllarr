@@ -2883,6 +2883,19 @@ namespace NzbDrone.Core.MediaFiles.Intake
                     }
                 }
             }
+            else
+            {
+                var sourceDir = Path.GetDirectoryName(sourcePath) ?? string.Empty;
+                var destDir = Path.GetDirectoryName(destPath) ?? string.Empty;
+                foreach (var companionPath in DiscSheetHelper.ResolveRomCompanionFiles(sourcePath))
+                {
+                    if (_diskProvider.FileExists(companionPath))
+                    {
+                        var rel = Path.GetRelativePath(sourceDir, companionPath);
+                        filesToTransfer.Add((companionPath, Path.Combine(destDir, rel)));
+                    }
+                }
+            }
 
             foreach (var (src, dst) in filesToTransfer)
             {

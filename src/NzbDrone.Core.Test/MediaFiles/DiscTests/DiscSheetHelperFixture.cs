@@ -75,5 +75,43 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             DiscSheetHelper.ParseTrackReferences(misnamedCue).Should().BeEmpty();
             DiscSheetHelper.ResolveTrackFilesPrioritizingData(misnamedCue).Should().BeEmpty();
         }
+
+        [Test]
+        public void should_find_and_resolve_msu1_and_md_plus_companion_sidecars()
+        {
+            var msuDir = Path.Combine(_tempDir, "Mega Man IV (MSU-1)");
+            Directory.CreateDirectory(msuDir);
+            var sfcPath = Path.Combine(msuDir, "mmiv_msu1.sfc");
+            var msuPath = Path.Combine(msuDir, "mmiv_msu1.msu");
+            var pcmPath = Path.Combine(msuDir, "mmiv_msu1-1.pcm");
+            var bmlPath = Path.Combine(msuDir, "manifest.bml");
+            File.WriteAllBytes(sfcPath, new byte[2048]);
+            File.WriteAllBytes(msuPath, new byte[1024]);
+            File.WriteAllBytes(pcmPath, new byte[4096]);
+            File.WriteAllText(bmlPath, "board\n");
+
+            var msuCompanions = DiscSheetHelper.FindCompanionTrackFiles(new[] { sfcPath, msuPath, pcmPath, bmlPath });
+            msuCompanions.Should().Contain(msuPath).And.Contain(pcmPath).And.Contain(bmlPath).And.NotContain(sfcPath);
+            DiscSheetHelper.ResolveRomCompanionFiles(sfcPath)
+                .Should().Contain(Path.GetFullPath(msuPath))
+                .And.Contain(Path.GetFullPath(pcmPath))
+                .And.Contain(Path.GetFullPath(bmlPath));
+
+            var mdDir = Path.Combine(_tempDir, "Golden Axe Symphony MD+");
+            Directory.CreateDirectory(mdDir);
+            var mdPath = Path.Combine(mdDir, "Golden Axe MD+.md");
+            var cuePath = Path.Combine(mdDir, "Golden Axe MD+.cue");
+            var wavPath = Path.Combine(mdDir, "01Wilderness.wav");
+            File.WriteAllBytes(mdPath, new byte[2048]);
+            File.WriteAllText(cuePath, "FILE \"01Wilderness.wav\" WAVE\r\n  TRACK 01 AUDIO\r\n    INDEX 01 00:00:00\r\n");
+            File.WriteAllBytes(wavPath, new byte[4096]);
+
+            DiscSheetHelper.IsAudioOnlyCueSheet(cuePath).Should().BeTrue();
+            var mdCompanions = DiscSheetHelper.FindCompanionTrackFiles(new[] { mdPath, cuePath, wavPath });
+            mdCompanions.Should().Contain(cuePath).And.Contain(Path.GetFullPath(wavPath)).And.NotContain(mdPath);
+            DiscSheetHelper.ResolveRomCompanionFiles(mdPath)
+                .Should().Contain(Path.GetFullPath(cuePath))
+                .And.Contain(Path.GetFullPath(wavPath));
+        }
     }
 }

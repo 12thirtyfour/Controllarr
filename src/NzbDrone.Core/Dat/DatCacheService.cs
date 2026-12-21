@@ -677,8 +677,7 @@ namespace NzbDrone.Core.Dat
                            combined.Contains("dsi shop") ||
                            combined.Contains("3ds");
                 case "switch":
-                    return combined.Contains("nswdb") ||
-                           combined.Contains("eshop") ||
+                    return combined.Contains("eshop") ||
                            combined.Contains("(digital)");
                 case "snes":
                     return combined.Contains("satellaview") ||

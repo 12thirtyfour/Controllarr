@@ -216,10 +216,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 databases.Add("No-Intro");
             }
-            else if (slug is "xbox360digital" or "ps3psn" or "psppsn")
+            else if (slug is "xbox360digital")
             {
                 databases.Add("No-Intro");
                 return;
+            }
+            else if (slug is "ps3psn" or "psppsn")
+            {
+                databases.Add("No-Intro");
             }
             else if (slug is "gameandwatch" or "pico8" or "tic80" or "uzebox" or "wasm4")
             {

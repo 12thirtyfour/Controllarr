@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Games
         };
 
         private static readonly Regex TranslationRegex = new(
-            @"\[tr\s+[^\]]+\]|\bT[+-](?:Eng|En|Spa|Fre|Ger|Ita|Por|Rus|Chi|Kor)\b|\((?:english|french|spanish|german|italian|portuguese|russian|chinese|korean|polish|dutch)\s+translation\)",
+            @"\[tr\s+[^\]]+\]|\[(?:Eng|En|Spa|Fre|Ger|Ita|Por|Rus|Chi|Kor)\]|\bT[+-](?:Eng|En|Spa|Fre|Ger|Ita|Por|Rus|Chi|Kor)\b|\((?:english|french|spanish|german|italian|portuguese|russian|chinese|korean|polish|dutch)\s+translation\)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly string[] RomHackTokens = new[]
@@ -43,7 +43,8 @@ namespace NzbDrone.Core.Games
             "(Enhancement)", "[Enhancement]", "(Enhancements)", "[Enhancements]", "(Enhanced)", "[Enhanced]",
             "(Fix)", "[Fix]", "(Fixes)", "[Fixes]", "(Bugfix)", "(Bug Fix)",
             "(Patch)", "[Patch]", "(Patches)", "[Patches]", "(Patched)",
-            "(FastROM)", "[FastROM]", "(MSU-1)", "[MSU-1]", "(MSU1)",
+            "(FastROM)", "[FastROM]", "(MSU-1)", "[MSU-1]", "(MSU1)", "MSU-1", "MSU1Edition",
+            "(MD+)", "[MD+]", " MD+",
             "(DX)", "[DX]"
         };
 
@@ -156,7 +157,9 @@ namespace NzbDrone.Core.Games
                 verificationSource.Contains("Translation", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Hacks", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Enhancement", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Color Hack", StringComparison.OrdinalIgnoreCase)))
+                verificationSource.Contains("Color Hack", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("MSU-1", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("MD+", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
@@ -208,7 +211,9 @@ namespace NzbDrone.Core.Games
                 verificationSource.Contains("Service Test", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Test Carts", StringComparison.OrdinalIgnoreCase) ||
                 verificationSource.Contains("Utilities", StringComparison.OrdinalIgnoreCase) ||
-                verificationSource.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase)))
+                verificationSource.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.EndsWith(" Channel", StringComparison.OrdinalIgnoreCase) ||
+                verificationSource.Contains("| Channel", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
@@ -217,7 +222,8 @@ namespace NzbDrone.Core.Games
                 t.Equals("Test", StringComparison.OrdinalIgnoreCase) ||
                 t.Equals("Utility", StringComparison.OrdinalIgnoreCase) ||
                 t.Equals("Utilities", StringComparison.OrdinalIgnoreCase) ||
-                t.Equals("Diagnostic", StringComparison.OrdinalIgnoreCase)))
+                t.Equals("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
+                t.Equals("Channel", StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
@@ -238,6 +244,7 @@ namespace NzbDrone.Core.Games
                     text.Contains("\\Utilities\\", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("/Diagnostics/", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("\\Diagnostics\\", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("(Channel)", StringComparison.OrdinalIgnoreCase) ||
                     TestOrUtilityRegex.IsMatch(text))
                 {
                     return true;

@@ -183,13 +183,14 @@ namespace NzbDrone.Core.MetadataSource.Game
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly Regex DescriptiveHackTokenRegex = new Regex(
-            @"(?:\bHack\b|\bTranslation\b|^T[+-]|^tr\s+|^(?:h|t|f)\d*$|^(?:h|t|f)\s+|\bDX\b|\bColor(?:ized|ization)?\b|\bImprovement\b|\bRestoration\b|\bEnhancement\b|\bBugfix\b|\bFix\b|\bPatch\b|\bRandomizer\b|\bRedux\b|\bRebalance\b|\bKaizo\b|\bFastROM\b|\bMSU-?1?\b|\bUncensored\b)",
+            @"(?:\bHack\b|\bTranslation\b|^T[+-]|^tr\s+|^(?:h|t|f)\d*$|^(?:h|t|f)\s+|\bDX\b|\bColor(?:ized|ization)?\b|\bImprovement\b|\bRestoration\b|\bEnhancement\b|\bBugfix\b|\bFix\b|\bPatch\b|\bRandomizer\b|\bRedux\b|\bRebalance\b|\bKaizo\b|\bFastROM\b|\bMSU-?1?\b|(?<![A-Za-z0-9])MD\+(?![A-Za-z0-9])|\bMD\s+Plus\b|\bUncensored\b)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         private static readonly HashSet<string> NonRomOrAudioExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             ".wav", ".mp3", ".ogg", ".flac", ".ape", ".aac", ".m4a", ".wma",
             ".mid", ".midi", ".mod", ".s3m", ".xm", ".it",
+            ".pcm", ".msu", ".bml",
             ".cue", ".sub", ".ccd", ".mds", ".m3u", ".m3u8", ".toc",
             ".txt", ".nfo", ".xml", ".json", ".sfv", ".sha",
             ".dll", ".ocx", ".exe", ".bat", ".cmd", ".ini", ".cfg", ".imp",
@@ -1193,6 +1194,13 @@ namespace NzbDrone.Core.MetadataSource.Game
                             allowBadDumpTags: !string.IsNullOrWhiteSpace(datEntry.SmdbPath)))
                         {
                             continue;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(datEntry.SmdbPath) &&
+                            TryResolveMsuOrMdPlusFolderTitle(datEntry.SmdbPath, out var msuOrMdPlusTitle) &&
+                            IsValidGameTitle(msuOrMdPlusTitle, allowBadDumpTags: true))
+                        {
+                            rawName = msuOrMdPlusTitle;
                         }
 
                         var effectiveCategory = "Cross-Referenced DAT / SMDB Catalog";

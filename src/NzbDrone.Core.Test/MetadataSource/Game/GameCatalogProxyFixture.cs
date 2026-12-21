@@ -1851,7 +1851,7 @@ game (
         }
 
         [Test]
-        public void should_route_wiiu_eshop_and_retail_in_gametdb_and_exclude_updates_and_custom_types()
+        public void should_route_wiiu_eshop_and_retail_in_gametdb_and_include_updates_and_custom_types()
         {
             Subject.TryGetPlatformEntryBySlug("wiiu", out var retailWiiU).Should().BeTrue();
             Subject.TryGetPlatformEntryBySlug("wiiueshop", out var eshopWiiU).Should().BeTrue();
@@ -1861,17 +1861,26 @@ game (
   <game name=""Fast Racing NEO (USA)""><id>AFRE01</id><type>eShop</type><region>USA</region><locale lang=""EN""><title>Fast Racing NEO</title></locale><rom crc=""CC110002"" name=""Fast Racing NEO.wua"" size=""1000"" /></game>
   <game name=""Mario Kart 8 Update (USA)""><id>0005000E1010EC00</id><type>WiiU</type><region>USA</region><locale lang=""EN""><title>Mario Kart 8 Update</title></locale><rom crc=""CC110003"" name=""MK8 Update.wua"" size=""1000"" /></game>
   <game name=""Custom Theme (USA)""><id>CUST</id><type>CUSTOM</type><region>USA</region><locale lang=""EN""><title>Custom Theme</title></locale><rom crc=""CC110005"" name=""Custom Theme.wua"" size=""1000"" /></game>
+  <game name=""Wii U System Menu (USA)""><id>0005001010040100</id><type>System</type><region>USA</region><locale lang=""EN""><title>Wii U System Menu</title></locale><rom crc=""CC110006"" name=""SystemMenu.wua"" size=""1000"" /></game>
+  <game name=""Wii U Shared Data (USA)""><id>0005001B10056000</id><type>WiiU</type><region>USA</region><locale lang=""EN""><title>Wii U Shared Data</title></locale><rom crc=""CC110007"" name=""SharedData.wua"" size=""1000"" /></game>
 </xml>";
 
             var retailGames = Subject.ParseGameTdbXmlContent(retailWiiU, xml, new HashSet<string>());
-            retailGames.Should().ContainSingle(g => g.Title == "Mario Kart 8");
+            retailGames.Should().Contain(g => g.Title == "Mario Kart 8" && !GameCatalogProxy.IsUpdateVersion(g.RevisionTag, g.NoIntroName));
+            retailGames.Should().Contain(g => g.TitleId == "0005000E1010EC00" && GameCatalogProxy.IsPatchUpdateVersion(g.RevisionTag, g.NoIntroName));
             retailGames.Should().NotContain(g => g.Title == "Fast Racing NEO");
+            retailGames.Should().NotContain(g => g.Title == "Custom Theme");
+            retailGames.Should().NotContain(g => g.TitleId == "0005001010040100" || g.TitleId == "0005001B10056000");
+
+            GameCatalogProxy.PairDlcWithBaseGames(retailGames);
+            retailGames.Should().Contain(g => g.Title == "Mario Kart 8" && g.TitleId == "0005000E1010EC00");
 
             var eshopGames = Subject.ParseGameTdbXmlContent(eshopWiiU, xml, new HashSet<string>());
-            eshopGames.Should().ContainSingle(g => g.Title == "Fast Racing NEO");
+            eshopGames.Should().Contain(g => g.Title == "Fast Racing NEO");
+            eshopGames.Should().Contain(g => g.Title == "Custom Theme" && g.RegionNumber == GameCatalogProxy.RegionRomHacks);
             eshopGames.Should().NotContain(g => g.Title == "Mario Kart 8");
-            eshopGames.Should().NotContain(g => g.Title == "Mario Kart 8 Update");
-            eshopGames.Should().NotContain(g => g.Title == "Custom Theme");
+            eshopGames.Should().NotContain(g => g.TitleId == "0005000E1010EC00");
+            eshopGames.Should().NotContain(g => g.TitleId == "0005001010040100" || g.TitleId == "0005001B10056000");
         }
 
         [Test]
@@ -4002,6 +4011,206 @@ game (
                 Subject,
                 new object[] { satellaview, bsLine, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, null });
             bsEntries.Should().ContainSingle(e => e.Title == "BS Dragon Quest I" && !e.IsLatestRevision);
+        }
+
+        [Test]
+        public void should_include_snes_msu1_and_genesis_megasd_md_plus_without_audio_or_duplicates()
+        {
+            var genesisUrls = GameCatalogProxy.GetHtgdbSmdbUrls("genesis");
+            genesisUrls.Should().Contain(u => u.Contains("MegaSD%20SMDB.txt"));
+
+            var smdbMethod = typeof(GameCatalogProxy).GetMethod(
+                "ParseHtgdbContent",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            smdbMethod.Should().NotBeNull();
+
+            Subject.TryGetPlatformEntryBySlug("snes", out var snes).Should().BeTrue();
+            var snesSmdb =
+                "1111111111111111111111111111111111111111111111111111111111111111\tSD2SNES/2 Unlicensed & Homebrew/NES-to-SNES/MSU-1/Mega Man IV (REV-F infidelity)/mmiv_msu1.sfc\t1111111111111111111111111111111111111111\t11111111111111111111111111111111\t11111111\t2097152\n" +
+                "2222222222222222222222222222222222222222222222222222222222222222\tSD2SNES/2 Unlicensed & Homebrew/NES-to-SNES/MSU-1/Mega Man IV (REV-F infidelity)/mmiv_msu1.msu\t2222222222222222222222222222222222222222\t22222222222222222222222222222222\t22222222\t1000\n" +
+                "3333333333333333333333333333333333333333333333333333333333333333\tSD2SNES/2 Unlicensed & Homebrew/NES-to-SNES/MSU-1/Mega Man IV (REV-F infidelity)/mmiv_msu1-1.pcm\t3333333333333333333333333333333333333333\t33333333333333333333333333333333\t33333333\t500000\n" +
+                "4444444444444444444444444444444444444444444444444444444444444444\tSD2SNES/2 Unlicensed & Homebrew/NES-to-SNES/MSU-1/Mega Man IV (REV-F infidelity)/manifest.bml\t4444444444444444444444444444444444444444\t44444444444444444444444444444444\t44444444\t1579\n" +
+                "5555555555555555555555555555555555555555555555555555555555555555\tSD2SNES/4 Translations/Non-English/Spanish/Secret of Mana (U) (V1.0) [T+Spa102%_2018_MSU1Edition_magno].sfc\t5555555555555555555555555555555555555555\t55555555555555555555555555555555\t55555555\t2097152\n";
+
+            var snesEntries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { snes, snesSmdb, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase) });
+
+            snesEntries.Should().HaveCount(2);
+            snesEntries.Should().Contain(e => e.Title == "Mega Man IV" && e.RegionNumber == GameCatalogProxy.RegionRomHacks && e.NoIntroName.Contains("MSU-1"));
+            snesEntries.Should().Contain(e => e.Title == "Secret of Mana" && e.RegionNumber == GameCatalogProxy.RegionTranslations);
+
+            Subject.TryGetPlatformEntryBySlug("genesis", out var genesis).Should().BeTrue();
+            var megaSdSmdb =
+                "aaaa111111111111111111111111111111111111111111111111111111111111\tMegaSD/3 MegaSD MD+/Michael Jackson's Moonwalker - Instrumental MD+/Michael Jackson's Moonwalker.md\taaaa111111111111111111111111111111111111\taaaa1111111111111111111111111111\taaaa1111\t524288\n" +
+                "bbbb222222222222222222222222222222222222222222222222222222222222\tMegaSD/3 MegaSD MD+/Michael Jackson's Moonwalker - Vocals MD+/Michael Jackson's Moonwalker.md\tbbbb222222222222222222222222222222222222\tbbbb2222222222222222222222222222\tbbbb2222\t524288\n" +
+                "cccc333333333333333333333333333333333333333333333333333333333333\tMegaSD/3 MegaSD MD+/OutRun Arcade OST & Pyron Color Restoration MD+/OutRun (USA, Europe) CDDA.md\tcccc333333333333333333333333333333333333\tcccc3333333333333333333333333333\tcccc3333\t1048576\n" +
+                "cccc333333333333333333333333333333333333333333333333333333333333\tMegaSD/3 MegaSD MD+/OutRun Arranged MD+/OutRun (USA, Europe) CDDA.md\tcccc333333333333333333333333333333333333\tcccc3333333333333333333333333333\tcccc3333\t1048576\n" +
+                "dddd444444444444444444444444444444444444444444444444444444444444\tMegaSD/3 MegaSD MD+/OutRun Arranged MD+/01.wav\tdddd444444444444444444444444444444444444\tdddd4444444444444444444444444444\tdddd4444\t500000\n" +
+                "eeee555555555555555555555555555555555555555555555555555555555555\tMegaSD/3 MegaSD MD+/OutRun Arranged MD+/OutRun.cue\teeee555555555555555555555555555555555555\teeee5555555555555555555555555555\teeee5555\t450\n" +
+                "ffff666666666666666666666666666666666666666666666666666666666666\tMegaSD/3 Sega 32X/Doom (USA).32x\tffff666666666666666666666666666666666666\tffff6666666666666666666666666666\tffff6666\t3145728\n" +
+                "1234567812345678123456781234567812345678123456781234567812345678\tMegaSD/3 Sega CD/Sonic CD (USA).bin\t1234567812345678123456781234567812345678\t12345678123456781234567812345678\t12345678\t10000000\n" +
+                "8765432187654321876543218765432187654321876543218765432187654321\tMegaSD/3 Sega Master System/Alex Kidd (USA).sms\t8765432187654321876543218765432187654321\t87654321876543218765432187654321\t87654321\t131072\n";
+
+            var genesisEntries = (List<GameCatalogEntry>)smdbMethod.Invoke(
+                Subject,
+                new object[] { genesis, megaSdSmdb, null, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase) });
+
+            genesisEntries.Should().HaveCount(3);
+            genesisEntries.Should().Contain(e => e.NoIntroName.Contains("Instrumental MD+") && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
+            genesisEntries.Should().Contain(e => e.NoIntroName.Contains("Vocals MD+") && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
+            genesisEntries.Should().ContainSingle(e => e.ExpectedSha256 == "cccc333333333333333333333333333333333333333333333333333333333333" && e.RegionNumber == GameCatalogProxy.RegionRomHacks);
+        }
+
+        [Test]
+        public void should_retain_virtual_console_dlc_and_pair_nswdb_dlc_by_title_id()
+        {
+            var vcEntries = new List<NzbDrone.Core.Dat.DatEntry>
+            {
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    GameName = "Super Mario Bros. (USA) (NES) (Virtual Console)",
+                    RomName = "Super Mario Bros. (USA) (NES) (Virtual Console).wad",
+                    Crc32 = "11111111"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    GameName = "Super Mario Bros. (USA) (NES) (Virtual Console) (DLC)",
+                    RomName = "Super Mario Bros. (USA) (NES) (Virtual Console) (DLC).wad",
+                    Crc32 = "22222222"
+                },
+                new NzbDrone.Core.Dat.DatEntry
+                {
+                    GameName = "World of Goo (USA) (WiiWare)",
+                    RomName = "World of Goo (USA) (WiiWare).wad",
+                    Crc32 = "33333333"
+                }
+            };
+
+            var filteredVc = GameCatalogProxy.FilterAddonEntriesFromRemoteDatCache("wiivc", "No-Intro Wii Virtual Console", vcEntries);
+            filteredVc.Should().HaveCount(2);
+            filteredVc.Should().Contain(e => e.Crc32 == "22222222");
+
+            Subject.TryGetPlatformEntryBySlug("switch", out var switchPlatform).Should().BeTrue();
+            var nswdbXml = @"<releases>
+  <release><name>Wer Weiss Denn Sowas</name><region>GER</region><serial>LA-H-AQCLA</serial><titleid>010075400B220000</titleid><imgcrc>AAAAAAAA</imgcrc><type>1</type></release>
+  <release><name>Wer Weiss Denn Sowas *DLC*</name><region>GER</region><serial>LA-H-AQCLA</serial><titleid>010075400B221001</titleid><imgcrc>E5F2E5DA</imgcrc><type>3</type></release>
+</releases>";
+
+            var nswdbMethod = typeof(GameCatalogProxy).GetMethod(
+                "ParseNswdbXmlContent",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            nswdbMethod.Should().NotBeNull();
+
+            var parsedSwitch = (List<GameCatalogEntry>)nswdbMethod.Invoke(
+                Subject,
+                new object[] { switchPlatform, nswdbXml, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase), true, new HashSet<string>(System.StringComparer.OrdinalIgnoreCase) });
+            parsedSwitch.Should().HaveCount(2);
+            var dlc = parsedSwitch.Single(e => e.TitleId == "010075400B221001");
+            dlc.NoIntroName.Should().Contain("(DLC)");
+
+            GameCatalogProxy.PairDlcWithBaseGames(parsedSwitch);
+            parsedSwitch.Should().HaveCount(2);
+            parsedSwitch.Single(e => e.TitleId == "010075400B221001").Title.Should().Be("Wer Weiss Denn Sowas");
+        }
+
+        [Test]
+        public void should_route_gametdb_digital_channels_homebrew_and_custom_accurately()
+        {
+            Subject.TryGetPlatformEntryBySlug("3dseshop", out var eshop3ds).Should().BeTrue();
+            var xml3ds = @"<xml>
+  <game name=""Pushmo (USA)""><id>AKCE</id><type>3DSWare</type><region>USA</region><locale lang=""EN""><title>Pushmo</title></locale><rom crc=""11110001"" name=""Pushmo.cia"" size=""1000"" /></game>
+  <game name=""Stretchmo (USA)""><id>BMNE</id><type>New3DSWare</type><region>USA</region><locale lang=""EN""><title>Stretchmo</title></locale><rom crc=""11110002"" name=""Stretchmo.cia"" size=""1000"" /></game>
+</xml>";
+            var games3ds = Subject.ParseGameTdbXmlContent(eshop3ds, xml3ds, new HashSet<string>());
+            games3ds.Should().HaveCount(2);
+
+            Subject.TryGetPlatformEntryBySlug("ps3psn", out var ps3Psn).Should().BeTrue();
+            GameCatalogProxy.GetGameTdbUrl("ps3psn").Should().Be("https://www.gametdb.com/ps3tdb.zip");
+            var xmlPs3 = @"<xml>
+  <game name=""Resistance 2 (USA)""><id>NPUA80247</id><type>SEN</type><region>USA</region><locale lang=""EN""><title>Resistance 2</title></locale><rom crc=""22220001"" name=""Resistance2.pkg"" size=""1000"" /></game>
+</xml>";
+            var gamesPs3 = Subject.ParseGameTdbXmlContent(ps3Psn, xmlPs3, new HashSet<string>());
+            gamesPs3.Should().ContainSingle(g => g.Title == "Resistance 2");
+
+            Subject.TryGetPlatformEntryBySlug("wii", out var wii).Should().BeTrue();
+            Subject.TryGetPlatformEntryBySlug("wiiware", out var wiiWare).Should().BeTrue();
+            var xmlWii = @"<xml>
+  <game name=""Wii Shop Channel (USA)""><id>HABA</id><type>Channel</type><region>USA</region><locale lang=""EN""><title>Wii Shop Channel</title></locale><rom crc=""33330001"" name=""WiiShop.wad"" size=""1000"" /></game>
+  <game name=""Homebrew Channel (USA)""><id>LULZ</id><type>Homebrew</type><region>USA</region><locale lang=""EN""><title>Homebrew Channel</title></locale><rom crc=""33330002"" name=""HomebrewChannel.wad"" size=""1000"" /></game>
+  <game name=""Captain Rainbow [Eng] (USA)""><id>R7CE01</id><type>CUSTOM</type><region>USA</region><locale lang=""EN""><title>Captain Rainbow [Eng]</title></locale><rom crc=""33330003"" name=""CaptainRainbow.iso"" size=""1000"" /></game>
+  <game name=""Wii Freeloader (Europe)""><id>RFLPWK</id><type>CUSTOM</type><region>Europe</region><locale lang=""EN""><title>Wii Freeloader</title></locale><rom crc=""33330004"" name=""WiiFreeloader.iso"" size=""1000"" /></game>
+  <game name=""Metroid: Other M-Maxximum Edition- (USA)""><id>R3MEM1</id><type>CUSTOM</type><region>USA</region><locale lang=""EN""><title>Metroid: Other M-Maxximum Edition-</title></locale><rom crc=""33330005"" name=""OtherMMax.iso"" size=""1000"" /></game>
+</xml>";
+
+            var wiiGames = Subject.ParseGameTdbXmlContent(wii, xmlWii, new HashSet<string>());
+            wiiGames.Should().NotContain(g => g.Title.Contains("Wii Shop Channel"));
+            wiiGames.Should().Contain(g => g.Title.Contains("Captain Rainbow") && g.RegionNumber == GameCatalogProxy.RegionTranslations);
+            wiiGames.Should().Contain(g => g.Title.Contains("Wii Freeloader") && g.RegionNumber == GameCatalogProxy.RegionUtilities);
+            wiiGames.Should().Contain(g => g.Title.Contains("Other M-Maxximum Edition") && g.RegionNumber == GameCatalogProxy.RegionRomHacks);
+
+            var wiiWareGames = Subject.ParseGameTdbXmlContent(wiiWare, xmlWii, new HashSet<string>());
+            wiiWareGames.Should().Contain(g => g.Title == "Wii Shop Channel" && g.RegionNumber == GameCatalogProxy.RegionUtilities);
+            wiiWareGames.Should().Contain(g => g.Title == "Homebrew Channel" && g.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew);
+
+            NzbDrone.Core.Games.RegionHelper.IsTestOrUtility("Fairchild Channel F").Should().BeFalse();
+            NzbDrone.Core.Games.RegionHelper.IsTestOrUtility("Space Channel 5 (USA)").Should().BeFalse();
+            NzbDrone.Core.Games.RegionHelper.IsTestOrUtility("Wii Shop Channel (USA) (Channel)").Should().BeTrue();
+        }
+
+        [Test]
+        public void should_parse_nopaystation_multi_tsv_and_keep_standalone_themes_in_miscellaneous()
+        {
+            var vitaFeeds = GameCatalogProxy.GetNoPayStationTsvFeeds("psvita");
+            vitaFeeds.Select(f => f.FeedKind).Should().Equal("Game", "DLC", "Update", "Theme", "Demo");
+
+            var pspFeeds = GameCatalogProxy.GetNoPayStationTsvFeeds("psp");
+            pspFeeds.Select(f => f.FeedKind).Should().NotContain("Game");
+            var ps3Feeds = GameCatalogProxy.GetNoPayStationTsvFeeds("ps3");
+            ps3Feeds.Select(f => f.FeedKind).Should().NotContain("Game");
+
+            Subject.TryGetPlatformEntryBySlug("psvita", out var vitaPlatform).Should().BeTrue();
+            var sharedDat = new List<NzbDrone.Core.Dat.DatEntry>();
+            var seenNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            var seenHashes = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+
+            var gamesTsv =
+                "Title ID\tRegion\tName\tPKG direct link\tContent ID\tFile Size\tSHA256\n" +
+                "PCSA00001\tUS\tModNation Racers: Road Trip\thttp://example/g.pkg\tUP9000-PCSA00001_00-0\t1000\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n" +
+                "PCSA00002\tUS\tHashless Entry\thttp://example/h.pkg\tUP9000-PCSA00002_00-0\t1000\t\n";
+            var dlcsTsv =
+                "Title ID\tRegion\tName\tPKG direct link\tContent ID\tFile Size\tSHA256\n" +
+                "PCSA00001\tUS\tUnlock All Code\thttp://example/d.pkg\tUP9000-PCSA00001_00-D\t1024\tbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n";
+            var updatesTsv =
+                "Title ID\tRegion\tName\tUpdate Version\tRequired FW VERSION\tPKG direct link\tLast Modification Date\tFile Size\tSHA256\n" +
+                "PCSA00001\tUS\tModNation Racers: Road Trip\t1.01\t1.52\thttp://example/u.pkg\t2019-01-01\t2048\tcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n";
+            var themesTsv =
+                "Title ID\tRegion\tName\tPKG direct link\tContent ID\tFile Size\tSHA256\n" +
+                "PCSA99999\tUS\tStandalone Console Theme\thttp://example/t.pkg\tUP9000-PCSA99999_00-T\t4096\tdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n";
+
+            var allEntries = new List<GameCatalogEntry>();
+            allEntries.AddRange(Subject.ParseNoPayStationTsvContent(vitaPlatform, gamesTsv, seenNames, false, seenHashes, "Game", sharedDat));
+            allEntries.AddRange(Subject.ParseNoPayStationTsvContent(vitaPlatform, dlcsTsv, seenNames, false, seenHashes, "DLC", sharedDat));
+            allEntries.AddRange(Subject.ParseNoPayStationTsvContent(vitaPlatform, updatesTsv, seenNames, false, seenHashes, "Update", sharedDat));
+            allEntries.AddRange(Subject.ParseNoPayStationTsvContent(vitaPlatform, themesTsv, seenNames, false, seenHashes, "Theme", sharedDat));
+
+            sharedDat.Should().HaveCount(4);
+            allEntries.Should().HaveCount(4);
+            allEntries.Should().NotContain(e => e.Title.Contains("Hashless"));
+            allEntries.Single(e => e.TitleId == "PCSA00001" && e.ExpectedSha256.StartsWith("aaa")).Should().NotBeNull();
+
+            GameCatalogProxy.PairDlcWithBaseGames(allEntries);
+            allEntries.Should().HaveCount(4);
+            allEntries.Single(e => e.ExpectedSha256.StartsWith("bbb")).Title.Should().Be("ModNation Racers: Road Trip");
+            allEntries.Single(e => e.ExpectedSha256.StartsWith("ccc")).RevisionTag.Should().Contain("Update");
+            var standaloneTheme = allEntries.Single(e => e.ExpectedSha256.StartsWith("ddd"));
+            standaloneTheme.RegionNumber.Should().Be(GameCatalogProxy.RegionBooksMagazinesAndSamplers);
+            standaloneTheme.RevisionTag.Should().Be("Theme");
+
+            var wiiuAddonFeeds = GameCatalogProxy.BuildSiblingAddonDatFeedsForRetailPlatform("wiiu");
+            wiiuAddonFeeds.Should().ContainSingle(f => f.SourceLabel == "No-Intro Wii U Updates & DLC");
+            var ds3AddonFeeds = GameCatalogProxy.BuildSiblingAddonDatFeedsForRetailPlatform("3ds");
+            ds3AddonFeeds.Select(f => f.SourceLabel).Distinct().Should().HaveCount(2);
         }
     }
 }
