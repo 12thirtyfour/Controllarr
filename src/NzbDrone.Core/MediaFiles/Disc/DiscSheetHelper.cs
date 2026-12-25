@@ -278,6 +278,40 @@ namespace NzbDrone.Core.MediaFiles.Disc
             return resolved;
         }
 
+        public static List<string> FindMissingTrackReferences(string sheetPath)
+        {
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(sheetPath) || !File.Exists(sheetPath))
+            {
+                return missing;
+            }
+
+            var sheetDir = Path.GetDirectoryName(sheetPath);
+            if (string.IsNullOrWhiteSpace(sheetDir) || !Directory.Exists(sheetDir))
+            {
+                return missing;
+            }
+
+            var ext = Path.GetExtension(sheetPath)?.ToLowerInvariant() ?? string.Empty;
+            var references = ParseTrackReferences(sheetPath);
+            if (references.Count == 0)
+            {
+                return missing;
+            }
+
+            string[] dirFiles = null;
+            foreach (var reference in references)
+            {
+                var trackPath = ResolveSingleTrackReference(sheetDir, reference, references.Count, ext == ".cue", ref dirFiles);
+                if (string.IsNullOrWhiteSpace(trackPath) || !File.Exists(trackPath))
+                {
+                    missing.Add(reference);
+                }
+            }
+
+            return missing;
+        }
+
         public static List<string> ResolveTrackFilesPrioritizingData(string sheetPath)
         {
             if (string.IsNullOrWhiteSpace(sheetPath) || !File.Exists(sheetPath))

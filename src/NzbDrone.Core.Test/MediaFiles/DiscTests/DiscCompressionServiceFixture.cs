@@ -561,6 +561,85 @@ namespace NzbDrone.Core.Test.MediaFiles.DiscTests
             }
         }
 
+        [Test]
+        public void Should_skip_gdi_compression_when_referenced_track_is_missing_without_invoking_chdman()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_missing_gdi_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var gdiPath = Path.Combine(tempDir, "Maken X (USA).gdi");
+            var track1Path = Path.Combine(tempDir, "Maken X (USA) (Track 1).bin");
+
+            try
+            {
+                File.WriteAllBytes(track1Path, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllText(
+                    gdiPath,
+                    string.Join(
+                        "\n",
+                        "3",
+                        "1 0 4 2352 \"Maken X (USA) (Track 1).bin\" 0",
+                        "2 450 0 2352 \"Maken X (USA) (Track 2).bin\" 0",
+                        "3 45000 4 2352 \"Maken X (USA) (Track 3).bin\" 0"));
+
+                var success = Subject.CompressDisc(gdiPath, "dreamcast", out _);
+
+                success.Should().BeFalse();
+                Mocker.GetMock<IProcessProvider>()
+                    .Verify(p => p.StartAndCapture(It.IsAny<string>(), It.IsAny<string>(), null), Times.Never());
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void Should_repair_gdi_track_reference_mismatch_and_invoke_chdman_when_tracks_exist()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), $"controllarr_repair_gdi_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            var gdiPath = Path.Combine(tempDir, "Shenmue (Disc 2).gdi");
+            var track1Path = Path.Combine(tempDir, "Shenmue (Disc 2) (Track 1).bin");
+            var track2Path = Path.Combine(tempDir, "Shenmue (Disc 2) (Track 2).bin");
+
+            try
+            {
+                File.WriteAllBytes(track1Path, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(track2Path, new byte[] { 5, 6, 7, 8 });
+                File.WriteAllText(
+                    gdiPath,
+                    string.Join(
+                        "\n",
+                        "2",
+                        "1 0 4 2352 \"SubFolder/Shenmue (Disc 2) (Track 1).bin\" 0",
+                        "2 450 0 2352 \"SubFolder/Shenmue (Disc 2) (Track 2).bin\" 0"));
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.IsAny<string>(), null))
+                    .Returns(new ProcessOutput { ExitCode = 0 });
+
+                var success = Subject.CompressDisc(gdiPath, "dreamcast", out _);
+
+                success.Should().BeTrue();
+                var repairedGdi = File.ReadAllText(gdiPath);
+                repairedGdi.Should().NotContain("SubFolder/");
+                repairedGdi.Should().Contain("\"Shenmue (Disc 2) (Track 1).bin\"");
+                repairedGdi.Should().Contain("\"Shenmue (Disc 2) (Track 2).bin\"");
+                Mocker.GetMock<IProcessProvider>()
+                    .Verify(p => p.StartAndCapture("chdman", It.Is<string>(a => a.Contains("createcd")), null), Times.Once());
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
         private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
         {
             var header = new byte[124];

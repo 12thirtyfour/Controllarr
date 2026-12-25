@@ -7,6 +7,10 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-25
 
 ### Fixed
+- **Allow Download Processing Alongside Rename Commands (Issue #19), Fix Self-Rename Crash & Guard Missing GDI/CUE Tracks (`CommandQueue.cs`, `RomFileMovingService.cs`, `DiscSheetHelper.cs`, `DiscCompressionService.cs`, `LibraryCompressionService.cs`)**:
+  - Updated `CommandQueue.TryGet` so `ProcessMonitoredDownloadsCommand` can run concurrently with `RenameFilesCommand` and `RenamePlatformCommand` (while continuing to serialize destructive/global disk commands).
+  - Fixed `RomFileMovingService.TransferFile` so when `ResolveCollisionFreeDestinationPath` resolves back to the existing `romFilePath`, it throws `SameFilenameException` (or post-processes in place) instead of attempting a self-transfer and failing with `DestinationAlreadyExistsException`.
+  - Added `DiscSheetHelper.FindMissingTrackReferences` and updated `DiscCompressionService.CompressDisc` to repair `.cue`/`.gdi`/`.ccd`/`.mds` track references in place when tracks exist and skip `chdman` with a single warning when companion track files are missing on disk; updated `LibraryCompressionService.TryCompressRomFile` to clean up all disc sheet companion tracks (`.gdi`/`.cue`/`.ccd`/`.mds`).
 - **Enforced Monitored Policy on Download Imports & Prevented DLC/Update Searches Grabbing Base Retail ROMs (`MonitoredGameImportSpecification.cs`, `MatchesGrabSpecification.cs`, `DownloadDecisionMaker.cs`)**:
   - Added `MonitoredGameImportSpecification` so automated download imports (`!ExistingFile && downloadClientItem != null`) matching an unmonitored game or unmonitored platform are rejected with `ImportRejectionReason.UnmonitoredDatMatch` and held in the queue for manual review under the No Wasted Downloads policy (without affecting disk scans or manual interactive imports).
   - Tightened `MatchesGrabSpecification` same-title exemptions to require `e.Monitored`, preventing unmonitored revisions or unmonitored regions (e.g. EUR/JPN) sharing a base title with a grabbed game from bypassing grab verification.

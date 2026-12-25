@@ -66,7 +66,7 @@ namespace NzbDrone.Core.Test.Messaging.Commands
         [Test]
         public void should_serialize_global_disk_commands_with_platform_scoped_disk_commands()
         {
-            var first = QueueCommand(new ProcessMonitoredDownloadsCommand());
+            var first = QueueCommand(new DownloadedGamesScanCommand());
             QueueCommand(new RenameFilesCommand(1, new List<int> { 10 }));
 
             _queue.TryGet(out var dequeuedFirst).Should().BeTrue();
@@ -74,6 +74,45 @@ namespace NzbDrone.Core.Test.Messaging.Commands
 
             _queue.TryGet(out var dequeuedSecond).Should().BeFalse();
             dequeuedSecond.Should().BeNull();
+        }
+
+        [Test]
+        public void should_allow_process_monitored_downloads_while_rename_files_is_running()
+        {
+            var first = QueueCommand(new RenameFilesCommand(1, new List<int> { 10 }));
+            var second = QueueCommand(new ProcessMonitoredDownloadsCommand());
+
+            _queue.TryGet(out var dequeuedFirst).Should().BeTrue();
+            dequeuedFirst.Id.Should().Be(first.Id);
+
+            _queue.TryGet(out var dequeuedSecond).Should().BeTrue();
+            dequeuedSecond.Id.Should().Be(second.Id);
+        }
+
+        [Test]
+        public void should_allow_process_monitored_downloads_while_rename_platform_is_running()
+        {
+            var first = QueueCommand(new RenamePlatformCommand { SeriesIds = new List<int> { 1, 2 } });
+            var second = QueueCommand(new ProcessMonitoredDownloadsCommand());
+
+            _queue.TryGet(out var dequeuedFirst).Should().BeTrue();
+            dequeuedFirst.Id.Should().Be(first.Id);
+
+            _queue.TryGet(out var dequeuedSecond).Should().BeTrue();
+            dequeuedSecond.Id.Should().Be(second.Id);
+        }
+
+        [Test]
+        public void should_allow_rename_while_process_monitored_downloads_is_running()
+        {
+            var first = QueueCommand(new ProcessMonitoredDownloadsCommand());
+            var second = QueueCommand(new RenameFilesCommand(1, new List<int> { 10 }));
+
+            _queue.TryGet(out var dequeuedFirst).Should().BeTrue();
+            dequeuedFirst.Id.Should().Be(first.Id);
+
+            _queue.TryGet(out var dequeuedSecond).Should().BeTrue();
+            dequeuedSecond.Id.Should().Be(second.Id);
         }
     }
 }

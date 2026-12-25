@@ -164,7 +164,7 @@ namespace NzbDrone.Core.MediaFiles
                 throw new FileNotFoundException("ROM file path does not exist", romFilePath);
             }
 
-            if (romFilePath == destinationFilePath)
+            if (romFilePath.PathEquals(destinationFilePath, StringComparison.Ordinal))
             {
                 if (File.Exists(destinationFilePath) && ShouldPostProcessInPlace(destinationFilePath, platform))
                 {
@@ -188,6 +188,18 @@ namespace NzbDrone.Core.MediaFiles
                 {
                     var originalDestination = destinationFilePath;
                     destinationFilePath = ResolveCollisionFreeDestinationPath(destinationFilePath, romFilePath, romFile, games, localGame);
+
+                    if (romFilePath.PathEquals(destinationFilePath, StringComparison.Ordinal))
+                    {
+                        if (File.Exists(destinationFilePath) && ShouldPostProcessInPlace(destinationFilePath, platform))
+                        {
+                            PostProcessRomFile(ref destinationFilePath, romFile, platform);
+                            return romFile;
+                        }
+
+                        throw new SameFilenameException("File not moved, source and destination are the same", romFilePath);
+                    }
+
                     _logger.Info("Destination '{0}' already exists for another ROM; disambiguating destination to '{1}' to prevent overwrite.", originalDestination, destinationFilePath);
                 }
             }
@@ -243,7 +255,11 @@ namespace NzbDrone.Core.MediaFiles
 
                     lock (destLock)
                     {
-                        if (stagedPreprocessed &&
+                        if (stagedPreprocessed && originalRomFilePath.PathEquals(destinationFilePath))
+                        {
+                            overwriteExistingDestination = true;
+                        }
+                        else if (stagedPreprocessed &&
                             !originalRomFilePath.PathEquals(destinationFilePath) &&
                             DestinationExists(destinationFilePath))
                         {

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using NLog;
 using NzbDrone.Common.Disk;
@@ -32,10 +31,6 @@ namespace NzbDrone.Core.MediaFiles
         {
             "wiiu", "ps3", "xbox360", "switch", "wiiueshop", "wiiuvc", "switcheshop", "3ds", "3dseshop", "3dsvc"
         };
-
-        private static readonly Regex CueFileDirectiveRegex = new(
-            @"^\s*FILE\s+(?:""(?<file>[^""]+)""|(?<file>\S+))",
-            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private readonly IPlatformService _platformService;
         private readonly IMediaFileService _mediaFileService;
@@ -233,7 +228,9 @@ namespace NzbDrone.Core.MediaFiles
 
             if (isDiscPlatform && CompressibleDiscExtensions.Contains(ext))
             {
-                var companionTracks = ext == ".cue" ? ReadCueReferencedFiles(fullPath) : new List<string>();
+                var companionTracks = DiscSheetHelper.IsDiscSheetExtension(ext)
+                    ? DiscSheetHelper.ResolveTrackFiles(fullPath)
+                    : new List<string>();
 
                 if (!_discCompressionService.CompressDisc(fullPath, platform.TitleSlug, out var compressedPath) ||
                     string.IsNullOrWhiteSpace(compressedPath) ||
@@ -373,46 +370,6 @@ namespace NzbDrone.Core.MediaFiles
             romFile.RelativePath = Path.GetRelativePath(platformPath, newFullPath);
             romFile.Size = newSize;
             _mediaFileService.Update(romFile);
-        }
-
-        private static List<string> ReadCueReferencedFiles(string cuePath)
-        {
-            var results = new List<string>();
-            var cueDir = Path.GetDirectoryName(cuePath);
-            if (string.IsNullOrWhiteSpace(cueDir) || !File.Exists(cuePath))
-            {
-                return results;
-            }
-
-            try
-            {
-                foreach (var line in File.ReadLines(cuePath))
-                {
-                    var match = CueFileDirectiveRegex.Match(line);
-                    if (!match.Success)
-                    {
-                        continue;
-                    }
-
-                    var refName = match.Groups["file"].Value.Trim();
-                    if (string.IsNullOrWhiteSpace(refName))
-                    {
-                        continue;
-                    }
-
-                    var candidate = Path.GetFullPath(Path.Combine(cueDir, refName));
-                    if (candidate.StartsWith(Path.GetFullPath(cueDir), StringComparison.OrdinalIgnoreCase) && File.Exists(candidate))
-                    {
-                        results.Add(candidate);
-                    }
-                }
-            }
-            catch
-            {
-                // Ignore malformed CUE files during companion cleanup
-            }
-
-            return results;
         }
 
         private void TryDeleteFile(string path)

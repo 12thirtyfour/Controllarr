@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using NzbDrone.Core.Dat;
+using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.Platforms.Commands;
 
@@ -190,7 +191,8 @@ namespace NzbDrone.Core.Messaging.Commands
                                               }
 
                                               // Allow disk-access commands on different platforms to run concurrently (up to 3),
-                                              // while serializing commands that touch the same platform or global disk paths.
+                                              // allow ProcessMonitoredDownloadsCommand to run concurrently with rename commands,
+                                              // and serialize commands that touch the same platform or global disk paths.
                                               if (startedCommands.Any(x => x.Body.RequiresDiskAccess))
                                               {
                                                   if (!c.Body.RequiresDiskAccess)
@@ -202,24 +204,30 @@ namespace NzbDrone.Core.Messaging.Commands
                                                       .Where(x => x.Body.RequiresDiskAccess)
                                                       .ToList();
 
-                                                  if (runningDiskCommands.Count < 3 &&
-                                                      TryGetScopedPlatformIds(c.Body, out var candidatePlatformIds))
+                                                  if (runningDiskCommands.Count < 3)
                                                   {
-                                                      var runningPlatformIds = new HashSet<int>();
-                                                      var allRunningScoped = true;
+                                                      var hasCandidateScope = TryGetScopedPlatformIds(c.Body, out var candidatePlatformIds);
+                                                      var hasConflict = false;
 
                                                       foreach (var running in runningDiskCommands)
                                                       {
-                                                          if (!TryGetScopedPlatformIds(running.Body, out var ids))
+                                                          if (CanRunConcurrentlyWithDiskCommand(c.Body, running.Body))
                                                           {
-                                                              allRunningScoped = false;
-                                                              break;
+                                                              continue;
                                                           }
 
-                                                          runningPlatformIds.UnionWith(ids);
+                                                          if (hasCandidateScope &&
+                                                              TryGetScopedPlatformIds(running.Body, out var runningPlatformIds) &&
+                                                              !candidatePlatformIds.Overlaps(runningPlatformIds))
+                                                          {
+                                                              continue;
+                                                          }
+
+                                                          hasConflict = true;
+                                                          break;
                                                       }
 
-                                                      if (allRunningScoped && !candidatePlatformIds.Overlaps(runningPlatformIds))
+                                                      if (!hasConflict)
                                                       {
                                                           return true;
                                                       }
@@ -274,6 +282,17 @@ namespace NzbDrone.Core.Messaging.Commands
             }
 
             return rval;
+        }
+
+        private static bool IsRenameCommand(Command command)
+        {
+            return command is RenameFilesCommand || command is RenamePlatformCommand;
+        }
+
+        private static bool CanRunConcurrentlyWithDiskCommand(Command candidate, Command running)
+        {
+            return (candidate is ProcessMonitoredDownloadsCommand && IsRenameCommand(running)) ||
+                   (IsRenameCommand(candidate) && running is ProcessMonitoredDownloadsCommand);
         }
 
         private static bool TryGetScopedPlatformIds(Command command, out HashSet<int> platformIds)

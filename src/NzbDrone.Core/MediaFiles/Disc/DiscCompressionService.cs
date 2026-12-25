@@ -230,6 +230,23 @@ namespace NzbDrone.Core.MediaFiles.Disc
                 return false;
             }
 
+            if (format == DiscCompressionFormat.ChdCd &&
+                DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(sourcePath)) &&
+                File.Exists(sourcePath))
+            {
+                DiscSheetHelper.RepairSheetInPlaceIfNeeded(sourcePath);
+
+                var missingTracks = DiscSheetHelper.FindMissingTrackReferences(sourcePath);
+                if (missingTracks.Count > 0)
+                {
+                    _logger.Warn(
+                        "Skipping CHD disc compression for {0}: missing referenced track file(s): {1}.",
+                        sourcePath,
+                        string.Join(", ", missingTracks));
+                    return false;
+                }
+            }
+
             CompressionGate.Wait();
             try
             {

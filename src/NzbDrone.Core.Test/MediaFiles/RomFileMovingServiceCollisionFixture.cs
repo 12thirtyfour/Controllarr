@@ -646,6 +646,87 @@ namespace NzbDrone.Core.Test.MediaFiles
             ghoulsResult.Should().Be(Path.Combine(@"C:\Roms\Genesis\US".AsOsAgnostic(), "Ghouls'n Ghosts (Rev A) (Sega Channel).zip"));
         }
 
+        [Test]
+        public void should_throw_same_filename_exception_when_disambiguated_path_matches_source_path()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_SameDisambig_" + Guid.NewGuid().ToString("N"));
+            var regionDir = Path.Combine(tempRoot, "EUR");
+            Directory.CreateDirectory(regionDir);
+
+            try
+            {
+                var baseDest = Path.Combine(regionDir, "Disney Princess - Cinderella - Lernen im Maerchenland.bin");
+                var currentPath = Path.Combine(regionDir, "Disney Princess - Cinderella - Lernen im Maerchenland (2010).bin");
+
+                File.WriteAllBytes(baseDest, new byte[] { 1, 2, 3, 4 });
+                File.WriteAllBytes(currentPath, new byte[] { 5, 6, 7, 8 });
+
+                var platform = new Platform
+                {
+                    Id = 200,
+                    Title = "VTech V.Smile",
+                    TitleSlug = "vsmile",
+                    Path = tempRoot,
+                    RegionFolder = true,
+                    PreferredArchiveFormat = "none"
+                };
+
+                var gameVariant = new Game
+                {
+                    Id = 5001,
+                    PlatformId = 200,
+                    RegionNumber = 2,
+                    Title = "Disney Princess - Cinderella - Lernen im Maerchenland",
+                    FinaleType = "2010"
+                };
+
+                var romFile = new RomFile
+                {
+                    Id = 9001,
+                    PlatformId = 200,
+                    RelativePath = Path.Combine("EUR", "Disney Princess - Cinderella - Lernen im Maerchenland (2010).bin"),
+                    Path = currentPath
+                };
+
+                Mocker.GetMock<IGameService>()
+                    .Setup(g => g.GetEpisodesByFileId(romFile.Id))
+                    .Returns(new List<Game> { gameVariant });
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".bin"))
+                    .Returns(baseDest);
+
+                Mocker.GetMock<IBuildFileNames>()
+                    .Setup(b => b.BuildSeasonPath(platform, 2))
+                    .Returns(regionDir);
+
+                Mocker.GetMock<IRootFolderService>()
+                    .Setup(r => r.GetBestRootFolderPath(tempRoot))
+                    .Returns(tempRoot);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns(true);
+
+                Mocker.GetMock<IDiskProvider>()
+                    .Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns<string>(File.Exists);
+
+                Action act = () => Subject.MoveEpisodeFile(romFile, platform);
+
+                act.Should().Throw<SameFilenameException>();
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TransferMode>(), It.IsAny<bool>()), Times.Never());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
         private static void WriteMinimalChdV5File(string path, byte[] dataSha1)
         {
             var header = new byte[124];
