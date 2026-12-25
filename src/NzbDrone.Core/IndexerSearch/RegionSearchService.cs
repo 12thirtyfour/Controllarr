@@ -61,6 +61,8 @@ namespace NzbDrone.Core.IndexerSearch
 
             _logger.ProgressInfo("Starting search for {0} monitored games in region {1}...", episodes.Count, message.SeasonNumber);
 
+            var grabDeduper = new BulkGrabDeduper();
+
             foreach (var episode in episodes)
             {
                 if (_shutdownRequested)
@@ -84,8 +86,10 @@ namespace NzbDrone.Core.IndexerSearch
                         }
                     }
 
-                    var decisions = _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false).GetAwaiter().GetResult();
+                    var decisions = grabDeduper.FilterDuplicates(
+                        _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false).GetAwaiter().GetResult());
                     var processed = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
+                    grabDeduper.RecordGrabbed(processed.Grabbed);
                     downloadedCount += processed.Grabbed.Count;
                 }
                 catch (Exception ex)

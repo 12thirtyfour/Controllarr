@@ -158,6 +158,7 @@ namespace NzbDrone.Core.IndexerSearch
             _logger.ProgressInfo("Searching for {0} monitored games on {1}...", episodes.Count, series.Title);
 
             var grabbedEpisodeIds = new HashSet<int>();
+            var grabDeduper = new BulkGrabDeduper();
 
             foreach (var episode in episodes)
             {
@@ -187,8 +188,10 @@ namespace NzbDrone.Core.IndexerSearch
                         }
                     }
 
-                    var decisions = await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false);
+                    var decisions = grabDeduper.FilterDuplicates(
+                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false));
                     var processDecisions = await _processDownloadDecisions.ProcessDecisions(decisions);
+                    grabDeduper.RecordGrabbed(processDecisions.Grabbed);
                     downloadedCount += processDecisions.Grabbed.Count;
 
                     foreach (var grabbedDecision in processDecisions.Grabbed)

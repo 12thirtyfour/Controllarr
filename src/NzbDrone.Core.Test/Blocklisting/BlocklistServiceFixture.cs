@@ -188,5 +188,34 @@ namespace NzbDrone.Core.Test.Blocklisting
             Mocker.GetMock<IBlocklistRepository>()
                 .Verify(v => v.Insert(It.Is<Blocklist>(b => b.SourceTitle == "Bad.Game.ROM")), Times.Once());
         }
+
+        [Test]
+        public void should_detect_blocklisted_usenet_release_across_different_indexers()
+        {
+            var blocklisted = new Blocklist
+            {
+                PlatformId = 10,
+                SourceTitle = "Grand Theft Auto San Andreas-USA-XBOXDVD-DAGGER",
+                Indexer = "NZBgeek",
+                Protocol = DownloadProtocol.Usenet,
+                Size = 4000000000,
+                PublishedDate = new DateTime(2026, 12, 25, 6, 41, 0, DateTimeKind.Utc)
+            };
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Setup(v => v.BlocklistedByTitle(10, "Grand Theft Auto San Andreas-USA-XBOXDVD-DAGGER"))
+                .Returns(new List<Blocklist> { blocklisted });
+
+            var releaseFromAnotherIndexer = new ReleaseInfo
+            {
+                Title = "Grand Theft Auto San Andreas-USA-XBOXDVD-DAGGER",
+                Indexer = "DrunkenSlug",
+                DownloadProtocol = DownloadProtocol.Usenet,
+                Size = 4000000000,
+                PublishDate = new DateTime(2026, 12, 25, 6, 42, 0, DateTimeKind.Utc)
+            };
+
+            Subject.Blocklisted(10, releaseFromAnotherIndexer).Should().BeTrue();
+        }
     }
 }

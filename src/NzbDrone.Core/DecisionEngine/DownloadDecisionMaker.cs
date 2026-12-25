@@ -549,7 +549,19 @@ namespace NzbDrone.Core.DecisionEngine
                             {
                                 var releaseIsDlcOrUpdate = GameCatalogProxy.IsUpdateVersion(null, releaseTitle) ||
                                                            (!string.IsNullOrWhiteSpace(pathOrTitle) && GameCatalogProxy.IsUpdateVersion(null, pathOrTitle));
-                                if (!releaseIsDlcOrUpdate)
+                                if (!releaseIsDlcOrUpdate || !MatchesSpecificDlcOrUpdateTitle(matchingEp.Title, fullContext))
+                                {
+                                    return null;
+                                }
+                            }
+
+                            var targetIsRetail = matchingEp.RegionNumber is >= 1 and <= 4 &&
+                                                 !HackReleaseRegex.IsMatch(matchingEp.Title ?? string.Empty) &&
+                                                 !TranslationReleaseRegex.IsMatch(matchingEp.Title ?? string.Empty);
+
+                            if (targetIsRetail)
+                            {
+                                if (isTranslation || isHack || BadOrPirateDumpTagRegex.IsMatch(releaseTitle))
                                 {
                                     return null;
                                 }
@@ -893,6 +905,46 @@ namespace NzbDrone.Core.DecisionEngine
         private static readonly Regex TranslationReleaseRegex = new(
             @"\b(?:fan[\s._-]*translat(?:ed|ion)|translat(?:ed|ion)|pt[\s._-]*br)\b",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex BadOrPirateDumpTagRegex = new(
+            @"\[(?:b\d*|p\d+|o\d+|f\d+|h\d+[a-z]*|t[+-][a-z]+)\]",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly Regex MultiDlcOrCollectionPackRegex = new(
+            @"\b(?:all[\s._-]*dlc(?:s)?|dlc[\s._-]*pack|season[\s._-]*pass|goty|game[\s._-]*of[\s._-]*the[\s._-]*year|complete[\s._-]*edition|ultimate[\s._-]*edition|definitive[\s._-]*edition)\b",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static readonly HashSet<string> GenericDlcStopWords = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "the", "and", "for", "dlc", "update", "patch", "pack", "add", "addon", "edition", "version", "ver"
+        };
+
+        private static bool MatchesSpecificDlcOrUpdateTitle(string targetTitle, string releaseContext)
+        {
+            if (string.IsNullOrWhiteSpace(targetTitle) || string.IsNullOrWhiteSpace(releaseContext))
+            {
+                return true;
+            }
+
+            if (MultiDlcOrCollectionPackRegex.IsMatch(releaseContext))
+            {
+                return true;
+            }
+
+            var tokens = Regex.Matches(targetTitle, @"[A-Za-z0-9]{3,}")
+                .Select(m => m.Value)
+                .Where(t => !GenericDlcStopWords.Contains(t))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (tokens.Count == 0)
+            {
+                return true;
+            }
+
+            var normalizedContext = Regex.Replace(releaseContext, @"[^A-Za-z0-9]+", " ");
+            return tokens.All(token => Regex.IsMatch(normalizedContext, $@"\b{Regex.Escape(token)}\b", RegexOptions.IgnoreCase));
+        }
 
         private static readonly Regex BetaProtoDemoReleaseRegex = new(
             @"\b(?:beta|proto(?:types?)?|demo|shareware|kiosk|sample)\b",

@@ -87,6 +87,7 @@ namespace NzbDrone.Core.IndexerSearch
             _logger.ProgressInfo("Performing search for {0} games", missingEpisodes.Count);
             var downloadedCount = 0;
             var searchedTitleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var grabDeduper = new BulkGrabDeduper();
 
             var orderedEpisodes = missingEpisodes
                 .OrderBy(e => GetSearchRegionPriority(e.RegionNumber))
@@ -119,8 +120,10 @@ namespace NzbDrone.Core.IndexerSearch
                         }
                     }
 
-                    var decisions = await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false);
+                    var decisions = grabDeduper.FilterDuplicates(
+                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false));
                     var processed = await _processDownloadDecisions.ProcessDecisions(decisions);
+                    grabDeduper.RecordGrabbed(processed.Grabbed);
 
                     downloadedCount += processed.Grabbed.Count;
                 }

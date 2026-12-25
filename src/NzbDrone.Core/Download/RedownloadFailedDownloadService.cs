@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using NLog;
 using NzbDrone.Core.Configuration;
@@ -12,6 +15,10 @@ namespace NzbDrone.Core.Download
 {
     public class RedownloadFailedDownloadService : IHandle<DownloadFailedEvent>
     {
+        private const int MaxAutoRedownloadsPerWindow = 2;
+        private static readonly TimeSpan AutoRedownloadWindow = TimeSpan.FromMinutes(30);
+
+        private readonly ConcurrentDictionary<int, List<DateTime>> _recentRetriesByGame = new();
         private readonly IConfigService _configService;
         private readonly IGameService _episodeService;
         private readonly IManageCommandQueue _commandQueueManager;
@@ -49,6 +56,23 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
+            if (message.EpisodeIds == null || message.EpisodeIds.Count == 0)
+            {
+                return;
+            }
+
+            if (IsRetryLimitReached(message.EpisodeIds))
+            {
+                _logger.Info(
+                    "Skipping automatic redownload for game(s) [{0}]: reached retry cap ({1} retries within {2} minutes).",
+                    string.Join(", ", message.EpisodeIds),
+                    MaxAutoRedownloadsPerWindow,
+                    (int)AutoRedownloadWindow.TotalMinutes);
+                return;
+            }
+
+            RecordRetryAttempt(message.EpisodeIds);
+
             if (message.EpisodeIds.Count == 1)
             {
                 _logger.Debug("Failed download only contains one game, searching again");
@@ -77,6 +101,46 @@ namespace NzbDrone.Core.Download
             _logger.Debug("Failed download contains multiple games, searching again");
 
             _commandQueueManager.Push(new GameSearchCommand(message.EpisodeIds));
+        }
+
+        private bool IsRetryLimitReached(IEnumerable<int> gameIds)
+        {
+            var cutoff = DateTime.UtcNow - AutoRedownloadWindow;
+
+            foreach (var gameId in gameIds)
+            {
+                if (!_recentRetriesByGame.TryGetValue(gameId, out var timestamps))
+                {
+                    continue;
+                }
+
+                lock (timestamps)
+                {
+                    timestamps.RemoveAll(t => t < cutoff);
+                    if (timestamps.Count >= MaxAutoRedownloadsPerWindow)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private void RecordRetryAttempt(IEnumerable<int> gameIds)
+        {
+            var now = DateTime.UtcNow;
+            var cutoff = now - AutoRedownloadWindow;
+
+            foreach (var gameId in gameIds)
+            {
+                var timestamps = _recentRetriesByGame.GetOrAdd(gameId, _ => new List<DateTime>());
+                lock (timestamps)
+                {
+                    timestamps.RemoveAll(t => t < cutoff);
+                    timestamps.Add(now);
+                }
+            }
         }
     }
 }

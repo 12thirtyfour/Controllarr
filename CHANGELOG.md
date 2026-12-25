@@ -7,6 +7,11 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-25
 
 ### Fixed
+- **Cross-Indexer Blocklisting, Auto-Redownload Cap, Queue/Bulk-Search Deduplication & Tighter Retail/DLC Release Matching (`BlocklistService.cs`, `RedownloadFailedDownloadService.cs`, `QueueSpecification.cs`, `CollectionSearchHelper.cs`, `GameSearchService.cs`, `PlatformSearchService.cs`, `RegionSearchService.cs`, `DownloadDecisionMaker.cs`)**:
+  - Updated `BlocklistService.SameReleaseByTitleSizeOrDate` to match failed releases across all indexers of the same protocol instead of limiting blocklist hits to the originating indexer.
+  - Added a per-game sliding retry cap (max 2 auto-redownloads per 30 minutes) in `RedownloadFailedDownloadService` to prevent rapid retry storms on unverified or broken releases.
+  - Extended `QueueSpecification` to reject duplicate queued releases by `TorrentInfo.InfoHash` and normalized release title across indexers (even when `DownloadUrl` or `Guid` differs), and added `BulkGrabDeduper` across `GameSearchService`, `PlatformSearchService`, and `RegionSearchService` so multi-DLC/GOTY releases are never grabbed repeatedly within one search batch.
+  - Tightened `DownloadDecisionMaker.TryParseRomRelease` to reject fan translations, ROM hacks, and bad/pirate dumps (`[T+...]`, `[h...]`, `[p...]`, `[b]`) when searching for retail games (Regions 1–4), and to require matching DLC/Update subtitle tokens (unless the release is an explicit multi-DLC/GOTY pack).
 - **Allow Download Processing Alongside Rename Commands (Issue #19), Fix Self-Rename Crash & Guard Missing GDI/CUE Tracks (`CommandQueue.cs`, `RomFileMovingService.cs`, `DiscSheetHelper.cs`, `DiscCompressionService.cs`, `LibraryCompressionService.cs`)**:
   - Updated `CommandQueue.TryGet` so `ProcessMonitoredDownloadsCommand` can run concurrently with `RenameFilesCommand` and `RenamePlatformCommand` (while continuing to serialize destructive/global disk commands).
   - Fixed `RomFileMovingService.TransferFile` so when `ResolveCollisionFreeDestinationPath` resolves back to the existing `romFilePath`, it throws `SameFilenameException` (or post-processes in place) instead of attempting a self-transfer and failing with `DestinationAlreadyExistsException`.

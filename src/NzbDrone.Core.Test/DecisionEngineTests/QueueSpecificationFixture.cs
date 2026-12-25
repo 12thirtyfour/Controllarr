@@ -512,5 +512,69 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
         }
+
+        [Test]
+        public void should_reject_duplicate_release_title_from_different_indexer_in_queue()
+        {
+            var queuedRelease = Builder<ReleaseInfo>.CreateNew()
+                .With(r => r.Title = "Fallout 3 - Game of the Year Edition (USA) (DLC)")
+                .With(r => r.Guid = "indexer-a-guid-1")
+                .With(r => r.DownloadUrl = "https://indexer-a.example/1")
+                .Build();
+
+            var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
+                .With(r => r.Series = _series)
+                .With(r => r.Episodes = new List<Game> { _otherEpisode })
+                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                {
+                    Quality = new QualityModel(Quality.Unknown),
+                    Languages = new List<Language> { Language.English }
+                })
+                .With(r => r.Release = queuedRelease)
+                .Build();
+
+            GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });
+
+            _remoteEpisode.Release = Builder<ReleaseInfo>.CreateNew()
+                .With(r => r.Title = "Fallout 3 - Game of the Year Edition (USA) (DLC)")
+                .With(r => r.Guid = "indexer-b-guid-99")
+                .With(r => r.DownloadUrl = "https://indexer-b.example/99")
+                .Build();
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_reject_duplicate_torrent_infohash_in_queue()
+        {
+            var queuedRelease = Builder<TorrentInfo>.CreateNew()
+                .With(r => r.Title = "Fallout 3 GOTY [Indexer A]")
+                .With(r => r.InfoHash = "AABBCCDDEEFF00112233445566778899AABBCCDD")
+                .With(r => r.Guid = "torrent-a")
+                .With(r => r.DownloadUrl = "https://tracker-a.example/1.torrent")
+                .Build();
+
+            var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
+                .With(r => r.Series = _series)
+                .With(r => r.Episodes = new List<Game> { _otherEpisode })
+                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                {
+                    Quality = new QualityModel(Quality.Unknown),
+                    Languages = new List<Language> { Language.English }
+                })
+                .With(r => r.Release = queuedRelease)
+                .Build();
+
+            GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });
+
+            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+                .With(r => r.Title = "Fallout.3.GOTY.Complete-GROUP")
+                .With(r => r.InfoHash = "aabbccddeeff00112233445566778899aabbccdd")
+                .With(r => r.Guid = "torrent-b")
+                .With(r => r.DownloadUrl = "https://tracker-b.example/2.torrent")
+                .Build();
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+        }
     }
 }

@@ -97,5 +97,67 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
             decisions.Should().ContainSingle();
             decisions[0].RemoteEpisode.Episodes.Should().Contain(e => e.Id == _dlcEntry.Id);
         }
+
+        [Test]
+        public void should_not_match_different_dlc_subtitle_for_same_base_game()
+        {
+            var anchorageDlc = new Game
+            {
+                Id = 726696,
+                PlatformId = 243,
+                RegionNumber = 1,
+                GameNumber = 2,
+                Title = "Fallout 3 - Operation: Anchorage",
+                FinaleType = "DLC",
+                Monitored = true
+            };
+
+            var criteria = new SingleEpisodeSearchCriteria
+            {
+                Series = _psp,
+                Episodes = new List<Game> { anchorageDlc }
+            };
+
+            var brokenSteelRelease = new ReleaseInfo
+            {
+                Title = "Fallout 3 - Broken Steel (USA) (DLC)",
+                DownloadProtocol = Core.Indexers.DownloadProtocol.Http,
+                Size = 50000000
+            };
+
+            var decisions = Subject.GetSearchDecision(new List<ReleaseInfo> { brokenSteelRelease }, criteria);
+            decisions.Where(d => d.Approved).Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_not_match_fan_translation_or_pirate_dump_when_searching_for_retail_game()
+        {
+            var retailGame = new Game
+            {
+                Id = 722655,
+                PlatformId = 243,
+                RegionNumber = 3,
+                GameNumber = 10,
+                Title = "Langrisser II",
+                FinaleType = "Retail (v1.0)",
+                Monitored = true
+            };
+
+            var criteria = new SingleEpisodeSearchCriteria
+            {
+                Series = _psp,
+                Episodes = new List<Game> { retailGame }
+            };
+
+            var translationRelease = new ReleaseInfo
+            {
+                Title = "Langrisser II (J) (REV02) [T+Rus v1.0 Chief Net]",
+                DownloadProtocol = Core.Indexers.DownloadProtocol.Http,
+                Size = 2000000
+            };
+
+            var decisions = Subject.GetSearchDecision(new List<ReleaseInfo> { translationRelease }, criteria);
+            decisions.Where(d => d.Approved).Should().BeEmpty();
+        }
     }
 }

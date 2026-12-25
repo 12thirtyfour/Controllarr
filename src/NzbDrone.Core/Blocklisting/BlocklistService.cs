@@ -118,12 +118,6 @@ namespace NzbDrone.Core.Blocklisting
 
         private bool SameReleaseByTitleSizeOrDate(Blocklist item, ReleaseInfo release)
         {
-            if (!string.IsNullOrWhiteSpace(item.Indexer) &&
-                !string.Equals(item.Indexer, release.Indexer, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
             if (!string.Equals(item.SourceTitle, release.Title, StringComparison.OrdinalIgnoreCase))
             {
                 return false;
