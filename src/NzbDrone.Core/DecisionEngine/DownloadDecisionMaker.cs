@@ -12,6 +12,7 @@ using NzbDrone.Core.DecisionEngine.Specifications;
 using NzbDrone.Core.Download.Aggregation;
 using NzbDrone.Core.Games;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.MetadataSource.Game;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Platforms;
@@ -542,6 +543,16 @@ namespace NzbDrone.Core.DecisionEngine
                                 (matchingEp.RegionNumber == 9 && !isTranslation))
                             {
                                 return null;
+                            }
+
+                            if (GameCatalogProxy.IsUpdateVersion(matchingEp.FinaleType, matchingEp.Title))
+                            {
+                                var releaseIsDlcOrUpdate = GameCatalogProxy.IsUpdateVersion(null, releaseTitle) ||
+                                                           (!string.IsNullOrWhiteSpace(pathOrTitle) && GameCatalogProxy.IsUpdateVersion(null, pathOrTitle));
+                                if (!releaseIsDlcOrUpdate)
+                                {
+                                    return null;
+                                }
                             }
 
                             if ((isTranslation || isHack) &&

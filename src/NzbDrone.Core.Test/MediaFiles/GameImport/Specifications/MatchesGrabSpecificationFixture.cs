@@ -135,6 +135,7 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _episode1.Title = "Gran Turismo 6";
             _episode1.PlatformId = 10;
+            _episode1.Monitored = true;
 
             _episode2.Title = "Gran Turismo 6";
             _episode2.PlatformId = 10;
@@ -145,6 +146,25 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .Returns(new List<Game> { _episode2 });
 
             Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_reject_if_same_title_match_on_same_series_is_unmonitored()
+        {
+            _episode1.Title = "Metal Gear Solid - Peace Walker";
+            _episode1.PlatformId = 10;
+            _episode1.Monitored = false;
+
+            _episode2.Title = "Metal Gear Solid - Peace Walker";
+            _episode2.PlatformId = 10;
+            _episode2.Monitored = true;
+
+            GivenHistoryForEpisodes(_episode2);
+            Mocker.GetMock<IGameService>()
+                .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                .Returns(new List<Game> { _episode2 });
+
+            Subject.IsSatisfiedBy(_localEpisode, _downloadClientItem).Accepted.Should().BeFalse();
         }
 
         [Test]

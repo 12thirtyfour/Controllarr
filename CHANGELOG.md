@@ -4,6 +4,16 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-25
+
+### Fixed
+- **Enforced Monitored Policy on Download Imports & Prevented DLC/Update Searches Grabbing Base Retail ROMs (`MonitoredGameImportSpecification.cs`, `MatchesGrabSpecification.cs`, `DownloadDecisionMaker.cs`)**:
+  - Added `MonitoredGameImportSpecification` so automated download imports (`!ExistingFile && downloadClientItem != null`) matching an unmonitored game or unmonitored platform are rejected with `ImportRejectionReason.UnmonitoredDatMatch` and held in the queue for manual review under the No Wasted Downloads policy (without affecting disk scans or manual interactive imports).
+  - Tightened `MatchesGrabSpecification` same-title exemptions to require `e.Monitored`, preventing unmonitored revisions or unmonitored regions (e.g. EUR/JPN) sharing a base title with a grabbed game from bypassing grab verification.
+  - Updated `DownloadDecisionMaker.TryParseRomRelease` so searches for DLC/Update entries require a matching DLC/Update tag on the release instead of grabbing full base retail ISOs/ROMs.
+
+---
+
 ## 2026-12-21
 
 ### Fixed & Added
