@@ -16,9 +16,9 @@ namespace NzbDrone.Core.Platforms
         Platform FindByTitle(string cleanTitle);
         Platform FindByTitle(string cleanTitle, int year);
         List<Platform> FindByTitleInexact(string cleanTitle);
-        Platform FindByTvdbId(int tvdbId);
+        Platform FindByCatalogId(int catalogId);
         Platform FindByPath(string path);
-        Dictionary<int, int> AllSeriesTvdbIds();
+        Dictionary<int, int> AllPlatformCatalogIds();
         Dictionary<int, string> AllSeriesPaths();
         Dictionary<int, List<int>> AllSeriesTags();
         Dictionary<int, int> AllSeriesQualityProfiles();
@@ -67,9 +67,9 @@ namespace NzbDrone.Core.Platforms
             return Query(builder).ToList();
         }
 
-        public Platform FindByTvdbId(int tvdbId)
+        public Platform FindByCatalogId(int catalogId)
         {
-            return Query(s => s.CatalogId == tvdbId).SingleOrDefault();
+            return Query(s => s.CatalogId == catalogId).SingleOrDefault();
         }
 
         public Platform FindByPath(string path)
@@ -78,7 +78,7 @@ namespace NzbDrone.Core.Platforms
                         .FirstOrDefault();
         }
 
-        public Dictionary<int, int> AllSeriesTvdbIds()
+        public Dictionary<int, int> AllPlatformCatalogIds()
         {
             using (var conn = _database.OpenConnection())
             {

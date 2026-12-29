@@ -45,7 +45,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
             }
 
             Dictionary<int, List<GameHistory>> historyByEpisode = null;
-            if (episodesWithFiles.Count > 5 && subject.Series != null)
+            if (episodesWithFiles.Count > 1 && subject.Series != null)
             {
                 var targetEpisodeIds = episodesWithFiles.Select(e => e.Id).ToHashSet();
                 historyByEpisode = new Dictionary<int, List<GameHistory>>();

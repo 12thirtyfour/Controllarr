@@ -212,11 +212,16 @@ namespace NzbDrone.Core.History
 
         private string BuildQualityWhereClause(int[] qualities)
         {
+            var tableName = TableMapping.Mapper.TableNameMapping(typeof(GameHistory));
+            var qualityColumn = _database.DatabaseType == DatabaseType.PostgreSQL
+                ? $"CAST(\"{tableName}\".\"Quality\" AS text)"
+                : $"\"{tableName}\".\"Quality\"";
+
             var clauses = new List<string>();
 
             foreach (var quality in qualities)
             {
-                clauses.Add($"\"{TableMapping.Mapper.TableNameMapping(typeof(GameHistory))}\".\"Quality\" LIKE '%_quality_: {quality},%'");
+                clauses.Add($"({qualityColumn} LIKE '%_quality_: {quality},%' OR {qualityColumn} LIKE '%_quality_:{quality},%')");
             }
 
             return $"({string.Join(" OR ", clauses)})";

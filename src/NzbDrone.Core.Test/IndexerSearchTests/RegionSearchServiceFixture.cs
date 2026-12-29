@@ -22,7 +22,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void Setup()
         {
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false, It.IsAny<Platform>()))
                   .ReturnsAsync(new List<DownloadDecision>());
 
             Mocker.GetMock<IProcessDownloadDecisions>()
@@ -83,10 +83,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new RegionSearchCommand { SeriesId = SeriesId, SeasonNumber = GameCatalogProxy.RegionRomHacks, Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(v => v.EpisodeSearch(patchedHack, true, false), Times.Never);
+                  .Verify(v => v.EpisodeSearch(patchedHack, true, false, series), Times.Never);
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(v => v.EpisodeSearch(fallbackHack, true, false), Times.Once);
+                  .Verify(v => v.EpisodeSearch(fallbackHack, true, false, series), Times.Once);
         }
     }
 }

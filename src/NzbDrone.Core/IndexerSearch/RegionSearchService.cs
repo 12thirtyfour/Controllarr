@@ -43,21 +43,14 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
-            Platform series = null;
-
-            if ((message.SeasonNumber == GameCatalogProxy.RegionRomHacks ||
-                 message.SeasonNumber == GameCatalogProxy.RegionTranslations) &&
-                _seriesService != null)
-            {
-                series = _seriesService.GetSeries(message.SeriesId);
-            }
-
             var episodes = _episodeService.GetEpisodesBySeason(message.SeriesId, message.SeasonNumber)
                 .Where(e => e.Monitored &&
                             !e.HasFile &&
                             (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)))
                 .OrderBy(e => e.GameNumber)
                 .ToList();
+
+            var series = episodes.Count > 0 ? _seriesService?.GetSeries(message.SeriesId) : null;
 
             _logger.ProgressInfo("Starting search for {0} monitored games in region {1}...", episodes.Count, message.SeasonNumber);
 
@@ -87,7 +80,7 @@ namespace NzbDrone.Core.IndexerSearch
                     }
 
                     var decisions = grabDeduper.FilterDuplicates(
-                        _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false).GetAwaiter().GetResult());
+                        _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false, series).GetAwaiter().GetResult());
                     var processed = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
                     grabDeduper.RecordGrabbed(processed.Grabbed);
                     downloadedCount += processed.Grabbed.Count;

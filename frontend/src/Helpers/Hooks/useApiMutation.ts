@@ -13,6 +13,7 @@ import fetchJson, {
 import getQueryPath from 'Utilities/Fetch/getQueryPath';
 import getQueryString, { QueryParams } from 'Utilities/Fetch/getQueryString';
 import { ValidationFailures } from 'Utilities/selectSettings';
+import { useStableValue } from './useApiQuery';
 
 interface MutationOptions<T, TData>
   extends Omit<FetchJsonOptions<TData>, 'method'> {
@@ -22,27 +23,62 @@ interface MutationOptions<T, TData>
 }
 
 function useApiMutation<T, TData>(options: MutationOptions<T, TData>) {
+  const {
+    path,
+    method,
+    timeout,
+    signal: optionSignal,
+    queryParams,
+    headers,
+    body,
+    mutationOptions,
+    ...otherOptions
+  } = options;
+
+  const stableQueryParams = useStableValue(queryParams);
+  const stableHeaders = useStableValue(headers);
+  const stableBody = useStableValue(body);
+  const stableOtherOptions = useStableValue(otherOptions);
+
   const requestOptions = useMemo(() => {
     return {
-      ...options,
-      path: getQueryPath(options.path) + getQueryString(options.queryParams),
+      ...stableOtherOptions,
+      method,
+      timeout,
+      body: stableBody,
+      signal: optionSignal,
+      path: getQueryPath(path) + getQueryString(stableQueryParams),
       headers: {
-        ...options.headers,
+        ...stableHeaders,
         'X-Api-Key': window.Controllarr.apiKey,
         'X-Controllarr-Client': 'Controllarr',
       },
     };
-  }, [options]);
+  }, [
+    path,
+    method,
+    timeout,
+    optionSignal,
+    stableQueryParams,
+    stableHeaders,
+    stableBody,
+    stableOtherOptions,
+  ]);
 
   const requestOptionsRef = useRef(requestOptions);
   requestOptionsRef.current = requestOptions;
 
   return useMutation<T, ApiError, TData>({
-    ...options.mutationOptions,
+    ...mutationOptions,
     mutationFn: async (data?: TData) => {
-      const { path, ...otherOptions } = requestOptionsRef.current;
+      const { path: requestPath, ...otherRequestOptions } =
+        requestOptionsRef.current;
 
-      return fetchJson<T, TData>({ path, ...otherOptions, body: data });
+      return fetchJson<T, TData>({
+        path: requestPath,
+        ...otherRequestOptions,
+        body: data,
+      });
     },
   });
 }

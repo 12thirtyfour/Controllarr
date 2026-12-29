@@ -163,7 +163,6 @@ namespace NzbDrone.Core.Indexers.Newznab
                 return null;
             }
 
-            releaseInfo.TvdbId = GetTvdbId(item);
             releaseInfo.IndexerFlags = GetFlags(item);
             if (parsedCatIds.Any())
             {
@@ -259,18 +258,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             return base.GetPublishDate(item);
         }
 
-        protected virtual int GetTvdbId(XElement item)
-        {
-            var tvdbIdString = TryGetNewznabAttribute(item, "tvdbid");
-
-            if (!tvdbIdString.IsNullOrWhiteSpace() && int.TryParse(tvdbIdString, out var tvdbId))
-            {
-                return tvdbId;
-            }
-
-            return 0;
-        }
-
         protected IndexerFlags GetFlags(XElement item)
         {
             IndexerFlags flags = 0;
@@ -283,11 +270,6 @@ namespace NzbDrone.Core.Indexers.Newznab
             if (TryGetNewznabAttribute(item, "nuked") == "1")
             {
                 flags |= IndexerFlags.Nuked;
-            }
-
-            if (TryGetNewznabAttribute(item, "subs").IsNotNullOrWhiteSpace())
-            {
-                flags |= IndexerFlags.Subtitles;
             }
 
             return flags;

@@ -11,17 +11,13 @@ namespace NzbDrone.Core.PlatformStats
     public interface IPlatformStatisticsRepository
     {
         List<SeasonStatistics> SeriesStatistics();
-        List<SeasonStatistics> SeriesStatistics(int seriesId);
+        List<SeasonStatistics> SeriesStatistics(int platformId);
     }
 
-    public interface ISeriesStatisticsRepository : IPlatformStatisticsRepository
+    public class PlatformStatisticsRepository : IPlatformStatisticsRepository
     {
-    }
-
-    public class PlatformStatisticsRepository : ISeriesStatisticsRepository
-    {
-        private const string _selectEpisodesTemplate = "SELECT /**select**/ FROM \"Games\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/ /**orderby**/";
-        private const string _selectEpisodeFilesTemplate = "SELECT /**select**/ FROM \"RomFiles\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/ /**orderby**/";
+        private const string _selectGamesTemplate = "SELECT /**select**/ FROM \"Games\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/ /**orderby**/";
+        private const string _selectRomFilesTemplate = "SELECT /**select**/ FROM \"RomFiles\" /**join**/ /**innerjoin**/ /**leftjoin**/ /**where**/ /**groupby**/ /**having**/ /**orderby**/";
 
         private readonly IMainDatabase _database;
 
@@ -33,21 +29,21 @@ namespace NzbDrone.Core.PlatformStats
         public List<SeasonStatistics> SeriesStatistics()
         {
             var time = DateTime.UtcNow;
-            return MapResults(Query(GamesBuilder(time), _selectEpisodesTemplate),
-                Query(RomFilesBuilder(), _selectEpisodeFilesTemplate));
+            return MapResults(Query(GamesBuilder(time), _selectGamesTemplate),
+                Query(RomFilesBuilder(), _selectRomFilesTemplate));
         }
 
-        public List<SeasonStatistics> SeriesStatistics(int seriesId)
+        public List<SeasonStatistics> SeriesStatistics(int platformId)
         {
             var time = DateTime.UtcNow;
 
-            return MapResults(Query(GamesBuilder(time).Where<Game>(x => x.PlatformId == seriesId), _selectEpisodesTemplate),
-                Query(RomFilesBuilder().Where<RomFile>(x => x.PlatformId == seriesId), _selectEpisodeFilesTemplate));
+            return MapResults(Query(GamesBuilder(time).Where<Game>(x => x.PlatformId == platformId), _selectGamesTemplate),
+                Query(RomFilesBuilder().Where<RomFile>(x => x.PlatformId == platformId), _selectRomFilesTemplate));
         }
 
-        private List<SeasonStatistics> MapResults(List<SeasonStatistics> episodesResult, List<SeasonStatistics> filesResult)
+        private List<SeasonStatistics> MapResults(List<SeasonStatistics> gamesResult, List<SeasonStatistics> filesResult)
         {
-            episodesResult.ForEach(e =>
+            gamesResult.ForEach(e =>
             {
                 var file = filesResult.SingleOrDefault(f => f.SeriesId == e.SeriesId & f.SeasonNumber == e.SeasonNumber);
 
@@ -57,7 +53,7 @@ namespace NzbDrone.Core.PlatformStats
                 e.EpisodeFileQualitiesString = file?.EpisodeFileQualitiesString;
             });
 
-            return episodesResult;
+            return gamesResult;
         }
 
         private List<SeasonStatistics> Query(SqlBuilder builder, string template)
@@ -118,14 +114,6 @@ namespace NzbDrone.Core.PlatformStats
                             string_agg(DISTINCT ""Quality""::json->>'quality', '|') AS EpisodeFileQualitiesString")
                 .GroupBy<RomFile>(x => x.PlatformId)
                 .GroupBy<RomFile>(x => x.RegionNumber);
-        }
-    }
-
-    public class SeriesStatisticsRepository : PlatformStatisticsRepository
-    {
-        public SeriesStatisticsRepository(IMainDatabase database)
-            : base(database)
-        {
         }
     }
 }

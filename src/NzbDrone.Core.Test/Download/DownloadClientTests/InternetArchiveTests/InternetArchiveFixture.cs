@@ -919,5 +919,34 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
                 getGate.TrySetResult(true);
             }
         }
+
+        [Test]
+        public void should_cache_indexer_factory_lookup_across_repeated_settings_reads()
+        {
+            var indexerSettings = new InternetArchiveIndexerSettings
+            {
+                S3AccessKey = "cached_access_key",
+                S3SecretKey = "cached_secret_key",
+                BaseUrl = "https://archive.org"
+            };
+
+            var indexerDef = new IndexerDefinition
+            {
+                Implementation = "InternetArchiveIndexer",
+                Settings = indexerSettings
+            };
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(f => f.All())
+                  .Returns(new List<IndexerDefinition> { indexerDef });
+
+            Subject.GetS3AccessKey().Should().Be("cached_access_key");
+            Subject.GetS3SecretKey().Should().Be("cached_secret_key");
+            Subject.GetBaseUrl().Should().Be("https://archive.org");
+            Subject.ShouldAllowAnonymousFallback().Should().BeTrue();
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Verify(f => f.All(), Times.Once);
+        }
     }
 }

@@ -18,7 +18,7 @@ namespace NzbDrone.Core.IndexerSearch
     public interface ISearchForReleases
     {
         Task<List<DownloadDecision>> EpisodeSearch(int episodeId, bool userInvokedSearch, bool interactiveSearch);
-        Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch, Platform series = null);
         Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, bool missingOnly, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
         Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
         Task<List<DownloadDecision>> PlatformCollectionSearch(int seriesId, bool userInvokedSearch, bool interactiveSearch);
@@ -58,9 +58,9 @@ namespace NzbDrone.Core.IndexerSearch
             return await EpisodeSearch(episode, userInvokedSearch, interactiveSearch);
         }
 
-        public async Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch)
+        public async Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch, Platform series = null)
         {
-            var series = _seriesService.GetSeries(episode.PlatformId);
+            series ??= _seriesService.GetSeries(episode.PlatformId);
 
             return await SearchSingle(series, episode, false, userInvokedSearch, interactiveSearch);
         }

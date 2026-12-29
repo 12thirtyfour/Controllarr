@@ -131,6 +131,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
 
             var validExtensions = GetValidRomExtensions();
+            var cachedSeries = new Lazy<List<Platform>>(() => _seriesService?.GetAllSeries() ?? new List<Platform>());
 
             if (File.Exists(rootFolder))
             {
@@ -138,13 +139,13 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 var baseFolder = Path.GetDirectoryName(rootFolder);
                 if (ArchiveExtensions.Contains(ext))
                 {
-                    ProcessZipArchive(rootFolder, baseFolder, validExtensions, results);
+                    ProcessZipArchive(rootFolder, baseFolder, validExtensions, results, cachedSeries);
                     return results;
                 }
 
                 if (validExtensions.Count == 0 || validExtensions.Contains(ext))
                 {
-                    var item = ProcessSingleFile(rootFolder, baseFolder, validExtensions);
+                    var item = ProcessSingleFile(rootFolder, baseFolder, validExtensions, cachedSeries: cachedSeries);
                     if (item != null)
                     {
                         results.Add(item);
@@ -177,7 +178,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                              RegionHelper.IsBios(fileName, null, null, file);
                 if (isBios)
                 {
-                    var biosItem = ProcessBiosFile(file, rootFolder);
+                    var biosItem = ProcessBiosFile(file, rootFolder, cachedSeries);
                     if (biosItem != null)
                     {
                         results.Add(biosItem);
@@ -194,11 +195,11 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
 
                 if (ArchiveExtensions.Contains(extension))
                 {
-                    ProcessZipArchive(file, rootFolder, validExtensions, results);
+                    ProcessZipArchive(file, rootFolder, validExtensions, results, cachedSeries);
                 }
                 else if (validExtensions.Count == 0 || validExtensions.Contains(extension) || DiscSheetHelper.IsDiscSheetExtension(extension))
                 {
-                    var item = ProcessSingleFile(file, rootFolder, validExtensions);
+                    var item = ProcessSingleFile(file, rootFolder, validExtensions, cachedSeries: cachedSeries);
                     if (item != null)
                     {
                         results.Add(item);
@@ -567,7 +568,17 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             return validExtensions.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
-        private void ProcessZipArchive(string filePath, string rootFolder, List<string> validExtensions, List<ManualImportItem> results)
+        private List<Platform> GetAllSeries(Lazy<List<Platform>> cachedSeries)
+        {
+            if (cachedSeries != null)
+            {
+                return cachedSeries.Value;
+            }
+
+            return _seriesService?.GetAllSeries() ?? new List<Platform>();
+        }
+
+        private void ProcessZipArchive(string filePath, string rootFolder, List<string> validExtensions, List<ManualImportItem> results, Lazy<List<Platform>> cachedSeries = null)
         {
             try
             {
@@ -599,7 +610,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     return segments.Any(s => string.Equals(s, "BIOS", StringComparison.OrdinalIgnoreCase));
                 }).ToList();
 
-                var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
+                var allSeries = biosEntries.Count > 0 ? GetAllSeries(cachedSeries) : null;
 
                 foreach (var bEntry in biosEntries)
                 {
@@ -618,7 +629,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     if (matchedSeries == null)
                     {
                         var platformSlug = DetectPlatformFromPathClues(filePath) ?? DetectPlatformFromPathClues(bEntry.FullName);
-                        matchedSeries = FindPlatformBySlugOrTitle(platformSlug, filePath);
+                        matchedSeries = FindPlatformBySlugOrTitle(platformSlug, filePath, cachedSeries);
                     }
 
                     results.Add(new ManualImportItem
@@ -722,7 +733,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         }
                     }
 
-                    var (series, episode, highConfidence, matchedDat) = ResolvePlatformAndGame(crc32, isSingleMultiTrack ? primaryEntry.Name : resolvedName, filePath, hashes);
+                    var (series, episode, highConfidence, matchedDat) = ResolvePlatformAndGame(crc32, isSingleMultiTrack ? primaryEntry.Name : resolvedName, filePath, hashes, cachedSeries: cachedSeries);
                     var hasDatIdentity = !string.IsNullOrWhiteSpace(matchedDat?.GameName) || !string.IsNullOrWhiteSpace(matchedDat?.RomName);
 
                     results.Add(new ManualImportItem
@@ -749,7 +760,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         var (entryName, crc32) = GetInnerRomDetails(entry);
                         var hashes = new Dictionary<string, string> { ["CRC32"] = crc32 };
 
-                        var (series, episode, highConfidence, matchedDat) = ResolvePlatformAndGame(crc32, entryName, filePath, hashes);
+                        var (series, episode, highConfidence, matchedDat) = ResolvePlatformAndGame(crc32, entryName, filePath, hashes, cachedSeries: cachedSeries);
                         var hasDatIdentity = !string.IsNullOrWhiteSpace(matchedDat?.GameName) || !string.IsNullOrWhiteSpace(matchedDat?.RomName);
 
                         results.Add(new ManualImportItem
@@ -773,7 +784,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
         }
 
-        private ManualImportItem ProcessBiosFile(string filePath, string rootFolder)
+        private ManualImportItem ProcessBiosFile(string filePath, string rootFolder, Lazy<List<Platform>> cachedSeries = null)
         {
             if (!File.Exists(filePath))
             {
@@ -787,7 +798,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 _biosService.TryGetBiosFile(fileName, out biosFile);
             }
 
-            var allSeries = _seriesService?.GetAllSeries() ?? new List<Platform>();
+            var allSeries = GetAllSeries(cachedSeries);
             var matchedSeries = biosFile != null
                 ? allSeries.FirstOrDefault(s =>
                     string.Equals(s.TitleSlug, biosFile.GamePlatform, StringComparison.OrdinalIgnoreCase) ||
@@ -807,7 +818,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             if (matchedSeries == null)
             {
                 var platformSlug = DetectPlatformFromPathClues(filePath);
-                matchedSeries = FindPlatformBySlugOrTitle(platformSlug, filePath);
+                matchedSeries = FindPlatformBySlugOrTitle(platformSlug, filePath, cachedSeries);
             }
 
             var isValid = biosFile != null && _biosService != null && _biosService.VerifyBios(filePath, biosFile.ExpectedMd5, biosFile.ExpectedSha1);
@@ -830,12 +841,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             };
         }
 
-        private ManualImportItem ProcessSingleFile(string filePath, string rootFolder, List<string> validExtensions, Platform preferredSeries = null, bool allowCreateEpisode = true)
+        private ManualImportItem ProcessSingleFile(string filePath, string rootFolder, List<string> validExtensions, Platform preferredSeries = null, bool allowCreateEpisode = true, Lazy<List<Platform>> cachedSeries = null)
         {
             var fileName = Path.GetFileName(filePath);
             if (RegionHelper.IsBios(fileName, null, null, filePath))
             {
-                return ProcessBiosFile(filePath, rootFolder);
+                return ProcessBiosFile(filePath, rootFolder, cachedSeries);
             }
 
             var hashes = ComputeHashes(filePath, validExtensions);
@@ -849,7 +860,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             var parsedInfo = RomParser.ParseRomName(effectiveRomName) ?? RomParser.ParseRomName(fileName);
 
             var crc32 = hashes.TryGetValue("CRC32", out var c) ? c : null;
-            var (matchedSeries, matchedEpisode, isHighConfidence, matchedDatEntry) = ResolvePlatformAndGame(crc32, effectiveRomName, filePath, hashes, preferredSeries, allowCreateEpisode);
+            var (matchedSeries, matchedEpisode, isHighConfidence, matchedDatEntry) = ResolvePlatformAndGame(crc32, effectiveRomName, filePath, hashes, preferredSeries, allowCreateEpisode, cachedSeries);
             var effectiveSize = DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(filePath))
                 ? DiscSheetHelper.GetEffectiveFileSize(filePath)
                 : new FileInfo(filePath).Length;
@@ -875,7 +886,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             string filePath,
             Dictionary<string, string> hashes = null,
             Platform preferredSeries = null,
-            bool allowCreateEpisode = true)
+            bool allowCreateEpisode = true,
+            Lazy<List<Platform>> cachedSeries = null)
         {
             DatEntry matchedDatEntry = null;
             string platformSlug = null;
@@ -894,8 +906,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         matchedDatEntry = candidate;
                     }
                 }
-
-                if (matchedDatEntry == null)
+                else
                 {
                     var datResult = _datCacheService.FindPlatformByHash(crc32, sha1, md5, sha256);
                     if (datResult != null && IsMeaningfulDatMatch(datResult.DatEntry))
@@ -903,7 +914,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         matchedDatEntry = datResult.DatEntry;
                         platformSlug = datResult.PlatformSlug;
                     }
-                    else
+                    else if (_datCacheService is not DatCacheService)
                     {
                         if (!string.IsNullOrWhiteSpace(sha256))
                         {
@@ -944,10 +955,17 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 }
             }
 
-            if (string.IsNullOrWhiteSpace(platformSlug))
+            if (preferredSeries == null && string.IsNullOrWhiteSpace(platformSlug))
             {
-                var ext = Path.GetExtension(romName);
-                if ((ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) || ext.Equals(".7z", StringComparison.OrdinalIgnoreCase)) &&
+                string hashedInnerName = null;
+                var hasInnerRomName = hashes != null &&
+                                      hashes.TryGetValue("ROM_NAME", out hashedInnerName) &&
+                                      !string.IsNullOrWhiteSpace(hashedInnerName);
+                var ext = Path.GetExtension(hasInnerRomName ? hashedInnerName : romName);
+
+                if (!hasInnerRomName &&
+                    (hashes == null || !hashes.ContainsKey("CORRUPT_ARCHIVE")) &&
+                    (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) || ext.Equals(".7z", StringComparison.OrdinalIgnoreCase)) &&
                     !string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath))
                 {
                     try
@@ -977,14 +995,14 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 {
                     platformSlug = PlatformCompatibilityValidator.GetPlatformByExtension(ext);
                 }
+
+                if (string.IsNullOrWhiteSpace(platformSlug))
+                {
+                    platformSlug = DetectPlatformFromPathClues(filePath);
+                }
             }
 
-            if (string.IsNullOrWhiteSpace(platformSlug))
-            {
-                platformSlug = DetectPlatformFromPathClues(filePath);
-            }
-
-            var matchedSeries = preferredSeries ?? FindPlatformBySlugOrTitle(platformSlug, filePath);
+            var matchedSeries = preferredSeries ?? FindPlatformBySlugOrTitle(platformSlug, filePath, cachedSeries);
             if (preferredSeries == null && matchedDatEntry == null && matchedSeries != null &&
                 !PlatformCompatibilityValidator.IsLocalFileCompatible(filePath, matchedSeries.TitleSlug, matchedSeries.Title))
             {
@@ -992,12 +1010,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
 
             var matchedEpisode = matchedDatEntry != null
-                ? FindMatchingEpisode(matchedSeries, romName, matchedDatEntry, crc32, hashes, allowCreateEpisode)
+                ? FindMatchingEpisode(matchedSeries, romName, matchedDatEntry, crc32, hashes, allowCreateEpisode, cachedSeries)
                 : null;
 
             if (matchedSeries == null && matchedEpisode != null)
             {
-                matchedSeries = _seriesService?.GetAllSeries().FirstOrDefault(s => s.Id == matchedEpisode.PlatformId);
+                matchedSeries = GetAllSeries(cachedSeries).FirstOrDefault(s => s.Id == matchedEpisode.PlatformId);
             }
 
             var isHighConfidence = matchedDatEntry != null;
@@ -1028,9 +1046,9 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             return null;
         }
 
-        private Platform FindPlatformBySlugOrTitle(string platformSlug, string contextualPath = null)
+        private Platform FindPlatformBySlugOrTitle(string platformSlug, string contextualPath = null, Lazy<List<Platform>> cachedSeries = null)
         {
-            var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Platform>();
+            var allPlatforms = GetAllSeries(cachedSeries);
             if (allPlatforms.Count == 0)
             {
                 return null;
@@ -1091,7 +1109,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             DatEntry matchedDatEntry,
             string crc32 = null,
             Dictionary<string, string> hashes = null,
-            bool allowCreateEpisode = true)
+            bool allowCreateEpisode = true,
+            Lazy<List<Platform>> cachedSeries = null)
         {
             if (matchedDatEntry == null)
             {
@@ -1341,7 +1360,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             }
             else
             {
-                var allPlatforms = _seriesService?.GetAllSeries() ?? new List<Platform>();
+                var allPlatforms = GetAllSeries(cachedSeries);
                 foreach (var platform in allPlatforms)
                 {
                     var games = _episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Game>();

@@ -96,7 +96,9 @@ namespace NzbDrone.Core.Test.Configuration
 
                 if (propertyInfo.PropertyType == typeof(string))
                 {
-                    value = Guid.NewGuid().ToString();
+                    value = propertyInfo.Name == nameof(ConfigService.HiddenRegions)
+                        ? "5,6"
+                        : Guid.NewGuid().ToString();
                 }
                 else if (propertyInfo.PropertyType == typeof(int))
                 {

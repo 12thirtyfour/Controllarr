@@ -349,13 +349,18 @@ namespace NzbDrone.Core.Platforms
 
         private string BuildQualityCutoffWhereClause(List<QualitiesBelowCutoff> qualitiesBelowCutoff)
         {
+            var qualityColumn = GetQualityColumnExpression();
             var clauses = new List<string>();
 
             foreach (var profile in qualitiesBelowCutoff)
             {
                 foreach (var belowCutoff in profile.QualityIds)
                 {
-                    clauses.Add(string.Format("(\"Platforms\".\"QualityProfileId\" = {0} AND \"RomFiles\".\"Quality\" LIKE '%_quality_: {1},%')", profile.ProfileId, belowCutoff));
+                    clauses.Add(string.Format(
+                        "(\"Platforms\".\"QualityProfileId\" = {0} AND ({1} LIKE '%_quality_: {2},%' OR {1} LIKE '%_quality_:{2},%'))",
+                        profile.ProfileId,
+                        qualityColumn,
+                        belowCutoff));
                 }
             }
 
@@ -380,11 +385,19 @@ namespace NzbDrone.Core.Platforms
 
         private string BuildQualityFilterWhereClause(List<int> qualityIds)
         {
+            var qualityColumn = GetQualityColumnExpression();
             var clauses = qualityIds
-                .Select(id => string.Format("\"RomFiles\".\"Quality\" LIKE '%_quality_: {0},%'", id))
+                .Select(id => string.Format("({0} LIKE '%_quality_: {1},%' OR {0} LIKE '%_quality_:{1},%')", qualityColumn, id))
                 .ToList();
 
             return string.Format("({0})", string.Join(" OR ", clauses));
+        }
+
+        private string GetQualityColumnExpression()
+        {
+            return _database.DatabaseType == DatabaseType.PostgreSQL
+                ? "CAST(\"RomFiles\".\"Quality\" AS text)"
+                : "\"RomFiles\".\"Quality\"";
         }
 
         private List<int> GetSeasonNumbersWithMonitoredEpisodes(IDbConnection conn, int seriesId)

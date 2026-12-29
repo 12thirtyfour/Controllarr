@@ -1314,34 +1314,93 @@ namespace NzbDrone.Core.Dat
                 return null;
             }
 
-            var hashQueries = new List<(string Sql, string Hash)>(4);
+            var conditions = new List<string>(4);
+            var parameters = new DynamicParameters();
 
             if (normSha256 != null)
             {
-                hashQueries.Add((@"SELECT * FROM ""DatEntries"" WHERE ""Sha256"" = @hash LIMIT 100", normSha256));
+                conditions.Add(@"""Sha256"" = @sha256");
+                parameters.Add("sha256", normSha256);
             }
 
             if (normSha1 != null)
             {
-                hashQueries.Add((@"SELECT * FROM ""DatEntries"" WHERE ""Sha1"" = @hash LIMIT 100", normSha1));
+                conditions.Add(@"""Sha1"" = @sha1");
+                parameters.Add("sha1", normSha1);
             }
 
             if (normMd5 != null)
             {
-                hashQueries.Add((@"SELECT * FROM ""DatEntries"" WHERE ""Md5"" = @hash LIMIT 100", normMd5));
+                conditions.Add(@"""Md5"" = @md5");
+                parameters.Add("md5", normMd5);
             }
 
             if (normCrc32 != null)
             {
-                hashQueries.Add((@"SELECT * FROM ""DatEntries"" WHERE ""Crc32"" = @hash LIMIT 100", normCrc32));
+                conditions.Add(@"""Crc32"" = @crc32");
+                parameters.Add("crc32", normCrc32);
             }
 
-            foreach (var (sql, hash) in hashQueries)
+            var sql = conditions.Count == 1
+                ? $@"SELECT * FROM ""DatEntries"" WHERE {conditions[0]} LIMIT 100"
+                : $@"SELECT * FROM ""DatEntries"" WHERE {string.Join(" OR ", conditions)} LIMIT 400";
+
+            var allMatches = connection.Query<DatEntry>(sql, parameters).ToList();
+            if (allMatches.Count == 0)
             {
-                var tierMatches = connection.Query<DatEntry>(sql, new { hash }).ToList();
-                if (tierMatches.Count > 0)
+                return null;
+            }
+
+            if (conditions.Count == 1)
+            {
+                return allMatches;
+            }
+
+            if (normSha256 != null)
+            {
+                var sha256Matches = allMatches
+                    .Where(e => string.Equals(e.Sha256, normSha256, StringComparison.OrdinalIgnoreCase))
+                    .Take(100)
+                    .ToList();
+                if (sha256Matches.Count > 0)
                 {
-                    return tierMatches;
+                    return sha256Matches;
+                }
+            }
+
+            if (normSha1 != null)
+            {
+                var sha1Matches = allMatches
+                    .Where(e => string.Equals(e.Sha1, normSha1, StringComparison.OrdinalIgnoreCase))
+                    .Take(100)
+                    .ToList();
+                if (sha1Matches.Count > 0)
+                {
+                    return sha1Matches;
+                }
+            }
+
+            if (normMd5 != null)
+            {
+                var md5Matches = allMatches
+                    .Where(e => string.Equals(e.Md5, normMd5, StringComparison.OrdinalIgnoreCase))
+                    .Take(100)
+                    .ToList();
+                if (md5Matches.Count > 0)
+                {
+                    return md5Matches;
+                }
+            }
+
+            if (normCrc32 != null)
+            {
+                var crc32Matches = allMatches
+                    .Where(e => string.Equals(e.Crc32, normCrc32, StringComparison.OrdinalIgnoreCase))
+                    .Take(100)
+                    .ToList();
+                if (crc32Matches.Count > 0)
+                {
+                    return crc32Matches;
                 }
             }
 

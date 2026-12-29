@@ -18,22 +18,22 @@ namespace NzbDrone.Core.PlatformStats
 
     public class PlatformStatisticsService : ISeriesStatisticsService
     {
-        private readonly ISeriesStatisticsRepository _seriesStatisticsRepository;
+        private readonly IPlatformStatisticsRepository _platformStatisticsRepository;
         private readonly IPlatformService _seriesService;
         private readonly IQualityProfileService _qualityProfileService;
 
-        public PlatformStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository,
+        public PlatformStatisticsService(IPlatformStatisticsRepository platformStatisticsRepository,
                                        IPlatformService seriesService,
                                        IQualityProfileService qualityProfileService)
         {
-            _seriesStatisticsRepository = seriesStatisticsRepository;
+            _platformStatisticsRepository = platformStatisticsRepository;
             _seriesService = seriesService;
             _qualityProfileService = qualityProfileService;
         }
 
         public List<SeriesStatistics> SeriesStatistics()
         {
-            var seasonStatistics = _seriesStatisticsRepository.SeriesStatistics();
+            var seasonStatistics = _platformStatisticsRepository.SeriesStatistics();
             var seriesProfiles = _seriesService.GetAllSeriesQualityProfiles();
             var profiles = _qualityProfileService.All().ToDictionary(p => p.Id);
 
@@ -50,7 +50,7 @@ namespace NzbDrone.Core.PlatformStats
 
         public SeriesStatistics SeriesStatistics(int seriesId, int qualityProfileId)
         {
-            var stats = _seriesStatisticsRepository.SeriesStatistics(seriesId);
+            var stats = _platformStatisticsRepository.SeriesStatistics(seriesId);
 
             if (stats == null || stats.Count == 0)
             {
@@ -105,10 +105,10 @@ namespace NzbDrone.Core.PlatformStats
 
     public class SeriesStatisticsService : PlatformStatisticsService
     {
-        public SeriesStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository,
+        public SeriesStatisticsService(IPlatformStatisticsRepository platformStatisticsRepository,
                                        IPlatformService seriesService,
                                        IQualityProfileService qualityProfileService)
-            : base(seriesStatisticsRepository, seriesService, qualityProfileService)
+            : base(platformStatisticsRepository, seriesService, qualityProfileService)
         {
         }
     }

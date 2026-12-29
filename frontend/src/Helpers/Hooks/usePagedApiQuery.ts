@@ -5,7 +5,7 @@ import { SortDirection } from 'Helpers/Props/sortDirections';
 import fetchJson from 'Utilities/Fetch/fetchJson';
 import getQueryPath from 'Utilities/Fetch/getQueryPath';
 import getQueryString from 'Utilities/Fetch/getQueryString';
-import { QueryOptions } from './useApiQuery';
+import { QueryOptions, useStableValue } from './useApiQuery';
 
 interface PagedQueryOptions<T> extends QueryOptions<PagedQueryResponse<T>> {
   page: number;
@@ -28,52 +28,81 @@ export interface PagedQueryResponse<T> {
 const DEFAULT_RECORDS: never[] = [];
 
 const usePagedApiQuery = <T>(options: PagedQueryOptions<T>) => {
-  const { requestOptions, queryKey } = useMemo(() => {
-    const {
-      path,
-      page,
-      pageSize,
-      sortKey,
-      sortDirection,
-      filters,
-      queryParams,
-      queryOptions,
-      ...otherOptions
-    } = options;
+  const {
+    path,
+    page,
+    pageSize,
+    sortKey,
+    sortDirection,
+    filters,
+    queryParams,
+    queryOptions,
+    headers,
+    body,
+    method,
+    timeout,
+    signal: optionSignal,
+    ...otherOptions
+  } = options;
 
+  const stableQueryParams = useStableValue(queryParams);
+  const stableFilters = useStableValue(filters);
+  const stableHeaders = useStableValue(headers);
+  const stableBody = useStableValue(body);
+  const stableOtherOptions = useStableValue(otherOptions);
+
+  const { requestOptions, queryKey } = useMemo(() => {
     return {
       queryKey: [
         path,
-        queryParams,
+        stableQueryParams,
         page,
         pageSize,
         sortKey,
         sortDirection,
-        filters,
+        stableFilters,
       ],
       requestOptions: {
-        ...otherOptions,
+        ...stableOtherOptions,
+        method,
+        timeout,
+        body: stableBody,
+        signal: optionSignal,
         path:
           getQueryPath(path) +
           getQueryString({
-            ...queryParams,
+            ...stableQueryParams,
             page,
             pageSize,
             sortKey,
             sortDirection,
-            filters,
+            filters: stableFilters,
           }),
         headers: {
-          ...options.headers,
+          ...stableHeaders,
           'X-Api-Key': window.Controllarr.apiKey,
           'X-Controllarr-Client': 'Controllarr',
         },
       },
     };
-  }, [options]);
+  }, [
+    path,
+    page,
+    pageSize,
+    sortKey,
+    sortDirection,
+    method,
+    timeout,
+    optionSignal,
+    stableQueryParams,
+    stableFilters,
+    stableHeaders,
+    stableBody,
+    stableOtherOptions,
+  ]);
 
   const { data, ...query } = useQuery({
-    ...options.queryOptions,
+    ...queryOptions,
     queryKey,
     queryFn: async ({ signal }) => {
       const response = await fetchJson<PagedQueryResponse<T>, unknown>({
@@ -83,10 +112,7 @@ const usePagedApiQuery = <T>(options: PagedQueryOptions<T>) => {
 
       return {
         ...response,
-        totalPages: Math.max(
-          Math.ceil(response.totalRecords / options.pageSize),
-          1
-        ),
+        totalPages: Math.max(Math.ceil(response.totalRecords / pageSize), 1),
       };
     },
     placeholderData: keepPreviousData,

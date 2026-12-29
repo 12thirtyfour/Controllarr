@@ -15,7 +15,7 @@ using NzbDrone.Core.Test.Framework;
 namespace NzbDrone.Core.Test.SeriesStatsTests
 {
     [TestFixture]
-    public class PlatformStatisticsFixture : DbTest<SeriesStatisticsRepository, Platform>
+    public class PlatformStatisticsFixture : DbTest<PlatformStatisticsRepository, Platform>
     {
         private Platform _series;
         private Game _episode;

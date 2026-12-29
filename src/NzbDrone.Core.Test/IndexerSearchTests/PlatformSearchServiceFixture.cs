@@ -45,7 +45,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Returns(_episodes);
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false, It.IsAny<Platform>()))
                   .ReturnsAsync(new List<DownloadDecision>());
 
             Mocker.GetMock<IProcessDownloadDecisions>()
@@ -70,10 +70,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<ISearchForReleases>()
-                .Verify(v => v.EpisodeSearch(gameSeason0, true, false), Times.Never);
+                .Verify(v => v.EpisodeSearch(gameSeason0, true, false, _series), Times.Never);
 
             Mocker.GetMock<ISearchForReleases>()
-                .Verify(v => v.EpisodeSearch(gameSeason1, true, false), Times.Once);
+                .Verify(v => v.EpisodeSearch(gameSeason1, true, false, _series), Times.Once);
         }
 
         [Test]
@@ -92,10 +92,10 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<ISearchForReleases>()
-                .Verify(v => v.EpisodeSearch(missingGame, true, false), Times.Once);
+                .Verify(v => v.EpisodeSearch(missingGame, true, false, _series), Times.Once);
 
             Mocker.GetMock<ISearchForReleases>()
-                .Verify(v => v.EpisodeSearch(existingGame, true, false), Times.Never);
+                .Verify(v => v.EpisodeSearch(existingGame, true, false, _series), Times.Never);
         }
 
         [Test]
@@ -117,9 +117,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _episodes.AddRange(new[] { gameSeason3, gameSeason1, gameSeason2 });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), true, false))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), true, false, It.IsAny<Platform>()))
                   .ReturnsAsync(new List<DownloadDecision>())
-                  .Callback<Game, bool, bool>((episode, userInvokedSearch, interactiveSearch) => searchedGameIds.Add(episode.Id));
+                  .Callback<Game, bool, bool, Platform>((episode, userInvokedSearch, interactiveSearch, series) => searchedGameIds.Add(episode.Id));
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
 
@@ -148,7 +148,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -167,7 +167,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false, _series), Times.Once());
         }
 
         [Test]
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false, _series), Times.Once());
         }
 
         [TestCase("ps1", "PlayStation", true)]
@@ -211,8 +211,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _episodes.AddRange(new[] { ep1, ep2, ep3 });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), false, false))
-                  .Callback<Game, bool, bool>((ep, _, _) =>
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), false, false, It.IsAny<Platform>()))
+                  .Callback<Game, bool, bool, Platform>((ep, _, _, _) =>
                   {
                       if (ep.Id == 1)
                       {
@@ -223,9 +223,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
 
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep3, false, false), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false, _series), Times.Once());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false, _series), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep3, false, false, _series), Times.Never());
         }
 
         [Test]
@@ -237,13 +237,13 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             _episodes.AddRange(new[] { ep1, ep2 });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(ep1, false, false))
+                  .Setup(s => s.EpisodeSearch(ep1, false, false, _series))
                   .ThrowsAsync(new System.ObjectDisposedException("Container"));
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
 
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false, _series), Times.Once());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false, _series), Times.Never());
         }
 
         [Test]
@@ -272,7 +272,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
 
             Mocker.GetMock<ISearchForReleases>().Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -290,7 +290,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(ep1, false, false))
+                  .Setup(s => s.EpisodeSearch(ep1, false, false, _series))
                   .ReturnsAsync(new List<DownloadDecision> { packDecision });
 
             Mocker.GetMock<NzbDrone.Core.Download.IProcessDownloadDecisions>()
@@ -302,8 +302,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id });
 
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false), Times.Once());
-            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false), Times.Never());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep1, false, false, _series), Times.Once());
+            Mocker.GetMock<ISearchForReleases>().Verify(s => s.EpisodeSearch(ep2, false, false, _series), Times.Never());
         }
 
         [Test]
@@ -324,9 +324,9 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(missing1, false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(missing1, false, false, _series), Times.Once());
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(missing2, false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(missing2, false, false, _series), Times.Once());
         }
 
         [Test]
@@ -352,7 +352,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
+                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
         }
 
         [Test]
@@ -367,7 +367,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = false });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 10), false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 10), false, false, _series), Times.Once());
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
         }
@@ -385,7 +385,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             Subject.Execute(new PlatformSearchCommand { SeriesId = _series.Id, SearchCollectionFirst = false });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 11), false, false), Times.Once());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 11), false, false, _series), Times.Once());
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }

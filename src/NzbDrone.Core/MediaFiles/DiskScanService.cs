@@ -248,7 +248,7 @@ namespace NzbDrone.Core.MediaFiles
                     PathEqualityComparer.Instance);
             }
 
-            ExtractCollectionArchives(series, existingMappedFiles);
+            var (extractedArchiveCount, discoveredFiles) = ExtractCollectionArchives(series, existingMappedFiles);
 
             if (_biosService != null && !HiddenRegionsHelper.IsBiosHidden(_configService))
             {
@@ -262,7 +262,8 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            var mediaFileList = FilterPaths(series.Path, GetVideoFilesInternal(series.Path, true, existingMappedFiles, series?.TitleSlug)).ToList();
+            var preloadedSeriesFiles = extractedArchiveCount == 0 ? discoveredFiles : null;
+            var mediaFileList = FilterPaths(series.Path, GetVideoFilesInternal(series.Path, true, existingMappedFiles, series?.TitleSlug, preloadedSeriesFiles)).ToList();
             videoFilesStopwatch.Stop();
             _logger.Trace("Finished getting ROM files for: {0} [{1}]", series, videoFilesStopwatch.Elapsed);
 
@@ -275,33 +276,69 @@ namespace NzbDrone.Core.MediaFiles
             var decisions = _importDecisionMaker.GetImportDecisions(unmappedFiles, series, false);
             decisionsStopwatch.Stop();
             _logger.Trace("Import decisions complete for: {0} [{1}]", series, decisionsStopwatch.Elapsed);
-            HandleCorruptArchives(series, decisions);
+            var deletedCorruptArchives = HandleCorruptArchives(series, decisions);
             var importResults = _importApprovedEpisodes.Import(decisions, false);
             NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.FlushFileHashCache();
 
+            var importedAny = decisions != null && decisions.Count > 0 && (importResults == null || importResults.Any(r => r.Result == ImportResultType.Imported));
+            var importedPaths = new HashSet<string>(PathEqualityComparer.Instance);
+            if (importResults != null)
+            {
+                foreach (var result in importResults)
+                {
+                    if (result?.Result == ImportResultType.Imported &&
+                        !string.IsNullOrWhiteSpace(result.ImportDecision?.LocalEpisode?.Path))
+                    {
+                        importedPaths.Add(result.ImportDecision.LocalEpisode.Path);
+                    }
+                }
+            }
+
             // Refresh existing files after import only if decisions were processed and any files may have been moved or upgraded
-            if (decisions != null && decisions.Count > 0 && (importResults == null || importResults.Any(r => r.Result == ImportResultType.Imported)))
+            var refreshedAfterImport = false;
+            if (importedAny)
             {
                 seriesFiles = _mediaFileService.GetFilesBySeries(series.Id) ?? seriesFiles;
+                refreshedAfterImport = true;
             }
 
             // Update existing files that have a different file size
 
             var fileInfoStopwatch = Stopwatch.StartNew();
             var filesToUpdate = new List<RomFile>();
+            var mediaFileSet = new HashSet<string>(mediaFileList, PathEqualityComparer.Instance);
+            var fileSizeCache = new Dictionary<string, long>(PathEqualityComparer.Instance);
 
             foreach (var file in seriesFiles)
             {
-                var path = Path.Combine(series.Path, file.RelativePath);
-                long fileSize;
-
-                try
-                {
-                    fileSize = _diskProvider.GetFileSize(path);
-                }
-                catch (FileNotFoundException)
+                if (string.IsNullOrWhiteSpace(file.RelativePath))
                 {
                     continue;
+                }
+
+                var path = Path.Combine(series.Path, file.RelativePath);
+
+                if (!refreshedAfterImport && !mediaFileSet.Contains(path))
+                {
+                    continue;
+                }
+
+                if (file.Size > 0 && importedPaths.Contains(path))
+                {
+                    continue;
+                }
+
+                if (!fileSizeCache.TryGetValue(path, out var fileSize))
+                {
+                    try
+                    {
+                        fileSize = _diskProvider.GetFileSize(path);
+                        fileSizeCache[path] = fileSize;
+                    }
+                    catch (FileNotFoundException)
+                    {
+                        continue;
+                    }
                 }
 
                 if (file.Size == fileSize)
@@ -320,7 +357,7 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             fileInfoStopwatch.Stop();
-            _logger.Trace("Reprocessing existing files complete for: {0} [{1}]", series, decisionsStopwatch.Elapsed);
+            _logger.Trace("Reprocessing existing files complete for: {0} [{1}]", series, fileInfoStopwatch.Elapsed);
 
             if (series.Id > 0 && _seriesService.IsSeriesDeletedWithFiles(series.Id))
             {
@@ -338,18 +375,20 @@ namespace NzbDrone.Core.MediaFiles
 
             if (_diskProvider.FolderExists(series.Path))
             {
-                var extraFiles = GetNonVideoFiles(series.Path);
+                var extraFiles = extractedArchiveCount == 0 && !importedAny && !deletedCorruptArchives && discoveredFiles != null
+                    ? GetNonVideoFilesInternal(series.Path, true, discoveredFiles)
+                    : GetNonVideoFiles(series.Path);
                 possibleExtraFiles = FilterPaths(series.Path, extraFiles);
             }
 
             CompletedScanning(series, possibleExtraFiles);
         }
 
-        private void HandleCorruptArchives(Platform series, List<ImportDecision> decisions)
+        private bool HandleCorruptArchives(Platform series, List<ImportDecision> decisions)
         {
             if (series == null || decisions == null || decisions.Count == 0)
             {
-                return;
+                return false;
             }
 
             var corruptDecisions = decisions
@@ -358,7 +397,7 @@ namespace NzbDrone.Core.MediaFiles
 
             if (corruptDecisions.Count == 0)
             {
-                return;
+                return false;
             }
 
             List<Game> platformGames = null;
@@ -429,6 +468,8 @@ namespace NzbDrone.Core.MediaFiles
                 _commandQueueManager.Push(new GameSearchCommand(ids));
                 _logger.Info("Queued replacement download search for {0} game(s) after removing corrupt archive(s) in {1}.", ids.Count, series.Title);
             }
+
+            return deletedPaths.Count > 0;
         }
 
         private static string StripTrailingParentheticals(string title)
@@ -458,11 +499,11 @@ namespace NzbDrone.Core.MediaFiles
             return GetVideoFilesInternal(path, allDirectories, null);
         }
 
-        private string[] GetVideoFilesInternal(string path, bool allDirectories, HashSet<string> knownExistingFiles, string platformSlug = null)
+        private string[] GetVideoFilesInternal(string path, bool allDirectories, HashSet<string> knownExistingFiles, string platformSlug = null, List<string> preloadedFiles = null)
         {
             _logger.Debug("Scanning '{0}' for ROM files", path);
 
-            var filesOnDisk = _diskProvider.GetFiles(path, allDirectories).ToList();
+            var filesOnDisk = preloadedFiles ?? _diskProvider.GetFiles(path, allDirectories).ToList();
 
             var mediaFileList = filesOnDisk.Where(file =>
             {
@@ -507,9 +548,14 @@ namespace NzbDrone.Core.MediaFiles
 
         public string[] GetNonVideoFiles(string path, bool allDirectories = true)
         {
+            return GetNonVideoFilesInternal(path, allDirectories, null);
+        }
+
+        private string[] GetNonVideoFilesInternal(string path, bool allDirectories, List<string> preloadedFiles)
+        {
             _logger.Debug("Scanning '{0}' for non-ROM files", path);
 
-            var filesOnDisk = _diskProvider.GetFiles(path, allDirectories).ToList();
+            var filesOnDisk = preloadedFiles ?? _diskProvider.GetFiles(path, allDirectories).ToList();
 
             var mediaFileList = filesOnDisk.Where(file => !MediaFileExtensions.Extensions.Contains(Path.GetExtension(file)))
                                            .ToList();
@@ -555,9 +601,10 @@ namespace NzbDrone.Core.MediaFiles
             return segments.Any(s => s.Equals("bios", StringComparison.OrdinalIgnoreCase));
         }
 
-        private void ExtractCollectionArchives(Platform series, HashSet<string> existingMappedFiles = null)
+        private (int ExtractedCount, List<string> DiscoveredFiles) ExtractCollectionArchives(Platform series, HashSet<string> existingMappedFiles = null)
         {
             var archiveFiles = new List<string>();
+            List<string> discoveredFiles = null;
 
             if (existingMappedFiles == null && _mediaFileService != null && series.Id > 0)
             {
@@ -579,7 +626,8 @@ namespace NzbDrone.Core.MediaFiles
 
             if (_diskProvider.FolderExists(series.Path))
             {
-                archiveFiles.AddRange(_diskProvider.GetFiles(series.Path, true)
+                discoveredFiles = _diskProvider.GetFiles(series.Path, true).ToList();
+                archiveFiles.AddRange(discoveredFiles
                     .Where(ArchiveIntakeExtractor.IsExtractableArchiveFile));
             }
 
@@ -626,6 +674,7 @@ namespace NzbDrone.Core.MediaFiles
 
             var archiveFileSet = new HashSet<string>(archiveFiles, PathEqualityComparer.Instance);
             var deleteOriginalAfterConversion = _configService != null && _configService.DeleteOriginalAfterConversion;
+            var extractedCount = 0;
 
             foreach (var archiveFile in archiveFiles)
             {
@@ -653,7 +702,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 try
                 {
-                    ArchiveIntakeExtractor.ExtractCollectionArchive(
+                    extractedCount += ArchiveIntakeExtractor.ExtractCollectionArchive(
                         _diskProvider,
                         archiveFile,
                         series,
@@ -666,6 +715,8 @@ namespace NzbDrone.Core.MediaFiles
                     _logger.Warn(ex, "Failed to extract collection archive '{0}' during disk scan for {1}", archiveFile, series.Title);
                 }
             }
+
+            return (extractedCount, discoveredFiles);
         }
 
         public static List<string> FilteredSubFolderMatches(string subfolder)

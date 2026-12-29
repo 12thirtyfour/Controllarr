@@ -62,10 +62,10 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
                   .Returns(_series);
         }
 
-        private void GivenMatchByTvdbId()
+        private void GivenMatchByCatalogId()
         {
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.FindByTvdbId(It.IsAny<int>()))
+                  .Setup(s => s.FindByCatalogId(It.IsAny<int>()))
                   .Returns(_series);
         }
 
@@ -86,14 +86,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [Test]
-        public void should_use_tvdbid_when_series_title_lookup_fails()
+        public void should_use_catalog_id_when_series_title_lookup_fails()
         {
-            GivenMatchByTvdbId();
+            GivenMatchByCatalogId();
 
             Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
+                  .Verify(v => v.FindByCatalogId(It.IsAny<int>()), Times.Once());
         }
 
         [Test]
@@ -141,14 +141,14 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         }
 
         [Test]
-        public void should_FindByTvdbId_when_search_criteria_and_FindByTitle_matching_fails()
+        public void should_FindByCatalogId_when_search_criteria_and_FindByTitle_matching_fails()
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
             Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.FindByTvdbId(It.IsAny<int>()), Times.Once());
+                  .Verify(v => v.FindByCatalogId(It.IsAny<int>()), Times.Once());
         }
 
         [Test]

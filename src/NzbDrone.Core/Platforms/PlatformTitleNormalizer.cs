@@ -11,9 +11,9 @@ namespace NzbDrone.Core.Platforms
             { 281588, "a to z" },
         };
 
-        public static string Normalize(string title, int tvdbId)
+        public static string Normalize(string title, int catalogId)
         {
-            if (PreComputedTitles.TryGetValue(tvdbId, out var value))
+            if (PreComputedTitles.TryGetValue(catalogId, out var value))
             {
                 return value;
             }
@@ -30,6 +30,6 @@ namespace NzbDrone.Core.Platforms
 
     public static class SeriesTitleNormalizer
     {
-        public static string Normalize(string title, int tvdbId) => PlatformTitleNormalizer.Normalize(title, tvdbId);
+        public static string Normalize(string title, int catalogId) => PlatformTitleNormalizer.Normalize(title, catalogId);
     }
 }

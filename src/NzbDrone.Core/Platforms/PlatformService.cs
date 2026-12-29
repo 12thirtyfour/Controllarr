@@ -23,7 +23,7 @@ namespace NzbDrone.Core.Platforms
         List<Platform> GetSeries(IEnumerable<int> seriesIds);
         Platform AddSeries(Platform newSeries);
         List<Platform> AddSeries(List<Platform> newSeries);
-        Platform FindByTvdbId(int tvdbId);
+        Platform FindByCatalogId(int catalogId);
         Platform FindByTitle(string title);
         Platform FindByTitle(string title, int year);
         Platform FindByTitleInexact(string title);
@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Platforms
         void DeleteSeries(List<int> seriesIds, bool deleteFiles);
         bool IsSeriesDeletedWithFiles(int seriesId);
         List<Platform> GetAllSeries();
-        Dictionary<int, int> AllSeriesTvdbIds();
+        Dictionary<int, int> AllPlatformCatalogIds();
         Dictionary<int, string> GetAllSeriesPaths();
         Dictionary<int, List<int>> GetAllSeriesTags();
         List<Platform> AllForTag(int tagId);
@@ -106,9 +106,9 @@ namespace NzbDrone.Core.Platforms
             return newSeries;
         }
 
-        public Platform FindByTvdbId(int tvdbId)
+        public Platform FindByCatalogId(int catalogId)
         {
-            return _seriesRepository.FindByTvdbId(tvdbId);
+            return _seriesRepository.FindByCatalogId(catalogId);
         }
 
         public Platform FindByTitle(string title)
@@ -210,9 +210,9 @@ namespace NzbDrone.Core.Platforms
             return _seriesRepository.All().ToList();
         }
 
-        public Dictionary<int, int> AllSeriesTvdbIds()
+        public Dictionary<int, int> AllPlatformCatalogIds()
         {
-            return _seriesRepository.AllSeriesTvdbIds();
+            return _seriesRepository.AllPlatformCatalogIds();
         }
 
         public Dictionary<int, string> GetAllSeriesPaths()

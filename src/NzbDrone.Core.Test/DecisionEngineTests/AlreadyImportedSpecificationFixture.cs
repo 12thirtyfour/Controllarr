@@ -191,5 +191,26 @@ namespace NzbDrone.Core.Test.DecisionEngineTests
 
             Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
         }
+
+        [Test]
+        public void should_batch_history_lookup_when_release_has_more_than_one_game()
+        {
+            _remoteEpisode.Episodes = new List<Game>
+            {
+                new Game { Id = 1, RegionNumber = 1, GameNumber = 1, RomFileId = 10 },
+                new Game { Id = 2, RegionNumber = 1, GameNumber = 2, RomFileId = 11 }
+            };
+
+            Mocker.GetMock<IHistoryService>()
+                  .Setup(s => s.GetBySeries(_series.Id, null))
+                  .Returns(new List<GameHistory>());
+
+            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+
+            Mocker.GetMock<IHistoryService>()
+                  .Verify(s => s.GetBySeries(_series.Id, null), Times.Once);
+            Mocker.GetMock<IHistoryService>()
+                  .Verify(s => s.FindByEpisodeId(It.IsAny<int>()), Times.Never);
+        }
     }
 }

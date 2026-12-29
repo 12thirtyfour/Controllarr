@@ -55,6 +55,7 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         private const int DefaultMaxConcurrentDownloads = 2;
         private const int MaxAllowedConcurrentDownloads = 6;
+        private static readonly TimeSpan IndexerSettingsCacheTtl = TimeSpan.FromSeconds(60);
 
         private static readonly Logger StaticLogger = LogManager.GetCurrentClassLogger();
 
@@ -92,6 +93,9 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
         private readonly IAppFolderInfo _appFolderInfo;
         private readonly IIndexerFactory _indexerFactory;
         private readonly IDownloadHistoryService _downloadHistoryService;
+        private readonly object _indexerSettingsCacheLock = new object();
+        private InternetArchiveIndexerSettings _cachedIndexerSettings;
+        private DateTime _cachedIndexerSettingsExpiresUtc = DateTime.MinValue;
 
         public override string Name => "InternetArchive";
 
@@ -118,13 +122,34 @@ namespace NzbDrone.Core.Download.Clients.InternetArchive
 
         private InternetArchiveIndexerSettings GetIndexerSettings()
         {
+            if (_indexerFactory == null)
+            {
+                return null;
+            }
+
+            var now = DateTime.UtcNow;
+            lock (_indexerSettingsCacheLock)
+            {
+                if (now < _cachedIndexerSettingsExpiresUtc)
+                {
+                    return _cachedIndexerSettings;
+                }
+            }
+
             try
             {
-                var indexer = _indexerFactory?.All()?.FirstOrDefault(i =>
+                var indexer = _indexerFactory.All()?.FirstOrDefault(i =>
                     i.Implementation == "InternetArchiveIndexer" ||
                     i.Settings is InternetArchiveIndexerSettings);
 
-                return indexer?.Settings as InternetArchiveIndexerSettings;
+                var resolved = indexer?.Settings as InternetArchiveIndexerSettings;
+                lock (_indexerSettingsCacheLock)
+                {
+                    _cachedIndexerSettings = resolved;
+                    _cachedIndexerSettingsExpiresUtc = DateTime.UtcNow.Add(IndexerSettingsCacheTtl);
+                }
+
+                return resolved;
             }
             catch (Exception ex)
             {

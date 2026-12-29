@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Platforms;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
@@ -16,14 +15,28 @@ namespace NzbDrone.Core.DecisionEngine.Specifications
 
         public bool IsSatisfiedBy(List<Game> episodes)
         {
-            var episodeIds = episodes.SelectList(e => e.Id);
-            var episodeFileIds = episodes.Where(c => c.RomFileId != 0).Select(c => c.RomFileId).Distinct();
+            if (episodes == null || episodes.Count == 0)
+            {
+                return true;
+            }
+
+            var episodeFileIds = episodes.Where(c => c.RomFileId != 0)
+                                         .Select(c => c.RomFileId)
+                                         .Distinct()
+                                         .ToList();
+
+            if (episodeFileIds.Count == 0)
+            {
+                return true;
+            }
+
+            var episodeIds = episodes.Select(e => e.Id).ToHashSet();
 
             foreach (var episodeFileId in episodeFileIds)
             {
                 var episodesInFile = _episodeService.GetEpisodesByFileId(episodeFileId);
 
-                if (episodesInFile.Select(e => e.Id).Except(episodeIds).Any())
+                if (episodesInFile.Any(e => !episodeIds.Contains(e.Id)))
                 {
                     return false;
                 }

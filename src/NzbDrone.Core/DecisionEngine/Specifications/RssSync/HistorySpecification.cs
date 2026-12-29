@@ -43,7 +43,7 @@ namespace NzbDrone.Core.DecisionEngine.Specifications.RssSync
             _logger.Debug("Performing history status check on report");
 
             Dictionary<int, GameHistory> latestHistoryByEpisode = null;
-            if (subject.Episodes.Count > 5 && subject.Series != null)
+            if (subject.Episodes.Count > 1 && subject.Series != null)
             {
                 latestHistoryByEpisode = new Dictionary<int, GameHistory>();
                 foreach (var entry in _historyService.GetBySeries(subject.Series.Id, null))

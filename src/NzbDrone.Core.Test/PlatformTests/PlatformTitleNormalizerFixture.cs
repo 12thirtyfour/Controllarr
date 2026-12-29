@@ -11,9 +11,9 @@ namespace NzbDrone.Core.Test.PlatformTests
         [TestCase("Super Nintendo Entertainment System", 1003, "nintendo super entertainment system")]
         [TestCase("Super Nintendo Entertainment System", 0, "nintendo super entertainment system")]
         [TestCase("Super Nintendo", 0, "nintendo super entertainment system")]
-        public void should_use_precomputed_title(string title, int tvdbId, string expected)
+        public void should_use_precomputed_title(string title, int catalogId, string expected)
         {
-            SeriesTitleNormalizer.Normalize(title, tvdbId).Should().Be(expected);
+            PlatformTitleNormalizer.Normalize(title, catalogId).Should().Be(expected);
         }
 
         [TestCase("2 Broke Girls", "2 broke girls")]

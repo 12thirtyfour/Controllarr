@@ -189,7 +189,7 @@ namespace NzbDrone.Core.IndexerSearch
                     }
 
                     var decisions = grabDeduper.FilterDuplicates(
-                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false));
+                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false, series));
                     var processDecisions = await _processDownloadDecisions.ProcessDecisions(decisions);
                     grabDeduper.RecordGrabbed(processDecisions.Grabbed);
                     downloadedCount += processDecisions.Grabbed.Count;

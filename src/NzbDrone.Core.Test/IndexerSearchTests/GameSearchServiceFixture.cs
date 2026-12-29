@@ -25,7 +25,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         public void Setup()
         {
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false, It.IsAny<Platform>()))
                   .ReturnsAsync(new List<DownloadDecision>());
 
             Mocker.GetMock<ISearchForReleases>()
@@ -226,8 +226,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Returns(new List<Game> { romHack, homebrew, translation, retailUsa });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false))
-                  .Callback<Game, bool, bool>((g, _, _) => searchOrder.Add(g.Id))
+                  .Setup(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), false, It.IsAny<Platform>()))
+                  .Callback<Game, bool, bool, Platform>((g, _, _, _) => searchOrder.Add(g.Id))
                   .ReturnsAsync(new List<DownloadDecision>());
 
             Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
@@ -272,6 +272,31 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Verify(v => v.EpisodeSearch(game2, true, false), Times.Never);
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(gameEur, true, false), Times.Once);
+        }
+
+        [Test]
+        public void should_reuse_loaded_platform_across_bulk_episode_searches()
+        {
+            var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes" };
+            var game1 = new Game { Id = 901, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Chrono Trigger", Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 902, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "EarthBound", Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IPlatformService>()
+                  .Setup(s => s.GetSeries(SeriesId))
+                  .Returns(series);
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Returns(new List<Game> { game1, game2 });
+
+            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<IPlatformService>()
+                  .Verify(s => s.GetSeries(SeriesId), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game1, true, false, series), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game2, true, false, series), Times.Once);
         }
     }
 }

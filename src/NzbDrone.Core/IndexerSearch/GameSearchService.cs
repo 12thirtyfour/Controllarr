@@ -75,7 +75,7 @@ namespace NzbDrone.Core.IndexerSearch
             return Regex.Replace(title, @"[^\p{L}\p{N}]+", " ").Trim();
         }
 
-        private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch)
+        private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, Platform targetSeries = null)
         {
             var missingEpisodes = episodes.Where(e => !e.HasFile).ToList();
             if (missingEpisodes.Count == 0)
@@ -88,6 +88,11 @@ namespace NzbDrone.Core.IndexerSearch
             var downloadedCount = 0;
             var searchedTitleKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var grabDeduper = new BulkGrabDeduper();
+            var seriesCache = new Dictionary<int, Platform>();
+            if (targetSeries != null)
+            {
+                seriesCache[targetSeries.Id] = targetSeries;
+            }
 
             var orderedEpisodes = missingEpisodes
                 .OrderBy(e => GetSearchRegionPriority(e.RegionNumber))
@@ -104,7 +109,13 @@ namespace NzbDrone.Core.IndexerSearch
 
                 try
                 {
-                    if (TryAcquireRomHackPatch(episode))
+                    if (!seriesCache.TryGetValue(episode.PlatformId, out var series))
+                    {
+                        series = _seriesService?.GetSeries(episode.PlatformId);
+                        seriesCache[episode.PlatformId] = series;
+                    }
+
+                    if (TryAcquireRomHackPatch(episode, series))
                     {
                         downloadedCount++;
                         continue;
@@ -121,7 +132,7 @@ namespace NzbDrone.Core.IndexerSearch
                     }
 
                     var decisions = grabDeduper.FilterDuplicates(
-                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false));
+                        await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false, series));
                     var processed = await _processDownloadDecisions.ProcessDecisions(decisions);
                     grabDeduper.RecordGrabbed(processed.Grabbed);
 
@@ -203,7 +214,7 @@ namespace NzbDrone.Core.IndexerSearch
             }
         }
 
-        private bool TryAcquireRomHackPatch(Game episode)
+        private bool TryAcquireRomHackPatch(Game episode, Platform series = null)
         {
             if (_romHackAutomationService == null ||
                 _seriesService == null ||
@@ -214,7 +225,7 @@ namespace NzbDrone.Core.IndexerSearch
                 return false;
             }
 
-            var series = _seriesService.GetSeries(episode.PlatformId);
+            series ??= _seriesService.GetSeries(episode.PlatformId);
             if (series == null)
             {
                 return false;
@@ -311,7 +322,7 @@ namespace NzbDrone.Core.IndexerSearch
             var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
             var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
 
-            SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual).GetAwaiter().GetResult();
+            SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual, targetSeries).GetAwaiter().GetResult();
         }
 
         public void Handle(ApplicationShutdownRequested message)

@@ -32,6 +32,8 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
         private Tuple<QualityModel, Language> _upgradableQuality;
         private Tuple<QualityModel, Language> _notupgradableQuality;
         private Platform _fakeSeries;
+        private List<GameHistory> _seriesHistory;
+        private int _historyIdCounter;
 
         [SetUp]
         public void Setup()
@@ -77,12 +79,33 @@ namespace NzbDrone.Core.Test.DecisionEngineTests.RssSync
             Mocker.GetMock<IConfigService>()
                   .SetupGet(s => s.EnableCompletedDownloadHandling)
                   .Returns(true);
+
+            _seriesHistory = new List<GameHistory>();
+            _historyIdCounter = 0;
+
+            Mocker.GetMock<IHistoryService>()
+                  .Setup(s => s.GetBySeries(_fakeSeries.Id, null))
+                  .Returns(() => _seriesHistory);
         }
 
         private void GivenMostRecentForEpisode(int episodeId, string downloadId, Tuple<QualityModel, Language> quality, DateTime date, GameHistoryEventType eventType)
         {
+            var history = new GameHistory
+            {
+                Id = ++_historyIdCounter,
+                GameId = episodeId,
+                DownloadId = downloadId,
+                Quality = quality.Item1,
+                Date = date,
+                EventType = eventType,
+                Languages = new List<Language> { quality.Item2 }
+            };
+
+            _seriesHistory.RemoveAll(h => h.GameId == episodeId);
+            _seriesHistory.Add(history);
+
             Mocker.GetMock<IHistoryService>().Setup(s => s.MostRecentForEpisode(episodeId))
-                  .Returns(new GameHistory { DownloadId = downloadId, Quality = quality.Item1, Date = date, EventType = eventType, Languages = new List<Language> { quality.Item2 } });
+                  .Returns(history);
         }
 
         private void GivenCdhDisabled()

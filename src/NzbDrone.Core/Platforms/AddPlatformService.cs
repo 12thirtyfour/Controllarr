@@ -185,7 +185,7 @@ namespace NzbDrone.Core.Platforms
 
         private Platform FindExistingPlatform(Platform candidate)
         {
-            var existing = _seriesService.FindByTvdbId(candidate.CatalogId);
+            var existing = _seriesService.FindByCatalogId(candidate.CatalogId);
             if (existing == null && !string.IsNullOrWhiteSpace(candidate.Title))
             {
                 existing = _seriesService.FindByTitle(candidate.Title);
@@ -209,7 +209,7 @@ namespace NzbDrone.Core.Platforms
         {
             _gameCatalogService.RegisterGameSelection(gameEntry.CatalogId);
 
-            var existingPlatform = _seriesService.FindByTvdbId(gameEntry.PlatformCatalogId) ??
+            var existingPlatform = _seriesService.FindByCatalogId(gameEntry.PlatformCatalogId) ??
                                    _seriesService.FindByTitle(gameEntry.PlatformName);
 
             if (existingPlatform != null)

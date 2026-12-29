@@ -141,18 +141,34 @@ namespace NzbDrone.Core.MetadataSource.Game
                         var response = _httpClient.Execute(request);
                         if (response != null && !response.HasHttpError && !string.IsNullOrWhiteSpace(response.Content))
                         {
+                            var shouldCacheDat = ShouldCacheRemoteDatContent(platform, feed.SourceLabel, forceRefresh);
+                            var collectedDatEntries = shouldCacheDat ? new List<DatEntry>() : null;
                             var useScratchSets = hasAuthoritativeRetailFeed && isSupplementalFeed;
                             var targetSeenNames = useScratchSets
-                                ? new HashSet<string>(seenNames, StringComparer.OrdinalIgnoreCase)
+                                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                                 : seenNames;
                             var targetSeenHashes = useScratchSets
-                                ? new HashSet<string>(seenHashes, StringComparer.OrdinalIgnoreCase)
+                                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                                 : seenHashes;
+                            var existingSeenNames = useScratchSets ? seenNames : null;
+                            var existingSeenHashes = useScratchSets ? seenHashes : null;
 
-                            var parsedEntries = ParseLibretroDatContent(platform, response.Content, feed.SourceLabel, releaseYearLookup, targetSeenNames, targetSeenHashes);
+                            var parsedEntries = ParseLibretroDatContentCore(
+                                platform,
+                                response.Content,
+                                feed.SourceLabel,
+                                releaseYearLookup,
+                                targetSeenNames,
+                                targetSeenHashes,
+                                collectedDatEntries,
+                                existingSeenNames,
+                                existingSeenHashes);
                             if (parsedEntries.Count > 0)
                             {
-                                TryCacheRemoteDatContent(platform, feed.SourceLabel, response.Content, forceRefresh);
+                                if (shouldCacheDat)
+                                {
+                                    TryCacheRemoteDatContent(platform, feed.SourceLabel, response.Content, forceRefresh, collectedDatEntries);
+                                }
 
                                 if (useScratchSets)
                                 {
@@ -304,12 +320,21 @@ namespace NzbDrone.Core.MetadataSource.Game
                     if (!string.IsNullOrWhiteSpace(mameXml))
                     {
                         var mameSeenNames = hasAuthoritativeRetailFeed
-                            ? new HashSet<string>(seenNames, StringComparer.OrdinalIgnoreCase)
+                            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                             : seenNames;
                         var mameSeenHashes = hasAuthoritativeRetailFeed
-                            ? new HashSet<string>(seenHashes, StringComparer.OrdinalIgnoreCase)
+                            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                             : seenHashes;
-                        var mameEntries = ParseMameSoftwareListXmlContent(platform, mameXml, mameSeenNames, forceRefresh, mameSeenHashes);
+                        var mameExistingSeenNames = hasAuthoritativeRetailFeed ? seenNames : null;
+                        var mameExistingSeenHashes = hasAuthoritativeRetailFeed ? seenHashes : null;
+                        var mameEntries = ParseMameSoftwareListXmlContent(
+                            platform,
+                            mameXml,
+                            mameSeenNames,
+                            forceRefresh,
+                            mameSeenHashes,
+                            mameExistingSeenNames,
+                            mameExistingSeenHashes);
                         if (mameEntries.Count > 0)
                         {
                             if (hasAuthoritativeRetailFeed)
@@ -351,8 +376,8 @@ namespace NzbDrone.Core.MetadataSource.Game
                             continue;
                         }
 
-                        var scratchNames = new HashSet<string>(seenNames, StringComparer.OrdinalIgnoreCase);
-                        var scratchHashes = new HashSet<string>(seenHashes, StringComparer.OrdinalIgnoreCase);
+                        var scratchNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        var scratchHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         var collectedDatEntries = new List<DatEntry>();
                         var parsedAddonEntries = ParseLibretroDatContentCore(
                             platform,
@@ -361,7 +386,9 @@ namespace NzbDrone.Core.MetadataSource.Game
                             releaseYearLookup,
                             scratchNames,
                             scratchHashes,
-                            collectedDatEntries);
+                            collectedDatEntries,
+                            seenNames,
+                            seenHashes);
 
                         var filteredAddons = parsedAddonEntries
                             .Where(e => e != null &&
@@ -2239,7 +2266,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             string xmlContent,
             HashSet<string> seenNames,
             bool forceRefresh = false,
-            HashSet<string> seenHashes = null)
+            HashSet<string> seenHashes = null,
+            HashSet<string> existingSeenNames = null,
+            HashSet<string> existingSeenHashes = null)
         {
             var results = new List<GameCatalogEntry>();
             if (platform == null || string.IsNullOrWhiteSpace(xmlContent))
@@ -2324,15 +2353,19 @@ namespace NzbDrone.Core.MetadataSource.Game
                         });
                     }
 
-                    if (seenHashes != null &&
-                        ((!string.IsNullOrWhiteSpace(primarySha1) && !seenHashes.Add("sha1:" + primarySha1)) ||
-                         (!string.IsNullOrWhiteSpace(primaryCrc) && !seenHashes.Add("crc:" + primaryCrc))))
+                    if ((existingSeenHashes != null &&
+                         ((!string.IsNullOrWhiteSpace(primarySha1) && existingSeenHashes.Contains("sha1:" + primarySha1)) ||
+                          (!string.IsNullOrWhiteSpace(primaryCrc) && existingSeenHashes.Contains("crc:" + primaryCrc)))) ||
+                        (seenHashes != null &&
+                         ((!string.IsNullOrWhiteSpace(primarySha1) && !seenHashes.Add("sha1:" + primarySha1)) ||
+                          (!string.IsNullOrWhiteSpace(primaryCrc) && !seenHashes.Add("crc:" + primaryCrc)))))
                     {
                         continue;
                     }
 
                     var normKey = description.ToUpperInvariant();
-                    if (seenNames != null && !seenNames.Add(normKey))
+                    if ((existingSeenNames != null && existingSeenNames.Contains(normKey)) ||
+                        (seenNames != null && !seenNames.Add(normKey)))
                     {
                         continue;
                     }
@@ -3256,9 +3289,39 @@ namespace NzbDrone.Core.MetadataSource.Game
             return lookup;
         }
 
-        private void TryCacheRemoteDatContent(PlatformCatalogEntry platform, string sourceLabel, string datContent, bool forceRefresh = false)
+        private bool ShouldCacheRemoteDatContent(PlatformCatalogEntry platform, string sourceLabel, bool forceRefresh = false)
         {
-            if (_datCacheService == null || _datParserService == null || string.IsNullOrWhiteSpace(datContent))
+            if (_datCacheService == null || platform == null)
+            {
+                return false;
+            }
+
+            if (forceRefresh)
+            {
+                return true;
+            }
+
+            try
+            {
+                var catalogName = $"{platform.Name} ({sourceLabel})";
+                var existing = _datCacheService.GetAllDatFiles();
+                return existing == null || !existing.Any(d => string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception ex)
+            {
+                _logger?.Trace(ex, "Unable to check remote DAT hash cache for {0}", platform?.Name);
+                return false;
+            }
+        }
+
+        private void TryCacheRemoteDatContent(
+            PlatformCatalogEntry platform,
+            string sourceLabel,
+            string datContent,
+            bool forceRefresh = false,
+            List<DatEntry> preParsedEntries = null)
+        {
+            if (_datCacheService == null || (preParsedEntries == null && (_datParserService == null || string.IsNullOrWhiteSpace(datContent))))
             {
                 return;
             }
@@ -3266,13 +3329,33 @@ namespace NzbDrone.Core.MetadataSource.Game
             try
             {
                 var catalogName = $"{platform.Name} ({sourceLabel})";
-                var existing = _datCacheService.GetAllDatFiles();
-                if (!forceRefresh && existing != null && existing.Any(d => string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase)))
+                if (preParsedEntries == null)
                 {
-                    return;
+                    var existing = _datCacheService.GetAllDatFiles();
+                    if (!forceRefresh && existing != null && existing.Any(d => string.Equals(d.Name, catalogName, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return;
+                    }
                 }
 
-                var (datFile, entries) = _datParserService.Parse(datContent);
+                DatFile datFile;
+                List<DatEntry> entries;
+                if (preParsedEntries != null)
+                {
+                    datFile = new DatFile
+                    {
+                        Name = catalogName,
+                        Description = platform.Slug,
+                        Category = sourceLabel,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    entries = preParsedEntries;
+                }
+                else
+                {
+                    (datFile, entries) = _datParserService.Parse(datContent);
+                }
+
                 if (entries != null && entries.Count > 0)
                 {
                     entries = FilterAddonEntriesFromRemoteDatCache(platform.Slug, sourceLabel, entries);
@@ -3446,7 +3529,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             Dictionary<string, ReleaseDateInfo> releaseYearLookup,
             HashSet<string> seenNames,
             HashSet<string> seenHashes,
-            List<DatEntry> collectedDatEntries)
+            List<DatEntry> collectedDatEntries,
+            HashSet<string> existingSeenNames = null,
+            HashSet<string> existingSeenHashes = null)
         {
             var results = new List<GameCatalogEntry>();
             var matches = DatGameBlockRegex.Matches(datContent);
@@ -3562,7 +3647,10 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var sha256Match = DatSha256Regex.Match(preferredRomBody);
                 var sha256 = sha256Match.Success ? sha256Match.Groups[1].Value.ToLowerInvariant() : null;
 
-                if (HasSeenHash(seenHashes, sha256, sha1, md5, crc32) || !seenNames.Add(rawName))
+                if ((existingSeenHashes != null && HasSeenHash(existingSeenHashes, sha256, sha1, md5, crc32)) ||
+                    HasSeenHash(seenHashes, sha256, sha1, md5, crc32) ||
+                    (existingSeenNames != null && existingSeenNames.Contains(rawName)) ||
+                    !seenNames.Add(rawName))
                 {
                     continue;
                 }

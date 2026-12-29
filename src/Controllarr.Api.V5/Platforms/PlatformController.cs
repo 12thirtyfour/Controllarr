@@ -161,7 +161,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
 
         if (tvdbId.HasValue)
         {
-            seriesResources.AddIfNotNull(_seriesService.FindByTvdbId(tvdbId.Value)?.ToResource(includeSeasonImages));
+            seriesResources.AddIfNotNull(_seriesService.FindByCatalogId(tvdbId.Value)?.ToResource(includeSeasonImages));
         }
         else
         {

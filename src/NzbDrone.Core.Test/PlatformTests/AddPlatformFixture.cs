@@ -33,10 +33,10 @@ namespace NzbDrone.Core.Test.PlatformTests
                 .Build();
         }
 
-        private void GivenValidSeries(int tvdbId)
+        private void GivenValidSeries(int catalogId)
         {
             Mocker.GetMock<IProvidePlatformInfo>()
-                  .Setup(s => s.GetSeriesInfo(tvdbId, Language.English, It.IsAny<string>()))
+                  .Setup(s => s.GetSeriesInfo(catalogId, Language.English, It.IsAny<string>()))
                   .Returns(new Tuple<Platform, List<Game>>(_fakeSeries, new List<Game>()));
         }
 
@@ -160,11 +160,11 @@ namespace NzbDrone.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_return_existing_platform_if_already_added_by_tvdbid()
+        public void should_return_existing_platform_if_already_added_by_catalog_id()
         {
             var existing = new Platform { Id = 42, Title = "Nintendo 3DS", CatalogId = 1045, TitleSlug = "3ds" };
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.FindByTvdbId(1045))
+                  .Setup(s => s.FindByCatalogId(1045))
                   .Returns(existing);
 
             var newSeries = new Platform
@@ -186,11 +186,11 @@ namespace NzbDrone.Core.Test.PlatformTests
         {
             var existing = new Platform { Id = 42, Title = "Nintendo Game Boy", CatalogId = 1007, TitleSlug = "gb", Path = @"C:\Games\Game Boy" };
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.AllSeriesTvdbIds())
+                  .Setup(s => s.AllPlatformCatalogIds())
                   .Returns(new Dictionary<int, int> { { 42, 1007 } });
 
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.FindByTvdbId(1007))
+                  .Setup(s => s.FindByCatalogId(1007))
                   .Returns(existing);
 
             var incoming = new Platform

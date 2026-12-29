@@ -37,7 +37,7 @@ namespace NzbDrone.Core.Test.SeriesStatsTests
                 SizeOnDisk = 512
             };
 
-            Mocker.GetMock<ISeriesStatisticsRepository>()
+            Mocker.GetMock<IPlatformStatisticsRepository>()
                 .Setup(r => r.SeriesStatistics(1))
                 .Returns(new List<SeasonStatistics> { regularSeason, biosSeason });
 
