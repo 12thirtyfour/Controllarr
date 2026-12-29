@@ -31,7 +31,7 @@ namespace NzbDrone.Common.Composition
             }
 
             var toRegisterResolver = new List<string> { "System.Data.SQLite" };
-            toRegisterResolver.AddRange(assemblyNames.Intersect(new[] { "Controllarr.Core", "Sonarr.Core" }));
+            toRegisterResolver.AddRange(assemblyNames.Intersect(new[] { "Controllarr.Core" }));
             RegisterNativeResolver(toRegisterResolver);
 
             var startupPath = AppDomain.CurrentDomain.BaseDirectory;

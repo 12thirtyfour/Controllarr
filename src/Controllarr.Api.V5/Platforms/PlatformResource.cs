@@ -17,8 +17,8 @@ public class PlatformResource : RestResource
     public bool Ended => Status == SeriesStatusType.Ended;
     public string? ProfileName { get; set; }
     public string? Overview { get; set; }
-    public DateTime? NextAiring { get; set; }
-    public DateTime? PreviousAiring { get; set; }
+    public DateTime? NextRelease { get; set; }
+    public DateTime? PreviousRelease { get; set; }
     public string? Network { get; set; }
     public List<MediaCover>? Images { get; set; }
     public Language? Language { get; set; }
@@ -32,13 +32,8 @@ public class PlatformResource : RestResource
     public string? Path { get; set; }
     public string? PendingPath { get; set; }
     public int QualityProfileId { get; set; }
-    public bool SeasonFolder { get; set; }
-    public bool RegionFolder { get => SeasonFolder; set => SeasonFolder = value; }
-    public DateTime? NextRelease { get => NextAiring; set => NextAiring = value; }
-    public DateTime? PreviousRelease { get => PreviousAiring; set => PreviousAiring = value; }
+    public bool RegionFolder { get; set; }
     public List<SeasonResource> Regions { get => Seasons; set => Seasons = value; }
-    public DateTime? FirstReleased { get => FirstAired; set => FirstAired = value; }
-    public DateTime? LastReleased { get => LastAired; set => LastAired = value; }
     public bool Monitored { get; set; }
     public NewItemMonitorTypes MonitorNewItems { get; set; }
     public NzbDrone.Core.Games.CollectionStrategy CollectionStrategy { get; set; }
@@ -48,10 +43,10 @@ public class PlatformResource : RestResource
     public bool PreferEncryptedRoms { get; set; }
     public bool UseSceneNumbering { get; set; }
     public int Runtime { get; set; }
-    public int TvdbId { get; set; }
+    public int CatalogId { get; set; }
     public int TmdbId { get; set; }
-    public DateTime? FirstAired { get; set; }
-    public DateTime? LastAired { get; set; }
+    public DateTime? FirstReleased { get; set; }
+    public DateTime? LastReleased { get; set; }
     public SeriesTypes SeriesType { get; set; }
     public string? OriginalTitle { get; set; }
     public string? CleanTitle { get; set; }
@@ -153,7 +148,7 @@ public static class PlatformResourceMapper
             Path = model.Path,
             PendingPath = model.PendingPath,
             QualityProfileId = model.QualityProfileId,
-            SeasonFolder = model.RegionFolder,
+            RegionFolder = model.RegionFolder,
             Monitored = model.Monitored,
             MonitorNewItems = model.MonitorNewItems,
             CollectionStrategy = model.CollectionStrategy,
@@ -162,9 +157,9 @@ public static class PlatformResourceMapper
             PreferredArchiveFormat = model.PreferredArchiveFormat,
             PreferEncryptedRoms = model.PreferEncryptedRoms,
             UseSceneNumbering = model.UseSceneNumbering,
-            TvdbId = model.CatalogId,
-            FirstAired = model.FirstReleased,
-            LastAired = model.LastReleased,
+            CatalogId = model.CatalogId,
+            FirstReleased = model.FirstReleased,
+            LastReleased = model.LastReleased,
             SeriesType = model.SeriesType,
             OriginalTitle = model.OriginalTitle,
             CleanTitle = model.CleanTitle,
@@ -198,7 +193,7 @@ public static class PlatformResourceMapper
             OriginalLanguage = resource.OriginalLanguage,
             Path = resource.Path,
             QualityProfileId = resource.QualityProfileId,
-            RegionFolder = resource.SeasonFolder,
+            RegionFolder = resource.RegionFolder,
             Monitored = resource.Monitored,
             MonitorNewItems = resource.MonitorNewItems,
             CollectionStrategy = resource.CollectionStrategy,
@@ -207,8 +202,8 @@ public static class PlatformResourceMapper
             PreferredArchiveFormat = resource.PreferredArchiveFormat ?? resource.Certification,
             PreferEncryptedRoms = resource.PreferEncryptedRoms || resource.UseSceneNumbering,
             UseSceneNumbering = resource.PreferEncryptedRoms || resource.UseSceneNumbering,
-            CatalogId = resource.TvdbId,
-            FirstReleased = resource.FirstAired,
+            CatalogId = resource.CatalogId,
+            FirstReleased = resource.FirstReleased,
             SeriesType = resource.SeriesType,
             OriginalTitle = resource.OriginalTitle,
             CleanTitle = resource.CleanTitle,

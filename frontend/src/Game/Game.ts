@@ -3,12 +3,12 @@ import Series from 'Platform/Platform';
 
 interface Game extends ModelBase {
   seriesId: number;
-  tvdbId: number;
+  catalogId: number;
   romFileId: number;
   seasonNumber: number;
   gameNumber: number;
-  airDate: string;
-  airDateUtc?: string;
+  releaseDate: string;
+  releaseDateUtc?: string;
   lastSearchTime?: string;
   runtime: number;
   absoluteGameNumber?: number;

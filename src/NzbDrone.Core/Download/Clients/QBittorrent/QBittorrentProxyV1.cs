@@ -87,10 +87,10 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         public List<QBittorrentTorrent> GetTorrents(QBittorrentSettings settings)
         {
             var request = BuildRequest(settings).Resource("/query/torrents");
-            if (settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                request.AddQueryParam("label", settings.TvCategory);
-                request.AddQueryParam("category", settings.TvCategory);
+                request.AddQueryParam("label", settings.RomCategory);
+                request.AddQueryParam("category", settings.RomCategory);
             }
 
             var response = ProcessRequest<List<QBittorrentTorrent>>(request, settings);
@@ -137,9 +137,9 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                                                 .Post()
                                                 .AddFormParameter("urls", torrentUrl);
 
-            if (settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                request.AddFormParameter("category", settings.TvCategory);
+                request.AddFormParameter("category", settings.RomCategory);
             }
 
             // Note: ForceStart is handled by separate api call
@@ -167,9 +167,9 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                                                 .Post()
                                                 .AddFormUpload("torrents", fileName, fileContent);
 
-            if (settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                request.AddFormParameter("category", settings.TvCategory);
+                request.AddFormParameter("category", settings.RomCategory);
             }
 
             // Note: ForceStart is handled by separate api call

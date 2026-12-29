@@ -25,7 +25,7 @@ interface SavePayload {
   monitored?: boolean;
   qualityProfileId?: number;
   seriesType?: string;
-  seasonFolder?: boolean;
+  regionFolder?: boolean;
   rootFolderPath?: string;
   moveFiles?: boolean;
 }

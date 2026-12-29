@@ -44,15 +44,15 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
         public override void MarkItemAsImported(DownloadClientItem downloadClientItem)
         {
             // set post-import category
-            if (Settings.TvImportedCategory.IsNotNullOrWhiteSpace() &&
-                Settings.TvImportedCategory != Settings.TvCategory)
+            if (Settings.RomImportedCategory.IsNotNullOrWhiteSpace() &&
+                Settings.RomImportedCategory != Settings.RomCategory)
             {
-                _proxy.SetTorrentLabel(downloadClientItem.DownloadId.ToLower(), Settings.TvImportedCategory, Settings);
+                _proxy.SetTorrentLabel(downloadClientItem.DownloadId.ToLower(), Settings.RomImportedCategory, Settings);
 
                 // old label must be explicitly removed
-                if (Settings.TvCategory.IsNotNullOrWhiteSpace())
+                if (Settings.RomCategory.IsNotNullOrWhiteSpace())
                 {
-                    _proxy.RemoveTorrentLabel(downloadClientItem.DownloadId.ToLower(), Settings.TvCategory, Settings);
+                    _proxy.RemoveTorrentLabel(downloadClientItem.DownloadId.ToLower(), Settings.RomCategory, Settings);
                 }
             }
         }
@@ -62,15 +62,15 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
             _proxy.AddTorrentFromUrl(magnetLink, Settings);
             _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
 
-            if (Settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                _proxy.SetTorrentLabel(hash, Settings.TvCategory, Settings);
+                _proxy.SetTorrentLabel(hash, Settings.RomCategory, Settings);
             }
 
             var isRecentEpisode = remoteEpisode.IsRecentEpisode();
 
-            if ((isRecentEpisode && Settings.RecentTvPriority == (int)UTorrentPriority.First) ||
-                (!isRecentEpisode && Settings.OlderTvPriority == (int)UTorrentPriority.First))
+            if ((isRecentEpisode && Settings.RecentRomPriority == (int)UTorrentPriority.First) ||
+                (!isRecentEpisode && Settings.OlderRomPriority == (int)UTorrentPriority.First))
             {
                 _proxy.MoveTorrentToTopInQueue(hash, Settings);
             }
@@ -85,15 +85,15 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
             _proxy.AddTorrentFromFile(filename, fileContent, Settings);
             _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
 
-            if (Settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                _proxy.SetTorrentLabel(hash, Settings.TvCategory, Settings);
+                _proxy.SetTorrentLabel(hash, Settings.RomCategory, Settings);
             }
 
             var isRecentEpisode = remoteEpisode.IsRecentEpisode();
 
-            if ((isRecentEpisode && Settings.RecentTvPriority == (int)UTorrentPriority.First) ||
-                (!isRecentEpisode && Settings.OlderTvPriority == (int)UTorrentPriority.First))
+            if ((isRecentEpisode && Settings.RecentRomPriority == (int)UTorrentPriority.First) ||
+                (!isRecentEpisode && Settings.OlderRomPriority == (int)UTorrentPriority.First))
             {
                 _proxy.MoveTorrentToTopInQueue(hash, Settings);
             }
@@ -115,7 +115,7 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
 
             foreach (var torrent in torrents)
             {
-                if (torrent.Label != Settings.TvCategory)
+                if (torrent.Label != Settings.RomCategory)
                 {
                     continue;
                 }
@@ -125,7 +125,7 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
                 item.Title = torrent.Name;
                 item.TotalSize = torrent.Size;
                 item.Category = torrent.Label;
-                item.DownloadClientInfo = DownloadClientItemClientInfo.FromDownloadClient(this, Settings.TvImportedCategory.IsNotNullOrWhiteSpace());
+                item.DownloadClientInfo = DownloadClientItemClientInfo.FromDownloadClient(this, Settings.RomImportedCategory.IsNotNullOrWhiteSpace());
                 item.RemainingSize = torrent.Remaining;
                 item.SeedRatio = torrent.Ratio;
 
@@ -184,7 +184,7 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
         {
             List<UTorrentTorrent> torrents;
 
-            var cacheKey = string.Format("{0}:{1}:{2}", Settings.Host, Settings.Port, Settings.TvCategory);
+            var cacheKey = string.Format("{0}:{1}:{2}", Settings.Host, Settings.Port, Settings.RomCategory);
             var cache = _torrentCache.Find(cacheKey);
 
             var response = _proxy.GetTorrents(cache == null ? null : cache.CacheID, Settings);
@@ -236,7 +236,7 @@ namespace NzbDrone.Core.Download.Clients.UTorrent
 
                 if (config.GetValueOrDefault("dir_add_label") == "true")
                 {
-                    destDir = destDir + Settings.TvCategory;
+                    destDir = destDir + Settings.RomCategory;
                 }
             }
 

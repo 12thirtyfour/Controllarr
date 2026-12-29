@@ -12,7 +12,7 @@ namespace NzbDrone.Common.Cloud
     {
         public ControllarrCloudRequestBuilder()
         {
-            Services = new HttpRequestBuilder("https://services.sonarr.tv/v1/")
+            Services = new HttpRequestBuilder("https://services.controllarr.dev/v1/")
                 .CreateFactory();
 
             Releases = new HttpRequestBuilder("https://api.github.com/repos/12thirtyfour/Controllarr/")

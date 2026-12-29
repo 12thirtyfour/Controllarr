@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using FluentValidation;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Annotations;
@@ -16,7 +18,7 @@ namespace NzbDrone.Core.Download.Clients.Nzbget
             RuleFor(c => c.Username).NotEmpty().When(c => !string.IsNullOrWhiteSpace(c.Password));
             RuleFor(c => c.Password).NotEmpty().When(c => !string.IsNullOrWhiteSpace(c.Username));
 
-            RuleFor(c => c.TvCategory).NotEmpty().WithMessage("A category is recommended").AsWarning();
+            RuleFor(c => c.RomCategory).NotEmpty().WithMessage("A category is recommended").AsWarning();
         }
     }
 
@@ -28,9 +30,9 @@ namespace NzbDrone.Core.Download.Clients.Nzbget
         {
             Host = "localhost";
             Port = 6789;
-            TvCategory = "roms";
-            RecentTvPriority = (int)NzbgetPriority.Normal;
-            OlderTvPriority = (int)NzbgetPriority.Normal;
+            RomCategory = "roms";
+            RecentRomPriority = (int)NzbgetPriority.Normal;
+            OlderRomPriority = (int)NzbgetPriority.Normal;
         }
 
         [FieldDefinition(0, Label = "Host", Type = FieldType.Textbox)]
@@ -55,16 +57,34 @@ namespace NzbDrone.Core.Download.Clients.Nzbget
         public string Password { get; set; }
 
         [FieldDefinition(6, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientSettingsCategoryHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(7, Label = "DownloadClientSettingsRecentPriority", Type = FieldType.Select, SelectOptions = typeof(NzbgetPriority), HelpText = "DownloadClientSettingsRecentPriorityEpisodeHelpText")]
-        public int RecentTvPriority { get; set; }
+        public int RecentRomPriority { get; set; }
 
         [FieldDefinition(8, Label = "DownloadClientSettingsOlderPriority", Type = FieldType.Select, SelectOptions = typeof(NzbgetPriority), HelpText = "DownloadClientSettingsOlderPriorityEpisodeHelpText")]
-        public int OlderTvPriority { get; set; }
+        public int OlderRomPriority { get; set; }
 
         [FieldDefinition(9, Label = "DownloadClientSettingsAddPaused", Type = FieldType.Checkbox, HelpText = "DownloadClientNzbgetSettingsAddPausedHelpText")]
         public bool AddPaused { get; set; }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "recentTvPriority", out var recentTvPriority))
+            {
+                RecentRomPriority = recentTvPriority;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "olderTvPriority", out var olderTvPriority))
+            {
+                OlderRomPriority = olderTvPriority;
+            }
+        }
 
         public override NzbDroneValidationResult Validate()
         {

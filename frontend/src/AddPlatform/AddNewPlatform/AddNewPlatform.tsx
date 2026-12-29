@@ -93,23 +93,23 @@ function AddNewPlatform() {
 
   const filteredData = useMemo(() => {
     if (filterType === 'platforms') {
-      return data.filter((item) => item.tvdbId < 100000);
+      return data.filter((item) => item.catalogId < 100000);
     }
 
     if (filterType === 'games') {
-      return data.filter((item) => item.tvdbId >= 100000);
+      return data.filter((item) => item.catalogId >= 100000);
     }
 
     return data;
   }, [data, filterType]);
 
   const platformCount = useMemo(
-    () => data.filter((item) => item.tvdbId < 100000).length,
+    () => data.filter((item) => item.catalogId < 100000).length,
     [data]
   );
 
   const gameCount = useMemo(
-    () => data.filter((item) => item.tvdbId >= 100000).length,
+    () => data.filter((item) => item.catalogId >= 100000).length,
     [data]
   );
 
@@ -221,7 +221,7 @@ function AddNewPlatform() {
             </div>
 
             {filteredData.map((item) => (
-              <AddNewPlatformSearchResult key={item.tvdbId} series={item} />
+              <AddNewPlatformSearchResult key={item.catalogId} series={item} />
             ))}
           </div>
         ) : null}

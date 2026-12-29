@@ -79,7 +79,7 @@ export interface ReleaseInfo {
   indexer: string;
   title: string;
   format?: string;
-  tvdbId: number;
+  catalogId: number;
   publishDate: string;
   commentUrl: string;
   downloadUrl: string;

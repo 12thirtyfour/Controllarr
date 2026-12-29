@@ -33,7 +33,7 @@ function ParseResult(props: ParseResultProps) {
     fullSeason,
     isMultiSeason,
     isPartialSeason,
-    airDate,
+    releaseDate,
   } = parsedGameInfo;
 
   const finalLanguages = languages ?? parsedGameInfo.languages;
@@ -105,7 +105,7 @@ function ParseResult(props: ParseResultProps) {
 
             <ParseResultItem
               title={translate('ReleaseDate')}
-              data={airDate ?? '-'}
+              data={releaseDate ?? '-'}
             />
           </div>
 

@@ -622,7 +622,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         public Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored)
         {
             var hasValidYear = game.ReleaseYear >= 1970 && game.ReleaseYear <= 2035 && game.FirstAired.Year >= 1970;
-            var airDateString = !string.IsNullOrWhiteSpace(game.ReleaseDateString)
+            var releaseDateString = !string.IsNullOrWhiteSpace(game.ReleaseDateString)
                 ? game.ReleaseDateString
                 : (hasValidYear ? game.ReleaseYear.ToString() : null);
 
@@ -636,7 +636,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 Title = game.Title,
                 FinaleType = !string.IsNullOrWhiteSpace(game.RevisionTag) ? game.RevisionTag : "Retail (v1.0)",
                 Overview = game.Overview,
-                ReleaseDate = airDateString,
+                ReleaseDate = releaseDateString,
                 ReleaseDateUtc = hasValidYear ? game.FirstAired : null,
                 Monitored = monitored,
                 Ratings = new Ratings { Votes = 100, Value = 9.0m }

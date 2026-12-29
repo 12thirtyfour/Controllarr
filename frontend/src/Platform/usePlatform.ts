@@ -549,7 +549,7 @@ interface SaveSeriesEditorPayload {
   monitored?: boolean;
   qualityProfileId?: number;
   seriesType?: string;
-  seasonFolder?: boolean;
+  regionFolder?: boolean;
   rootFolderPath?: string;
   tags?: number[];
 }

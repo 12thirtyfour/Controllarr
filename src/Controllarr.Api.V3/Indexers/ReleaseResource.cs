@@ -35,7 +35,7 @@ namespace Controllarr.Api.V3.Indexers
         public List<int> SeasonNumbers { get; set; }
         public List<Language> Languages { get; set; }
         public int LanguageWeight { get; set; }
-        public string AirDate { get; set; }
+        public string ReleaseDate { get; set; }
         public string SeriesTitle { get; set; }
         public int[] EpisodeNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
@@ -47,7 +47,7 @@ namespace Controllarr.Api.V3.Indexers
         public bool Approved { get; set; }
         public bool TemporarilyRejected { get; set; }
         public bool Rejected { get; set; }
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public IEnumerable<string> Rejections { get; set; }
         public DateTime PublishDate { get; set; }
         public string CommentUrl { get; set; }
@@ -125,7 +125,7 @@ namespace Controllarr.Api.V3.Indexers
                 SeasonNumber = parsedEpisodeInfo.SeasonNumber ?? -1,
                 SeasonNumbers = parsedEpisodeInfo.SeasonNumbers ?? new List<int>(),
                 Languages = remoteEpisode.Languages ?? new List<Language>(),
-                AirDate = parsedEpisodeInfo.AirDate,
+                ReleaseDate = parsedEpisodeInfo.ReleaseDate,
                 SeriesTitle = parsedEpisodeInfo.SeriesTitle,
                 EpisodeNumbers = parsedEpisodeInfo.EpisodeNumbers ?? Array.Empty<int>(),
                 AbsoluteEpisodeNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers ?? Array.Empty<int>(),
@@ -137,7 +137,7 @@ namespace Controllarr.Api.V3.Indexers
                 Approved = model.Approved,
                 TemporarilyRejected = model.TemporarilyRejected,
                 Rejected = model.Rejected,
-                TvdbId = releaseInfo.TvdbId,
+                CatalogId = releaseInfo.CatalogId,
                 Rejections = model.Rejections.Select(r => r.Message).ToList(),
                 PublishDate = releaseInfo.PublishDate,
                 CommentUrl = releaseInfo.CommentUrl,
@@ -191,7 +191,7 @@ namespace Controllarr.Api.V3.Indexers
             model.IndexerId = resource.IndexerId;
             model.Indexer = resource.Indexer;
             model.DownloadProtocol = resource.Protocol;
-            model.TvdbId = resource.TvdbId;
+            model.CatalogId = resource.CatalogId;
             model.PublishDate = resource.PublishDate.ToUniversalTime();
 
             return model;

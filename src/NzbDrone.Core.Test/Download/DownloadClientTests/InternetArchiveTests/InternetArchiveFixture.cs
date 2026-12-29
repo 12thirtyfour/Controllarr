@@ -345,8 +345,9 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
 
             var downloadId = await Subject.Download(remoteEpisode, null);
 
-            downloadId.Should().NotBeNullOrWhiteSpace();
-            downloadId.Should().StartWith(folder);
+            downloadId.Should().StartWith("ia_");
+            var item = Subject.GetItems().Should().ContainSingle(i => i.DownloadId == downloadId).Subject;
+            item.OutputPath.FullPath.Should().StartWith(folder);
         }
 
         [Test]
@@ -795,8 +796,10 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
 
             var downloadId = await Subject.Download(new RemoteGame { Release = release }, null);
 
-            downloadId.Should().EndWith(".bin");
-            downloadId.Should().NotEndWith(".cue");
+            downloadId.Should().StartWith("ia_");
+            var item = Subject.GetItems().Should().ContainSingle(i => i.DownloadId == downloadId).Subject;
+            item.OutputPath.FullPath.Should().EndWith(".bin");
+            item.OutputPath.FullPath.Should().NotEndWith(".cue");
             openedPath.Should().EndWith(".bin");
         }
 
@@ -870,9 +873,12 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.InternetArchiveTests
             var id1 = await Subject.Download(new RemoteGame { Release = disc1 }, null);
             var id2 = await Subject.Download(new RemoteGame { Release = disc2 }, null);
 
-            id1.Should().EndWith("disc1.bin");
-            id2.Should().EndWith("disc2.bin");
+            id1.Should().StartWith("ia_");
+            id2.Should().StartWith("ia_");
             id1.Should().NotBe(id2);
+            var items = Subject.GetItems().ToDictionary(i => i.DownloadId);
+            items[id1].OutputPath.FullPath.Should().EndWith("disc1.bin");
+            items[id2].OutputPath.FullPath.Should().EndWith("disc2.bin");
             httpCalls.Should().Be(2);
         }
 

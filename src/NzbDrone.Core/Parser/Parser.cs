@@ -512,7 +512,7 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^[0-9a-zA-Z]{24}", RegexOptions.Compiled),
             };
 
-        private static readonly Regex[] SeasonFolderRegexes = new Regex[]
+        private static readonly Regex[] RegionFolderRegexes = new Regex[]
             {
                 new Regex(@"^(Season[ ._-]*\d+|Specials)$", RegexOptions.Compiled)
             };
@@ -537,7 +537,7 @@ namespace NzbDrone.Core.Parser
 
         // Valid TLDs http://data.iana.org/TLD/tlds-alpha-by-domain.txt
 
-        private static readonly Regex SixDigitAirDateRegex = new Regex(@"(?<=[_.-])(?<airdate>(?<!\d)(?<airyear>[1-9]\d{1})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9]))(?=[_.-])",
+        private static readonly Regex SixDigitReleaseDateRegex = new Regex(@"(?<=[_.-])(?<airdate>(?<!\d)(?<airyear>[1-9]\d{1})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9]))(?=[_.-])",
                                                                         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex CleanQualityBracketsRegex = new Regex(@"\[[a-z0-9 ._-]+\]$",
@@ -554,7 +554,7 @@ namespace NzbDrone.Core.Parser
         private static readonly Regex ArticleWordRegex = new Regex(@"^(a|an|the)\s", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex SpecialEpisodeWordRegex = new Regex(@"\b(part|special|edition|christmas)\b\s?", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex DuplicateSpacesRegex = new Regex(@"\s{2,}", RegexOptions.Compiled);
-        private static readonly Regex SeasonFolderRegex = new Regex(@"^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*(?<season>(?<!\d+)\d{1,4}(?!\d+))(?:[_. ]+(?!\d+)|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex RegionFolderRegex = new Regex(@"^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*(?<season>(?<!\d+)\d{1,4}(?!\d+))(?:[_. ]+(?!\d+)|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex SimpleEpisodeNumberRegex = new Regex(@"^[ex]?(?<episode>(?<!\d+)\d{1,3}(?!\d+))(?:[ex-](?<episode>(?<!\d+)\d{1,3}(?!\d+)))?(?:[_. ](?!\d+)(?<remaining>.+)|$)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex RequestInfoRegex = new Regex(@"^(?:\[.+?\])+", RegexOptions.Compiled);
@@ -605,14 +605,14 @@ namespace NzbDrone.Core.Parser
 
             if (episodeNumberMatch.Success && fileInfo.Directory?.Name != null && (result == null || result.IsMiniSeries || result.AbsoluteEpisodeNumbers.Any()))
             {
-                var seasonMatch = SeasonFolderRegex.Match(fileInfo.Directory.Name);
+                var regionMatch = RegionFolderRegex.Match(fileInfo.Directory.Name);
 
-                if (seasonMatch.Success && seasonMatch.Groups["season"].Success)
+                if (regionMatch.Success && regionMatch.Groups["season"].Success)
                 {
                     var episodeCaptures = episodeNumberMatch.Groups["episode"].Captures.Cast<Capture>().ToList();
                     var first = ParseNumber(episodeCaptures.First().Value);
                     var last = ParseNumber(episodeCaptures.Last().Value);
-                    var pathTitle = $"S{seasonMatch.Groups["season"].Value}E{first:00}";
+                    var pathTitle = $"S{regionMatch.Groups["season"].Value}E{first:00}";
 
                     if (first != last)
                     {
@@ -747,18 +747,18 @@ namespace NzbDrone.Core.Parser
                     return m.Value;
                 });
 
-                var sixDigitAirDateMatch = SixDigitAirDateRegex.Match(simpleTitle);
-                if (sixDigitAirDateMatch.Success)
+                var sixDigitReleaseDateMatch = SixDigitReleaseDateRegex.Match(simpleTitle);
+                if (sixDigitReleaseDateMatch.Success)
                 {
-                    var airYear = sixDigitAirDateMatch.Groups["airyear"].Value;
-                    var airMonth = sixDigitAirDateMatch.Groups["airmonth"].Value;
-                    var airDay = sixDigitAirDateMatch.Groups["airday"].Value;
+                    var releaseYear = sixDigitReleaseDateMatch.Groups["airyear"].Value;
+                    var releaseMonth = sixDigitReleaseDateMatch.Groups["airmonth"].Value;
+                    var releaseDay = sixDigitReleaseDateMatch.Groups["airday"].Value;
 
-                    if (airMonth != "00" || airDay != "00")
+                    if (releaseMonth != "00" || releaseDay != "00")
                     {
-                        var fixedDate = string.Format("20{0}.{1}.{2}", airYear, airMonth, airDay);
+                        var fixedDate = string.Format("20{0}.{1}.{2}", releaseYear, releaseMonth, releaseDay);
 
-                        simpleTitle = simpleTitle.Replace(sixDigitAirDateMatch.Groups["airdate"].Value, fixedDate);
+                        simpleTitle = simpleTitle.Replace(sixDigitReleaseDateMatch.Groups["airdate"].Value, fixedDate);
                     }
                 }
 
@@ -776,7 +776,7 @@ namespace NzbDrone.Core.Parser
                             if (result != null)
                             {
                                 var titleExtension = Path.GetExtension(title);
-                                if (!string.IsNullOrWhiteSpace(result.AirDate) &&
+                                if (!string.IsNullOrWhiteSpace(result.ReleaseDate) &&
                                     result.SeasonNumber == 0 &&
                                     (result.EpisodeNumbers == null || result.EpisodeNumbers.Length == 0) &&
                                     !string.IsNullOrWhiteSpace(titleExtension) &&
@@ -1186,11 +1186,11 @@ namespace NzbDrone.Core.Parser
                     (airday, airmonth) = (airmonth, airday);
                 }
 
-                DateTime airDate;
+                DateTime releaseDate;
 
                 try
                 {
-                    airDate = new DateTime(airYear, airmonth, airday);
+                    releaseDate = new DateTime(airYear, airmonth, airday);
                 }
                 catch (Exception)
                 {
@@ -1198,15 +1198,15 @@ namespace NzbDrone.Core.Parser
                 }
 
                 // Allow early releases, but reject dates too far in the future (most likely a parse error)
-                if (airDate > DateTime.Now.AddDays(14).Date)
+                if (releaseDate > DateTime.Now.AddDays(14).Date)
                 {
-                    throw new InvalidDateException("Invalid date found: {0}", airDate);
+                    throw new InvalidDateException("Invalid date found: {0}", releaseDate);
                 }
 
-                // If the parsed air date is before 1970 and the title year wasn't matched (not a match for the Plex DVR format) throw an error
-                if (airDate < new DateTime(1970, 1, 1) && matchCollection[0].Groups["titleyear"].Value.IsNullOrWhiteSpace())
+                // If the parsed release date is before 1970 and the title year wasn't matched (not a match for the Plex DVR format) throw an error
+                if (releaseDate < new DateTime(1970, 1, 1) && matchCollection[0].Groups["titleyear"].Value.IsNullOrWhiteSpace())
                 {
-                    throw new InvalidDateException("Invalid date found: {0}", airDate);
+                    throw new InvalidDateException("Invalid date found: {0}", releaseDate);
                 }
 
                 lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airyear"].EndIndex());
@@ -1217,7 +1217,7 @@ namespace NzbDrone.Core.Parser
                 {
                     ReleaseTitle = releaseTitle,
                     SeasonNumber = 0,
-                    AirDate = airDate.ToString(Game.RELEASE_DATE_FORMAT),
+                    ReleaseDate = releaseDate.ToString(Game.RELEASE_DATE_FORMAT),
                 };
 
                 var partMatch = matchCollection[0].Groups["part"];
@@ -1266,9 +1266,9 @@ namespace NzbDrone.Core.Parser
                 return false;
             }
 
-            if (SeasonFolderRegexes.Any(v => v.IsMatch(titleWithoutExtension)))
+            if (RegionFolderRegexes.Any(v => v.IsMatch(titleWithoutExtension)))
             {
-                Logger.Debug("Rejected Season Folder Release Title: " + title);
+                Logger.Debug("Rejected Region Folder Release Title: " + title);
                 return false;
             }
 

@@ -83,8 +83,8 @@ namespace NzbDrone.Integration.Test.ApiTests
             EnsureSeries(73065, "Archer");
 
             Series.All().Should().NotBeNullOrEmpty();
-            Series.All().Should().Contain(v => v.TvdbId == 73065);
-            Series.All().Should().Contain(v => v.TvdbId == 266189);
+            Series.All().Should().Contain(v => v.CatalogId == 73065);
+            Series.All().Should().Contain(v => v.CatalogId == 266189);
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace NzbDrone.Integration.Test.ApiTests
 
             var result = Series.Get(series.Id);
 
-            result.TvdbId.Should().Be(266189);
+            result.CatalogId.Should().Be(266189);
         }
 
         [Test]
@@ -177,7 +177,7 @@ namespace NzbDrone.Integration.Test.ApiTests
 
             Series.Delete(series.Id);
 
-            Series.All().Should().NotContain(v => v.TvdbId == 266189);
+            Series.All().Should().NotContain(v => v.CatalogId == 266189);
         }
 
         [Test]

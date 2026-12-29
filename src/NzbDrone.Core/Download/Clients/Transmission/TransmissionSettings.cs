@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using FluentValidation;
@@ -15,7 +17,7 @@ namespace NzbDrone.Core.Download.Clients.Transmission
 
             RuleFor(c => c.UrlBase).ValidUrlBase();
 
-            RuleFor(c => c.TvCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
+            RuleFor(c => c.RomCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
         }
     }
 
@@ -29,19 +31,19 @@ namespace NzbDrone.Core.Download.Clients.Transmission
             Host = "localhost";
             Port = 9091;
             UrlBase = "/transmission/";
-            TvCategory = "roms";
+            RomCategory = "roms";
         }
 
         // TODO: Remove this in v5
         // This constructor is used when deserializing from JSON, it will set the
         // category to the deserialized value, defaulting to null.
         [JsonConstructor]
-        public TransmissionSettings(string tvCategory = null)
+        public TransmissionSettings(string romCategory = null)
         {
             Host = "localhost";
             Port = 9091;
             UrlBase = "/transmission/";
-            TvCategory = tvCategory;
+            RomCategory = romCategory;
         }
 
         [FieldDefinition(0, Label = "Host", Type = FieldType.Textbox)]
@@ -67,22 +69,50 @@ namespace NzbDrone.Core.Download.Clients.Transmission
         public string Password { get; set; }
 
         [FieldDefinition(6, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientTransmissionSettingsCategoryHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(7, Label = "PostImportCategory", Type = FieldType.Textbox, Advanced = true, HelpText = "DownloadClientSettingsPostImportCategoryHelpText")]
-        public string TvImportedCategory { get; set; }
+        public string RomImportedCategory { get; set; }
 
         [FieldDefinition(8, Label = "Directory", Type = FieldType.Textbox, Advanced = true, HelpText = "DownloadClientTransmissionSettingsDirectoryHelpText")]
-        public string TvDirectory { get; set; }
+        public string RomDirectory { get; set; }
 
         [FieldDefinition(9, Label = "DownloadClientSettingsRecentPriority", Type = FieldType.Select, SelectOptions = typeof(TransmissionPriority), HelpText = "DownloadClientSettingsRecentPriorityEpisodeHelpText")]
-        public int RecentTvPriority { get; set; }
+        public int RecentRomPriority { get; set; }
 
         [FieldDefinition(10, Label = "DownloadClientSettingsOlderPriority", Type = FieldType.Select, SelectOptions = typeof(TransmissionPriority), HelpText = "DownloadClientSettingsOlderPriorityEpisodeHelpText")]
-        public int OlderTvPriority { get; set; }
+        public int OlderRomPriority { get; set; }
 
         [FieldDefinition(11, Label = "DownloadClientSettingsAddPaused", Type = FieldType.Checkbox)]
         public bool AddPaused { get; set; }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyString(legacyData, "tvImportedCategory", out var tvImportedCategory))
+            {
+                RomImportedCategory = tvImportedCategory;
+            }
+
+            if (TryGetLegacyString(legacyData, "tvDirectory", out var tvDirectory))
+            {
+                RomDirectory = tvDirectory;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "recentTvPriority", out var recentTvPriority))
+            {
+                RecentRomPriority = recentTvPriority;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "olderTvPriority", out var olderTvPriority))
+            {
+                OlderRomPriority = olderTvPriority;
+            }
+        }
 
         public override NzbDroneValidationResult Validate()
         {

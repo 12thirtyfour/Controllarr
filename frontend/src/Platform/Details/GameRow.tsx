@@ -38,8 +38,8 @@ interface GameRowProps {
   sceneSeasonNumber?: number;
   sceneGameNumber?: number;
   sceneAbsoluteGameNumber?: number;
-  airDate?: string;
-  airDateUtc?: string;
+  releaseDate?: string;
+  releaseDateUtc?: string;
   runtime?: number;
   finaleType?: string;
   title: string;
@@ -65,8 +65,8 @@ function GameRow({
   romFileId,
   monitored,
   seasonNumber,
-  airDate,
-  airDateUtc,
+  releaseDate,
+  releaseDateUtc,
   runtime,
   finaleType,
   title,
@@ -327,9 +327,13 @@ function GameRow({
           );
         }
 
-        if (name === 'airDateUtc') {
+        if (name === 'releaseDateUtc') {
           return (
-            <RelativeDateCell key={name} date={airDateUtc} airDate={airDate} />
+            <RelativeDateCell
+              key={name}
+              date={releaseDateUtc}
+              releaseDate={releaseDate}
+            />
           );
         }
 

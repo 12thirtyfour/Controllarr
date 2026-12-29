@@ -14,7 +14,7 @@ public class ReleaseInfoResource
     public string? Indexer { get; set; }
     public string? Title { get; set; }
     public string? Format { get; set; }
-    public int TvdbId { get; set; }
+    public int CatalogId { get; set; }
     public DateTime PublishDate { get; set; }
     public string? CommentUrl { get; set; }
     public string? DownloadUrl { get; set; }
@@ -51,7 +51,7 @@ public static class ReleaseInfoResourceMapper
             Indexer = releaseInfo.Indexer,
             Title = releaseInfo.Title,
             Format = format?.ToUpperInvariant(),
-            TvdbId = releaseInfo.TvdbId,
+            CatalogId = releaseInfo.CatalogId,
             PublishDate = releaseInfo.PublishDate,
             CommentUrl = releaseInfo.CommentUrl,
             DownloadUrl = releaseInfo.DownloadUrl,

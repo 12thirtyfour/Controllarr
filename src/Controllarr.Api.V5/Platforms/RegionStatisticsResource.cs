@@ -6,8 +6,8 @@ namespace Controllarr.Api.V5.Platforms;
 
 public class RegionStatisticsResource
 {
-    public DateTime? NextAiring { get; set; }
-    public DateTime? PreviousAiring { get; set; }
+    public DateTime? NextRelease { get; set; }
+    public DateTime? PreviousRelease { get; set; }
     public int RomFileCount { get; set; }
     public int GameCount { get; set; }
     public int TotalGameCount { get; set; }
@@ -41,8 +41,8 @@ public static class RegionStatisticsResourceMapper
     {
         return new SeasonStatisticsResource
         {
-            NextAiring = model.NextAiring,
-            PreviousAiring = model.PreviousAiring,
+            NextRelease = model.NextAiring,
+            PreviousRelease = model.PreviousAiring,
             RomFileCount = model.EpisodeFileCount,
             GameCount = model.EpisodeCount,
             TotalGameCount = model.TotalEpisodeCount,

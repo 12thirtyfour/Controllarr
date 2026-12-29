@@ -10,8 +10,7 @@
   flex: 0 0 70px;
 }
 
-.imdbId,
-.tvdbId {
+.catalogId {
   composes: headerCell  from 'Components/Table/VirtualTableHeaderCell.module.css';
 
   flex: 0 0 110px;

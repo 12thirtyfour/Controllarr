@@ -20,7 +20,7 @@ namespace NzbDrone.Integration.Test.ApiTests
 
         private SeriesResource GivenSeriesWithEpisodes()
         {
-            var newSeries = Series.Lookup("archer").Single(c => c.TvdbId == 110381);
+            var newSeries = Series.Lookup("archer").Single(c => c.CatalogId == 110381);
 
             newSeries.QualityProfileId = 1;
             newSeries.Path = @"C:\Test\Archer".AsOsAgnostic();

@@ -110,24 +110,24 @@ namespace NzbDrone.Host
                 c.SwaggerDoc("v3", new OpenApiInfo
                 {
                     Version = "3.0.0",
-                    Title = "Sonarr",
-                    Description = "Sonarr API docs - The v3 API docs apply to both v3 and v4 versions of Sonarr. Some functionality may only be available in v4 of the Sonarr application.",
+                    Title = "Controllarr",
+                    Description = "Controllarr API docs - The v3 API docs apply to v3 of Controllarr.",
                     License = new OpenApiLicense
                     {
                         Name = "GPL-3.0",
-                        Url = new Uri("https://github.com/Sonarr/Sonarr/blob/develop/LICENSE")
+                        Url = new Uri("https://github.com/12thirtyfour/Controllarr/blob/develop/LICENSE")
                     }
                 });
 
                 c.SwaggerDoc("v5", new OpenApiInfo
                 {
                     Version = "5.0.0",
-                    Title = "Sonarr",
-                    Description = "Sonarr API docs - The v5 API docs apply to Sonarr v5 only.",
+                    Title = "Controllarr",
+                    Description = "Controllarr API docs - The v5 API docs apply to Controllarr v5 only.",
                     License = new OpenApiLicense
                     {
                         Name = "GPL-3.0",
-                        Url = new Uri("https://github.com/Sonarr/Sonarr/blob/develop/LICENSE")
+                        Url = new Uri("https://github.com/12thirtyfour/Controllarr/blob/develop/LICENSE")
                     }
                 });
 

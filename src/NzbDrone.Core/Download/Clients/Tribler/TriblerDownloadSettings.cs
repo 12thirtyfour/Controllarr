@@ -1,8 +1,9 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Annotations;
-using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Download.Clients.Tribler
@@ -15,15 +16,15 @@ namespace NzbDrone.Core.Download.Clients.Tribler
             RuleFor(c => c.Port).InclusiveBetween(1, 65535);
             RuleFor(c => c.UrlBase).ValidUrlBase();
             RuleFor(c => c.ApiKey).NotEmpty();
-            RuleFor(c => c.TvCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
-            RuleFor(c => c.TvCategory).Empty()
-                .When(c => c.TvDirectory.IsNotNullOrWhiteSpace())
+            RuleFor(c => c.RomCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
+            RuleFor(c => c.RomCategory).Empty()
+                .When(c => c.RomDirectory.IsNotNullOrWhiteSpace())
                 .WithMessage("Cannot use Category and Directory");
             RuleFor(c => c.AnonymityLevel).GreaterThanOrEqualTo(0);
         }
     }
 
-    public class TriblerDownloadSettings : IProviderConfig
+    public class TriblerDownloadSettings : DownloadClientSettingsBase<TriblerDownloadSettings>
     {
         private static readonly TriblerSettingsValidator Validator = new TriblerSettingsValidator();
 
@@ -54,10 +55,10 @@ namespace NzbDrone.Core.Download.Clients.Tribler
         public string ApiKey { get; set; }
 
         [FieldDefinition(6, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientSettingsCategoryHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(7, Label = "Directory", Type = FieldType.Textbox, Advanced = true, HelpText = "DownloadClientTriblerSettingsDirectoryHelpText")]
-        public string TvDirectory { get; set; }
+        public string RomDirectory { get; set; }
 
         [FieldDefinition(8, Label = "DownloadClientTriblerSettingsAnonymityLevel", Type = FieldType.Number, HelpText = "DownloadClientTriblerSettingsAnonymityLevelHelpText")]
         [FieldToken(TokenField.HelpText, "DownloadClientTriblerSettingsAnonymityLevel", "url", "https://www.tribler.org/anonymity.html")]
@@ -66,9 +67,22 @@ namespace NzbDrone.Core.Download.Clients.Tribler
         [FieldDefinition(9, Label = "DownloadClientTriblerSettingsSafeSeeding", Type = FieldType.Checkbox, HelpText = "DownloadClientTriblerSettingsSafeSeedingHelpText")]
         public bool SafeSeeding { get; set; }
 
-        public NzbDroneValidationResult Validate()
+        public override NzbDroneValidationResult Validate()
         {
             return new NzbDroneValidationResult(Validator.Validate(this));
+        }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyString(legacyData, "tvDirectory", out var tvDirectory))
+            {
+                RomDirectory = tvDirectory;
+            }
         }
     }
 }

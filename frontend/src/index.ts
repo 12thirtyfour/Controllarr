@@ -8,7 +8,6 @@ const initializeUrl = `${
 const response = await fetch(initializeUrl);
 
 window.Controllarr = await response.json();
-window.Sonarr = window.Controllarr;
 
 const error = console.error;
 

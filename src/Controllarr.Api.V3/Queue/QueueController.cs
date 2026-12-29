@@ -147,9 +147,9 @@ namespace Controllarr.Api.V3.Queue
                     "added",
                     "downloadClient",
                     "episode",
-                    "episode.airDateUtc",
+                    "episode.releaseDateUtc",
                     "episode.title",
-                    "episodes.airDateUtc",
+                    "episodes.releaseDateUtc",
                     "episodes.title",
                     "estimatedCompletionTime",
                     "indexer",
@@ -316,8 +316,8 @@ namespace Controllarr.Api.V3.Queue
                     return q => q.Title;
                 case "episode":
                     return q => q.Episode;
-                case "episode.airDateUtc":
-                case "episodes.airDateUtc":
+                case "episode.releaseDateUtc":
+                case "episodes.releaseDateUtc":
                     return q => q.Episode?.ReleaseDateUtc ?? DateTime.MinValue;
                 case "episode.title":
                 case "episodes.title":

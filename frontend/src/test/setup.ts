@@ -11,7 +11,6 @@ if (typeof window !== 'undefined') {
     version: '1.0.0-test',
     instanceName: 'Controllarr',
   };
-  win.Sonarr = win.Controllarr;
 
   if (!window.matchMedia) {
     window.matchMedia = (query: string) =>

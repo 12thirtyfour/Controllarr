@@ -185,7 +185,7 @@
   color: var(--inkFaint);
 }
 
-.nextAiring {
+.nextRelease {
   background-color: transparent;
   color: var(--inkSoft);
   text-align: left;

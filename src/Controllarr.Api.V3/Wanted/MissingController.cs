@@ -30,11 +30,11 @@ namespace Controllarr.Api.V3.Wanted
             var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    "episodes.airDateUtc",
-                    "episodes.lastSearchTime",
+                    "games.releaseDateUtc",
+                    "games.lastSearchTime",
                     "series.sortTitle"
                 },
-                "episodes.airDateUtc",
+                "games.releaseDateUtc",
                 SortDirection.Ascending);
 
             if (monitored)

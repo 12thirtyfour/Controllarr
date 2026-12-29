@@ -14,7 +14,7 @@ namespace Controllarr.Api.V3.Games
     public class GameResource : RestResource
     {
         public int SeriesId { get; set; }
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public int EpisodeFileId { get; set; }
         public int SeasonNumber { get; set; }
         public int EpisodeNumber { get; set; }
@@ -23,10 +23,8 @@ namespace Controllarr.Api.V3.Games
         public int RegionNumber { get => SeasonNumber; set => SeasonNumber = value; }
         public int GameNumber { get => EpisodeNumber; set => EpisodeNumber = value; }
         public string Title { get; set; }
-        public string AirDate { get; set; }
-        public string ReleaseDate { get => AirDate; set => AirDate = value; }
-        public DateTime? AirDateUtc { get; set; }
-        public DateTime? ReleaseDateUtc { get => AirDateUtc; set => AirDateUtc = value; }
+        public string ReleaseDate { get; set; }
+        public DateTime? ReleaseDateUtc { get; set; }
         public int? AbsoluteGameNumber { get => AbsoluteEpisodeNumber; set => AbsoluteEpisodeNumber = value; }
         public DateTime? LastSearchTime { get; set; }
         public int Runtime { get; set; }
@@ -66,13 +64,13 @@ namespace Controllarr.Api.V3.Games
                 Id = model.Id,
 
                 SeriesId = model.PlatformId,
-                TvdbId = model.CatalogId,
+                CatalogId = model.CatalogId,
                 EpisodeFileId = model.RomFileId,
                 SeasonNumber = model.RegionNumber,
                 EpisodeNumber = model.GameNumber,
                 Title = model.Title,
-                AirDate = model.ReleaseDate,
-                AirDateUtc = model.ReleaseDateUtc,
+                ReleaseDate = model.ReleaseDate,
+                ReleaseDateUtc = model.ReleaseDateUtc,
                 FinaleType = model.FinaleType,
                 Overview = model.Overview,
                 LastSearchTime = model.LastSearchTime,

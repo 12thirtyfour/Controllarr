@@ -67,9 +67,9 @@ namespace NzbDrone.Core.Download.Clients.Transmission
                 arguments.Add("download-dir", downloadDirectory);
             }
 
-            if (settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                arguments.Add("labels", new List<string> { settings.TvCategory });
+                arguments.Add("labels", new List<string> { settings.RomCategory });
             }
 
             ProcessRequest("torrent-add", arguments, settings);
@@ -88,9 +88,9 @@ namespace NzbDrone.Core.Download.Clients.Transmission
                 arguments.Add("download-dir", downloadDirectory);
             }
 
-            if (settings.TvCategory.IsNotNullOrWhiteSpace())
+            if (settings.RomCategory.IsNotNullOrWhiteSpace())
             {
-                arguments.Add("labels", new List<string> { settings.TvCategory });
+                arguments.Add("labels", new List<string> { settings.RomCategory });
             }
 
             ProcessRequest("torrent-add", arguments, settings);

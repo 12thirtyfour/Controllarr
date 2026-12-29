@@ -17,8 +17,7 @@
   flex: 0 0 70px;
 }
 
-.tvdbId,
-.imdbId {
+.catalogId {
   composes: cell;
 
   flex: 0 0 110px;

@@ -23,7 +23,7 @@ export interface GrabbedHistoryData {
   size: string;
   downloadUrl: string;
   guid: string;
-  tvdbId: string;
+  catalogId: string;
   protocol: string;
   seriesMatchType: string;
   releaseSource: string;

@@ -52,7 +52,7 @@ export interface SuggestedSeries
     | 'images'
     | 'alternateTitles'
     | 'translations'
-    | 'tvdbId'
+    | 'catalogId'
   > {
   firstCharacter: string;
   tags: Tag[];
@@ -107,7 +107,7 @@ function usePlatformSuggestions(tagList: ReadonlyArray<Tag>) {
         images,
         alternateTitles = [],
         translations = [],
-        tvdbId,
+        catalogId,
         tags = [],
       } = series;
 
@@ -118,7 +118,7 @@ function usePlatformSuggestions(tagList: ReadonlyArray<Tag>) {
         images,
         alternateTitles,
         translations,
-        tvdbId,
+        catalogId,
         firstCharacter: title.charAt(0).toLowerCase(),
         tags: tags.reduce<Tag[]>((acc, id) => {
           const matchingTag = tagList.find((tag) => tag.id === id);

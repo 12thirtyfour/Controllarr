@@ -135,16 +135,16 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         PutValidator.RuleFor(s => s.SeasonType).SetValidator(seriesSeasonTypeValidator);
 
         PostValidator.RuleFor(s => s.Title).NotEmpty();
-        PostValidator.RuleFor(s => s.TvdbId).GreaterThan(0).SetValidator(seriesExistsValidator);
+        PostValidator.RuleFor(s => s.CatalogId).GreaterThan(0).SetValidator(seriesExistsValidator);
     }
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<List<SeriesResource>> AllSeries(int? tvdbId, [FromQuery] SeriesSubresource[]? includeSubresources = null)
+    public Ok<List<SeriesResource>> AllSeries(int? catalogId, [FromQuery] SeriesSubresource[]? includeSubresources = null)
     {
         var includeSeasonImages = includeSubresources.Contains(SeriesSubresource.SeasonImages);
 
-        if (!tvdbId.HasValue)
+        if (!catalogId.HasValue)
         {
             lock (AllSeriesCacheLock)
             {
@@ -159,9 +159,9 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var seriesStats = _seriesStatisticsService.SeriesStatistics();
         var seriesResources = new List<SeriesResource>();
 
-        if (tvdbId.HasValue)
+        if (catalogId.HasValue)
         {
-            seriesResources.AddIfNotNull(_seriesService.FindByCatalogId(tvdbId.Value)?.ToResource(includeSeasonImages));
+            seriesResources.AddIfNotNull(_seriesService.FindByCatalogId(catalogId.Value)?.ToResource(includeSeasonImages));
         }
         else
         {
@@ -175,7 +175,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         PopulateVerificationInfo(seriesResources);
         seriesResources.ForEach(LinkRootFolderPath);
 
-        if (!tvdbId.HasValue)
+        if (!catalogId.HasValue)
         {
             lock (AllSeriesCacheLock)
             {
@@ -497,7 +497,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         foreach (var seriesResource in series)
         {
             seriesResource.Images ??= new List<MediaCover>();
-            GameCatalogProxy.EnsureCanonicalPlatformImages(seriesResource.TvdbId, seriesResource.TitleSlug, seriesResource.Title, seriesResource.Images);
+            GameCatalogProxy.EnsureCanonicalPlatformImages(seriesResource.CatalogId, seriesResource.TitleSlug, seriesResource.Title, seriesResource.Images);
             _coverMapper.ConvertToLocalUrls(seriesResource.Id, seriesResource.Images, seriesResource.Added);
         }
     }
@@ -520,11 +520,11 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
 
     private void LinkSeriesStatistics(SeriesResource resource, SeriesStatistics seriesStatistics)
     {
-        // Only set last aired from statistics if it's missing from the series itself
-        resource.LastAired ??= seriesStatistics.LastAired;
+        // Only set last released from statistics if it's missing from the series itself
+        resource.LastReleased ??= seriesStatistics.LastAired;
 
-        resource.PreviousAiring = seriesStatistics.PreviousAiring;
-        resource.NextAiring = seriesStatistics.NextAiring;
+        resource.PreviousRelease = seriesStatistics.PreviousAiring;
+        resource.NextRelease = seriesStatistics.NextAiring;
         resource.Statistics = seriesStatistics.ToResource(resource.Seasons);
 
         if (seriesStatistics.SeasonStatistics != null)
@@ -608,7 +608,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         foreach (var resource in resources)
         {
             var verification = GameCatalogProxy.GetPlatformVerificationInfo(
-                resource.TvdbId,
+                resource.CatalogId,
                 resource.TitleSlug,
                 resource.Title,
                 ResolveEncryptionPreference(resource),
@@ -628,7 +628,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         }
 
         var verification = GameCatalogProxy.GetPlatformVerificationInfo(
-            resource.TvdbId,
+            resource.CatalogId,
             resource.TitleSlug,
             resource.Title,
             ResolveEncryptionPreference(resource),

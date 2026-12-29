@@ -33,7 +33,7 @@ namespace NzbDrone.Core.HealthCheck.Checks
                     HealthCheckResult.Error,
                     HealthCheckReason.MountSeries,
                     $"{_localizationService.GetLocalizedString("MountSeriesHealthCheckMessage")}{string.Join(", ", mounts.Select(m => $"{m.Item1.Name} ({m.Item2})"))}",
-                    "#series-mount-ro");
+                    "#platform-mount-ro");
             }
 
             return new HealthCheck(GetType());

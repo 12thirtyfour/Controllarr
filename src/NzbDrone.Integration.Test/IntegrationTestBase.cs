@@ -238,7 +238,7 @@ namespace NzbDrone.Integration.Test
 
         public SeriesResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.CatalogId == tvdbId);
 
             if (result == null)
             {
@@ -287,7 +287,7 @@ namespace NzbDrone.Integration.Test
 
         public void EnsureNoSeries(int tvdbId, string seriesTitle)
         {
-            var result = Series.All().FirstOrDefault(v => v.TvdbId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.CatalogId == tvdbId);
 
             if (result != null)
             {

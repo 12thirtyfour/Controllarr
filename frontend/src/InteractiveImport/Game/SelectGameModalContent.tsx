@@ -32,7 +32,7 @@ const columns = [
     isVisible: true,
   },
   {
-    name: 'airDate',
+    name: 'releaseDate',
     label: () => translate('ReleaseDate'),
     isVisible: true,
   },
@@ -210,7 +210,7 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
                       gameNumber={item.gameNumber}
                       absoluteGameNumber={item.absoluteGameNumber}
                       title={item.title}
-                      airDate={item.airDate}
+                      releaseDate={item.releaseDate}
                     />
                   ) : null;
                 })}

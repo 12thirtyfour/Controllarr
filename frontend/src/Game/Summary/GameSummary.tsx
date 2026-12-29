@@ -95,8 +95,8 @@ function GameSummary({
   const {
     title = '',
     seasonNumber = 1,
-    airDate,
-    airDateUtc,
+    releaseDate,
+    releaseDateUtc,
     finaleType,
     overview,
   } = useGame(gameId, gameEntity) as Game;
@@ -193,8 +193,8 @@ function GameSummary({
 
   const resolvedOverview = overview || mediaMetadata?.description;
   const resolvedReleaseDate =
-    airDateUtc && parseInt(airDateUtc.slice(0, 4), 10) >= 1970
-      ? airDate ?? airDateUtc.slice(0, 10)
+    releaseDateUtc && parseInt(releaseDateUtc.slice(0, 4), 10) >= 1970
+      ? releaseDate ?? releaseDateUtc.slice(0, 10)
       : mediaMetadata?.releaseDate || translate('Unknown');
   const developer = mediaMetadata?.developer;
   const publisher = mediaMetadata?.publisher;

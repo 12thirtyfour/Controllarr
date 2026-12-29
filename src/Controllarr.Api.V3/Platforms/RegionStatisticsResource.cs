@@ -6,8 +6,8 @@ namespace Controllarr.Api.V3.Platforms
 {
     public class RegionStatisticsResource
     {
-        public DateTime? NextAiring { get; set; }
-        public DateTime? PreviousAiring { get; set; }
+        public DateTime? NextRelease { get; set; }
+        public DateTime? PreviousRelease { get; set; }
         public int EpisodeFileCount { get; set; }
         public int EpisodeCount { get; set; }
         public int TotalEpisodeCount { get; set; }
@@ -43,8 +43,8 @@ namespace Controllarr.Api.V3.Platforms
 
             return new SeasonStatisticsResource
             {
-                NextAiring = model.NextAiring,
-                PreviousAiring = model.PreviousAiring,
+                NextRelease = model.NextAiring,
+                PreviousRelease = model.PreviousAiring,
                 EpisodeFileCount = model.EpisodeFileCount,
                 EpisodeCount = model.EpisodeCount,
                 TotalEpisodeCount = model.TotalEpisodeCount,

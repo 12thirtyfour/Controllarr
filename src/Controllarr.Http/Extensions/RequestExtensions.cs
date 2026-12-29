@@ -104,11 +104,6 @@ namespace Controllarr.Http.Extensions
                 return controllarrSource;
             }
 
-            if (request.Headers.TryGetValue("X-Sonarr-Client", out var source))
-            {
-                return source;
-            }
-
             return NzbDrone.Common.Http.UserAgentParser.ParseSource(request.Headers["User-Agent"]);
         }
 

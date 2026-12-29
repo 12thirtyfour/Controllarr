@@ -11,11 +11,11 @@ interface SelectGameRowProps {
   gameNumber: number;
   absoluteGameNumber: number | undefined;
   title: string;
-  airDate: string;
+  releaseDate: string;
   isSelected?: boolean;
 }
 
-function SelectGameRow({ id, title, airDate }: SelectGameRowProps) {
+function SelectGameRow({ id, title, releaseDate }: SelectGameRowProps) {
   const { toggleSelected, useIsSelected } = useSelect<Game>();
   const isSelected = useIsSelected(id);
 
@@ -43,7 +43,7 @@ function SelectGameRow({ id, title, airDate }: SelectGameRowProps) {
 
       <TableRowCell>{title}</TableRowCell>
 
-      <TableRowCell>{airDate}</TableRowCell>
+      <TableRowCell>{releaseDate}</TableRowCell>
     </TableRowButton>
   );
 }

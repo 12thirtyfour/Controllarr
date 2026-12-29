@@ -16,7 +16,7 @@ interface PlatformSearchResultProps extends SuggestedSeries {
 }
 
 function PlatformSearchResult(props: PlatformSearchResultProps) {
-  const { match, title, images, alternateTitles, tvdbId, tags } = props;
+  const { match, title, images, alternateTitles, catalogId, tags } = props;
 
   let alternateTitle = null;
   let tag: Tag | null = null;
@@ -45,8 +45,8 @@ function PlatformSearchResult(props: PlatformSearchResultProps) {
           <div className={styles.alternateTitle}>{alternateTitle.title}</div>
         ) : null}
 
-        {match.key === 'tvdbId' && tvdbId ? (
-          <div className={styles.alternateTitle}>Catalog ID: {tvdbId}</div>
+        {match.key === 'catalogId' && catalogId ? (
+          <div className={styles.alternateTitle}>Catalog ID: {catalogId}</div>
         ) : null}
 
         {tag ? (

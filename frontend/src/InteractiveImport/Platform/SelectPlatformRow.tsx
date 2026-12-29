@@ -5,14 +5,14 @@ import styles from './SelectPlatformRow.module.css';
 
 interface SelectPlatformRowProps {
   title: string;
-  tvdbId: number;
+  catalogId: number;
   year: number;
 }
 
 function SelectPlatformRow({
   title,
   year,
-  tvdbId,
+  catalogId,
 }: SelectPlatformRowProps) {
   return (
     <>
@@ -22,8 +22,8 @@ function SelectPlatformRow({
 
       <VirtualTableRowCell className={styles.year}>{year}</VirtualTableRowCell>
 
-      <VirtualTableRowCell className={styles.tvdbId}>
-        <Label>{tvdbId}</Label>
+      <VirtualTableRowCell className={styles.catalogId}>
+        <Label>{catalogId}</Label>
       </VirtualTableRowCell>
     </>
   );

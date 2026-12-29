@@ -249,7 +249,7 @@ namespace NzbDrone.Core.Parser
 
             if (parsedEpisodeInfo.IsDaily)
             {
-                var episodeInfo = GetDailyEpisode(series, parsedEpisodeInfo.AirDate, parsedEpisodeInfo.DailyPart, searchCriteria);
+                var episodeInfo = GetDailyGame(series, parsedEpisodeInfo.ReleaseDate, parsedEpisodeInfo.DailyPart, searchCriteria);
 
                 if (episodeInfo != null)
                 {
@@ -442,19 +442,19 @@ namespace NzbDrone.Core.Parser
             return new FindPlatformResult(series, matchType);
         }
 
-        private Game GetDailyEpisode(Platform series, string airDate, int? part, SearchCriteriaBase searchCriteria)
+        private Game GetDailyGame(Platform series, string releaseDate, int? part, SearchCriteriaBase searchCriteria)
         {
             Game episodeInfo = null;
 
             if (searchCriteria != null)
             {
                 episodeInfo = searchCriteria.Episodes.SingleOrDefault(
-                    e => e.ReleaseDate == airDate);
+                    e => e.ReleaseDate == releaseDate);
             }
 
             if (episodeInfo == null)
             {
-                episodeInfo = _episodeService.FindEpisode(series.Id, airDate, part);
+                episodeInfo = _episodeService.FindEpisode(series.Id, releaseDate, part);
             }
 
             return episodeInfo;

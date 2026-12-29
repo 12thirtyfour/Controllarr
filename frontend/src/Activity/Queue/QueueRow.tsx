@@ -258,27 +258,29 @@ function QueueRow(props: QueueRowProps) {
           );
         }
 
-        if (name === 'games.airDateUtc') {
+        if (name === 'games.releaseDateUtc') {
           if (games.length === 0) {
             return <TableRowCell key={name}>-</TableRowCell>;
           }
 
           if (games.length === 1) {
-            return <RelativeDateCell key={name} date={games[0].airDateUtc} />;
+            return (
+              <RelativeDateCell key={name} date={games[0].releaseDateUtc} />
+            );
           }
 
           return (
             <TableRowCell key={name}>
               <span
                 title={`${formatDateTime(
-                  games[0].airDateUtc,
+                  games[0].releaseDateUtc,
                   longDateFormat,
                   timeFormat,
                   {
                     includeRelativeDay: !showRelativeDates,
                   }
                 )} - ${formatDateTime(
-                  games[games.length - 1].airDateUtc,
+                  games[games.length - 1].releaseDateUtc,
                   longDateFormat,
                   timeFormat,
                   {
@@ -287,7 +289,7 @@ function QueueRow(props: QueueRowProps) {
                 )}`}
               >
                 {getRelativeDate({
-                  date: games[0].airDateUtc,
+                  date: games[0].releaseDateUtc,
                   shortDateFormat,
                   showRelativeDates,
                   timeFormat,
@@ -295,7 +297,7 @@ function QueueRow(props: QueueRowProps) {
                 })}
                 {' - '}
                 {getRelativeDate({
-                  date: games[games.length - 1].airDateUtc,
+                  date: games[games.length - 1].releaseDateUtc,
                   shortDateFormat,
                   showRelativeDates,
                   timeFormat,

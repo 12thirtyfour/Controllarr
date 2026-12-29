@@ -551,7 +551,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   }
 
   const {
-    tvdbId,
+    catalogId,
     title,
     titleSlug,
     ratings,
@@ -976,7 +976,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                       contentRole="dialog"
                       tooltip={
                         <PlatformDetailsLinks
-                          tvdbId={tvdbId}
+                          catalogId={catalogId}
                           platformTitleOrSlug={
                             series?.titleSlug || series?.title
                           }

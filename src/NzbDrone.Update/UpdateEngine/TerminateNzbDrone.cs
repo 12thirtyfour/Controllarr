@@ -47,15 +47,15 @@ namespace NzbDrone.Update.UpdateEngine
 
                 _logger.Info("Killing all running processes");
 
-                _processProvider.KillAll(ProcessProvider.SONARR_CONSOLE_PROCESS_NAME);
-                _processProvider.KillAll(ProcessProvider.SONARR_PROCESS_NAME);
+                _processProvider.KillAll(ProcessProvider.CONTROLLARR_CONSOLE_PROCESS_NAME);
+                _processProvider.KillAll(ProcessProvider.CONTROLLARR_PROCESS_NAME);
             }
             else
             {
                 _logger.Info("Killing all running processes");
 
-                _processProvider.KillAll(ProcessProvider.SONARR_CONSOLE_PROCESS_NAME);
-                _processProvider.KillAll(ProcessProvider.SONARR_PROCESS_NAME);
+                _processProvider.KillAll(ProcessProvider.CONTROLLARR_CONSOLE_PROCESS_NAME);
+                _processProvider.KillAll(ProcessProvider.CONTROLLARR_PROCESS_NAME);
 
                 _processProvider.Kill(processId);
             }

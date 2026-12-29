@@ -35,8 +35,8 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.NzbgetTests
                                               Port = 2222,
                                               Username = "admin",
                                               Password = "pass",
-                                              TvCategory = "roms",
-                                              RecentTvPriority = (int)NzbgetPriority.High
+                                              RomCategory = "roms",
+                                              RecentRomPriority = (int)NzbgetPriority.High
                                           };
 
             _queued = new NzbgetQueueItem

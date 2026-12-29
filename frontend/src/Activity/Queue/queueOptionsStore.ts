@@ -54,7 +54,7 @@ const { store, useOptions, useOption, setOptions, setOption, setSort } =
           isVisible: true,
         },
         {
-          name: 'games.airDateUtc',
+          name: 'games.releaseDateUtc',
           label: () => translate('ReleaseDate'),
           isSortable: true,
           isVisible: false,

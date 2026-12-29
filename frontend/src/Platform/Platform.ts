@@ -29,7 +29,7 @@ export interface Statistics {
   gameCount: number;
   romFileCount: number;
   percentOfGames: number;
-  previousAiring?: Date;
+  previousRelease?: Date;
   releaseGroups: string[];
   releaseTypes: ReleaseType[];
   romFileQualities: Quality[];
@@ -82,8 +82,8 @@ interface Platform extends ModelBase {
   certification: string;
   cleanTitle: string;
   ended: boolean;
-  firstAired?: string;
-  lastAired?: string;
+  firstReleased?: string;
+  lastReleased?: string;
   genres: string[];
   images: Image[];
   monitored: boolean;
@@ -101,13 +101,13 @@ interface Platform extends ModelBase {
   overview: string;
   path: string;
   pendingPath?: string;
-  previousAiring?: string;
-  nextAiring?: string;
+  previousRelease?: string;
+  nextRelease?: string;
   qualityProfileId: number;
   ratings: Ratings;
   rootFolderPath: string;
   runtime: number;
-  seasonFolder: boolean;
+  regionFolder: boolean;
   seasons: Season[];
   seriesType: SeriesType;
   sortTitle: string;
@@ -117,7 +117,7 @@ interface Platform extends ModelBase {
   title: string;
   originalTitle?: string;
   titleSlug: string;
-  tvdbId: number;
+  catalogId: number;
   tmdbId: number;
   useSceneNumbering: boolean;
   seasonType: string;

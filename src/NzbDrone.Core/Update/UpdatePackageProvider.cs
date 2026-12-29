@@ -29,13 +29,13 @@ namespace NzbDrone.Core.Update
         private readonly Logger _logger;
 
         public UpdatePackageProvider(IHttpClient httpClient,
-                                     ISonarrCloudRequestBuilder requestBuilder,
+                                     IControllarrCloudRequestBuilder requestBuilder,
                                      IPlatformInfo platformInfo,
                                      IMainDatabase mainDatabase,
                                      Logger logger)
         {
             _platformInfo = platformInfo;
-            _requestBuilder = requestBuilder?.Releases ?? new SonarrCloudRequestBuilder().Releases;
+            _requestBuilder = requestBuilder?.Releases ?? new ControllarrCloudRequestBuilder().Releases;
             _httpClient = httpClient;
             _mainDatabase = mainDatabase;
             _logger = logger;

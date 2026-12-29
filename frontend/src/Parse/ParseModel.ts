@@ -30,7 +30,7 @@ export interface ParsedGameInfo {
   seasonPart: number;
   releaseGroup?: string;
   releaseTokens: string;
-  airDate?: string;
+  releaseDate?: string;
   isDaily: boolean;
   isAbsoluteNumbering: boolean;
   isPossibleSpecialGame: boolean;

@@ -49,18 +49,18 @@ namespace NzbDrone.Core.Download.Clients.Transmission
             {
                 var outputPath = new OsPath(torrent.DownloadDir);
 
-                if (Settings.TvCategory.IsNotNullOrWhiteSpace() && SupportsLabels)
+                if (Settings.RomCategory.IsNotNullOrWhiteSpace() && SupportsLabels)
                 {
                     // For people who are moving from Transmission 3 -> 4, torrents predating
                     // labels are still matched by their category subfolder.
                     if (torrent.Labels is { Count: > 0 })
                     {
-                        if (!torrent.Labels.Contains(Settings.TvCategory, StringComparer.InvariantCultureIgnoreCase))
+                        if (!torrent.Labels.Contains(Settings.RomCategory, StringComparer.InvariantCultureIgnoreCase))
                         {
                             continue;
                         }
                     }
-                    else if (!outputPath.FullPath.Split('\\', '/').Contains(Settings.TvCategory))
+                    else if (!outputPath.FullPath.Split('\\', '/').Contains(Settings.RomCategory))
                     {
                         continue;
                     }
@@ -76,9 +76,9 @@ namespace NzbDrone.Core.Download.Clients.Transmission
                 var item = new DownloadClientItem
                 {
                     DownloadId = torrent.HashString.ToUpper(),
-                    Category = Settings.TvCategory,
+                    Category = Settings.RomCategory,
                     Title = torrent.Name,
-                    DownloadClientInfo = DownloadClientItemClientInfo.FromDownloadClient(this, Settings.TvImportedCategory.IsNotNullOrWhiteSpace() && SupportsLabels),
+                    DownloadClientInfo = DownloadClientItemClientInfo.FromDownloadClient(this, Settings.RomImportedCategory.IsNotNullOrWhiteSpace() && SupportsLabels),
                     OutputPath = GetOutputPath(outputPath, torrent),
                     TotalSize = torrent.TotalSize,
                     RemainingSize = torrent.LeftUntilDone,
@@ -202,8 +202,8 @@ namespace NzbDrone.Core.Download.Clients.Transmission
 
             var isRecentEpisode = remoteEpisode.IsRecentEpisode();
 
-            if ((isRecentEpisode && Settings.RecentTvPriority == (int)TransmissionPriority.First) ||
-                (!isRecentEpisode && Settings.OlderTvPriority == (int)TransmissionPriority.First))
+            if ((isRecentEpisode && Settings.RecentRomPriority == (int)TransmissionPriority.First) ||
+                (!isRecentEpisode && Settings.OlderRomPriority == (int)TransmissionPriority.First))
             {
                 _proxy.MoveTorrentToTopInQueue(hash, Settings);
             }
@@ -218,8 +218,8 @@ namespace NzbDrone.Core.Download.Clients.Transmission
 
             var isRecentEpisode = remoteEpisode.IsRecentEpisode();
 
-            if ((isRecentEpisode && Settings.RecentTvPriority == (int)TransmissionPriority.First) ||
-                (!isRecentEpisode && Settings.OlderTvPriority == (int)TransmissionPriority.First))
+            if ((isRecentEpisode && Settings.RecentRomPriority == (int)TransmissionPriority.First) ||
+                (!isRecentEpisode && Settings.OlderRomPriority == (int)TransmissionPriority.First))
             {
                 _proxy.MoveTorrentToTopInQueue(hash, Settings);
             }
@@ -235,9 +235,9 @@ namespace NzbDrone.Core.Download.Clients.Transmission
                 return;
             }
 
-            if (!SupportsLabels && Settings.TvCategory.IsNotNullOrWhiteSpace() && Settings.TvDirectory.IsNotNullOrWhiteSpace())
+            if (!SupportsLabels && Settings.RomCategory.IsNotNullOrWhiteSpace() && Settings.RomDirectory.IsNotNullOrWhiteSpace())
             {
-                failures.Add(new NzbDroneValidationFailure("TvCategory", "Cannot use Category and Directory"));
+                failures.Add(new NzbDroneValidationFailure("RomCategory", "Cannot use Category and Directory"));
             }
 
             failures.AddIfNotNull(TestGetTorrents());
@@ -250,17 +250,17 @@ namespace NzbDrone.Core.Download.Clients.Transmission
 
         protected string GetDownloadDirectory()
         {
-            if (Settings.TvDirectory.IsNotNullOrWhiteSpace())
+            if (Settings.RomDirectory.IsNotNullOrWhiteSpace())
             {
-                return Settings.TvDirectory;
+                return Settings.RomDirectory;
             }
 
-            if (SupportsLabels || Settings.TvCategory.IsNullOrWhiteSpace())
+            if (SupportsLabels || Settings.RomCategory.IsNullOrWhiteSpace())
             {
                 return null;
             }
 
-            return $"{_proxy.GetConfig(Settings).DownloadDir.TrimEnd('/')}/{Settings.TvCategory}";
+            return $"{_proxy.GetConfig(Settings).DownloadDir.TrimEnd('/')}/{Settings.RomCategory}";
         }
 
         protected ValidationFailure TestConnection()

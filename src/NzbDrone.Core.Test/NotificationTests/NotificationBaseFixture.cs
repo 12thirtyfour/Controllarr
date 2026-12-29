@@ -65,12 +65,12 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             public override void OnEpisodeFileDelete(GameDeleteMessage message)
             {
-                TestLogger.Info("Episode OnDelete was called");
+                TestLogger.Info("Game OnDelete was called");
             }
 
             public override void OnSeriesDelete(PlatformDeleteMessage deleteMessage)
             {
-                TestLogger.Info("Series OnDelete was called");
+                TestLogger.Info("Platform OnDelete was called");
             }
 
             public override void OnHealthIssue(NzbDrone.Core.HealthCheck.HealthCheck artist)

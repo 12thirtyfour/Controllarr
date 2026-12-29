@@ -39,7 +39,7 @@ const columns = [
     isVisible: true,
   },
   {
-    name: 'tvdbId',
+    name: 'catalogId',
     label: () => translate('CatalogId'),
     isVisible: true,
   },
@@ -85,7 +85,7 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
       <SelectPlatformRow
         key={series.id}
         title={series.title}
-        tvdbId={series.tvdbId}
+        catalogId={series.catalogId}
         year={series.year}
       />
     </VirtualTableRowButton>
@@ -165,7 +165,7 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
       sortedSeries.filter(
         (item) =>
           item.title.toLowerCase().includes(filter.toLowerCase()) ||
-          item.tvdbId.toString().includes(filter)
+          item.catalogId.toString().includes(filter)
       ),
     [sortedSeries, filter]
   );

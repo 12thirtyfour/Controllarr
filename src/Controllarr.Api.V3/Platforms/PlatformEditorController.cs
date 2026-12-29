@@ -48,9 +48,9 @@ namespace Controllarr.Api.V3.Platforms
                     series.SeriesType = resource.SeriesType.Value;
                 }
 
-                if (resource.SeasonFolder.HasValue)
+                if (resource.RegionFolder.HasValue)
                 {
-                    series.RegionFolder = resource.SeasonFolder.Value;
+                    series.RegionFolder = resource.RegionFolder.Value;
                 }
 
                 if (resource.RootFolderPath.IsNotNullOrWhiteSpace())

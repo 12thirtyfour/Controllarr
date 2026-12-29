@@ -29,7 +29,7 @@ namespace NzbDrone.Core.HealthCheck.Checks
                 return new HealthCheck(GetType());
             }
 
-            var seriesText = deletedSeries.Select(s => $"{s.Title} (tvdbid {s.CatalogId})").Join(", ");
+            var seriesText = deletedSeries.Select(s => $"{s.Title} (catalogId {s.CatalogId})").Join(", ");
 
             if (deletedSeries.Count == 1)
             {

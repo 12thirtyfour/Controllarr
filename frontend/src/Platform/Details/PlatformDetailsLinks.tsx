@@ -7,7 +7,7 @@ import translate from 'Utilities/String/translate';
 import { isPlatformRetroAchievementsSupported } from './gameAchievementsHelper';
 import styles from './PlatformDetailsLinks.module.css';
 
-type PlatformDetailsLinksProps = Pick<Series, 'tvdbId'> & {
+type PlatformDetailsLinksProps = Pick<Series, 'catalogId'> & {
   platformTitleOrSlug?: string;
 };
 
@@ -18,15 +18,15 @@ interface PlatformDetailsLink {
 }
 
 function PlatformDetailsLinks(props: PlatformDetailsLinksProps) {
-  const { tvdbId, platformTitleOrSlug } = props;
+  const { catalogId, platformTitleOrSlug } = props;
 
   const links = useMemo(() => {
     const validLinks: PlatformDetailsLink[] = [];
 
-    if (tvdbId) {
+    if (catalogId) {
       validLinks.push(
         {
-          externalId: tvdbId,
+          externalId: catalogId,
           name: 'IGDB',
           url: 'https://www.igdb.com/',
         },
@@ -51,7 +51,7 @@ function PlatformDetailsLinks(props: PlatformDetailsLinksProps) {
     return validLinks.sort(
       (a, b) => Number(!a.externalId) - Number(!b.externalId)
     );
-  }, [tvdbId, platformTitleOrSlug]);
+  }, [catalogId, platformTitleOrSlug]);
 
   return (
     <div className={styles.links}>

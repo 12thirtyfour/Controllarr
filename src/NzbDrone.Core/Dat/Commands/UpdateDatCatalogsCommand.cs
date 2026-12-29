@@ -5,7 +5,7 @@ namespace NzbDrone.Core.Dat.Commands
 {
     public class UpdateDatCatalogsCommand : Command
     {
-        public List<int> PlatformTvdbIds { get; set; } = new List<int>();
+        public List<int> PlatformCatalogIds { get; set; } = new List<int>();
         public bool AllPlatforms { get; set; }
 
         public override bool SendUpdatesToClient => true;

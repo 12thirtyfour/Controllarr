@@ -157,13 +157,13 @@ function normalizeEncryptionPreference(
 }
 
 function hasEncryptedAndDecryptedCollections(series: {
-  tvdbId?: number;
+  catalogId?: number;
   titleSlug?: string;
 }): boolean {
   const slug = (series.titleSlug ?? '').toLowerCase();
   return (
-    series.tvdbId === 1012 ||
-    series.tvdbId === 1013 ||
+    series.catalogId === 1012 ||
+    series.catalogId === 1013 ||
     slug === 'nds' ||
     slug === '3ds'
   );
@@ -238,7 +238,7 @@ function AddNewPlatformModalContent({
     tags,
   } = settings;
 
-  const isIndividualGame = series.tvdbId >= 100000;
+  const isIndividualGame = series.catalogId >= 100000;
   const normalizedStrategy = normalizeCollectionStrategy(
     collectionStrategy?.value
   );
@@ -314,7 +314,7 @@ function AddNewPlatformModalContent({
         ? effectiveEncryption
         : seasonType,
       language,
-      seasonFolder: true,
+      regionFolder: true,
       tags: tags.value,
     });
   }, [

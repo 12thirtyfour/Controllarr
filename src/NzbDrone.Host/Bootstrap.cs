@@ -72,7 +72,7 @@ namespace NzbDrone.Host
             }
             catch (InvalidConfigFileException ex)
             {
-                throw new SonarrStartupException(ex);
+                throw new ControllarrStartupException(ex);
             }
             catch (TerminateApplicationException e)
             {
@@ -107,12 +107,12 @@ namespace NzbDrone.Host
                 })
                 .ConfigureServices(services =>
                 {
-                    services.Configure<PostgresOptions>(config.GetSection("Controllarr:Postgres").Exists() ? config.GetSection("Controllarr:Postgres") : config.GetSection("Sonarr:Postgres"));
-                    services.Configure<AppOptions>(config.GetSection("Controllarr:App").Exists() ? config.GetSection("Controllarr:App") : config.GetSection("Sonarr:App"));
-                    services.Configure<AuthOptions>(config.GetSection("Controllarr:Auth").Exists() ? config.GetSection("Controllarr:Auth") : config.GetSection("Sonarr:Auth"));
-                    services.Configure<ServerOptions>(config.GetSection("Controllarr:Server").Exists() ? config.GetSection("Controllarr:Server") : config.GetSection("Sonarr:Server"));
-                    services.Configure<LogOptions>(config.GetSection("Controllarr:Log").Exists() ? config.GetSection("Controllarr:Log") : config.GetSection("Sonarr:Log"));
-                    services.Configure<UpdateOptions>(config.GetSection("Controllarr:Update").Exists() ? config.GetSection("Controllarr:Update") : config.GetSection("Sonarr:Update"));
+                    services.Configure<PostgresOptions>(config.GetSection("Controllarr:Postgres"));
+                    services.Configure<AppOptions>(config.GetSection("Controllarr:App"));
+                    services.Configure<AuthOptions>(config.GetSection("Controllarr:Auth"));
+                    services.Configure<ServerOptions>(config.GetSection("Controllarr:Server"));
+                    services.Configure<LogOptions>(config.GetSection("Controllarr:Log"));
+                    services.Configure<UpdateOptions>(config.GetSection("Controllarr:Update"));
                 })
                 .Build();
         }
@@ -143,14 +143,14 @@ namespace NzbDrone.Host
         {
             var config = GetConfiguration(context);
 
-            var bindAddress = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.BindAddress)}") ?? config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.BindAddress)}") ?? config.GetValue(nameof(ConfigFileProvider.BindAddress), "*");
+            var bindAddress = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.BindAddress)}") ?? config.GetValue(nameof(ConfigFileProvider.BindAddress), "*");
             var port = config.GetValue<int?>($"Controllarr:Server:{nameof(ServerOptions.Port)}") ?? config.GetValue(nameof(ConfigFileProvider.Port), 7050);
             var sslPort = config.GetValue<int?>($"Controllarr:Server:{nameof(ServerOptions.SslPort)}") ?? config.GetValue(nameof(ConfigFileProvider.SslPort), 7051);
             var enableSsl = config.GetValue<bool?>($"Controllarr:Server:{nameof(ServerOptions.EnableSsl)}") ?? config.GetValue(nameof(ConfigFileProvider.EnableSsl), false);
-            var sslCertPath = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslCertPath)}") ?? config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslCertPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPath));
-            var sslKeyPath = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslKeyPath)}") ?? config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslKeyPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslKeyPath));
-            var sslCertPassword = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslCertPassword)}") ?? config.GetValue<string>($"Sonarr:Server:{nameof(ServerOptions.SslCertPassword)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPassword));
-            var logDbEnabled = config.GetValue<bool?>($"Controllarr:Log:{nameof(LogOptions.DbEnabled)}") ?? config.GetValue<bool?>($"Sonarr:Log:{nameof(LogOptions.DbEnabled)}") ?? config.GetValue(nameof(ConfigFileProvider.LogDbEnabled), true);
+            var sslCertPath = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslCertPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPath));
+            var sslKeyPath = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslKeyPath)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslKeyPath));
+            var sslCertPassword = config.GetValue<string>($"Controllarr:Server:{nameof(ServerOptions.SslCertPassword)}") ?? config.GetValue<string>(nameof(ConfigFileProvider.SslCertPassword));
+            var logDbEnabled = config.GetValue<bool?>($"Controllarr:Log:{nameof(LogOptions.DbEnabled)}") ?? config.GetValue(nameof(ConfigFileProvider.LogDbEnabled), true);
 
             var urls = new List<string> { BuildUrl("http", bindAddress, port) };
 
@@ -184,12 +184,12 @@ namespace NzbDrone.Host
                 })
                 .ConfigureServices(services =>
                 {
-                    services.Configure<PostgresOptions>(config.GetSection("Controllarr:Postgres").Exists() ? config.GetSection("Controllarr:Postgres") : config.GetSection("Sonarr:Postgres"));
-                    services.Configure<AppOptions>(config.GetSection("Controllarr:App").Exists() ? config.GetSection("Controllarr:App") : config.GetSection("Sonarr:App"));
-                    services.Configure<AuthOptions>(config.GetSection("Controllarr:Auth").Exists() ? config.GetSection("Controllarr:Auth") : config.GetSection("Sonarr:Auth"));
-                    services.Configure<ServerOptions>(config.GetSection("Controllarr:Server").Exists() ? config.GetSection("Controllarr:Server") : config.GetSection("Sonarr:Server"));
-                    services.Configure<LogOptions>(config.GetSection("Controllarr:Log").Exists() ? config.GetSection("Controllarr:Log") : config.GetSection("Sonarr:Log"));
-                    services.Configure<UpdateOptions>(config.GetSection("Controllarr:Update").Exists() ? config.GetSection("Controllarr:Update") : config.GetSection("Sonarr:Update"));
+                    services.Configure<PostgresOptions>(config.GetSection("Controllarr:Postgres"));
+                    services.Configure<AppOptions>(config.GetSection("Controllarr:App"));
+                    services.Configure<AuthOptions>(config.GetSection("Controllarr:Auth"));
+                    services.Configure<ServerOptions>(config.GetSection("Controllarr:Server"));
+                    services.Configure<LogOptions>(config.GetSection("Controllarr:Log"));
+                    services.Configure<UpdateOptions>(config.GetSection("Controllarr:Update"));
                 })
                 .ConfigureWebHost(builder =>
                 {
@@ -297,15 +297,15 @@ namespace NzbDrone.Host
             {
                 if (ex.HResult == 0x2 || ex.HResult == 0x2006D080)
                 {
-                    throw new SonarrStartupException(ex,
+                    throw new ControllarrStartupException(ex,
                         $"The SSL certificate file {cert} does not exist");
                 }
 
-                throw new SonarrStartupException(ex);
+                throw new ControllarrStartupException(ex);
             }
             catch (Exception ex)
             {
-                throw new SonarrStartupException(ex);
+                throw new ControllarrStartupException(ex);
             }
         }
 

@@ -54,19 +54,7 @@ namespace NzbDrone.Update.UpdateEngine
 
         private string ResolveUpdatePackageFolder()
         {
-            var packageFolder = _appFolderInfo.GetUpdatePackageFolder();
-            if (_diskProvider.FolderExists(packageFolder))
-            {
-                return packageFolder;
-            }
-
-            var legacySonarrFolder = Path.Combine(_appFolderInfo.GetUpdateSandboxFolder(), "Sonarr") + Path.DirectorySeparatorChar;
-            if (_diskProvider.FolderExists(legacySonarrFolder))
-            {
-                return legacySonarrFolder;
-            }
-
-            return packageFolder;
+            return _appFolderInfo.GetUpdatePackageFolder();
         }
 
         private void Verify(string targetFolder, int processId)
@@ -108,9 +96,7 @@ namespace NzbDrone.Update.UpdateEngine
 
             Verify(installationFolder, processId);
 
-            if (installationFolder.EndsWith(@"\bin\Sonarr") ||
-                installationFolder.EndsWith(@"/bin/Sonarr") ||
-                installationFolder.EndsWith(@"\bin\Controllarr") ||
+            if (installationFolder.EndsWith(@"\bin\Controllarr") ||
                 installationFolder.EndsWith(@"/bin/Controllarr"))
             {
                 installationFolder = installationFolder.GetParentPath();
@@ -119,8 +105,8 @@ namespace NzbDrone.Update.UpdateEngine
 
             var appType = _detectApplicationType.GetAppType();
 
-            _processProvider.FindProcessByName(ProcessProvider.SONARR_CONSOLE_PROCESS_NAME);
-            _processProvider.FindProcessByName(ProcessProvider.SONARR_PROCESS_NAME);
+            _processProvider.FindProcessByName(ProcessProvider.CONTROLLARR_CONSOLE_PROCESS_NAME);
+            _processProvider.FindProcessByName(ProcessProvider.CONTROLLARR_PROCESS_NAME);
 
             if (OsInfo.IsWindows)
             {
@@ -134,7 +120,7 @@ namespace NzbDrone.Update.UpdateEngine
 
                 if (OsInfo.IsWindows)
                 {
-                    if (_processProvider.Exists(ProcessProvider.SONARR_CONSOLE_PROCESS_NAME) || _processProvider.Exists(ProcessProvider.SONARR_PROCESS_NAME))
+                    if (_processProvider.Exists(ProcessProvider.CONTROLLARR_CONSOLE_PROCESS_NAME) || _processProvider.Exists(ProcessProvider.CONTROLLARR_PROCESS_NAME))
                     {
                         _logger.Error("Controllarr was restarted prematurely by external process.");
                         return;
@@ -149,7 +135,7 @@ namespace NzbDrone.Update.UpdateEngine
                     // Set executable flag on app
                     if (OsInfo.IsOsx || OsInfo.IsLinux)
                     {
-                        _diskProvider.SetFilePermissions(Path.Combine(installationFolder, ProcessProvider.SONARR_PROCESS_NAME), "755", null);
+                        _diskProvider.SetFilePermissions(Path.Combine(installationFolder, ProcessProvider.CONTROLLARR_PROCESS_NAME), "755", null);
                     }
                 }
                 catch (Exception e)
@@ -175,14 +161,14 @@ namespace NzbDrone.Update.UpdateEngine
                     {
                         System.Threading.Thread.Sleep(1000);
 
-                        if (_processProvider.Exists(ProcessProvider.SONARR_PROCESS_NAME))
+                        if (_processProvider.Exists(ProcessProvider.CONTROLLARR_PROCESS_NAME))
                         {
                             _logger.Info("Controllarr was restarted by external process.");
                             break;
                         }
                     }
 
-                    if (!_processProvider.Exists(ProcessProvider.SONARR_PROCESS_NAME))
+                    if (!_processProvider.Exists(ProcessProvider.CONTROLLARR_PROCESS_NAME))
                     {
                         _startNzbDrone.Start(appType, installationFolder);
                     }

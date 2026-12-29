@@ -11,7 +11,7 @@ public class PlatformEditorResource
     public int? QualityProfileId { get; set; }
     public Language? Language { get; set; }
     public SeriesTypes? SeriesType { get; set; }
-    public bool? SeasonFolder { get; set; }
+    public bool? RegionFolder { get; set; }
     public string? RootFolderPath { get; set; }
     public List<int> Tags { get; set; } = [];
     public ApplyTags ApplyTags { get; set; }

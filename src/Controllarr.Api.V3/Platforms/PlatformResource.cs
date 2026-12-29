@@ -27,8 +27,8 @@ namespace Controllarr.Api.V3.Platforms
 
         public string ProfileName { get; set; }
         public string Overview { get; set; }
-        public DateTime? NextAiring { get; set; }
-        public DateTime? PreviousAiring { get; set; }
+        public DateTime? NextRelease { get; set; }
+        public DateTime? PreviousRelease { get; set; }
         public string Network { get; set; }
         public List<MediaCover> Images { get; set; }
         public Language Language { get; set; }
@@ -46,10 +46,7 @@ namespace Controllarr.Api.V3.Platforms
         public int QualityProfileId { get; set; }
 
         // Editing Only
-        public bool SeasonFolder { get; set; }
-        public bool RegionFolder { get => SeasonFolder; set => SeasonFolder = value; }
-        public DateTime? NextRelease { get => NextAiring; set => NextAiring = value; }
-        public DateTime? PreviousRelease { get => PreviousAiring; set => PreviousAiring = value; }
+        public bool RegionFolder { get; set; }
         public List<SeasonResource> Regions { get => Seasons; set => Seasons = value; }
         public bool Monitored { get; set; }
         public NewItemMonitorTypes MonitorNewItems { get; set; }
@@ -63,10 +60,10 @@ namespace Controllarr.Api.V3.Platforms
 
         public bool UseSceneNumbering { get; set; }
         public int Runtime { get; set; }
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public int TmdbId { get; set; }
-        public DateTime? FirstAired { get; set; }
-        public DateTime? LastAired { get; set; }
+        public DateTime? FirstReleased { get; set; }
+        public DateTime? LastReleased { get; set; }
         public SeriesTypes SeriesType { get; set; }
         public string CleanTitle { get; set; }
         public string OriginalTitle { get; set; }
@@ -143,7 +140,7 @@ namespace Controllarr.Api.V3.Platforms
                        PendingPath = model.PendingPath,
                        QualityProfileId = model.QualityProfileId,
 
-                       SeasonFolder = model.RegionFolder,
+                       RegionFolder = model.RegionFolder,
                        Monitored = model.Monitored,
                        MonitorNewItems = model.MonitorNewItems,
                        CollectionStrategy = model.CollectionStrategy,
@@ -154,9 +151,9 @@ namespace Controllarr.Api.V3.Platforms
                        EncryptionPreference = model.EncryptionPreference,
 
                        UseSceneNumbering = model.UseSceneNumbering,
-                       TvdbId = model.CatalogId,
-                       FirstAired = model.FirstReleased,
-                       LastAired = model.LastReleased,
+                       CatalogId = model.CatalogId,
+                       FirstReleased = model.FirstReleased,
+                       LastReleased = model.LastReleased,
                        SeriesType = model.SeriesType,
                        CleanTitle = model.CleanTitle,
                        OriginalTitle = model.OriginalTitle,
@@ -213,7 +210,7 @@ namespace Controllarr.Api.V3.Platforms
                        Path = resource.Path,
                        QualityProfileId = resource.QualityProfileId,
 
-                       RegionFolder = resource.SeasonFolder,
+                       RegionFolder = resource.RegionFolder,
                        Monitored = resource.Monitored,
                        MonitorNewItems = resource.MonitorNewItems,
                        CollectionStrategy = resource.CollectionStrategy,
@@ -228,8 +225,8 @@ namespace Controllarr.Api.V3.Platforms
                                ? NzbDrone.Core.Games.EncryptionPreference.Encrypted
                                : NzbDrone.Core.Games.EncryptionPreference.NotEncrypted),
 
-                       CatalogId = resource.TvdbId,
-                       FirstReleased = resource.FirstAired,
+                       CatalogId = resource.CatalogId,
+                       FirstReleased = resource.FirstReleased,
                        SeriesType = resource.SeriesType,
                        CleanTitle = resource.CleanTitle,
                        OriginalTitle = resource.OriginalTitle,

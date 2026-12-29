@@ -95,7 +95,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenDailyParseResult()
         {
-            _parsedEpisodeInfo.AirDate = DateTime.Today.ToString(Game.RELEASE_DATE_FORMAT);
+            _parsedEpisodeInfo.ReleaseDate = DateTime.Today.ToString(Game.RELEASE_DATE_FORMAT);
         }
 
         private void GivenSceneNumberingSeries()
@@ -142,7 +142,7 @@ namespace NzbDrone.Core.Test.ParserTests.ParsingServiceTests
         public void should_fallback_to_daily_episode_lookup_when_search_criteria_episode_doesnt_match()
         {
             GivenDailySeries();
-            _parsedEpisodeInfo.AirDate = DateTime.Today.AddDays(-5).ToString(Game.RELEASE_DATE_FORMAT);
+            _parsedEpisodeInfo.ReleaseDate = DateTime.Today.AddDays(-5).ToString(Game.RELEASE_DATE_FORMAT);
 
             Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 

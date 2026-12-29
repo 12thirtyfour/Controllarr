@@ -24,7 +24,7 @@ function AddNewPlatformSearchResult({
   series,
 }: AddNewPlatformSearchResultProps) {
   const {
-    tvdbId,
+    catalogId,
     titleSlug,
     title: lookupTitle,
     originalTitle,
@@ -44,7 +44,7 @@ function AddNewPlatformSearchResult({
 
   const { preferredMetadataLanguage } = useMetadataSourceSettingsValues();
   const language = useLanguageById(preferredMetadataLanguage);
-  const isExistingSeries = useExistingPlatform(tvdbId);
+  const isExistingSeries = useExistingPlatform(catalogId);
   const isSmallScreen = useAppDimension('isSmallScreen');
   const [isNewAddPlatformModalOpen, setIsNewAddPlatformModalOpen] =
     useState(false);
@@ -128,7 +128,7 @@ function AddNewPlatformSearchResult({
                 to={`https://www.igdb.com/search?q=${encodeURIComponent(
                   title
                 )}`}
-                aria-label={translate('ViewSeriesOnTvdb', { title })}
+                aria-label={title}
                 onPress={handleCatalogLinkPress}
               >
                 <Icon name={icons.EXTERNAL_LINK} size={16} aria-hidden={true} />

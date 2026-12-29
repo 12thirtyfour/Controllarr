@@ -31,7 +31,7 @@ namespace NzbDrone.Update.UpdateEngine
 
         public void Start(AppType appType, string installationFolder)
         {
-            _logger.Info("Starting Sonarr");
+            _logger.Info("Starting Controllarr");
             if (appType == AppType.Service)
             {
                 try
@@ -40,7 +40,7 @@ namespace NzbDrone.Update.UpdateEngine
                 }
                 catch (InvalidOperationException e)
                 {
-                    _logger.Warn("Couldn't start Sonarr Service (Most likely due to permission issues). falling back to console.", e);
+                    _logger.Warn("Couldn't start Controllarr Service (Most likely due to permission issues). falling back to console.", e);
                     StartConsole(installationFolder);
                 }
             }
@@ -56,18 +56,18 @@ namespace NzbDrone.Update.UpdateEngine
 
         private void StartService()
         {
-            _logger.Info("Starting Sonarr service");
+            _logger.Info("Starting Controllarr service");
             _serviceProvider.Start(ServiceProvider.SERVICE_NAME);
         }
 
         private void StartWinform(string installationFolder)
         {
-            Start(installationFolder, ProcessProvider.SONARR_PROCESS_NAME.ProcessNameToExe());
+            Start(installationFolder, ProcessProvider.CONTROLLARR_PROCESS_NAME.ProcessNameToExe());
         }
 
         private void StartConsole(string installationFolder)
         {
-            Start(installationFolder, ProcessProvider.SONARR_CONSOLE_PROCESS_NAME.ProcessNameToExe());
+            Start(installationFolder, ProcessProvider.CONTROLLARR_CONSOLE_PROCESS_NAME.ProcessNameToExe());
         }
 
         private void Start(string installationFolder, string fileName)

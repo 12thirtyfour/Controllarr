@@ -56,7 +56,7 @@ namespace NzbDrone.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew()
                                                            .With(h => h.Quality = new QualityModel(Quality.UnverifiedRaw))
-                                                           .With(h => h.AirDate = null)
+                                                           .With(h => h.ReleaseDate = null)
                                                            .Build();
 
             _remoteEpisode = new RemoteGame();

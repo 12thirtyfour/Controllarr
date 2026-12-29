@@ -149,14 +149,14 @@ namespace Controllarr.Api.V5.Queue
                     "added",
                     "downloadClient",
                     "episode",
-                    "episode.airDateUtc",
+                    "episode.releaseDateUtc",
                     "episode.title",
-                    "episodes.airDateUtc",
+                    "episodes.releaseDateUtc",
                     "episodes.title",
                     "game",
-                    "game.airDateUtc",
+                    "game.releaseDateUtc",
                     "game.title",
-                    "games.airDateUtc",
+                    "games.releaseDateUtc",
                     "games.title",
                     "estimatedCompletionTime",
                     "indexer",
@@ -327,10 +327,10 @@ namespace Controllarr.Api.V5.Queue
                 case "episode":
                 case "game":
                     return q => q.Episodes?.FirstOrDefault();
-                case "episode.airDateUtc":
-                case "episodes.airDateUtc":
-                case "game.airDateUtc":
-                case "games.airDateUtc":
+                case "episode.releaseDateUtc":
+                case "episodes.releaseDateUtc":
+                case "game.releaseDateUtc":
+                case "games.releaseDateUtc":
                     return q => q.Episodes?.FirstOrDefault()?.ReleaseDateUtc ?? DateTime.MinValue;
                 case "episode.title":
                 case "episodes.title":

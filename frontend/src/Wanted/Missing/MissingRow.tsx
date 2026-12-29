@@ -24,8 +24,8 @@ interface MissingRowProps {
   sceneSeasonNumber?: number;
   sceneGameNumber?: number;
   sceneAbsoluteGameNumber?: number;
-  airDate?: string;
-  airDateUtc?: string;
+  releaseDate?: string;
+  releaseDateUtc?: string;
   lastSearchTime?: string;
   title: string;
   columns: Column[];
@@ -35,8 +35,8 @@ function MissingRow({
   id,
   seriesId,
   romFileId = 0,
-  airDate,
-  airDateUtc,
+  releaseDate,
+  releaseDateUtc,
   lastSearchTime,
   title,
   columns,
@@ -104,13 +104,17 @@ function MissingRow({
           );
         }
 
-        if (name === 'episodes.airDateUtc') {
+        if (name === 'games.releaseDateUtc') {
           return (
-            <RelativeDateCell key={name} date={airDateUtc} airDate={airDate} />
+            <RelativeDateCell
+              key={name}
+              date={releaseDateUtc}
+              releaseDate={releaseDate}
+            />
           );
         }
 
-        if (name === 'episodes.lastSearchTime') {
+        if (name === 'games.lastSearchTime') {
           return (
             <RelativeDateCell
               key={name}

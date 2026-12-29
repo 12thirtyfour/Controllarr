@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Test.Download.DownloadClientTests.UTorrentTests
                                               Port = 2222,
                                               Username = "admin",
                                               Password = "pass",
-                                              TvCategory = "roms"
+                                              RomCategory = "roms"
                                           };
 
             _queued = new UTorrentTorrent

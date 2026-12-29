@@ -9,7 +9,6 @@ import styles from './RelativeDateCell.module.css';
 interface RelativeDateCellProps {
   className?: string;
   date?: string;
-  airDate?: string;
   releaseDate?: string;
   includeSeconds?: boolean;
   includeTime?: boolean;
@@ -20,7 +19,6 @@ function RelativeDateCell(props: RelativeDateCellProps) {
   const {
     className = styles.cell,
     date,
-    airDate,
     releaseDate,
     includeSeconds = false,
     includeTime = false,
@@ -31,7 +29,7 @@ function RelativeDateCell(props: RelativeDateCellProps) {
   const { showRelativeDates, shortDateFormat, longDateFormat, timeFormat } =
     useUiSettingsValues();
 
-  const effectiveDate = releaseDate || airDate || date;
+  const effectiveDate = releaseDate || date;
 
   if (effectiveDate) {
     const trimmed = effectiveDate.trim();

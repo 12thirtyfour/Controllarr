@@ -27,8 +27,7 @@ namespace NzbDrone.Core.Parser.Model
         public int[] EpisodeNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
         public decimal[] SpecialAbsoluteEpisodeNumbers { get; set; }
-        public string AirDate { get; set; }
-        public string ReleaseDate { get => AirDate; set => AirDate = value; }
+        public string ReleaseDate { get; set; }
         public List<Language> Languages { get; set; }
         public bool FullSeason { get; set; }
         public bool IsPartialSeason { get; set; }
@@ -56,7 +55,7 @@ namespace NzbDrone.Core.Parser.Model
         {
             get
             {
-                return !string.IsNullOrWhiteSpace(AirDate);
+                return !string.IsNullOrWhiteSpace(ReleaseDate);
             }
 
             private set
@@ -80,7 +79,7 @@ namespace NzbDrone.Core.Parser.Model
         {
             get
             {
-                return ((AirDate.IsNullOrWhiteSpace() &&
+                return ((ReleaseDate.IsNullOrWhiteSpace() &&
                        SeriesTitle.IsNullOrWhiteSpace() &&
                        (EpisodeNumbers.Length == 0 || SeasonNumber == 0)) || (!SeriesTitle.IsNullOrWhiteSpace() && Special)) ||
                        (EpisodeNumbers.Length == 1 && EpisodeNumbers[0] == 0);
@@ -132,7 +131,7 @@ namespace NzbDrone.Core.Parser.Model
 
             if (IsDaily && EpisodeNumbers.Empty())
             {
-                gameString = string.Format("{0}", AirDate);
+                gameString = string.Format("{0}", ReleaseDate);
             }
             else if (FullSeason)
             {

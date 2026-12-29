@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Test.ParserTests
         public void Setup()
         {
             _parsedGameInfo = Builder<ParsedGameInfo>.CreateNew()
-                                                        .With(p => p.AirDate = null)
+                                                        .With(p => p.ReleaseDate = null)
                                                         .Build();
 
             _platform = Builder<Platform>.CreateNew()
@@ -29,7 +29,7 @@ namespace NzbDrone.Core.Test.ParserTests
 
         private void GivenDatedParsedGameInfo()
         {
-            _parsedGameInfo.AirDate = "2018-05-21";
+            _parsedGameInfo.ReleaseDate = "2018-05-21";
         }
 
         [Test]

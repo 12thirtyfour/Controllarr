@@ -118,7 +118,7 @@ namespace Controllarr.Http.Authentication
                         !configFileProvider.IsOidcConfigured())
                     {
                         options.Authority = "https://localhost";
-                        options.ClientId = "Sonarr";
+                        options.ClientId = "Controllarr";
 
                         return;
                     }

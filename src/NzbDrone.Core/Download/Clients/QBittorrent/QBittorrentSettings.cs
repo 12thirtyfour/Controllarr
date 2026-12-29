@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using FluentValidation;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Annotations;
@@ -20,8 +22,8 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                 .WithMessage("Password must be empty when using API Key.")
                 .When(c => c.ApiKey.IsNotNullOrWhiteSpace());
 
-            RuleFor(c => c.TvCategory).Matches(@"^([^\\\/](\/?[^\\\/])*)?$").WithMessage(@"Can not contain '\', '//', or start/end with '/'");
-            RuleFor(c => c.TvImportedCategory).Matches(@"^([^\\\/](\/?[^\\\/])*)?$").WithMessage(@"Can not contain '\', '//', or start/end with '/'");
+            RuleFor(c => c.RomCategory).Matches(@"^([^\\\/](\/?[^\\\/])*)?$").WithMessage(@"Can not contain '\', '//', or start/end with '/'");
+            RuleFor(c => c.RomImportedCategory).Matches(@"^([^\\\/](\/?[^\\\/])*)?$").WithMessage(@"Can not contain '\', '//', or start/end with '/'");
         }
     }
 
@@ -33,7 +35,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         {
             Host = "localhost";
             Port = 8080;
-            TvCategory = "roms";
+            RomCategory = "roms";
         }
 
         [FieldDefinition(0, Label = "Host", Type = FieldType.Textbox)]
@@ -60,16 +62,16 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         public string Password { get; set; }
 
         [FieldDefinition(7, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientSettingsCategoryHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(8, Label = "PostImportCategory", Type = FieldType.Textbox, Advanced = true, HelpText = "DownloadClientSettingsPostImportCategoryHelpText")]
-        public string TvImportedCategory { get; set; }
+        public string RomImportedCategory { get; set; }
 
         [FieldDefinition(9, Label = "DownloadClientSettingsRecentPriority", Type = FieldType.Select, SelectOptions = typeof(QBittorrentPriority), HelpText = "DownloadClientSettingsRecentPriorityEpisodeHelpText")]
-        public int RecentTvPriority { get; set; }
+        public int RecentRomPriority { get; set; }
 
         [FieldDefinition(10, Label = "DownloadClientSettingsOlderPriority", Type = FieldType.Select, SelectOptions = typeof(QBittorrentPriority), HelpText = "DownloadClientSettingsOlderPriorityEpisodeHelpText")]
-        public int OlderTvPriority { get; set; }
+        public int OlderRomPriority { get; set; }
 
         [FieldDefinition(11, Label = "DownloadClientSettingsInitialState", Type = FieldType.Select, SelectOptions = typeof(QBittorrentState), HelpText = "DownloadClientQbittorrentSettingsInitialStateHelpText")]
         public int InitialState { get; set; }
@@ -85,6 +87,29 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         [FieldDefinition(15, Label = "DownloadClientQbittorrentSettingsAddSeriesTags", Type = FieldType.Checkbox, HelpText = "DownloadClientQbittorrentSettingsAddSeriesTagsHelpText")]
         public bool AddSeriesTags { get; set; }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyString(legacyData, "tvImportedCategory", out var tvImportedCategory))
+            {
+                RomImportedCategory = tvImportedCategory;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "recentTvPriority", out var recentTvPriority))
+            {
+                RecentRomPriority = recentTvPriority;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "olderTvPriority", out var olderTvPriority))
+            {
+                OlderRomPriority = olderTvPriority;
+            }
+        }
 
         public override NzbDroneValidationResult Validate()
         {

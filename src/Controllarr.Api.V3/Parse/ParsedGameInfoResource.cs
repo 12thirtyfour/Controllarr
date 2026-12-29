@@ -16,7 +16,7 @@ namespace Controllarr.Api.V3.Parse
         public int[] EpisodeNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
         public decimal[] SpecialAbsoluteEpisodeNumbers { get; set; }
-        public string AirDate { get; set; }
+        public string ReleaseDate { get; set; }
         public List<Language> Languages { get; set; }
         public bool FullSeason { get; set; }
         public bool IsPartialSeason { get; set; }
@@ -61,7 +61,7 @@ namespace Controllarr.Api.V3.Parse
                 EpisodeNumbers = model.EpisodeNumbers,
                 AbsoluteEpisodeNumbers = model.AbsoluteEpisodeNumbers,
                 SpecialAbsoluteEpisodeNumbers = model.SpecialAbsoluteEpisodeNumbers,
-                AirDate = model.AirDate,
+                ReleaseDate = model.ReleaseDate,
                 Languages = model.Languages,
                 FullSeason = model.FullSeason,
                 IsPartialSeason = model.IsPartialSeason,

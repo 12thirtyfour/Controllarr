@@ -57,7 +57,7 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
         [Test]
         public void should_return_warning_if_sorting_is_enabled()
         {
-            _clientStatus.SortingMode = "TV";
+            _clientStatus.SortingMode = "ROMs";
 
             Subject.Check().ShouldBeWarning();
         }

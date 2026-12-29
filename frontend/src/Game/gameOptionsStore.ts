@@ -56,7 +56,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           isSortable: true,
         },
         {
-          name: 'airDateUtc',
+          name: 'releaseDateUtc',
           label: () => translate('ReleaseDate'),
           isVisible: true,
           isSortable: true,

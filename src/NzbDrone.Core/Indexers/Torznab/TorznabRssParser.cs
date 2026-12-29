@@ -129,7 +129,7 @@ namespace NzbDrone.Core.Indexers.Torznab
 
             if (torrentInfo != null)
             {
-                torrentInfo.TvdbId = GetTvdbId(item);
+                torrentInfo.CatalogId = GetTvdbId(item);
                 torrentInfo.IndexerFlags = GetFlags(item);
             }
 

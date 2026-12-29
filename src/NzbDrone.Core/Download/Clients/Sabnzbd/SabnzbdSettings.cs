@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using FluentValidation;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Annotations;
@@ -25,9 +27,9 @@ namespace NzbDrone.Core.Download.Clients.Sabnzbd
                                     .WithMessage("Password is required when API key is not configured")
                                     .When(c => string.IsNullOrWhiteSpace(c.ApiKey));
 
-            RuleFor(c => c.TvCategory).NotEmpty()
-                                      .WithMessage("A category is recommended")
-                                      .AsWarning();
+            RuleFor(c => c.RomCategory).NotEmpty()
+                                       .WithMessage("A category is recommended")
+                                       .AsWarning();
         }
     }
 
@@ -39,9 +41,9 @@ namespace NzbDrone.Core.Download.Clients.Sabnzbd
         {
             Host = "localhost";
             Port = 8080;
-            TvCategory = "roms";
-            RecentTvPriority = (int)SabnzbdPriority.Default;
-            OlderTvPriority = (int)SabnzbdPriority.Default;
+            RomCategory = "roms";
+            RecentRomPriority = (int)SabnzbdPriority.Default;
+            OlderRomPriority = (int)SabnzbdPriority.Default;
         }
 
         [FieldDefinition(0, Label = "Host", Type = FieldType.Textbox)]
@@ -69,13 +71,31 @@ namespace NzbDrone.Core.Download.Clients.Sabnzbd
         public string Password { get; set; }
 
         [FieldDefinition(7, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientSettingsCategoryHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(8, Label = "DownloadClientSettingsRecentPriority", Type = FieldType.Select, SelectOptions = typeof(SabnzbdPriority), HelpText = "DownloadClientSettingsRecentPriorityEpisodeHelpText")]
-        public int RecentTvPriority { get; set; }
+        public int RecentRomPriority { get; set; }
 
         [FieldDefinition(9, Label = "DownloadClientSettingsOlderPriority", Type = FieldType.Select, SelectOptions = typeof(SabnzbdPriority), HelpText = "DownloadClientSettingsOlderPriorityEpisodeHelpText")]
-        public int OlderTvPriority { get; set; }
+        public int OlderRomPriority { get; set; }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "recentTvPriority", out var recentTvPriority))
+            {
+                RecentRomPriority = recentTvPriority;
+            }
+
+            if (TryGetLegacyInt32(legacyData, "olderTvPriority", out var olderTvPriority))
+            {
+                OlderRomPriority = olderTvPriority;
+            }
+        }
 
         public override NzbDroneValidationResult Validate()
         {

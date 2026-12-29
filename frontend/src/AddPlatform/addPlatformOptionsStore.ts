@@ -136,7 +136,7 @@ export interface AddPlatformOptions {
   monitor: SeriesMonitor;
   qualityProfileId: number;
   seriesType: SeriesType;
-  seasonFolder: boolean;
+  regionFolder: boolean;
   collectionStrategy: string;
   revisionPreference: string;
   encryptionPreference: string;
@@ -163,7 +163,7 @@ const { useOptions, useOption, setOption } =
       monitor: 'none',
       qualityProfileId: 1,
       seriesType: 'standard',
-      seasonFolder: true,
+      regionFolder: true,
       collectionStrategy: 'oneGameOneRom',
       revisionPreference: 'latestRevision',
       encryptionPreference: 'notEncrypted',

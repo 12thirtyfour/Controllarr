@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using NzbDrone.Common.Extensions;
@@ -13,15 +15,15 @@ namespace NzbDrone.Core.Download.Clients.DownloadStation
             RuleFor(c => c.Host).ValidHost();
             RuleFor(c => c.Port).InclusiveBetween(1, 65535);
 
-            RuleFor(c => c.TvDirectory).Matches(@"^(?!/).+")
-                                       .When(c => c.TvDirectory.IsNotNullOrWhiteSpace())
-                                       .WithMessage("Cannot start with /");
+            RuleFor(c => c.RomDirectory).Matches(@"^(?!/).+")
+                                        .When(c => c.RomDirectory.IsNotNullOrWhiteSpace())
+                                        .WithMessage("Cannot start with /");
 
-            RuleFor(c => c.TvCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
+            RuleFor(c => c.RomCategory).Matches(@"^\.?[-a-z]*$", RegexOptions.IgnoreCase).WithMessage("Allowed characters a-z and -");
 
-            RuleFor(c => c.TvCategory).Empty()
-                                      .When(c => c.TvDirectory.IsNotNullOrWhiteSpace())
-                                      .WithMessage("Cannot use Category and Directory");
+            RuleFor(c => c.RomCategory).Empty()
+                                       .When(c => c.RomDirectory.IsNotNullOrWhiteSpace())
+                                       .WithMessage("Cannot use Category and Directory");
         }
     }
 
@@ -46,10 +48,10 @@ namespace NzbDrone.Core.Download.Clients.DownloadStation
         public string Password { get; set; }
 
         [FieldDefinition(5, Label = "Category", Type = FieldType.Textbox, HelpText = "DownloadClientSettingsCategorySubFolderHelpText")]
-        public string TvCategory { get; set; }
+        public string RomCategory { get; set; }
 
         [FieldDefinition(6, Label = "Directory", Type = FieldType.Textbox, HelpText = "DownloadClientDownloadStationSettingsDirectoryHelpText")]
-        public string TvDirectory { get; set; }
+        public string RomDirectory { get; set; }
 
         public DownloadStationSettings()
         {
@@ -60,6 +62,19 @@ namespace NzbDrone.Core.Download.Clients.DownloadStation
         public override NzbDroneValidationResult Validate()
         {
             return new NzbDroneValidationResult(Validator.Validate(this));
+        }
+
+        protected override void ApplyLegacyJsonData(IReadOnlyDictionary<string, JsonElement> legacyData)
+        {
+            if (TryGetLegacyString(legacyData, "tvCategory", out var tvCategory))
+            {
+                RomCategory = tvCategory;
+            }
+
+            if (TryGetLegacyString(legacyData, "tvDirectory", out var tvDirectory))
+            {
+                RomDirectory = tvDirectory;
+            }
         }
     }
 }

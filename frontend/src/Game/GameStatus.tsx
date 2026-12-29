@@ -28,10 +28,10 @@ function GameStatus({
   const queueItem = useQueueItemForGame(gameId);
   const romFile = useRomFile(romFileId);
 
-  const { airDateUtc, grabbed, monitored } = game || {};
+  const { releaseDateUtc, grabbed, monitored } = game || {};
   const hasRomFile = !!romFile;
   const isQueued = !!queueItem;
-  const hasAired = isBefore(airDateUtc);
+  const hasAired = isBefore(releaseDateUtc);
 
   if (!game) {
     return null;
@@ -86,7 +86,7 @@ function GameStatus({
     );
   }
 
-  if (!airDateUtc) {
+  if (!releaseDateUtc) {
     const label = translate('Unknown');
 
     return (

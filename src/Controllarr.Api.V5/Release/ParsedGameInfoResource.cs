@@ -19,7 +19,7 @@ public class ParsedGameInfoResource
     public int? SeasonNumber { get; set; }
     public List<int> SeasonNumbers { get; set; } = [];
     public int SeasonPart { get; set; }
-    public string? AirDate { get; set; }
+    public string? ReleaseDate { get; set; }
     public int[] GameNumbers { get; set; } = [];
     public int[] AbsoluteGameNumbers { get; set; } = [];
     public decimal[] SpecialAbsoluteGameNumbers { get; set; } = [];
@@ -60,7 +60,7 @@ public static class ParsedGameInfoResourceMapper
             SeasonNumber = parsedEpisodeInfo.SeasonNumber,
             SeasonNumbers = parsedEpisodeInfo.SeasonNumbers,
             SeasonPart = parsedEpisodeInfo.SeasonPart,
-            AirDate = parsedEpisodeInfo.AirDate,
+            ReleaseDate = parsedEpisodeInfo.ReleaseDate,
             GameNumbers = parsedEpisodeInfo.EpisodeNumbers,
             AbsoluteGameNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers,
             SpecialAbsoluteGameNumbers = parsedEpisodeInfo.SpecialAbsoluteEpisodeNumbers,
