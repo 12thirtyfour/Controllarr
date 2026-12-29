@@ -49,6 +49,7 @@ namespace NzbDrone.Core.Messaging.Commands
 
         private readonly CommandQueue _commandQueue;
         private readonly ConcurrentDictionary<int, CancellationTokenSource> _runningCancellationTokens = new ConcurrentDictionary<int, CancellationTokenSource>();
+        private readonly object _cancellationLock = new object();
 
         public CommandQueueManager(ICommandRepository repo,
                                    IServiceFactory serviceFactory,
@@ -236,25 +237,27 @@ namespace NzbDrone.Core.Messaging.Commands
         public CancellationToken RegisterRunning(int id)
         {
             var cts = new CancellationTokenSource();
-            if (_runningCancellationTokens.TryGetValue(id, out var existing))
+            CancellationTokenSource existing;
+            lock (_cancellationLock)
             {
-                _runningCancellationTokens[id] = cts;
-                existing.Dispose();
-            }
-            else
-            {
+                _runningCancellationTokens.TryGetValue(id, out existing);
                 _runningCancellationTokens[id] = cts;
             }
+
+            existing?.Dispose();
 
             return cts.Token;
         }
 
         public void UnregisterRunning(int id)
         {
-            if (_runningCancellationTokens.TryRemove(id, out var cts))
+            CancellationTokenSource cts;
+            lock (_cancellationLock)
             {
-                cts.Dispose();
+                _runningCancellationTokens.TryRemove(id, out cts);
             }
+
+            cts?.Dispose();
         }
 
         public void CancelRunning(CommandModel command, string message)
@@ -274,9 +277,12 @@ namespace NzbDrone.Core.Messaging.Commands
             var command = _commandQueue.Find(id);
             if (command?.Status == CommandStatus.Started)
             {
-                if (_runningCancellationTokens.TryGetValue(id, out var cts))
+                lock (_cancellationLock)
                 {
-                    cts.Cancel();
+                    if (_runningCancellationTokens.TryGetValue(id, out var cts))
+                    {
+                        cts.Cancel();
+                    }
                 }
 
                 CancelRunning(command, "Cancelled");

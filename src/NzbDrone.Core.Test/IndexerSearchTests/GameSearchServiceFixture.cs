@@ -69,6 +69,13 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_game_by_ids()
         {
+            var game1 = new Game { Id = 1, PlatformId = SeriesId, Title = "Game 1", RomFileId = 0 };
+            var game2 = new Game { Id = 2, PlatformId = SeriesId, Title = "Game 2", RomFileId = 0 };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Game> { game1, game2 });
+
             var command = new GameSearchCommand(new List<int> { 1, 2 }) { Trigger = CommandTrigger.Manual };
 
             Subject.Execute(command);
@@ -97,8 +104,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Returns(series);
 
             Mocker.GetMock<IGameService>()
-                  .Setup(e => e.GetEpisode(601))
-                  .Returns(hackGame);
+                  .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Game> { hackGame });
 
             Mocker.GetMock<IRomHackAutomationService>()
                   .Setup(p => p.TryAcquirePatchForGame(series, hackGame, true))
@@ -135,8 +142,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                   .Returns(series);
 
             Mocker.GetMock<IGameService>()
-                  .Setup(e => e.GetEpisode(602))
-                  .Returns(hackGame);
+                  .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Game> { hackGame });
 
             Mocker.GetMock<IRomHackAutomationService>()
                   .Setup(p => p.TryAcquirePatchForGame(series, hackGame, true))
@@ -191,9 +198,11 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         [Test]
         public void should_skip_deleted_game_id_during_game_search_command()
         {
+            var existingGame = new Game { Id = 562828, PlatformId = SeriesId, Title = "Existing Game" };
+
             Mocker.GetMock<IGameService>()
-                  .Setup(e => e.GetEpisode(562827))
-                  .Throws(new ModelNotFoundException(typeof(Game), 562827));
+                  .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Game> { existingGame });
 
             Subject.Execute(new GameSearchCommand(new List<int> { 562827, 562828 }));
 
@@ -233,11 +242,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var missingGame = new Game { Id = 702, PlatformId = SeriesId, Title = "The Legend of Zelda", RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisode(701))
-                  .Returns(importedGame);
-            Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisode(702))
-                  .Returns(missingGame);
+                  .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Returns(new List<Game> { importedGame, missingGame });
 
             Subject.Execute(new GameSearchCommand(new List<int> { 701, 702 }) { Trigger = CommandTrigger.Manual });
 

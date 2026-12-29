@@ -8,16 +8,6 @@ using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Games
 {
-    public class SdCardExportRequestResource
-    {
-        public SdCardDeviceProfile Profile { get; set; }
-        public string TargetMountPath { get; set; } = string.Empty;
-        public bool Overwrite { get; set; }
-        public bool OptimizeFormatsForDevice { get; set; }
-        public bool IncludeBios { get; set; }
-        public List<SdCardExportItem> Items { get; set; } = new List<SdCardExportItem>();
-    }
-
     public class SdCardLibraryPlatformResource
     {
         public int Id { get; set; }
@@ -75,13 +65,6 @@ namespace Controllarr.Api.V5.Games
             _episodeService = episodeService;
             _biosService = biosService;
             _saveFileConverterService = saveFileConverterService ?? new SaveFileConverterService();
-        }
-
-        [HttpGet("profiles")]
-        [Produces("application/json")]
-        public ActionResult<IReadOnlyList<SdCardProfileDescriptor>> GetProfiles()
-        {
-            return Ok(_sdCardExporterService.GetSupportedProfiles());
         }
 
         [HttpGet("library-profiles")]
@@ -349,153 +332,6 @@ namespace Controllarr.Api.V5.Games
                     }
                 }
             }
-        }
-
-        [HttpPost]
-        [Consumes("application/json")]
-        [Produces("application/json")]
-        public ActionResult<SdCardExportResult> Export([FromBody] SdCardExportRequestResource? request)
-        {
-            if (request == null || string.IsNullOrWhiteSpace(request.TargetMountPath))
-            {
-                return BadRequest("TargetMountPath is required.");
-            }
-
-            if (request.Items != null)
-            {
-                var allowedDirectories = GetAllowedSourceDirectories();
-
-                foreach (var item in request.Items)
-                {
-                    if (item == null)
-                    {
-                        continue;
-                    }
-
-                    if (!IsSafeRelativeSegment(item.PlatformFolder) ||
-                        !IsSafeRelativeSegment(item.RegionFolder) ||
-                        (!string.IsNullOrWhiteSpace(item.CanonicalBiosFileName) &&
-                         (item.CanonicalBiosFileName.Contains("..", StringComparison.Ordinal) ||
-                          Path.GetFileName(item.CanonicalBiosFileName) != item.CanonicalBiosFileName)))
-                    {
-                        return BadRequest("Export item contains invalid destination path segments.");
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(item.SourceFilePath) &&
-                        !IsAllowedExportSourcePath(item.SourceFilePath, allowedDirectories))
-                    {
-                        return BadRequest($"SourceFilePath is outside configured library or BIOS directories: {item.SourceFilePath}");
-                    }
-                }
-            }
-
-            if (request.IncludeBios && request.Items != null)
-            {
-                foreach (var item in request.Items)
-                {
-                    if (item == null || string.IsNullOrWhiteSpace(item.SourceFilePath))
-                    {
-                        continue;
-                    }
-
-                    if (item.IsBios || NzbDrone.Core.Games.RegionHelper.IsBios(item.SourceFilePath, item.GameTitle))
-                    {
-                        item.IsBios = true;
-                        if (string.IsNullOrWhiteSpace(item.CanonicalBiosFileName))
-                        {
-                            var fileName = Path.GetFileName(item.SourceFilePath);
-                            item.CanonicalBiosFileName = _biosService != null &&
-                                                         _biosService.TryGetBiosFile(fileName, out var matchedBios, item.PlatformFolder) &&
-                                                         !string.IsNullOrWhiteSpace(matchedBios.FileName)
-                                ? matchedBios.FileName
-                                : fileName;
-                        }
-                    }
-                }
-            }
-
-            var result = _sdCardExporterService.ExportToSdCard(
-                request.Profile,
-                request.TargetMountPath,
-                request.Items,
-                request.Overwrite,
-                request.OptimizeFormatsForDevice);
-
-            return Ok(result);
-        }
-
-        private List<string> GetAllowedSourceDirectories()
-        {
-            var directories = new List<string>();
-
-            if (_seriesService != null)
-            {
-                foreach (var series in _seriesService.GetAllSeries() ?? new List<Platform>())
-                {
-                    if (!string.IsNullOrWhiteSpace(series?.Path))
-                    {
-                        directories.Add(NormalizeDirectoryPrefix(series.Path));
-                    }
-                }
-            }
-
-            if (_biosService != null)
-            {
-                foreach (var bios in _biosService.GetCatalog() ?? new List<BiosFile>())
-                {
-                    if (!string.IsNullOrWhiteSpace(bios?.ResolvedPath))
-                    {
-                        var dir = Path.GetDirectoryName(bios.ResolvedPath);
-                        if (!string.IsNullOrWhiteSpace(dir))
-                        {
-                            directories.Add(NormalizeDirectoryPrefix(dir));
-                        }
-                    }
-                }
-            }
-
-            return directories.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        }
-
-        private bool IsAllowedExportSourcePath(string sourceFilePath, List<string> allowedDirectories)
-        {
-            if (string.IsNullOrWhiteSpace(sourceFilePath) || sourceFilePath.Contains("..", StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            string fullPath;
-            try
-            {
-                fullPath = Path.GetFullPath(sourceFilePath);
-            }
-            catch
-            {
-                return false;
-            }
-
-            if (_seriesService == null && _biosService == null)
-            {
-                return true;
-            }
-
-            return allowedDirectories.Any(dir => fullPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
-        }
-
-        private static string NormalizeDirectoryPrefix(string path)
-        {
-            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar;
-        }
-
-        private static bool IsSafeRelativeSegment(string? segment)
-        {
-            if (string.IsNullOrWhiteSpace(segment))
-            {
-                return true;
-            }
-
-            return !segment.Contains("..", StringComparison.Ordinal) &&
-                   !Path.IsPathRooted(segment);
         }
     }
 }

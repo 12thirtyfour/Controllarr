@@ -4,7 +4,6 @@ export const CHECK = 'check';
 export const DEVICE = 'device';
 export const KEY_VALUE_LIST = 'keyValueList';
 export const MONITOR_EPISODES_SELECT = 'monitorGamesSelect';
-export const MONITOR_NEW_ITEMS_SELECT = 'monitorNewItemsSelect';
 export const FLOAT = 'float';
 export const NUMBER = 'number';
 export const OAUTH = 'oauth';
@@ -16,10 +15,7 @@ export const LANGUAGE_SELECT = 'languageSelect';
 export const DOWNLOAD_CLIENT_SELECT = 'downloadClientSelect';
 export const ROOT_FOLDER_SELECT = 'rootFolderSelect';
 export const SELECT = 'select';
-export const SERIES_TAG = 'seriesTag';
 export const DYNAMIC_SELECT = 'dynamicSelect';
-export const SERIES_TYPE_SELECT = 'seriesTypeSelect';
-export const SEASON_TYPE_SELECT = 'seasonTypeSelect';
 export const TAG = 'tag';
 export const TEXT = 'text';
 export const TEXT_AREA = 'textArea';
@@ -34,7 +30,6 @@ export const all = [
   DEVICE,
   KEY_VALUE_LIST,
   MONITOR_EPISODES_SELECT,
-  MONITOR_NEW_ITEMS_SELECT,
   FLOAT,
   NUMBER,
   OAUTH,
@@ -45,9 +40,7 @@ export const all = [
   ROOT_FOLDER_SELECT,
   LANGUAGE_SELECT,
   SELECT,
-  SERIES_TAG,
   DYNAMIC_SELECT,
-  SERIES_TYPE_SELECT,
   TAG,
   TEXT,
   TEXT_AREA,
@@ -64,7 +57,6 @@ export type InputType =
   | 'device'
   | 'keyValueList'
   | 'monitorGamesSelect'
-  | 'monitorNewItemsSelect'
   | 'file'
   | 'float'
   | 'number'
@@ -77,13 +69,10 @@ export type InputType =
   | 'downloadClientSelect'
   | 'rootFolderSelect'
   | 'select'
-  | 'seriesTag'
   | 'dynamicSelect'
-  | 'seriesTypeSelect'
   | 'tag'
   | 'text'
   | 'textArea'
   | 'textTag'
   | 'tagSelect'
-  | 'umask'
-  | 'seasonTypeSelect';
+  | 'umask';

@@ -109,6 +109,14 @@ function TextArea({
   }, [selectionChanged]);
 
   useEffect(() => {
+    return () => {
+      if (selectionTimeout.current) {
+        clearTimeout(selectionTimeout.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     window.addEventListener('mouseup', handleDocumentMouseUp);
 
     return () => {

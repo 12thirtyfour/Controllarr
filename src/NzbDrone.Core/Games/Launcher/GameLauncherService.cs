@@ -1156,7 +1156,7 @@ namespace NzbDrone.Core.Games.Launcher
                         psi.ArgumentList.Add(descriptor.RomPath);
                     }
 
-                    Process.Start(psi);
+                    using var process = Process.Start(psi);
 
                     return new DesktopLaunchResult
                     {

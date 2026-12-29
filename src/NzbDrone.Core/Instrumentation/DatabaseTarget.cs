@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Data.Common;
 using System.Data.SQLite;
 using NLog;
 using NLog.Common;
@@ -104,7 +105,7 @@ namespace NzbDrone.Core.Instrumentation
                     WritePostgresLog(log, connectionInfo.ConnectionString);
                 }
             }
-            catch (SQLiteException ex)
+            catch (DbException ex)
             {
                 InternalLogger.Error("Unable to save log event to database: {0}", ex);
                 throw;
@@ -145,8 +146,8 @@ namespace NzbDrone.Core.Instrumentation
                     sqlCommand.Parameters.Add(new SQLiteParameter("Message", DbType.String) { Value = log.Message });
                     sqlCommand.Parameters.Add(new SQLiteParameter("Time", DbType.DateTime) { Value = log.Time.ToUniversalTime() });
                     sqlCommand.Parameters.Add(new SQLiteParameter("Logger", DbType.String) { Value = log.Logger });
-                    sqlCommand.Parameters.Add(new SQLiteParameter("Exception", DbType.String) { Value = log.Exception });
-                    sqlCommand.Parameters.Add(new SQLiteParameter("ExceptionType", DbType.String) { Value = log.ExceptionType });
+                    sqlCommand.Parameters.Add(new SQLiteParameter("Exception", DbType.String) { Value = log.Exception == null ? DBNull.Value : log.Exception });
+                    sqlCommand.Parameters.Add(new SQLiteParameter("ExceptionType", DbType.String) { Value = log.ExceptionType == null ? DBNull.Value : log.ExceptionType });
                     sqlCommand.Parameters.Add(new SQLiteParameter("Level", DbType.String) { Value = log.Level });
                     sqlCommand.ExecuteNonQuery();
                 }

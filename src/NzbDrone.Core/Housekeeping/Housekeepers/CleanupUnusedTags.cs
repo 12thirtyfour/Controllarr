@@ -27,6 +27,12 @@ namespace NzbDrone.Core.Housekeeping.Housekeepers
                 .Distinct()
                 .ToArray();
 
+            if (usedTags.Length == 0)
+            {
+                mapper.Execute("DELETE FROM \"Tags\"");
+                return;
+            }
+
             var usedTagsList = string.Join(",", usedTags.Select(d => d.ToString()).ToArray());
 
             if (_database.DatabaseType == DatabaseType.PostgreSQL)

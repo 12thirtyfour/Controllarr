@@ -18,8 +18,8 @@ namespace NzbDrone.Core.Download
         {
             try
             {
-                var reader = new StreamReader(new MemoryStream(fileContent));
-
+                using (var stream = new MemoryStream(fileContent))
+                using (var reader = new StreamReader(stream))
                 using (var xmlTextReader = XmlReader.Create(reader,
                            new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, IgnoreComments = true }))
                 {

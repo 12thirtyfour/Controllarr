@@ -40,7 +40,7 @@ export const useDeleteRomFile = (id: number, gameEntity: GameEntity) => {
   const queryClient = useQueryClient();
 
   const { mutate, error, isPending } = useApiMutation<unknown, void>({
-    path: `/episodeFile/${id}`,
+    path: `/romfile/${id}`,
     method: 'DELETE',
     mutationOptions: {
       onSuccess: () => {

@@ -65,13 +65,7 @@ namespace NzbDrone.Core.Dat
         public List<DatSeedFile> Files { get; set; } = new List<DatSeedFile>();
     }
 
-    public interface IDatSeedService
-    {
-        int ImportSeedBundleIfPresent(string explicitPath = null);
-        int ExportSeedBundle(string outputPath);
-    }
-
-    public class DatSeedService : IDatSeedService, IHandle<ApplicationStartedEvent>
+    public class DatSeedService : IHandle<ApplicationStartedEvent>
     {
         public const string SeedFileName = "dat-seed.json.gz";
 

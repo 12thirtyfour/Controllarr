@@ -13,24 +13,24 @@ using NzbDrone.Core.Security;
 
 namespace NzbDrone.Core.Configuration
 {
-    public enum ConfigKey
-    {
-        DownloadedEpisodesFolder
-    }
-
     public class ConfigService : IConfigService
     {
+        private static readonly object CacheLock = new object();
+        private static Dictionary<string, string> _cache;
+
         private readonly IConfigRepository _repository;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
-        private static Dictionary<string, string> _cache;
 
         public ConfigService(IConfigRepository repository, IEventAggregator eventAggregator, Logger logger)
         {
             _repository = repository;
             _eventAggregator = eventAggregator;
             _logger = logger;
-            _cache = new Dictionary<string, string>();
+            lock (CacheLock)
+            {
+                _cache = new Dictionary<string, string>();
+            }
         }
 
         private Dictionary<string, object> AllWithDefaults()
@@ -650,9 +650,14 @@ namespace NzbDrone.Core.Configuration
             key = key.ToLowerInvariant();
             Ensure.That(key, () => key).IsNotNullOrWhiteSpace();
 
-            EnsureCache();
+            string dbValue;
+            lock (CacheLock)
+            {
+                EnsureCache();
+                _cache.TryGetValue(key, out dbValue);
+            }
 
-            if (_cache.TryGetValue(key, out var dbValue) && dbValue != null && !string.IsNullOrEmpty(dbValue))
+            if (dbValue != null && !string.IsNullOrEmpty(dbValue))
             {
                 return dbValue;
             }
@@ -699,7 +704,7 @@ namespace NzbDrone.Core.Configuration
 
         private void EnsureCache()
         {
-            lock (_cache)
+            lock (CacheLock)
             {
                 if (!_cache.Any())
                 {
@@ -711,7 +716,7 @@ namespace NzbDrone.Core.Configuration
 
         private static void ClearCache()
         {
-            lock (_cache)
+            lock (CacheLock)
             {
                 _cache = new Dictionary<string, string>();
             }

@@ -572,7 +572,23 @@ namespace NzbDrone.Core.Bios
                 using (var tarProcess = new Process { StartInfo = tarStartInfo })
                 {
                     tarProcess.Start();
-                    if (tarProcess.WaitForExit(10000) && tarProcess.ExitCode == 0)
+                    tarProcess.BeginOutputReadLine();
+                    tarProcess.BeginErrorReadLine();
+                    if (!tarProcess.WaitForExit(10000))
+                    {
+                        try
+                        {
+                            tarProcess.Kill(entireProcessTree: true);
+                        }
+                        catch (Exception)
+                        {
+                            // Best effort process termination
+                        }
+
+                        return false;
+                    }
+
+                    if (tarProcess.ExitCode == 0)
                     {
                         return true;
                     }

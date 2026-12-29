@@ -160,9 +160,10 @@ export const useReprocessInteractiveImportItems = () => {
 
   const reprocessInteractiveImportItems = useCallback(
     (ids: number[]) => {
-      const [, currentData] = queryClient.getQueriesData<InteractiveImport[]>({
+      const queries = queryClient.getQueriesData<InteractiveImport[]>({
         queryKey: ['/manualimport'],
-      })[0];
+      });
+      const currentData = queries[0]?.[1];
 
       if (!currentData) {
         return;

@@ -266,6 +266,29 @@ export default function PlatformIndexPosters({
     ref,
   ]);
 
+  const itemData = useMemo<CellItemData>(
+    () => ({
+      layout: {
+        columnCount,
+        padding,
+        posterWidth,
+        posterHeight,
+      },
+      items,
+      sortKey,
+      isSelectMode,
+    }),
+    [
+      columnCount,
+      padding,
+      posterWidth,
+      posterHeight,
+      items,
+      sortKey,
+      isSelectMode,
+    ]
+  );
+
   return (
     <div ref={measureRef}>
       <Grid<CellItemData>
@@ -281,17 +304,7 @@ export default function PlatformIndexPosters({
         columnWidth={columnWidth}
         rowCount={Math.ceil(items.length / columnCount)}
         rowHeight={rowHeight}
-        itemData={{
-          layout: {
-            columnCount,
-            padding,
-            posterWidth,
-            posterHeight,
-          },
-          items,
-          sortKey,
-          isSelectMode,
-        }}
+        itemData={itemData}
       >
         {Cell}
       </Grid>

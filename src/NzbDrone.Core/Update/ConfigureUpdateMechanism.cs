@@ -9,11 +9,7 @@ using NzbDrone.Core.Messaging.Events;
 
 namespace NzbDrone.Core.Update
 {
-    public interface IUpdaterConfigProvider
-    {
-    }
-
-    public class UpdaterConfigProvider : IUpdaterConfigProvider, IHandle<ApplicationStartedEvent>
+    public class UpdaterConfigProvider : IHandle<ApplicationStartedEvent>
     {
         private readonly Logger _logger;
         private readonly IConfigFileProvider _configFileProvider;

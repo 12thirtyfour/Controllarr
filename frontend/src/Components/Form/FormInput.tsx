@@ -33,18 +33,9 @@ import LanguageSelectInput, {
 import MonitorGamesSelectInput, {
   MonitorGamesSelectInputProps,
 } from './Select/MonitorGamesSelectInput';
-import MonitorNewItemsSelectInput, {
-  MonitorNewItemsSelectInputProps,
-} from './Select/MonitorNewItemsSelectInput';
-import PlatformTypeSelectInput, {
-  PlatformTypeSelectInputProps,
-} from './Select/PlatformTypeSelectInput';
 import ProviderDataSelectInput, {
   ProviderOptionSelectInputProps,
 } from './Select/ProviderOptionSelectInput';
-import RegionTypeSelectInput, {
-  RegionTypeSelectInputProps,
-} from './Select/RegionTypeSelectInput';
 import RootFolderSelectInput, {
   RootFolderSelectInputProps,
 } from './Select/RootFolderSelectInput';
@@ -74,16 +65,12 @@ const componentMap: Record<InputType, ElementType> = {
   keyValueList: KeyValueListInput,
   languageSelect: LanguageSelectInput,
   monitorGamesSelect: MonitorGamesSelectInput,
-  monitorNewItemsSelect: MonitorNewItemsSelectInput,
   number: NumberInput,
   oauth: OAuthInput,
   password: PasswordInput,
   path: PathInput,
   rootFolderSelect: RootFolderSelectInput,
-  seasonTypeSelect: RegionTypeSelectInput,
   select: EnhancedSelectInput,
-  seriesTag: PlatformTagInput,
-  seriesTypeSelect: PlatformTypeSelectInput,
   tag: PlatformTagInput,
   tagSelect: TagSelectInput,
   text: TextInput,
@@ -120,8 +107,6 @@ type PickProps<V, C extends InputType> = C extends 'autoComplete'
   ? LanguageSelectInputProps
   : C extends 'monitorGamesSelect'
   ? MonitorGamesSelectInputProps
-  : C extends 'monitorNewItemsSelect'
-  ? MonitorNewItemsSelectInputProps
   : C extends 'number'
   ? NumberInputProps
   : C extends 'oauth'
@@ -132,15 +117,9 @@ type PickProps<V, C extends InputType> = C extends 'autoComplete'
   ? PathInputProps
   : C extends 'rootFolderSelect'
   ? RootFolderSelectInputProps
-  : C extends 'seasonTypeSelect'
-  ? RegionTypeSelectInputProps
   : C extends 'select'
   ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
     EnhancedSelectInputProps<any, V>
-  : C extends 'seriesTag'
-  ? PlatformTagInputProps<V>
-  : C extends 'seriesTypeSelect'
-  ? PlatformTypeSelectInputProps
   : C extends 'tag'
   ? PlatformTagInputProps<V>
   : C extends 'tagSelect'

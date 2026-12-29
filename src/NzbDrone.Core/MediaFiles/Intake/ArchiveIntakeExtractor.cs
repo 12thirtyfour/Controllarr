@@ -663,7 +663,22 @@ namespace NzbDrone.Core.MediaFiles.Intake
                         continue;
                     }
 
-                    proc.WaitForExit(120000);
+                    proc.BeginOutputReadLine();
+                    proc.BeginErrorReadLine();
+                    if (!proc.WaitForExit(120000))
+                    {
+                        try
+                        {
+                            proc.Kill(entireProcessTree: true);
+                        }
+                        catch (Exception)
+                        {
+                            // Best effort process termination
+                        }
+
+                        continue;
+                    }
+
                     if (proc.ExitCode == 0)
                     {
                         foreach (var file in Directory.GetFiles(destinationDirectory, "*", SearchOption.AllDirectories))

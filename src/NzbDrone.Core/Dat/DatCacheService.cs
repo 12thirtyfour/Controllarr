@@ -43,11 +43,35 @@ namespace NzbDrone.Core.Dat
 
         private readonly IMainDatabase _database;
         private readonly IEventAggregator _eventAggregator;
+        private readonly object _datFileMetadataCacheLock = new object();
+        private List<DatFile> _cachedDatFileMetadata;
 
         public DatCacheService(IMainDatabase database, IEventAggregator eventAggregator = null)
         {
             _database = database;
             _eventAggregator = eventAggregator;
+        }
+
+        private List<DatFile> GetCachedDatFileMetadata(System.Data.IDbConnection connection)
+        {
+            lock (_datFileMetadataCacheLock)
+            {
+                if (_cachedDatFileMetadata != null)
+                {
+                    return _cachedDatFileMetadata;
+                }
+
+                _cachedDatFileMetadata = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
+                return _cachedDatFileMetadata;
+            }
+        }
+
+        private void InvalidateDatFileMetadataCache()
+        {
+            lock (_datFileMetadataCacheLock)
+            {
+                _cachedDatFileMetadata = null;
+            }
         }
 
         public DatFile Insert(DatFile datFile, List<DatEntry> datEntries)
@@ -347,6 +371,7 @@ namespace NzbDrone.Core.Dat
 
                 var syncedEntryCount = totalInsertedCount + entriesToUpdate.Count;
                 transaction.Commit();
+                InvalidateDatFileMetadataCache();
                 if (syncedEntryCount > 0)
                 {
                     _eventAggregator?.PublishEvent(new DatDatabaseUpdatedEvent(primaryEventFile, syncedEntryCount));
@@ -399,7 +424,13 @@ namespace NzbDrone.Core.Dat
 
             using (var connection = _database.OpenConnection())
             {
-                return connection.Execute(sql);
+                var deleted = connection.Execute(sql);
+                if (deleted > 0)
+                {
+                    InvalidateDatFileMetadataCache();
+                }
+
+                return deleted;
             }
         }
 
@@ -464,6 +495,7 @@ namespace NzbDrone.Core.Dat
                     connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
                     var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
                     transaction.Commit();
+                    InvalidateDatFileMetadataCache();
                     return deleted;
                 }
             }
@@ -497,6 +529,7 @@ namespace NzbDrone.Core.Dat
                     connection.Execute($@"DELETE FROM ""DatEntries"" WHERE ""DatFileId"" IN ({idList})", transaction: transaction);
                     var deleted = connection.Execute($@"DELETE FROM ""DatFiles"" WHERE ""Id"" IN ({idList})", transaction: transaction);
                     transaction.Commit();
+                    InvalidateDatFileMetadataCache();
                     return deleted;
                 }
             }
@@ -573,6 +606,7 @@ namespace NzbDrone.Core.Dat
                     }
 
                     transaction.Commit();
+                    InvalidateDatFileMetadataCache();
                 }
 
                 return idsToDelete.Count + rowsToUpdate.Count;
@@ -820,7 +854,7 @@ namespace NzbDrone.Core.Dat
             }
         }
 
-        private static List<int> GetMatchedDatFileIds(System.Data.IDbConnection connection, string platformSlug, string platformName, string libretroSystemName)
+        private List<int> GetMatchedDatFileIds(System.Data.IDbConnection connection, string platformSlug, string platformName, string libretroSystemName)
         {
             var slug = (platformSlug ?? string.Empty).Trim().ToLowerInvariant();
             var name = (platformName ?? slug).Trim().ToLowerInvariant();
@@ -831,7 +865,7 @@ namespace NzbDrone.Core.Dat
                 return new List<int>();
             }
 
-            var datFiles = connection.Query<DatFile>(@"SELECT ""Id"", ""Name"", ""Description"", ""Category"" FROM ""DatFiles""").ToList();
+            var datFiles = GetCachedDatFileMetadata(connection);
             var matchedFileIds = new List<int>();
 
             foreach (var file in datFiles)
@@ -1074,7 +1108,7 @@ namespace NzbDrone.Core.Dat
             }
         }
 
-        private static DatEntry FindByChdSha1WithConnection(
+        private DatEntry FindByChdSha1WithConnection(
             System.Data.IDbConnection connection,
             string normChdSha1,
             string platformSlug,
@@ -1314,7 +1348,7 @@ namespace NzbDrone.Core.Dat
             return null;
         }
 
-        private static DatEntry FindBestMatchWithConnection(
+        private DatEntry FindBestMatchWithConnection(
             System.Data.IDbConnection connection,
             string crc32,
             string md5,

@@ -224,25 +224,28 @@ namespace NzbDrone.Core.MediaFiles
             }
 
             var videoFilesStopwatch = Stopwatch.StartNew();
-            MigrateLegacySeasonFolders(series);
 
+            List<RomFile> seriesFiles = null;
             HashSet<string> existingMappedFiles = null;
             if (_mediaFileService != null && series.Id > 0)
             {
                 try
                 {
-                    var mapped = _mediaFileService.GetFilesBySeries(series.Id);
-                    if (mapped != null && mapped.Count > 0)
-                    {
-                        existingMappedFiles = new HashSet<string>(
-                            mapped.Select(f => Path.Combine(series.Path, f.RelativePath)),
-                            PathEqualityComparer.Instance);
-                    }
+                    seriesFiles = _mediaFileService.GetFilesBySeries(series.Id);
                 }
                 catch (Exception ex)
                 {
                     _logger.Debug(ex, "Unable to load existing mapped files for {0}", series);
                 }
+            }
+
+            MigrateLegacySeasonFolders(series, seriesFiles);
+
+            if (seriesFiles != null && seriesFiles.Count > 0)
+            {
+                existingMappedFiles = new HashSet<string>(
+                    seriesFiles.Select(f => Path.Combine(series.Path, f.RelativePath)),
+                    PathEqualityComparer.Instance);
             }
 
             ExtractCollectionArchives(series, existingMappedFiles);
@@ -265,7 +268,7 @@ namespace NzbDrone.Core.MediaFiles
 
             CleanMediaFiles(series, mediaFileList);
 
-            var seriesFiles = _mediaFileService.GetFilesBySeries(series.Id);
+            seriesFiles ??= new List<RomFile>();
             var unmappedFiles = MediaFileService.FilterExistingFiles(mediaFileList, seriesFiles, series);
 
             var decisionsStopwatch = Stopwatch.StartNew();
@@ -273,11 +276,14 @@ namespace NzbDrone.Core.MediaFiles
             decisionsStopwatch.Stop();
             _logger.Trace("Import decisions complete for: {0} [{1}]", series, decisionsStopwatch.Elapsed);
             HandleCorruptArchives(series, decisions);
-            _importApprovedEpisodes.Import(decisions, false);
+            var importResults = _importApprovedEpisodes.Import(decisions, false);
             NzbDrone.Core.MediaFiles.LibraryImport.UnmanagedDiskScanner.FlushFileHashCache();
 
-            // Refresh existing files after import in case any files were moved or upgraded
-            seriesFiles = _mediaFileService.GetFilesBySeries(series.Id);
+            // Refresh existing files after import only if decisions were processed and any files may have been moved or upgraded
+            if (decisions != null && decisions.Count > 0 && (importResults == null || importResults.Any(r => r.Result == ImportResultType.Imported)))
+            {
+                seriesFiles = _mediaFileService.GetFilesBySeries(series.Id) ?? seriesFiles;
+            }
 
             // Update existing files that have a different file size
 
@@ -726,7 +732,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void MigrateLegacySeasonFolders(Platform series)
+        private void MigrateLegacySeasonFolders(Platform series, List<RomFile> preloadedMappedFiles = null)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path) || !_diskProvider.FolderExists(series.Path))
             {
@@ -795,7 +801,7 @@ namespace NzbDrone.Core.MediaFiles
                 try
                 {
                     var migratedPairSet = migratedPrefixes.ToHashSet();
-                    var mappedFiles = _mediaFileService.GetFilesBySeries(series.Id);
+                    var mappedFiles = preloadedMappedFiles ?? _mediaFileService.GetFilesBySeries(series.Id);
                     var updatedFiles = new List<RomFile>();
                     foreach (var file in mappedFiles)
                     {

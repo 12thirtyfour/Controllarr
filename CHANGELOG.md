@@ -4,6 +4,23 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-29
+
+### Fixed, Optimized & Cleaned Up
+- **Backend Reliability, Handle/Stream Safety & Persistence Fixes (`GameLauncherService.cs`, `ArchiveIntakeExtractor.cs`, `BiosService.Download.cs`, `ConfigService.cs`, `CommandQueueManager.cs`, `TorrentRssParser.cs`, `NewznabRssParser.cs`, `TorznabRssParser.cs`, `ReleasePushController.cs`, `CleanupUnusedTags.cs`, `DatabaseTarget.cs`, `NzbValidationService.cs`)**:
+  - Disposed fire-and-forget `Process` handles in `GameLauncherService.LaunchGame` and `MemoryStream`/`StreamReader` in `NzbValidationService.Validate`.
+  - Drained stdout/stderr asynchronously and killed timed-out processes in `ArchiveIntakeExtractor.TryExtractWithNativeSevenZip` and `BiosService.ExtractArchive`.
+  - Replaced mutable `_cache` locking in `ConfigService` with a dedicated `CacheLock`, synchronized `CommandQueueManager` cancellation/disposal with `_cancellationLock`, added null guards in RSS parsers and `ReleasePushController`, fixed empty `usedTags` SQL in `CleanupUnusedTags`, and handled `DbException`/`DBNull.Value` in `DatabaseTarget`.
+- **Backend Hot-Path Performance Optimizations (`DatCacheService.cs`, `DiskScanService.cs`, `DownloadedGamesImportService.cs`, `UnmanagedDiskScanner.Hashing.cs`, `RomIntakePipeline.cs`, `GameSearchService.cs`)**:
+  - Added thread-safe in-memory `DatFiles` metadata caching in `DatCacheService` invalidated on DAT mutations/syncs.
+  - Preloaded `GetFilesBySeries` once in `DiskScanService.ScanInternal`, deferred/removed duplicate recursive `GetFiles` calls in `DownloadedGamesImportService`, eliminated redundant `Crc32` fallback DB queries and double archive opens in `UnmanagedDiskScanner.Hashing.cs`, indexed `RomIntakePipeline` library file hashes for `O(1)` lookup, and batched `GameSearchService.Execute` with `GetEpisodes(message.GameIds)`.
+- **Frontend API v5 Routes, Sort Keys, Timer Cleanup & Memoization (`useRomFiles.ts`, `RootFolderModalContent.tsx`, `missingOptionsStore.ts`, `blocklistOptionsStore.ts`, `historyOptionsStore.ts`, `useOAuth.ts`, `TextArea.tsx`, `useInteractiveImport.ts`, `SignalRListener.tsx`, `PlatformIndexPosters.tsx`, `PlatformIndexOverviews.tsx`)**:
+  - Fixed `DELETE /romfile/${id}` and `GET /platform/${seriesId}/folder` routes, aligned Wanted/Blocklist/History sort keys with v5 controllers, added unmount/timeout/rejection cleanup in `useOAuth` and `TextArea`, guarded empty `getQueriesData` in `useInteractiveImport`, and memoized `itemData` / `SignalRListener` updates.
+- **Orphaned Dead Code Removal**:
+  - Removed unreferenced backend files/enums/interfaces/endpoints (`OtherExtraFileRenamer.cs`, `PlatformStatusType`, `PlatformTypes`, `ConfigKey`, `IUpdaterConfigProvider`, `IDatSeedService`, and legacy `/sdcardexport` endpoints in `SdCardExportController.cs`) and 16 unreachable frontend component/style/utility files plus unused TV-era icon/input constants.
+
+---
+
 ## 2026-12-25
 
 ### Fixed

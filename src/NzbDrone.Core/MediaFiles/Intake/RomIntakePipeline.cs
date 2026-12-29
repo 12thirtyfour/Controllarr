@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Channels;
@@ -522,6 +523,111 @@ namespace NzbDrone.Core.MediaFiles.Intake
             }
         }
 
+        private static readonly ConditionalWeakTable<Dictionary<int, List<RomFile>>, LibraryFileHashIndex> BatchLibraryHashIndices =
+            new ConditionalWeakTable<Dictionary<int, List<RomFile>>, LibraryFileHashIndex>();
+
+        private sealed class LibraryFileHashIndex
+        {
+            public object SyncRoot { get; } = new object();
+            public bool Initialized { get; set; }
+            public Dictionary<string, RomFile> ByReleaseHash { get; } = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<string, RomFile> ByChdHash { get; } = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<long, List<RomFile>> BySize { get; } = new Dictionary<long, List<RomFile>>();
+
+            public void EnsureInitialized(IEnumerable<RomFile> libraryFiles)
+            {
+                lock (SyncRoot)
+                {
+                    if (Initialized)
+                    {
+                        return;
+                    }
+
+                    foreach (var libraryFile in libraryFiles)
+                    {
+                        if (libraryFile == null)
+                        {
+                            continue;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(libraryFile.ReleaseHash))
+                        {
+                            ByReleaseHash.TryAdd(libraryFile.ReleaseHash.Trim(), libraryFile);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(libraryFile.ChdHash))
+                        {
+                            ByChdHash.TryAdd(libraryFile.ChdHash.Trim(), libraryFile);
+                        }
+
+                        if (!BySize.TryGetValue(libraryFile.Size, out var sizeList))
+                        {
+                            sizeList = new List<RomFile>();
+                            BySize[libraryFile.Size] = sizeList;
+                        }
+
+                        sizeList.Add(libraryFile);
+                    }
+
+                    Initialized = true;
+                }
+            }
+
+            public RomFile FindByHashes(string crc32, string sha1, string md5, string sha256, string chdSha1)
+            {
+                lock (SyncRoot)
+                {
+                    if (!string.IsNullOrWhiteSpace(crc32) && ByReleaseHash.TryGetValue(crc32.Trim(), out var match))
+                    {
+                        return match;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(sha1) && ByReleaseHash.TryGetValue(sha1.Trim(), out match))
+                    {
+                        return match;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(md5) && ByReleaseHash.TryGetValue(md5.Trim(), out match))
+                    {
+                        return match;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(sha256) && ByReleaseHash.TryGetValue(sha256.Trim(), out match))
+                    {
+                        return match;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(chdSha1) && ByChdHash.TryGetValue(chdSha1.Trim(), out match))
+                    {
+                        return match;
+                    }
+                }
+
+                return null;
+            }
+
+            public void UpdateFileHashes(RomFile libraryFile)
+            {
+                if (libraryFile == null)
+                {
+                    return;
+                }
+
+                lock (SyncRoot)
+                {
+                    if (!string.IsNullOrWhiteSpace(libraryFile.ReleaseHash))
+                    {
+                        ByReleaseHash.TryAdd(libraryFile.ReleaseHash.Trim(), libraryFile);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(libraryFile.ChdHash))
+                    {
+                        ByChdHash.TryAdd(libraryFile.ChdHash.Trim(), libraryFile);
+                    }
+                }
+            }
+        }
+
         public RomFile FindMatchingLibraryFile(
             string filePath,
             long fileSize,
@@ -575,31 +681,43 @@ namespace NzbDrone.Core.MediaFiles.Intake
                 return null;
             }
 
-            var platformById = allPlatforms.ToDictionary(s => s.Id);
+            var hashIndex = libraryFilesByPlatformCache != null
+                ? BatchLibraryHashIndices.GetOrCreateValue(libraryFilesByPlatformCache)
+                : new LibraryFileHashIndex();
+            hashIndex.EnsureInitialized(libraryFiles);
+
             hashes.TryGetValue("CRC32", out var crc32);
             hashes.TryGetValue("SHA-1", out var sha1);
             hashes.TryGetValue("MD5", out var md5);
             hashes.TryGetValue("SHA-256", out var sha256);
             hashes.TryGetValue("CHD-SHA1", out var chdSha1);
 
-            foreach (var libraryFile in libraryFiles)
+            var directHashMatch = hashIndex.FindByHashes(crc32, sha1, md5, sha256, chdSha1);
+            if (directHashMatch != null)
             {
-                if (!string.IsNullOrWhiteSpace(libraryFile.ReleaseHash) &&
-                    (string.Equals(libraryFile.ReleaseHash, crc32, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, sha1, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, md5, StringComparison.OrdinalIgnoreCase) ||
-                     string.Equals(libraryFile.ReleaseHash, sha256, StringComparison.OrdinalIgnoreCase)))
+                return directHashMatch;
+            }
+
+            if (!allowDiskBackfill)
+            {
+                return null;
+            }
+
+            List<RomFile> sizeCandidates;
+            lock (hashIndex.SyncRoot)
+            {
+                if (!hashIndex.BySize.TryGetValue(fileSize, out var candidates) || candidates.Count == 0)
                 {
-                    return libraryFile;
+                    return null;
                 }
 
-                if (!string.IsNullOrWhiteSpace(libraryFile.ChdHash) &&
-                    !string.IsNullOrWhiteSpace(chdSha1) &&
-                    string.Equals(libraryFile.ChdHash, chdSha1, StringComparison.OrdinalIgnoreCase))
-                {
-                    return libraryFile;
-                }
+                sizeCandidates = candidates.ToList();
+            }
 
+            var platformById = allPlatforms.ToDictionary(s => s.Id);
+
+            foreach (var libraryFile in sizeCandidates)
+            {
                 var hasComparableReleaseHash = !string.IsNullOrWhiteSpace(libraryFile.ReleaseHash) &&
                                                (!string.IsNullOrWhiteSpace(crc32) ||
                                                 !string.IsNullOrWhiteSpace(sha1) ||
@@ -609,11 +727,6 @@ namespace NzbDrone.Core.MediaFiles.Intake
                                            !string.IsNullOrWhiteSpace(chdSha1);
 
                 if (hasComparableReleaseHash || hasComparableChdHash)
-                {
-                    continue;
-                }
-
-                if (!allowDiskBackfill || libraryFile.Size != fileSize)
                 {
                     continue;
                 }
@@ -670,6 +783,8 @@ namespace NzbDrone.Core.MediaFiles.Intake
 
                 if (updatedHash)
                 {
+                    hashIndex.UpdateFileHashes(libraryFile);
+
                     try
                     {
                         _mediaFileService.Update(libraryFile);

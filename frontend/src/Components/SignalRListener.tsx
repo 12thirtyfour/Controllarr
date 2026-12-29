@@ -412,8 +412,8 @@ const updateQueryClientItem = <T extends ModelBase>(
 
     const itemIndex = oldData.findIndex((item) => item.id === updatedItem.id);
 
-    if (itemIndex === -1 && addMissing) {
-      return [...oldData, updatedItem];
+    if (itemIndex === -1) {
+      return addMissing ? [...oldData, updatedItem] : oldData;
     }
 
     return oldData.map((item) => {

@@ -11,7 +11,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
-      sortKey: 'time',
+      sortKey: 'date',
       sortDirection: 'descending',
       columns: [
         {
@@ -34,7 +34,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
         {
           name: 'protocol',
           label: () => translate('Source'),
-          isSortable: true,
+          isSortable: false,
           isVisible: true,
         },
         {

@@ -24,13 +24,13 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           isVisible: true,
         },
         {
-          name: 'games.airDateUtc',
+          name: 'episodes.airDateUtc',
           label: () => translate('ReleaseDate'),
           isSortable: true,
           isVisible: true,
         },
         {
-          name: 'games.lastSearchTime',
+          name: 'episodes.lastSearchTime',
           label: () => translate('LastSearched'),
           isSortable: true,
           isVisible: false,

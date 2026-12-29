@@ -303,7 +303,7 @@ namespace NzbDrone.Core.Indexers.Torznab
 
         protected string TryGetTorznabAttribute(XElement item, string key, string defaultValue = "")
         {
-            var attrElement = item.Elements(ns + "attr").FirstOrDefault(e => e.Attribute("name").Value.Equals(key, StringComparison.OrdinalIgnoreCase));
+            var attrElement = item.Elements(ns + "attr").FirstOrDefault(e => e.Attribute("name")?.Value.Equals(key, StringComparison.OrdinalIgnoreCase) == true);
             if (attrElement != null)
             {
                 var attrValue = attrElement.Attribute("value");
@@ -325,7 +325,7 @@ namespace NzbDrone.Core.Indexers.Torznab
 
         protected List<string> TryGetMultipleTorznabAttributes(XElement item, string key)
         {
-            var attrElements = item.Elements(ns + "attr").Where(e => e.Attribute("name").Value.Equals(key, StringComparison.OrdinalIgnoreCase));
+            var attrElements = item.Elements(ns + "attr").Where(e => e.Attribute("name")?.Value.Equals(key, StringComparison.OrdinalIgnoreCase) == true);
             var results = new List<string>();
 
             foreach (var element in attrElements)

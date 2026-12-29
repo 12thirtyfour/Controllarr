@@ -70,7 +70,6 @@ import {
   LayoutList,
   ListChecks,
   ListFilter,
-  ListOrdered,
   Loader,
   LogOut,
   Menu,
@@ -105,9 +104,6 @@ import {
 } from 'lucide-react';
 import {
   CalendarCutoffNotMet,
-  CalendarPremiere,
-  CalendarSeasonFinale,
-  CalendarSeriesFinale,
   CalendarSpecial,
 } from './customIcons';
 
@@ -153,8 +149,6 @@ export const FATAL = CircleX;
 export const FILE = File;
 export const FILE_MISSING = FileQuestion;
 export const FILTER = ListFilter;
-export const FINALE_SEASON = CalendarSeasonFinale;
-export const FINALE_SERIES = CalendarSeriesFinale;
 export const FLAG = Flag;
 export const FOOTNOTE = Asterisk;
 export const FOLDER = Folder;
@@ -197,7 +191,6 @@ export const PARSE = Calculator;
 export const PAUSED = Pause;
 export const PENDING = Clock;
 export const PIN = Pin;
-export const PREMIERE = CalendarPremiere;
 export const PROFILE = User;
 export const POSTER = LayoutGrid;
 export const QUEUED = Cloud;
@@ -210,13 +203,11 @@ export const REORDER = Menu;
 export const ROOT_FOLDER = FolderTree;
 export const RSS = Rss;
 export const SAVE = Save;
-export const SEASON_TYPE = ListOrdered;
 export const SCHEDULED = Clock;
 export const SCORE = UserPlus;
 export const SEARCH = Search;
 export const SERIES_CONTINUING = Play;
 export const SERIES_ENDED = CircleStop;
-export const SERIES_DELETED = TriangleAlert;
 export const SETTINGS = Settings;
 export const SHUTDOWN = Power;
 export const SORT = ArrowUpDown;

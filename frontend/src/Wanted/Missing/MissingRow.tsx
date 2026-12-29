@@ -104,13 +104,13 @@ function MissingRow({
           );
         }
 
-        if (name === 'games.airDateUtc') {
+        if (name === 'episodes.airDateUtc') {
           return (
             <RelativeDateCell key={name} date={airDateUtc} airDate={airDate} />
           );
         }
 
-        if (name === 'games.lastSearchTime') {
+        if (name === 'episodes.lastSearchTime') {
           return (
             <RelativeDateCell
               key={name}

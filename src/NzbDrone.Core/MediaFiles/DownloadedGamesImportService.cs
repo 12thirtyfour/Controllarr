@@ -142,9 +142,6 @@ namespace NzbDrone.Core.MediaFiles
             try
             {
                 var videoFiles = _diskScanService.GetVideoFiles(directoryInfo.FullName);
-                var rarFiles = _diskProvider.GetFiles(directoryInfo.FullName, true).Where(f =>
-                    Path.GetExtension(f).Equals(".rar",
-                        StringComparison.OrdinalIgnoreCase));
 
                 foreach (var videoFile in videoFiles)
                 {
@@ -170,6 +167,10 @@ namespace NzbDrone.Core.MediaFiles
                     _logger.Warn("Unimported ROM file detected: [{0}]", videoFile);
                     return false;
                 }
+
+                var rarFiles = _diskProvider.GetFiles(directoryInfo.FullName, true).Where(f =>
+                    Path.GetExtension(f).Equals(".rar",
+                        StringComparison.OrdinalIgnoreCase));
 
                 if (rarFiles.Any(f => _diskProvider.GetFileSize(f) > 10.Megabytes()))
                 {
@@ -445,11 +446,7 @@ namespace NzbDrone.Core.MediaFiles
             {
                 DeleteEmptySubdirectories(directoryInfo.FullName);
 
-                var isFolderEmpty = _diskProvider.FolderExists(directoryInfo.FullName) &&
-                                    !_diskScanService.GetVideoFiles(directoryInfo.FullName).Any() &&
-                                    !_diskProvider.GetFiles(directoryInfo.FullName, true).Any();
-
-                if (isFolderEmpty || ShouldDeleteFolder(directoryInfo, series))
+                if (_diskProvider.FolderExists(directoryInfo.FullName) && ShouldDeleteFolder(directoryInfo, series))
                 {
                     _logger.Debug("Deleting folder after importing valid files");
 

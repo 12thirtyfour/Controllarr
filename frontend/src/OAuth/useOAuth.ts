@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { type Error } from 'App/State/AppSectionState';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import requestAction from 'Utilities/requestAction';
@@ -37,11 +37,16 @@ interface WindowWithOAuth extends Window {
   onCompleteOauth?: (query: string, onComplete: () => void) => void;
 }
 
+const MAX_POLL_ATTEMPTS = 60;
+const POLL_INTERVAL_MS = 5000;
+
 function showOAuthWindow(
   url: string,
   payload: StartOAuthParams,
   poll = false,
-  ajaxOptions?: Record<string, unknown>
+  ajaxOptions?: Record<string, unknown>,
+  pollTimeoutRef?: MutableRefObject<ReturnType<typeof setTimeout> | undefined>,
+  isMountedRef?: MutableRefObject<boolean>
 ): Promise<QueryParams> {
   return new Promise((resolve, reject) => {
     const selfWindow = window as WindowWithOAuth;
@@ -70,25 +75,53 @@ function showOAuthWindow(
     }
 
     if (poll) {
+      let pollAttempts = 0;
+
+      const schedulePoll = () => {
+        if (isMountedRef && !isMountedRef.current) {
+          return;
+        }
+
+        const timeoutId = setTimeout(() => {
+          pollAction();
+        }, POLL_INTERVAL_MS);
+
+        if (pollTimeoutRef) {
+          pollTimeoutRef.current = timeoutId;
+        }
+      };
+
       const pollAction = () => {
+        if (isMountedRef && !isMountedRef.current) {
+          return;
+        }
+
+        pollAttempts += 1;
+
         requestAction({
           action: 'pollOAuth',
           queryParams: ajaxOptions,
           ...payload,
-        }).then((response: OAuthResponse) => {
-          if (response.success) {
-            resolve({});
-          } else {
-            setTimeout(() => {
-              pollAction();
-            }, 5000);
-          }
-        });
+        })
+          .then((response: OAuthResponse) => {
+            if (isMountedRef && !isMountedRef.current) {
+              return;
+            }
+
+            if (response.success) {
+              resolve({});
+            } else if (pollAttempts >= MAX_POLL_ATTEMPTS) {
+              reject(new Error('OAuth authorization timed out'));
+            } else {
+              schedulePoll();
+            }
+          })
+          .catch((error: unknown) => {
+            reject(error);
+          });
       };
 
-      setTimeout(() => {
-        pollAction();
-      }, 5000);
+      schedulePoll();
     } else {
       selfWindow.onCompleteOauth = function (
         query: string,
@@ -132,11 +165,26 @@ function executeIntermediateRequest(
 }
 
 const useOAuth = () => {
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const isMountedRef = useRef(true);
+
   const [oAuthState, setOAuthState] = useState<OAuthState>({
     authorizing: false,
     result: null,
     error: null,
   });
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const setOAuthValue = useCallback((values: Partial<OAuthState>) => {
     setOAuthState((prev) => ({ ...prev, ...values }));
@@ -187,7 +235,9 @@ const useOAuth = () => {
             intermediateResponse.oauthUrl,
             params,
             intermediateResponse.poll || false,
-            intermediateResponse
+            intermediateResponse,
+            pollTimeoutRef,
+            isMountedRef
           );
         }
 

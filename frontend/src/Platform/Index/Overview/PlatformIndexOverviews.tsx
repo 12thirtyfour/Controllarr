@@ -175,6 +175,18 @@ function PlatformIndexOverviews(props: PlatformIndexOverviewsProps) {
     }
   }, [jumpToCharacter, rowHeight, items, scrollerRef, listRef]);
 
+  const itemData = useMemo<RowItemData>(
+    () => ({
+      items,
+      sortKey,
+      posterWidth,
+      posterHeight,
+      rowHeight,
+      isSelectMode,
+    }),
+    [items, sortKey, posterWidth, posterHeight, rowHeight, isSelectMode]
+  );
+
   return (
     <div ref={measureRef}>
       <List<RowItemData>
@@ -188,14 +200,7 @@ function PlatformIndexOverviews(props: PlatformIndexOverviewsProps) {
         height={size.height}
         itemCount={items.length}
         itemSize={rowHeight}
-        itemData={{
-          items,
-          sortKey,
-          posterWidth,
-          posterHeight,
-          rowHeight,
-          isSelectMode,
-        }}
+        itemData={itemData}
       >
         {Row}
       </List>

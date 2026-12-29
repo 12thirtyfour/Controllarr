@@ -291,7 +291,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         {
                             var fallbackEntry = fallbackEntries[0];
                             var crc32Hex = fallbackEntry.Crc32.ToString("x8").ToLowerInvariant();
-                            var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                            var datMatch = datCacheService.FindBestMatch(crc32Hex);
                             if (IsHeaderCrcDatMatchPlausible(datMatch, fallbackEntry.Length, fallbackEntry.Name, allowCrc32Only: false))
                             {
                                 var verifiedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -333,7 +333,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         }
 
                         var crc32Hex = candidate.Crc32.ToString("x8").ToLowerInvariant();
-                        var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                        var datMatch = datCacheService.FindBestMatch(crc32Hex);
                         if (!IsHeaderCrcDatMatchPlausible(datMatch, candidate.Length, candidate.Name, allowCrc32Only: true))
                         {
                             continue;
@@ -369,7 +369,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                 }
 
                 var primaryDat = primary.Crc32 != 0
-                    ? (datCacheService?.FindBestMatch(hashes["CRC32"]) ?? datCacheService?.FindByCrc32(hashes["CRC32"]))
+                    ? datCacheService?.FindBestMatch(hashes["CRC32"])
                     : null;
                 if (primary.Crc32 != 0 &&
                     IsHeaderCrcDatMatchPlausible(primaryDat, primary.Length, primary.Name, allowCrc32Only: true) &&
@@ -434,7 +434,8 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
             List<(string FullName, string Name, long Size, long Crc)> romEntries;
             bool hasNestedArchive;
 
-            using (var archive = ArchiveFactory.OpenArchive(filePath))
+            var archive = ArchiveFactory.OpenArchive(filePath);
+            try
             {
                 nonDirEntries = archive.Entries
                     .Where(e => !e.IsDirectory && !string.IsNullOrWhiteSpace(e.Key))
@@ -456,65 +457,70 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     !ArchiveRepackService.IsJunkEntry(x.FullName, x.Name) &&
                     !RegionHelper.IsBios(x.Name, null, null, x.FullName) &&
                     ArchiveRepackService.IsArchiveExtension(Path.GetExtension(x.Name)));
-            }
 
-            if (romEntries.Count == 0)
-            {
-                if (hasNestedArchive)
+                if (romEntries.Count == 0)
                 {
-                    TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
-                    return;
-                }
-
-                if (datCacheService != null)
-                {
-                    var fallbackEntries = nonDirEntries
-                        .Where(x => x.Crc != 0 && IsBasicArchiveHashCandidate(x.FullName, x.Name, allowNestedArchives: false))
-                        .ToList();
-
-                    if (fallbackEntries.Count == 1)
+                    if (hasNestedArchive)
                     {
-                        var fallbackCandidate = fallbackEntries[0];
-                        var crc32Hex = ((uint)fallbackCandidate.Crc).ToString("x8").ToLowerInvariant();
-                        var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
-                        if (IsHeaderCrcDatMatchPlausible(datMatch, fallbackCandidate.Size, fallbackCandidate.Name, allowCrc32Only: false))
+                        archive.Dispose();
+                        archive = null;
+                        TryComputeNestedArchiveHashes(filePath, validExtensionSet, datCacheService, hashes);
+                        return;
+                    }
+
+                    if (datCacheService != null)
+                    {
+                        var fallbackEntries = nonDirEntries
+                            .Where(x => x.Crc != 0 && IsBasicArchiveHashCandidate(x.FullName, x.Name, allowNestedArchives: false))
+                            .ToList();
+
+                        if (fallbackEntries.Count == 1)
                         {
-                            using var archive = ArchiveFactory.OpenArchive(filePath);
-                            var entry = archive.Entries.FirstOrDefault(e =>
-                                !e.IsDirectory &&
-                                !string.IsNullOrWhiteSpace(e.Key) &&
-                                string.Equals(ArchiveRepackService.NormalizeArchiveEntryPath(e.Key), fallbackCandidate.FullName, StringComparison.OrdinalIgnoreCase));
-
-                            if (entry != null)
+                            var fallbackCandidate = fallbackEntries[0];
+                            var crc32Hex = ((uint)fallbackCandidate.Crc).ToString("x8").ToLowerInvariant();
+                            var datMatch = datCacheService.FindBestMatch(crc32Hex);
+                            if (IsHeaderCrcDatMatchPlausible(datMatch, fallbackCandidate.Size, fallbackCandidate.Name, allowCrc32Only: false))
                             {
-                                var verifiedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                                using (var entryStream = entry.OpenEntryStream())
-                                {
-                                    ComputeStreamHashes(entryStream, verifiedHashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(fallbackCandidate.Name)));
-                                }
+                                var entry = archive.Entries.FirstOrDefault(e =>
+                                    !e.IsDirectory &&
+                                    !string.IsNullOrWhiteSpace(e.Key) &&
+                                    string.Equals(ArchiveRepackService.NormalizeArchiveEntryPath(e.Key), fallbackCandidate.FullName, StringComparison.OrdinalIgnoreCase));
 
-                                if (StreamHashesMatchDatEntry(verifiedHashes, datMatch))
+                                if (entry != null)
                                 {
-                                    hashes["CRC32"] = crc32Hex;
-                                    hashes["ROM_NAME"] = fallbackCandidate.Name;
-                                    if (fallbackCandidate.Size > 0)
+                                    var verifiedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                                    using (var entryStream = entry.OpenEntryStream())
                                     {
-                                        hashes["ROM_SIZE"] = fallbackCandidate.Size.ToString();
+                                        ComputeStreamHashes(entryStream, verifiedHashes, computeCrc32: false, computeSha256: !OpticalDiscExtensions.Contains(Path.GetExtension(fallbackCandidate.Name)));
                                     }
 
-                                    foreach (var kvp in verifiedHashes)
+                                    if (StreamHashesMatchDatEntry(verifiedHashes, datMatch))
                                     {
-                                        hashes[kvp.Key] = kvp.Value;
-                                    }
+                                        hashes["CRC32"] = crc32Hex;
+                                        hashes["ROM_NAME"] = fallbackCandidate.Name;
+                                        if (fallbackCandidate.Size > 0)
+                                        {
+                                            hashes["ROM_SIZE"] = fallbackCandidate.Size.ToString();
+                                        }
 
-                                    return;
+                                        foreach (var kvp in verifiedHashes)
+                                        {
+                                            hashes[kvp.Key] = kvp.Value;
+                                        }
+
+                                        return;
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                return;
+                    return;
+                }
+            }
+            finally
+            {
+                archive?.Dispose();
             }
 
             if (datCacheService != null)
@@ -527,7 +533,7 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                     }
 
                     var crc32Hex = ((uint)candidate.Crc).ToString("x8").ToLowerInvariant();
-                    var datMatch = datCacheService.FindBestMatch(crc32Hex) ?? datCacheService.FindByCrc32(crc32Hex);
+                    var datMatch = datCacheService.FindBestMatch(crc32Hex);
                     if (!IsHeaderCrcDatMatchPlausible(datMatch, candidate.Size, candidate.Name, allowCrc32Only: true))
                     {
                         continue;

@@ -149,6 +149,15 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void Execute(GameSearchCommand message)
         {
+            if (message?.GameIds == null || message.GameIds.Count == 0)
+            {
+                return;
+            }
+
+            var episodesById = _episodeService.GetEpisodes(message.GameIds)?
+                .Where(e => e != null)
+                .ToDictionary(e => e.Id) ?? new Dictionary<int, Game>();
+
             foreach (var episodeId in message.GameIds)
             {
                 if (_shutdownRequested)
@@ -157,16 +166,21 @@ namespace NzbDrone.Core.IndexerSearch
                     break;
                 }
 
+                if (!episodesById.TryGetValue(episodeId, out var episode))
+                {
+                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", episodeId);
+                    continue;
+                }
+
                 try
                 {
-                    var episode = _episodeService.GetEpisode(episodeId);
-                    if (episode != null && episode.HasFile)
+                    if (episode.HasFile)
                     {
                         _logger.ProgressInfo("Skipping search for '{0}' because it is already imported on disk.", episode.Title);
                         continue;
                     }
 
-                    if (episode != null && TryAcquireRomHackPatch(episode))
+                    if (TryAcquireRomHackPatch(episode))
                     {
                         _logger.ProgressInfo("Game search completed via patch-first ROM hack acquisition.");
                         continue;

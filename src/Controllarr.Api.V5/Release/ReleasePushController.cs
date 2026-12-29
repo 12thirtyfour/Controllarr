@@ -77,7 +77,7 @@ public class ReleasePushController : RestController<ReleasePushResource>
             _downloadDecisionProcessor.ProcessDecision(decision, downloadClientId).GetAwaiter().GetResult();
         }
 
-        if (decision?.RemoteEpisode.ParsedEpisodeInfo == null)
+        if (decision?.RemoteEpisode?.ParsedEpisodeInfo == null)
         {
             throw new ValidationException(new List<ValidationFailure> { new("Title", "Unable to parse", release.Title) });
         }
