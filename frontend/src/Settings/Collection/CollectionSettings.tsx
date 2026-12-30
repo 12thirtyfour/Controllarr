@@ -13,11 +13,12 @@ import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import SelectInput, { SelectInputOption } from 'Components/Form/SelectInput';
+import Link from 'Components/Link/Link';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import { inputTypes, sizes } from 'Helpers/Props';
 import usePrevious from 'Helpers/Hooks/usePrevious';
-import RegionOrderingSection from 'Settings/MediaManagement/RegionOrderingSection';
+import RegionOrderingSection from 'Settings/Collection/RegionOrderingSection';
 import { useManageMediaManagementSettings } from 'Settings/MediaManagement/useMediaManagementSettings';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
@@ -106,13 +107,6 @@ function CollectionSettings() {
   const handleAutoDownloadRequiredBiosChange = useCallback(
     ({ value }: InputChanged<boolean>) => {
       updateSetting('autoDownloadRequiredBios', Boolean(value));
-    },
-    [updateSetting]
-  );
-
-  const handleGitHubTokenChange = useCallback(
-    ({ value }: InputChanged<string>) => {
-      updateSetting('gitHubToken', value ?? '');
     },
     [updateSetting]
   );
@@ -335,23 +329,15 @@ function CollectionSettings() {
                   Automatically Download Required BIOS Files
                 </FormLabel>
                 <FormInputHelpText text="Automatically download the latest required BIOS/firmware files for each region when a platform is added (unchecked by default)" />
+                <div style={{ marginTop: 4, fontSize: 12 }}>
+                  Verify hashes or manually download firmware on the{' '}
+                  <Link to="/bios">BIOS &amp; Firmware</Link> page.
+                </div>
                 <FormInput
                   type={inputTypes.CHECK}
                   name="autoDownloadRequiredBios"
                   value={Boolean(mediaSettings.autoDownloadRequiredBios?.value)}
                   onChange={handleAutoDownloadRequiredBiosChange}
-                />
-              </FormRow>
-
-              <FormRow size={sizes.MEDIUM}>
-                <FormLabel>GitHub Personal Access Token (Optional)</FormLabel>
-                <FormInputHelpText text="Optional token (no scopes required for public repos) to raise GitHub API rate limits when searching for ROM hacks and homebrew" />
-                <FormInput
-                  type={inputTypes.PASSWORD}
-                  name="gitHubToken"
-                  value={mediaSettings.gitHubToken?.value ?? ''}
-                  placeholder="ghp_... or github_pat_..."
-                  onChange={handleGitHubTokenChange}
                 />
               </FormRow>
             </Form>

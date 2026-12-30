@@ -50,6 +50,13 @@ function buildSections(): SectionEntry[] {
         'Define hardware-specific virtual folders (MiSTer, RetroArch, Analogue Pocket, OnionOS, Batocera) via console directory symlinks',
     },
     {
+      to: '/bios',
+      iconName: icons.DRIVE,
+      title: translate('Bios'),
+      summary:
+        'Manage required console BIOS and firmware files, verify MD5/SHA-1 hashes, and download missing firmware automatically',
+    },
+    {
       to: '/settings/indexers',
       iconName: icons.RSS,
       title: translate('Indexers'),

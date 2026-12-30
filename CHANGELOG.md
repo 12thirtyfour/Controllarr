@@ -6,6 +6,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-30
 
+### Changed & Reorganized
+- **Frontend Audit Phase 1.1 — Settings Reorganization (`CollectionSettings.tsx`, `IndexerOptions.tsx`, `Settings.tsx`, `PageSidebar.tsx`, `UISettings.tsx`, `DownloadClientOptions.tsx`, `MediaManagement.tsx`, `AppRoutes.tsx`)**:
+  - Moved `GitHub Personal Access Token (Optional)` out of `CollectionSettings` into `IndexerOptions` (saving both indexer options and `gitHubToken` together on `/settings/indexers`).
+  - Added a `BIOS & Firmware` card in `Settings.tsx`, cross-linked `/bios` from `CollectionSettings.tsx`, and moved `Virtual Libraries` (`/settings/virtuallibraries`) from `Utilities` into the `Settings` sidebar submenu.
+  - Reordered `Settings → UI` so **Style** appears above **Dates**, and gated `LongDateFormat` and `TimeZone` behind **Show Advanced**.
+  - Unhid the `CompletedDownloadHandling` section (`MaxConcurrentImports`, `AutoRedownloadFailed`) in `DownloadClientOptions.tsx` and the `Importing` section (`ImportExtraFiles`) in `MediaManagement.tsx` at standard visibility.
+  - Moved `RegionOrderingSection` into `frontend/src/Settings/Collection/` and renamed `frontend/src/Settings/Profiles/` to `frontend/src/Settings/VirtualLibraries/`.
+
 ### Removed & Cleaned Up
 - **Frontend Audit Category 3 — Video/TV Holdovers & Dead Code Removal (`Statistics.tsx`, `useStatistics.ts`, `ParseResult.tsx`, `PageSidebar.tsx`, `useMissing.tsx`, `MissingRow.tsx`, `GameSummary.tsx`, `PlatformDetails.tsx`, `GameRow.tsx`, `gameOptionsStore.ts`, `platformOptionsStore.ts`, `PlatformIndex*`, `usePlatform.ts`, `EditIndexerModalContent.tsx`, `ManageIndexers*`, `Quality.ts`, `useMediaManagementSettings.ts`, `useNamingSettings.ts`, `NamingModal.tsx`, `useUiSettings.ts`, `icons.ts`, `Settings.tsx`, `WebPlayerPage.tsx`, `en.json`)**:
   - Replaced TV-lifecycle `Statistics` charts (`Continuing`/`Ended`/`Upcoming`/`Deleted`, `Standard`/`Anime`, `Unreleased`, `GameQualities`) with ROM-centric charts (Platform Completion, Games, Top Platforms by Size, and Top Platforms by ROM Files).

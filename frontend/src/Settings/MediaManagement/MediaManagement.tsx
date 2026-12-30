@@ -178,11 +178,10 @@ function MediaManagement() {
                 </FieldSet>
               ) : null}
 
-              {showAdvancedSettings ? (
-                <FieldSet
-                  legend={translate('Importing')}
-                  caption={translate('ImportingCaption')}
-                >
+              <FieldSet
+                legend={translate('Importing')}
+                caption={translate('ImportingCaption')}
+              >
                   <FormRow
                     advancedSettings={showAdvancedSettings}
                     isAdvanced={true}
@@ -353,7 +352,6 @@ function MediaManagement() {
                     />
                   </FormRow>
                 </FieldSet>
-              ) : null}
 
               <FieldSet
                 legend={translate('FileManagement')}

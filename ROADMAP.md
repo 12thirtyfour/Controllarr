@@ -8,18 +8,7 @@
 
 *(Top-level `*arr` Settings categories stay intact; improvements focus on ROM alignment, removing video-media holdovers, fixing bugs/persistence gaps, and polishing gaming workflows.)*
 
-### 1. Settings Reorganization (Within Existing `*arr` Categories)
-* Move `GitHub Personal Access Token` out of `CollectionSettings.tsx` (currently saved under `/settings/mediamanagement`) into **Indexers** or **General/Metadata**.
-* Unify BIOS & Virtual Libraries navigation:
-  * Surface `/bios` (`BiosSettings.tsx`) inside `Settings.tsx` and cross-link from `CollectionSettings.tsx` (while `autoDownloadRequiredBios` lives in Collection Settings and `autoInjectBios` in Libretro Settings).
-  * Align `Virtual Libraries` sidebar group and route (currently under `Utilities` in `PageSidebar.tsx` but routed to `/settings/virtuallibraries` and missing from the `Settings` submenu).
-* Reorder `Settings → UI` (`UISettings.tsx`): move **Style** (Themes, Match Console Theme, Console Region Naming) above **Dates**, and demote `LongDateFormat` / `TimeZone` under Advanced.
-* Unhide ROM-critical settings behind "Show Advanced":
-  * `DownloadClientOptions.tsx`: surface `MaxConcurrentImports` and `AutoRedownloadFailed` at standard visibility.
-  * `MediaManagement.tsx`: unhide `Importing` fieldset / `ImportExtraFiles` at standard visibility.
-* Folder/code hygiene: move `RegionOrderingSection.tsx` into `Settings/Collection/`, rename `Settings/Profiles/` → `Settings/VirtualLibraries/`, and split `MetadataSettings.tsx` DAT Verification Matrix into its own subcomponent.
-
-### 2. High-Priority Frontend Bugs, Persistence & UX Fixes
+### 1. High-Priority Frontend Bugs, Persistence & UX Fixes
 * **Wave B (Persistence & Workflow Polish — Pending)**:
   * Move `CollectionSettings.tsx` + `RegionOrderingSection.tsx` (1G1R strategy/scope, revision preference, compression default, hacks/translations/homebrew toggles, drag-and-drop region order), `RetroAchievementsSettings.tsx` (username & Web API key), and `UISettings.tsx` (`matchConsoleTheme`) from browser `localStorage` to backend persistence; unify save UX in `UISettings.tsx` and split the ~199-option flat `theme` `<select>` into Base Mode (`Auto`/`Light`/`Dark`) + searchable Console Theme picker.
   * `PlatformDetails.tsx`: group maintenance actions (`Verify Integrity`, `Compress/Decompress`, `Preview Rename`, `Library Triage`) into a "Library Tools" dropdown.

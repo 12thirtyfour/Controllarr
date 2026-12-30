@@ -39,7 +39,7 @@ const MetadataSettings = lazy(
 const NotificationSettings = lazy(
   () => import('Settings/Notifications/NotificationSettings')
 );
-const Profiles = lazy(() => import('Settings/Profiles/Profiles'));
+const Profiles = lazy(() => import('Settings/VirtualLibraries/Profiles'));
 const RetroAchievementsSettings = lazy(
   () => import('Settings/RetroAchievements/RetroAchievementsSettings')
 );

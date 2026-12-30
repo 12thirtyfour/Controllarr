@@ -8,6 +8,7 @@ import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import { inputTypes, kinds } from 'Helpers/Props';
+import { useManageMediaManagementSettings } from 'Settings/MediaManagement/useMediaManagementSettings';
 import { InputChanged } from 'typings/inputs';
 import {
   OnChildStateChange,
@@ -37,6 +38,14 @@ function IndexerOptions({
     updateSetting,
   } = useManageIndexerSettings();
 
+  const {
+    settings: mediaSettings,
+    hasPendingChanges: hasMediaPendingChanges,
+    isSaving: isSavingMedia,
+    saveSettings: saveMediaSettings,
+    updateSetting: updateMediaSetting,
+  } = useManageMediaManagementSettings();
+
   const handleInputChange = useCallback(
     ({ name, value }: InputChanged) => {
       // @ts-expect-error - InputChanged name/value are not typed as keyof IndexerSettingsModel
@@ -45,16 +54,44 @@ function IndexerOptions({
     [updateSetting]
   );
 
+  const handleGitHubTokenChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      updateMediaSetting('gitHubToken', value ?? '');
+    },
+    [updateMediaSetting]
+  );
+
+  const handleSaveAll = useCallback(() => {
+    if (hasPendingChanges) {
+      saveSettings();
+    }
+
+    if (hasMediaPendingChanges) {
+      saveMediaSettings();
+    }
+  }, [
+    hasMediaPendingChanges,
+    hasPendingChanges,
+    saveMediaSettings,
+    saveSettings,
+  ]);
+
   useEffect(() => {
-    setChildSave(saveSettings);
-  }, [saveSettings, setChildSave]);
+    setChildSave(handleSaveAll);
+  }, [handleSaveAll, setChildSave]);
 
   useEffect(() => {
     onChildStateChange({
-      isSaving,
-      hasPendingChanges,
+      isSaving: isSaving || isSavingMedia,
+      hasPendingChanges: hasPendingChanges || hasMediaPendingChanges,
     });
-  }, [hasPendingChanges, isSaving, onChildStateChange]);
+  }, [
+    hasMediaPendingChanges,
+    hasPendingChanges,
+    isSaving,
+    isSavingMedia,
+    onChildStateChange,
+  ]);
 
   return (
     <FieldSet
@@ -105,6 +142,18 @@ function IndexerOptions({
               unit="minutes"
               onChange={handleInputChange}
               {...settings.rssSyncInterval}
+            />
+          </FormRow>
+
+          <FormRow>
+            <FormLabel>GitHub Personal Access Token (Optional)</FormLabel>
+            <FormInputHelpText text="Optional token (no scopes required for public repos) to raise GitHub API rate limits when searching for ROM hacks and homebrew" />
+            <FormInput
+              type={inputTypes.PASSWORD}
+              name="gitHubToken"
+              value={mediaSettings.gitHubToken?.value ?? ''}
+              placeholder="ghp_... or github_pat_..."
+              onChange={handleGitHubTokenChange}
             />
           </FormRow>
         </Form>

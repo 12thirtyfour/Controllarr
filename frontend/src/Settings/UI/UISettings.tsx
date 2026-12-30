@@ -19,6 +19,7 @@ import { inputTypes, kinds } from 'Helpers/Props';
 import { useFilteredLanguages } from 'Language/useLanguages';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
+import { useShowAdvancedSettings } from 'Settings/advancedSettingsStore';
 import { InputChanged } from 'typings/inputs';
 import timeZoneOptions from 'Utilities/Date/timeZoneOptions';
 import titleCase from 'Utilities/String/titleCase';
@@ -254,6 +255,8 @@ function UISettings() {
     [setMatchConsoleTheme]
   );
 
+  const showAdvancedSettings = useShowAdvancedSettings();
+
   const handleSavePress = useCallback(() => {
     saveSettings();
     setPreviewTheme(null);
@@ -284,72 +287,6 @@ function UISettings() {
               validationErrors={validationErrors}
               validationWarnings={validationWarnings}
             >
-              <FieldSet
-                legend={translate('Dates')}
-                caption={translate('DatesCaption')}
-              >
-                <FormRow>
-                  <FormLabel>{translate('ShortDateFormat')}</FormLabel>
-
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="shortDateFormat"
-                    values={shortDateFormatOptions}
-                    onChange={handleInputChange}
-                    {...settings.shortDateFormat}
-                  />
-                </FormRow>
-
-                <FormRow>
-                  <FormLabel>{translate('LongDateFormat')}</FormLabel>
-
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="longDateFormat"
-                    values={longDateFormatOptions}
-                    onChange={handleInputChange}
-                    {...settings.longDateFormat}
-                  />
-                </FormRow>
-
-                <FormRow>
-                  <FormLabel>{translate('TimeFormat')}</FormLabel>
-
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="timeFormat"
-                    values={timeFormatOptions}
-                    onChange={handleInputChange}
-                    {...settings.timeFormat}
-                  />
-                </FormRow>
-
-                <FormRow>
-                  <FormLabel>{translate('TimeZone')}</FormLabel>
-
-                  <FormInput
-                    type={inputTypes.SELECT}
-                    name="timeZone"
-                    values={timeZoneOptions}
-                    onChange={handleInputChange}
-                    {...settings.timeZone}
-                  />
-                </FormRow>
-
-                <FormRow>
-                  <FormLabel>{translate('ShowRelativeDates')}</FormLabel>
-                  <FormInputHelpText
-                    text={translate('ShowRelativeDatesHelpText')}
-                  />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="showRelativeDates"
-                    onChange={handleInputChange}
-                    {...settings.showRelativeDates}
-                  />
-                </FormRow>
-              </FieldSet>
-
               <FieldSet
                 legend={translate('Style')}
                 caption={translate('StyleCaption')}
@@ -400,6 +337,78 @@ function UISettings() {
                     name="enableColorImpairedMode"
                     onChange={handleInputChange}
                     {...settings.enableColorImpairedMode}
+                  />
+                </FormRow>
+              </FieldSet>
+
+              <FieldSet
+                legend={translate('Dates')}
+                caption={translate('DatesCaption')}
+              >
+                <FormRow>
+                  <FormLabel>{translate('ShortDateFormat')}</FormLabel>
+
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="shortDateFormat"
+                    values={shortDateFormatOptions}
+                    onChange={handleInputChange}
+                    {...settings.shortDateFormat}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                >
+                  <FormLabel>{translate('LongDateFormat')}</FormLabel>
+
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="longDateFormat"
+                    values={longDateFormatOptions}
+                    onChange={handleInputChange}
+                    {...settings.longDateFormat}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('TimeFormat')}</FormLabel>
+
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="timeFormat"
+                    values={timeFormatOptions}
+                    onChange={handleInputChange}
+                    {...settings.timeFormat}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                >
+                  <FormLabel>{translate('TimeZone')}</FormLabel>
+
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="timeZone"
+                    values={timeZoneOptions}
+                    onChange={handleInputChange}
+                    {...settings.timeZone}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>{translate('ShowRelativeDates')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('ShowRelativeDatesHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="showRelativeDates"
+                    onChange={handleInputChange}
+                    {...settings.showRelativeDates}
                   />
                 </FormRow>
               </FieldSet>

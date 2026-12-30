@@ -122,11 +122,6 @@ const GROUPS: SidebarGroup[] = [
         title: () => 'Export to SD Card',
         to: '/export-sd',
       },
-      {
-        iconName: icons.ROOT_FOLDER,
-        title: () => 'Virtual Libraries',
-        to: '/settings/virtuallibraries',
-      },
     ],
   },
   {
@@ -145,6 +140,10 @@ const GROUPS: SidebarGroup[] = [
           {
             title: () => 'Collection Settings',
             to: '/settings/collection',
+          },
+          {
+            title: () => 'Virtual Libraries',
+            to: '/settings/virtuallibraries',
           },
           { title: () => translate('Indexers'), to: '/settings/indexers' },
           {

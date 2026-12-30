@@ -69,7 +69,7 @@ function DownloadClientOptions({
         </Alert>
       ) : null}
 
-      {hasSettings && isFetched && !error && showAdvancedSettings ? (
+      {hasSettings && isFetched && !error ? (
         <FieldSet
           legend={translate('CompletedDownloadHandling')}
           caption={translate('CompletedDownloadHandlingCaption')}
@@ -91,7 +91,7 @@ function DownloadClientOptions({
             </FormRow>
 
             {settings.enableCompletedDownloadHandling.value ? (
-              <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
+              <FormRow>
                 <FormLabel>{translate('MaxConcurrentImports')}</FormLabel>
 
                 <FormInputHelpText
@@ -109,7 +109,7 @@ function DownloadClientOptions({
               </FormRow>
             ) : null}
 
-            <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
+            <FormRow>
               <FormLabel>{translate('AutoRedownloadFailed')}</FormLabel>
 
               <FormInputHelpText
