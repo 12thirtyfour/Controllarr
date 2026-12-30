@@ -73,7 +73,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
         [TestCase("Series:Title", ColonReplacementFormat.Smart, "Series-Title")]
         [TestCase("Series:Title", ColonReplacementFormat.Dash, "Series-Title")]
-        [TestCase("Series:Title", ColonReplacementFormat.Delete, "PlatformTitle")]
+        [TestCase("Series:Title", ColonReplacementFormat.Delete, "SeriesTitle")]
         [TestCase("Series:Title", ColonReplacementFormat.SpaceDash, "Series -Title")]
         [TestCase("Series:Title", ColonReplacementFormat.SpaceDashSpace, "Series - Title")]
         public void should_replace_colon_with_expected_result(string seriesName, ColonReplacementFormat replacementFormat, string expected)
