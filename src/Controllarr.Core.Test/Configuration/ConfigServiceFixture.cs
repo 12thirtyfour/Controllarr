@@ -67,6 +67,32 @@ namespace Controllarr.Core.Test.Configuration
             AssertUpsert("PreferredMetadataLanguage", value);
         }
 
+        [Test]
+        public void compression_and_hash_policy_settings_should_have_expected_defaults()
+        {
+            Subject.CartridgeArchiveFormat.Should().Be("zip");
+            Subject.DiscArchiveFormat.Should().Be("chd");
+            Subject.ChdmanPath.Should().Be(string.Empty);
+            Subject.DolphinToolPath.Should().Be(string.Empty);
+            Subject.UnverifiedRomPolicy.Should().Be("reject");
+        }
+
+        [Test]
+        public void compression_and_hash_policy_settings_should_store_values()
+        {
+            Subject.CartridgeArchiveFormat = "7z";
+            Subject.DiscArchiveFormat = "rvz";
+            Subject.ChdmanPath = "/usr/bin/chdman";
+            Subject.DolphinToolPath = "/usr/bin/dolphin-tool";
+            Subject.UnverifiedRomPolicy = "quarantine";
+
+            AssertUpsert("CartridgeArchiveFormat", "7z");
+            AssertUpsert("DiscArchiveFormat", "rvz");
+            AssertUpsert("ChdmanPath", "/usr/bin/chdman");
+            AssertUpsert("DolphinToolPath", "/usr/bin/dolphin-tool");
+            AssertUpsert("UnverifiedRomPolicy", "quarantine");
+        }
+
         private void AssertUpsert(string key, object value)
         {
             Mocker.GetMock<IConfigRepository>().Verify(c => c.Upsert(key.ToLowerInvariant(), value.ToString()));

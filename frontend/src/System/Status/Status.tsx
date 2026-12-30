@@ -7,6 +7,7 @@ import About from './About/About';
 import DiskSpace from './DiskSpace/DiskSpace';
 import Health from './Health/Health';
 import MoreInfo from './MoreInfo/MoreInfo';
+import ToolchainStatus from './ToolchainStatus';
 
 function Status() {
   return (
@@ -15,6 +16,7 @@ function Status() {
         <PageHeading scope={translate('System')} title={translate('Status')} />
         <Health />
         <DiskSpace />
+        <ToolchainStatus />
         <About />
         <MoreInfo />
       </PageContentBody>

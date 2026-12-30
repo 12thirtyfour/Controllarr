@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text;
 using Controllarr.Common.Http;
 using Controllarr.Core.Configuration;
+using Controllarr.Core.Dat;
+using Controllarr.Core.Dat.Events;
 using Controllarr.Core.Download;
 using Controllarr.Core.Download.TrackedDownloads;
 using Controllarr.Core.Languages;
@@ -394,6 +396,34 @@ namespace Controllarr.Core.Test.NotificationTests
 
             capturedImportComplete.Should().NotBeNull();
             capturedImportComplete.Message.Should().Be($"Super Nintendo Entertainment System (US) - F-Zero - GP Legend [{Quality.NoIntroVerified.Name}]");
+        }
+
+        [Test]
+        public void should_notify_on_dat_catalog_update_when_enabled()
+        {
+            var notification = Mocker.GetMock<INotification>();
+            DatCatalogUpdateMessage capturedMessage = null;
+            notification.Setup(n => n.Definition).Returns(new NotificationDefinition { Id = 2, Name = "DatNotifier", OnDatCatalogUpdate = true });
+            notification.Setup(n => n.OnDatCatalogUpdate(It.IsAny<DatCatalogUpdateMessage>())).Callback<DatCatalogUpdateMessage>(m => capturedMessage = m);
+            Mocker.GetMock<INotificationFactory>().Setup(f => f.OnDatCatalogUpdateEnabled(true)).Returns(new List<INotification> { notification.Object });
+
+            var datFile = new DatFile { Id = 5, Name = "Nintendo - Super Nintendo Entertainment System" };
+
+            Subject.Handle(new DatDatabaseUpdatedEvent(datFile, 3450));
+
+            capturedMessage.Should().NotBeNull();
+            capturedMessage.DatName.Should().Be("Nintendo - Super Nintendo Entertainment System");
+            capturedMessage.EntryCount.Should().Be(3450);
+            capturedMessage.Message.Should().Contain("Nintendo - Super Nintendo Entertainment System");
+        }
+
+        [Test]
+        public void notification_definition_enable_should_include_rom_triggers()
+        {
+            new NotificationDefinition().Enable.Should().BeFalse();
+            new NotificationDefinition { OnHashVerificationFailure = true }.Enable.Should().BeTrue();
+            new NotificationDefinition { OnDatCatalogUpdate = true }.Enable.Should().BeTrue();
+            new NotificationDefinition { OnDiscCompressionComplete = true }.Enable.Should().BeTrue();
         }
     }
 }

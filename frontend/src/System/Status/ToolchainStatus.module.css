@@ -1,0 +1,19 @@
+.descriptionList {
+  composes: descriptionList from 'Components/DescriptionList/DescriptionList.module.css';
+
+  margin-bottom: 16px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.sectionTitle {
+  margin: 16px 0 8px;
+  font-weight: 600;
+}
+
+.versionCell {
+  font-family: var(--font-family-monospace, monospace);
+  font-size: 12px;
+}

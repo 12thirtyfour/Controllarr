@@ -75,6 +75,21 @@ public class MediaManagementSettingsController : SettingsController<MediaManagem
         SharedValidator.RuleFor(c => c.DeleteOriginalAfterConversion).NotNull();
         SharedValidator.RuleFor(c => c.ExtractFullSetCompletely).NotNull();
         SharedValidator.RuleFor(c => c.RequireUserConfirmationForBatchConversions).NotNull();
+
+        SharedValidator.RuleFor(c => c.CartridgeArchiveFormat)
+            .Must(v => v == null || new[] { "zip", "7z", "raw" }.Contains(v, StringComparer.OrdinalIgnoreCase))
+            .WithMessage("CartridgeArchiveFormat must be one of: zip, 7z, raw.");
+
+        SharedValidator.RuleFor(c => c.DiscArchiveFormat)
+            .Must(v => v == null || new[] { "chd", "rvz", "cso", "raw" }.Contains(v, StringComparer.OrdinalIgnoreCase))
+            .WithMessage("DiscArchiveFormat must be one of: chd, rvz, cso, raw.");
+
+        SharedValidator.RuleFor(c => c.UnverifiedRomPolicy)
+            .Must(v => v == null || new[] { "reject", "quarantine", "importUnverified" }.Contains(v, StringComparer.OrdinalIgnoreCase))
+            .WithMessage("UnverifiedRomPolicy must be one of: reject, quarantine, importUnverified.");
+
+        SharedValidator.RuleFor(c => c.ChdmanPath).IsValidPath().When(c => !string.IsNullOrWhiteSpace(c.ChdmanPath));
+        SharedValidator.RuleFor(c => c.DolphinToolPath).IsValidPath().When(c => !string.IsNullOrWhiteSpace(c.DolphinToolPath));
     }
 
     protected override MediaManagementSettingsResource ToResource(IConfigFileProvider configFile, IConfigService model)

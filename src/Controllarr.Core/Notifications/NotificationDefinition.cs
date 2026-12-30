@@ -22,6 +22,9 @@ namespace Controllarr.Core.Notifications
         public bool OnHealthRestored { get; set; }
         public bool OnApplicationUpdate { get; set; }
         public bool OnManualInteractionRequired { get; set; }
+        public bool OnHashVerificationFailure { get; set; }
+        public bool OnDatCatalogUpdate { get; set; }
+        public bool OnDiscCompressionComplete { get; set; }
 
         [MemberwiseEqualityIgnore]
         public bool SupportsOnGrab { get; set; }
@@ -63,7 +66,16 @@ namespace Controllarr.Core.Notifications
         public bool SupportsOnManualInteractionRequired { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public override bool Enable => OnGrab || OnDownload || (OnDownload && OnUpgrade) || OnImportComplete || OnRename || OnSeriesAdd || OnSeriesDelete || OnEpisodeFileDelete || (OnEpisodeFileDelete && OnEpisodeFileDeleteForUpgrade) || OnHealthIssue || OnHealthRestored || OnApplicationUpdate || OnManualInteractionRequired;
+        public bool SupportsOnHashVerificationFailure { get; set; }
+
+        [MemberwiseEqualityIgnore]
+        public bool SupportsOnDatCatalogUpdate { get; set; }
+
+        [MemberwiseEqualityIgnore]
+        public bool SupportsOnDiscCompressionComplete { get; set; }
+
+        [MemberwiseEqualityIgnore]
+        public override bool Enable => OnGrab || OnDownload || (OnDownload && OnUpgrade) || OnImportComplete || OnRename || OnSeriesAdd || OnSeriesDelete || OnEpisodeFileDelete || (OnEpisodeFileDelete && OnEpisodeFileDeleteForUpgrade) || OnHealthIssue || OnHealthRestored || OnApplicationUpdate || OnManualInteractionRequired || OnHashVerificationFailure || OnDatCatalogUpdate || OnDiscCompressionComplete;
 
         public bool Equals(NotificationDefinition other)
         {

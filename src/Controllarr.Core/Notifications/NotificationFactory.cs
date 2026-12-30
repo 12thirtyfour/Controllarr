@@ -23,6 +23,9 @@ namespace Controllarr.Core.Notifications
         List<INotification> OnHealthRestoredEnabled(bool filterBlockedNotifications = true);
         List<INotification> OnApplicationUpdateEnabled(bool filterBlockedNotifications = true);
         List<INotification> OnManualInteractionEnabled(bool filterBlockedNotifications = true);
+        List<INotification> OnHashVerificationFailureEnabled(bool filterBlockedNotifications = true);
+        List<INotification> OnDatCatalogUpdateEnabled(bool filterBlockedNotifications = true);
+        List<INotification> OnDiscCompressionCompleteEnabled(bool filterBlockedNotifications = true);
     }
 
     public class NotificationFactory : ProviderFactory<INotification, NotificationDefinition>, INotificationFactory
@@ -172,6 +175,36 @@ namespace Controllarr.Core.Notifications
             return GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnManualInteractionRequired).ToList();
         }
 
+        public List<INotification> OnHashVerificationFailureEnabled(bool filterBlockedNotifications = true)
+        {
+            if (filterBlockedNotifications)
+            {
+                return FilterBlockedNotifications(GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnHashVerificationFailure)).ToList();
+            }
+
+            return GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnHashVerificationFailure).ToList();
+        }
+
+        public List<INotification> OnDatCatalogUpdateEnabled(bool filterBlockedNotifications = true)
+        {
+            if (filterBlockedNotifications)
+            {
+                return FilterBlockedNotifications(GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnDatCatalogUpdate)).ToList();
+            }
+
+            return GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnDatCatalogUpdate).ToList();
+        }
+
+        public List<INotification> OnDiscCompressionCompleteEnabled(bool filterBlockedNotifications = true)
+        {
+            if (filterBlockedNotifications)
+            {
+                return FilterBlockedNotifications(GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnDiscCompressionComplete)).ToList();
+            }
+
+            return GetAvailableProviders().Where(n => ((NotificationDefinition)n.Definition).OnDiscCompressionComplete).ToList();
+        }
+
         private IEnumerable<INotification> FilterBlockedNotifications(IEnumerable<INotification> notifications)
         {
             var blockedNotifications = _notificationStatusService.GetBlockedProviders().ToDictionary(v => v.ProviderId, v => v);
@@ -205,6 +238,9 @@ namespace Controllarr.Core.Notifications
             definition.SupportsOnHealthRestored = provider.SupportsOnHealthRestored;
             definition.SupportsOnApplicationUpdate = provider.SupportsOnApplicationUpdate;
             definition.SupportsOnManualInteractionRequired = provider.SupportsOnManualInteractionRequired;
+            definition.SupportsOnHashVerificationFailure = provider.SupportsOnHashVerificationFailure;
+            definition.SupportsOnDatCatalogUpdate = provider.SupportsOnDatCatalogUpdate;
+            definition.SupportsOnDiscCompressionComplete = provider.SupportsOnDiscCompressionComplete;
         }
 
         public override ValidationResult Test(NotificationDefinition definition)

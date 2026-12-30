@@ -46,6 +46,11 @@ namespace Controllarr.Core.Configuration
         bool AutoCompressDiscsToChd { get; set; }
         bool DeleteOriginalAfterConversion { get; set; }
         bool RequireUserConfirmationForBatchConversions { get; set; }
+        string CartridgeArchiveFormat { get; set; }
+        string DiscArchiveFormat { get; set; }
+        string ChdmanPath { get; set; }
+        string DolphinToolPath { get; set; }
+        string UnverifiedRomPolicy { get; set; }
 
         // Permissions (Media Management)
         bool SetPermissionsLinux { get; set; }

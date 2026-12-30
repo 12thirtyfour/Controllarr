@@ -286,6 +286,36 @@ namespace Controllarr.Core.Configuration
             set { SetValue("RequireUserConfirmationForBatchConversions", value); }
         }
 
+        public string CartridgeArchiveFormat
+        {
+            get { return GetValue("CartridgeArchiveFormat", "zip"); }
+            set { SetValue("CartridgeArchiveFormat", value); }
+        }
+
+        public string DiscArchiveFormat
+        {
+            get { return GetValue("DiscArchiveFormat", "chd"); }
+            set { SetValue("DiscArchiveFormat", value); }
+        }
+
+        public string ChdmanPath
+        {
+            get { return GetValue("ChdmanPath", string.Empty); }
+            set { SetValue("ChdmanPath", value); }
+        }
+
+        public string DolphinToolPath
+        {
+            get { return GetValue("DolphinToolPath", string.Empty); }
+            set { SetValue("DolphinToolPath", value); }
+        }
+
+        public string UnverifiedRomPolicy
+        {
+            get { return GetValue("UnverifiedRomPolicy", "reject"); }
+            set { SetValue("UnverifiedRomPolicy", value); }
+        }
+
         public bool SetPermissionsLinux
         {
             get { return GetValueBoolean("SetPermissionsLinux", false); }

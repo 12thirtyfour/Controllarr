@@ -20,6 +20,9 @@ namespace Controllarr.Core.Notifications
         protected const string HEALTH_RESTORED_TITLE = "Health Check Restored";
         protected const string APPLICATION_UPDATE_TITLE = "Application Updated";
         protected const string MANUAL_INTERACTION_REQUIRED_TITLE = "Manual Interaction";
+        protected const string HASH_VERIFICATION_FAILURE_TITLE = "Hash Verification Failure";
+        protected const string DAT_CATALOG_UPDATE_TITLE = "DAT Catalog Updated";
+        protected const string DISC_COMPRESSION_COMPLETE_TITLE = "Disc Compression Complete";
 
         protected const string GAME_GRABBED_TITLE_BRANDED = "Controllarr - " + GAME_GRABBED_TITLE;
         protected const string GAME_DOWNLOADED_TITLE_BRANDED = "Controllarr - " + GAME_DOWNLOADED_TITLE;
@@ -31,6 +34,9 @@ namespace Controllarr.Core.Notifications
         protected const string HEALTH_RESTORED_TITLE_BRANDED = "Controllarr - " + HEALTH_RESTORED_TITLE;
         protected const string APPLICATION_UPDATE_TITLE_BRANDED = "Controllarr - " + APPLICATION_UPDATE_TITLE;
         protected const string MANUAL_INTERACTION_REQUIRED_TITLE_BRANDED = "Controllarr - " + MANUAL_INTERACTION_REQUIRED_TITLE;
+        protected const string HASH_VERIFICATION_FAILURE_TITLE_BRANDED = "Controllarr - " + HASH_VERIFICATION_FAILURE_TITLE;
+        protected const string DAT_CATALOG_UPDATE_TITLE_BRANDED = "Controllarr - " + DAT_CATALOG_UPDATE_TITLE;
+        protected const string DISC_COMPRESSION_COMPLETE_TITLE_BRANDED = "Controllarr - " + DISC_COMPRESSION_COMPLETE_TITLE;
 
         public abstract string Name { get; }
 
@@ -89,6 +95,18 @@ namespace Controllarr.Core.Notifications
         {
         }
 
+        public virtual void OnHashVerificationFailure(HashVerificationFailureMessage message)
+        {
+        }
+
+        public virtual void OnDatCatalogUpdate(DatCatalogUpdateMessage message)
+        {
+        }
+
+        public virtual void OnDiscCompressionComplete(DiscCompressionCompleteMessage message)
+        {
+        }
+
         public virtual void ProcessQueue()
         {
         }
@@ -106,6 +124,9 @@ namespace Controllarr.Core.Notifications
         public bool SupportsOnHealthRestored => HasConcreteImplementation("OnHealthRestored");
         public bool SupportsOnApplicationUpdate => HasConcreteImplementation("OnApplicationUpdate");
         public bool SupportsOnManualInteractionRequired => HasConcreteImplementation("OnManualInteractionRequired");
+        public bool SupportsOnHashVerificationFailure => HasConcreteImplementation("OnHashVerificationFailure");
+        public bool SupportsOnDatCatalogUpdate => HasConcreteImplementation("OnDatCatalogUpdate");
+        public bool SupportsOnDiscCompressionComplete => HasConcreteImplementation("OnDiscCompressionComplete");
 
         protected TSettings Settings => (TSettings)Definition.Settings;
 

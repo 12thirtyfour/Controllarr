@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Controllarr.Common.Extensions;
+using Controllarr.Core.Dat.Events;
 using Controllarr.Core.Download;
 using Controllarr.Core.Games;
 using Controllarr.Core.HealthCheck;
@@ -31,6 +32,7 @@ namespace Controllarr.Core.Notifications
           IHandle<HealthCheckRestoredEvent>,
           IHandle<UpdateInstalledEvent>,
           IHandle<ManualInteractionRequiredEvent>,
+          IHandle<DatDatabaseUpdatedEvent>,
           IHandleAsync<DeleteCompletedEvent>,
           IHandleAsync<DownloadsProcessedEvent>,
           IHandleAsync<RenameCompletedEvent>,
@@ -555,6 +557,31 @@ namespace Controllarr.Core.Notifications
                 {
                     _notificationStatusService.RecordFailure(notification.Definition.Id);
                     _logger.Warn(ex, "Unable to send OnHealthRestored notification to: " + notification.Definition.Name);
+                }
+            }
+        }
+
+        public void Handle(DatDatabaseUpdatedEvent message)
+        {
+            var datName = message.DatFile?.Name ?? "Unknown DAT";
+            var datMessage = new DatCatalogUpdateMessage
+            {
+                DatName = datName,
+                EntryCount = message.EntryCount,
+                Message = $"DAT catalog updated: {datName} ({message.EntryCount:N0} entries)"
+            };
+
+            foreach (var notification in _notificationFactory.OnDatCatalogUpdateEnabled())
+            {
+                try
+                {
+                    notification.OnDatCatalogUpdate(datMessage);
+                    _notificationStatusService.RecordSuccess(notification.Definition.Id);
+                }
+                catch (Exception ex)
+                {
+                    _notificationStatusService.RecordFailure(notification.Definition.Id);
+                    _logger.Warn(ex, "Unable to send OnDatCatalogUpdate notification to: " + notification.Definition.Name);
                 }
             }
         }

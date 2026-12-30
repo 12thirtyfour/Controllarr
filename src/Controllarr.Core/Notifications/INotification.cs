@@ -20,6 +20,9 @@ namespace Controllarr.Core.Notifications
         void OnHealthRestored(HealthCheck.HealthCheck previousCheck);
         void OnApplicationUpdate(ApplicationUpdateMessage updateMessage);
         void OnManualInteractionRequired(ManualInteractionRequiredMessage message);
+        void OnHashVerificationFailure(HashVerificationFailureMessage message);
+        void OnDatCatalogUpdate(DatCatalogUpdateMessage message);
+        void OnDiscCompressionComplete(DiscCompressionCompleteMessage message);
         void ProcessQueue();
         bool SupportsOnGrab { get; }
         bool SupportsOnDownload { get; }
@@ -34,5 +37,8 @@ namespace Controllarr.Core.Notifications
         bool SupportsOnHealthRestored { get; }
         bool SupportsOnApplicationUpdate { get; }
         bool SupportsOnManualInteractionRequired { get; }
+        bool SupportsOnHashVerificationFailure { get; }
+        bool SupportsOnDatCatalogUpdate { get; }
+        bool SupportsOnDiscCompressionComplete { get; }
     }
 }

@@ -24,6 +24,11 @@ export interface MediaManagementSettingsModel {
   chownGroup: string;
   recycleBin: string;
   recycleBinCleanupDays: number;
+  cartridgeArchiveFormat: string;
+  discArchiveFormat: string;
+  chdmanPath: string;
+  dolphinToolPath: string;
+  unverifiedRomPolicy: string;
   autoDownloadRequiredBios: boolean;
   hiddenRegions?: string;
   collectionPreferencesJson?: string;
