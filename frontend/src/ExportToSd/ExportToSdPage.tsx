@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import Form from 'Components/Form/Form';
@@ -7,6 +8,7 @@ import FormInputHelpText from 'Components/Form/FormInputHelpText';
 import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import SelectInputStyle from 'Components/Form/SelectInput.module.css';
+import Icon from 'Components/Icon';
 import Button from 'Components/Link/Button';
 import SpinnerButton from 'Components/Link/SpinnerButton';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
@@ -15,9 +17,12 @@ import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import { inputTypes, kinds, sizes } from 'Helpers/Props';
+import { icons, inputTypes, kinds, sizes } from 'Helpers/Props';
+import Platform from 'Platform/Platform';
+import usePlatform from 'Platform/usePlatform';
 import settingsStyles from 'Settings/Settings.module.css';
 import { CheckInputChanged, InputChanged } from 'typings/inputs';
+import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 
 interface LibraryPlatformItem {
@@ -37,6 +42,369 @@ interface LibraryProfileItem {
   platforms: LibraryPlatformItem[];
 }
 
+type ExportFilterMode = 'all' | 'verifiedRetail' | 'monitored';
+
+interface DiskSpaceItem {
+  path: string;
+  label: string;
+  freeSpace: number;
+  totalSpace: number;
+}
+
+interface RootFolderItem {
+  id: number;
+  path: string;
+  freeSpace?: number;
+  totalSpace?: number;
+}
+
+const NON_RETAIL_REGIONS = new Set([0, 5, 6, 7, 8, 9]);
+
+const EXPORT_FILTER_LABELS: Record<ExportFilterMode, string> = {
+  all: 'All Owned ROMs',
+  verifiedRetail: 'Verified Retail Only',
+  monitored: 'Monitored Games Only',
+};
+
+const ONION_SYSTEM_MAP: Record<string, string> = {
+  snes: 'SFC',
+  'super-nintendo-entertainment-system': 'SFC',
+  nes: 'FC',
+  'nintendo-entertainment-system': 'FC',
+  'game-boy': 'GB',
+  gb: 'GB',
+  'game-boy-color': 'GBC',
+  gbc: 'GBC',
+  'game-boy-advance': 'GBA',
+  gba: 'GBA',
+  'nintendo-ds': 'NDS',
+  nds: 'NDS',
+  genesis: 'MD',
+  'sega-genesis': 'MD',
+  'mega-drive': 'MD',
+  'sega-cd': 'SEGACD',
+  'master-system': 'MS',
+  'game-gear': 'GG',
+  playstation: 'PS',
+  'sony-playstation': 'PS',
+  ps1: 'PS',
+  psx: 'PS',
+};
+
+const POCKET_CORE_MAP: Record<string, string> = {
+  snes: 'snes',
+  'super-nintendo-entertainment-system': 'snes',
+  nes: 'nes',
+  'nintendo-entertainment-system': 'nes',
+  'game-boy': 'gb',
+  gb: 'gb',
+  'game-boy-color': 'gbc',
+  gbc: 'gbc',
+  'game-boy-advance': 'gba',
+  gba: 'gba',
+  genesis: 'genesis',
+  'sega-genesis': 'genesis',
+  'master-system': 'sms',
+  'game-gear': 'gg',
+};
+
+const MISTER_CORE_MAP: Record<string, string> = {
+  snes: 'SNES',
+  'super-nintendo-entertainment-system': 'SNES',
+  nes: 'NES',
+  'nintendo-entertainment-system': 'NES',
+  'game-boy': 'GAMEBOY',
+  gb: 'GAMEBOY',
+  'game-boy-color': 'GBC',
+  gbc: 'GBC',
+  'game-boy-advance': 'GBA',
+  gba: 'GBA',
+  'nintendo-64': 'N64',
+  n64: 'N64',
+  genesis: 'Genesis',
+  'sega-genesis': 'Genesis',
+  'mega-drive': 'Genesis',
+  'sega-cd': 'MegaCD',
+  'master-system': 'SMS',
+  'game-gear': 'GameGear',
+  playstation: 'PSX',
+  'sony-playstation': 'PSX',
+  ps1: 'PSX',
+  psx: 'PSX',
+  'sega-saturn': 'Saturn',
+  saturn: 'Saturn',
+  'turbografx-16': 'TGFX16',
+  'pc-engine': 'TGFX16',
+};
+
+const ES_SLUG_MAP: Record<string, string> = {
+  snes: 'snes',
+  'super-nintendo-entertainment-system': 'snes',
+  nes: 'nes',
+  'nintendo-entertainment-system': 'nes',
+  'game-boy': 'gb',
+  gb: 'gb',
+  'game-boy-color': 'gbc',
+  gbc: 'gbc',
+  'game-boy-advance': 'gba',
+  gba: 'gba',
+  'nintendo-64': 'n64',
+  n64: 'n64',
+  'nintendo-ds': 'nds',
+  nds: 'nds',
+  gamecube: 'gc',
+  'nintendo-gamecube': 'gc',
+  genesis: 'megadrive',
+  'sega-genesis': 'megadrive',
+  'mega-drive': 'megadrive',
+  'sega-cd': 'segacd',
+  'master-system': 'mastersystem',
+  'game-gear': 'gamegear',
+  'sega-saturn': 'saturn',
+  dreamcast: 'dreamcast',
+  'sega-dreamcast': 'dreamcast',
+  playstation: 'psx',
+  'sony-playstation': 'psx',
+  ps1: 'psx',
+  psx: 'psx',
+  'playstation-2': 'ps2',
+  ps2: 'ps2',
+};
+
+function normalizeMountPath(raw: string): string {
+  return raw.trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+function estimatePlatformExport(
+  libraryPlatform: LibraryPlatformItem,
+  fullPlatform: Platform | undefined,
+  filter: ExportFilterMode
+): { fileCount: number; sizeBytes: number } {
+  const baseCount = libraryPlatform.fileCount;
+  const totalSize = fullPlatform?.statistics?.sizeOnDisk ?? 0;
+
+  if (!fullPlatform || filter === 'all') {
+    return { fileCount: baseCount, sizeBytes: totalSize };
+  }
+
+  const seasons = fullPlatform.seasons ?? [];
+
+  if (filter === 'verifiedRetail') {
+    if (seasons.length > 0) {
+      const retailSeasons = seasons.filter(
+        (s) => !NON_RETAIL_REGIONS.has(s.regionNumber)
+      );
+      const retailCount = retailSeasons.reduce(
+        (sum, s) => sum + (s.statistics?.romFileCount ?? 0),
+        0
+      );
+      const retailSize = retailSeasons.reduce(
+        (sum, s) => sum + (s.statistics?.sizeOnDisk ?? 0),
+        0
+      );
+
+      if (retailCount > 0 || retailSize > 0) {
+        return {
+          fileCount: Math.min(baseCount, retailCount),
+          sizeBytes: retailSize,
+        };
+      }
+    }
+
+    return { fileCount: baseCount, sizeBytes: totalSize };
+  }
+
+  // filter === 'monitored'
+  if (!fullPlatform.monitored) {
+    return { fileCount: 0, sizeBytes: 0 };
+  }
+
+  if (seasons.length > 0) {
+    const monitoredSeasons = seasons.filter((s) => s.monitored);
+    const monitoredCount = monitoredSeasons.reduce(
+      (sum, s) => sum + (s.statistics?.romFileCount ?? 0),
+      0
+    );
+    const monitoredSize = monitoredSeasons.reduce(
+      (sum, s) => sum + (s.statistics?.sizeOnDisk ?? 0),
+      0
+    );
+
+    return {
+      fileCount: Math.min(baseCount, monitoredCount),
+      sizeBytes: monitoredSize,
+    };
+  }
+
+  const totalGames = fullPlatform.statistics?.totalGameCount ?? 0;
+  const monitoredGames = fullPlatform.statistics?.monitoredGameCount ?? 0;
+
+  if (totalGames > 0 && monitoredGames < totalGames) {
+    const ratio = monitoredGames / totalGames;
+    return {
+      fileCount: Math.round(baseCount * ratio),
+      sizeBytes: Math.round(totalSize * ratio),
+    };
+  }
+
+  return { fileCount: baseCount, sizeBytes: totalSize };
+}
+
+function buildDryRunFolders(
+  profile: LibraryProfileItem,
+  platforms: {
+    platform: LibraryPlatformItem;
+    fileCount: number;
+    sizeBytes: number;
+  }[],
+  targetMountPath: string,
+  includeBios: boolean,
+  includeSaves: boolean
+): string[] {
+  const rawRoot = targetMountPath.trim();
+  const isWindowsRoot = /^[a-zA-Z]:/.test(rawRoot) || rawRoot.includes('\\');
+  const sep = isWindowsRoot ? '\\' : '/';
+  const rootPrefix = rawRoot
+    ? rawRoot.replace(/[\\/]+$/, '')
+    : '<SD_ROOT>';
+
+  const joinPath = (...parts: string[]) =>
+    [rootPrefix, ...parts.filter(Boolean)].join(sep);
+
+  const profileKey = String(profile.profile).toLowerCase();
+  const lines: string[] = [];
+
+  const resolveKey = (p: LibraryPlatformItem) =>
+    (p.titleSlug || p.title || '').toLowerCase().trim();
+
+  platforms.forEach(({ platform, fileCount, sizeBytes }) => {
+    const slugKey = resolveKey(platform);
+    const sizeNote =
+      sizeBytes > 0 ? `, ~${formatBytes(sizeBytes)}` : '';
+    const countNote = `(${fileCount} ${fileCount === 1 ? 'ROM' : 'ROMs'}${sizeNote})`;
+
+    let romFolder = '';
+    let saveFolder = '';
+
+    switch (profileKey) {
+      case '0':
+      case 'onionos':
+      case '10':
+      case 'garlicos': {
+        const sys = ONION_SYSTEM_MAP[slugKey] ?? platform.titleSlug.toUpperCase();
+        romFolder = joinPath('Roms', sys);
+        if (includeSaves) {
+          saveFolder = joinPath('Saves', 'CurrentProfile', 'saves', sys);
+        }
+        break;
+      }
+      case '1':
+      case 'analoguepocket': {
+        const core = POCKET_CORE_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
+        romFolder = joinPath('Assets', core, 'common', '<A-F|G-M|N-S|T-Z>');
+        if (includeSaves) {
+          saveFolder = joinPath('Saves', core, 'common');
+        }
+        break;
+      }
+      case '2':
+      case 'everdrive':
+        romFolder = joinPath(platform.title, '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '3':
+      case 'fxpakpro':
+        romFolder = joinPath('sd2snes', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '4':
+      case 'ezflash':
+        romFolder = joinPath('ROMS', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '5':
+      case 'r4':
+        romFolder = joinPath('Games', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '6':
+      case 'mister': {
+        const core = MISTER_CORE_MAP[slugKey] ?? platform.title;
+        romFolder = joinPath('games', core, '<A-F|G-M|N-S|T-Z>');
+        if (includeSaves) {
+          saveFolder = joinPath('saves', core);
+        }
+        break;
+      }
+      case '7':
+      case 'retroarch':
+        romFolder = joinPath('downloads', platform.title);
+        if (includeSaves) {
+          saveFolder = joinPath('saves', platform.title);
+        }
+        break;
+      case '8':
+      case 'batocera':
+      case '11':
+      case 'arkos': {
+        const esSlug = ES_SLUG_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
+        romFolder = joinPath('roms', esSlug);
+        if (includeSaves) {
+          saveFolder = joinPath('saves', esSlug);
+        }
+        break;
+      }
+      case '9':
+      case 'emulationstation': {
+        const esSlug = ES_SLUG_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
+        romFolder = joinPath('ROMs', esSlug);
+        if (includeSaves) {
+          saveFolder = joinPath('saves', esSlug);
+        }
+        break;
+      }
+      case '12':
+      case 'twilightmenu':
+        romFolder = joinPath('roms', 'nds', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '13':
+      case 'swissgamecube':
+        romFolder = joinPath('games', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '14':
+      case 'xstation':
+        romFolder = joinPath('00xstation', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '15':
+      case 'fenrir':
+        romFolder = joinPath('saturn', '<A-F|G-M|N-S|T-Z>');
+        break;
+      case '16':
+      case 'gdemu':
+        romFolder = joinPath('GDEMU', '<A-F|G-M|N-S|T-Z>');
+        break;
+      default:
+        romFolder = joinPath(platform.titleSlug || platform.title);
+        break;
+    }
+
+    lines.push(`${romFolder}${sep}  ${countNote}`);
+    if (saveFolder) {
+      lines.push(`  └─ ${saveFolder}${sep}  (Converted Saves)`);
+    }
+  });
+
+  if (includeBios && platforms.length > 0) {
+    if (profileKey === '6' || profileKey === 'mister') {
+      lines.push(`${joinPath('games', '<Core>', 'boot.rom')}  (Verified BIOS)`);
+    } else if (profileKey === '7' || profileKey === 'retroarch') {
+      lines.push(`${joinPath('system')}${sep}  (Verified BIOS)`);
+    } else if (profileKey === '8' || profileKey === 'batocera' || profileKey === '11' || profileKey === 'arkos') {
+      lines.push(`${joinPath('bios')}${sep}  (Verified BIOS)`);
+    } else {
+      lines.push(`${joinPath('BIOS')}${sep}  (Verified BIOS)`);
+    }
+  }
+
+  return lines;
+}
+
 interface LibraryExportRequest {
   profile: string | number;
   platformIds: number[];
@@ -47,6 +415,7 @@ interface LibraryExportRequest {
   includeBios: boolean;
   includeSaves: boolean;
   savesSourcePath?: string;
+  exportFilter?: ExportFilterMode;
 }
 
 interface LibraryExportResult {
@@ -92,6 +461,22 @@ interface SaveSyncResult {
 }
 
 function ExportToSdPage() {
+  const location = useLocation();
+  const initialTab = useMemo<'export' | 'savesync'>(() => {
+    const params = new URLSearchParams(location.search);
+    return params.get('tab') === 'savesync' ? 'savesync' : 'export';
+  }, [location.search]);
+
+  const { seriesMap } = usePlatform();
+
+  const { data: diskSpaces = [] } = useApiQuery<DiskSpaceItem[]>({
+    path: '/diskspace',
+  });
+
+  const { data: rootFolders = [] } = useApiQuery<RootFolderItem[]>({
+    path: '/rootfolder',
+  });
+
   const {
     data: libraryProfiles,
     isFetching: isProfilesFetching,
@@ -113,7 +498,13 @@ function ExportToSdPage() {
 
   const [selectedProfileKey, setSelectedProfileKey] = useState<string>('');
   const [selectedPlatformIds, setSelectedPlatformIds] = useState<number[]>([]);
-  const [activeTab, setActiveTab] = useState<'export' | 'savesync'>('export');
+  const [exportFilter, setExportFilter] = useState<ExportFilterMode>('all');
+  const [showDryRunPreview, setShowDryRunPreview] = useState(false);
+  const [activeTab, setActiveTab] = useState<'export' | 'savesync'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [useCartridgeCompression, setUseCartridgeCompression] = useState(false);
   const [useDiscCompression, setUseDiscCompression] = useState(false);
   const [includeBios, setIncludeBios] = useState(false);
@@ -295,7 +686,11 @@ function ExportToSdPage() {
       useDiscCompression,
       includeBios,
       includeSaves,
-      savesSourcePath: includeSaves && savesSourcePath.trim() ? savesSourcePath.trim() : undefined,
+      savesSourcePath:
+        includeSaves && savesSourcePath.trim()
+          ? savesSourcePath.trim()
+          : undefined,
+      exportFilter,
     });
   }, [
     activeProfile,
@@ -307,7 +702,124 @@ function ExportToSdPage() {
     includeBios,
     includeSaves,
     savesSourcePath,
+    exportFilter,
     runExport,
+  ]);
+
+  const selectedPlatformEstimates = useMemo(() => {
+    if (!activeProfile) {
+      return [];
+    }
+
+    return activeProfile.platforms
+      .filter((p) => selectedPlatformIds.includes(p.id))
+      .map((platform) => {
+        const estimate = estimatePlatformExport(
+          platform,
+          seriesMap.get(platform.id),
+          exportFilter
+        );
+        return {
+          platform,
+          ...estimate,
+        };
+      });
+  }, [activeProfile, exportFilter, selectedPlatformIds, seriesMap]);
+
+  const estimatedTotals = useMemo(() => {
+    return selectedPlatformEstimates.reduce(
+      (acc, item) => ({
+        fileCount: acc.fileCount + item.fileCount,
+        sizeBytes: acc.sizeBytes + item.sizeBytes,
+      }),
+      { fileCount: 0, sizeBytes: 0 }
+    );
+  }, [selectedPlatformEstimates]);
+
+  const matchedTargetSpace = useMemo(() => {
+    const normalizedTarget = normalizeMountPath(targetMountPath);
+    if (!normalizedTarget) {
+      return null;
+    }
+
+    interface MountSpaceCandidate {
+      path: string;
+      label?: string;
+      freeSpace: number;
+      totalSpace?: number;
+    }
+
+    const candidates: MountSpaceCandidate[] = [];
+
+    diskSpaces.forEach((d) => {
+      if (d.path && typeof d.freeSpace === 'number') {
+        candidates.push({
+          path: d.path,
+          label: d.label,
+          freeSpace: d.freeSpace,
+          totalSpace: d.totalSpace,
+        });
+      }
+    });
+
+    rootFolders.forEach((rf) => {
+      if (rf.path && typeof rf.freeSpace === 'number') {
+        candidates.push({
+          path: rf.path,
+          freeSpace: rf.freeSpace,
+          totalSpace: rf.totalSpace,
+        });
+      }
+    });
+
+    let bestMatch: MountSpaceCandidate | null = null;
+    let bestLength = -1;
+
+    for (const candidate of candidates) {
+      const normCandidate = normalizeMountPath(candidate.path);
+      if (!normCandidate) {
+        continue;
+      }
+
+      const isMatch =
+        normalizedTarget === normCandidate ||
+        normalizedTarget.startsWith(`${normCandidate}/`) ||
+        (normCandidate.endsWith(':') &&
+          normalizedTarget.startsWith(`${normCandidate}/`));
+
+      if (isMatch && normCandidate.length > bestLength) {
+        bestMatch = candidate;
+        bestLength = normCandidate.length;
+      }
+    }
+
+    return bestMatch;
+  }, [diskSpaces, rootFolders, targetMountPath]);
+
+  const exceedsFreeSpace = Boolean(
+    matchedTargetSpace &&
+      estimatedTotals.sizeBytes > 0 &&
+      estimatedTotals.sizeBytes > matchedTargetSpace.freeSpace
+  );
+
+  const dryRunLines = useMemo(() => {
+    if (!activeProfile || selectedPlatformEstimates.length === 0) {
+      return [];
+    }
+
+    return buildDryRunFolders(
+      activeProfile,
+      selectedPlatformEstimates,
+      targetMountPath,
+      includeBios,
+      includeSaves
+    );
+  }, [
+    activeProfile,
+    includeBios,
+    includeSaves,
+    selectedPlatformEstimates,
+    targetMountPath,
   ]);
 
   const canExport =
@@ -410,6 +922,25 @@ function ExportToSdPage() {
                 legend="2. Select Platforms to Export"
                 caption="Choose which populated platforms from your library should be copied to the target SD card."
               >
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Export Filter</FormLabel>
+                  <FormInputHelpText text="Filter which ROMs from the selected platforms are included in the export estimate and target layout" />
+                  <select
+                    className={SelectInputStyle.select}
+                    aria-label="Export Filter"
+                    value={exportFilter}
+                    onChange={(e) =>
+                      setExportFilter(e.target.value as ExportFilterMode)
+                    }
+                  >
+                    <option value="all">All Owned ROMs</option>
+                    <option value="verifiedRetail">
+                      Verified Retail Only
+                    </option>
+                    <option value="monitored">Monitored Games Only</option>
+                  </select>
+                </FormRow>
+
                 <div
                   style={{ marginBottom: '12px', display: 'flex', gap: '8px' }}
                 >
@@ -431,6 +962,11 @@ function ExportToSdPage() {
                 >
                   {activeProfile.platforms.map((platform) => {
                     const checked = selectedPlatformIds.includes(platform.id);
+                    const estimate = estimatePlatformExport(
+                      platform,
+                      seriesMap.get(platform.id),
+                      exportFilter
+                    );
                     return (
                       <label
                         key={platform.id}
@@ -451,9 +987,12 @@ function ExportToSdPage() {
                           onChange={handlePlatformCheckboxChange}
                         />
                         <span>
-                          <strong>{platform.title}</strong> (
-                          {platform.fileCount}{' '}
-                          {platform.fileCount === 1 ? 'file' : 'files'})
+                          <strong>{platform.title}</strong> ({estimate.fileCount}{' '}
+                          {estimate.fileCount === 1 ? 'file' : 'files'}
+                          {estimate.sizeBytes > 0
+                            ? ` · ${formatBytes(estimate.sizeBytes)}`
+                            : ''}
+                          )
                         </span>
                       </label>
                     );
@@ -585,6 +1124,134 @@ function ExportToSdPage() {
                     onChange={handleOverwriteChange}
                   />
                 </FormRow>
+
+                <div
+                  style={{
+                    marginTop: '14px',
+                    padding: '12px 14px',
+                    border: '1px solid var(--borderColor)',
+                    borderRadius: '6px',
+                    backgroundColor: 'var(--cardBackgroundColor)',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '12px',
+                    }}
+                  >
+                    <div>
+                      <strong>Estimated Export Size:</strong>{' '}
+                      {estimatedTotals.sizeBytes > 0
+                        ? formatBytes(estimatedTotals.sizeBytes)
+                        : '0 B'}{' '}
+                      ({estimatedTotals.fileCount}{' '}
+                      {estimatedTotals.fileCount === 1 ? 'file' : 'files'} across{' '}
+                      {selectedPlatformEstimates.length}{' '}
+                      {selectedPlatformEstimates.length === 1
+                        ? 'platform'
+                        : 'platforms'}
+                      {' · '}
+                      {EXPORT_FILTER_LABELS[exportFilter]})
+                    </div>
+
+                    {matchedTargetSpace ? (
+                      <div>
+                        <Icon name={icons.DRIVE} size={13} />{' '}
+                        <strong>Target Free Space:</strong>{' '}
+                        {formatBytes(matchedTargetSpace.freeSpace)}
+                        {matchedTargetSpace.totalSpace
+                          ? ` / ${formatBytes(matchedTargetSpace.totalSpace)}`
+                          : ''}{' '}
+                        (<code>{matchedTargetSpace.path}</code>)
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {matchedTargetSpace &&
+                  !exceedsFreeSpace &&
+                  estimatedTotals.sizeBytes > 0 ? (
+                    <div
+                      style={{
+                        marginTop: '6px',
+                        fontSize: '12px',
+                        color: 'var(--textSecondaryColor)',
+                      }}
+                    >
+                      Estimated free space remaining after export:{' '}
+                      <strong>
+                        {formatBytes(
+                          matchedTargetSpace.freeSpace -
+                            estimatedTotals.sizeBytes
+                        )}
+                      </strong>
+                    </div>
+                  ) : null}
+
+                  {exceedsFreeSpace && matchedTargetSpace ? (
+                    <div style={{ marginTop: '10px' }}>
+                      <Alert kind={kinds.WARNING}>
+                        Estimated export size (
+                        {formatBytes(estimatedTotals.sizeBytes)}) exceeds
+                        available free space (
+                        {formatBytes(matchedTargetSpace.freeSpace)}) on{' '}
+                        <code>{matchedTargetSpace.path}</code>. Deselect
+                        platforms, enable compression, or choose a larger
+                        destination drive.
+                      </Alert>
+                    </div>
+                  ) : null}
+
+                  <div style={{ marginTop: '10px' }}>
+                    <Button
+                      size={sizes.SMALL}
+                      onPress={() => setShowDryRunPreview((prev) => !prev)}
+                    >
+                      <Icon
+                        name={showDryRunPreview ? icons.COLLAPSE : icons.EXPAND}
+                        size={12}
+                      />{' '}
+                      {showDryRunPreview
+                        ? 'Hide Dry-Run Folder Tree Preview'
+                        : 'Show Dry-Run Folder Tree Preview'}
+                    </Button>
+                  </div>
+
+                  {showDryRunPreview ? (
+                    <div style={{ marginTop: '10px' }}>
+                      {dryRunLines.length > 0 ? (
+                        <pre
+                          style={{
+                            margin: 0,
+                            padding: '10px 12px',
+                            borderRadius: '4px',
+                            border: '1px solid var(--borderColor)',
+                            backgroundColor: 'var(--inputBackgroundColor)',
+                            color: 'var(--textColor)',
+                            fontSize: '12px',
+                            lineHeight: 1.5,
+                            overflowX: 'auto',
+                          }}
+                        >
+                          {dryRunLines.join('\n')}
+                        </pre>
+                      ) : (
+                        <div
+                          style={{
+                            fontSize: '12px',
+                            color: 'var(--textSecondaryColor)',
+                          }}
+                        >
+                          Select at least one platform to preview the generated
+                          folder layout.
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
 
                 <div style={{ marginTop: '16px' }}>
                   <SpinnerButton

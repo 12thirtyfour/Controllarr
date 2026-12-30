@@ -15,6 +15,8 @@ namespace Controllarr.Core.Games.Launcher
         public string DefaultShader { get; set; } = "none";
         public bool AutoInjectBios { get; set; } = true;
         public bool PersistBatterySaves { get; set; } = true;
+        public string SaveLocationMode { get; set; } = "alongside";
+        public string SavesDirectory { get; set; } = string.Empty;
         public bool EnableRetroAchievementsInPlayer { get; set; } = true;
         public bool FullScreenOnLaunch { get; set; }
         public Dictionary<string, string> CoreOverrides { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

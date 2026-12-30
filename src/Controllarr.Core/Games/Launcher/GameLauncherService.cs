@@ -745,6 +745,19 @@ namespace Controllarr.Core.Games.Launcher
                     config.DefaultShader = "none";
                 }
 
+                if (string.IsNullOrWhiteSpace(config.SaveLocationMode) ||
+                    (!string.Equals(config.SaveLocationMode, "alongside", StringComparison.OrdinalIgnoreCase) &&
+                     !string.Equals(config.SaveLocationMode, "centralized", StringComparison.OrdinalIgnoreCase)))
+                {
+                    config.SaveLocationMode = "alongside";
+                }
+                else
+                {
+                    config.SaveLocationMode = config.SaveLocationMode.Trim().ToLowerInvariant();
+                }
+
+                config.SavesDirectory = config.SavesDirectory?.Trim() ?? string.Empty;
+
                 config.CoreOverrides ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 _inMemoryConfig = config;
                 SaveConfigInternal(config);
