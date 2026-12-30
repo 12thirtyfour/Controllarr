@@ -12,7 +12,6 @@ using Controllarr.Core.Download;
 using Controllarr.Core.Download.TrackedDownloads;
 using Controllarr.Core.Games;
 using Controllarr.Core.MediaFiles.Archive;
-using Controllarr.Core.MediaFiles.Disc;
 using Controllarr.Core.MediaFiles.GameImport;
 using Controllarr.Core.MediaFiles.Intake;
 using Controllarr.Core.MediaFiles.Patching;
@@ -31,16 +30,16 @@ namespace Controllarr.Core.MediaFiles
         bool ShouldDeleteFolder(DirectoryInfo directoryInfo, Platform series);
     }
 
-    public class DownloadedGamesImportService : IDownloadedGamesImportService
+    public partial class DownloadedGamesImportService : IDownloadedGamesImportService
     {
         private const int MaxArchiveExtractionDepth = 5;
 
         private readonly IDiskProvider _diskProvider;
         private readonly IDiskScanService _diskScanService;
-        private readonly IPlatformService _seriesService;
+        private readonly IPlatformService _platformService;
         private readonly IParsingService _parsingService;
         private readonly IMakeImportDecision _importDecisionMaker;
-        private readonly IImportApprovedGames _importApprovedEpisodes;
+        private readonly IImportApprovedGames _importApprovedGames;
         private readonly IRuntimeInfo _runtimeInfo;
         private readonly IConfigService _configService;
         private readonly IRejectedFileExtensionService _rejectedFileExtensionService;
@@ -71,10 +70,10 @@ namespace Controllarr.Core.MediaFiles
 
             _diskProvider = diskProvider;
             _diskScanService = diskScanService;
-            _seriesService = seriesService;
+            _platformService = seriesService;
             _parsingService = parsingService;
             _importDecisionMaker = importDecisionMaker;
-            _importApprovedEpisodes = importApprovedEpisodes;
+            _importApprovedGames = importApprovedEpisodes;
             _runtimeInfo = runtimeInfo;
             _configService = configService;
             _rejectedFileExtensionService = rejectedFileExtensionService;
@@ -96,9 +95,9 @@ namespace Controllarr.Core.MediaFiles
                 results.AddRange(folderResults);
             }
 
-            foreach (var videoFile in _diskScanService.GetVideoFiles(directoryInfo.FullName, false))
+            foreach (var romFile in _diskScanService.GetVideoFiles(directoryInfo.FullName, false))
             {
-                var fileResults = ProcessFile(new FileInfo(videoFile), ImportMode.Auto, null);
+                var fileResults = ProcessFile(new FileInfo(romFile), ImportMode.Auto, null);
                 results.AddRange(fileResults);
             }
 
@@ -141,30 +140,30 @@ namespace Controllarr.Core.MediaFiles
         {
             try
             {
-                var videoFiles = _diskScanService.GetVideoFiles(directoryInfo.FullName);
+                var romFiles = _diskScanService.GetVideoFiles(directoryInfo.FullName);
 
-                foreach (var videoFile in videoFiles)
+                foreach (var romFile in romFiles)
                 {
-                    var episodeParseResult = Parser.Parser.ParseTitle(Path.GetFileName(videoFile));
+                    var gameParseResult = Parser.Parser.ParseTitle(Path.GetFileName(romFile));
 
-                    if (episodeParseResult == null)
+                    if (gameParseResult == null)
                     {
-                        var ext = Path.GetExtension(videoFile);
+                        var ext = Path.GetExtension(romFile);
                         var romParseResult = !ext.IsNullOrWhiteSpace() && MediaFileExtensions.Extensions.Contains(ext)
-                            ? RomParser.ParseRomName(videoFile)
+                            ? RomParser.ParseRomName(romFile)
                             : null;
 
                         if (romParseResult != null && !string.IsNullOrWhiteSpace(romParseResult.GameTitle))
                         {
-                            _logger.Debug("Unimported ROM file detected: [{0}]", videoFile);
+                            _logger.Debug("Unimported ROM file detected: [{0}]", romFile);
                             return false;
                         }
 
-                        _logger.Warn("Unable to parse file on import: [{0}]", videoFile);
+                        _logger.Warn("Unable to parse file on import: [{0}]", romFile);
                         return false;
                     }
 
-                    _logger.Warn("Unimported ROM file detected: [{0}]", videoFile);
+                    _logger.Warn("Unimported ROM file detected: [{0}]", romFile);
                     return false;
                 }
 
@@ -195,33 +194,33 @@ namespace Controllarr.Core.MediaFiles
         private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, DownloadClientItem downloadClientItem)
         {
             var cleanedUpName = GetCleanedUpFolderName(directoryInfo.Name);
-            var series = _parsingService.GetSeries(cleanedUpName);
+            var platform = _parsingService.GetSeries(cleanedUpName);
 
-            if (series == null)
+            if (platform == null)
             {
-                series = _romIntakePipeline.IdentifyPlatformForPath(directoryInfo.FullName);
-                if (series != null)
+                platform = _romIntakePipeline.IdentifyPlatformForPath(directoryInfo.FullName);
+                if (platform != null)
                 {
-                    _logger.Info("Resolved unknown folder '{0}' to platform '{1}' via DAT hash match", cleanedUpName, series.Title);
+                    _logger.Info("Resolved unknown folder '{0}' to platform '{1}' via DAT hash match", cleanedUpName, platform.Title);
                 }
             }
 
-            if (series == null)
+            if (platform == null)
             {
                 _logger.Debug("Unknown Platform {0}", cleanedUpName);
 
                 return new List<ImportResult>
                        {
-                           UnknownSeriesResult("Unknown Platform")
+                           UnknownPlatformResult("Unknown Platform")
                        };
             }
 
-            return ProcessFolder(directoryInfo, importMode, series, downloadClientItem);
+            return ProcessFolder(directoryInfo, importMode, platform, downloadClientItem);
         }
 
-        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedGameInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
+        private List<ImportResult> ProcessFolder(DirectoryInfo directoryInfo, ImportMode importMode, Platform platform, DownloadClientItem downloadClientItem, int archiveDepth = 0, ParsedGameInfo overrideFolderInfo = null, bool isTemporaryExtractDir = false)
         {
-            if (_seriesService.SeriesPathExists(directoryInfo.FullName))
+            if (_platformService.SeriesPathExists(directoryInfo.FullName))
             {
                 _logger.Warn("Unable to process folder that is mapped to an existing platform");
                 return new List<ImportResult>
@@ -231,18 +230,18 @@ namespace Controllarr.Core.MediaFiles
             }
 
             var folderInfo = overrideFolderInfo ?? (isTemporaryExtractDir ? null : Parser.Parser.ParseTitle(directoryInfo.Name));
-            var videoFiles = _diskScanService.FilterPaths(directoryInfo.FullName, _diskScanService.GetVideoFiles(directoryInfo.FullName));
+            var romFiles = _diskScanService.FilterPaths(directoryInfo.FullName, _diskScanService.GetVideoFiles(directoryInfo.FullName));
             var downloadClientItemInfo = downloadClientItem == null ? null : Parser.Parser.ParseTitle(downloadClientItem.Title);
 
             if (downloadClientItem == null)
             {
-                foreach (var videoFile in videoFiles)
+                foreach (var romFile in romFiles)
                 {
-                    if (_diskProvider.IsFileLocked(videoFile))
+                    if (_diskProvider.IsFileLocked(romFile))
                     {
                         return new List<ImportResult>
                                {
-                                   FileIsLockedResult(videoFile)
+                                   FileIsLockedResult(romFile)
                                };
                     }
                 }
@@ -261,7 +260,7 @@ namespace Controllarr.Core.MediaFiles
             var patchResults = new List<ImportResult>();
             var handledPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            if (_biosService != null && series != null)
+            if (_biosService != null && platform != null)
             {
                 try
                 {
@@ -283,7 +282,7 @@ namespace Controllarr.Core.MediaFiles
 
                         if (isKnownBios || (isBiosNamed && !isMultiGamePack) || isInBiosDir)
                         {
-                            var processed = _biosService.ProcessCandidateBiosFile(candidateFile, series, move: importMode == ImportMode.Move);
+                            var processed = _biosService.ProcessCandidateBiosFile(candidateFile, platform, move: importMode == ImportMode.Move);
                             if (isKnownBios || (isBiosNamed && !isMultiGamePack) || processed)
                             {
                                 handledPaths.Add(candidateFile);
@@ -291,16 +290,16 @@ namespace Controllarr.Core.MediaFiles
 
                             if (processed)
                             {
-                                _logger.Info("Imported and verified BIOS file {0} from download for {1}", fileName, series.Title);
+                                _logger.Info("Imported and verified BIOS file {0} from download for {1}", fileName, platform.Title);
                                 patchResults.Add(new ImportResult(new ImportDecision(new LocalGame
                                 {
-                                    Path = Path.Combine(series.Path, "BIOS", fileName),
-                                    Series = series
+                                    Path = Path.Combine(platform.Path, "BIOS", fileName),
+                                    Series = platform
                                 })));
                             }
                             else if (isBiosNamed && !isMultiGamePack)
                             {
-                                _logger.Debug("Skipping non-catalog BIOS file {0} in download folder for {1}", fileName, series.Title);
+                                _logger.Debug("Skipping non-catalog BIOS file {0} in download folder for {1}", fileName, platform.Title);
                             }
                         }
                     }
@@ -311,9 +310,9 @@ namespace Controllarr.Core.MediaFiles
                 }
             }
 
-            var remainingVideoFiles = new List<string>();
+            var remainingRomFiles = new List<string>();
 
-            foreach (var candidateFile in videoFiles)
+            foreach (var candidateFile in romFiles)
             {
                 if (handledPaths.Contains(candidateFile))
                 {
@@ -332,7 +331,7 @@ namespace Controllarr.Core.MediaFiles
                     IsMultiGameZipArchive(candidateFile))
                 {
                     handledPaths.Add(candidateFile);
-                    patchResults.AddRange(ProcessMultiGameZipArchive(new FileInfo(candidateFile), importMode, series, downloadClientItem, archiveDepth));
+                    patchResults.AddRange(ProcessMultiGameZipArchive(new FileInfo(candidateFile), importMode, platform, downloadClientItem, archiveDepth));
                     continue;
                 }
 
@@ -340,14 +339,14 @@ namespace Controllarr.Core.MediaFiles
                     !string.IsNullOrWhiteSpace(ext) &&
                     MediaFileExtensions.PatchExtensions.Contains(ext))
                 {
-                    var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(candidateFile, series);
+                    var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(candidateFile, platform);
                     handledPaths.Add(candidateFile);
                     if (patchOutcome != null && patchOutcome.Success)
                     {
                         patchResults.Add(new ImportResult(new ImportDecision(new LocalGame
                         {
                             Path = patchOutcome.OutputRomPath ?? candidateFile,
-                            Series = series
+                            Series = platform
                         })));
                     }
                     else
@@ -361,11 +360,11 @@ namespace Controllarr.Core.MediaFiles
                     continue;
                 }
 
-                remainingVideoFiles.Add(candidateFile);
+                remainingRomFiles.Add(candidateFile);
             }
 
             _importActivityService?.SetCurrentActivity("Verifying Hash...");
-            var decisions = _importDecisionMaker.GetImportDecisions(remainingVideoFiles, series, downloadClientItem, downloadClientItemInfo, folderInfo, true);
+            var decisions = _importDecisionMaker.GetImportDecisions(remainingRomFiles, platform, downloadClientItem, downloadClientItemInfo, folderInfo, true);
             if (decisions != null && decisions.Count > 0)
             {
                 foreach (var decision in decisions)
@@ -397,14 +396,14 @@ namespace Controllarr.Core.MediaFiles
                 }
             }
 
-            var importResults = ImportDecisionsWithArchiveExtraction(directOrSingleDecisions, importMode, series, downloadClientItem) ?? new List<ImportResult>();
+            var importResults = ImportDecisionsWithArchiveExtraction(directOrSingleDecisions, importMode, platform, downloadClientItem) ?? new List<ImportResult>();
 
             foreach (var rejectedArchiveDecision in nestedArchiveDecisionsToExtract)
             {
                 var nestedResults = ProcessExtractedArchiveFile(
                     new FileInfo(rejectedArchiveDecision.LocalEpisode.Path),
                     importMode,
-                    series,
+                    platform,
                     downloadClientItem,
                     folderInfo,
                     archiveDepth);
@@ -415,7 +414,7 @@ namespace Controllarr.Core.MediaFiles
                 }
                 else
                 {
-                    importResults.AddRange(ImportDecisionsWithArchiveExtraction(new List<ImportDecision> { rejectedArchiveDecision }, importMode, series, downloadClientItem) ?? new List<ImportResult>());
+                    importResults.AddRange(ImportDecisionsWithArchiveExtraction(new List<ImportDecision> { rejectedArchiveDecision }, importMode, platform, downloadClientItem) ?? new List<ImportResult>());
                 }
             }
 
@@ -423,13 +422,13 @@ namespace Controllarr.Core.MediaFiles
 
             if (archiveDepth < MaxArchiveExtractionDepth)
             {
-                var unhandledArchives = GetUnhandledArchiveFiles(directoryInfo.FullName, handledPaths, series?.TitleSlug);
+                var unhandledArchives = GetUnhandledArchiveFiles(directoryInfo.FullName, handledPaths, platform?.TitleSlug);
                 foreach (var archivePath in unhandledArchives)
                 {
                     importResults.AddRange(ProcessExtractedArchiveFile(
                         new FileInfo(archivePath),
                         importMode,
-                        series,
+                        platform,
                         downloadClientItem,
                         folderInfo,
                         archiveDepth));
@@ -446,7 +445,7 @@ namespace Controllarr.Core.MediaFiles
             {
                 DeleteEmptySubdirectories(directoryInfo.FullName);
 
-                if (_diskProvider.FolderExists(directoryInfo.FullName) && ShouldDeleteFolder(directoryInfo, series))
+                if (_diskProvider.FolderExists(directoryInfo.FullName) && ShouldDeleteFolder(directoryInfo, platform))
                 {
                     _logger.Debug("Deleting folder after importing valid files");
 
@@ -470,31 +469,31 @@ namespace Controllarr.Core.MediaFiles
 
         private List<ImportResult> ProcessFile(FileInfo fileInfo, ImportMode importMode, DownloadClientItem downloadClientItem)
         {
-            var series = _parsingService.GetSeries(Path.GetFileNameWithoutExtension(fileInfo.Name));
+            var platform = _parsingService.GetSeries(Path.GetFileNameWithoutExtension(fileInfo.Name));
 
-            if (series == null)
+            if (platform == null)
             {
-                series = _romIntakePipeline.IdentifyPlatformForPath(fileInfo.FullName);
-                if (series != null)
+                platform = _romIntakePipeline.IdentifyPlatformForPath(fileInfo.FullName);
+                if (platform != null)
                 {
-                    _logger.Info("Resolved unknown file '{0}' to platform '{1}' via DAT hash match", fileInfo.Name, series.Title);
+                    _logger.Info("Resolved unknown file '{0}' to platform '{1}' via DAT hash match", fileInfo.Name, platform.Title);
                 }
             }
 
-            if (series == null)
+            if (platform == null)
             {
                 _logger.Debug("Unknown Platform for file: {0}", fileInfo.Name);
 
                 return new List<ImportResult>
                        {
-                           UnknownSeriesResult(string.Format("Unknown Platform for file: {0}", fileInfo.Name), fileInfo.FullName)
+                           UnknownPlatformResult(string.Format("Unknown Platform for file: {0}", fileInfo.Name), fileInfo.FullName)
                        };
             }
 
-            return ProcessFile(fileInfo, importMode, series, downloadClientItem);
+            return ProcessFile(fileInfo, importMode, platform, downloadClientItem);
         }
 
-        private List<ImportResult> ProcessFile(FileInfo fileInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
+        private List<ImportResult> ProcessFile(FileInfo fileInfo, ImportMode importMode, Platform platform, DownloadClientItem downloadClientItem, int archiveDepth = 0)
         {
             if (Path.GetFileNameWithoutExtension(fileInfo.Name).StartsWith("._"))
             {
@@ -541,18 +540,18 @@ namespace Controllarr.Core.MediaFiles
                 };
             }
 
-            if (_biosService != null && series != null && (_biosService.IsKnownBiosFileName(fileInfo.Name) || RegionHelper.IsBios(fileInfo.Name)))
+            if (_biosService != null && platform != null && (_biosService.IsKnownBiosFileName(fileInfo.Name) || RegionHelper.IsBios(fileInfo.Name)))
             {
-                var processed = _biosService.ProcessCandidateBiosFile(fileInfo.FullName, series, move: importMode == ImportMode.Move);
+                var processed = _biosService.ProcessCandidateBiosFile(fileInfo.FullName, platform, move: importMode == ImportMode.Move);
                 if (processed)
                 {
-                    _logger.Info("Imported and verified downloaded BIOS file {0} for {1}", fileInfo.Name, series.Title);
+                    _logger.Info("Imported and verified downloaded BIOS file {0} for {1}", fileInfo.Name, platform.Title);
                     return new List<ImportResult>
                     {
                         new ImportResult(new ImportDecision(new LocalGame
                         {
-                            Path = Path.Combine(series.Path, "BIOS", fileInfo.Name),
-                            Series = series
+                            Path = Path.Combine(platform.Path, "BIOS", fileInfo.Name),
+                            Series = platform
                         }))
                     };
                 }
@@ -565,10 +564,10 @@ namespace Controllarr.Core.MediaFiles
                     !ArchiveRepackService.IsNonRomArchiveJunkFile(fileInfo.FullName) &&
                     File.Exists(fileInfo.FullName))
                 {
-                    return ProcessExtractedArchiveFile(fileInfo, importMode, series, downloadClientItem, null, archiveDepth);
+                    return ProcessExtractedArchiveFile(fileInfo, importMode, platform, downloadClientItem, null, archiveDepth);
                 }
 
-                var crossMatch = TryHandleNoWastedDownload(fileInfo, series, importMode, downloadClientItem, null);
+                var crossMatch = TryHandleNoWastedDownload(fileInfo, platform, importMode, downloadClientItem, null);
                 if (crossMatch != null)
                 {
                     return crossMatch;
@@ -597,18 +596,18 @@ namespace Controllarr.Core.MediaFiles
 
             if (_romPatchingService != null && MediaFileExtensions.PatchExtensions.Contains(extension))
             {
-                var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(fileInfo.FullName, series);
+                var patchOutcome = _romPatchingService.TryApplyPatchFileForSeries(fileInfo.FullName, platform);
                 if (patchOutcome != null && patchOutcome.Success)
                 {
-                    var patchedEpisode = new LocalGame
+                    var patchedGame = new LocalGame
                     {
                         Path = patchOutcome.OutputRomPath ?? fileInfo.FullName,
-                        Series = series
+                        Series = platform
                     };
 
                     return new List<ImportResult>
                     {
-                        new ImportResult(new ImportDecision(patchedEpisode))
+                        new ImportResult(new ImportDecision(patchedGame))
                     };
                 }
             }
@@ -617,18 +616,18 @@ namespace Controllarr.Core.MediaFiles
                 IsSupportedMultiGameArchiveExtension(extension) &&
                 IsMultiGameZipArchive(fileInfo.FullName))
             {
-                return ProcessMultiGameZipArchive(fileInfo, importMode, series, downloadClientItem, archiveDepth);
+                return ProcessMultiGameZipArchive(fileInfo, importMode, platform, downloadClientItem, archiveDepth);
             }
 
             var downloadClientItemInfo = downloadClientItem == null ? null : Parser.Parser.ParseTitle(downloadClientItem.Title);
-            var decisions = _importDecisionMaker.GetImportDecisions(new List<string>() { fileInfo.FullName }, series, downloadClientItem, downloadClientItemInfo, null, true);
+            var decisions = _importDecisionMaker.GetImportDecisions(new List<string>() { fileInfo.FullName }, platform, downloadClientItem, downloadClientItemInfo, null, true);
 
             if (decisions != null && decisions.Any() && decisions.All(d => !d.Approved))
             {
                 if (archiveDepth < MaxArchiveExtractionDepth &&
                     decisions.All(ShouldExtractRejectedArchive))
                 {
-                    var nestedResults = ProcessExtractedArchiveFile(fileInfo, importMode, series, downloadClientItem, null, archiveDepth);
+                    var nestedResults = ProcessExtractedArchiveFile(fileInfo, importMode, platform, downloadClientItem, null, archiveDepth);
                     if (nestedResults != null && nestedResults.Count > 0)
                     {
                         return nestedResults;
@@ -637,7 +636,7 @@ namespace Controllarr.Core.MediaFiles
 
                 if (decisions.All(d => d?.Rejections?.Any(r => r.Reason == ImportRejectionReason.UnverifiedRomHash) == true))
                 {
-                    var convertedDiscResults = TryConvertAndVerifyDiscFile(fileInfo, series, importMode, downloadClientItem, downloadClientItemInfo);
+                    var convertedDiscResults = TryConvertAndVerifyDiscFile(fileInfo, platform, importMode, downloadClientItem, downloadClientItemInfo);
                     if (convertedDiscResults != null && convertedDiscResults.Count > 0)
                     {
                         return convertedDiscResults;
@@ -645,1053 +644,14 @@ namespace Controllarr.Core.MediaFiles
                 }
 
                 var firstDecision = decisions.First();
-                var crossMatch = TryHandleNoWastedDownload(fileInfo, series, importMode, downloadClientItem, firstDecision.LocalEpisode);
+                var crossMatch = TryHandleNoWastedDownload(fileInfo, platform, importMode, downloadClientItem, firstDecision.LocalEpisode);
                 if (crossMatch != null)
                 {
                     return crossMatch;
                 }
             }
 
-            return ImportDecisionsWithArchiveExtraction(decisions, importMode, series, downloadClientItem);
-        }
-
-        private List<ImportResult> ImportDecisionsWithArchiveExtraction(
-            List<ImportDecision> decisions,
-            ImportMode importMode,
-            Platform series,
-            DownloadClientItem downloadClientItem)
-        {
-            if (decisions == null || decisions.Count == 0)
-            {
-                return _importApprovedEpisodes.Import(decisions, true, downloadClientItem, importMode) ?? new List<ImportResult>();
-            }
-
-            var archiveDecisionsToExtract = new List<ImportDecision>();
-            var directDecisions = new List<ImportDecision>();
-
-            foreach (var decision in decisions)
-            {
-                if (decision != null &&
-                    decision.Approved &&
-                    decision.LocalEpisode != null &&
-                    ShouldExtractSingleGameArchiveForImport(decision.LocalEpisode.Path, decision.LocalEpisode.Series ?? series))
-                {
-                    archiveDecisionsToExtract.Add(decision);
-                }
-                else
-                {
-                    directDecisions.Add(decision);
-                }
-            }
-
-            if (archiveDecisionsToExtract.Count == 0)
-            {
-                return _importApprovedEpisodes.Import(decisions, true, downloadClientItem, importMode);
-            }
-
-            var allResults = new List<ImportResult>();
-
-            if (directDecisions.Count > 0)
-            {
-                allResults.AddRange(_importApprovedEpisodes.Import(directDecisions, true, downloadClientItem, importMode));
-            }
-
-            var effectiveImportMode = importMode == ImportMode.Auto
-                ? ((downloadClientItem == null || downloadClientItem.CanMoveFiles) ? ImportMode.Move : ImportMode.Copy)
-                : importMode;
-
-            foreach (var archiveDecision in archiveDecisionsToExtract)
-            {
-                allResults.AddRange(ImportExtractedSingleGameArchive(
-                    archiveDecision,
-                    effectiveImportMode,
-                    archiveDecision.LocalEpisode.Series ?? series,
-                    downloadClientItem));
-            }
-
-            return allResults;
-        }
-
-        private static bool ShouldExtractSingleGameArchiveForImport(string archivePath, Platform series)
-        {
-            if (string.IsNullOrWhiteSpace(archivePath) || !File.Exists(archivePath))
-            {
-                return false;
-            }
-
-            var ext = Path.GetExtension(archivePath)?.ToLowerInvariant() ?? string.Empty;
-            if (!ArchiveRepackService.IsArchiveExtension(ext) ||
-                ArchiveRepackService.IsSplitChipRomZip(archivePath, series?.TitleSlug))
-            {
-                return false;
-            }
-
-            var shouldCompress = RomFileMovingService.IsPlatformCompressionEnabled(series);
-            return RomFileMovingService.ShouldUnwrapArchiveBeforeMove(archivePath, ext, shouldCompress, series);
-        }
-
-        private List<ImportResult> ImportExtractedSingleGameArchive(
-            ImportDecision archiveDecision,
-            ImportMode effectiveImportMode,
-            Platform targetSeries,
-            DownloadClientItem downloadClientItem)
-        {
-            var archivePath = archiveDecision.LocalEpisode.Path;
-            var baseDir = Path.GetDirectoryName(archivePath);
-            var folderPrefix = Path.GetFileNameWithoutExtension(archivePath) + "_extract_" + Guid.NewGuid().ToString("N")[..8];
-            var extractDir = !string.IsNullOrWhiteSpace(baseDir)
-                ? Path.Combine(baseDir, folderPrefix)
-                : Path.Combine(Path.GetTempPath(), folderPrefix);
-
-            try
-            {
-                _importActivityService?.SetCurrentActivity("Extracting...");
-                _logger.Info("Extracting verified single-game archive {0} to {1}", archivePath, extractDir);
-
-                try
-                {
-                    Directory.CreateDirectory(extractDir);
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                {
-                    _logger.Trace(ex, "Unable to prepare single-game extract directory {0}", extractDir);
-                    extractDir = Path.Combine(Path.GetTempPath(), folderPrefix);
-                    Directory.CreateDirectory(extractDir);
-                }
-
-                var rejectedExtensions = FileExtensions.ParseUserRejectedExtensions(_configService?.UserRejectedExtensions ?? string.Empty);
-                var extractedFiles = new List<string>();
-                ArchiveIntakeExtractor.ExtractArchiveToDirectory(
-                    archivePath,
-                    extractDir,
-                    volumeFiles: null,
-                    rejectedExtensions,
-                    recursive: true,
-                    maxDepth: 5,
-                    deleteNestedSourceArchives: true,
-                    collectedFiles: extractedFiles,
-                    logger: _logger,
-                    filterNonRomJunkFiles: false);
-
-                var biosFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var extractedFile in extractedFiles)
-                {
-                    var fileName = Path.GetFileName(extractedFile);
-                    var isBios = (targetSeries != null && _biosService != null && _biosService.IsKnownBiosFileName(fileName)) ||
-                                 RegionHelper.IsBios(fileName, null, null, extractedFile);
-                    if (isBios)
-                    {
-                        biosFiles.Add(extractedFile);
-                        if (_biosService != null && targetSeries != null)
-                        {
-                            _biosService.ProcessCandidateBiosFile(extractedFile, targetSeries, move: effectiveImportMode == ImportMode.Move);
-                        }
-                    }
-                }
-
-                var romCandidates = extractedFiles
-                    .Where(f => !biosFiles.Contains(f))
-                    .Where(f =>
-                    {
-                        var ext = Path.GetExtension(f);
-                        return MediaFileExtensions.RomExtensions.Contains(ext) ||
-                               DiscSheetHelper.IsCompanionTrackExtension(ext);
-                    })
-                    .ToList();
-
-                var primaryRomPath = ArchiveRepackService.ResolvePrimaryRomFile(romCandidates);
-                if (string.IsNullOrWhiteSpace(primaryRomPath) || !File.Exists(primaryRomPath))
-                {
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                archiveDecision.LocalEpisode,
-                                new ImportRejection(ImportRejectionReason.ArchiveFile, "Extracted archive did not contain a valid single-game ROM set")),
-                            "Extracted archive did not contain a valid single-game ROM set")
-                    };
-                }
-
-                if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(primaryRomPath)))
-                {
-                    DiscSheetHelper.RepairSheetInPlaceIfNeeded(primaryRomPath);
-                }
-
-                var primaryDir = Path.GetDirectoryName(primaryRomPath);
-                if (_configService != null &&
-                    _configService.ImportExtraFiles &&
-                    !string.IsNullOrWhiteSpace(primaryDir))
-                {
-                    foreach (var extractedFile in extractedFiles)
-                    {
-                        if (biosFiles.Contains(extractedFile))
-                        {
-                            continue;
-                        }
-
-                        var ext = Path.GetExtension(extractedFile);
-                        if (MediaFileExtensions.RomExtensions.Contains(ext) ||
-                            DiscSheetHelper.IsCompanionTrackExtension(ext) ||
-                            !File.Exists(extractedFile))
-                        {
-                            continue;
-                        }
-
-                        var fileDir = Path.GetDirectoryName(extractedFile);
-                        if (!string.Equals(fileDir, primaryDir, StringComparison.OrdinalIgnoreCase))
-                        {
-                            var adjacentPath = Path.Combine(primaryDir, Path.GetFileName(extractedFile));
-                            if (!File.Exists(adjacentPath))
-                            {
-                                File.Copy(extractedFile, adjacentPath, overwrite: false);
-                            }
-                        }
-                    }
-                }
-
-                var orig = archiveDecision.LocalEpisode;
-                var extractedLocalEpisode = new LocalGame
-                {
-                    Path = primaryRomPath,
-                    Size = DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(primaryRomPath))
-                        ? DiscSheetHelper.GetEffectiveFileSize(primaryRomPath)
-                        : new FileInfo(primaryRomPath).Length,
-                    FileEpisodeInfo = orig.FileEpisodeInfo,
-                    DownloadClientEpisodeInfo = orig.DownloadClientEpisodeInfo,
-                    DownloadItem = orig.DownloadItem,
-                    FolderEpisodeInfo = orig.FolderEpisodeInfo ?? new ParsedGameInfo { ReleaseTitle = Path.GetFileNameWithoutExtension(archivePath) },
-                    Series = targetSeries,
-                    Episodes = orig.Episodes,
-                    Quality = orig.Quality,
-                    Languages = orig.Languages,
-                    IndexerFlags = orig.IndexerFlags,
-                    ReleaseType = orig.ReleaseType,
-                    ExistingFile = false,
-                    SceneSource = orig.SceneSource,
-                    ReleaseGroup = orig.ReleaseGroup,
-                    ReleaseHash = orig.ReleaseHash,
-                    SceneName = !string.IsNullOrWhiteSpace(orig.SceneName) ? orig.SceneName : Path.GetFileNameWithoutExtension(primaryRomPath),
-                    OtherVideoFiles = false,
-                    Release = orig.Release,
-                    ShouldImportExtras = orig.ShouldImportExtras,
-                    PossibleExtraFiles = orig.PossibleExtraFiles,
-                    RomHashVerified = orig.RomHashVerified,
-                    RomHashes = orig.RomHashes
-                };
-
-                var extractedResults = _importApprovedEpisodes.Import(
-                    new List<ImportDecision> { new ImportDecision(extractedLocalEpisode) },
-                    true,
-                    downloadClientItem,
-                    effectiveImportMode);
-
-                if (effectiveImportMode == ImportMode.Move &&
-                    extractedResults.Any(r => r.Result == ImportResultType.Imported) &&
-                    !extractedResults.Any(r => r.Result == ImportResultType.Rejected))
-                {
-                    if (_diskProvider.FileExists(archivePath))
-                    {
-                        _diskProvider.DeleteFile(archivePath);
-                    }
-                    else if (File.Exists(archivePath))
-                    {
-                        File.Delete(archivePath);
-                    }
-                }
-
-                return extractedResults;
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Failed to extract verified single-game archive {0}", archivePath);
-                return new List<ImportResult>
-                {
-                    new ImportResult(
-                        new ImportDecision(
-                            archiveDecision.LocalEpisode,
-                            new ImportRejection(ImportRejectionReason.ArchiveFile, $"Failed to extract archive: {ex.Message}")),
-                        $"Failed to extract archive: {ex.Message}")
-                };
-            }
-            finally
-            {
-                if (Directory.Exists(extractDir))
-                {
-                    try
-                    {
-                        Directory.Delete(extractDir, true);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Unable to clean up temporary extraction folder {0}", extractDir);
-                    }
-                }
-            }
-        }
-
-        private List<ImportResult> TryHandleNoWastedDownload(FileInfo fileInfo, Platform targetSeries, ImportMode importMode, DownloadClientItem downloadClientItem, LocalGame existingLocalEpisode)
-        {
-            if (fileInfo == null || !fileInfo.Exists || downloadClientItem == null)
-            {
-                return null;
-            }
-
-            try
-            {
-                var candidate = _romIntakePipeline.IdentifyFile(
-                    fileInfo.FullName,
-                    new RomIntakeContext
-                    {
-                        PreferredPlatform = targetSeries,
-                        PrecomputedHashes = existingLocalEpisode?.RomHashes,
-                        CheckLibraryDuplicates = true,
-                        AllowBackfillLibraryHash = true,
-                        AllowDiscConversionVerification = false
-                    });
-
-                var hashes = candidate.Hashes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-                if (candidate.DuplicateLibraryFile != null)
-                {
-                    var duplicateMessage = $"File '{fileInfo.Name}' failed verification and its hash matches already-imported library file '{candidate.DuplicateLibraryFile.RelativePath ?? candidate.DuplicateLibraryFile.Path}'. Failing and blocklisting download.";
-                    _logger.Info(duplicateMessage);
-
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
-                                new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, duplicateMessage)),
-                            duplicateMessage)
-                    };
-                }
-
-                if (candidate.Status == RomIntakeStatus.HiddenRegion)
-                {
-                    var hiddenMessage = string.IsNullOrWhiteSpace(candidate.Reason)
-                        ? $"File '{fileInfo.Name}' belongs to a hidden region in Collection Settings and will not be imported."
-                        : candidate.Reason;
-                    _logger.Info("No Wasted Downloads: {0}", hiddenMessage);
-
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
-                                new ImportRejection(ImportRejectionReason.HiddenRegion, hiddenMessage)),
-                            hiddenMessage)
-                    };
-                }
-
-                if (candidate.DatEntry == null)
-                {
-                    return null;
-                }
-
-                var matchedPlatform = candidate.ExistingPlatform;
-                var matchedEpisode = candidate.MatchedGame;
-                var matchedPlatformSlug = candidate.PlatformSlug;
-
-                if (matchedPlatform != null && matchedEpisode != null && matchedEpisode.HasFile)
-                {
-                    var alreadyHaveMessage = $"Matches '{matchedEpisode.Title}' ({matchedPlatform.Title}), which is already imported in your library; failing and blocklisting download.";
-                    _logger.Info("No Wasted Downloads: File '{0}' {1}", fileInfo.Name, alreadyHaveMessage);
-
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                new LocalGame { Path = fileInfo.FullName },
-                                new ImportRejection(ImportRejectionReason.DuplicateLibraryHash, alreadyHaveMessage)),
-                            alreadyHaveMessage)
-                    };
-                }
-
-                if (matchedPlatform != null && matchedEpisode != null && matchedPlatform.Monitored && matchedEpisode.Monitored)
-                {
-                    _logger.Info(
-                        "No Wasted Downloads: File '{0}' matched monitored ROM '{1}' on platform '{2}'. Importing for matched ROM and failing original request.",
-                        fileInfo.Name,
-                        matchedEpisode.Title,
-                        matchedPlatform.Title);
-
-                    bool crossImported;
-                    if (!ShouldExtractSingleGameArchiveForImport(fileInfo.FullName, matchedPlatform))
-                    {
-                        var commitMode = importMode == ImportMode.Copy
-                            ? RomIntakeCommitMode.Copy
-                            : (importMode == ImportMode.Move
-                                ? RomIntakeCommitMode.Move
-                                : ((downloadClientItem == null || downloadClientItem.CanMoveFiles)
-                                    ? RomIntakeCommitMode.Move
-                                    : RomIntakeCommitMode.Copy));
-                        var commitResult = _romIntakePipeline.CommitLibraryCandidate(candidate, matchedPlatform, commitMode, downloadClientItem);
-                        crossImported = commitResult.Imported;
-                    }
-                    else
-                    {
-                        var matchedLocalEpisode = new LocalGame
-                        {
-                            Path = fileInfo.FullName,
-                            Size = fileInfo.Length,
-                            Series = matchedPlatform,
-                            Episodes = new List<Game> { matchedEpisode },
-                            RomHashes = hashes,
-                            RomHashVerified = true
-                        };
-
-                        var importResults = ImportDecisionsWithArchiveExtraction(
-                            new List<ImportDecision> { new ImportDecision(matchedLocalEpisode) },
-                            importMode,
-                            matchedPlatform,
-                            downloadClientItem);
-                        crossImported = importResults.Any(r => r.Result == ImportResultType.Imported);
-                    }
-
-                    if (crossImported)
-                    {
-                        CancelPendingDownloadsForImportedGame(matchedEpisode.Id, downloadClientItem?.DownloadId);
-
-                        var crossMessage = $"Imported as '{matchedEpisode.Title}' ({matchedPlatform.Title}); failing original request so search continues.";
-                        return new List<ImportResult>
-                        {
-                            new ImportResult(
-                                new ImportDecision(
-                                    new LocalGame { Path = fileInfo.FullName },
-                                    new ImportRejection(ImportRejectionReason.CrossPlatformMatchImported, crossMessage)),
-                                crossMessage)
-                        };
-                    }
-                }
-
-                // Issue #12: ONLY hold for manual intervention if it matches a game IN our libraries that is NOT monitored.
-                // If the matched platform or game is not in our configured library at all, fail and blocklist it.
-                if (matchedPlatform == null || matchedEpisode == null)
-                {
-                    var unownedMessage = $"File '{fileInfo.Name}' does not match any game in your configured libraries; failing and blocklisting download.";
-                    _logger.Info("No Wasted Downloads: {0}", unownedMessage);
-
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                new LocalGame { Path = fileInfo.FullName, RomHashes = hashes },
-                                new ImportRejection(ImportRejectionReason.UnverifiedRomHash, unownedMessage)),
-                            unownedMessage)
-                    };
-                }
-
-                var matchedLabel = matchedEpisode.Title ?? candidate.DatEntry.GameName ?? candidate.DatEntry.RomName ?? fileInfo.Name;
-                var platformLabel = matchedPlatform.Title ?? candidate.DatFileName ?? candidate.PlatformSlug ?? "Unknown Platform";
-                var isSamePlatform = targetSeries != null &&
-                    (matchedPlatform.Id == targetSeries.Id ||
-                     string.Equals(
-                         PlatformCompatibilityValidator.NormalizePlatformSlug(targetSeries.TitleSlug, targetSeries.Title),
-                         matchedPlatformSlug,
-                         StringComparison.OrdinalIgnoreCase));
-
-                var holdMessage = isSamePlatform
-                    ? $"Held for review (unmonitored ROM): '{matchedLabel}' on '{targetSeries.Title}' is a valid DAT-verified ROM, but this version is unmonitored in your library. Use Manual Import to keep it, or remove from queue to discard."
-                    : $"Held for review (different platform / unmonitored): Downloaded for '{targetSeries?.Title}', but file is a valid DAT-verified ROM for unmonitored game '{matchedLabel}' ({platformLabel}). Use Manual Import to keep it, or remove from queue to discard.";
-
-                _logger.Warn("No Wasted Downloads: {0}", holdMessage);
-
-                return new List<ImportResult>
-                {
-                    new ImportResult(
-                        new ImportDecision(
-                            new LocalGame { Path = fileInfo.FullName },
-                            new ImportRejection(ImportRejectionReason.UnmonitoredDatMatch, holdMessage)),
-                        holdMessage)
-                };
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to cross-match rejected file '{0}' in DAT cache.", fileInfo.FullName);
-                return null;
-            }
-        }
-
-        private void CancelPendingDownloadsForImportedGame(int importedGameId, string currentDownloadId)
-        {
-            if (_trackedDownloadService == null || importedGameId <= 0)
-            {
-                return;
-            }
-
-            try
-            {
-                var pending = _trackedDownloadService.GetTrackedDownloads()
-                    .Where(t =>
-                        t?.DownloadItem != null &&
-                        !string.Equals(t.DownloadItem.DownloadId, currentDownloadId, StringComparison.OrdinalIgnoreCase) &&
-                        t.State != TrackedDownloadState.Imported &&
-                        t.State != TrackedDownloadState.Failed &&
-                        t.RemoteGame?.Episodes != null &&
-                        t.RemoteGame.Episodes.Count == 1 &&
-                        t.RemoteGame.Episodes[0].Id == importedGameId)
-                    .ToList();
-
-                foreach (var other in pending)
-                {
-                    _logger.Info(
-                        "Cancelling redundant download '{0}' because game ID {1} was just imported via cross-match.",
-                        other.DownloadItem.Title,
-                        importedGameId);
-                    other.Fail();
-                    _trackedDownloadService.StopTracking(other.DownloadItem.DownloadId);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to cancel redundant downloads for imported game ID {0}", importedGameId);
-            }
-        }
-
-        private List<ImportResult> TryConvertAndVerifyDiscFile(
-            FileInfo fileInfo,
-            Platform series,
-            ImportMode importMode,
-            DownloadClientItem downloadClientItem,
-            ParsedGameInfo downloadClientItemInfo)
-        {
-            if (fileInfo == null || !fileInfo.Exists)
-            {
-                return null;
-            }
-
-            var ext = fileInfo.Extension?.ToLowerInvariant();
-            if (ext is not (".rvz" or ".chd"))
-            {
-                return null;
-            }
-
-            try
-            {
-                using var verifiedDisc = _romIntakePipeline.TryDecompressAndVerifyDisc(fileInfo.FullName, series);
-                if (verifiedDisc == null || !verifiedDisc.Success || string.IsNullOrWhiteSpace(verifiedDisc.PrimaryOutputPath))
-                {
-                    return null;
-                }
-
-                var convertedDecisions = _importDecisionMaker.GetImportDecisions(
-                    new List<string> { verifiedDisc.PrimaryOutputPath },
-                    series,
-                    downloadClientItem,
-                    downloadClientItemInfo,
-                    null,
-                    true);
-
-                if (convertedDecisions == null || !convertedDecisions.Any(d => d.Approved))
-                {
-                    return null;
-                }
-
-                _logger.Info(
-                    "Verified disc download '{0}' after converting from {1} to {2}.",
-                    fileInfo.Name,
-                    ext,
-                    Path.GetExtension(verifiedDisc.PrimaryOutputPath));
-
-                var effectiveMode = importMode == ImportMode.Copy ? ImportMode.Copy : ImportMode.Move;
-                var results = _importApprovedEpisodes.Import(convertedDecisions, true, downloadClientItem, effectiveMode);
-
-                if (results != null &&
-                    results.Any(r => r.Result == ImportResultType.Imported) &&
-                    importMode != ImportMode.Copy &&
-                    (downloadClientItem == null || downloadClientItem.CanMoveFiles) &&
-                    File.Exists(fileInfo.FullName))
-                {
-                    try
-                    {
-                        _diskProvider.DeleteFile(fileInfo.FullName);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Unable to delete converted source disc '{0}' after import", fileInfo.FullName);
-                    }
-                }
-
-                return results;
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to convert and verify disc file '{0}'", fileInfo.FullName);
-                return null;
-            }
-        }
-
-        private static bool IsSupportedMultiGameArchiveExtension(string extension)
-        {
-            return ArchiveRepackService.IsArchiveExtension(extension);
-        }
-
-        private bool IsMultiGameZipArchive(string archivePath)
-        {
-            return ArchiveRepackService.IsMultiGameArchive(archivePath, _biosService);
-        }
-
-        private List<ImportResult> ProcessMultiGameZipArchive(FileInfo fileInfo, ImportMode importMode, Platform series, DownloadClientItem downloadClientItem, int archiveDepth = 0)
-        {
-            var folderPrefix = Path.GetFileNameWithoutExtension(fileInfo.Name) + "_extract_" + Guid.NewGuid().ToString("N")[..8];
-            var extractDir = Path.Combine(fileInfo.DirectoryName ?? Path.GetTempPath(), folderPrefix);
-            var effectiveImportMode = importMode == ImportMode.Auto
-                ? ((downloadClientItem == null || downloadClientItem.CanMoveFiles) ? ImportMode.Move : ImportMode.Copy)
-                : importMode;
-            var preserveExtractDir = false;
-
-            try
-            {
-                _importActivityService?.SetCurrentActivity("Extracting...");
-                _logger.Info("Extracting multi-game archive {0} to {1} for collection import", fileInfo.FullName, extractDir);
-                _diskProvider.EnsureFolder(extractDir);
-
-                ArchiveIntakeExtractor.ExtractArchiveToDirectory(
-                    fileInfo.FullName,
-                    extractDir,
-                    volumeFiles: null,
-                    rejectedExtensions: null,
-                    recursive: false,
-                    maxDepth: 0,
-                    deleteNestedSourceArchives: false,
-                    collectedFiles: null,
-                    logger: _logger,
-                    filterNonRomJunkFiles: true);
-
-                var parsedArchiveInfo = Parser.Parser.ParseTitle(Path.GetFileNameWithoutExtension(fileInfo.Name));
-                var folderResults = ProcessFolder(new DirectoryInfo(extractDir), importMode, series, downloadClientItem, archiveDepth + 1, parsedArchiveInfo, isTemporaryExtractDir: true);
-
-                if (_diskProvider.FolderExists(extractDir))
-                {
-                    DeleteEmptySubdirectories(extractDir);
-                }
-
-                var isExtractDirEmpty = _diskProvider.FolderExists(extractDir) &&
-                                        !_diskProvider.GetFiles(extractDir, true).Any();
-
-                var importedAny = folderResults.Any(i => i.Result == ImportResultType.Imported);
-                var hasRemainingUnimportedFiles = folderResults.Any(i => i.Result == ImportResultType.Rejected) ||
-                                                  (_diskProvider.FolderExists(extractDir) && !isExtractDirEmpty && !ShouldDeleteFolder(new DirectoryInfo(extractDir), series));
-
-                if (effectiveImportMode == ImportMode.Move &&
-                    ((importedAny && !hasRemainingUnimportedFiles) || isExtractDirEmpty))
-                {
-                    if (downloadClientItem == null && _diskProvider.FileExists(fileInfo.FullName))
-                    {
-                        _diskProvider.DeleteFile(fileInfo.FullName);
-                    }
-                }
-                else if (downloadClientItem == null &&
-                         effectiveImportMode == ImportMode.Move &&
-                         importedAny &&
-                         hasRemainingUnimportedFiles)
-                {
-                    preserveExtractDir = true;
-                }
-
-                return folderResults;
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn(ex, "Failed to extract multi-game archive {0}", fileInfo.FullName);
-                return new List<ImportResult>
-                {
-                    RejectionResult(ImportRejectionReason.ArchiveFile, $"Failed to extract multi-game archive: {ex.Message}")
-                };
-            }
-            finally
-            {
-                if (!preserveExtractDir && _diskProvider.FolderExists(extractDir))
-                {
-                    try
-                    {
-                        _diskProvider.DeleteFolder(extractDir, true);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Unable to clean up multi-game extraction folder {0}", extractDir);
-                    }
-                }
-            }
-        }
-
-        private void DeleteEmptySubdirectories(string rootPath, HashSet<string> visited = null, int depth = 0)
-        {
-            if (string.IsNullOrWhiteSpace(rootPath) || depth > 32 || !_diskProvider.FolderExists(rootPath))
-            {
-                return;
-            }
-
-            visited ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (!visited.Add(rootPath))
-            {
-                return;
-            }
-
-            try
-            {
-                foreach (var subDir in _diskProvider.GetDirectories(rootPath))
-                {
-                    if (string.IsNullOrWhiteSpace(subDir) || visited.Contains(subDir))
-                    {
-                        continue;
-                    }
-
-                    DeleteEmptySubdirectories(subDir, visited, depth + 1);
-
-                    if (!_diskProvider.GetFiles(subDir, false).Any() &&
-                        !_diskProvider.GetDirectories(subDir).Any())
-                    {
-                        _logger.Debug("Deleting empty folder after import: {0}", subDir);
-                        _diskProvider.DeleteFolder(subDir, false);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Debug(ex, "Unable to clean up empty subdirectories in {0}", rootPath);
-            }
-        }
-
-        private string GetCleanedUpFolderName(string folder)
-        {
-            folder = folder.Replace("_UNPACK_", "")
-                           .Replace("_FAILED_", "");
-
-            return folder;
-        }
-
-        private ImportResult FileIsLockedResult(string videoFile)
-        {
-            _logger.Debug("[{0}] is currently locked by another process, skipping", videoFile);
-            return new ImportResult(new ImportDecision(new LocalGame { Path = videoFile }, new ImportRejection(ImportRejectionReason.FileLocked, "Locked file, try again later")), "Locked file, try again later");
-        }
-
-        private ImportResult UnknownSeriesResult(string message, string videoFile = null)
-        {
-            var localEpisode = videoFile == null ? null : new LocalGame { Path = videoFile };
-
-            return new ImportResult(new ImportDecision(localEpisode, new ImportRejection(ImportRejectionReason.UnknownPlatform, "Unknown Platform")), message);
-        }
-
-        private ImportResult RejectionResult(ImportRejectionReason reason, string message)
-        {
-            return new ImportResult(new ImportDecision(null, new ImportRejection(reason, message)), message);
-        }
-
-        private ImportResult CheckEmptyResultForIssue(string folder)
-        {
-            var files = _diskProvider.GetFiles(folder, true);
-            var rejection = _rejectedFileExtensionService.GetRejection(files);
-
-            if (rejection != null)
-            {
-                return RejectionResult(rejection.Reason, rejection.Message);
-            }
-
-            if (files.Any(file => FileExtensions.ArchiveExtensions.Contains(Path.GetExtension(file))))
-            {
-                return RejectionResult(ImportRejectionReason.ArchiveFile, "Archive file could not be extracted or contained no valid ROM files");
-            }
-
-            return null;
-        }
-
-        private bool ShouldExtractRejectedArchive(ImportDecision decision)
-        {
-            if (decision == null || decision.Approved)
-            {
-                return false;
-            }
-
-            var decisionPath = decision.LocalEpisode?.Path;
-            if (string.IsNullOrWhiteSpace(decisionPath) ||
-                !ArchiveIntakeExtractor.IsExtractableArchiveFile(decisionPath) ||
-                ArchiveRepackService.IsNonRomArchiveJunkFile(decisionPath) ||
-                ArchiveRepackService.IsSplitChipRomZip(decisionPath, decision.LocalEpisode?.Series?.TitleSlug) ||
-                !File.Exists(decisionPath))
-            {
-                return false;
-            }
-
-            var reasons = decision.Rejections?.Select(r => r.Reason).ToList() ?? new List<ImportRejectionReason>();
-            if (reasons.Any(r => r is ImportRejectionReason.DangerousFile or
-                                     ImportRejectionReason.ExecutableFile or
-                                     ImportRejectionReason.UserRejectedExtension or
-                                     ImportRejectionReason.DuplicateLibraryHash))
-            {
-                return false;
-            }
-
-            var onlyAlreadyImported = reasons.Count > 0 && reasons.All(r => r == ImportRejectionReason.GameAlreadyImported);
-            if (onlyAlreadyImported && !ArchiveRepackService.HasNestedArchiveEntries(decisionPath))
-            {
-                return false;
-            }
-
-            if (reasons.Contains(ImportRejectionReason.PlatformFormatRejected) &&
-                !ArchiveRepackService.HasNestedArchiveEntries(decisionPath))
-            {
-                _logger.Debug("Skipping extraction of platform-format-rejected archive '{0}' (no nested archives).", Path.GetFileName(decisionPath));
-                return false;
-            }
-
-            var isHashEvaluatedRejection =
-                reasons.Contains(ImportRejectionReason.UnverifiedRomHash) ||
-                reasons.Contains(ImportRejectionReason.InvalidRegionOrGame);
-
-            if (isHashEvaluatedRejection &&
-                RomHashHelper.HasAnyComputedHash(decision.LocalEpisode?.RomHashes))
-            {
-                try
-                {
-                    var entries = ArchiveIntakeExtractor.ListArchiveEntries(decisionPath);
-                    var hasNestedArchive = false;
-                    var hasDiscSheetOrConvertibleDisc = false;
-                    var hasBios = false;
-                    var romEntryCount = 0;
-
-                    foreach (var rawEntry in entries)
-                    {
-                        var norm = ArchiveRepackService.NormalizeArchiveEntryPath(rawEntry);
-                        var name = Path.GetFileName(norm);
-                        if (string.IsNullOrWhiteSpace(name) ||
-                            ArchiveRepackService.IsJunkEntry(norm, name) ||
-                            ArchiveRepackService.IsNonRomArchiveJunkFile(norm))
-                        {
-                            continue;
-                        }
-
-                        if (ArchiveIntakeExtractor.IsExtractableArchiveFile(name))
-                        {
-                            hasNestedArchive = true;
-                            break;
-                        }
-
-                        if ((_biosService != null && _biosService.IsKnownBiosFileName(name)) ||
-                            RegionHelper.IsBios(name, null, null, norm))
-                        {
-                            hasBios = true;
-                            continue;
-                        }
-
-                        var ext = Path.GetExtension(name);
-                        if (DiscSheetHelper.IsDiscSheetExtension(ext) ||
-                            ext.Equals(".chd", StringComparison.OrdinalIgnoreCase) ||
-                            ext.Equals(".rvz", StringComparison.OrdinalIgnoreCase))
-                        {
-                            hasDiscSheetOrConvertibleDisc = true;
-                            break;
-                        }
-
-                        if (MediaFileExtensions.RomExtensions.Contains(ext))
-                        {
-                            romEntryCount++;
-                        }
-                    }
-
-                    if (!hasNestedArchive && !hasDiscSheetOrConvertibleDisc && !hasBios && romEntryCount == 1)
-                    {
-                        var reasonLabel = string.Join(", ", reasons.Distinct());
-                        _logger.Debug("Skipping full extraction of rejected single-ROM archive '{0}' (stream hash already evaluated; reason: {1}).", Path.GetFileName(decisionPath), reasonLabel);
-                        return false;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.Trace(ex, "Unable to pre-inspect rejected archive '{0}'; falling back to extraction.", decisionPath);
-                }
-            }
-
-            return true;
-        }
-
-        private List<string> GetUnhandledArchiveFiles(string folderPath, IEnumerable<string> alreadyHandledFiles, string platformSlug = null)
-        {
-            var allFiles = (_diskProvider.GetFiles(folderPath, true) ?? Array.Empty<string>()).ToList();
-            if (allFiles.Count == 0)
-            {
-                return new List<string>();
-            }
-
-            var handledSet = alreadyHandledFiles != null
-                ? new HashSet<string>(alreadyHandledFiles, StringComparer.OrdinalIgnoreCase)
-                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            var allFileSet = new HashSet<string>(allFiles, StringComparer.OrdinalIgnoreCase);
-            var archives = new List<string>();
-
-            foreach (var file in allFiles.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-            {
-                var fileName = Path.GetFileName(file);
-                var isStandaloneBiosArchive =
-                    (_biosService != null && _biosService.IsKnownBiosFileName(fileName)) ||
-                    (RegionHelper.IsBios(fileName) &&
-                     !(IsSupportedMultiGameArchiveExtension(Path.GetExtension(file)) && IsMultiGameZipArchive(file)));
-
-                if (string.IsNullOrWhiteSpace(file) ||
-                    handledSet.Contains(file) ||
-                    isStandaloneBiosArchive ||
-                    ArchiveRepackService.IsNonRomArchiveJunkFile(file) ||
-                    ArchiveRepackService.IsSplitChipRomZip(file, platformSlug) ||
-                    !ArchiveIntakeExtractor.IsExtractableArchiveFile(file) ||
-                    !File.Exists(file))
-                {
-                    continue;
-                }
-
-                if (ArchiveIntakeExtractor.IsSecondaryMultiPartRar(file, allFileSet))
-                {
-                    continue;
-                }
-
-                archives.Add(file);
-            }
-
-            return archives;
-        }
-
-        private List<ImportResult> ProcessExtractedArchiveFile(
-            FileInfo archiveFile,
-            ImportMode importMode,
-            Platform series,
-            DownloadClientItem downloadClientItem,
-            ParsedGameInfo parentFolderInfo,
-            int archiveDepth)
-        {
-            if (ArchiveRepackService.IsNonRomArchiveJunkFile(archiveFile.FullName))
-            {
-                _logger.Debug("Skipping non-ROM bonus archive: {0}", archiveFile.FullName);
-                return new List<ImportResult>();
-            }
-
-            var baseDir = archiveFile.DirectoryName;
-            var folderPrefix = Path.GetFileNameWithoutExtension(archiveFile.Name) + "_extract_" + Guid.NewGuid().ToString("N")[..8];
-            var extractDir = !string.IsNullOrWhiteSpace(baseDir)
-                ? Path.Combine(baseDir, folderPrefix)
-                : Path.Combine(Path.GetTempPath(), folderPrefix);
-
-            var effectiveImportMode = importMode == ImportMode.Auto
-                ? ((downloadClientItem == null || downloadClientItem.CanMoveFiles) ? ImportMode.Move : ImportMode.Copy)
-                : importMode;
-
-            try
-            {
-                _importActivityService?.SetCurrentActivity("Extracting...");
-                _logger.Info("Extracting archive {0} to {1} for automatic import verification", archiveFile.FullName, extractDir);
-
-                try
-                {
-                    Directory.CreateDirectory(extractDir);
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                {
-                    _logger.Trace(ex, "Unable to prepare archive extract directory {0}", extractDir);
-                    extractDir = Path.Combine(Path.GetTempPath(), folderPrefix);
-                    Directory.CreateDirectory(extractDir);
-                }
-
-                var volumeFiles = ArchiveIntakeExtractor.GetArchiveVolumeFiles(archiveFile);
-                ArchiveIntakeExtractor.ExtractArchiveToDirectory(archiveFile.FullName, extractDir, volumeFiles, logger: _logger);
-
-                var parsedArchiveInfo = parentFolderInfo ?? Parser.Parser.ParseTitle(Path.GetFileNameWithoutExtension(archiveFile.Name));
-                var folderResults = ProcessFolder(new DirectoryInfo(extractDir), effectiveImportMode, series, downloadClientItem, archiveDepth + 1, parsedArchiveInfo, isTemporaryExtractDir: true);
-
-                if (folderResults == null || folderResults.Count == 0)
-                {
-                    var emptyMessage = $"Extracted archive '{archiveFile.Name}' did not contain any valid importable ROM files";
-                    _logger.Warn(emptyMessage);
-                    return new List<ImportResult>
-                    {
-                        new ImportResult(
-                            new ImportDecision(
-                                new LocalGame { Path = archiveFile.FullName },
-                                new ImportRejection(ImportRejectionReason.ArchiveFile, emptyMessage)),
-                            emptyMessage)
-                    };
-                }
-
-                if (effectiveImportMode == ImportMode.Move &&
-                    folderResults.Any(r => r.Result == ImportResultType.Imported) &&
-                    !folderResults.Any(r => r.Result == ImportResultType.Rejected))
-                {
-                    foreach (var volume in volumeFiles)
-                    {
-                        try
-                        {
-                            if (_diskProvider.FileExists(volume.FullName))
-                            {
-                                _diskProvider.DeleteFile(volume.FullName);
-                            }
-                            else if (File.Exists(volume.FullName))
-                            {
-                                File.Delete(volume.FullName);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Debug(ex, "Unable to delete source archive volume {0} after successful import", volume.FullName);
-                        }
-                    }
-                }
-
-                return folderResults;
-            }
-            catch (Exception ex)
-            {
-                var errorMessage = $"Failed to extract archive '{archiveFile.Name}': {ex.Message}";
-                _logger.Warn(ex, "Failed to extract archive {0}", archiveFile.FullName);
-                return new List<ImportResult>
-                {
-                    RejectionResult(ImportRejectionReason.ArchiveFile, errorMessage)
-                };
-            }
-            finally
-            {
-                if (Directory.Exists(extractDir))
-                {
-                    try
-                    {
-                        Directory.Delete(extractDir, true);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Debug(ex, "Unable to clean up temporary extraction folder {0}", extractDir);
-                    }
-                }
-            }
-        }
-
-        private void LogInaccessiblePathError(string path)
-        {
-            if (_runtimeInfo.IsWindowsService)
-            {
-                var mounts = _diskProvider.GetMounts();
-                var mount = mounts.FirstOrDefault(m => m.RootDirectory == Path.GetPathRoot(path));
-
-                if (mount == null)
-                {
-                    _logger.Error("Import failed, path does not exist or is not accessible by Controllarr: {0}. Unable to find a volume mounted for the path. If you're using a mapped network drive see the FAQ for more info", path);
-                    return;
-                }
-
-                if (mount.DriveType == DriveType.Network)
-                {
-                    _logger.Error("Import failed, path does not exist or is not accessible by Controllarr: {0}. It's recommended to avoid mapped network drives when running as a Windows service. See the FAQ for more info", path);
-                    return;
-                }
-            }
-
-            if (OsInfo.IsWindows)
-            {
-                if (path.StartsWith(@"\\"))
-                {
-                    _logger.Error("Import failed, path does not exist or is not accessible by Controllarr: {0}. Ensure the user running Controllarr has access to the network share", path);
-                    return;
-                }
-            }
-
-            _logger.Error("Import failed, path does not exist or is not accessible by Controllarr: {0}. Ensure the path exists and the user running Controllarr has the correct permissions to access this file/folder", path);
+            return ImportDecisionsWithArchiveExtraction(decisions, importMode, platform, downloadClientItem);
         }
     }
 }
