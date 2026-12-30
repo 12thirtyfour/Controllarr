@@ -47,7 +47,7 @@ export const FILTER_BUILDER: FilterBuilderProp<Game>[] = [
     name: 'platformIds',
     label: () => translate('Platform'),
     type: 'equal',
-    valueType: filterBuilderValueTypes.SERIES,
+    valueType: filterBuilderValueTypes.PLATFORM,
   },
   {
     name: 'seriesTags',

@@ -96,7 +96,7 @@ export const FILTER_BUILDER: FilterBuilderProp<History>[] = [
     name: 'platformIds',
     label: () => translate('Platform'),
     type: 'equal',
-    valueType: filterBuilderValueTypes.SERIES,
+    valueType: filterBuilderValueTypes.PLATFORM,
   },
   {
     name: 'languages',

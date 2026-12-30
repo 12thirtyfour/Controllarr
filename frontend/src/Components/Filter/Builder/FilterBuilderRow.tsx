@@ -109,7 +109,7 @@ function getRowValueConnector<T>(
     case filterBuilderValueTypes.RELEASE_TYPES:
       return ReleaseTypeFilterBuilderRowValue;
 
-    case filterBuilderValueTypes.SERIES:
+    case filterBuilderValueTypes.PLATFORM:
       return PlatformFilterBuilderRowValue;
 
     case filterBuilderValueTypes.SERIES_STATUS:

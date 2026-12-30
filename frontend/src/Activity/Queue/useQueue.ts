@@ -34,7 +34,7 @@ export const FILTERS: Filter[] = [
     filters: [],
   },
   {
-    key: 'excludeUnknownSeriesItems',
+    key: 'excludeUnknownPlatformItems',
     label: () => translate('ExcludeUnknownPlatformItems'),
     filters: [
       {
@@ -51,7 +51,7 @@ export const FILTER_BUILDER: FilterBuilderProp<Queue>[] = [
     name: 'platformIds',
     label: () => translate('Platform'),
     type: 'equal',
-    valueType: filterBuilderValueTypes.SERIES,
+    valueType: filterBuilderValueTypes.PLATFORM,
   },
   {
     name: 'languages',
