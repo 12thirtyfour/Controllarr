@@ -32,7 +32,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
             _command = new MovePlatformCommand
                        {
-                           SeriesId = 1,
+                           PlatformId = 1,
                            SourcePath = @"C:\Test\TV\Series".AsOsAgnostic(),
                            DestinationPath = @"C:\Test\TV2\Series".AsOsAgnostic()
                        };
@@ -43,7 +43,7 @@ namespace Controllarr.Core.Test.PlatformTests
                                     {
                                         new BulkMovePlatform
                                         {
-                                            SeriesId = 1,
+                                            PlatformId = 1,
                                             SourcePath = @"C:\Test\TV\Series".AsOsAgnostic()
                                         }
                                     },
@@ -219,7 +219,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
             Subject.Execute(new MovePlatformCommand
             {
-                SeriesId = 1,
+                PlatformId = 1,
                 SourcePath = _command.SourcePath,
                 DestinationPath = _command.SourcePath
             });
@@ -252,7 +252,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
                 Subject.Execute(new MovePlatformCommand
                 {
-                    SeriesId = _series.Id,
+                    PlatformId = _series.Id,
                     SourcePath = sourceDir,
                     DestinationPath = destDir
                 });
@@ -298,7 +298,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
                 Subject.Execute(new MovePlatformCommand
                 {
-                    SeriesId = _series.Id,
+                    PlatformId = _series.Id,
                     SourcePath = sourceDir,
                     DestinationPath = destDir
                 });

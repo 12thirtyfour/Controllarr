@@ -31,13 +31,13 @@ namespace Controllarr.Api.V3.Indexers
         public string Title { get; set; }
         public bool FullSeason { get; set; }
         public bool SceneSource { get; set; }
-        public int SeasonNumber { get; set; }
-        public List<int> SeasonNumbers { get; set; }
+        public int RegionNumber { get; set; }
+        public List<int> RegionNumbers { get; set; }
         public List<Language> Languages { get; set; }
         public int LanguageWeight { get; set; }
         public string ReleaseDate { get; set; }
         public string SeriesTitle { get; set; }
-        public int[] EpisodeNumbers { get; set; }
+        public int[] GameNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
         public int? MappedSeasonNumber { get; set; }
         public int[] MappedEpisodeNumbers { get; set; }
@@ -72,13 +72,13 @@ namespace Controllarr.Api.V3.Indexers
         // Sent when queuing an unknown release
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        public int? SeriesId { get; set; }
+        public int? PlatformId { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        public int? EpisodeId { get; set; }
+        public int? GameId { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        public List<int> EpisodeIds { get; set; }
+        public List<int> GameIds { get; set; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public int? DownloadClientId { get; set; }
@@ -122,12 +122,12 @@ namespace Controllarr.Api.V3.Indexers
                 ReleaseHash = parsedGameInfo.ReleaseHash,
                 Title = releaseInfo.Title,
                 FullSeason = parsedGameInfo.FullSeason,
-                SeasonNumber = parsedGameInfo.SeasonNumber ?? -1,
-                SeasonNumbers = parsedGameInfo.SeasonNumbers ?? new List<int>(),
+                RegionNumber = parsedGameInfo.RegionNumber ?? -1,
+                RegionNumbers = parsedGameInfo.RegionNumbers ?? new List<int>(),
                 Languages = remoteGame.Languages ?? new List<Language>(),
                 ReleaseDate = parsedGameInfo.ReleaseDate,
                 SeriesTitle = parsedGameInfo.SeriesTitle,
-                EpisodeNumbers = parsedGameInfo.EpisodeNumbers ?? Array.Empty<int>(),
+                GameNumbers = parsedGameInfo.GameNumbers ?? Array.Empty<int>(),
                 AbsoluteEpisodeNumbers = parsedGameInfo.AbsoluteEpisodeNumbers ?? Array.Empty<int>(),
                 MappedSeriesId = remoteGame.Series?.Id,
                 MappedSeasonNumber = episodes.FirstOrDefault()?.RegionNumber,
@@ -201,8 +201,8 @@ namespace Controllarr.Api.V3.Indexers
     public class ReleaseEpisodeResource
     {
         public int Id { get; set; }
-        public int SeasonNumber { get; set; }
-        public int EpisodeNumber { get; set; }
+        public int RegionNumber { get; set; }
+        public int GameNumber { get; set; }
         public int? AbsoluteEpisodeNumber { get; set; }
         public string Title { get; set; }
 
@@ -213,8 +213,8 @@ namespace Controllarr.Api.V3.Indexers
         public ReleaseEpisodeResource(Game episode)
         {
             Id = episode.Id;
-            SeasonNumber = episode.RegionNumber;
-            EpisodeNumber = episode.GameNumber;
+            RegionNumber = episode.RegionNumber;
+            GameNumber = episode.GameNumber;
             AbsoluteEpisodeNumber = episode.AbsoluteGameNumber;
             Title = episode.Title;
         }

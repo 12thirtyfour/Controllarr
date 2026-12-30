@@ -54,7 +54,7 @@ namespace Controllarr.Core.Test.DatTests
             _gameCatalogServiceMock.Verify(g => g.InvalidatePlatformCache(1003), Times.Once);
             _commandQueueMock.Verify(
                 q => q.Push(
-                    It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(42)),
+                    It.Is<RefreshPlatformCommand>(c => c.PlatformIds.Contains(42)),
                     It.IsAny<CommandPriority>(),
                     It.IsAny<CommandTrigger>()),
                 Times.Once);

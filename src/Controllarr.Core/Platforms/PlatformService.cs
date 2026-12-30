@@ -19,8 +19,8 @@ namespace Controllarr.Core.Platforms
 {
     public interface IPlatformService
     {
-        Platform GetSeries(int seriesId);
-        List<Platform> GetSeries(IEnumerable<int> seriesIds);
+        Platform GetSeries(int platformId);
+        List<Platform> GetSeries(IEnumerable<int> platformIds);
         Platform AddSeries(Platform newSeries);
         List<Platform> AddSeries(List<Platform> newSeries);
         Platform FindByCatalogId(int catalogId);
@@ -28,8 +28,8 @@ namespace Controllarr.Core.Platforms
         Platform FindByTitle(string title, int year);
         Platform FindByTitleInexact(string title);
         Platform FindByPath(string path);
-        void DeleteSeries(List<int> seriesIds, bool deleteFiles);
-        bool IsSeriesDeletedWithFiles(int seriesId);
+        void DeleteSeries(List<int> platformIds, bool deleteFiles);
+        bool IsSeriesDeletedWithFiles(int platformId);
         List<Platform> GetAllSeries();
         Dictionary<int, int> AllPlatformCatalogIds();
         Dictionary<int, string> GetAllSeriesPaths();
@@ -74,14 +74,14 @@ namespace Controllarr.Core.Platforms
             _logger = logger;
         }
 
-        public Platform GetSeries(int seriesId)
+        public Platform GetSeries(int platformId)
         {
-            return _seriesRepository.Get(seriesId);
+            return _seriesRepository.Get(platformId);
         }
 
-        public List<Platform> GetSeries(IEnumerable<int> seriesIds)
+        public List<Platform> GetSeries(IEnumerable<int> platformIds)
         {
-            return _seriesRepository.Get(seriesIds).ToList();
+            return _seriesRepository.Get(platformIds).ToList();
         }
 
         public Platform AddSeries(Platform newSeries)
@@ -185,24 +185,24 @@ namespace Controllarr.Core.Platforms
             return _seriesRepository.FindByTitle(title.CleanSeriesTitle(), year);
         }
 
-        public void DeleteSeries(List<int> seriesIds, bool deleteFiles)
+        public void DeleteSeries(List<int> platformIds, bool deleteFiles)
         {
-            if (deleteFiles && seriesIds != null)
+            if (deleteFiles && platformIds != null)
             {
-                foreach (var id in seriesIds)
+                foreach (var id in platformIds)
                 {
                     DeletedSeriesWithFiles[id] = true;
                 }
             }
 
-            var series = _seriesRepository.Get(seriesIds).ToList();
-            _seriesRepository.DeleteMany(seriesIds);
+            var series = _seriesRepository.Get(platformIds).ToList();
+            _seriesRepository.DeleteMany(platformIds);
             _eventAggregator.PublishEvent(new PlatformDeletedEvent(series, deleteFiles));
         }
 
-        public bool IsSeriesDeletedWithFiles(int seriesId)
+        public bool IsSeriesDeletedWithFiles(int platformId)
         {
-            return DeletedSeriesWithFiles.TryGetValue(seriesId, out var deleted) && deleted;
+            return DeletedSeriesWithFiles.TryGetValue(platformId, out var deleted) && deleted;
         }
 
         public List<Platform> GetAllSeries()
@@ -247,7 +247,7 @@ namespace Controllarr.Core.Platforms
             {
                 foreach (var season in series.Seasons)
                 {
-                    if (hiddenRegions.Contains(season.SeasonNumber))
+                    if (hiddenRegions.Contains(season.RegionNumber))
                     {
                         season.Monitored = false;
                     }
@@ -266,16 +266,16 @@ namespace Controllarr.Core.Platforms
                         {
                             foreach (var season in series.Seasons)
                             {
-                                if (hiddenRegions.Contains(season.SeasonNumber))
+                                if (hiddenRegions.Contains(season.RegionNumber))
                                 {
                                     season.Monitored = false;
-                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, false);
+                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.RegionNumber, false);
                                     episodeMonitoredChanged = true;
                                     continue;
                                 }
 
                                 season.Monitored = true;
-                                _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, true);
+                                _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.RegionNumber, true);
                                 episodeMonitoredChanged = true;
                             }
                         }
@@ -312,14 +312,14 @@ namespace Controllarr.Core.Platforms
                     {
                         foreach (var season in series.Seasons)
                         {
-                            var storedSeason = storedSeries?.Seasons?.FirstOrDefault(s => s.SeasonNumber == season.SeasonNumber);
+                            var storedSeason = storedSeries?.Seasons?.FirstOrDefault(s => s.RegionNumber == season.RegionNumber);
 
-                            if (hiddenRegions.Contains(season.SeasonNumber))
+                            if (hiddenRegions.Contains(season.RegionNumber))
                             {
                                 season.Monitored = false;
                                 if (storedSeason?.Monitored == true)
                                 {
-                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, false);
+                                    _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.RegionNumber, false);
                                     episodeMonitoredChanged = true;
                                 }
 
@@ -328,7 +328,7 @@ namespace Controllarr.Core.Platforms
 
                             if (storedSeason != null && season.Monitored != storedSeason.Monitored)
                             {
-                                _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.SeasonNumber, season.Monitored);
+                                _episodeService.SetEpisodeMonitoredBySeason(series.Id, season.RegionNumber, season.Monitored);
                                 episodeMonitoredChanged = true;
                             }
                         }
@@ -375,7 +375,7 @@ namespace Controllarr.Core.Platforms
 
             var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
             var monitoredSeasonSet = series.Seasons != null
-                ? series.Seasons.Where(s => s.Monitored && !hiddenRegions.Contains(s.SeasonNumber)).Select(s => s.SeasonNumber).ToHashSet()
+                ? series.Seasons.Where(s => s.Monitored && !hiddenRegions.Contains(s.RegionNumber)).Select(s => s.RegionNumber).ToHashSet()
                 : new HashSet<int>();
             var preferInitial = series.RevisionPreference == RevisionPreference.InitialRelease;
             var encryptionPref = series.EncryptionPreference;
@@ -591,12 +591,12 @@ namespace Controllarr.Core.Platforms
                     updated = true;
                 }
 
-                var seasonNumbers = group.Select(g => g.RegionNumber).Distinct().ToHashSet();
+                var regionNumbers = group.Select(g => g.RegionNumber).Distinct().ToHashSet();
                 if (series.Seasons != null)
                 {
                     foreach (var season in series.Seasons)
                     {
-                        if (seasonNumbers.Contains(season.SeasonNumber) && !season.Monitored)
+                        if (regionNumbers.Contains(season.RegionNumber) && !season.Monitored)
                         {
                             season.Monitored = true;
                             updated = true;
@@ -636,7 +636,7 @@ namespace Controllarr.Core.Platforms
                         if (moveFiles)
                         {
                             s.PendingPath = updatedPath;
-                            moveQueue.Add(new BulkMovePlatform { SeriesId = s.Id, SourcePath = s.Path });
+                            moveQueue.Add(new BulkMovePlatform { PlatformId = s.Id, SourcePath = s.Path });
                             destinationRootFolder = s.RootFolderPath;
 
                             _logger.Trace("Path for '{0}' will be updated from {1} to {2} after files are moved successfully", s.Title, s.Path, updatedPath);
@@ -704,7 +704,7 @@ namespace Controllarr.Core.Platforms
             {
                 _commandQueueManager.Push(new MovePlatformCommand
                 {
-                    SeriesId = series.Id,
+                    PlatformId = series.Id,
                     SourcePath = sourcePath,
                     DestinationPath = destinationPath
                 },
@@ -716,7 +716,7 @@ namespace Controllarr.Core.Platforms
 
         private HashSet<int> GetSeriesIdsWithPendingMove()
         {
-            var seriesIds = new HashSet<int>();
+            var platformIds = new HashSet<int>();
 
             foreach (var command in _commandQueueManager.All())
             {
@@ -727,18 +727,18 @@ namespace Controllarr.Core.Platforms
 
                 if (command.Body is MovePlatformCommand moveCommand)
                 {
-                    seriesIds.Add(moveCommand.SeriesId);
+                    platformIds.Add(moveCommand.PlatformId);
                 }
                 else if (command.Body is BulkMovePlatformCommand bulkCommand)
                 {
                     foreach (var m in bulkCommand.Series)
                     {
-                        seriesIds.Add(m.SeriesId);
+                        platformIds.Add(m.PlatformId);
                     }
                 }
             }
 
-            return seriesIds;
+            return platformIds;
         }
 
         [EventHandleOrder(EventHandleOrder.Last)]

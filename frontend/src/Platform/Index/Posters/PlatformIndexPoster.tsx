@@ -23,7 +23,7 @@ import PlatformIndexPosterInfo from './PlatformIndexPosterInfo';
 import styles from './PlatformIndexPoster.module.css';
 
 interface PlatformIndexPosterProps {
-  seriesId: number;
+  platformId: number;
   sortKey: string;
   isSelectMode: boolean;
   posterWidth: number;
@@ -31,10 +31,10 @@ interface PlatformIndexPosterProps {
 }
 
 function PlatformIndexPoster(props: PlatformIndexPosterProps) {
-  const { seriesId, sortKey, isSelectMode, posterWidth, posterHeight } = props;
+  const { platformId, sortKey, isSelectMode, posterWidth, posterHeight } = props;
 
   const { series, isRefreshingSeries, isSearchingSeries } =
-    usePlatformIndexItem(seriesId);
+    usePlatformIndexItem(platformId);
 
   const {
     detailedProgressBar,
@@ -49,7 +49,7 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
 
   const executeCommand = useExecuteCommand();
   const { toggleSeriesMonitored, isTogglingSeriesMonitored } =
-    useToggleSeriesMonitored(seriesId);
+    useToggleSeriesMonitored(platformId);
 
   const onMonitorPress = useCallback(() => {
     toggleSeriesMonitored({ monitored: !series?.monitored });
@@ -62,16 +62,16 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
   const onRefreshPress = useCallback(() => {
     executeCommand({
       name: CommandNames.RefreshPlatform,
-      seriesIds: [seriesId],
+      platformIds: [platformId],
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onSearchPress = useCallback(() => {
     executeCommand({
       name: CommandNames.PlatformSearch,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onPosterLoadError = useCallback(() => {
     setHasPosterError(true);
@@ -141,7 +141,7 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
       <div className={styles.posterContainer} title={title}>
         {isSelectMode ? (
           <PlatformIndexPosterSelect
-            seriesId={seriesId}
+            platformId={platformId}
             titleSlug={titleSlug}
           />
         ) : null}
@@ -202,7 +202,7 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
       </div>
 
       <PlatformIndexProgressBar
-        seriesId={seriesId}
+        platformId={platformId}
         monitored={monitored}
         status={status}
         gameCount={gameCount}
@@ -269,14 +269,14 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
 
       <EditPlatformModal
         isOpen={isEditPlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onEditPlatformModalClose}
         onDeletePlatformPress={onDeletePlatformPress}
       />
 
       <DeletePlatformModal
         isOpen={isDeletePlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onDeletePlatformModalClose}
       />
     </div>

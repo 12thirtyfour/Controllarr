@@ -4,7 +4,7 @@ namespace Controllarr.Api.V3.Games
 {
     public class GamesMonitoredResource
     {
-        public List<int> EpisodeIds { get; set; }
+        public List<int> GameIds { get; set; }
         public bool Monitored { get; set; }
     }
 

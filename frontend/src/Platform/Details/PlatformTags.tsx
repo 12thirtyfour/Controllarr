@@ -6,11 +6,11 @@ import { useTagList } from 'Tags/useTags';
 import sortByProp from 'Utilities/Array/sortByProp';
 
 interface SeriesTagsProps {
-  seriesId: number;
+  platformId: number;
 }
 
-function PlatformTags({ seriesId }: SeriesTagsProps) {
-  const series = useSingleSeries(seriesId)!;
+function PlatformTags({ platformId }: SeriesTagsProps) {
+  const series = useSingleSeries(platformId)!;
   const tagList = useTagList();
 
   const tags = series.tags

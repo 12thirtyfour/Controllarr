@@ -34,7 +34,7 @@ import { RootFolderUpdated } from './RootFolder/RootFolderModalContent';
 import styles from './EditPlatformModalContent.module.css';
 
 export interface EditPlatformModalContentProps {
-  seriesId: number;
+  platformId: number;
   onModalClose: () => void;
   onDeletePlatformPress: () => void;
 }
@@ -125,11 +125,11 @@ function hasEncryptedAndDecryptedCollections(series: {
 }
 
 function EditPlatformModalContent({
-  seriesId,
+  platformId,
   onModalClose,
   onDeletePlatformPress,
 }: EditPlatformModalContentProps) {
-  const series = useSingleSeries(seriesId)!;
+  const series = useSingleSeries(platformId)!;
 
   const {
     title,
@@ -340,7 +340,7 @@ function EditPlatformModalContent({
       if (convertExistingCompression && isCompressionChanging) {
         executeCommand({
           name: CommandNames.ConvertPlatformCompression,
-          platformId: seriesId,
+          platformId: platformId,
         });
       }
 
@@ -353,7 +353,7 @@ function EditPlatformModalContent({
     convertExistingCompression,
     isCompressionChanging,
     executeCommand,
-    seriesId,
+    platformId,
     onModalClose,
   ]);
 
@@ -534,7 +534,7 @@ function EditPlatformModalContent({
 
       <RootFolderModal
         isOpen={isRootFolderModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         languageId={settings.language.value.id}
         rootFolderPath={rootFolderPath}
         onSavePress={handleRootFolderChange}

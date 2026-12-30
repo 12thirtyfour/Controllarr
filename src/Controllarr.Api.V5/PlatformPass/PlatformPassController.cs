@@ -44,11 +44,11 @@ public class PlatformPassController : Controller
             {
                 foreach (var seriesSeason in series.Seasons)
                 {
-                    var season = s.Seasons.FirstOrDefault(c => c.SeasonNumber == seriesSeason.SeasonNumber);
+                    var season = s.Seasons.FirstOrDefault(c => c.RegionNumber == seriesSeason.RegionNumber);
 
                     if (season != null)
                     {
-                        seriesSeason.Monitored = !HiddenRegionsHelper.IsRegionHidden(_configService, seriesSeason.SeasonNumber) && season.Monitored;
+                        seriesSeason.Monitored = !HiddenRegionsHelper.IsRegionHidden(_configService, seriesSeason.RegionNumber) && season.Monitored;
                     }
                 }
             }

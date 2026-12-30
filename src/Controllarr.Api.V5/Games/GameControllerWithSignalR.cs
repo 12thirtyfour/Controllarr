@@ -137,7 +137,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Game
     [NonAction]
     public void Handle(RomFileDeletedEvent message)
     {
-        foreach (var episode in message.EpisodeFile.Games.Value)
+        foreach (var episode in message.RomFile.Games.Value)
         {
             BroadcastResourceChange(ModelAction.Updated, episode.Id);
         }

@@ -15,7 +15,7 @@ namespace Controllarr.Core.Platforms.Commands
 
     public class BulkMovePlatform : IEquatable<BulkMovePlatform>
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public string SourcePath { get; set; }
 
         public bool Equals(BulkMovePlatform other)
@@ -25,7 +25,7 @@ namespace Controllarr.Core.Platforms.Commands
                 return false;
             }
 
-            return SeriesId.Equals(other.SeriesId);
+            return PlatformId.Equals(other.PlatformId);
         }
 
         public override bool Equals(object obj)
@@ -40,12 +40,12 @@ namespace Controllarr.Core.Platforms.Commands
                 return false;
             }
 
-            return SeriesId.Equals(((BulkMovePlatform)obj).SeriesId);
+            return PlatformId.Equals(((BulkMovePlatform)obj).PlatformId);
         }
 
         public override int GetHashCode()
         {
-            return SeriesId.GetHashCode();
+            return PlatformId.GetHashCode();
         }
     }
 }

@@ -915,9 +915,9 @@ namespace Controllarr.Core.MediaFiles
 
             if (hadLegacyFolder && series.RegionFolder && series.Seasons != null)
             {
-                foreach (var season in series.Seasons.Where(s => s.Monitored && !HiddenRegionsHelper.IsRegionHidden(_configService, s.SeasonNumber)))
+                foreach (var season in series.Seasons.Where(s => s.Monitored && !HiddenRegionsHelper.IsRegionHidden(_configService, s.RegionNumber)))
                 {
-                    var regionName = MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(season.SeasonNumber);
+                    var regionName = MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(season.RegionNumber);
                     if (!string.IsNullOrWhiteSpace(regionName))
                     {
                         var regionPath = Path.Combine(series.Path, regionName);
@@ -938,9 +938,9 @@ namespace Controllarr.Core.MediaFiles
                 return;
             }
 
-            if (message.SeriesId.HasValue)
+            if (message.PlatformId.HasValue)
             {
-                var series = _seriesService.GetSeries(message.SeriesId.Value);
+                var series = _seriesService.GetSeries(message.PlatformId.Value);
                 Scan(series);
             }
             else

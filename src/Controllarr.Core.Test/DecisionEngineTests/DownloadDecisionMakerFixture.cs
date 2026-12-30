@@ -272,7 +272,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 new Game { Id = 2, PlatformId = series.Id, Platform = series, Title = "The Legend of Zelda", RegionNumber = 1, GameNumber = 2 }
             };
 
-            var criteria = new SeasonSearchCriteria { Series = series, Episodes = episodes.Take(1).ToList(), SeasonNumber = 1 };
+            var criteria = new SeasonSearchCriteria { Series = series, Episodes = episodes.Take(1).ToList(), RegionNumber = 1 };
 
             var reports = new List<ReleaseInfo>
             {
@@ -288,7 +288,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedGameInfo = p,
                         Series = series,
-                        Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.GameNumber == p.EpisodeNumbers.First()).ToList() : new List<Game>()
+                        Episodes = p.GameNumbers?.Any() == true ? episodes.Where(v => v.GameNumber == p.GameNumbers.First()).ToList() : new List<Game>()
                     });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>
@@ -409,7 +409,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = series,
                 Episodes = episodes,
-                SeasonNumber = 1
+                RegionNumber = 1
             };
 
             var reports = new List<ReleaseInfo>(200);
@@ -432,7 +432,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedGameInfo = p,
                         Series = series,
-                        Episodes = p.EpisodeNumbers?.Select(n => episodeByNumber[n]).ToList() ?? new List<Game>()
+                        Episodes = p.GameNumbers?.Select(n => episodeByNumber[n]).ToList() ?? new List<Game>()
                     });
 
             GivenSpecifications(_pass1);
@@ -473,8 +473,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = series,
                 Episodes = new List<Game> { pokemonWhite },
-                SeasonNumber = 1,
-                EpisodeNumber = 101
+                RegionNumber = 1,
+                GameNumber = 101
             };
 
             var reports = new List<ReleaseInfo>
@@ -500,7 +500,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                         DownloadAllowed = true,
                         ParsedGameInfo = p,
                         Series = series,
-                        Episodes = p.SeasonNumber == 1 ? new List<Game> { pokemonWhite } : new List<Game>()
+                        Episodes = p.RegionNumber == 1 ? new List<Game> { pokemonWhite } : new List<Game>()
                     });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>
@@ -533,8 +533,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = series,
                 Episodes = new List<Game> { targetEp },
-                SeasonNumber = 1,
-                EpisodeNumber = 1
+                RegionNumber = 1,
+                GameNumber = 1
             };
 
             var parsingRejectSpec = new Mock<IDownloadDecisionEngineSpecification>();
@@ -630,7 +630,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Philips CD-i",
                 CleanTitle = "cdi",
                 TitleSlug = "cdi",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 }, new Region { RegionNumber = 2 } }
             };
 
             var game1 = new Game { Id = 501, PlatformId = 55, RegionNumber = 1, GameNumber = 1, Title = "Escape From Cyber City" };
@@ -640,7 +640,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var searchCriteria = new SeasonSearchCriteria
             {
                 Series = platform,
-                SeasonNumber = 1,
+                RegionNumber = 1,
                 Episodes = new List<Game> { game1, game2, game3 }
             };
 
@@ -659,7 +659,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = sc.Series,
                     ParsedGameInfo = p,
-                    Episodes = p.EpisodeNumbers?.Contains(1) == true
+                    Episodes = p.GameNumbers?.Contains(1) == true
                         ? new List<Game> { game1 }
                         : new List<Game> { game2 }
                 });
@@ -683,7 +683,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Sony PlayStation 2",
                 CleanTitle = "playstation2",
                 TitleSlug = "ps2",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 }, new Region { RegionNumber = 2 } }
             };
 
             var wiiPlatform = new Platform
@@ -692,7 +692,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Nintendo Wii",
                 CleanTitle = "wii",
                 TitleSlug = "wii",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 }, new Region { RegionNumber = 2 } }
             };
 
             var nightfire = new Game { Id = 601, PlatformId = 60, RegionNumber = 1, GameNumber = 1, Title = "007 - Nightfire" };
@@ -743,7 +743,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Microsoft Xbox",
                 CleanTitle = "xbox",
                 TitleSlug = "xbox",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 } }
             };
 
             var ps2Platform = new Platform
@@ -752,7 +752,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Sony PlayStation 2",
                 CleanTitle = "playstation2",
                 TitleSlug = "ps2",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 } }
             };
 
             var saturnPlatform = new Platform
@@ -761,7 +761,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Sega Saturn",
                 CleanTitle = "saturn",
                 TitleSlug = "saturn",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 } }
             };
 
             var wiiPlatform = new Platform
@@ -770,7 +770,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 Title = "Nintendo Wii",
                 CleanTitle = "wii",
                 TitleSlug = "wii",
-                Seasons = new List<Region> { new Region { SeasonNumber = 1 }, new Region { SeasonNumber = 2 } }
+                Seasons = new List<Region> { new Region { RegionNumber = 1 }, new Region { RegionNumber = 2 } }
             };
 
             var area51 = new Game { Id = 701, PlatformId = 70, RegionNumber = 1, GameNumber = 1, Title = "Area 51" };
@@ -1081,7 +1081,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = n64ddSeries,
                 Episodes = new List<Game> { game },
-                SeasonNumber = 3
+                RegionNumber = 3
             };
 
             var collectionDecisions = Subject.GetSearchDecision(reports, collectionCriteria).ToList();
@@ -1145,7 +1145,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteGame
                 {
                     Series = xbox360,
-                    Episodes = p?.EpisodeNumbers != null && p.EpisodeNumbers.Length > 0
+                    Episodes = p?.GameNumbers != null && p.GameNumbers.Length > 0
                         ? new List<Game> { game }
                         : new List<Game>(),
                     ParsedGameInfo = p

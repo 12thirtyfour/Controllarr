@@ -619,7 +619,7 @@ namespace Controllarr.Core.MetadataSource.Game
             return InferPlatformFromText(text);
         }
 
-        public Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored)
+        public Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int platformId, bool monitored)
         {
             var hasValidYear = game.ReleaseYear >= 1970 && game.ReleaseYear <= 2035 && game.ReleaseDate.Year >= 1970;
             var releaseDateString = !string.IsNullOrWhiteSpace(game.ReleaseDateString)
@@ -628,7 +628,7 @@ namespace Controllarr.Core.MetadataSource.Game
 
             return new Platforms.Game
             {
-                PlatformId = seriesId,
+                PlatformId = platformId,
                 CatalogId = game.CatalogId,
                 RegionNumber = game.RegionNumber,
                 GameNumber = game.GameNumber,
@@ -1445,7 +1445,7 @@ namespace Controllarr.Core.MetadataSource.Game
             }
 
             var presentSeasonNumbers = episodes.Select(e => e.RegionNumber).Distinct().ToHashSet();
-            series.Seasons = series.Seasons.Where(s => presentSeasonNumbers.Contains(s.SeasonNumber)).ToList();
+            series.Seasons = series.Seasons.Where(s => presentSeasonNumbers.Contains(s.RegionNumber)).ToList();
 
             return new Tuple<Platform, List<Platforms.Game>>(series, episodes);
         }
@@ -1641,7 +1641,7 @@ namespace Controllarr.Core.MetadataSource.Game
             var seasons = BuildDefaultRegions();
             foreach (var season in seasons)
             {
-                season.Monitored = season.SeasonNumber == game.RegionNumber;
+                season.Monitored = season.RegionNumber == game.RegionNumber;
             }
 
             var displayTitle = $"{game.Title} [{game.PlatformShortName}]";
@@ -1682,16 +1682,16 @@ namespace Controllarr.Core.MetadataSource.Game
         {
             return new List<Region>
             {
-                new Region { SeasonNumber = RegionUsa, Title = "US", Monitored = true },
-                new Region { SeasonNumber = RegionEurope, Title = "EUR", Monitored = true },
-                new Region { SeasonNumber = RegionJapan, Title = "JPN", Monitored = true },
-                new Region { SeasonNumber = RegionOtherRegions, Title = "Other Regions", Monitored = true },
-                new Region { SeasonNumber = RegionUnlicensed, Title = "Unlicensed", Monitored = false },
-                new Region { SeasonNumber = RegionAftermarketAndHomebrew, Title = "Aftermarket & Homebrew", Monitored = false },
-                new Region { SeasonNumber = RegionTranslations, Title = "Translations", Monitored = false },
-                new Region { SeasonNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
-                new Region { SeasonNumber = RegionUtilities, Title = "Utilities", Monitored = false },
-                new Region { SeasonNumber = RegionBooksMagazinesAndSamplers, Title = "Miscellaneous", Monitored = false }
+                new Region { RegionNumber = RegionUsa, Title = "US", Monitored = true },
+                new Region { RegionNumber = RegionEurope, Title = "EUR", Monitored = true },
+                new Region { RegionNumber = RegionJapan, Title = "JPN", Monitored = true },
+                new Region { RegionNumber = RegionOtherRegions, Title = "Other Regions", Monitored = true },
+                new Region { RegionNumber = RegionUnlicensed, Title = "Unlicensed", Monitored = false },
+                new Region { RegionNumber = RegionAftermarketAndHomebrew, Title = "Aftermarket & Homebrew", Monitored = false },
+                new Region { RegionNumber = RegionTranslations, Title = "Translations", Monitored = false },
+                new Region { RegionNumber = RegionRomHacks, Title = "ROM Hacks", Monitored = false },
+                new Region { RegionNumber = RegionUtilities, Title = "Utilities", Monitored = false },
+                new Region { RegionNumber = RegionBooksMagazinesAndSamplers, Title = "Miscellaneous", Monitored = false }
             };
         }
 
@@ -1792,9 +1792,9 @@ namespace Controllarr.Core.MetadataSource.Game
             return null;
         }
 
-        public static string GetRegionDisplayName(int seasonNumber)
+        public static string GetRegionDisplayName(int regionNumber)
         {
-            return seasonNumber switch
+            return regionNumber switch
             {
                 RegionUsa => "US",
                 RegionEurope => "EUR",
@@ -1806,13 +1806,13 @@ namespace Controllarr.Core.MetadataSource.Game
                 RegionRomHacks => "ROM Hacks",
                 RegionUtilities => "Utilities",
                 RegionBooksMagazinesAndSamplers => "Miscellaneous",
-                _ => $"Region {seasonNumber}"
+                _ => $"Region {regionNumber}"
             };
         }
 
-        public static int GetRegionPriority(int seasonNumber)
+        public static int GetRegionPriority(int regionNumber)
         {
-            return seasonNumber switch
+            return regionNumber switch
             {
                 RegionUsa => 1,
                 RegionEurope => 2,
@@ -1824,7 +1824,7 @@ namespace Controllarr.Core.MetadataSource.Game
                 RegionRomHacks => 8,
                 RegionUtilities => 9,
                 RegionBooksMagazinesAndSamplers => 10,
-                _ => 20 + seasonNumber
+                _ => 20 + regionNumber
             };
         }
 

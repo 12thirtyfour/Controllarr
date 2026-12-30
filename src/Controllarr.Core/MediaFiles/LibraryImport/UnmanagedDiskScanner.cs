@@ -248,12 +248,12 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
 
                                 if (highConfidence)
                                 {
-                                    item.SeasonNumber = episode.RegionNumber;
+                                    item.RegionNumber = episode.RegionNumber;
                                     item.Episodes = new List<Game> { episode };
                                 }
                                 else
                                 {
-                                    item.SeasonNumber ??= episode.RegionNumber;
+                                    item.RegionNumber ??= episode.RegionNumber;
                                     if (item.Episodes == null || item.Episodes.Count == 0)
                                     {
                                         item.Episodes = new List<Game> { episode };
@@ -285,9 +285,9 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                             item.Name = processed.Name;
                         }
 
-                        if (processed.SeasonNumber.HasValue)
+                        if (processed.RegionNumber.HasValue)
                         {
-                            item.SeasonNumber = processed.SeasonNumber;
+                            item.RegionNumber = processed.RegionNumber;
                         }
 
                         if (processed.Episodes != null && processed.Episodes.Count > 0)
@@ -297,7 +297,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                     }
                     else
                     {
-                        item.SeasonNumber ??= processed.SeasonNumber;
+                        item.RegionNumber ??= processed.RegionNumber;
                         if ((item.Episodes == null || item.Episodes.Count == 0) && processed.Episodes != null)
                         {
                             item.Episodes = processed.Episodes;
@@ -401,8 +401,8 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
 
                             if (localEpisode.FileEpisodeInfo != null && isDatVerified && episode != null)
                             {
-                                localEpisode.FileEpisodeInfo.SeasonNumber = episode.RegionNumber;
-                                localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { episode.GameNumber };
+                                localEpisode.FileEpisodeInfo.RegionNumber = episode.RegionNumber;
+                                localEpisode.FileEpisodeInfo.GameNumbers = new[] { episode.GameNumber };
                             }
 
                             localEpisode.RomHashVerified = isDatVerified;
@@ -471,8 +471,8 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                     if (localEpisode.FileEpisodeInfo != null && isDatVerified && processed.Episodes != null && processed.Episodes.Count > 0)
                     {
                         var firstEp = processed.Episodes[0];
-                        localEpisode.FileEpisodeInfo.SeasonNumber = firstEp.RegionNumber;
-                        localEpisode.FileEpisodeInfo.EpisodeNumbers = new[] { firstEp.GameNumber };
+                        localEpisode.FileEpisodeInfo.RegionNumber = firstEp.RegionNumber;
+                        localEpisode.FileEpisodeInfo.GameNumbers = new[] { firstEp.GameNumber };
                     }
                 }
             }
@@ -639,7 +639,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                         Name = $"[BIOS] {biosFile?.Description ?? bEntry.Name}",
                         Size = bEntry.Length,
                         Series = matchedSeries,
-                        SeasonNumber = 99,
+                        RegionNumber = 99,
                         Episodes = new List<Game>(),
                         Hashes = new Dictionary<string, string>
                         {
@@ -743,7 +743,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                         Name = hasDatIdentity && episode != null ? episode.Title : Path.GetFileNameWithoutExtension(primaryEntry.Name),
                         Size = new FileInfo(filePath).Length,
                         Series = series,
-                        SeasonNumber = episode?.RegionNumber,
+                        RegionNumber = episode?.RegionNumber,
                         Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                         Hashes = hashes,
                         IsHighConfidenceMatch = highConfidence
@@ -770,7 +770,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                             Name = hasDatIdentity && episode != null ? episode.Title : Path.GetFileNameWithoutExtension(entryName),
                             Size = entry.Length,
                             Series = series,
-                            SeasonNumber = episode?.RegionNumber,
+                            RegionNumber = episode?.RegionNumber,
                             Episodes = episode != null ? new List<Game> { episode } : new List<Game>(),
                             Hashes = hashes,
                             IsHighConfidenceMatch = highConfidence
@@ -830,7 +830,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                 Name = $"[BIOS] {biosFile?.Description ?? fileName}",
                 Size = new FileInfo(filePath).Length,
                 Series = matchedSeries,
-                SeasonNumber = 99,
+                RegionNumber = 99,
                 Episodes = new List<Game>(),
                 Hashes = new Dictionary<string, string>
                 {
@@ -872,7 +872,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                 Name = matchedEpisode?.Title ?? parsedInfo?.GameTitle ?? Path.GetFileNameWithoutExtension(effectiveRomName),
                 Size = effectiveSize,
                 Series = matchedSeries,
-                SeasonNumber = matchedEpisode?.RegionNumber,
+                RegionNumber = matchedEpisode?.RegionNumber,
                 Episodes = matchedEpisode != null ? new List<Game> { matchedEpisode } : new List<Game>(),
                 Hashes = hashes,
                 IsHighConfidenceMatch = isHighConfidence,

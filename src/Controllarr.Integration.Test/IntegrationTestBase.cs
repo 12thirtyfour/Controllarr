@@ -297,9 +297,9 @@ namespace Controllarr.Integration.Test
 
         public RomFileResource EnsureEpisodeFile(PlatformResource series, int season, int episode, Quality quality)
         {
-            var result = Episodes.GetEpisodesInSeries(series.Id).Single(v => v.SeasonNumber == season && v.EpisodeNumber == episode);
+            var result = Episodes.GetEpisodesInSeries(series.Id).Single(v => v.RegionNumber == season && v.GameNumber == episode);
 
-            if (result.EpisodeFile == null)
+            if (result.RomFile == null)
             {
                 var path = Path.Combine(series.Path, "USA", string.Format("{0} (USA).iso", result.Title));
 
@@ -310,12 +310,12 @@ namespace Controllarr.Integration.Test
 
                 Commands.WaitAll();
 
-                result = Episodes.GetEpisodesInSeries(series.Id).Single(v => v.SeasonNumber == season && v.EpisodeNumber == episode);
+                result = Episodes.GetEpisodesInSeries(series.Id).Single(v => v.RegionNumber == season && v.GameNumber == episode);
 
-                result.EpisodeFileId.Should().NotBe(0);
+                result.RomFileId.Should().NotBe(0);
             }
 
-            return result.EpisodeFile;
+            return result.RomFile;
         }
 
         public QualityProfileResource EnsureQualityProfileCutoff(int profileId, Quality cutoff, bool upgradeAllowed)

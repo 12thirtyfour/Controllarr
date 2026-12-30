@@ -22,7 +22,7 @@ public class BlocklistController : Controller
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<PagingResource<BlocklistResource>> GetBlocklist([FromQuery] PagingRequestResource paging, [FromQuery] int[]? seriesIds = null, [FromQuery] DownloadProtocol[]? protocols = null)
+    public Ok<PagingResource<BlocklistResource>> GetBlocklist([FromQuery] PagingRequestResource paging, [FromQuery] int[]? platformIds = null, [FromQuery] DownloadProtocol[]? protocols = null)
     {
         var pagingResource = new PagingResource<BlocklistResource>(paging);
         var pagingSpec = pagingResource.MapToPagingSpec<BlocklistResource, Controllarr.Core.Blocklisting.Blocklist>(
@@ -37,9 +37,9 @@ public class BlocklistController : Controller
             "date",
             SortDirection.Descending);
 
-        if (seriesIds?.Any() == true)
+        if (platformIds?.Any() == true)
         {
-            pagingSpec.FilterExpressions.Add(b => seriesIds.Contains(b.PlatformId));
+            pagingSpec.FilterExpressions.Add(b => platformIds.Contains(b.PlatformId));
         }
 
         if (protocols?.Any() == true)

@@ -11,9 +11,9 @@ namespace Controllarr.Integration.Test.Client
         {
         }
 
-        public List<GameResource> GetEpisodesInSeries(int seriesId)
+        public List<GameResource> GetEpisodesInSeries(int platformId)
         {
-            var request = BuildRequest("?seriesId=" + seriesId.ToString());
+            var request = BuildRequest("?platformId=" + platformId.ToString());
             return Get<List<GameResource>>(request);
         }
 

@@ -10,8 +10,8 @@ public class ManualImportReprocessResource : RestResource
 {
     public string? Path { get; set; }
     public string? RelativePath { get; set; }
-    public int SeriesId { get; set; }
-    public int? SeasonNumber { get; set; }
+    public int PlatformId { get; set; }
+    public int? RegionNumber { get; set; }
     public List<GameResource> Games { get; set; } = [];
     public List<int>? GameIds { get; set; }
     public QualityModel? Quality { get; set; }

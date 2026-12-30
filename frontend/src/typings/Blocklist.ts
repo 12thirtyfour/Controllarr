@@ -10,7 +10,7 @@ interface Blocklist extends ModelBase {
   date?: string;
   protocol: DownloadProtocol;
   sourceTitle: string;
-  seriesId?: number;
+  platformId?: number;
   indexer?: string;
   message?: string;
   source?: string;

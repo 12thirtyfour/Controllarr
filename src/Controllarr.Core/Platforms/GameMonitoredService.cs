@@ -40,7 +40,7 @@ namespace Controllarr.Core.Platforms
             var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
             if (hiddenRegions.Count > 0 && platform.Seasons != null)
             {
-                foreach (var hiddenSeason in platform.Seasons.Where(s => hiddenRegions.Contains(s.SeasonNumber)))
+                foreach (var hiddenSeason in platform.Seasons.Where(s => hiddenRegions.Contains(s.RegionNumber)))
                 {
                     hiddenSeason.Monitored = false;
                 }
@@ -75,7 +75,7 @@ namespace Controllarr.Core.Platforms
 
                 foreach (var region in platform.Seasons)
                 {
-                    if (!hiddenRegions.Contains(region.SeasonNumber) && activeRegions.Contains(region.SeasonNumber))
+                    if (!hiddenRegions.Contains(region.RegionNumber) && activeRegions.Contains(region.RegionNumber))
                     {
                         region.Monitored = true;
                     }
@@ -92,12 +92,12 @@ namespace Controllarr.Core.Platforms
                 return;
             }
 
-            var initialRegionMonitored = platform.Seasons.ToDictionary(s => s.SeasonNumber, s => s.Monitored);
+            var initialRegionMonitored = platform.Seasons.ToDictionary(s => s.RegionNumber, s => s.Monitored);
 
             var defaultRegionNumber = monitoringOptions.Monitor == MonitorTypes.DefaultRegion
                 ? ResolveDefaultRegionSeason(_configService?.ConsoleRegion)
-                : platform.Seasons.Select(s => s.SeasonNumber).Where(s => s > 0).MinOrDefault();
-            var lastRegionNumber = platform.Seasons.Select(s => s.SeasonNumber).MaxOrDefault();
+                : platform.Seasons.Select(s => s.RegionNumber).Where(s => s > 0).MinOrDefault();
+            var lastRegionNumber = platform.Seasons.Select(s => s.RegionNumber).MaxOrDefault();
 
             _logger.Debug("[{0}] Setting game monitored status to {1}", platform.Title, monitoringOptions.Monitor);
 
@@ -115,7 +115,7 @@ namespace Controllarr.Core.Platforms
 
             foreach (var region in platform.Seasons)
             {
-                var regionNumber = region.SeasonNumber;
+                var regionNumber = region.RegionNumber;
 
                 if (hiddenRegions.Contains(regionNumber))
                 {
@@ -191,7 +191,7 @@ namespace Controllarr.Core.Platforms
                 }
 
                 var monitoredRegionSet = platform.Seasons != null
-                    ? platform.Seasons.Where(s => s.Monitored).Select(s => s.SeasonNumber).ToHashSet()
+                    ? platform.Seasons.Where(s => s.Monitored).Select(s => s.RegionNumber).ToHashSet()
                     : new HashSet<int>();
 
                 if (monitoringOptions.Monitor == MonitorTypes.Missing)

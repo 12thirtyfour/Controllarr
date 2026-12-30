@@ -27,11 +27,11 @@ namespace Controllarr.Core.Download.Pending
         void Add(DownloadDecision decision, PendingReleaseReason reason);
         void AddMany(List<Tuple<DownloadDecision, PendingReleaseReason>> decisions);
         List<ReleaseInfo> GetPending();
-        List<RemoteGame> GetPendingRemoteEpisodes(int seriesId);
+        List<RemoteGame> GetPendingRemoteEpisodes(int platformId);
         List<Queue.Queue> GetPendingQueue();
         Queue.Queue FindPendingQueueItem(int queueId);
         void RemovePendingQueueItems(int queueId);
-        RemoteGame OldestPendingRelease(int seriesId, int[] episodeIds);
+        RemoteGame OldestPendingRelease(int platformId, int[] gameIds);
         List<Queue.Queue> GetPendingQueueObsolete();
         Queue.Queue FindPendingQueueItemObsolete(int queueId);
         void RemovePendingQueueItemsObsolete(int queueId);
@@ -107,9 +107,9 @@ namespace Controllarr.Core.Download.Pending
                     var decision = pair.Item1;
                     var reason = pair.Item2;
 
-                    var episodeIds = decision.RemoteGame.Episodes.Select(e => e.Id);
+                    var gameIds = decision.RemoteGame.Episodes.Select(e => e.Id);
 
-                    var existingReports = episodeIds.SelectMany(v => alreadyPendingByEpisode[v])
+                    var existingReports = gameIds.SelectMany(v => alreadyPendingByEpisode[v])
                                                     .Distinct().ToList();
 
                     var matchingReports = existingReports.Where(MatchingReleasePredicate(decision.RemoteGame.Release)).ToList();
@@ -178,9 +178,9 @@ namespace Controllarr.Core.Download.Pending
             return releases;
         }
 
-        public List<RemoteGame> GetPendingRemoteEpisodes(int seriesId)
+        public List<RemoteGame> GetPendingRemoteEpisodes(int platformId)
         {
-            return _pendingReleases.Where(p => p.PlatformId == seriesId).Select(p => p.RemoteGame).ToList();
+            return _pendingReleases.Where(p => p.PlatformId == platformId).Select(p => p.RemoteGame).ToList();
         }
 
         public List<Queue.Queue> GetPendingQueue()
@@ -290,8 +290,8 @@ namespace Controllarr.Core.Download.Pending
             var seriesReleases = _repository.AllBySeriesId(targetItem.PlatformId);
 
             var releasesToRemove = seriesReleases.Where(
-                c => c.ParsedGameInfo.SeasonNumbers.SequenceEqual(targetItem.ParsedGameInfo.SeasonNumbers) &&
-                     c.ParsedGameInfo.EpisodeNumbers.SequenceEqual(targetItem.ParsedGameInfo.EpisodeNumbers)).ToList();
+                c => c.ParsedGameInfo.RegionNumbers.SequenceEqual(targetItem.ParsedGameInfo.RegionNumbers) &&
+                     c.ParsedGameInfo.GameNumbers.SequenceEqual(targetItem.ParsedGameInfo.GameNumbers)).ToList();
 
             if (releasesToRemove.Any())
             {
@@ -312,8 +312,8 @@ namespace Controllarr.Core.Download.Pending
             var seriesReleases = _repository.AllBySeriesId(targetItem.PlatformId);
 
             var releasesToRemove = seriesReleases.Where(
-                c => c.ParsedGameInfo.SeasonNumbers.SequenceEqual(targetItem.ParsedGameInfo.SeasonNumbers) &&
-                     c.ParsedGameInfo.EpisodeNumbers.SequenceEqual(targetItem.ParsedGameInfo.EpisodeNumbers)).ToList();
+                c => c.ParsedGameInfo.RegionNumbers.SequenceEqual(targetItem.ParsedGameInfo.RegionNumbers) &&
+                     c.ParsedGameInfo.GameNumbers.SequenceEqual(targetItem.ParsedGameInfo.GameNumbers)).ToList();
 
             if (releasesToRemove.Any())
             {
@@ -323,12 +323,12 @@ namespace Controllarr.Core.Download.Pending
             }
         }
 
-        public RemoteGame OldestPendingRelease(int seriesId, int[] episodeIds)
+        public RemoteGame OldestPendingRelease(int platformId, int[] gameIds)
         {
-            var seriesReleases = GetPendingReleases(seriesId);
+            var seriesReleases = GetPendingReleases(platformId);
 
             return seriesReleases.Select(r => r.RemoteGame)
-                                 .Where(r => r.Episodes.Select(e => e.Id).Intersect(episodeIds).Any())
+                                 .Where(r => r.Episodes.Select(e => e.Id).Intersect(gameIds).Any())
                                  .MaxBy(p => p.Release.AgeHours);
         }
 
@@ -351,9 +351,9 @@ namespace Controllarr.Core.Download.Pending
             return _pendingReleases;
         }
 
-        private List<PendingRelease> GetPendingReleases(int seriesId)
+        private List<PendingRelease> GetPendingReleases(int platformId)
         {
-            return _pendingReleases.Where(p => p.PlatformId == seriesId).ToList();
+            return _pendingReleases.Where(p => p.PlatformId == platformId).ToList();
         }
 
         private List<PendingRelease> IncludeRemoteEpisodes(List<PendingRelease> releases, Dictionary<string, RemoteGame> knownRemoteEpisodes = null)
@@ -418,13 +418,13 @@ namespace Controllarr.Core.Download.Pending
                     {
                         _logger.Debug(ex, ex.Message);
 
-                        release.RemoteGame.MappedSeasonNumber = release.ParsedGameInfo.SeasonNumber;
+                        release.RemoteGame.MappedSeasonNumber = release.ParsedGameInfo.RegionNumber;
                         release.RemoteGame.Episodes = new List<Game>();
                     }
                 }
                 else
                 {
-                    release.RemoteGame.MappedSeasonNumber = release.ParsedGameInfo.SeasonNumber;
+                    release.RemoteGame.MappedSeasonNumber = release.ParsedGameInfo.RegionNumber;
                     release.RemoteGame.Episodes = new List<Game>();
                 }
 
@@ -594,10 +594,10 @@ namespace Controllarr.Core.Download.Pending
         private void RemoveGrabbed(RemoteGame remoteGame)
         {
             var pendingReleases = GetPendingReleases(remoteGame.Series.Id);
-            var episodeIds = remoteGame.Episodes.Select(e => e.Id);
+            var gameIds = remoteGame.Episodes.Select(e => e.Id);
 
             var existingReports = pendingReleases.Where(r => r.RemoteGame.Episodes.Select(e => e.Id)
-                                                             .Intersect(episodeIds)
+                                                             .Intersect(gameIds)
                                                              .Any())
                                                              .ToList();
 

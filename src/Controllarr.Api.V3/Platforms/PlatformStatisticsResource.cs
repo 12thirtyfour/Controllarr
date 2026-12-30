@@ -42,7 +42,7 @@ namespace Controllarr.Api.V3.Platforms
 
             return new SeriesStatisticsResource
             {
-                SeasonCount = seasons == null ? 0 : seasons.Where(s => s.SeasonNumber > 0).Count(),
+                SeasonCount = seasons == null ? 0 : seasons.Where(s => s.RegionNumber > 0).Count(),
                 EpisodeFileCount = model.EpisodeFileCount,
                 EpisodeCount = model.EpisodeCount,
                 TotalEpisodeCount = model.TotalEpisodeCount,

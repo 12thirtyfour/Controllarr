@@ -25,7 +25,7 @@ function DeletePlatformModalContent({
 }: DeletePlatformModalContentProps) {
   const { bulkDeletePlatform } = useBulkDeletePlatform();
   const [deleteFiles, setDeleteFiles] = useState(false);
-  const { series, seriesIds, totalRomFileCount, totalSizeOnDisk } =
+  const { series, platformIds, totalRomFileCount, totalSizeOnDisk } =
     useSelectedPlatformStats();
 
   const onDeleteFilesChange = useCallback(
@@ -39,7 +39,7 @@ function DeletePlatformModalContent({
     setDeleteFiles(false);
 
     bulkDeletePlatform({
-      seriesIds,
+      platformIds,
       deleteFiles,
     });
 
@@ -47,7 +47,7 @@ function DeletePlatformModalContent({
   }, [
     deleteFiles,
     setDeleteFiles,
-    seriesIds,
+    platformIds,
     bulkDeletePlatform,
     onModalClose,
   ]);

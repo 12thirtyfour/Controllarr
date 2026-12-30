@@ -130,7 +130,7 @@ namespace Controllarr.Core.Notifications.Discord
         public override void OnDownload(DownloadMessage message)
         {
             var series = message.Series;
-            var episodes = message.EpisodeFile.Games.Value;
+            var episodes = message.RomFile.Games.Value;
             var isUpgrade = message.OldFiles.Count > 0;
 
             var embed = new Embed
@@ -186,24 +186,24 @@ namespace Controllarr.Core.Notifications.Discord
                     case DiscordImportFieldType.Quality:
                         discordField.Name = "Quality";
                         discordField.Inline = true;
-                        discordField.Value = message.EpisodeFile.Quality.Quality.Name;
+                        discordField.Value = message.RomFile.Quality.Quality.Name;
                         break;
                     case DiscordImportFieldType.Group:
                         discordField.Name = "Group";
-                        discordField.Value = message.EpisodeFile.ReleaseGroup;
+                        discordField.Value = message.RomFile.ReleaseGroup;
                         break;
                     case DiscordImportFieldType.Size:
                         discordField.Name = "Size";
-                        discordField.Value = BytesToString(message.EpisodeFile.Size);
+                        discordField.Value = BytesToString(message.RomFile.Size);
                         discordField.Inline = true;
                         break;
                     case DiscordImportFieldType.Languages:
                         discordField.Name = "Languages";
-                        discordField.Value = message.EpisodeFile.Languages?.Select(l => l.Name).ConcatToString("/");
+                        discordField.Value = message.RomFile.Languages?.Select(l => l.Name).ConcatToString("/");
                         break;
                     case DiscordImportFieldType.Release:
                         discordField.Name = "Release";
-                        discordField.Value = string.Format("```{0}```", message.EpisodeFile.SceneName);
+                        discordField.Value = string.Format("```{0}```", message.RomFile.SceneName);
                         break;
                     case DiscordImportFieldType.Links:
                         discordField.Name = "Links";
@@ -288,7 +288,7 @@ namespace Controllarr.Core.Notifications.Discord
                         break;
                     case DiscordImportFieldType.Size:
                         discordField.Name = "Size";
-                        discordField.Value = BytesToString(message.Release?.Size ?? message.EpisodeFiles.Sum(f => f.Size));
+                        discordField.Value = BytesToString(message.Release?.Size ?? message.RomFiles.Sum(f => f.Size));
                         discordField.Inline = true;
                         break;
                     case DiscordImportFieldType.Release:
@@ -330,8 +330,8 @@ namespace Controllarr.Core.Notifications.Discord
         public override void OnEpisodeFileDelete(GameDeleteMessage deleteMessage)
         {
             var series = deleteMessage.Series;
-            var episodes = deleteMessage.EpisodeFile.Games;
-            var deletedFile = deleteMessage.EpisodeFile.Path;
+            var episodes = deleteMessage.RomFile.Games;
+            var deletedFile = deleteMessage.RomFile.Path;
             var reason = deleteMessage.Reason;
 
             var embed = new Embed

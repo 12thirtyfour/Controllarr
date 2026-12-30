@@ -58,7 +58,7 @@ namespace Controllarr.Api.V3.History
 
         [HttpGet]
         [Produces("application/json")]
-        public PagingResource<HistoryResource> GetHistory([FromQuery] PagingRequestResource paging, bool includeSeries, bool includeEpisode, [FromQuery(Name = "eventType")] int[] eventTypes, int? episodeId, string downloadId, [FromQuery] int[] seriesIds = null, [FromQuery] int[] languages = null, [FromQuery] int[] quality = null)
+        public PagingResource<HistoryResource> GetHistory([FromQuery] PagingRequestResource paging, bool includeSeries, bool includeEpisode, [FromQuery(Name = "eventType")] int[] eventTypes, int? gameId, string downloadId, [FromQuery] int[] platformIds = null, [FromQuery] int[] languages = null, [FromQuery] int[] quality = null)
         {
             var pagingResource = new PagingResource<HistoryResource>(paging);
             var pagingSpec = pagingResource.MapToPagingSpec<HistoryResource, GameHistory>(
@@ -75,9 +75,9 @@ namespace Controllarr.Api.V3.History
                 pagingSpec.FilterExpressions.Add(v => eventTypes.Contains((int)v.EventType));
             }
 
-            if (episodeId.HasValue)
+            if (gameId.HasValue)
             {
-                pagingSpec.FilterExpressions.Add(h => h.GameId == episodeId);
+                pagingSpec.FilterExpressions.Add(h => h.GameId == gameId);
             }
 
             if (downloadId.IsNotNullOrWhiteSpace())
@@ -85,9 +85,9 @@ namespace Controllarr.Api.V3.History
                 pagingSpec.FilterExpressions.Add(h => h.DownloadId == downloadId);
             }
 
-            if (seriesIds != null && seriesIds.Any())
+            if (platformIds != null && platformIds.Any())
             {
-                pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.PlatformId));
+                pagingSpec.FilterExpressions.Add(h => platformIds.Contains(h.PlatformId));
             }
 
             return pagingSpec.ApplyToPage(h => _historyService.Paged(pagingSpec, languages, quality), h => MapToResource(h, includeSeries, includeEpisode));
@@ -102,13 +102,13 @@ namespace Controllarr.Api.V3.History
 
         [HttpGet("series")]
         [Produces("application/json")]
-        public List<HistoryResource> GetSeriesHistory(int seriesId, int? seasonNumber, GameHistoryEventType? eventType = null, bool includeSeries = false, bool includeEpisode = false)
+        public List<HistoryResource> GetSeriesHistory(int platformId, int? regionNumber, GameHistoryEventType? eventType = null, bool includeSeries = false, bool includeEpisode = false)
         {
-            var series = _seriesService.GetSeries(seriesId);
+            var series = _seriesService.GetSeries(platformId);
 
-            if (seasonNumber.HasValue)
+            if (regionNumber.HasValue)
             {
-                return _historyService.GetBySeason(seriesId, seasonNumber.Value, eventType).Select(h =>
+                return _historyService.GetBySeason(platformId, regionNumber.Value, eventType).Select(h =>
                 {
                     h.Platform = series;
 
@@ -116,7 +116,7 @@ namespace Controllarr.Api.V3.History
                 }).ToList();
             }
 
-            return _historyService.GetBySeries(seriesId, eventType).Select(h =>
+            return _historyService.GetBySeries(platformId, eventType).Select(h =>
             {
                 h.Platform = series;
 

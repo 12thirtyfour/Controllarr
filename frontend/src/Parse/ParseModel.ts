@@ -16,7 +16,7 @@ export interface ParsedGameInfo {
   platformTitle: string;
   platformTitleInfo: PlatformTitleInfo;
   quality: QualityModel;
-  seasonNumber: number | null;
+  regionNumber: number | null;
   gameNumbers: number[];
   absoluteGameNumbers: number[];
   specialAbsoluteGameNumbers: number[];

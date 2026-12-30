@@ -43,16 +43,16 @@ namespace Controllarr.Core.IndexerSearch
         {
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
-            var episodes = _episodeService.GetEpisodesBySeason(message.SeriesId, message.SeasonNumber)
+            var episodes = _episodeService.GetEpisodesBySeason(message.PlatformId, message.RegionNumber)
                 .Where(e => e.Monitored &&
                             !e.HasFile &&
                             (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)))
                 .OrderBy(e => e.GameNumber)
                 .ToList();
 
-            var series = episodes.Count > 0 ? _seriesService?.GetSeries(message.SeriesId) : null;
+            var series = episodes.Count > 0 ? _seriesService?.GetSeries(message.PlatformId) : null;
 
-            _logger.ProgressInfo("Starting search for {0} monitored games in region {1}...", episodes.Count, message.SeasonNumber);
+            _logger.ProgressInfo("Starting search for {0} monitored games in region {1}...", episodes.Count, message.RegionNumber);
 
             var grabDeduper = new BulkGrabDeduper();
 

@@ -48,13 +48,13 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1]
+                    RegionNumbers = [1]
                 },
                 MappedSeasonNumber = 1
             };
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.RegionNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
                   .Returns(remoteGame);
 
             var client = new DownloadClientDefinition()
@@ -82,7 +82,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteGame.Series.Should().NotBeNull();
             trackedDownload.RemoteGame.Series.Id.Should().Be(5);
             trackedDownload.RemoteGame.Episodes.First().Id.Should().Be(4);
-            trackedDownload.RemoteGame.ParsedGameInfo.SeasonNumbers.Should().Equal(1);
+            trackedDownload.RemoteGame.ParsedGameInfo.RegionNumbers.Should().Equal(1);
             trackedDownload.RemoteGame.MappedSeasonNumber.Should().Be(1);
         }
 
@@ -124,7 +124,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1]
+                    RegionNumbers = [1]
                 },
                 MappedSeasonNumber = 1
             };
@@ -169,8 +169,8 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [0],
-                    EpisodeNumbers = [1]
+                    RegionNumbers = [0],
+                    GameNumbers = [1]
                 },
                 MappedSeasonNumber = 0
             };
@@ -188,7 +188,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ]);
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(0) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.RegionNumbers.Contains(0) && i.SeriesTitle == "TV Series"), It.IsAny<int>(), It.IsAny<IEnumerable<int>>()))
                   .Returns(remoteGame);
 
             Mocker.GetMock<IParsingService>()
@@ -220,7 +220,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteGame.Series.Should().NotBeNull();
             trackedDownload.RemoteGame.Series.Id.Should().Be(5);
             trackedDownload.RemoteGame.Episodes.First().Id.Should().Be(4);
-            trackedDownload.RemoteGame.ParsedGameInfo.SeasonNumbers.Should().Equal(0);
+            trackedDownload.RemoteGame.ParsedGameInfo.RegionNumbers.Should().Equal(0);
             trackedDownload.RemoteGame.MappedSeasonNumber.Should().Be(0);
         }
 
@@ -236,8 +236,8 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                                     ParsedGameInfo = new ParsedGameInfo()
                                                         {
                                                             SeriesTitle = "TV Series",
-                                                            SeasonNumbers = [1],
-                                                            EpisodeNumbers = new[] { 1 }
+                                                            RegionNumbers = [1],
+                                                            GameNumbers = new[] { 1 }
                                                         },
                                     MappedSeasonNumber = 0
                                 };
@@ -295,8 +295,8 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1],
-                    EpisodeNumbers = [1]
+                    RegionNumbers = [1],
+                    GameNumbers = [1]
                 },
                 MappedSeasonNumber = 0
             };
@@ -354,8 +354,8 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo()
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1],
-                    EpisodeNumbers = [1]
+                    RegionNumbers = [1],
+                    GameNumbers = [1]
                 },
                 MappedSeasonNumber = 0
             };
@@ -423,13 +423,13 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1]
+                    RegionNumbers = [1]
                 },
                 MappedSeasonNumber = 1
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
+                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.RegionNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
                 .Returns(remoteGame);
 
             var client = new DownloadClientDefinition
@@ -489,13 +489,13 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                 ParsedGameInfo = new ParsedGameInfo
                 {
                     SeriesTitle = "TV Series",
-                    SeasonNumbers = [1]
+                    RegionNumbers = [1]
                 },
                 MappedSeasonNumber = 1
             };
 
             Mocker.GetMock<IParsingService>()
-                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.SeasonNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
+                .Setup(s => s.Map(It.Is<ParsedGameInfo>(i => i.RegionNumbers.Contains(1) && i.SeriesTitle == "TV Series"), It.IsAny<Platform>()))
                 .Returns(remoteGame);
 
             var client = new DownloadClientDefinition
@@ -523,7 +523,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
             trackedDownload.RemoteGame.Series.Should().NotBeNull();
             trackedDownload.RemoteGame.Series.Id.Should().Be(5);
             trackedDownload.RemoteGame.Episodes.First().Id.Should().Be(4);
-            trackedDownload.RemoteGame.ParsedGameInfo.SeasonNumbers.Should().Equal(1);
+            trackedDownload.RemoteGame.ParsedGameInfo.RegionNumbers.Should().Equal(1);
             trackedDownload.RemoteGame.MappedSeasonNumber.Should().Be(1);
         }
 

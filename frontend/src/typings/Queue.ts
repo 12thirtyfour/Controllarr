@@ -42,9 +42,9 @@ interface Queue extends ModelBase {
   downloadClientType?: string;
   outputPath: string;
   gamesWithFilesCount: number;
-  seriesId?: number;
+  platformId?: number;
   gameIds: number[];
-  seasonNumbers: number[];
+  regionNumbers: number[];
   downloadClientHasPostImportCategory: boolean;
   isFullSeason: boolean;
   queuePosition?: number;

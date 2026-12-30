@@ -13,7 +13,7 @@ interface RegionInteractiveSearchModalProps
 function RegionInteractiveSearchModal(
   props: RegionInteractiveSearchModalProps
 ) {
-  const { isOpen, gameCount, seriesId, seasonNumber, onModalClose } = props;
+  const { isOpen, gameCount, platformId, regionNumber, onModalClose } = props;
 
   return (
     <Modal
@@ -24,8 +24,8 @@ function RegionInteractiveSearchModal(
     >
       <RegionInteractiveSearchModalContent
         gameCount={gameCount}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         onModalClose={onModalClose}
       />
     </Modal>

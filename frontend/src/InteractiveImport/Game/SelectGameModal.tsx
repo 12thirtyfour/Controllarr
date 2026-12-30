@@ -5,8 +5,8 @@ import SelectGameModalContent, { SelectedGame } from './SelectGameModalContent';
 interface SelectGameModalProps {
   isOpen: boolean;
   selectedIds: number[] | string[];
-  seriesId?: number;
-  seasonNumber?: number;
+  platformId?: number;
+  regionNumber?: number;
   selectedDetails?: string;
   modalTitle: string;
   onGamesSelect(selectedGames: SelectedGame[]): void;
@@ -17,8 +17,8 @@ function SelectGameModal(props: SelectGameModalProps) {
   const {
     isOpen,
     selectedIds,
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     selectedDetails,
     modalTitle,
     onGamesSelect,
@@ -29,8 +29,8 @@ function SelectGameModal(props: SelectGameModalProps) {
     <Modal isOpen={isOpen} onModalClose={onModalClose}>
       <SelectGameModalContent
         selectedIds={selectedIds}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         selectedDetails={selectedDetails}
         modalTitle={modalTitle}
         onGamesSelect={onGamesSelect}

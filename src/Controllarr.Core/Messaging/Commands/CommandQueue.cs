@@ -301,20 +301,20 @@ namespace Controllarr.Core.Messaging.Commands
 
             switch (command)
             {
-                case RenameFilesCommand renameFiles when renameFiles.SeriesId > 0:
-                    platformIds = new HashSet<int> { renameFiles.SeriesId };
+                case RenameFilesCommand renameFiles when renameFiles.PlatformId > 0:
+                    platformIds = new HashSet<int> { renameFiles.PlatformId };
                     return true;
-                case MovePlatformCommand movePlatform when movePlatform.SeriesId > 0:
-                    platformIds = new HashSet<int> { movePlatform.SeriesId };
+                case MovePlatformCommand movePlatform when movePlatform.PlatformId > 0:
+                    platformIds = new HashSet<int> { movePlatform.PlatformId };
                     return true;
-                case RenamePlatformCommand renamePlatform when renamePlatform.SeriesIds != null && renamePlatform.SeriesIds.Any():
-                    platformIds = renamePlatform.SeriesIds.Where(id => id > 0).ToHashSet();
+                case RenamePlatformCommand renamePlatform when renamePlatform.PlatformIds != null && renamePlatform.PlatformIds.Any():
+                    platformIds = renamePlatform.PlatformIds.Where(id => id > 0).ToHashSet();
                     return platformIds.Count > 0;
-                case DeletePlatformFilesCommand deletePlatform when deletePlatform.SeriesIds != null && deletePlatform.SeriesIds.Any():
-                    platformIds = deletePlatform.SeriesIds.Where(id => id > 0).ToHashSet();
+                case DeletePlatformFilesCommand deletePlatform when deletePlatform.PlatformIds != null && deletePlatform.PlatformIds.Any():
+                    platformIds = deletePlatform.PlatformIds.Where(id => id > 0).ToHashSet();
                     return platformIds.Count > 0;
                 case BulkMovePlatformCommand bulkMove when bulkMove.Series != null && bulkMove.Series.Any():
-                    platformIds = bulkMove.Series.Select(s => s.SeriesId).Where(id => id > 0).ToHashSet();
+                    platformIds = bulkMove.Series.Select(s => s.PlatformId).Where(id => id > 0).ToHashSet();
                     return platformIds.Count > 0;
                 default:
                     return false;

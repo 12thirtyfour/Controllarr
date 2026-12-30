@@ -17,25 +17,25 @@ namespace Controllarr.Core.Platforms
 
     public interface IEpisodeRepository : IGameRepository
     {
-        Game Find(int seriesId, int season, int episodeNumber);
-        Game Find(int seriesId, int absoluteEpisodeNumber);
-        List<Game> Find(int seriesId, string date);
-        List<Game> GetEpisodes(int seriesId);
-        List<Game> GetEpisodes(int seriesId, int seasonNumber);
-        List<Game> GetEpisodesBySeriesIds(List<int> seriesIds);
-        List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
+        Game Find(int platformId, int season, int gameNumber);
+        Game Find(int platformId, int absoluteEpisodeNumber);
+        List<Game> Find(int platformId, string date);
+        List<Game> GetEpisodes(int platformId);
+        List<Game> GetEpisodes(int platformId, int regionNumber);
+        List<Game> GetEpisodesBySeriesIds(List<int> platformIds);
+        List<Game> GetEpisodesBySceneSeason(int platformId, int sceneSeasonNumber);
         List<Game> GetEpisodeByFileId(int fileId);
         List<Game> SearchByTitle(string term, int limit = 15);
-        List<Game> EpisodesWithFiles(int seriesId);
+        List<Game> EpisodesWithFiles(int platformId);
         PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
         PagingSpec<Game> EpisodesWhereCutoffUnmet(PagingSpec<Game> pagingSpec, List<QualitiesBelowCutoff> qualitiesBelowCutoff, bool includeSpecials, HashSet<int> seriesTags = null, List<int> quality = null);
-        List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
-        List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
+        List<Game> FindEpisodesBySceneNumbering(int platformId, int regionNumber, int gameNumber);
+        List<Game> FindEpisodesBySceneNumbering(int platformId, int sceneAbsoluteEpisodeNumber);
         List<Game> EpisodesBetweenDates(DateTime startDate, DateTime endDate, bool includeUnmonitored, bool includeSpecials);
         void SetMonitoredFlat(Game episode, bool monitored);
-        void SetMonitoredBySeason(int seriesId, int seasonNumber, bool monitored);
+        void SetMonitoredBySeason(int platformId, int regionNumber, bool monitored);
         void SetMonitored(IEnumerable<int> ids, bool monitored);
-        List<int> SetMonitored(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason);
+        List<int> SetMonitored(int platformId, MonitorTypes monitor, int firstSeason, int lastSeason);
         void SetFileId(Game episode, int fileId);
         void ClearFileId(Game episode, bool unmonitor);
     }
@@ -57,39 +57,39 @@ namespace Controllarr.Core.Platforms
                 return episode;
             });
 
-        public Game Find(int seriesId, int season, int episodeNumber)
+        public Game Find(int platformId, int season, int gameNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.RegionNumber == season && s.GameNumber == episodeNumber)
+            return Query(s => s.PlatformId == platformId && s.RegionNumber == season && s.GameNumber == gameNumber)
                                .FirstOrDefault();
         }
 
-        public Game Find(int seriesId, int absoluteEpisodeNumber)
+        public Game Find(int platformId, int absoluteEpisodeNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.AbsoluteGameNumber == absoluteEpisodeNumber)
+            return Query(s => s.PlatformId == platformId && s.AbsoluteGameNumber == absoluteEpisodeNumber)
                         .FirstOrDefault();
         }
 
-        public List<Game> Find(int seriesId, string date)
+        public List<Game> Find(int platformId, string date)
         {
-            return Query(s => s.PlatformId == seriesId && s.ReleaseDate == date).ToList();
+            return Query(s => s.PlatformId == platformId && s.ReleaseDate == date).ToList();
         }
 
-        public List<Game> GetEpisodes(int seriesId)
+        public List<Game> GetEpisodes(int platformId)
         {
-            return Query(s => s.PlatformId == seriesId).ToList();
+            return Query(s => s.PlatformId == platformId).ToList();
         }
 
-        public List<Game> GetEpisodes(int seriesId, int seasonNumber)
+        public List<Game> GetEpisodes(int platformId, int regionNumber)
         {
-            return Query(s => s.PlatformId == seriesId && s.RegionNumber == seasonNumber).ToList();
+            return Query(s => s.PlatformId == platformId && s.RegionNumber == regionNumber).ToList();
         }
 
-        public List<Game> GetEpisodesBySeriesIds(List<int> seriesIds)
+        public List<Game> GetEpisodesBySeriesIds(List<int> platformIds)
         {
-            return Query(s => seriesIds.Contains(s.PlatformId)).ToList();
+            return Query(s => platformIds.Contains(s.PlatformId)).ToList();
         }
 
-        public List<Game> GetEpisodesBySceneSeason(int seriesId, int seasonNumber)
+        public List<Game> GetEpisodesBySceneSeason(int platformId, int regionNumber)
         {
             return new List<Game>();
         }
@@ -117,17 +117,17 @@ namespace Controllarr.Core.Platforms
                 .ToList();
         }
 
-        public List<Game> EpisodesWithFiles(int seriesId)
+        public List<Game> EpisodesWithFiles(int platformId)
         {
             var builder = Builder()
                 .Join<Game, RomFile>((e, ef) => e.RomFileId == ef.Id)
-                .Where<Game>(e => e.PlatformId == seriesId);
+                .Where<Game>(e => e.PlatformId == platformId);
 
             return _database.QueryJoined<Game, RomFile>(
                 builder,
-                (episode, episodeFile) =>
+                (episode, romFile) =>
                 {
-                    episode.RomFile = episodeFile;
+                    episode.RomFile = romFile;
                     return episode;
                 }).ToList();
         }
@@ -162,12 +162,12 @@ namespace Controllarr.Core.Platforms
             return pagingSpec;
         }
 
-        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int platformId, int regionNumber, int gameNumber)
         {
             return new List<Game>();
         }
 
-        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int platformId, int sceneAbsoluteEpisodeNumber)
         {
             return new List<Game>();
         }
@@ -199,12 +199,12 @@ namespace Controllarr.Core.Platforms
             ModelUpdated(episode, true);
         }
 
-        public void SetMonitoredBySeason(int seriesId, int seasonNumber, bool monitored)
+        public void SetMonitoredBySeason(int platformId, int regionNumber, bool monitored)
         {
             using (var conn = _database.OpenConnection())
             {
-                conn.Execute("UPDATE \"Games\" SET \"Monitored\" = @monitored WHERE \"PlatformId\" = @seriesId AND \"RegionNumber\" = @seasonNumber AND \"Monitored\" != @monitored",
-                    new { seriesId = seriesId, seasonNumber = seasonNumber, monitored = monitored });
+                conn.Execute("UPDATE \"Games\" SET \"Monitored\" = @monitored WHERE \"PlatformId\" = @platformId AND \"RegionNumber\" = @regionNumber AND \"Monitored\" != @monitored",
+                    new { platformId = platformId, regionNumber = regionNumber, monitored = monitored });
             }
         }
 
@@ -214,16 +214,16 @@ namespace Controllarr.Core.Platforms
             SetFields(episodes, p => p.Monitored);
         }
 
-        public List<int> SetMonitored(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason)
+        public List<int> SetMonitored(int platformId, MonitorTypes monitor, int firstSeason, int lastSeason)
         {
             var parameters = new DynamicParameters();
-            parameters.Add("seriesId", seriesId);
+            parameters.Add("platformId", platformId);
 
             using var conn = _database.OpenConnection();
 
             if (monitor == MonitorTypes.None)
             {
-                SetMonitoredWhere(conn, null, "\"PlatformId\" = @seriesId", false, parameters);
+                SetMonitoredWhere(conn, null, "\"PlatformId\" = @platformId", false, parameters);
 
                 return new List<int>();
             }
@@ -253,17 +253,17 @@ namespace Controllarr.Core.Platforms
             }
             else
             {
-                return GetSeasonNumbersWithMonitoredEpisodes(conn, seriesId);
+                return GetSeasonNumbersWithMonitoredEpisodes(conn, platformId);
             }
 
             using (var tran = conn.BeginTransaction(IsolationLevel.ReadCommitted))
             {
-                SetMonitoredWhere(conn, tran, $"\"PlatformId\" = @seriesId AND ({predicate})", true, parameters);
-                SetMonitoredWhere(conn, tran, $"\"PlatformId\" = @seriesId AND NOT ({predicate})", false, parameters);
+                SetMonitoredWhere(conn, tran, $"\"PlatformId\" = @platformId AND ({predicate})", true, parameters);
+                SetMonitoredWhere(conn, tran, $"\"PlatformId\" = @platformId AND NOT ({predicate})", false, parameters);
                 tran.Commit();
             }
 
-            return GetSeasonNumbersWithMonitoredEpisodes(conn, seriesId);
+            return GetSeasonNumbersWithMonitoredEpisodes(conn, platformId);
         }
 
         public void SetFileId(Game episode, int fileId)
@@ -400,10 +400,10 @@ namespace Controllarr.Core.Platforms
                 : "\"RomFiles\".\"Quality\"";
         }
 
-        private List<int> GetSeasonNumbersWithMonitoredEpisodes(IDbConnection conn, int seriesId)
+        private List<int> GetSeasonNumbersWithMonitoredEpisodes(IDbConnection conn, int platformId)
         {
-            return conn.Query<int>("SELECT DISTINCT \"RegionNumber\" FROM \"Games\" WHERE \"PlatformId\" = @seriesId AND \"Monitored\" = @monitored",
-                new { seriesId, monitored = true }).ToList();
+            return conn.Query<int>("SELECT DISTINCT \"RegionNumber\" FROM \"Games\" WHERE \"PlatformId\" = @platformId AND \"Monitored\" = @monitored",
+                new { platformId, monitored = true }).ToList();
         }
 
         private void SetMonitoredWhere(IDbConnection conn, IDbTransaction tran, string whereClause, bool monitored, DynamicParameters parameters)
@@ -414,9 +414,9 @@ namespace Controllarr.Core.Platforms
             conn.Execute($"UPDATE \"Games\" SET \"Monitored\" = @monitored WHERE {whereClause} AND \"Monitored\" <> @monitored", p, tran);
         }
 
-        private Game FindOneByReleaseDate(int seriesId, string date)
+        private Game FindOneByReleaseDate(int platformId, string date)
         {
-            var episodes = Query(s => s.PlatformId == seriesId && s.ReleaseDate == date).ToList();
+            var episodes = Query(s => s.PlatformId == platformId && s.ReleaseDate == date).ToList();
 
             if (!episodes.Any())
             {

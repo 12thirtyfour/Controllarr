@@ -3,7 +3,7 @@ import { AlternateTitle } from 'Platform/Platform';
 function filterAlternateTitles(
   alternateTitles: AlternateTitle[],
   platformTitle: string | null,
-  seasonNumber?: number
+  regionNumber?: number
 ) {
   const globalTitles: AlternateTitle[] = [];
   const seasonTitles: AlternateTitle[] = [];
@@ -11,8 +11,8 @@ function filterAlternateTitles(
   if (alternateTitles) {
     alternateTitles.forEach((alternateTitle) => {
       const hasAltSeasonNumber =
-        alternateTitle.seasonNumber !== -1 &&
-        alternateTitle.seasonNumber !== undefined;
+        alternateTitle.regionNumber !== -1 &&
+        alternateTitle.regionNumber !== undefined;
 
       if (!hasAltSeasonNumber && alternateTitle.title !== platformTitle) {
         globalTitles.push(alternateTitle);
@@ -20,8 +20,8 @@ function filterAlternateTitles(
       }
 
       if (
-        seasonNumber !== undefined &&
-        seasonNumber === alternateTitle.seasonNumber
+        regionNumber !== undefined &&
+        regionNumber === alternateTitle.regionNumber
       ) {
         seasonTitles.push(alternateTitle);
         return;
@@ -29,7 +29,7 @@ function filterAlternateTitles(
     });
   }
 
-  if (seasonNumber === undefined) {
+  if (regionNumber === undefined) {
     return globalTitles;
   }
 

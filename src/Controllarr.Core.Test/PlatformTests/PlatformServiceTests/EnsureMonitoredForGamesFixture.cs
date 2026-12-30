@@ -19,8 +19,8 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                 .With(s => s.Monitored = false)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = false },
-                    new Region { SeasonNumber = 2, Monitored = false }
+                    new Region { RegionNumber = 1, Monitored = false },
+                    new Region { RegionNumber = 2, Monitored = false }
                 })
                 .Build();
 
@@ -53,7 +53,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                 .With(s => s.Monitored = true)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true }
                 })
                 .Build();
 

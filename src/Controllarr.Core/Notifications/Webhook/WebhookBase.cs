@@ -50,7 +50,7 @@ namespace Controllarr.Core.Notifications.Webhook
 
         protected WebhookImportPayload BuildOnDownloadPayload(DownloadMessage message)
         {
-            var romFile = message.EpisodeFile;
+            var romFile = message.RomFile;
 
             var payload = new WebhookImportPayload
             {
@@ -72,9 +72,9 @@ namespace Controllarr.Core.Notifications.Webhook
 
             if (message.OldFiles.Any())
             {
-                payload.DeletedFiles = message.OldFiles.ConvertAll(x => new WebhookRomFile(x.EpisodeFile)
+                payload.DeletedFiles = message.OldFiles.ConvertAll(x => new WebhookRomFile(x.RomFile)
                 {
-                    Path = Path.Combine(message.Series.Path, x.EpisodeFile.RelativePath),
+                    Path = Path.Combine(message.Series.Path, x.RomFile.RelativePath),
                     RecycleBinPath = x.RecycleBinPath
                 });
             }
@@ -84,7 +84,7 @@ namespace Controllarr.Core.Notifications.Webhook
 
         protected WebhookImportCompletePayload BuildOnImportCompletePayload(ImportCompleteMessage message)
         {
-            var romFiles = message.EpisodeFiles;
+            var romFiles = message.RomFiles;
 
             var payload = new WebhookImportCompletePayload
             {
@@ -113,8 +113,8 @@ namespace Controllarr.Core.Notifications.Webhook
                 InstanceName = _configFileProvider.InstanceName,
                 ApplicationUrl = _configService.ApplicationUrl,
                 Platform = GetPlatform(deleteMessage.Series),
-                Games = deleteMessage.EpisodeFile.Games.Value.ConvertAll(x => new WebhookGame(x)),
-                RomFile = new WebhookRomFile(deleteMessage.EpisodeFile),
+                Games = deleteMessage.RomFile.Games.Value.ConvertAll(x => new WebhookGame(x)),
+                RomFile = new WebhookRomFile(deleteMessage.RomFile),
                 DeleteReason = deleteMessage.Reason
             };
         }

@@ -20,7 +20,7 @@ import styles from './PlatformHistoryRow.module.css';
 
 interface PlatformHistoryRowProps {
   id: number;
-  seriesId: number;
+  platformId: number;
   gameId: number;
   eventType: HistoryEventType;
   sourceTitle: string;
@@ -33,7 +33,7 @@ interface PlatformHistoryRowProps {
 
 function PlatformHistoryRow({
   id,
-  seriesId,
+  platformId,
   gameId,
   eventType,
   sourceTitle,
@@ -42,7 +42,7 @@ function PlatformHistoryRow({
   data,
   downloadId,
 }: PlatformHistoryRowProps) {
-  const series = useSingleSeries(seriesId);
+  const series = useSingleSeries(platformId);
   const game = useGame(gameId, 'games');
   const { markAsFailed } = useMarkAsFailed(id, 'series');
   const [isMarkAsFailedModalOpen, setIsMarkAsFailedModalOpen] = useState(false);

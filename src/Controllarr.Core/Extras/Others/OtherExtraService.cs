@@ -44,7 +44,7 @@ namespace Controllarr.Core.Extras.Others
             return Enumerable.Empty<ExtraFile>();
         }
 
-        public override IEnumerable<ExtraFile> CreateAfterSeriesScan(Platform series, List<RomFile> episodeFiles)
+        public override IEnumerable<ExtraFile> CreateAfterSeriesScan(Platform series, List<RomFile> romFiles)
         {
             return Enumerable.Empty<ExtraFile>();
         }
@@ -54,7 +54,7 @@ namespace Controllarr.Core.Extras.Others
             return Enumerable.Empty<ExtraFile>();
         }
 
-        public override IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile episodeFile)
+        public override IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile romFile)
         {
             return Enumerable.Empty<ExtraFile>();
         }
@@ -64,21 +64,21 @@ namespace Controllarr.Core.Extras.Others
             return Enumerable.Empty<ExtraFile>();
         }
 
-        public override IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles)
+        public override IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> romFiles)
         {
             var extraFiles = _otherExtraFileService.GetFilesBySeries(series.Id);
             var extraFilesByEpisodeFileId = extraFiles.ToLookup(m => m.RomFileId);
             var movedFiles = new List<OtherExtraFile>();
 
-            foreach (var episodeFile in episodeFiles)
+            foreach (var romFile in romFiles)
             {
-                var extraFilesForEpisodeFile = extraFilesByEpisodeFileId[episodeFile.Id].ToList();
+                var extraFilesForEpisodeFile = extraFilesByEpisodeFileId[romFile.Id].ToList();
                 var copy = 1;
 
                 foreach (var extraFile in extraFilesForEpisodeFile)
                 {
                     var suffix = GetSuffix(copy, extraFilesForEpisodeFile.Count > 1);
-                    movedFiles.AddIfNotNull(MoveFile(series, episodeFile, extraFile, suffix));
+                    movedFiles.AddIfNotNull(MoveFile(series, romFile, extraFile, suffix));
                     copy++;
                 }
             }
@@ -88,15 +88,15 @@ namespace Controllarr.Core.Extras.Others
             return movedFiles;
         }
 
-        public override bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly)
+        public override bool CanImportFile(LocalGame localEpisode, RomFile romFile, string path, string extension, bool readOnly)
         {
             return true;
         }
 
-        public override IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly)
+        public override IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile romFile, List<string> files, bool isReadOnly)
         {
             var importedFiles = new List<ExtraFile>();
-            var filteredFiles = files.Where(f => CanImportFile(localEpisode, episodeFile, f, Path.GetExtension(f), isReadOnly)).ToList();
+            var filteredFiles = files.Where(f => CanImportFile(localEpisode, romFile, f, Path.GetExtension(f), isReadOnly)).ToList();
             var sourcePath = localEpisode.Path;
             var sourceFolder = _diskProvider.GetParentFolder(sourcePath);
             var sourceFileName = Path.GetFileNameWithoutExtension(sourcePath);
@@ -141,13 +141,13 @@ namespace Controllarr.Core.Extras.Others
                     // Season and episode match
                     var fileEpisodeInfo = Parser.Parser.ParsePath(file) ?? new ParsedGameInfo();
 
-                    if (fileEpisodeInfo.EpisodeNumbers.Length == 0 || localEpisode.FileEpisodeInfo == null)
+                    if (fileEpisodeInfo.GameNumbers.Length == 0 || localEpisode.FileEpisodeInfo == null)
                     {
                         continue;
                     }
 
-                    if (fileEpisodeInfo.SeasonNumbers.SequenceEqual(localEpisode.FileEpisodeInfo.SeasonNumbers) &&
-                        fileEpisodeInfo.EpisodeNumbers.SequenceEqual(localEpisode.FileEpisodeInfo.EpisodeNumbers))
+                    if (fileEpisodeInfo.RegionNumbers.SequenceEqual(localEpisode.FileEpisodeInfo.RegionNumbers) &&
+                        fileEpisodeInfo.GameNumbers.SequenceEqual(localEpisode.FileEpisodeInfo.GameNumbers))
                     {
                         matchingFiles.Add(file);
                     }
@@ -165,7 +165,7 @@ namespace Controllarr.Core.Extras.Others
                 try
                 {
                     var suffix = GetSuffix(copy, matchingFiles.Count > 1);
-                    var extraFile = ImportFile(localEpisode.Series, episodeFile, file, isReadOnly, Path.GetExtension(file), suffix);
+                    var extraFile = ImportFile(localEpisode.Series, romFile, file, isReadOnly, Path.GetExtension(file), suffix);
                     _mediaFileAttributeService.SetFilePermissions(Path.Combine(localEpisode.Series.Path, extraFile.RelativePath));
                     _otherExtraFileService.Upsert(extraFile);
                     importedFiles.Add(extraFile);

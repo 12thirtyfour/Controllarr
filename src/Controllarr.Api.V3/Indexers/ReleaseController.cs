@@ -83,9 +83,9 @@ namespace Controllarr.Api.V3.Indexers
             {
                 if (release.ShouldOverride == true)
                 {
-                    Ensure.That(release.SeriesId, () => release.SeriesId).IsNotNull();
-                    Ensure.That(release.EpisodeIds, () => release.EpisodeIds).IsNotNull();
-                    Ensure.That(release.EpisodeIds, () => release.EpisodeIds).HasItems();
+                    Ensure.That(release.PlatformId, () => release.PlatformId).IsNotNull();
+                    Ensure.That(release.GameIds, () => release.GameIds).IsNotNull();
+                    Ensure.That(release.GameIds, () => release.GameIds).HasItems();
                     Ensure.That(release.Quality, () => release.Quality).IsNotNull();
                     Ensure.That(release.Languages, () => release.Languages).IsNotNull();
 
@@ -102,24 +102,24 @@ namespace Controllarr.Api.V3.Indexers
                         ReleaseSource = remoteGame.ReleaseSource
                     };
 
-                    remoteGame.Series = _seriesService.GetSeries(release.SeriesId!.Value);
-                    remoteGame.Episodes = _episodeService.GetEpisodes(release.EpisodeIds);
+                    remoteGame.Series = _seriesService.GetSeries(release.PlatformId!.Value);
+                    remoteGame.Episodes = _episodeService.GetEpisodes(release.GameIds);
                     remoteGame.ParsedGameInfo.Quality = release.Quality;
                     remoteGame.Languages = release.Languages;
                 }
 
                 if (remoteGame.Series == null)
                 {
-                    if (release.EpisodeId.HasValue)
+                    if (release.GameId.HasValue)
                     {
-                        var episode = _episodeService.GetEpisode(release.EpisodeId.Value);
+                        var episode = _episodeService.GetEpisode(release.GameId.Value);
 
                         remoteGame.Series = _seriesService.GetSeries(episode.PlatformId);
                         remoteGame.Episodes = new List<Game> { episode };
                     }
-                    else if (release.SeriesId.HasValue)
+                    else if (release.PlatformId.HasValue)
                     {
-                        var series = _seriesService.GetSeries(release.SeriesId.Value);
+                        var series = _seriesService.GetSeries(release.PlatformId.Value);
                         var episodes = _parsingService.GetEpisodes(remoteGame.ParsedGameInfo, series, true);
 
                         if (episodes.Empty() &&
@@ -152,9 +152,9 @@ namespace Controllarr.Api.V3.Indexers
                 {
                     var episodes = _parsingService.GetEpisodes(remoteGame.ParsedGameInfo, remoteGame.Series, true);
 
-                    if (episodes.Empty() && release.EpisodeId.HasValue)
+                    if (episodes.Empty() && release.GameId.HasValue)
                     {
-                        var episode = _episodeService.GetEpisode(release.EpisodeId.Value);
+                        var episode = _episodeService.GetEpisode(release.GameId.Value);
 
                         episodes = new List<Game> { episode };
                     }
@@ -181,45 +181,38 @@ namespace Controllarr.Api.V3.Indexers
         [HttpGet]
         [Produces("application/json")]
         public async Task<List<ReleaseResource>> GetReleases(
-            int? seriesId,
-            int? episodeId,
-            int? seasonNumber,
-            int? gameId = null,
             int? platformId = null,
+            int? gameId = null,
             int? regionNumber = null)
         {
-            var targetEpisodeId = gameId ?? episodeId;
-            if (targetEpisodeId.HasValue)
+            if (gameId.HasValue)
             {
-                return await GetEpisodeReleases(targetEpisodeId.Value);
+                return await GetEpisodeReleases(gameId.Value);
             }
 
-            var targetSeriesId = platformId ?? seriesId;
-            var targetSeasonNumber = regionNumber ?? seasonNumber;
-
-            if (targetSeriesId.HasValue && targetSeasonNumber.HasValue)
+            if (platformId.HasValue && regionNumber.HasValue)
             {
-                return await GetSeasonReleases(targetSeriesId.Value, targetSeasonNumber.Value);
+                return await GetSeasonReleases(platformId.Value, regionNumber.Value);
             }
 
-            if (targetSeriesId.HasValue)
+            if (platformId.HasValue)
             {
-                return await GetPlatformCollectionReleases(targetSeriesId.Value);
+                return await GetPlatformCollectionReleases(platformId.Value);
             }
 
-            if (targetSeasonNumber.HasValue)
+            if (regionNumber.HasValue)
             {
-                throw new NzbDroneClientException(HttpStatusCode.BadRequest, "seriesId and seasonNumber must be provided together");
+                throw new NzbDroneClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
             }
 
             return await GetRss();
         }
 
-        private async Task<List<ReleaseResource>> GetEpisodeReleases(int episodeId)
+        private async Task<List<ReleaseResource>> GetEpisodeReleases(int gameId)
         {
             try
             {
-                var decisions = await _releaseSearchService.EpisodeSearch(episodeId, true, true);
+                var decisions = await _releaseSearchService.EpisodeSearch(gameId, true, true);
                 var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisions(decisions);
 
                 return MapDecisions(prioritizedDecisions);
@@ -235,11 +228,11 @@ namespace Controllarr.Api.V3.Indexers
             }
         }
 
-        private async Task<List<ReleaseResource>> GetSeasonReleases(int seriesId, int seasonNumber)
+        private async Task<List<ReleaseResource>> GetSeasonReleases(int platformId, int regionNumber)
         {
             try
             {
-                var decisions = await _releaseSearchService.SeasonSearch(seriesId, seasonNumber, false, false, true, true);
+                var decisions = await _releaseSearchService.SeasonSearch(platformId, regionNumber, false, false, true, true);
                 var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisions(decisions);
 
                 return MapDecisions(prioritizedDecisions);
@@ -255,11 +248,11 @@ namespace Controllarr.Api.V3.Indexers
             }
         }
 
-        private async Task<List<ReleaseResource>> GetPlatformCollectionReleases(int seriesId)
+        private async Task<List<ReleaseResource>> GetPlatformCollectionReleases(int platformId)
         {
             try
             {
-                var decisions = await _releaseSearchService.PlatformCollectionSearch(seriesId, true, true);
+                var decisions = await _releaseSearchService.PlatformCollectionSearch(platformId, true, true);
                 var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisions(decisions);
 
                 return MapDecisions(prioritizedDecisions);

@@ -16,22 +16,22 @@ namespace Controllarr.Core.Platforms
     {
         Game GetEpisode(int id);
         List<Game> GetEpisodes(IEnumerable<int> ids);
-        Game FindEpisode(int seriesId, int seasonNumber, int episodeNumber);
-        Game FindEpisode(int seriesId, int absoluteEpisodeNumber);
-        Game FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle);
-        List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber);
-        List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber);
-        Game FindEpisode(int seriesId, string date, int? part);
-        List<Game> GetEpisodeBySeries(int seriesId);
-        List<Game> GetEpisodesBySeries(List<int> seriesIds);
-        List<Game> GetEpisodesBySeason(int seriesId, int seasonNumber);
-        List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber);
-        List<Game> EpisodesWithFiles(int seriesId);
+        Game FindEpisode(int platformId, int regionNumber, int gameNumber);
+        Game FindEpisode(int platformId, int absoluteEpisodeNumber);
+        Game FindEpisodeByTitle(int platformId, int regionNumber, string releaseTitle);
+        List<Game> FindEpisodesBySceneNumbering(int platformId, int regionNumber, int gameNumber);
+        List<Game> FindEpisodesBySceneNumbering(int platformId, int sceneAbsoluteEpisodeNumber);
+        Game FindEpisode(int platformId, string date, int? part);
+        List<Game> GetEpisodeBySeries(int platformId);
+        List<Game> GetEpisodesBySeries(List<int> platformIds);
+        List<Game> GetEpisodesBySeason(int platformId, int regionNumber);
+        List<Game> GetEpisodesBySceneSeason(int platformId, int sceneSeasonNumber);
+        List<Game> EpisodesWithFiles(int platformId);
         PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null);
-        List<Game> GetEpisodesByFileId(int episodeFileId);
+        List<Game> GetEpisodesByFileId(int romFileId);
         List<Game> SearchByTitle(string term, int limit = 15);
         void UpdateEpisode(Game episode);
-        void SetEpisodeMonitored(int episodeId, bool monitored);
+        void SetEpisodeMonitored(int gameId, bool monitored);
         void SetMonitored(IEnumerable<int> ids, bool monitored);
         void UpdateEpisodes(List<Game> episodes);
         void UpdateLastSearchTime(List<Game> episodes);
@@ -39,8 +39,8 @@ namespace Controllarr.Core.Platforms
         void InsertMany(List<Game> episodes);
         void UpdateMany(List<Game> episodes);
         void DeleteMany(List<Game> episodes);
-        void SetEpisodeMonitoredBySeason(int seriesId, int seasonNumber, bool monitored);
-        List<int> SetEpisodeMonitoredBySeries(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason);
+        void SetEpisodeMonitoredBySeason(int platformId, int regionNumber, bool monitored);
+        List<int> SetEpisodeMonitoredBySeries(int platformId, MonitorTypes monitor, int firstSeason, int lastSeason);
     }
 
     public class GameService : IGameService,
@@ -109,49 +109,49 @@ namespace Controllarr.Core.Platforms
             }
         }
 
-        public Game FindEpisode(int seriesId, int seasonNumber, int episodeNumber)
+        public Game FindEpisode(int platformId, int regionNumber, int gameNumber)
         {
-            return _episodeRepository.Find(seriesId, seasonNumber, episodeNumber);
+            return _episodeRepository.Find(platformId, regionNumber, gameNumber);
         }
 
-        public Game FindEpisode(int seriesId, int absoluteEpisodeNumber)
+        public Game FindEpisode(int platformId, int absoluteEpisodeNumber)
         {
-            return _episodeRepository.Find(seriesId, absoluteEpisodeNumber);
+            return _episodeRepository.Find(platformId, absoluteEpisodeNumber);
         }
 
-        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int seasonNumber, int episodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int platformId, int regionNumber, int gameNumber)
         {
-            return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, seasonNumber, episodeNumber);
+            return _episodeRepository.FindEpisodesBySceneNumbering(platformId, regionNumber, gameNumber);
         }
 
-        public List<Game> FindEpisodesBySceneNumbering(int seriesId, int sceneAbsoluteEpisodeNumber)
+        public List<Game> FindEpisodesBySceneNumbering(int platformId, int sceneAbsoluteEpisodeNumber)
         {
-            return _episodeRepository.FindEpisodesBySceneNumbering(seriesId, sceneAbsoluteEpisodeNumber);
+            return _episodeRepository.FindEpisodesBySceneNumbering(platformId, sceneAbsoluteEpisodeNumber);
         }
 
-        public Game FindEpisode(int seriesId, string date, int? part)
+        public Game FindEpisode(int platformId, string date, int? part)
         {
-            return FindOneByReleaseDate(seriesId, date, part);
+            return FindOneByReleaseDate(platformId, date, part);
         }
 
-        public List<Game> GetEpisodeBySeries(int seriesId)
+        public List<Game> GetEpisodeBySeries(int platformId)
         {
-            return _episodeRepository.GetEpisodes(seriesId).ToList();
+            return _episodeRepository.GetEpisodes(platformId).ToList();
         }
 
-        public List<Game> GetEpisodesBySeries(List<int> seriesIds)
+        public List<Game> GetEpisodesBySeries(List<int> platformIds)
         {
-            return _episodeRepository.GetEpisodesBySeriesIds(seriesIds).ToList();
+            return _episodeRepository.GetEpisodesBySeriesIds(platformIds).ToList();
         }
 
-        public List<Game> GetEpisodesBySeason(int seriesId, int seasonNumber)
+        public List<Game> GetEpisodesBySeason(int platformId, int regionNumber)
         {
-            return _episodeRepository.GetEpisodes(seriesId, seasonNumber);
+            return _episodeRepository.GetEpisodes(platformId, regionNumber);
         }
 
-        public List<Game> GetEpisodesBySceneSeason(int seriesId, int sceneSeasonNumber)
+        public List<Game> GetEpisodesBySceneSeason(int platformId, int sceneSeasonNumber)
         {
-            return _episodeRepository.GetEpisodesBySceneSeason(seriesId, sceneSeasonNumber);
+            return _episodeRepository.GetEpisodesBySceneSeason(platformId, sceneSeasonNumber);
         }
 
         public List<Game> SearchByTitle(string term, int limit = 15)
@@ -164,12 +164,12 @@ namespace Controllarr.Core.Platforms
             return _episodeRepository.SearchByTitle(term, limit);
         }
 
-        public Game FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle)
+        public Game FindEpisodeByTitle(int platformId, int regionNumber, string releaseTitle)
         {
             // TODO: can replace this search mechanism with something smarter/faster/better
             var normalizedReleaseTitle = Parser.Parser.NormalizeEpisodeTitle(releaseTitle);
             var cleanNormalizedReleaseTitle = Parser.Parser.CleanSeriesTitle(normalizedReleaseTitle);
-            var episodes = _episodeRepository.GetEpisodes(seriesId, seasonNumber);
+            var episodes = _episodeRepository.GetEpisodes(platformId, regionNumber);
 
             var possibleMatches = episodes.SelectMany(
                 episode => new[]
@@ -202,9 +202,9 @@ namespace Controllarr.Core.Platforms
             return null;
         }
 
-        public List<Game> EpisodesWithFiles(int seriesId)
+        public List<Game> EpisodesWithFiles(int platformId)
         {
-            return _episodeRepository.EpisodesWithFiles(seriesId);
+            return _episodeRepository.EpisodesWithFiles(platformId);
         }
 
         public PagingSpec<Game> EpisodesWithoutFiles(PagingSpec<Game> pagingSpec, bool includeSpecials, HashSet<int> seriesTags = null)
@@ -212,9 +212,9 @@ namespace Controllarr.Core.Platforms
             return _episodeRepository.EpisodesWithoutFiles(pagingSpec, includeSpecials, seriesTags);
         }
 
-        public List<Game> GetEpisodesByFileId(int episodeFileId)
+        public List<Game> GetEpisodesByFileId(int romFileId)
         {
-            return _episodeRepository.GetEpisodeByFileId(episodeFileId);
+            return _episodeRepository.GetEpisodeByFileId(romFileId);
         }
 
         public void UpdateEpisode(Game episode)
@@ -222,18 +222,18 @@ namespace Controllarr.Core.Platforms
             _episodeRepository.Update(episode);
         }
 
-        public void SetEpisodeMonitored(int episodeId, bool monitored)
+        public void SetEpisodeMonitored(int gameId, bool monitored)
         {
-            var episode = _episodeRepository.Get(episodeId);
+            var episode = _episodeRepository.Get(gameId);
             if (monitored && HiddenRegionsHelper.IsRegionHidden(_configService, episode.RegionNumber))
             {
-                _logger.Debug("Keeping Game:{0} unmonitored because region {1} is hidden.", episodeId, episode.RegionNumber);
+                _logger.Debug("Keeping Game:{0} unmonitored because region {1} is hidden.", gameId, episode.RegionNumber);
                 monitored = false;
             }
 
             _episodeRepository.SetMonitoredFlat(episode, monitored);
 
-            _logger.Debug("Monitored flag for Episode:{0} was set to {1}", episodeId, monitored);
+            _logger.Debug("Monitored flag for Episode:{0} was set to {1}", gameId, monitored);
         }
 
         public void SetMonitored(IEnumerable<int> ids, bool monitored)
@@ -258,26 +258,26 @@ namespace Controllarr.Core.Platforms
             _episodeRepository.SetMonitored(ids, monitored);
         }
 
-        public void SetEpisodeMonitoredBySeason(int seriesId, int seasonNumber, bool monitored)
+        public void SetEpisodeMonitoredBySeason(int platformId, int regionNumber, bool monitored)
         {
-            if (monitored && HiddenRegionsHelper.IsRegionHidden(_configService, seasonNumber))
+            if (monitored && HiddenRegionsHelper.IsRegionHidden(_configService, regionNumber))
             {
-                _logger.Debug("Keeping region {0} on platform {1} unmonitored because it is hidden.", seasonNumber, seriesId);
+                _logger.Debug("Keeping region {0} on platform {1} unmonitored because it is hidden.", regionNumber, platformId);
                 monitored = false;
             }
 
-            _episodeRepository.SetMonitoredBySeason(seriesId, seasonNumber, monitored);
+            _episodeRepository.SetMonitoredBySeason(platformId, regionNumber, monitored);
         }
 
-        public List<int> SetEpisodeMonitoredBySeries(int seriesId, MonitorTypes monitor, int firstSeason, int lastSeason)
+        public List<int> SetEpisodeMonitoredBySeries(int platformId, MonitorTypes monitor, int firstSeason, int lastSeason)
         {
-            var monitoredRegions = _episodeRepository.SetMonitored(seriesId, monitor, firstSeason, lastSeason) ?? new List<int>();
+            var monitoredRegions = _episodeRepository.SetMonitored(platformId, monitor, firstSeason, lastSeason) ?? new List<int>();
             var hiddenRegions = HiddenRegionsHelper.ParseHiddenRegions(_configService?.HiddenRegions);
             if (hiddenRegions.Count > 0)
             {
                 foreach (var region in hiddenRegions.Where(r => r >= 0))
                 {
-                    _episodeRepository.SetMonitoredBySeason(seriesId, region, false);
+                    _episodeRepository.SetMonitoredBySeason(platformId, region, false);
                 }
 
                 monitoredRegions = monitoredRegions.Where(r => !hiddenRegions.Contains(r)).ToList();
@@ -318,9 +318,9 @@ namespace Controllarr.Core.Platforms
             _episodeRepository.DeleteMany(episodes);
         }
 
-        private Game FindOneByReleaseDate(int seriesId, string date, int? part)
+        private Game FindOneByReleaseDate(int platformId, string date, int? part)
         {
-            var episodes = _episodeRepository.Find(seriesId, date);
+            var episodes = _episodeRepository.Find(platformId, date);
 
             if (!episodes.Any())
             {
@@ -355,7 +355,7 @@ namespace Controllarr.Core.Platforms
 
         public void Handle(RomFileDeletedEvent message)
         {
-            foreach (var episode in GetEpisodesByFileId(message.EpisodeFile.Id))
+            foreach (var episode in GetEpisodesByFileId(message.RomFile.Id))
             {
                 _logger.Debug("Detaching episode {0} from file.", episode.Id);
 
@@ -382,9 +382,9 @@ namespace Controllarr.Core.Platforms
 
         public void Handle(RomFileAddedEvent message)
         {
-            foreach (var episode in message.EpisodeFile.Games.Value)
+            foreach (var episode in message.RomFile.Games.Value)
             {
-                _episodeRepository.SetFileId(episode, message.EpisodeFile.Id);
+                _episodeRepository.SetFileId(episode, message.RomFile.Id);
 
                 lock (_cache)
                 {
@@ -396,7 +396,7 @@ namespace Controllarr.Core.Platforms
                     }
                 }
 
-                _logger.Debug("Linking [{0}] > [{1}]", message.EpisodeFile.RelativePath, episode);
+                _logger.Debug("Linking [{0}] > [{1}]", message.RomFile.RelativePath, episode);
             }
         }
 

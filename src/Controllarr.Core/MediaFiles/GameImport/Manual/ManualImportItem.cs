@@ -14,9 +14,9 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
         public string Name { get; set; }
         public long Size { get; set; }
         public Platform Series { get; set; }
-        public int? SeasonNumber { get; set; }
+        public int? RegionNumber { get; set; }
         public List<Game> Episodes { get; set; }
-        public int? EpisodeFileId { get; set; }
+        public int? RomFileId { get; set; }
         public QualityModel Quality { get; set; } = new();
         public List<Language> Languages { get; set; } = new();
         public string ReleaseGroup { get; set; }

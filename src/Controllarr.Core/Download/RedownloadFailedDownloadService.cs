@@ -56,43 +56,43 @@ namespace Controllarr.Core.Download
                 return;
             }
 
-            if (message.EpisodeIds == null || message.EpisodeIds.Count == 0)
+            if (message.GameIds == null || message.GameIds.Count == 0)
             {
                 return;
             }
 
-            if (IsRetryLimitReached(message.EpisodeIds))
+            if (IsRetryLimitReached(message.GameIds))
             {
                 _logger.Info(
                     "Skipping automatic redownload for game(s) [{0}]: reached retry cap ({1} retries within {2} minutes).",
-                    string.Join(", ", message.EpisodeIds),
+                    string.Join(", ", message.GameIds),
                     MaxAutoRedownloadsPerWindow,
                     (int)AutoRedownloadWindow.TotalMinutes);
                 return;
             }
 
-            RecordRetryAttempt(message.EpisodeIds);
+            RecordRetryAttempt(message.GameIds);
 
-            if (message.EpisodeIds.Count == 1)
+            if (message.GameIds.Count == 1)
             {
                 _logger.Debug("Failed download only contains one game, searching again");
 
-                _commandQueueManager.Push(new GameSearchCommand(message.EpisodeIds));
+                _commandQueueManager.Push(new GameSearchCommand(message.GameIds));
 
                 return;
             }
 
-            var seasonNumber = _episodeService.GetEpisode(message.EpisodeIds.First()).RegionNumber;
-            var episodesInSeason = _episodeService.GetEpisodesBySeason(message.SeriesId, seasonNumber);
+            var regionNumber = _episodeService.GetEpisode(message.GameIds.First()).RegionNumber;
+            var episodesInSeason = _episodeService.GetEpisodesBySeason(message.PlatformId, regionNumber);
 
-            if (message.EpisodeIds.Count == episodesInSeason.Count)
+            if (message.GameIds.Count == episodesInSeason.Count)
             {
                 _logger.Debug("Failed download was entire region, searching again");
 
                 _commandQueueManager.Push(new RegionSearchCommand
                 {
-                    SeriesId = message.SeriesId,
-                    SeasonNumber = seasonNumber
+                    PlatformId = message.PlatformId,
+                    RegionNumber = regionNumber
                 });
 
                 return;
@@ -100,7 +100,7 @@ namespace Controllarr.Core.Download
 
             _logger.Debug("Failed download contains multiple games, searching again");
 
-            _commandQueueManager.Push(new GameSearchCommand(message.EpisodeIds));
+            _commandQueueManager.Push(new GameSearchCommand(message.GameIds));
         }
 
         private bool IsRetryLimitReached(IEnumerable<int> gameIds)

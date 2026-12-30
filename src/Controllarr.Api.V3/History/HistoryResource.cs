@@ -11,8 +11,8 @@ namespace Controllarr.Api.V3.History
 {
     public class HistoryResource : RestResource
     {
-        public int EpisodeId { get; set; }
-        public int SeriesId { get; set; }
+        public int GameId { get; set; }
+        public int PlatformId { get; set; }
         public string SourceTitle { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
@@ -41,8 +41,8 @@ namespace Controllarr.Api.V3.History
             {
                 Id = model.Id,
 
-                EpisodeId = model.GameId,
-                SeriesId = model.PlatformId,
+                GameId = model.GameId,
+                PlatformId = model.PlatformId,
                 SourceTitle = model.SourceTitle,
                 Languages = model.Languages,
                 Quality = model.Quality,

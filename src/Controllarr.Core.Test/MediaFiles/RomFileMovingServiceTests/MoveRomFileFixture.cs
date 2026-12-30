@@ -22,7 +22,7 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
     public class MoveRomFileFixture : CoreTest<RomFileMovingService>
     {
         private Platform _series;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private LocalGame _localEpisode;
 
         [SetUp]
@@ -32,7 +32,7 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
                                      .With(s => s.Path = @"C:\Test\TV\Series".AsOsAgnostic())
                                      .Build();
 
-            _episodeFile = Builder<RomFile>.CreateNew()
+            _romFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.Path = null)
                                                .With(f => f.RelativePath = @"Season 1\File.avi")
                                                .Build();
@@ -74,7 +74,7 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
                   .Setup(s => s.InheritFolderPermissions(It.IsAny<string>()))
                   .Throws<UnauthorizedAccessException>();
 
-            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+            Subject.MoveEpisodeFile(_romFile, _localEpisode);
         }
 
         [Test]
@@ -86,13 +86,13 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
                   .Setup(s => s.InheritFolderPermissions(It.IsAny<string>()))
                   .Throws<InvalidOperationException>();
 
-            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+            Subject.MoveEpisodeFile(_romFile, _localEpisode);
         }
 
         [Test]
         public void should_notify_on_series_folder_creation()
         {
-            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+            Subject.MoveEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent<GameFolderCreatedEvent>(It.Is<GameFolderCreatedEvent>(p =>
@@ -103,7 +103,7 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
         [Test]
         public void should_notify_on_season_folder_creation()
         {
-            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+            Subject.MoveEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent<GameFolderCreatedEvent>(It.Is<GameFolderCreatedEvent>(p =>
@@ -118,7 +118,7 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
                   .Setup(s => s.FolderExists(_series.Path))
                   .Returns(true);
 
-            Subject.MoveEpisodeFile(_episodeFile, _localEpisode);
+            Subject.MoveEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent<GameFolderCreatedEvent>(It.Is<GameFolderCreatedEvent>(p =>

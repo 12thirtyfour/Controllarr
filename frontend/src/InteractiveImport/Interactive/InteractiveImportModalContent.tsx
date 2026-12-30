@@ -68,8 +68,8 @@ import {
 
 export interface InteractiveImportModalContentProps {
   downloadIds?: string[];
-  seriesId?: number;
-  seasonNumber?: number;
+  platformId?: number;
+  regionNumber?: number;
   showSeries?: boolean;
   allowSeriesChange?: boolean;
   showDelete?: boolean;
@@ -90,8 +90,8 @@ function InteractiveImportModalContentInner(
 ) {
   const {
     downloadIds,
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     allowSeriesChange = true,
     showSeries = true,
     showFilterExistingFiles = false,
@@ -118,8 +118,8 @@ function InteractiveImportModalContentInner(
     originalItems,
   } = useInteractiveImport({
     downloadIds,
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     folder,
     filterExistingFiles,
   });
@@ -199,9 +199,9 @@ function InteractiveImportModalContentInner(
 
         acc.seasonSelectDisabled ||= !item.series;
         acc.gameSelectDisabled ||=
-          item.seasonNumber === undefined ||
-          (lastSelectedSeason >= 0 && item.seasonNumber !== lastSelectedSeason);
-        acc.lastSelectedSeason = item.seasonNumber ?? -1;
+          item.regionNumber === undefined ||
+          (lastSelectedSeason >= 0 && item.regionNumber !== lastSelectedSeason);
+        acc.lastSelectedSeason = item.regionNumber ?? -1;
 
         return acc;
       },
@@ -364,7 +364,7 @@ function InteractiveImportModalContentInner(
         const {
           downloadId,
           series,
-          seasonNumber,
+          regionNumber,
           games,
           releaseGroup,
           quality,
@@ -381,7 +381,7 @@ function InteractiveImportModalContentInner(
           return;
         }
 
-        if (isNaN(seasonNumber)) {
+        if (isNaN(regionNumber)) {
           setInteractiveImportErrorMessage(
             translate('InteractiveImportNoRegion')
           );
@@ -436,7 +436,7 @@ function InteractiveImportModalContentInner(
         files.push({
           path: item.path,
           folderName: item.folderName,
-          seriesId: series.id,
+          platformId: series.id,
           gameIds: games.map((e) => e.id),
           releaseGroup,
           quality,
@@ -561,7 +561,7 @@ function InteractiveImportModalContentInner(
     (series: Series) => {
       const updates = {
         series,
-        seasonNumber: undefined,
+        regionNumber: undefined,
         games: [],
       };
 
@@ -579,9 +579,9 @@ function InteractiveImportModalContentInner(
   );
 
   const handleSeasonSelect = useCallback(
-    (seasonNumber: number) => {
+    (regionNumber: number) => {
       const updates = {
-        seasonNumber,
+        regionNumber,
         games: [],
       };
 
@@ -827,7 +827,7 @@ function InteractiveImportModalContentInner(
 
       <SelectRegionModal
         isOpen={selectModalOpen === 'region'}
-        seriesId={selectedItem?.series?.id}
+        platformId={selectedItem?.series?.id}
         modalTitle={modalTitle}
         onSeasonSelect={handleSeasonSelect}
         onModalClose={handleSelectModalClose}
@@ -836,8 +836,8 @@ function InteractiveImportModalContentInner(
       <SelectGameModal
         isOpen={selectModalOpen === 'game'}
         selectedIds={orderedSelectedIds}
-        seriesId={selectedItem?.series?.id}
-        seasonNumber={selectedItem?.seasonNumber}
+        platformId={selectedItem?.series?.id}
+        regionNumber={selectedItem?.regionNumber}
         modalTitle={modalTitle}
         onGamesSelect={handleGamesSelect}
         onModalClose={handleSelectModalClose}
@@ -885,11 +885,11 @@ function InteractiveImportModalContent(
 ) {
   const filterExistingFiles = filterExistingFilesStore((state) => state);
 
-  const { downloadIds, seriesId, seasonNumber, folder } = props;
+  const { downloadIds, platformId, regionNumber, folder } = props;
   const { data } = useInteractiveImport({
     downloadIds,
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     folder,
     filterExistingFiles,
   });

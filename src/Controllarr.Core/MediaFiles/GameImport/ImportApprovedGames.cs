@@ -355,17 +355,17 @@ namespace Controllarr.Core.MediaFiles.GameImport
             return MediaFileExtensions.RomExtensions.Contains(ext) || DiscSheetHelper.IsDiscSheetExtension(ext);
         }
 
-        private HashSet<string> GetExistingPlatformHashes(int seriesId, string excludeRelativePath, Dictionary<int, List<RomFile>> cache)
+        private HashSet<string> GetExistingPlatformHashes(int platformId, string excludeRelativePath, Dictionary<int, List<RomFile>> cache)
         {
-            if (_mediaFileService == null || seriesId <= 0)
+            if (_mediaFileService == null || platformId <= 0)
             {
                 return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             }
 
-            if (!cache.TryGetValue(seriesId, out var files))
+            if (!cache.TryGetValue(platformId, out var files))
             {
-                files = _mediaFileService.GetFilesBySeries(seriesId) ?? new List<RomFile>();
-                cache[seriesId] = files;
+                files = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
+                cache[platformId] = files;
             }
 
             return RomHashHelper.BuildPlatformHashSet(files, excludeRelativePath);

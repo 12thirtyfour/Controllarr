@@ -25,7 +25,7 @@ import styles from './WebPlayerPage.module.css';
 
 export interface GameLaunchDescriptor {
   gameId: number;
-  seriesId: number;
+  platformId: number;
   gameTitle: string;
   platformTitle: string;
   platformFolder: string;

@@ -100,8 +100,8 @@ namespace Controllarr.Core.Organizer
 
         private bool ValidateSeasonAndEpisodeNumbers(List<Game> episodes, ParsedGameInfo parsedGameInfo)
         {
-            if (!parsedGameInfo.SeasonNumbers.Contains(episodes.First().RegionNumber) ||
-                !parsedGameInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.GameNumber).OrderBy(e => e)))
+            if (!parsedGameInfo.RegionNumbers.Contains(episodes.First().RegionNumber) ||
+                !parsedGameInfo.GameNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.GameNumber).OrderBy(e => e)))
             {
                 return false;
             }

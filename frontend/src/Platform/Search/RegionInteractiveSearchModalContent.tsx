@@ -13,29 +13,29 @@ import styles from './RegionInteractiveSearchModalContent.module.css';
 
 export interface RegionInteractiveSearchModalContentProps {
   gameCount: number;
-  seriesId: number;
-  seasonNumber?: number | null;
+  platformId: number;
+  regionNumber?: number | null;
   onModalClose(): void;
 }
 
 function RegionInteractiveSearchModalContent({
   gameCount,
-  seriesId,
-  seasonNumber,
+  platformId,
+  regionNumber,
   onModalClose,
 }: RegionInteractiveSearchModalContentProps) {
   useClearReleasesOnUnmount(
-    seasonNumber == null ? { seriesId } : { seriesId, seasonNumber }
+    regionNumber == null ? { platformId } : { platformId, regionNumber }
   );
   const modalBodyRef = useRef<HTMLDivElement>(null);
 
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>
-        {seasonNumber == null
+        {regionNumber == null
           ? translate('InteractiveSearchModalHeader')
           : translate('InteractiveSearchModalHeaderRegion', {
-              season: formatSeason(seasonNumber) as string,
+              season: formatSeason(regionNumber) as string,
             })}
       </ModalHeader>
 
@@ -43,7 +43,7 @@ function RegionInteractiveSearchModalContent({
         <InteractiveSearch
           type="season"
           searchPayload={
-            seasonNumber == null ? { seriesId } : { seriesId, seasonNumber }
+            regionNumber == null ? { platformId } : { platformId, regionNumber }
           }
           scrollerRef={modalBodyRef}
         />
@@ -51,7 +51,7 @@ function RegionInteractiveSearchModalContent({
 
       <ModalFooter className={styles.modalFooter}>
         <div>
-          {seasonNumber == null
+          {regionNumber == null
             ? `${gameCount} ${translate('Games')}`
             : translate('GamesInRegion', {
                 gameCount,

@@ -4,12 +4,12 @@ namespace Controllarr.Core.MediaFiles.Events
 {
     public class RomFileDeletedEvent : IEvent
     {
-        public RomFile EpisodeFile { get; private set; }
+        public RomFile RomFile { get; private set; }
         public DeleteMediaFileReason Reason { get; private set; }
 
-        public RomFileDeletedEvent(RomFile episodeFile, DeleteMediaFileReason reason)
+        public RomFileDeletedEvent(RomFile romFile, DeleteMediaFileReason reason)
         {
-            EpisodeFile = episodeFile;
+            RomFile = romFile;
             Reason = reason;
         }
     }

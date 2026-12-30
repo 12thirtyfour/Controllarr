@@ -4,16 +4,16 @@ import formatSeason from 'Region/formatRegion';
 import styles from './SelectRegionRow.module.css';
 
 interface SelectRegionRowProps {
-  seasonNumber: number;
+  regionNumber: number;
   onSeasonSelect(season: number): unknown;
 }
 
 function SelectRegionRow(props: SelectRegionRowProps) {
-  const { seasonNumber, onSeasonSelect } = props;
+  const { regionNumber, onSeasonSelect } = props;
 
   const onSeasonSelectWrapper = useCallback(() => {
-    onSeasonSelect(seasonNumber);
-  }, [seasonNumber, onSeasonSelect]);
+    onSeasonSelect(regionNumber);
+  }, [regionNumber, onSeasonSelect]);
 
   return (
     <Link
@@ -21,7 +21,7 @@ function SelectRegionRow(props: SelectRegionRowProps) {
       component="div"
       onPress={onSeasonSelectWrapper}
     >
-      {formatSeason(seasonNumber)}
+      {formatSeason(regionNumber)}
     </Link>
   );
 }

@@ -41,11 +41,11 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
 
         private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, SingleEpisodeSearchCriteria singleEpisodeSpec)
         {
-            var seasonNumbers = remoteGame.ParsedGameInfo.SeasonNumbers;
+            var regionNumbers = remoteGame.ParsedGameInfo.RegionNumbers;
 
-            var seasonMatches = seasonNumbers.Count > 0
-                ? seasonNumbers.Contains(singleEpisodeSpec.SeasonNumber)
-                : singleEpisodeSpec.SeasonNumber == remoteGame.MappedSeasonNumber;
+            var seasonMatches = regionNumbers.Count > 0
+                ? regionNumbers.Contains(singleEpisodeSpec.RegionNumber)
+                : singleEpisodeSpec.RegionNumber == remoteGame.MappedSeasonNumber;
 
             if (!seasonMatches)
             {
@@ -53,13 +53,13 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongRegion, "Wrong region");
             }
 
-            if (!remoteGame.ParsedGameInfo.EpisodeNumbers.Any())
+            if (!remoteGame.ParsedGameInfo.GameNumbers.Any())
             {
                 _logger.Debug("Full region result during single game search, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.FullRegion, "Full region pack");
             }
 
-            if (!remoteGame.ParsedGameInfo.EpisodeNumbers.Contains(singleEpisodeSpec.EpisodeNumber))
+            if (!remoteGame.ParsedGameInfo.GameNumbers.Contains(singleEpisodeSpec.GameNumber))
             {
                 _logger.Debug("Game number does not match searched game number, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongGame, "Wrong game");

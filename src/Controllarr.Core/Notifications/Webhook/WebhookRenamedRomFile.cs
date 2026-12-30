@@ -5,7 +5,7 @@ namespace Controllarr.Core.Notifications.Webhook
     public class WebhookRenamedRomFile : WebhookRomFile
     {
         public WebhookRenamedRomFile(RenamedRomFile renamedEpisode)
-            : base(renamedEpisode.EpisodeFile)
+            : base(renamedEpisode.RomFile)
         {
             PreviousRelativePath = renamedEpisode.PreviousRelativePath;
             PreviousPath = renamedEpisode.PreviousPath;

@@ -48,7 +48,7 @@ namespace Controllarr.Core.Organizer
                 {
                     new Region
                     {
-                        SeasonNumber = 1,
+                        RegionNumber = 1,
                         Title = "Part 1"
                     }
                 }
@@ -64,7 +64,7 @@ namespace Controllarr.Core.Organizer
                 {
                     new Region
                     {
-                        SeasonNumber = 1,
+                        RegionNumber = 1,
                         Title = "Part 1"
                     }
                 }
@@ -80,7 +80,7 @@ namespace Controllarr.Core.Organizer
                 {
                     new Region
                     {
-                        SeasonNumber = 1,
+                        RegionNumber = 1,
                         Title = "Part 1"
                     }
                 }
@@ -162,7 +162,7 @@ namespace Controllarr.Core.Organizer
                 FileName = BuildSample(_singleEpisode, _standardSeries, _singleEpisodeFile, nameSpec),
                 Series = _standardSeries,
                 Episodes = _singleEpisode,
-                EpisodeFile = _singleEpisodeFile
+                RomFile = _singleEpisodeFile
             };
 
             return result;
@@ -175,7 +175,7 @@ namespace Controllarr.Core.Organizer
                 FileName = BuildSample(_multiEpisodes, _standardSeries, _multiEpisodeFile, nameSpec),
                 Series = _standardSeries,
                 Episodes = _multiEpisodes,
-                EpisodeFile = _multiEpisodeFile
+                RomFile = _multiEpisodeFile
             };
 
             return result;
@@ -188,7 +188,7 @@ namespace Controllarr.Core.Organizer
                 FileName = BuildSample(_singleEpisode, _dailySeries, _dailyEpisodeFile, nameSpec),
                 Series = _dailySeries,
                 Episodes = _singleEpisode,
-                EpisodeFile = _dailyEpisodeFile
+                RomFile = _dailyEpisodeFile
             };
 
             return result;
@@ -201,7 +201,7 @@ namespace Controllarr.Core.Organizer
                 FileName = BuildSample(_singleEpisode, _animeSeries, _animeEpisodeFile, nameSpec),
                 Series = _animeSeries,
                 Episodes = _singleEpisode,
-                EpisodeFile = _animeEpisodeFile
+                RomFile = _animeEpisodeFile
             };
 
             return result;
@@ -214,7 +214,7 @@ namespace Controllarr.Core.Organizer
                 FileName = BuildSample(_multiEpisodes, _animeSeries, _animeMultiEpisodeFile, nameSpec),
                 Series = _animeSeries,
                 Episodes = _multiEpisodes,
-                EpisodeFile = _animeMultiEpisodeFile
+                RomFile = _animeMultiEpisodeFile
             };
 
             return result;
@@ -235,11 +235,11 @@ namespace Controllarr.Core.Organizer
             return _buildFileNames.GetRegionFolder(_standardSeries, 0, nameSpec);
         }
 
-        private string BuildSample(List<Game> episodes, Platform series, RomFile episodeFile, NamingConfig nameSpec)
+        private string BuildSample(List<Game> episodes, Platform series, RomFile romFile, NamingConfig nameSpec)
         {
             try
             {
-                return _buildFileNames.BuildFileName(episodes, series, episodeFile, "", nameSpec);
+                return _buildFileNames.BuildFileName(episodes, series, romFile, "", nameSpec);
             }
             catch (NamingFormatException)
             {

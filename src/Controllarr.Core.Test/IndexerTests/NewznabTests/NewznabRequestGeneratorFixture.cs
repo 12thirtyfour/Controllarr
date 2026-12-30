@@ -37,15 +37,15 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
             {
                 Series = new Controllarr.Core.Platforms.Platform { CatalogId = 20 },
                 SceneTitles = new List<string> { "Monkey Island" },
-                SeasonNumber = 1,
-                EpisodeNumber = 2
+                RegionNumber = 1,
+                GameNumber = 2
             };
 
             _seasonSearchCriteria = new SeasonSearchCriteria
             {
                 Series = new Controllarr.Core.Platforms.Platform { CatalogId = 20 },
                 SceneTitles = new List<string> { "Monkey Island" },
-                SeasonNumber = 1,
+                RegionNumber = 1,
             };
 
             _animeSearchCriteria = new AnimeEpisodeSearchCriteria()
@@ -53,15 +53,15 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
                 Series = new Controllarr.Core.Platforms.Platform { CatalogId = 20 },
                 SceneTitles = new List<string>() { "Monkey+Island" },
                 AbsoluteEpisodeNumber = 100,
-                SeasonNumber = 5,
-                EpisodeNumber = 4
+                RegionNumber = 5,
+                GameNumber = 4
             };
 
             _animeSeasonSearchCriteria = new AnimeSeasonSearchCriteria()
             {
                 Series = new Controllarr.Core.Platforms.Platform { CatalogId = 20 },
                 SceneTitles = new List<string> { "Monkey Island" },
-                SeasonNumber = 3,
+                RegionNumber = 3,
             };
 
             _capabilities = new NewznabCapabilities();
@@ -250,8 +250,8 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
                 {
                     new Controllarr.Core.Platforms.Game { Title = "Pokemon Ultra Sun", RegionNumber = 1, GameNumber = 4 }
                 },
-                SeasonNumber = 1,
-                EpisodeNumber = 4
+                RegionNumber = 1,
+                GameNumber = 4
             };
 
             var results = Subject.GetSearchRequests(gameCriteria);
@@ -275,7 +275,7 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
                 Series = new Controllarr.Core.Platforms.Platform { Title = "Nintendo 64", TitleSlug = "n64", CatalogId = 1005 },
                 IsPlatformCollectionSearch = true,
                 SceneTitles = new List<string> { "@N64", "[Nintendo - Nintendo 64", "Nintendo 64 complete" },
-                SeasonNumber = 1
+                RegionNumber = 1
             };
 
             var results = Subject.GetSearchRequests(collectionCriteria);
@@ -300,8 +300,8 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
                 {
                     new Controllarr.Core.Platforms.Game { Title = "Pokemon: Diamond Version", RegionNumber = 1, GameNumber = 100 }
                 },
-                SeasonNumber = 1,
-                EpisodeNumber = 100
+                RegionNumber = 1,
+                GameNumber = 100
             };
 
             var results = Subject.GetSearchRequests(criteria);
@@ -329,7 +329,7 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
                     "Nintendo 64 complete",
                     "Nintendo 64 collection"
                 },
-                SeasonNumber = 1
+                RegionNumber = 1
             };
 
             var results = Subject.GetSearchRequests(collectionCriteria);

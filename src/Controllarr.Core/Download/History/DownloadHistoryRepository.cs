@@ -8,7 +8,7 @@ namespace Controllarr.Core.Download.History
     public interface IDownloadHistoryRepository : IBasicRepository<DownloadHistory>
     {
         List<DownloadHistory> FindByDownloadId(string downloadId);
-        void DeleteBySeriesIds(List<int> seriesIds);
+        void DeleteBySeriesIds(List<int> platformIds);
     }
 
     public class DownloadHistoryRepository : BasicRepository<DownloadHistory>, IDownloadHistoryRepository
@@ -23,9 +23,9 @@ namespace Controllarr.Core.Download.History
             return Query(h => h.DownloadId == downloadId).OrderByDescending(h => h.Date).ToList();
         }
 
-        public void DeleteBySeriesIds(List<int> seriesIds)
+        public void DeleteBySeriesIds(List<int> platformIds)
         {
-            Delete(r => seriesIds.Contains(r.PlatformId));
+            Delete(r => platformIds.Contains(r.PlatformId));
         }
     }
 }

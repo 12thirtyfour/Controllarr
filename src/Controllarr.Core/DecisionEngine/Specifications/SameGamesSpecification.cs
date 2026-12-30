@@ -20,23 +20,23 @@ namespace Controllarr.Core.DecisionEngine.Specifications
                 return true;
             }
 
-            var episodeFileIds = episodes.Where(c => c.RomFileId != 0)
+            var romFileIds = episodes.Where(c => c.RomFileId != 0)
                                          .Select(c => c.RomFileId)
                                          .Distinct()
                                          .ToList();
 
-            if (episodeFileIds.Count == 0)
+            if (romFileIds.Count == 0)
             {
                 return true;
             }
 
-            var episodeIds = episodes.Select(e => e.Id).ToHashSet();
+            var gameIds = episodes.Select(e => e.Id).ToHashSet();
 
-            foreach (var episodeFileId in episodeFileIds)
+            foreach (var romFileId in romFileIds)
             {
-                var episodesInFile = _episodeService.GetEpisodesByFileId(episodeFileId);
+                var episodesInFile = _episodeService.GetEpisodesByFileId(romFileId);
 
-                if (episodesInFile.Any(e => !episodeIds.Contains(e.Id)))
+                if (episodesInFile.Any(e => !gameIds.Contains(e.Id)))
                 {
                     return false;
                 }

@@ -56,7 +56,7 @@ const REGIONAL_CONSOLE_NAMES: Record<string, Record<number, string>> = {
 };
 
 export function getRegionalConsoleName(
-  seasonNumber: number,
+  regionNumber: number,
   platformSlugOrTitle?: string
 ): string | null {
   if (!platformSlugOrTitle) {
@@ -70,8 +70,8 @@ export function getRegionalConsoleName(
 
   const regionalMap = REGIONAL_CONSOLE_NAMES[normalized];
 
-  if (regionalMap && regionalMap[seasonNumber]) {
-    return regionalMap[seasonNumber];
+  if (regionalMap && regionalMap[regionNumber]) {
+    return regionalMap[regionNumber];
   }
 
   if (
@@ -79,7 +79,7 @@ export function getRegionalConsoleName(
     normalized.includes('famicom') ||
     normalized === 'nes'
   ) {
-    if (seasonNumber === 3) return 'Famicom';
+    if (regionNumber === 3) return 'Famicom';
   }
 
   if (
@@ -87,11 +87,11 @@ export function getRegionalConsoleName(
     normalized.includes('super-famicom') ||
     normalized === 'snes'
   ) {
-    if (seasonNumber === 3) return 'Super Famicom';
+    if (regionNumber === 3) return 'Super Famicom';
   }
 
   if (normalized.includes('genesis') || normalized.includes('mega-drive')) {
-    if (seasonNumber === 2 || seasonNumber === 3) return 'Mega Drive';
+    if (regionNumber === 2 || regionNumber === 3) return 'Mega Drive';
   }
 
   if (
@@ -99,7 +99,7 @@ export function getRegionalConsoleName(
     normalized.includes('mark-iii') ||
     normalized === 'sms'
   ) {
-    if (seasonNumber === 3) return 'Sega Mark III';
+    if (regionNumber === 3) return 'Sega Mark III';
   }
 
   if (
@@ -107,8 +107,8 @@ export function getRegionalConsoleName(
     normalized.includes('pc-engine') ||
     normalized === 'tg16'
   ) {
-    if (seasonNumber === 2) return 'TurboGrafx';
-    if (seasonNumber === 3) return 'PC Engine';
+    if (regionNumber === 2) return 'TurboGrafx';
+    if (regionNumber === 3) return 'PC Engine';
   }
 
   if (
@@ -116,26 +116,26 @@ export function getRegionalConsoleName(
     normalized.includes('pc-engine-cd') ||
     normalized === 'tgcd'
   ) {
-    if (seasonNumber === 3) return 'PC Engine CD-ROM²';
+    if (regionNumber === 3) return 'PC Engine CD-ROM²';
   }
 
   return null;
 }
 
 export default function formatRegion(
-  seasonNumber: number,
+  regionNumber: number,
   shortFormat?: boolean,
   platformSlugOrTitle?: string
 ) {
   const regionalConsole = shortFormat
     ? null
-    : getRegionalConsoleName(seasonNumber, platformSlugOrTitle);
+    : getRegionalConsoleName(regionNumber, platformSlugOrTitle);
 
-  if (seasonNumber === 0) {
+  if (regionNumber === 0) {
     return shortFormat ? 'UNL' : 'Unlicensed';
   }
 
-  if (seasonNumber === 1) {
+  if (regionNumber === 1) {
     if (shortFormat) {
       return 'US';
     }
@@ -143,7 +143,7 @@ export default function formatRegion(
     return regionalConsole ? `US (${regionalConsole})` : 'US';
   }
 
-  if (seasonNumber === 2) {
+  if (regionNumber === 2) {
     if (shortFormat) {
       return 'EUR';
     }
@@ -151,7 +151,7 @@ export default function formatRegion(
     return regionalConsole ? `EUR (${regionalConsole})` : 'EUR';
   }
 
-  if (seasonNumber === 3) {
+  if (regionNumber === 3) {
     if (shortFormat) {
       return 'JPN';
     }
@@ -159,35 +159,35 @@ export default function formatRegion(
     return regionalConsole ? `JPN (${regionalConsole})` : 'JPN';
   }
 
-  if (seasonNumber === 4) {
+  if (regionNumber === 4) {
     return shortFormat ? 'OTH' : 'Other Regions';
   }
 
-  if (seasonNumber === 5) {
+  if (regionNumber === 5) {
     return shortFormat ? 'HBW' : 'Aftermarket & Homebrew';
   }
 
-  if (seasonNumber === 6) {
+  if (regionNumber === 6) {
     return shortFormat ? 'HACK' : 'ROM Hacks';
   }
 
-  if (seasonNumber === 7) {
+  if (regionNumber === 7) {
     return shortFormat ? 'UTIL' : 'Utilities';
   }
 
-  if (seasonNumber === 8) {
+  if (regionNumber === 8) {
     return shortFormat ? 'MISC' : 'Miscellaneous';
   }
 
-  if (seasonNumber === 9) {
+  if (regionNumber === 9) {
     return shortFormat ? 'TRN' : 'Translations';
   }
 
-  if (seasonNumber > 0) {
+  if (regionNumber > 0) {
     return shortFormat
-      ? `R${padNumber(seasonNumber, 2)}`
-      : translate('RegionNumberToken', { regionNumber: seasonNumber }) ??
-          `Region ${seasonNumber}`;
+      ? `R${padNumber(regionNumber, 2)}`
+      : translate('RegionNumberToken', { regionNumber: regionNumber }) ??
+          `Region ${regionNumber}`;
   }
 
   return null;

@@ -100,7 +100,7 @@ namespace Controllarr.Core.Notifications.Slack
             {
                 new()
                 {
-                    Title = GetTitle(deleteMessage.Series, deleteMessage.EpisodeFile.Games),
+                    Title = GetTitle(deleteMessage.Series, deleteMessage.RomFile.Games),
                 }
             };
 

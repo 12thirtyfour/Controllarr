@@ -94,6 +94,6 @@ namespace Controllarr.Core.MetadataSource.Game
         void InvalidatePlatformCache(int? platformCatalogId = null);
         int SyncPlatformDatCatalogs(int platformCatalogId, bool forceRefresh = false, string seasonType = null);
         PlatformCatalogEntry InferPlatformForText(string text);
-        Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored);
+        Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int platformId, bool monitored);
     }
 }

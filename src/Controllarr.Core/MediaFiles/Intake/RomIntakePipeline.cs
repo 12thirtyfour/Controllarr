@@ -970,8 +970,8 @@ namespace Controllarr.Core.MediaFiles.Intake
                     localGame.Episodes = new List<Game> { candidate.MatchedGame };
                     if (localGame.FileEpisodeInfo != null)
                     {
-                        localGame.FileEpisodeInfo.SeasonNumber = candidate.MatchedGame.RegionNumber;
-                        localGame.FileEpisodeInfo.EpisodeNumbers = new[] { candidate.MatchedGame.GameNumber };
+                        localGame.FileEpisodeInfo.RegionNumber = candidate.MatchedGame.RegionNumber;
+                        localGame.FileEpisodeInfo.GameNumbers = new[] { candidate.MatchedGame.GameNumber };
                     }
                 }
             }
@@ -1107,7 +1107,7 @@ namespace Controllarr.Core.MediaFiles.Intake
                             result.Imported = true;
                             result.UsedDirectImportApproved = true;
                             result.DestinationPath = effectivePath;
-                            RecordImportedInBatchContext(candidate, targetPlatform, adoptedItem.EpisodeFile, batchContext);
+                            RecordImportedInBatchContext(candidate, targetPlatform, adoptedItem.RomFile, batchContext);
                             return result;
                         }
                     }
@@ -1195,10 +1195,10 @@ namespace Controllarr.Core.MediaFiles.Intake
                     {
                         result.Imported = true;
                         result.UsedDirectImportApproved = true;
-                        result.DestinationPath = importedItem.EpisodeFile != null && !string.IsNullOrWhiteSpace(importedItem.EpisodeFile.RelativePath)
-                            ? Path.Combine(targetPlatform.Path, importedItem.EpisodeFile.RelativePath)
+                        result.DestinationPath = importedItem.RomFile != null && !string.IsNullOrWhiteSpace(importedItem.RomFile.RelativePath)
+                            ? Path.Combine(targetPlatform.Path, importedItem.RomFile.RelativePath)
                             : targetPlatform.Path;
-                        RecordImportedInBatchContext(candidate, targetPlatform, importedItem.EpisodeFile, batchContext);
+                        RecordImportedInBatchContext(candidate, targetPlatform, importedItem.RomFile, batchContext);
                         return result;
                     }
 

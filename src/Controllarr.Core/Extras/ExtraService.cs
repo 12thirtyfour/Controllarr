@@ -21,8 +21,8 @@ namespace Controllarr.Core.Extras
 {
     public interface IExtraService
     {
-        void MoveFilesAfterRename(Platform series, RomFile episodeFile);
-        void ImportEpisode(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly);
+        void MoveFilesAfterRename(Platform series, RomFile romFile);
+        void ImportEpisode(LocalGame localEpisode, RomFile romFile, bool isReadOnly);
     }
 
     public class ExtraService : IExtraService,
@@ -54,14 +54,14 @@ namespace Controllarr.Core.Extras
             _seriesWithImportedFiles = new Dictionary<int, Platform>();
         }
 
-        public void ImportEpisode(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly)
+        public void ImportEpisode(LocalGame localEpisode, RomFile romFile, bool isReadOnly)
         {
-            ImportExtraFiles(localEpisode, episodeFile, isReadOnly);
+            ImportExtraFiles(localEpisode, romFile, isReadOnly);
 
-            CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
+            CreateAfterEpisodeImport(localEpisode.Series, romFile);
         }
 
-        private void ImportExtraFiles(LocalGame localEpisode, RomFile episodeFile, bool isReadOnly)
+        private void ImportExtraFiles(LocalGame localEpisode, RomFile romFile, bool isReadOnly)
         {
             if (!_configService.ImportExtraFiles)
             {
@@ -104,7 +104,7 @@ namespace Controllarr.Core.Extras
 
                 for (var i = 0; i < _extraFileManagers.Count; i++)
                 {
-                    if (_extraFileManagers[i].CanImportFile(localEpisode, episodeFile, file, extension, isReadOnly))
+                    if (_extraFileManagers[i].CanImportFile(localEpisode, romFile, file, extension, isReadOnly))
                     {
                         managedFiles[i].Add(file);
                         break;
@@ -114,11 +114,11 @@ namespace Controllarr.Core.Extras
 
             for (var i = 0; i < _extraFileManagers.Count; i++)
             {
-                _extraFileManagers[i].ImportFiles(localEpisode, episodeFile, managedFiles[i], isReadOnly);
+                _extraFileManagers[i].ImportFiles(localEpisode, romFile, managedFiles[i], isReadOnly);
             }
         }
 
-        private void CreateAfterEpisodeImport(Platform series, RomFile episodeFile)
+        private void CreateAfterEpisodeImport(Platform series, RomFile romFile)
         {
             lock (_seriesWithImportedFiles)
             {
@@ -127,7 +127,7 @@ namespace Controllarr.Core.Extras
 
             foreach (var extraFileManager in _extraFileManagers)
             {
-                extraFileManager.CreateAfterEpisodeImport(series, episodeFile);
+                extraFileManager.CreateAfterEpisodeImport(series, romFile);
             }
         }
 
@@ -147,11 +147,11 @@ namespace Controllarr.Core.Extras
         public void Handle(PlatformScannedEvent message)
         {
             var series = message.Series;
-            var episodeFiles = GetEpisodeFiles(series.Id);
+            var romFiles = GetEpisodeFiles(series.Id);
 
             foreach (var extraFileManager in _extraFileManagers)
             {
-                extraFileManager.CreateAfterSeriesScan(series, episodeFiles);
+                extraFileManager.CreateAfterSeriesScan(series, romFiles);
             }
         }
 
@@ -165,24 +165,24 @@ namespace Controllarr.Core.Extras
             }
         }
 
-        public void MoveFilesAfterRename(Platform series, RomFile episodeFile)
+        public void MoveFilesAfterRename(Platform series, RomFile romFile)
         {
-            var episodeFiles = new List<RomFile> { episodeFile };
+            var romFiles = new List<RomFile> { romFile };
 
             foreach (var extraFileManager in _extraFileManagers)
             {
-                extraFileManager.MoveFilesAfterRename(series, episodeFiles);
+                extraFileManager.MoveFilesAfterRename(series, romFiles);
             }
         }
 
         public void Handle(PlatformRenamedEvent message)
         {
             var series = message.Series;
-            var episodeFiles = GetEpisodeFiles(series.Id);
+            var romFiles = GetEpisodeFiles(series.Id);
 
             foreach (var extraFileManager in _extraFileManagers)
             {
-                extraFileManager.MoveFilesAfterRename(series, episodeFiles);
+                extraFileManager.MoveFilesAfterRename(series, romFiles);
             }
         }
 
@@ -206,17 +206,17 @@ namespace Controllarr.Core.Extras
             }
         }
 
-        private List<RomFile> GetEpisodeFiles(int seriesId)
+        private List<RomFile> GetEpisodeFiles(int platformId)
         {
-            var episodeFiles = _mediaFileService.GetFilesBySeries(seriesId);
-            var episodesByFileId = _episodeService.GetEpisodeBySeries(seriesId).ToLookup(e => e.RomFileId);
+            var romFiles = _mediaFileService.GetFilesBySeries(platformId);
+            var episodesByFileId = _episodeService.GetEpisodeBySeries(platformId).ToLookup(e => e.RomFileId);
 
-            foreach (var episodeFile in episodeFiles)
+            foreach (var romFile in romFiles)
             {
-                episodeFile.Games = episodesByFileId[episodeFile.Id].ToList();
+                romFile.Games = episodesByFileId[romFile.Id].ToList();
             }
 
-            return episodeFiles;
+            return romFiles;
         }
     }
 }

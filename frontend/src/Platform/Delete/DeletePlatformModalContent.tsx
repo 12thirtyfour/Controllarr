@@ -19,24 +19,24 @@ import translate from 'Utilities/String/translate';
 import styles from './DeletePlatformModalContent.module.css';
 
 export interface DeletePlatformModalContentProps {
-  seriesId: number;
+  platformId: number;
   onModalClose: () => void;
 }
 
 function DeletePlatformModalContent({
-  seriesId,
+  platformId,
   onModalClose,
 }: DeletePlatformModalContentProps) {
   const {
     title,
     path,
     statistics = {} as Statistics,
-  } = useSingleSeries(seriesId)!;
+  } = useSingleSeries(platformId)!;
 
   const { romFileCount = 0, sizeOnDisk = 0 } = statistics;
   const [deleteFiles, setDeleteFiles] = useState(false);
 
-  const { deletePlatform } = useDeletePlatform(seriesId, {
+  const { deletePlatform } = useDeletePlatform(platformId, {
     deleteFiles,
   });
 

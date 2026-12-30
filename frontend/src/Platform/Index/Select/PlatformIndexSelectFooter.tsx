@@ -56,7 +56,7 @@ function PlatformIndexSelectFooter() {
   const [isSavingMonitoring, setIsSavingMonitoring] = useState(false);
   const previousIsDeleting = usePrevious(isDeleting);
   const { selectedCount, unselectAll, useSelectedIds } = useSelect<Series>();
-  const seriesIds = useSelectedIds();
+  const platformIds = useSelectedIds();
 
   const onEditPress = useCallback(() => {
     setIsEditModalOpen(true);
@@ -73,10 +73,10 @@ function PlatformIndexSelectFooter() {
 
       saveSeriesEditor({
         ...payload,
-        seriesIds,
+        platformIds,
       });
     },
-    [seriesIds, saveSeriesEditor]
+    [platformIds, saveSeriesEditor]
   );
 
   const onOrganizePress = useCallback(() => {
@@ -101,11 +101,11 @@ function PlatformIndexSelectFooter() {
       setIsTagsModalOpen(false);
 
       saveSeriesEditor({
-        seriesIds,
+        platformIds,
         tags,
       });
     },
-    [seriesIds, saveSeriesEditor]
+    [platformIds, saveSeriesEditor]
   );
 
   const onMonitoringPress = useCallback(() => {
@@ -122,11 +122,11 @@ function PlatformIndexSelectFooter() {
       setIsMonitoringModalOpen(false);
 
       updateSeriesMonitor({
-        series: seriesIds.map((id) => ({ id })),
+        series: platformIds.map((id) => ({ id })),
         monitoringOptions: { monitor },
       });
     },
-    [seriesIds, updateSeriesMonitor]
+    [platformIds, updateSeriesMonitor]
   );
 
   const onDeletePress = useCallback(() => {

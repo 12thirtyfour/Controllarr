@@ -114,9 +114,9 @@ namespace Controllarr.Core.Platforms
             }
         }
 
-        private void UpdatePath(int seriesId, string path)
+        private void UpdatePath(int platformId, string path)
         {
-            var series = _seriesService.GetSeries(seriesId);
+            var series = _seriesService.GetSeries(platformId);
 
             series.Path = path;
             series.PendingPath = null;
@@ -125,7 +125,7 @@ namespace Controllarr.Core.Platforms
 
         public void Execute(MovePlatformCommand message)
         {
-            var series = _seriesService.GetSeries(message.SeriesId);
+            var series = _seriesService.GetSeries(message.PlatformId);
             MoveSingleSeries(series, message.SourcePath, message.DestinationPath);
         }
 
@@ -139,7 +139,7 @@ namespace Controllarr.Core.Platforms
             for (var index = 0; index < seriesToMove.Count; index++)
             {
                 var s = seriesToMove[index];
-                var series = _seriesService.GetSeries(s.SeriesId);
+                var series = _seriesService.GetSeries(s.PlatformId);
                 var destinationPath = Path.Combine(destinationRootFolder, _filenameBuilder.GetSeriesFolder(series));
 
                 MoveSingleSeries(series, s.SourcePath, destinationPath, index, seriesToMove.Count);

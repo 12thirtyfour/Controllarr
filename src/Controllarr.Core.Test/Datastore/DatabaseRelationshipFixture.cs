@@ -30,15 +30,15 @@ namespace Controllarr.Core.Test.Datastore
         [Test]
         public void one_to_one()
         {
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(c => c.Languages = new List<Language> { Language.English })
                 .With(c => c.Quality = new QualityModel())
                 .BuildNew();
 
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var episode = Builder<Game>.CreateNew()
-                                          .With(c => c.RomFileId = episodeFile.Id)
+                                          .With(c => c.RomFileId = romFile.Id)
                                           .BuildNew();
 
             Db.Insert(episode);
@@ -46,7 +46,7 @@ namespace Controllarr.Core.Test.Datastore
             var loadedEpisodeFile = Db.Single<Game>().RomFile.Value;
 
             loadedEpisodeFile.Should().NotBeNull();
-            loadedEpisodeFile.Should().BeEquivalentTo(episodeFile,
+            loadedEpisodeFile.Should().BeEquivalentTo(romFile,
                 options => options
                     .IncludingAllRuntimeProperties()
                     .Excluding(c => c.DateAdded)

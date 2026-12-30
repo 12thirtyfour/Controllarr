@@ -562,7 +562,7 @@ namespace Controllarr.Core.Test.MediaFiles.LibraryImport
             var scanned = Subject.Scan(switchPath);
             scanned.Should().ContainSingle();
             scanned[0].IsDatHashVerified.Should().BeTrue();
-            scanned[0].SeasonNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
+            scanned[0].RegionNumber.Should().Be(GameCatalogProxy.RegionOtherRegions);
             Mocker.GetMock<IGameService>()
                 .Verify(e => e.InsertMany(It.Is<List<Game>>(l => l.Count == 1 && l[0].RegionNumber == GameCatalogProxy.RegionOtherRegions)), Times.Once());
         }

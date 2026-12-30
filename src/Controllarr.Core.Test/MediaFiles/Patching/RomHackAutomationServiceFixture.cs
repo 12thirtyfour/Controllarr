@@ -280,7 +280,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 1,
+                PlatformId = 1,
                 Title = "Pokemon Orange Islands",
                 DownloadUrl = "https://example.com/page.html",
                 SearchMissingBaseRom = false
@@ -320,7 +320,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 1,
+                PlatformId = 1,
                 Title = "SMW Translation",
                 BaseGameTitle = "Super Mario World",
                 DownloadUrl = "https://example.com/smw.bps"
@@ -366,7 +366,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 2,
+                PlatformId = 2,
                 Title = "Pokemon Orange Islands Beta 5.7",
                 DownloadUrl = "https://example.com/orange_islands.bps",
                 SearchMissingBaseRom = true
@@ -420,7 +420,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             Mocker.GetMock<IRomPatchingService>()
                 .Setup(p => p.ApplyPatchToLibrary(It.Is<RomPatchRequestModel>(req =>
-                    req.SeriesId == 3 &&
+                    req.PlatformId == 3 &&
                     req.TargetEpisodeId == 301 &&
                     req.BaseGameTitleHint == "Pokemon - FireRed Version (USA)")))
                 .Returns(new RomPatchResultModel
@@ -430,8 +430,8 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
                     BaseRomName = "Pokemon - FireRed Version (USA).gba",
                     OutputRomPath = "/roms/Nintendo/GBA/ROM Hacks/Pokemon Orange Islands (Hack).gba",
                     OutputCrc32 = "12345678",
-                    EpisodeId = 301,
-                    EpisodeFileId = 777
+                    GameId = 301,
+                    RomFileId = 777
                 });
 
             var result = Subject.TryAcquirePatchForGame(series, episode);
@@ -439,8 +439,8 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
             result.Success.Should().BeTrue();
             result.PatchFormat.Should().Be("IPS");
             result.PatchSource.Should().Be("Romhack Plaza");
-            result.EpisodeId.Should().Be(301);
-            result.EpisodeFileId.Should().Be(777);
+            result.GameId.Should().Be(301);
+            result.RomFileId.Should().Be(777);
             result.BaseRomName.Should().Be("Pokemon - FireRed Version (USA).gba");
         }
 
@@ -485,7 +485,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             Mocker.GetMock<IRomPatchingService>()
                 .Setup(p => p.ApplyPatchToLibrary(It.Is<RomPatchRequestModel>(req =>
-                    req.SeriesId == 4 &&
+                    req.PlatformId == 4 &&
                     req.TargetEpisodeId == 401 &&
                     req.BaseGameTitleHint == "Bahamut Lagoon (Japan)")))
                 .Returns(new RomPatchResultModel
@@ -495,15 +495,15 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
                     BaseRomName = "Bahamut Lagoon (Japan).sfc",
                     OutputRomPath = "/roms/Nintendo/SNES/Translations/Bahamut Lagoon [T-En by DeJap].sfc",
                     OutputCrc32 = "87654321",
-                    EpisodeId = 401,
-                    EpisodeFileId = 888
+                    GameId = 401,
+                    RomFileId = 888
                 });
 
             var result = Subject.TryAcquirePatchForGame(series, episode);
 
             result.Success.Should().BeTrue();
-            result.EpisodeId.Should().Be(401);
-            result.EpisodeFileId.Should().Be(888);
+            result.GameId.Should().Be(401);
+            result.RomFileId.Should().Be(888);
         }
 
         [Test]
@@ -570,7 +570,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 5,
+                PlatformId = 5,
                 Title = "Acid Fish",
                 DownloadUrl = "https://romhackplaza.org/hacks/acid-fish",
                 PageUrl = "https://romhackplaza.org/hacks/acid-fish"
@@ -608,7 +608,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var ssrfResult = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 8,
+                PlatformId = 8,
                 Title = "Evil Hack",
                 DownloadUrl = "http://127.0.0.1:7050/api/v5/config"
             });
@@ -620,7 +620,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             var escapeResult = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 8,
+                PlatformId = 8,
                 Title = "Traversal Hack",
                 DownloadUrl = "https://romhackplaza.org/files/hack.bps",
                 BaseRomPath = "/etc/passwd"
@@ -654,13 +654,13 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
                     Format = "BPS",
                     BaseRomName = "Cruis'n World.zip",
                     OutputRomPath = "ROM Hacks/Cruis'n World.zip",
-                    EpisodeId = 901,
-                    EpisodeFileId = 9901
+                    GameId = 901,
+                    RomFileId = 9901
                 });
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 9,
+                PlatformId = 9,
                 TargetEpisodeId = 901,
                 Title = "Cruis'n World",
                 DownloadUrl = "https://romhackplaza.org/files/cruisn_hack.bps",
@@ -726,13 +726,13 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
                     Format = "BPS",
                     BaseRomName = "Sonic.zip",
                     OutputRomPath = "ROM Hacks/Sonic Hack.zip",
-                    EpisodeId = 1001,
-                    EpisodeFileId = 10001
+                    GameId = 1001,
+                    RomFileId = 10001
                 });
 
             var result = Subject.AcquireAndCreate(new RomHackAcquireRequest
             {
-                SeriesId = 10,
+                PlatformId = 10,
                 TargetEpisodeId = 1001,
                 Title = "Sonic Hack",
                 DownloadUrl = "https://archive.org/download/test-item/patch.bps"
@@ -806,7 +806,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
             Mocker.GetMock<IRomPatchingService>()
                 .Setup(p => p.ApplyPatchToLibrary(It.Is<RomPatchRequestModel>(req =>
-                    req.SeriesId == 12 &&
+                    req.PlatformId == 12 &&
                     req.TargetEpisodeId == 1201 &&
                     req.RequireDatVerification)))
                 .Returns(new RomPatchResultModel

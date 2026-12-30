@@ -165,7 +165,7 @@ namespace Controllarr.Core.Test.LibraryImportTests
 
             Mocker.GetMock<IManageCommandQueue>().Verify(
                 q => q.Push(
-                    It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(55)),
+                    It.Is<RefreshPlatformCommand>(c => c.PlatformIds.Contains(55)),
                     It.IsAny<CommandPriority>(),
                     It.IsAny<CommandTrigger>()),
                 Times.Once);
@@ -331,7 +331,7 @@ namespace Controllarr.Core.Test.LibraryImportTests
                 Times.Never);
             Mocker.GetMock<IManageCommandQueue>().Verify(
                 q => q.Push(
-                    It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(1)),
+                    It.Is<RefreshPlatformCommand>(c => c.PlatformIds.Contains(1)),
                     It.IsAny<CommandPriority>(),
                     It.IsAny<CommandTrigger>()),
                 Times.Once);

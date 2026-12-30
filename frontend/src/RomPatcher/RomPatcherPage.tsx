@@ -18,7 +18,7 @@ import useRomFiles from 'RomFile/useRomFiles';
 import translate from 'Utilities/String/translate';
 
 export interface RomPatchRequest {
-  seriesId?: number;
+  platformId?: number;
   baseEpisodeFileId?: number;
   patchFileName?: string;
   patchBase64Content?: string;
@@ -124,7 +124,7 @@ function buildPatchedDownloadUrl(token: string) {
 
 function RomPatcherPage() {
   const [searchParams] = useSearchParams();
-  const initialSeriesIdParam = Number(searchParams.get('seriesId'));
+  const initialSeriesIdParam = Number(searchParams.get('platformId'));
   const initialRomFileIdParam = Number(searchParams.get('romFileId'));
 
   const [stagedPatchFileName, setStagedPatchFileName] = useState('');
@@ -148,7 +148,7 @@ function RomPatcherPage() {
   const { data: platforms = [] } = usePlatform();
   const { data: platformFiles = [], isFetching: isPlatformFilesFetching } =
     useRomFiles(
-      selectedSeriesId ? { seriesId: selectedSeriesId } : { romFileIds: [] }
+      selectedSeriesId ? { platformId: selectedSeriesId } : { romFileIds: [] }
     );
 
   const sortedPlatforms = useMemo(() => {
@@ -170,7 +170,7 @@ function RomPatcherPage() {
 
   const retailBaseRomFiles = useMemo(() => {
     return platformFiles
-      .filter((f) => f.seasonNumber >= 1 && f.seasonNumber <= 4)
+      .filter((f) => f.regionNumber >= 1 && f.regionNumber <= 4)
       .filter((f) => {
         if (!isIpsPatch) {
           return true;
@@ -268,7 +268,7 @@ function RomPatcherPage() {
         inspectRomPatch({
           patchFileName: file.name,
           patchBase64Content: base64,
-          seriesId: selectedSeriesId,
+          platformId: selectedSeriesId,
         });
       };
 
@@ -316,7 +316,7 @@ function RomPatcherPage() {
 
     setPatchStatus(null);
     applyRomPatch({
-      seriesId: selectedSeriesId,
+      platformId: selectedSeriesId,
       baseEpisodeFileId: selectedBaseFileId,
       patchFileName: stagedPatchFileName || undefined,
       patchBase64Content: stagedPatchBase64 || undefined,

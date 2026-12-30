@@ -19,15 +19,15 @@ namespace Controllarr.Core.Organizer
 {
     public interface IBuildFileNames
     {
-        string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null);
-        string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null);
-        string BuildSeasonPath(Platform series, int seasonNumber);
+        string BuildFileName(List<Game> episodes, Platform series, RomFile romFile, string extension = "", NamingConfig namingConfig = null);
+        string BuildFilePath(List<Game> episodes, Platform series, RomFile romFile, string extension, NamingConfig namingConfig = null);
+        string BuildSeasonPath(Platform series, int regionNumber);
         string GetSeriesFolder(Platform series, NamingConfig namingConfig = null);
         string GetSeriesFolder(Platform series, string title, NamingConfig namingConfig = null);
         string BuildPlatformRegionPath(string rootFolder, string platformNameOrSlug, string region = "US");
         string BuildRomFileName(ParsedRomInfo romInfo, string platformNameOrSlug = null, RomNamingPreset preset = RomNamingPreset.NoIntroStandard, string customFormat = null);
         string GetAlphabeticalBucket(string title);
-        string GetRegionFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null);
+        string GetRegionFolder(Platform series, int regionNumber, NamingConfig namingConfig = null);
         bool RequiresEpisodeTitle(Platform series, List<Game> episodes);
         bool RequiresAbsoluteEpisodeNumber();
     }
@@ -144,7 +144,7 @@ namespace Controllarr.Core.Organizer
             _logger = logger;
         }
 
-        private string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension, int maxPath, NamingConfig namingConfig = null)
+        private string BuildFileName(List<Game> episodes, Platform series, RomFile romFile, string extension, int maxPath, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
@@ -153,7 +153,7 @@ namespace Controllarr.Core.Organizer
 
             if (!namingConfig.RenameEpisodes)
             {
-                return GetOriginalTitle(episodeFile, true) + extension;
+                return GetOriginalTitle(romFile, true) + extension;
             }
 
             if (namingConfig.StandardGameFormat.IsNullOrWhiteSpace() && series.SeriesType == SeriesTypes.Standard)
@@ -209,11 +209,11 @@ namespace Controllarr.Core.Organizer
 
                 AddSeriesTokens(tokenHandlers, series, series.Title);
                 AddIdTokens(tokenHandlers, series);
-                AddSeasonTitleToken(tokenHandlers, series.Seasons?.FirstOrDefault(s => s.SeasonNumber == episodes.First().RegionNumber)?.Title, episodes.First().RegionNumber);
+                AddSeasonTitleToken(tokenHandlers, series.Seasons?.FirstOrDefault(s => s.RegionNumber == episodes.First().RegionNumber)?.Title, episodes.First().RegionNumber);
                 AddEpisodeTokens(tokenHandlers, episodes, series);
                 AddEpisodeTitlePlaceholderTokens(tokenHandlers);
-                AddEpisodeFileTokens(tokenHandlers, episodeFile, !patternHasEpisodeIdentifier || episodeFile.Id == 0);
-                AddQualityTokens(tokenHandlers, series, episodeFile);
+                AddEpisodeFileTokens(tokenHandlers, romFile, !patternHasEpisodeIdentifier || romFile.Id == 0);
+                AddQualityTokens(tokenHandlers, series, romFile);
 
                 var component = ReplaceTokens(splitPattern, tokenHandlers, namingConfig, true).Trim();
                 var maxPathSegmentLength = Math.Min(LongPathSupport.MaxFileNameLength, maxPath);
@@ -271,12 +271,12 @@ namespace Controllarr.Core.Organizer
             return string.Join(Path.DirectorySeparatorChar.ToString(), components) + extension;
         }
 
-        public string BuildFileName(List<Game> episodes, Platform series, RomFile episodeFile, string extension = "", NamingConfig namingConfig = null)
+        public string BuildFileName(List<Game> episodes, Platform series, RomFile romFile, string extension = "", NamingConfig namingConfig = null)
         {
-            return BuildFileName(episodes, series, episodeFile, extension, LongPathSupport.MaxFilePathLength, namingConfig);
+            return BuildFileName(episodes, series, romFile, extension, LongPathSupport.MaxFilePathLength, namingConfig);
         }
 
-        public string BuildFilePath(List<Game> episodes, Platform series, RomFile episodeFile, string extension, NamingConfig namingConfig = null)
+        public string BuildFilePath(List<Game> episodes, Platform series, RomFile romFile, string extension, NamingConfig namingConfig = null)
         {
             Ensure.That(extension, () => extension).IsNotNullOrWhiteSpace();
 
@@ -284,14 +284,14 @@ namespace Controllarr.Core.Organizer
             var firstEpisode = episodes.First();
 
             var remainingPathLength = LongPathSupport.MaxFilePathLength - seasonPath.GetByteCount() - 1;
-            var fileName = BuildFileName(episodes, series, episodeFile, extension, remainingPathLength, namingConfig);
+            var fileName = BuildFileName(episodes, series, romFile, extension, remainingPathLength, namingConfig);
 
             if (IsDiscBasedGame(series, extension, firstEpisode?.Title))
             {
                 var hasSubfolder = fileName.Contains(Path.DirectorySeparatorChar) || fileName.Contains('/');
                 if (!hasSubfolder)
                 {
-                    var discFolder = ResolveDiscGameFolder(firstEpisode?.Title, episodeFile?.RelativePath ?? firstEpisode?.Title);
+                    var discFolder = ResolveDiscGameFolder(firstEpisode?.Title, romFile?.RelativePath ?? firstEpisode?.Title);
                     seasonPath = Path.Combine(seasonPath, CleanFolderName(discFolder));
                 }
             }
@@ -299,13 +299,13 @@ namespace Controllarr.Core.Organizer
             return Path.Combine(seasonPath, fileName);
         }
 
-        public string BuildSeasonPath(Platform series, int seasonNumber)
+        public string BuildSeasonPath(Platform series, int regionNumber)
         {
             var path = series.Path;
 
             if (series.RegionFolder)
             {
-                var regionFolder = GetRegionFolder(series, seasonNumber);
+                var regionFolder = GetRegionFolder(series, regionNumber);
 
                 regionFolder = CleanFileName(regionFolder);
 
@@ -505,22 +505,22 @@ namespace Controllarr.Core.Organizer
             return platform?.Name ?? string.Empty;
         }
 
-        public string GetRegionFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null)
+        public string GetRegionFolder(Platform series, int regionNumber, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
                 namingConfig = _namingConfigService.GetConfig();
             }
 
-            var title = series.Seasons.FirstOrDefault(s => s.SeasonNumber == seasonNumber)?.Title;
+            var title = series.Seasons.FirstOrDefault(s => s.RegionNumber == regionNumber)?.Title;
             var tokenHandlers = new Dictionary<string, Func<TokenMatch, string>>(FileNameBuilderTokenEqualityComparer.Instance);
 
             AddSeriesTokens(tokenHandlers, series, series.Title);
             AddIdTokens(tokenHandlers, series);
-            AddSeasonNumberToken(tokenHandlers, seasonNumber);
-            AddSeasonTitleToken(tokenHandlers, title, seasonNumber);
+            AddSeasonNumberToken(tokenHandlers, regionNumber);
+            AddSeasonTitleToken(tokenHandlers, title, regionNumber);
 
-            var format = seasonNumber == 0 ? namingConfig.SpecialsFolderFormat : namingConfig.RegionFolderFormat;
+            var format = regionNumber == 0 ? namingConfig.SpecialsFolderFormat : namingConfig.RegionFolderFormat;
             var folderName = ReplaceTokens(format, tokenHandlers, namingConfig);
 
             folderName = CleanFolderName(folderName).Trim(' ', '.', '-', '_');
@@ -859,14 +859,14 @@ namespace Controllarr.Core.Organizer
             return pattern;
         }
 
-        private void AddSeasonNumberToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, int seasonNumber)
+        private void AddSeasonNumberToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, int regionNumber)
         {
-            tokenHandlers["{Season}"] = m => seasonNumber.ToString(m.CustomFormat);
+            tokenHandlers["{Season}"] = m => regionNumber.ToString(m.CustomFormat);
         }
 
-        private void AddSeasonTitleToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, string title, int seasonNumber = 1)
+        private void AddSeasonTitleToken(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, string title, int regionNumber = 1)
         {
-            var fallbackRegion = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(seasonNumber);
+            var fallbackRegion = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetRegionFolderName(regionNumber);
 
             var regionTitle = title.IsNullOrWhiteSpace() ? fallbackRegion : title;
             var regionCode = NormalizeRegionKey(regionTitle);
@@ -1028,17 +1028,17 @@ namespace Controllarr.Core.Organizer
             tokenHandlers["{Game Folder}"] = m => ResolveDiscGameFolder(GetEpisodeTitle(GetEpisodeTitles(episodes), "+", maxLength, m.CustomFormat));
         }
 
-        private void AddEpisodeFileTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, RomFile episodeFile, bool useCurrentFilenameAsFallback)
+        private void AddEpisodeFileTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, RomFile romFile, bool useCurrentFilenameAsFallback)
         {
-            tokenHandlers["{Original Title}"] = m => GetOriginalTitle(episodeFile, useCurrentFilenameAsFallback);
-            tokenHandlers["{Original Filename}"] = m => GetOriginalFileName(episodeFile, useCurrentFilenameAsFallback);
-            tokenHandlers["{Release Group}"] = m => episodeFile.ReleaseGroup.IsNullOrWhiteSpace() ? m.DefaultValue(string.Empty) : Truncate(episodeFile.ReleaseGroup, m.CustomFormat);
-            tokenHandlers["{Release Hash}"] = m => episodeFile.ReleaseHash ?? string.Empty;
+            tokenHandlers["{Original Title}"] = m => GetOriginalTitle(romFile, useCurrentFilenameAsFallback);
+            tokenHandlers["{Original Filename}"] = m => GetOriginalFileName(romFile, useCurrentFilenameAsFallback);
+            tokenHandlers["{Release Group}"] = m => romFile.ReleaseGroup.IsNullOrWhiteSpace() ? m.DefaultValue(string.Empty) : Truncate(romFile.ReleaseGroup, m.CustomFormat);
+            tokenHandlers["{Release Hash}"] = m => romFile.ReleaseHash ?? string.Empty;
         }
 
-        private void AddQualityTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, RomFile episodeFile)
+        private void AddQualityTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series, RomFile romFile)
         {
-            if (episodeFile?.Quality == null || _qualityDefinitionService == null)
+            if (romFile?.Quality == null || _qualityDefinitionService == null)
             {
                 tokenHandlers["{Quality Full}"] = m => string.Empty;
                 tokenHandlers["{Quality Title}"] = m => string.Empty;
@@ -1047,9 +1047,9 @@ namespace Controllarr.Core.Organizer
                 return;
             }
 
-            var qualityTitle = _qualityDefinitionService.Get(episodeFile.Quality.Quality).Title;
-            var qualityProper = GetQualityProper(series, episodeFile.Quality);
-            var qualityReal = GetQualityReal(series, episodeFile.Quality);
+            var qualityTitle = _qualityDefinitionService.Get(romFile.Quality.Quality).Title;
+            var qualityProper = GetQualityProper(series, romFile.Quality);
+            var qualityReal = GetQualityReal(series, romFile.Quality);
 
             tokenHandlers["{Quality Full}"] = m => string.Format("{0} {1} {2}", qualityTitle, qualityProper, qualityReal);
             tokenHandlers["{Quality Title}"] = m => qualityTitle;
@@ -1182,9 +1182,9 @@ namespace Controllarr.Core.Organizer
             return FormatNumberTokens(seasonEpisodePattern, formatPattern, eps);
         }
 
-        private string ReplaceSeasonTokens(string pattern, int seasonNumber)
+        private string ReplaceSeasonTokens(string pattern, int regionNumber)
         {
-            return SeasonRegex.Replace(pattern, match => ReplaceNumberToken(match.Groups["season"].Value, seasonNumber));
+            return SeasonRegex.Replace(pattern, match => ReplaceNumberToken(match.Groups["season"].Value, regionNumber));
         }
 
         private string ReplaceNumberToken(string token, int value)
@@ -1343,29 +1343,29 @@ namespace Controllarr.Core.Organizer
             return string.Empty;
         }
 
-        private string GetOriginalTitle(RomFile episodeFile, bool useCurrentFilenameAsFallback)
+        private string GetOriginalTitle(RomFile romFile, bool useCurrentFilenameAsFallback)
         {
-            if (episodeFile.SceneName.IsNullOrWhiteSpace())
+            if (romFile.SceneName.IsNullOrWhiteSpace())
             {
-                return CleanFileName(GetOriginalFileName(episodeFile, useCurrentFilenameAsFallback));
+                return CleanFileName(GetOriginalFileName(romFile, useCurrentFilenameAsFallback));
             }
 
-            return CleanFileName(episodeFile.SceneName);
+            return CleanFileName(romFile.SceneName);
         }
 
-        private string GetOriginalFileName(RomFile episodeFile, bool useCurrentFilenameAsFallback)
+        private string GetOriginalFileName(RomFile romFile, bool useCurrentFilenameAsFallback)
         {
             if (!useCurrentFilenameAsFallback)
             {
                 return string.Empty;
             }
 
-            if (episodeFile.RelativePath.IsNullOrWhiteSpace())
+            if (romFile.RelativePath.IsNullOrWhiteSpace())
             {
-                return Path.GetFileNameWithoutExtension(episodeFile.Path);
+                return Path.GetFileNameWithoutExtension(romFile.Path);
             }
 
-            return Path.GetFileNameWithoutExtension(episodeFile.RelativePath);
+            return Path.GetFileNameWithoutExtension(romFile.RelativePath);
         }
 
         private int GetLengthWithoutEpisodeTitle(string pattern, NamingConfig namingConfig)

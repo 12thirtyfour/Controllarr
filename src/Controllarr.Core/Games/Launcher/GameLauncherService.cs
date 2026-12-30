@@ -813,7 +813,7 @@ namespace Controllarr.Core.Games.Launcher
             var safeRomPath = romPath?.Trim() ?? string.Empty;
             var gameTitle = string.Empty;
             var platformTitle = safePlatform;
-            var seriesId = 0;
+            var platformId = 0;
             var resolvedGameId = gameId;
             var resolvedRomFileId = romFileId;
             Platform series = null;
@@ -841,7 +841,7 @@ namespace Controllarr.Core.Games.Launcher
                             if (asSeries != null)
                             {
                                 series = asSeries;
-                                seriesId = asSeries.Id;
+                                platformId = asSeries.Id;
                                 platformTitle = asSeries.Title ?? string.Empty;
                                 if (string.IsNullOrWhiteSpace(safePlatform))
                                 {
@@ -867,7 +867,7 @@ namespace Controllarr.Core.Games.Launcher
                     if (episode != null)
                     {
                         gameTitle = episode.Title ?? string.Empty;
-                        seriesId = episode.PlatformId;
+                        platformId = episode.PlatformId;
                         if (resolvedRomFileId <= 0 && episode.RomFileId > 0)
                         {
                             resolvedRomFileId = episode.RomFileId;
@@ -904,7 +904,7 @@ namespace Controllarr.Core.Games.Launcher
 
             if (resolvedRomFileId > 0 && _mediaFileService != null)
             {
-                var dbRomPath = ResolveRomFilePath(resolvedRomFileId, ref series, ref seriesId, ref safePlatform, ref platformTitle);
+                var dbRomPath = ResolveRomFilePath(resolvedRomFileId, ref series, ref platformId, ref safePlatform, ref platformTitle);
                 if (!string.IsNullOrWhiteSpace(dbRomPath))
                 {
                     safeRomPath = dbRomPath;
@@ -1051,7 +1051,7 @@ namespace Controllarr.Core.Games.Launcher
             return new GameLaunchDescriptor
             {
                 GameId = resolvedGameId,
-                SeriesId = seriesId,
+                PlatformId = platformId,
                 GameTitle = !string.IsNullOrWhiteSpace(gameTitle)
                     ? gameTitle
                     : (!string.IsNullOrWhiteSpace(romFileName) ? Path.GetFileNameWithoutExtension(romFileName) : $"Game #{resolvedGameId}"),
@@ -1278,15 +1278,15 @@ namespace Controllarr.Core.Games.Launcher
             fileName = string.Empty;
             var descriptor = BuildLaunchDescriptor(gameId, platformFolder, romPath, romFileId);
             Platform series = null;
-            if (_seriesService != null && descriptor.SeriesId > 0)
+            if (_seriesService != null && descriptor.PlatformId > 0)
             {
                 try
                 {
-                    series = _seriesService.GetSeries(descriptor.SeriesId);
+                    series = _seriesService.GetSeries(descriptor.PlatformId);
                 }
                 catch (Exception ex)
                 {
-                    _logger?.Trace(ex, "Unable to load platform {0} for BIOS stream", descriptor.SeriesId);
+                    _logger?.Trace(ex, "Unable to load platform {0} for BIOS stream", descriptor.PlatformId);
                     series = null;
                 }
             }

@@ -51,8 +51,8 @@ export default function RegionTypeSelectInput(
   const values = useMemo(() => {
     const result: EnhancedSelectInputValue<string>[] = seasonTypes.map(
       (seasonType) => {
-        const seasonCount = seasonType.seasonNumbers.filter(
-          (seasonNumber) => seasonNumber > 0
+        const seasonCount = seasonType.regionNumbers.filter(
+          (regionNumber) => regionNumber > 0
         ).length;
         const { gameCount } = seasonType;
 

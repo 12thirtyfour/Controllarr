@@ -36,8 +36,8 @@ namespace Controllarr.Core.Download
 
             var downloadIgnoredEvent = new DownloadIgnoredEvent
                                       {
-                                          SeriesId = series.Id,
-                                          EpisodeIds = episodes.Select(e => e.Id).ToList(),
+                                          PlatformId = series.Id,
+                                          GameIds = episodes.Select(e => e.Id).ToList(),
                                           Languages = trackedDownload.RemoteGame.Languages,
                                           Quality = trackedDownload.RemoteGame.ParsedGameInfo.Quality,
                                           SourceTitle = trackedDownload.DownloadItem.Title,

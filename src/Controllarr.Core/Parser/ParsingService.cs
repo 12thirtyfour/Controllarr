@@ -14,7 +14,7 @@ namespace Controllarr.Core.Parser
         Platform GetSeries(string title);
         RemoteGame Map(ParsedGameInfo parsedGameInfo, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
         RemoteGame Map(ParsedGameInfo parsedGameInfo, Platform series);
-        RemoteGame Map(ParsedGameInfo parsedGameInfo, int seriesId, IEnumerable<int> episodeIds);
+        RemoteGame Map(ParsedGameInfo parsedGameInfo, int platformId, IEnumerable<int> gameIds);
         List<Game> GetEpisodes(ParsedGameInfo parsedGameInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null);
         ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
         ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, Platform series);
@@ -132,13 +132,13 @@ namespace Controllarr.Core.Parser
             return Map(parsedGameInfo, 0, 0, null, series, null);
         }
 
-        public RemoteGame Map(ParsedGameInfo parsedGameInfo, int seriesId, IEnumerable<int> episodeIds)
+        public RemoteGame Map(ParsedGameInfo parsedGameInfo, int platformId, IEnumerable<int> gameIds)
         {
             return new RemoteGame
                    {
                        ParsedGameInfo = parsedGameInfo,
-                       Series = _seriesService.GetSeries(seriesId),
-                       Episodes = _episodeService.GetEpisodes(episodeIds)
+                       Series = _seriesService.GetSeries(platformId),
+                       Episodes = _episodeService.GetEpisodes(gameIds)
                    };
         }
 
@@ -147,7 +147,7 @@ namespace Controllarr.Core.Parser
             var remoteGame = new RemoteGame
             {
                 ParsedGameInfo = parsedGameInfo,
-                MappedSeasonNumber = parsedGameInfo.SeasonNumber
+                MappedSeasonNumber = parsedGameInfo.RegionNumber
             };
 
             var sceneSource = true;
@@ -170,9 +170,9 @@ namespace Controllarr.Core.Parser
                 // Non-official order doesn't support remapped season numbers, clearing it out
                 if (series.SeasonType != SeasonType.Official)
                 {
-                    if (parsedGameInfo.SeasonNumber.HasValue)
+                    if (parsedGameInfo.RegionNumber.HasValue)
                     {
-                        remoteGame.MappedSeasonNumber = parsedGameInfo.SeasonNumber;
+                        remoteGame.MappedSeasonNumber = parsedGameInfo.RegionNumber;
                     }
 
                     sceneSource = false;
@@ -210,12 +210,12 @@ namespace Controllarr.Core.Parser
                 return remoteGame.Episodes;
             }
 
-            if (!parsedGameInfo.SeasonNumber.HasValue)
+            if (!parsedGameInfo.RegionNumber.HasValue)
             {
                 return new List<Game>();
             }
 
-            return GetEpisodes(parsedGameInfo, series, parsedGameInfo.SeasonNumber.Value, sceneSource, searchCriteria);
+            return GetEpisodes(parsedGameInfo, series, parsedGameInfo.RegionNumber.Value, sceneSource, searchCriteria);
         }
 
         private List<Game> GetEpisodes(ParsedGameInfo parsedGameInfo, Platform series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
@@ -226,10 +226,10 @@ namespace Controllarr.Core.Parser
                 {
                     // Scene numbering is per-season, so it isn't meaningful for a pack spanning
                     // multiple seasons; apply the scene-mapping offset (if any) to every season instead.
-                    var offset = mappedSeasonNumber - parsedGameInfo.SeasonNumbers.FirstOrDefault();
+                    var offset = mappedSeasonNumber - parsedGameInfo.RegionNumbers.FirstOrDefault();
 
-                    return parsedGameInfo.SeasonNumbers
-                        .SelectMany(seasonNumber => _episodeService.GetEpisodesBySeason(series.Id, seasonNumber + offset))
+                    return parsedGameInfo.RegionNumbers
+                        .SelectMany(regionNumber => _episodeService.GetEpisodesBySeason(series.Id, regionNumber + offset))
                         .ToList();
                 }
 
@@ -271,7 +271,7 @@ namespace Controllarr.Core.Parser
                 if (parsedSpecialEpisodeInfo != null)
                 {
                     // Use the season number and disable scene source since the season/episode numbers that were returned are not scene numbers
-                    return GetStandardEpisodes(series, parsedSpecialEpisodeInfo, parsedSpecialEpisodeInfo.SeasonNumber.Value, false, searchCriteria);
+                    return GetStandardEpisodes(series, parsedSpecialEpisodeInfo, parsedSpecialEpisodeInfo.RegionNumber.Value, false, searchCriteria);
                 }
             }
 
@@ -324,7 +324,7 @@ namespace Controllarr.Core.Parser
             // SxxE00 episodes are sometimes mapped via TheXEM, don't use episode title parsing in that case.
             if (parsedGameInfo != null && parsedGameInfo.IsPossibleSceneSeasonSpecial && series.UseSceneNumbering)
             {
-                if (_episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.SeasonNumber.Value, 0).Any())
+                if (_episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.RegionNumber.Value, 0).Any())
                 {
                     return parsedGameInfo;
                 }
@@ -344,8 +344,8 @@ namespace Controllarr.Core.Parser
                         {
                             Title = series.Title
                         },
-                    SeasonNumber = episode.RegionNumber,
-                    EpisodeNumbers = new int[1] { episode.GameNumber },
+                    RegionNumber = episode.RegionNumber,
+                    GameNumbers = new int[1] { episode.GameNumber },
                     FullSeason = false,
                     Quality = QualityParser.ParseQuality(releaseTitle),
                     ReleaseGroup = ReleaseGroupParser.ParseReleaseGroup(releaseTitle),
@@ -460,7 +460,7 @@ namespace Controllarr.Core.Parser
             return episodeInfo;
         }
 
-        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedGameInfo parsedGameInfo, int seasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedGameInfo parsedGameInfo, int regionNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             var result = new List<Game>();
 
@@ -489,13 +489,13 @@ namespace Controllarr.Core.Parser
                     }
                     else if (sceneSource)
                     {
-                        if (parsedGameInfo.SeasonNumber > 1 && parsedGameInfo.EpisodeNumbers.Empty())
+                        if (parsedGameInfo.RegionNumber > 1 && parsedGameInfo.GameNumbers.Empty())
                         {
-                            episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.SeasonNumber.Value, absoluteEpisodeNumber) ?? new List<Game>();
+                            episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.RegionNumber.Value, absoluteEpisodeNumber) ?? new List<Game>();
 
                             if (episodes.Empty())
                             {
-                                var episode = _episodeService.FindEpisode(series.Id, parsedGameInfo.SeasonNumber.Value, absoluteEpisodeNumber);
+                                var episode = _episodeService.FindEpisode(series.Id, parsedGameInfo.RegionNumber.Value, absoluteEpisodeNumber);
                                 episodes.AddIfNotNull(episode);
                             }
                         }
@@ -536,12 +536,12 @@ namespace Controllarr.Core.Parser
         {
             var result = new List<Game>();
 
-            if (parsedGameInfo.EpisodeNumbers == null)
+            if (parsedGameInfo.GameNumbers == null)
             {
                 return new List<Game>();
             }
 
-            foreach (var episodeNumber in parsedGameInfo.EpisodeNumbers)
+            foreach (var gameNumber in parsedGameInfo.GameNumbers)
             {
                 if (series.UseSceneNumbering && sceneSource)
                 {
@@ -549,7 +549,7 @@ namespace Controllarr.Core.Parser
 
                     if (!episodes.Any())
                     {
-                        episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, mappedSeasonNumber, episodeNumber);
+                        episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, mappedSeasonNumber, gameNumber);
                     }
 
                     if (episodes != null && episodes.Any())
@@ -563,12 +563,12 @@ namespace Controllarr.Core.Parser
 
                 if (searchCriteria != null)
                 {
-                    episodeInfo = searchCriteria.Episodes.FirstOrDefault(e => e.RegionNumber == mappedSeasonNumber && e.GameNumber == episodeNumber);
+                    episodeInfo = searchCriteria.Episodes.FirstOrDefault(e => e.RegionNumber == mappedSeasonNumber && e.GameNumber == gameNumber);
                 }
 
                 if (episodeInfo == null)
                 {
-                    episodeInfo = _episodeService.FindEpisode(series.Id, mappedSeasonNumber, episodeNumber);
+                    episodeInfo = _episodeService.FindEpisode(series.Id, mappedSeasonNumber, gameNumber);
                 }
 
                 if (episodeInfo != null)

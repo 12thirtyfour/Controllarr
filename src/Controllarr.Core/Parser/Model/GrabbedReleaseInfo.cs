@@ -13,12 +13,12 @@ namespace Controllarr.Core.Parser.Model
         public IndexerFlags IndexerFlags { get; set; }
         public ReleaseType ReleaseType { get; set; }
 
-        public List<int> EpisodeIds { get; set; }
+        public List<int> GameIds { get; set; }
 
         public GrabbedReleaseInfo(List<GameHistory> grabbedHistories)
         {
             var grabbedHistory = grabbedHistories.MaxBy(h => h.Date);
-            var episodeIds = grabbedHistories.Select(h => h.GameId).Distinct().ToList();
+            var gameIds = grabbedHistories.Select(h => h.GameId).Distinct().ToList();
 
             grabbedHistory.Data.TryGetValue("indexer", out var indexer);
             grabbedHistory.Data.TryGetValue("size", out var sizeString);
@@ -29,7 +29,7 @@ namespace Controllarr.Core.Parser.Model
             Title = grabbedHistory.SourceTitle;
             Indexer = indexer;
             Size = size;
-            EpisodeIds = episodeIds;
+            GameIds = gameIds;
             IndexerFlags = indexerFlags;
             ReleaseType = releaseType;
         }

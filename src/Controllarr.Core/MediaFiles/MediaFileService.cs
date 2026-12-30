@@ -12,18 +12,18 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IMediaFileService
     {
-        RomFile Add(RomFile episodeFile);
-        void Update(RomFile episodeFile);
-        void Update(List<RomFile> episodeFiles);
-        void Delete(RomFile episodeFile, DeleteMediaFileReason reason);
-        List<RomFile> GetFilesBySeries(int seriesId);
-        List<RomFile> GetFilesBySeriesIds(List<int> seriesIds);
-        List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber);
+        RomFile Add(RomFile romFile);
+        void Update(RomFile romFile);
+        void Update(List<RomFile> romFiles);
+        void Delete(RomFile romFile, DeleteMediaFileReason reason);
+        List<RomFile> GetFilesBySeries(int platformId);
+        List<RomFile> GetFilesBySeriesIds(List<int> platformIds);
+        List<RomFile> GetFilesBySeason(int platformId, int regionNumber);
         List<RomFile> GetFiles(IEnumerable<int> ids);
         List<string> FilterExistingFiles(List<string> files, Platform series);
         RomFile Get(int id);
         List<RomFile> Get(IEnumerable<int> ids);
-        List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath);
+        List<RomFile> GetFilesWithRelativePath(int platformId, string relativePath);
     }
 
     public class MediaFileService : IMediaFileService, IHandleAsync<PlatformDeletedEvent>
@@ -39,46 +39,46 @@ namespace Controllarr.Core.MediaFiles
             _logger = logger;
         }
 
-        public RomFile Add(RomFile episodeFile)
+        public RomFile Add(RomFile romFile)
         {
-            var addedFile = _mediaFileRepository.Insert(episodeFile);
+            var addedFile = _mediaFileRepository.Insert(romFile);
             _eventAggregator.PublishEvent(new RomFileAddedEvent(addedFile));
             return addedFile;
         }
 
-        public void Update(RomFile episodeFile)
+        public void Update(RomFile romFile)
         {
-            _mediaFileRepository.Update(episodeFile);
+            _mediaFileRepository.Update(romFile);
         }
 
-        public void Update(List<RomFile> episodeFiles)
+        public void Update(List<RomFile> romFiles)
         {
-            _mediaFileRepository.UpdateMany(episodeFiles);
+            _mediaFileRepository.UpdateMany(romFiles);
         }
 
-        public void Delete(RomFile episodeFile, DeleteMediaFileReason reason)
+        public void Delete(RomFile romFile, DeleteMediaFileReason reason)
         {
             // Little hack so we have the episodes and series attached for the event consumers
-            episodeFile.Games.LazyLoad();
-            episodeFile.Path = Path.Combine(episodeFile.Platform.Value.Path, episodeFile.RelativePath);
+            romFile.Games.LazyLoad();
+            romFile.Path = Path.Combine(romFile.Platform.Value.Path, romFile.RelativePath);
 
-            _mediaFileRepository.Delete(episodeFile);
-            _eventAggregator.PublishEvent(new RomFileDeletedEvent(episodeFile, reason));
+            _mediaFileRepository.Delete(romFile);
+            _eventAggregator.PublishEvent(new RomFileDeletedEvent(romFile, reason));
         }
 
-        public List<RomFile> GetFilesBySeries(int seriesId)
+        public List<RomFile> GetFilesBySeries(int platformId)
         {
-            return _mediaFileRepository.GetFilesBySeries(seriesId);
+            return _mediaFileRepository.GetFilesBySeries(platformId);
         }
 
-        public List<RomFile> GetFilesBySeriesIds(List<int> seriesIds)
+        public List<RomFile> GetFilesBySeriesIds(List<int> platformIds)
         {
-            return _mediaFileRepository.GetFilesBySeriesIds(seriesIds);
+            return _mediaFileRepository.GetFilesBySeriesIds(platformIds);
         }
 
-        public List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber)
+        public List<RomFile> GetFilesBySeason(int platformId, int regionNumber)
         {
-            return _mediaFileRepository.GetFilesBySeason(seriesId, seasonNumber);
+            return _mediaFileRepository.GetFilesBySeason(platformId, regionNumber);
         }
 
         public List<RomFile> GetFiles(IEnumerable<int> ids)
@@ -103,9 +103,9 @@ namespace Controllarr.Core.MediaFiles
             return _mediaFileRepository.Get(ids).ToList();
         }
 
-        public List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath)
+        public List<RomFile> GetFilesWithRelativePath(int platformId, string relativePath)
         {
-            return _mediaFileRepository.GetFilesWithRelativePath(seriesId, relativePath);
+            return _mediaFileRepository.GetFilesWithRelativePath(platformId, relativePath);
         }
 
         public void HandleAsync(PlatformDeletedEvent message)

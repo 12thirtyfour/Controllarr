@@ -16,9 +16,9 @@ import styles from './MissingRow.module.css';
 
 interface MissingRowProps {
   id: number;
-  seriesId: number;
+  platformId: number;
   romFileId?: number;
-  seasonNumber: number;
+  regionNumber: number;
   gameNumber: number;
   absoluteGameNumber?: number;
   sceneSeasonNumber?: number;
@@ -33,7 +33,7 @@ interface MissingRowProps {
 
 function MissingRow({
   id,
-  seriesId,
+  platformId,
   romFileId = 0,
   releaseDate,
   releaseDateUtc,
@@ -41,7 +41,7 @@ function MissingRow({
   title,
   columns,
 }: MissingRowProps) {
-  const platform = useSinglePlatform(seriesId);
+  const platform = useSinglePlatform(platformId);
   const { toggleSelected, useIsSelected } = useSelect<Game>();
   const isSelected = useIsSelected(id);
 
@@ -95,7 +95,7 @@ function MissingRow({
             <TableRowCell key={name}>
               <GameTitleLink
                 gameId={id}
-                seriesId={platform.id}
+                platformId={platform.id}
                 gameEntity="wanted.missing"
                 gameTitle={title}
                 showOpenSeriesButton={true}
@@ -141,7 +141,7 @@ function MissingRow({
             <GameSearchCell
               key={name}
               gameId={id}
-              seriesId={platform.id}
+              platformId={platform.id}
               gameTitle={title}
               gameEntity="wanted.missing"
               showOpenSeriesButton={true}

@@ -20,7 +20,7 @@ export interface RootFolderUpdated {
 }
 
 export interface RootFolderModalContentProps {
-  seriesId: number;
+  platformId: number;
   languageId: number;
   rootFolderPath: string;
   onSavePress(change: RootFolderUpdated): void;
@@ -32,13 +32,13 @@ interface SeriesFolder {
 }
 
 function RootFolderModalContent(props: RootFolderModalContentProps) {
-  const { seriesId, languageId, onSavePress, onModalClose } = props;
+  const { platformId, languageId, onSavePress, onModalClose } = props;
   const isWindows = useIsWindows();
 
   const [rootFolderPath, setRootFolderPath] = useState(props.rootFolderPath);
 
   const { isLoading, data } = useApiQuery<SeriesFolder>({
-    path: `/platform/${seriesId}/folder`,
+    path: `/platform/${platformId}/folder`,
     queryParams: {
       language: languageId,
     },

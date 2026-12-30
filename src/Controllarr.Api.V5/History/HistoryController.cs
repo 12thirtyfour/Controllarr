@@ -60,7 +60,7 @@ public class HistoryController : Controller
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<PagingResource<HistoryResource>> GetHistory([FromQuery] PagingRequestResource paging, [FromQuery(Name = "eventType")] int[]? eventTypes, int? gameId, string? downloadId, [FromQuery] int[]? seriesIds = null, [FromQuery] int[]? languages = null, [FromQuery] int[]? quality = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
+    public Ok<PagingResource<HistoryResource>> GetHistory([FromQuery] PagingRequestResource paging, [FromQuery(Name = "eventType")] int[]? eventTypes, int? gameId, string? downloadId, [FromQuery] int[]? platformIds = null, [FromQuery] int[]? languages = null, [FromQuery] int[]? quality = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
     {
         var pagingResource = new PagingResource<HistoryResource>(paging);
         var pagingSpec = pagingResource.MapToPagingSpec<HistoryResource, GameHistory>(
@@ -88,9 +88,9 @@ public class HistoryController : Controller
             pagingSpec.FilterExpressions.Add(h => h.DownloadId == downloadId);
         }
 
-        if (seriesIds != null && seriesIds.Any())
+        if (platformIds != null && platformIds.Any())
         {
-            pagingSpec.FilterExpressions.Add(h => seriesIds.Contains(h.PlatformId));
+            pagingSpec.FilterExpressions.Add(h => platformIds.Contains(h.PlatformId));
         }
 
         var includeSeries = includeSubresources.Contains(HistorySubresource.Series);
@@ -111,13 +111,13 @@ public class HistoryController : Controller
 
     [HttpGet("series")]
     [Produces("application/json")]
-    public Ok<List<HistoryResource>> GetSeriesHistory(int seriesId, GameHistoryEventType? eventType = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
+    public Ok<List<HistoryResource>> GetSeriesHistory(int platformId, GameHistoryEventType? eventType = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
     {
-        var series = _seriesService.GetSeries(seriesId);
+        var series = _seriesService.GetSeries(platformId);
         var includeSeries = includeSubresources.Contains(HistorySubresource.Series);
         var includeEpisode = includeSubresources.Contains(HistorySubresource.Game);
 
-        return TypedResults.Ok(_historyService.GetBySeries(seriesId, eventType).Select(h =>
+        return TypedResults.Ok(_historyService.GetBySeries(platformId, eventType).Select(h =>
         {
             h.Platform = series;
 
@@ -127,13 +127,13 @@ public class HistoryController : Controller
 
     [HttpGet("season")]
     [Produces("application/json")]
-    public Ok<List<HistoryResource>> GetSeasonHistory(int seriesId, int seasonNumber, GameHistoryEventType? eventType = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
+    public Ok<List<HistoryResource>> GetSeasonHistory(int platformId, int regionNumber, GameHistoryEventType? eventType = null, [FromQuery] HistorySubresource[]? includeSubresources = null)
     {
-        var series = _seriesService.GetSeries(seriesId);
+        var series = _seriesService.GetSeries(platformId);
         var includeSeries = includeSubresources.Contains(HistorySubresource.Series);
         var includeEpisode = includeSubresources.Contains(HistorySubresource.Game);
 
-        return TypedResults.Ok(_historyService.GetBySeason(seriesId, seasonNumber, eventType).Select(h =>
+        return TypedResults.Ok(_historyService.GetBySeason(platformId, regionNumber, eventType).Select(h =>
         {
             h.Platform = series;
 

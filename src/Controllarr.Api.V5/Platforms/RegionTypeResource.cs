@@ -6,7 +6,7 @@ namespace Controllarr.Api.V5.Platforms
     {
         public string? Name { get; set; }
         public string? Type { get; set; }
-        public List<int> SeasonNumbers { get; set; } = [];
+        public List<int> RegionNumbers { get; set; } = [];
         public int GameCount { get; set; }
     }
 
@@ -22,7 +22,7 @@ namespace Controllarr.Api.V5.Platforms
             {
                 Name = model.Name,
                 Type = model.Type,
-                SeasonNumbers = model.SeasonNumbers,
+                RegionNumbers = model.RegionNumbers,
                 GameCount = model.EpisodeCount
             };
         }

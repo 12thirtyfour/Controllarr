@@ -471,7 +471,7 @@ namespace Controllarr.Core.Games.Launcher
         private string ResolveRomFilePath(
             int romFileId,
             ref Platform series,
-            ref int seriesId,
+            ref int platformId,
             ref string safePlatform,
             ref string platformTitle)
         {
@@ -498,9 +498,9 @@ namespace Controllarr.Core.Games.Launcher
 
                 if (series != null)
                 {
-                    if (seriesId <= 0)
+                    if (platformId <= 0)
                     {
-                        seriesId = series.Id;
+                        platformId = series.Id;
                     }
 
                     if (string.IsNullOrWhiteSpace(platformTitle))

@@ -33,10 +33,10 @@ export default function QueuedTaskRowNameCell(
   props: QueuedTaskRowNameCellProps
 ) {
   const { commandName, body, clientUserAgent } = props;
-  const platformIds = 'seriesIds' in body ? [...body.seriesIds] : [];
+  const platformIds = 'platformIds' in body ? [...body.platformIds] : [];
 
-  if ('seriesId' in body && body.seriesId) {
-    platformIds.push(body.seriesId);
+  if ('platformId' in body && body.platformId) {
+    platformIds.push(body.platformId);
   }
 
   const platforms = useMultipleSeries(platformIds);
@@ -49,12 +49,12 @@ export default function QueuedTaskRowNameCell(
         {sortedPlatforms.length ? (
           <span> - {formatTitles(sortedPlatforms.map((s) => s.title))}</span>
         ) : null}
-        {'seasonNumber' in body && body.seasonNumber ? (
+        {'regionNumber' in body && body.regionNumber ? (
           <span>
             {' '}
-            {formatSeason(body.seasonNumber) ??
+            {formatSeason(body.regionNumber) ??
               translate('RegionNumberToken', {
-                regionNumber: body.seasonNumber,
+                regionNumber: body.regionNumber,
               })}
           </span>
         ) : null}

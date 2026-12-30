@@ -21,7 +21,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
     {
         private Platform _series;
         private Game _episode1;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
@@ -45,7 +45,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
-            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
@@ -54,12 +54,12 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
         private void GivenProper()
         {
-            _episodeFile.Quality.Revision.Version = 2;
+            _romFile.Quality.Revision.Version = 2;
         }
 
         private void GivenReal()
         {
-            _episodeFile.Quality.Revision.Real = 1;
+            _romFile.Quality.Revision.Real = 1;
         }
 
         [Test]
@@ -67,7 +67,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park");
         }
 
@@ -76,7 +76,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series_Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South_Park");
         }
 
@@ -85,7 +85,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park");
         }
 
@@ -94,7 +94,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series-Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South-Park");
         }
 
@@ -103,7 +103,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{SERIES TITLE}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("SOUTH PARK");
         }
 
@@ -112,7 +112,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{sErIES-tItLE}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(_series.Title.Replace(' ', '-'));
         }
 
@@ -121,7 +121,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{series title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("south park");
         }
 
@@ -131,7 +131,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series.CleanTitle}";
             _series.Title = "South Park (1997)";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.1997");
         }
 
@@ -140,7 +140,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Episode Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("City Sushi");
         }
 
@@ -149,7 +149,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{ePisOde-TitLe}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("City-Sushi");
         }
 
@@ -159,7 +159,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("1x6");
         }
 
@@ -169,7 +169,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season:00}x{episode}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("01x6");
         }
 
@@ -179,7 +179,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("1x6");
         }
 
@@ -189,7 +189,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _namingConfig.StandardGameFormat = "{season}x{episode:00}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("1x06");
         }
 
@@ -198,7 +198,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Quality Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -208,7 +208,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Quality Proper}";
             GivenProper();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("Proper");
         }
 
@@ -218,7 +218,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Quality Real}";
             GivenReal();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("REAL");
         }
 
@@ -227,7 +227,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} [{Quality Title}]";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 - City Sushi [UnverifiedRaw]");
         }
 
@@ -239,7 +239,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = format;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(expected);
         }
 
@@ -249,7 +249,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "Some Unescaped {Series Title} String";
             _series.Title = "My {Quality Full} Title";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("Some Unescaped My {Quality Full} Title String");
         }
 
@@ -257,31 +257,31 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         public void use_file_name_when_sceneName_is_null()
         {
             _namingConfig.RenameEpisodes = false;
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
-                   .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.RelativePath));
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
+                   .Should().Be(Path.GetFileNameWithoutExtension(_romFile.RelativePath));
         }
 
         [Test]
         public void use_path_when_sceneName_and_relative_path_are_null()
         {
             _namingConfig.RenameEpisodes = false;
-            _episodeFile.RelativePath = null;
-            _episodeFile.Path = @"C:\Test\Unsorted\Series - S01E01 - Test".AsOsAgnostic();
+            _romFile.RelativePath = null;
+            _romFile.Path = @"C:\Test\Unsorted\Series - S01E01 - Test".AsOsAgnostic();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
-                   .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.Path));
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
+                   .Should().Be(Path.GetFileNameWithoutExtension(_romFile.Path));
         }
 
         [Test]
         public void use_file_name_when_sceneName_is_not_null()
         {
             _namingConfig.RenameEpisodes = false;
-            _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.SceneName = "30.Rock.S01E01.xvid-LOL";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -292,10 +292,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.ReplaceIllegalCharacters = true;
             _namingConfig.ColonReplacementFormat = ColonReplacementFormat.Smart;
 
-            _episodeFile.SceneName = "30.Rock.S01E01.xvid:LOL";
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.SceneName = "30.Rock.S01E01.xvid:LOL";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -312,9 +312,9 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _episode1.GameNumber = 5;
 
-            _episodeFile.RegionNumber = 1;
+            _romFile.RegionNumber = 1;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("The Daily Show with Jon Stewart - 2012-12-13 - Kristen Stewart");
         }
 
@@ -331,9 +331,9 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 0;
             _episode1.GameNumber = 5;
 
-            _episodeFile.RegionNumber = 0;
+            _romFile.RegionNumber = 0;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("The Daily Show with Jon Stewart - S00E05 - Kristen Stewart");
         }
 
@@ -350,9 +350,9 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.RegionNumber = 1;
             _episode1.GameNumber = 5;
 
-            _episodeFile.RegionNumber = 1;
+            _romFile.RegionNumber = 1;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("The Daily Show with Jon Stewart - Unknown - Kristen Stewart");
         }
 
@@ -364,7 +364,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _namingConfig.StandardGameFormat = "{Episode Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(title);
         }
 
@@ -373,8 +373,8 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
-                   .Should().Be(_episodeFile.ReleaseGroup);
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
+                   .Should().Be(_romFile.ReleaseGroup);
         }
 
         [Test]
@@ -383,10 +383,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "30 Rock";
             _namingConfig.StandardGameFormat = "{Series Title} - {Original Title}";
 
-            _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.SceneName = "30.Rock.S01E01.xvid-LOL";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("30 Rock - 30.Rock.S01E01.xvid-LOL");
         }
 
@@ -402,7 +402,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.GameNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _romFile)
                    .Should().Be("30 Rock - S06E06 - Part 1");
         }
 
@@ -418,7 +418,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.GameNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "30 Rock" }, _romFile)
                    .Should().Be("30 Rock - S06E06 - Part 1");
         }
 
@@ -433,7 +433,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.GameNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D." }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D." }, _romFile)
                    .Should().Be("Chicago.P.D.S06E06.Part.1");
         }
 
@@ -448,7 +448,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.GameNumber = 6)
                             .Build();
 
-            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D.." }, _episodeFile)
+            Subject.BuildFileName(new List<Game> { episode }, new Platform { Title = "Chicago P.D.." }, _romFile)
                    .Should().Be("Chicago.P.D.S06E06.Part.1");
         }
 
@@ -457,7 +457,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15E06.City.Sushi");
         }
 
@@ -467,7 +467,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15E06.100.City.Sushi");
         }
 
@@ -477,7 +477,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.S{season:00}E{episode:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15E06.City.Sushi");
         }
 
@@ -487,7 +487,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.100.City.Sushi");
         }
 
@@ -497,7 +497,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series.Title}.{season}x{episode:00}.{absolute:000}\\{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.15x06.100\\South.Park.S15E06.100.City.Sushi".AsOsAgnostic());
         }
 
@@ -507,7 +507,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "{Series Title} Season {season:0000} Episode {episode:0000}\\{Series.Title}.S{season:00}E{episode:00}.{absolute:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park Season 0015 Episode 0006\\South.Park.S15E06.100.City.Sushi".AsOsAgnostic());
         }
 
@@ -520,7 +520,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - {season:0}x{episode:00} - {Episode Title}";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:000} - {Episode Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1, }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1, }, _series, _romFile)
                    .Should().Be("South Park - 15x06 - City Sushi");
         }
 
@@ -529,7 +529,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}E{episode:00}{_Episode.Title_}{Quality.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15E06_City.Sushi_UnverifiedRaw");
         }
 
@@ -540,7 +540,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.Title = "";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15E06");
         }
 
@@ -550,11 +550,11 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.RenameEpisodes = true;
             _namingConfig.StandardGameFormat = "{Original Title}";
 
-            _episodeFile.SceneName = null;
-            _episodeFile.RelativePath = "existing.file.mkv";
+            _romFile.SceneName = null;
+            _romFile.RelativePath = "existing.file.mkv";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
-                   .Should().Be(Path.GetFileNameWithoutExtension(_episodeFile.RelativePath));
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
+                   .Should().Be(Path.GetFileNameWithoutExtension(_romFile.RelativePath));
         }
 
         [Test]
@@ -563,10 +563,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "30 Rock";
             _namingConfig.StandardGameFormat = "{Original Title}";
 
-            _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.SceneName = "30.Rock.S01E01.xvid-LOL";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("30.Rock.S01E01.xvid-LOL");
         }
 
@@ -575,7 +575,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}.E{episode:00}.{Episode.Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South.Park.S15.E06.City.Sushi");
         }
 
@@ -584,7 +584,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00} E{episode:00} - {Episode Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15 E06 - City Sushi");
         }
 
@@ -596,7 +596,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("v2");
         }
 
@@ -605,7 +605,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Quality Title} {Quality Proper}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -616,7 +616,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw] [Proper]");
         }
 
@@ -625,7 +625,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Title}] {[Quality Proper]}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw]");
         }
 
@@ -634,7 +634,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Full}]";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw]");
         }
 
@@ -645,7 +645,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             GivenProper();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw Proper]");
         }
 
@@ -655,7 +655,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} [{Quality Full}]";
             GivenReal();
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("South Park - S15E06 [UnverifiedRaw REAL]");
         }
 
@@ -667,7 +667,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = string.Format("{{Quality{0}Title}}{0}{{Quality{0}Proper}}", separator);
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("UnverifiedRaw");
         }
 
@@ -679,7 +679,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = string.Format("{{Quality{0}Title}}{0}{{Quality{0}Proper}}{0}{{Episode{0}Title}}", separator);
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(string.Format("UnverifiedRaw{0}City{0}Sushi", separator));
         }
 
@@ -689,7 +689,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Anime;
             _namingConfig.AnimeGameFormat = "[{Release Group}]{Series.CleanTitle}.{absolute:000}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("[SonarrTest]South.Park.100");
         }
 
@@ -699,20 +699,20 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = "30 Rock";
             _namingConfig.StandardGameFormat = "{Original Filename}";
 
-            _episodeFile.SceneName = "30.Rock.S01E01.xvid-LOL";
-            _episodeFile.RelativePath = "30 Rock - S01E01 - Test";
+            _romFile.SceneName = "30.Rock.S01E01.xvid-LOL";
+            _romFile.RelativePath = "30 Rock - S01E01 - Test";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("30 Rock - S01E01 - Test");
         }
 
         [Test]
         public void should_use_Sonarr_as_release_group_when_not_available()
         {
-            _episodeFile.ReleaseGroup = null;
+            _romFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(string.Empty);
         }
 
@@ -721,10 +721,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         [TestCase("{Episode Title}{ [Release Group]}", "City Sushi")]
         public void should_not_use_Sonarr_as_release_group_if_pattern_has_separator(string pattern, string expectedFileName)
         {
-            _episodeFile.ReleaseGroup = null;
+            _romFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = pattern;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(expectedFileName);
         }
 
@@ -733,10 +733,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         [TestCase("IMMERSE")]
         public void should_use_existing_casing_for_release_group(string releaseGroup)
         {
-            _episodeFile.ReleaseGroup = releaseGroup;
+            _romFile.ReleaseGroup = releaseGroup;
             _namingConfig.StandardGameFormat = "{Release Group}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(releaseGroup);
         }
 
@@ -745,9 +745,9 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Release Hash}";
 
-            _episodeFile.ReleaseHash = "ABCDEFGH";
+            _romFile.ReleaseHash = "ABCDEFGH";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("ABCDEFGH");
         }
 
@@ -756,9 +756,9 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Release Hash}";
 
-            _episodeFile.ReleaseHash = null;
+            _romFile.ReleaseHash = null;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be(string.Empty);
         }
 
@@ -767,7 +767,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series.Title}.S{season:00}.E{episode:00}...{Episode.CleanTitle}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("South.Park.S15.E06...City.Sushi");
         }
 
@@ -778,20 +778,20 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.Title = "Sonic the Hedgehog (USA)";
             _episode1.FinaleType = "Proto";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Proto)");
 
             _episode1.FinaleType = "Beta 1";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Beta 1)");
 
             _episode1.FinaleType = "Retail (v1.0)";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Sonic the Hedgehog (USA)");
 
             _episode1.Title = "Sonic the Hedgehog (USA) (Proto)";
             _episode1.FinaleType = "Proto";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Sonic the Hedgehog (USA) (Proto)");
         }
 
@@ -802,7 +802,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.Title = "Road Rash (USA)";
             _episode1.FinaleType = "Disc 1 • Beta";
 
-            var result = Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile, ".chd");
+            var result = Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile, ".chd");
             result.Should().Be(Path.Combine("Road Rash (USA)", "Road Rash (USA) (Disc 1) (Beta).chd"));
         }
 
@@ -813,7 +813,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode1.Title = "Road Rash (USA)";
             _episode1.FinaleType = "Proto";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Road Rash (USA) (Proto)");
         }
 
@@ -824,22 +824,22 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
             _episode1.Title = "Ultra Pac-Man";
             _episode1.FinaleType = "Ferrell's Hack";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Ultra Pac-Man (Ferrell's Hack)");
 
             _episode1.Title = "Xari Arena";
             _episode1.FinaleType = "Proto • 1983-08-30";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Xari Arena (Proto) (1983-08-30)");
 
             _episode1.Title = "Sprite Test";
             _episode1.FinaleType = "Utility • 320A Mode";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Sprite Test (320A Mode)");
 
             _episode1.Title = "Super Mario World";
             _episode1.FinaleType = "Retail (v1.0) • Unknown";
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be("Super Mario World");
         }
     }

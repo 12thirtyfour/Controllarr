@@ -22,8 +22,8 @@ namespace Controllarr.Core.Test.Blocklisting
         {
             _event = new DownloadFailedEvent
                      {
-                         SeriesId = 12345,
-                         EpisodeIds = new List<int> { 1 },
+                         PlatformId = 12345,
+                         GameIds = new List<int> { 1 },
                          Quality = new QualityModel(Quality.NoIntroVerified),
                          SourceTitle = "series.title.s01e01",
                          DownloadClient = "SabnzbdClient",
@@ -43,7 +43,7 @@ namespace Controllarr.Core.Test.Blocklisting
             Subject.Handle(_event);
 
             Mocker.GetMock<IBlocklistRepository>()
-                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.EpisodeIds)), Times.Once());
+                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.GameIds)), Times.Once());
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace Controllarr.Core.Test.Blocklisting
             _event.Data.Remove("protocol");
 
             Mocker.GetMock<IBlocklistRepository>()
-                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.EpisodeIds)), Times.Once());
+                .Verify(v => v.Insert(It.Is<Blocklist>(b => b.GameIds == _event.GameIds)), Times.Once());
         }
 
         [Test]
@@ -150,8 +150,8 @@ namespace Controllarr.Core.Test.Blocklisting
         {
             var downloadFailedEvent = new Controllarr.Core.Download.DownloadFailedEvent
             {
-                SeriesId = 10,
-                EpisodeIds = new List<int> { 1 },
+                PlatformId = 10,
+                GameIds = new List<int> { 1 },
                 SourceTitle = "Duplicate.Game.ROM",
                 SkipBlocklist = true,
                 Data = new Dictionary<string, string>
@@ -172,8 +172,8 @@ namespace Controllarr.Core.Test.Blocklisting
         {
             var downloadFailedEvent = new Controllarr.Core.Download.DownloadFailedEvent
             {
-                SeriesId = 10,
-                EpisodeIds = new List<int> { 1 },
+                PlatformId = 10,
+                GameIds = new List<int> { 1 },
                 SourceTitle = "Bad.Game.ROM",
                 SkipBlocklist = false,
                 Data = new Dictionary<string, string>

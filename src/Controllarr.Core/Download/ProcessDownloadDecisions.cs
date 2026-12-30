@@ -178,12 +178,12 @@ namespace Controllarr.Core.Download
                 return true;
             }
 
-            var episodeIds = report.RemoteGame.Episodes.Select(e => e.Id).ToList();
+            var gameIds = report.RemoteGame.Episodes.Select(e => e.Id).ToList();
 
             return decisions.SelectMany(r => r.RemoteGame.Episodes)
                             .Select(e => e.Id)
                             .ToList()
-                            .Intersect(episodeIds)
+                            .Intersect(gameIds)
                             .Any();
         }
 

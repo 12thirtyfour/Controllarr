@@ -44,7 +44,7 @@ import styles from './QueueRow.module.css';
 
 interface QueueRowProps {
   id: number;
-  seriesId?: number;
+  platformId?: number;
   gameIds: number[];
   downloadId: string;
   title: string;
@@ -59,7 +59,7 @@ interface QueueRowProps {
   protocol: DownloadProtocol;
   indexer?: string;
   isFullSeason: boolean;
-  seasonNumbers: number[];
+  regionNumbers: number[];
   outputPath?: string;
   downloadClient?: string;
   downloadClientHasPostImportCategory?: boolean;
@@ -81,7 +81,7 @@ interface QueueRowProps {
 function QueueRow(props: QueueRowProps) {
   const {
     id,
-    seriesId,
+    platformId,
     gameIds,
     downloadId,
     title,
@@ -111,7 +111,7 @@ function QueueRow(props: QueueRowProps) {
     onReorderPress,
   } = props;
 
-  const series = useSingleSeries(seriesId);
+  const series = useSingleSeries(platformId);
   const games = useGamesWithIds(gameIds);
   const { showRelativeDates, shortDateFormat, longDateFormat, timeFormat } =
     useUiSettingsValues();

@@ -12,7 +12,7 @@ namespace Controllarr.Core.Notifications
         public string Message { get; set; }
         public Platform Series { get; set; }
         public List<Game> Episodes { get; set; }
-        public List<RomFile> EpisodeFiles { get; set; }
+        public List<RomFile> RomFiles { get; set; }
         public string SourcePath { get; set; }
         public string SourceTitle { get; set; }
         public DownloadClientItemClientInfo DownloadClientInfo { get; set; }

@@ -25,13 +25,13 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
             _series.Id = Db.Insert(_series).Id;
         }
 
-        private Game GivenEpisode(int seasonNumber, int episodeNumber, bool hasFile, DateTime? airDateUtc, bool monitored = false)
+        private Game GivenEpisode(int regionNumber, int gameNumber, bool hasFile, DateTime? airDateUtc, bool monitored = false)
         {
             var episode = Builder<Game>.CreateNew()
                                           .With(e => e.Id = 0)
                                           .With(e => e.PlatformId = _series.Id)
-                                          .With(e => e.RegionNumber = seasonNumber)
-                                          .With(e => e.GameNumber = episodeNumber)
+                                          .With(e => e.RegionNumber = regionNumber)
+                                          .With(e => e.GameNumber = gameNumber)
                                           .With(e => e.RomFileId = hasFile ? 1 : 0)
                                           .With(e => e.ReleaseDateUtc = airDateUtc)
                                           .With(e => e.Monitored = monitored)

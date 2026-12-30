@@ -17,9 +17,9 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IRenameRomFileService
     {
-        List<RenameRomFilePreview> GetRenamePreviews(int seriesId);
-        List<RenameRomFilePreview> GetRenamePreviews(int seriesId, int seasonNumber);
-        List<RenameRomFilePreview> GetRenamePreviews(List<int> seriesIds);
+        List<RenameRomFilePreview> GetRenamePreviews(int platformId);
+        List<RenameRomFilePreview> GetRenamePreviews(int platformId, int regionNumber);
+        List<RenameRomFilePreview> GetRenamePreviews(List<int> platformIds);
     }
 
     public class RenameRomFileService : IRenameRomFileService,
@@ -54,33 +54,33 @@ namespace Controllarr.Core.MediaFiles
             _logger = logger;
         }
 
-        public List<RenameRomFilePreview> GetRenamePreviews(int seriesId)
+        public List<RenameRomFilePreview> GetRenamePreviews(int platformId)
         {
-            var series = _seriesService.GetSeries(seriesId);
-            var episodes = _episodeService.GetEpisodeBySeries(seriesId);
-            var files = _mediaFileService.GetFilesBySeries(seriesId);
+            var series = _seriesService.GetSeries(platformId);
+            var episodes = _episodeService.GetEpisodeBySeries(platformId);
+            var files = _mediaFileService.GetFilesBySeries(platformId);
 
             return GetPreviews(series, episodes, files)
-                .OrderByDescending(e => e.SeasonNumber)
-                .ThenByDescending(e => e.EpisodeNumbers.First())
+                .OrderByDescending(e => e.RegionNumber)
+                .ThenByDescending(e => e.GameNumbers.First())
                 .ToList();
         }
 
-        public List<RenameRomFilePreview> GetRenamePreviews(int seriesId, int seasonNumber)
+        public List<RenameRomFilePreview> GetRenamePreviews(int platformId, int regionNumber)
         {
-            var series = _seriesService.GetSeries(seriesId);
-            var episodes = _episodeService.GetEpisodesBySeason(seriesId, seasonNumber);
-            var files = _mediaFileService.GetFilesBySeason(seriesId, seasonNumber);
+            var series = _seriesService.GetSeries(platformId);
+            var episodes = _episodeService.GetEpisodesBySeason(platformId, regionNumber);
+            var files = _mediaFileService.GetFilesBySeason(platformId, regionNumber);
 
             return GetPreviews(series, episodes, files)
-                .OrderByDescending(e => e.EpisodeNumbers.First()).ToList();
+                .OrderByDescending(e => e.GameNumbers.First()).ToList();
         }
 
-        public List<RenameRomFilePreview> GetRenamePreviews(List<int> seriesIds)
+        public List<RenameRomFilePreview> GetRenamePreviews(List<int> platformIds)
         {
-            var seriesList = _seriesService.GetSeries(seriesIds);
-            var episodesList = _episodeService.GetEpisodesBySeries(seriesIds).ToLookup(e => e.PlatformId);
-            var filesList = _mediaFileService.GetFilesBySeriesIds(seriesIds).ToLookup(f => f.PlatformId);
+            var seriesList = _seriesService.GetSeries(platformIds);
+            var episodesList = _episodeService.GetEpisodesBySeries(platformIds).ToLookup(e => e.PlatformId);
+            var filesList = _mediaFileService.GetFilesBySeriesIds(platformIds).ToLookup(f => f.PlatformId);
 
             return seriesList.SelectMany(series =>
                 {
@@ -89,9 +89,9 @@ namespace Controllarr.Core.MediaFiles
 
                     return GetPreviews(series, episodes, files);
                 })
-                .OrderByDescending(e => e.SeriesId)
-                .ThenByDescending(e => e.SeasonNumber)
-                .ThenByDescending(e => e.EpisodeNumbers.First())
+                .OrderByDescending(e => e.PlatformId)
+                .ThenByDescending(e => e.RegionNumber)
+                .ThenByDescending(e => e.GameNumbers.First())
                 .ToList();
         }
 
@@ -142,13 +142,13 @@ namespace Controllarr.Core.MediaFiles
 
                 if (!candidate.ExistingPath.PathEquals(newPath, StringComparison.Ordinal))
                 {
-                    var seasonNumber = candidate.EpisodesInFile.First().RegionNumber;
+                    var regionNumber = candidate.EpisodesInFile.First().RegionNumber;
                     previews.Add(new RenameRomFilePreview
                     {
-                        SeriesId = series.Id,
-                        SeasonNumber = seasonNumber,
-                        EpisodeNumbers = candidate.EpisodesInFile.Select(e => e.GameNumber).ToList(),
-                        EpisodeFileId = candidate.File.Id,
+                        PlatformId = series.Id,
+                        RegionNumber = regionNumber,
+                        GameNumbers = candidate.EpisodesInFile.Select(e => e.GameNumber).ToList(),
+                        RomFileId = candidate.File.Id,
                         ExistingPath = candidate.File.RelativePath,
                         NewPath = series.Path.GetRelativePath(newPath)
                     });
@@ -158,32 +158,32 @@ namespace Controllarr.Core.MediaFiles
             return previews;
         }
 
-        private List<RenamedRomFile> RenameFiles(List<RomFile> episodeFiles, Platform series)
+        private List<RenamedRomFile> RenameFiles(List<RomFile> romFiles, Platform series)
         {
             var renamed = new List<RenamedRomFile>();
 
-            foreach (var episodeFile in episodeFiles)
+            foreach (var romFile in romFiles)
             {
-                var previousRelativePath = episodeFile.RelativePath;
-                var previousPath = Path.Combine(series.Path, episodeFile.RelativePath);
+                var previousRelativePath = romFile.RelativePath;
+                var previousPath = Path.Combine(series.Path, romFile.RelativePath);
 
                 try
                 {
-                    _logger.Debug("Renaming ROM file: {0}", episodeFile);
-                    _episodeFileMover.MoveEpisodeFile(episodeFile, series);
+                    _logger.Debug("Renaming ROM file: {0}", romFile);
+                    _episodeFileMover.MoveEpisodeFile(romFile, series);
 
-                    _mediaFileService.Update(episodeFile);
+                    _mediaFileService.Update(romFile);
 
                     renamed.Add(new RenamedRomFile
                                 {
-                                    EpisodeFile = episodeFile,
+                                    RomFile = romFile,
                                     PreviousRelativePath = previousRelativePath,
                                     PreviousPath = previousPath
                                 });
 
-                    _logger.Debug("Renamed ROM file: {0}", episodeFile);
+                    _logger.Debug("Renamed ROM file: {0}", romFile);
 
-                    _eventAggregator.PublishEvent(new RomFileRenamedEvent(series, episodeFile, previousPath));
+                    _eventAggregator.PublishEvent(new RomFileRenamedEvent(series, romFile, previousPath));
                 }
                 catch (FileAlreadyExistsException ex)
                 {
@@ -209,7 +209,7 @@ namespace Controllarr.Core.MediaFiles
                 foreach (var item in renamed)
                 {
                     var previousDir = Path.GetDirectoryName(item.PreviousPath);
-                    var currentPath = Path.Combine(series.Path, item.EpisodeFile.RelativePath);
+                    var currentPath = Path.Combine(series.Path, item.RomFile.RelativePath);
                     var currentDir = Path.GetDirectoryName(currentPath);
 
                     if (!string.IsNullOrWhiteSpace(currentDir))
@@ -238,11 +238,11 @@ namespace Controllarr.Core.MediaFiles
 
         public void Execute(RenameFilesCommand message)
         {
-            var series = _seriesService.GetSeries(message.SeriesId);
-            var episodeFiles = _mediaFileService.Get(message.Files);
+            var series = _seriesService.GetSeries(message.PlatformId);
+            var romFiles = _mediaFileService.Get(message.Files);
 
-            _logger.ProgressInfo("Renaming {0} files for {1}", episodeFiles.Count, series.Title);
-            var renamedFiles = RenameFiles(episodeFiles, series);
+            _logger.ProgressInfo("Renaming {0} files for {1}", romFiles.Count, series.Title);
+            var renamedFiles = RenameFiles(romFiles, series);
             _logger.ProgressInfo("{0} selected ROM files renamed for {1}", renamedFiles.Count, series.Title);
 
             _eventAggregator.PublishEvent(new RenameCompletedEvent());
@@ -251,13 +251,13 @@ namespace Controllarr.Core.MediaFiles
         public void Execute(RenamePlatformCommand message)
         {
             _logger.Debug("Renaming all files for selected platforms");
-            var seriesToRename = _seriesService.GetSeries(message.SeriesIds);
+            var seriesToRename = _seriesService.GetSeries(message.PlatformIds);
 
             foreach (var series in seriesToRename)
             {
-                var episodeFiles = _mediaFileService.GetFilesBySeries(series.Id);
+                var romFiles = _mediaFileService.GetFilesBySeries(series.Id);
                 _logger.ProgressInfo("Renaming all files in platform: {0}", series.Title);
-                var renamedFiles = RenameFiles(episodeFiles, series);
+                var renamedFiles = RenameFiles(romFiles, series);
                 _logger.ProgressInfo("{0} ROM files renamed for {1}", renamedFiles.Count, series.Title);
             }
 

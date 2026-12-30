@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
     [TestFixture]
     public class GameSearchServiceFixture : CoreTest<GameSearchService>
     {
-        private const int SeriesId = 1;
+        private const int PlatformId = 1;
 
         [SetUp]
         public void Setup()
@@ -44,14 +44,14 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_bulk_missing_games_item_by_item()
         {
-            var game1 = new Game { Id = 101, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
-            var game2 = new Game { Id = 102, PlatformId = SeriesId, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0 };
+            var game1 = new Game { Id = 101, PlatformId = PlatformId, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 102, PlatformId = PlatformId, RegionNumber = 1, GameNumber = 2, Monitored = true, RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
                   .Returns(new List<Game> { game1, game2 });
 
-            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+            Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(game1, true, false), Times.Once);
@@ -69,8 +69,8 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_search_game_by_ids()
         {
-            var game1 = new Game { Id = 1, PlatformId = SeriesId, Title = "Game 1", RomFileId = 0 };
-            var game2 = new Game { Id = 2, PlatformId = SeriesId, Title = "Game 2", RomFileId = 0 };
+            var game1 = new Game { Id = 1, PlatformId = PlatformId, Title = "Game 1", RomFileId = 0 };
+            var game2 = new Game { Id = 2, PlatformId = PlatformId, Title = "Game 2", RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
@@ -90,17 +90,17 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_use_patch_first_acquisition_for_rom_hack_and_skip_indexer_on_success()
         {
-            var series = new Platform { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var series = new Platform { Id = PlatformId, Title = "Game Boy Advance", TitleSlug = "gba" };
             var hackGame = new Game
             {
                 Id = 601,
-                PlatformId = SeriesId,
+                PlatformId = PlatformId,
                 RegionNumber = GameCatalogProxy.RegionRomHacks,
                 Title = "Pokemon Orange Islands (Hack)"
             };
 
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.GetSeries(SeriesId))
+                  .Setup(s => s.GetSeries(PlatformId))
                   .Returns(series);
 
             Mocker.GetMock<IGameService>()
@@ -128,17 +128,17 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_fallback_to_indexer_search_when_rom_hack_patch_acquisition_fails()
         {
-            var series = new Platform { Id = SeriesId, Title = "Game Boy Advance", TitleSlug = "gba" };
+            var series = new Platform { Id = PlatformId, Title = "Game Boy Advance", TitleSlug = "gba" };
             var hackGame = new Game
             {
                 Id = 602,
-                PlatformId = SeriesId,
+                PlatformId = PlatformId,
                 RegionNumber = GameCatalogProxy.RegionRomHacks,
                 Title = "Pokemon Glazed (Hack)"
             };
 
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.GetSeries(SeriesId))
+                  .Setup(s => s.GetSeries(PlatformId))
                   .Returns(series);
 
             Mocker.GetMock<IGameService>()
@@ -165,11 +165,11 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_skip_missing_search_for_games_when_platform_collection_is_in_queue()
         {
-            var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
-            var missingGame = new Game { Id = 701, PlatformId = SeriesId, RegionNumber = 1, Title = "Super Metroid", Monitored = true };
+            var series = new Platform { Id = PlatformId, Title = "Super Nintendo", TitleSlug = "snes", Monitored = true };
+            var missingGame = new Game { Id = 701, PlatformId = PlatformId, RegionNumber = 1, Title = "Super Metroid", Monitored = true };
 
             Mocker.GetMock<IGameService>()
-                  .Setup(e => e.GetEpisodeBySeries(SeriesId))
+                  .Setup(e => e.GetEpisodeBySeries(PlatformId))
                   .Returns(new List<Game> { missingGame });
 
             Mocker.GetMock<IQueueService>()
@@ -189,7 +189,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                       }
                   });
 
-            Subject.Execute(new MissingGameSearchCommand(SeriesId));
+            Subject.Execute(new MissingGameSearchCommand(PlatformId));
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
@@ -198,7 +198,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_skip_deleted_game_id_during_game_search_command()
         {
-            var existingGame = new Game { Id = 562828, PlatformId = SeriesId, Title = "Existing Game" };
+            var existingGame = new Game { Id = 562828, PlatformId = PlatformId, Title = "Existing Game" };
 
             Mocker.GetMock<IGameService>()
                   .Setup(e => e.GetEpisodes(It.IsAny<IEnumerable<int>>()))
@@ -216,13 +216,13 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         public void should_prioritize_retail_regions_before_translations_homebrew_and_rom_hacks()
         {
             var searchOrder = new List<int>();
-            var romHack = new Game { Id = 1, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionRomHacks, Monitored = true, RomFileId = 0 };
-            var homebrew = new Game { Id = 2, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionAftermarketAndHomebrew, Monitored = true, RomFileId = 0 };
-            var translation = new Game { Id = 3, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionTranslations, Monitored = true, RomFileId = 0 };
-            var retailUsa = new Game { Id = 4, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true, RomFileId = 0 };
+            var romHack = new Game { Id = 1, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionRomHacks, Monitored = true, RomFileId = 0 };
+            var homebrew = new Game { Id = 2, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionAftermarketAndHomebrew, Monitored = true, RomFileId = 0 };
+            var translation = new Game { Id = 3, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionTranslations, Monitored = true, RomFileId = 0 };
+            var retailUsa = new Game { Id = 4, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true, RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
                   .Returns(new List<Game> { romHack, homebrew, translation, retailUsa });
 
             Mocker.GetMock<ISearchForReleases>()
@@ -230,7 +230,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                   .Callback<Game, bool, bool, Platform>((g, _, _, _) => searchOrder.Add(g.Id))
                   .ReturnsAsync(new List<DownloadDecision>());
 
-            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+            Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual });
 
             searchOrder.Should().ContainInOrder(4, 3, 2, 1);
         }
@@ -238,8 +238,8 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_skip_already_imported_game_in_game_search_command()
         {
-            var importedGame = new Game { Id = 701, PlatformId = SeriesId, Title = "Super Mario Bros.", RomFileId = 42 };
-            var missingGame = new Game { Id = 702, PlatformId = SeriesId, Title = "The Legend of Zelda", RomFileId = 0 };
+            var importedGame = new Game { Id = 701, PlatformId = PlatformId, Title = "Super Mario Bros.", RomFileId = 42 };
+            var missingGame = new Game { Id = 702, PlatformId = PlatformId, Title = "The Legend of Zelda", RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
                   .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
@@ -256,15 +256,15 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_deduplicate_identical_normalized_titles_within_same_bulk_search_batch()
         {
-            var game1 = new Game { Id = 801, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's - Escape From Camp Deadly", Monitored = true, RomFileId = 0 };
-            var game2 = new Game { Id = 802, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
-            var gameEur = new Game { Id = 803, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionEurope, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
+            var game1 = new Game { Id = 801, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's - Escape From Camp Deadly", Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 802, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
+            var gameEur = new Game { Id = 803, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionEurope, Title = "Bart Simpson's Escape from Camp Deadly", Monitored = true, RomFileId = 0 };
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
                   .Returns(new List<Game> { game1, game2, gameEur });
 
-            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+            Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(game1, true, false), Times.Once);
@@ -277,22 +277,22 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         [Test]
         public void should_reuse_loaded_platform_across_bulk_episode_searches()
         {
-            var series = new Platform { Id = SeriesId, Title = "Super Nintendo", TitleSlug = "snes" };
-            var game1 = new Game { Id = 901, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Chrono Trigger", Monitored = true, RomFileId = 0 };
-            var game2 = new Game { Id = 902, PlatformId = SeriesId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "EarthBound", Monitored = true, RomFileId = 0 };
+            var series = new Platform { Id = PlatformId, Title = "Super Nintendo", TitleSlug = "snes" };
+            var game1 = new Game { Id = 901, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "Chrono Trigger", Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 902, PlatformId = PlatformId, RegionNumber = GameCatalogProxy.RegionUsa, Title = "EarthBound", Monitored = true, RomFileId = 0 };
 
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.GetSeries(SeriesId))
+                  .Setup(s => s.GetSeries(PlatformId))
                   .Returns(series);
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.GetEpisodeBySeries(SeriesId))
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
                   .Returns(new List<Game> { game1, game2 });
 
-            Subject.Execute(new MissingGameSearchCommand(SeriesId) { Trigger = CommandTrigger.Manual });
+            Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual });
 
             Mocker.GetMock<IPlatformService>()
-                  .Verify(s => s.GetSeries(SeriesId), Times.Once);
+                  .Verify(s => s.GetSeries(PlatformId), Times.Once);
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(game1, true, false, series), Times.Once);
             Mocker.GetMock<ISearchForReleases>()

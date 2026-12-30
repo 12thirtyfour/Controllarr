@@ -302,8 +302,8 @@ namespace Controllarr.Core.Test.PlatformTests
 
             _fakeSeries.Seasons = new List<Region>
             {
-                new Region { SeasonNumber = 1, Title = "USA", Monitored = true },
-                new Region { SeasonNumber = 2, Title = "Europe", Monitored = false }
+                new Region { RegionNumber = 1, Title = "USA", Monitored = true },
+                new Region { RegionNumber = 2, Title = "Europe", Monitored = false }
             };
 
             Mocker.GetMock<IBuildFileNames>()
@@ -381,8 +381,8 @@ namespace Controllarr.Core.Test.PlatformTests
                 Monitored = true,
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 2, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = true }
                 },
                 AddOptions = new AddPlatformOptions
                 {

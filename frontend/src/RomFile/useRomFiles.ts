@@ -7,7 +7,7 @@ import { RomFile } from './RomFile';
 const DEFAULT_ROM_FILES: RomFile[] = [];
 
 interface PlatformRomFiles {
-  seriesId: number;
+  platformId: number;
 }
 
 interface RomFileIds {
@@ -22,7 +22,7 @@ const useRomFiles = (params: RomFileFilter) => {
     queryParams: { ...params },
     queryOptions: {
       enabled:
-        ('seriesId' in params && params.seriesId !== undefined) ||
+        ('platformId' in params && params.platformId !== undefined) ||
         ('romFileIds' in params && params.romFileIds.length > 0),
     },
   });

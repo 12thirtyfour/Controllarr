@@ -18,8 +18,8 @@ namespace Controllarr.Core.MediaCover
 {
     public interface IMapCoversToLocal
     {
-        void ConvertToLocalUrls(int seriesId, IEnumerable<MediaCover> covers, DateTime? added = null);
-        string GetCoverPath(int seriesId, MediaCoverTypes coverType, int? height = null);
+        void ConvertToLocalUrls(int platformId, IEnumerable<MediaCover> covers, DateTime? added = null);
+        string GetCoverPath(int platformId, MediaCoverTypes coverType, int? height = null);
     }
 
     public class MediaCoverService :
@@ -69,16 +69,16 @@ namespace Controllarr.Core.MediaCover
             _coverRootFolder = appFolderInfo.GetMediaCoverPath();
         }
 
-        public string GetCoverPath(int seriesId, MediaCoverTypes coverType, int? height = null)
+        public string GetCoverPath(int platformId, MediaCoverTypes coverType, int? height = null)
         {
             var heightSuffix = height.HasValue ? $"-{height}" : "";
 
-            return Path.Combine(GetSeriesCoverPath(seriesId), coverType.ToString().ToLowerInvariant() + heightSuffix + GetExtension(coverType));
+            return Path.Combine(GetSeriesCoverPath(platformId), coverType.ToString().ToLowerInvariant() + heightSuffix + GetExtension(coverType));
         }
 
-        public void ConvertToLocalUrls(int seriesId, IEnumerable<MediaCover> covers, DateTime? added = null)
+        public void ConvertToLocalUrls(int platformId, IEnumerable<MediaCover> covers, DateTime? added = null)
         {
-            if (seriesId == 0)
+            if (platformId == 0)
             {
                 // Series isn't in Controllarr yet, map via a proxy to circumvent referrer issues
                 foreach (var mediaCover in covers)
@@ -109,9 +109,9 @@ namespace Controllarr.Core.MediaCover
                         continue;
                     }
 
-                    mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/" + seriesId + "/" + mediaCover.CoverType.ToString().ToLowerInvariant() + GetExtension(mediaCover.CoverType);
+                    mediaCover.Url = _configFileProvider.UrlBase + @"/MediaCover/" + platformId + "/" + mediaCover.CoverType.ToString().ToLowerInvariant() + GetExtension(mediaCover.CoverType);
 
-                    if (mediaCover.RemoteUrl.IsNotNullOrWhiteSpace() && CoverExists(seriesId, mediaCover.CoverType, added))
+                    if (mediaCover.RemoteUrl.IsNotNullOrWhiteSpace() && CoverExists(platformId, mediaCover.CoverType, added))
                     {
                         mediaCover.Url += "?h=" + mediaCover.RemoteUrl.SHA256Hash()[..20];
                     }
@@ -149,14 +149,14 @@ namespace Controllarr.Core.MediaCover
             return false;
         }
 
-        private bool CoverExists(int seriesId, MediaCoverTypes coverType, DateTime? added)
+        private bool CoverExists(int platformId, MediaCoverTypes coverType, DateTime? added)
         {
             if (!IsRecentlyAdded(added))
             {
                 return true;
             }
 
-            var filePath = GetCoverPath(seriesId, coverType);
+            var filePath = GetCoverPath(platformId, coverType);
 
             return _coverExistsCache.Get(filePath, () => _diskProvider.FileExists(filePath));
         }
@@ -174,9 +174,9 @@ namespace Controllarr.Core.MediaCover
             }
         }
 
-        private string GetSeriesCoverPath(int seriesId)
+        private string GetSeriesCoverPath(int platformId)
         {
-            return Path.Combine(_coverRootFolder, seriesId.ToString());
+            return Path.Combine(_coverRootFolder, platformId.ToString());
         }
 
         private bool EnsureCovers(Platform series)

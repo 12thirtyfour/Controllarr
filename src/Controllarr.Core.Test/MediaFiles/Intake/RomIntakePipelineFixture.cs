@@ -488,8 +488,8 @@ namespace Controllarr.Core.Test.MediaFiles.Intake
             localGame.ReleaseHash.Should().Be(sha1);
             localGame.Quality.Quality.Should().Be(Quality.VerifiedGoodDump);
             localGame.Episodes.Should().ContainSingle().Which.Id.Should().Be(202);
-            localGame.FileEpisodeInfo.SeasonNumber.Should().Be(1);
-            localGame.FileEpisodeInfo.EpisodeNumbers.Should().Equal(2);
+            localGame.FileEpisodeInfo.RegionNumber.Should().Be(1);
+            localGame.FileEpisodeInfo.GameNumbers.Should().Equal(2);
         }
 
         [Test]

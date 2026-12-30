@@ -81,9 +81,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                   .Returns(enabled);
         }
 
-        private void WithExistingFile(RomFile episodeFile)
+        private void WithExistingFile(RomFile romFile)
         {
-            var path = Path.Combine(@"C:\Series\My.Series".AsOsAgnostic(), episodeFile.RelativePath);
+            var path = Path.Combine(@"C:\Series\My.Series".AsOsAgnostic(), romFile.RelativePath);
 
             Mocker.GetMock<IDiskProvider>()
                   .Setup(v => v.FileExists(path))

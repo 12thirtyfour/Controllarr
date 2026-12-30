@@ -4,20 +4,20 @@ import { useCommandExecuting } from 'Commands/useCommands';
 import { Season } from 'Platform/Platform';
 import { useSingleSeries } from 'Platform/usePlatform';
 
-export function usePlatformIndexItem(seriesId: number) {
-  const series = useSingleSeries(seriesId);
+export function usePlatformIndexItem(platformId: number) {
+  const series = useSingleSeries(platformId);
 
   const isRefreshingSeries = useCommandExecuting(CommandNames.RefreshPlatform, {
-    seriesIds: [seriesId],
+    platformIds: [platformId],
   });
 
   const isSearchingSeries = useCommandExecuting(CommandNames.PlatformSearch, {
-    seriesId,
+    platformId,
   });
 
   const latestSeason: Season | undefined = maxBy(
     series?.seasons || [],
-    (season) => season.seasonNumber
+    (season) => season.regionNumber
   );
 
   return {

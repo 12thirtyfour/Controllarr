@@ -58,11 +58,11 @@ namespace Controllarr.Core.Platforms
             _logger = logger;
         }
 
-        private Platform RefreshSeriesInfo(int seriesId)
+        private Platform RefreshSeriesInfo(int platformId)
         {
             // Get the series before updating, that way any changes made to the series after the refresh started,
             // but before this series was refreshed won't be lost.
-            var series = _seriesService.GetSeries(seriesId);
+            var series = _seriesService.GetSeries(platformId);
 
             _logger.ProgressInfo("Updating {0}", series.Title);
 
@@ -160,24 +160,24 @@ namespace Controllarr.Core.Platforms
 
         private List<Region> UpdateSeasons(Platform series, Platform seriesInfo)
         {
-            var seasons = seriesInfo.Seasons.DistinctBy(s => s.SeasonNumber).ToList();
+            var seasons = seriesInfo.Seasons.DistinctBy(s => s.RegionNumber).ToList();
 
             foreach (var season in seasons)
             {
-                season.Title = GameCatalogProxy.GetRegionDisplayName(season.SeasonNumber);
-                if (HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+                season.Title = GameCatalogProxy.GetRegionDisplayName(season.RegionNumber);
+                if (HiddenRegionsHelper.IsRegionHidden(_configService, season.RegionNumber))
                 {
                     season.Monitored = false;
                     continue;
                 }
 
-                var existingSeason = series.Seasons?.FirstOrDefault(s => s.SeasonNumber == season.SeasonNumber);
+                var existingSeason = series.Seasons?.FirstOrDefault(s => s.RegionNumber == season.RegionNumber);
 
                 if (existingSeason == null)
                 {
-                    if (season.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew)
+                    if (season.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew)
                     {
-                        var legacyAftermarket = series.Seasons?.FirstOrDefault(s => s.SeasonNumber == 10);
+                        var legacyAftermarket = series.Seasons?.FirstOrDefault(s => s.RegionNumber == 10);
                         if (legacyAftermarket != null)
                         {
                             season.Monitored = legacyAftermarket.Monitored;
@@ -185,21 +185,21 @@ namespace Controllarr.Core.Platforms
                         }
                     }
 
-                    if (season.SeasonNumber is GameCatalogProxy.RegionUnlicensed
+                    if (season.RegionNumber is GameCatalogProxy.RegionUnlicensed
                         or GameCatalogProxy.RegionAftermarketAndHomebrew
                         or GameCatalogProxy.RegionRomHacks
                         or GameCatalogProxy.RegionUtilities
                         or GameCatalogProxy.RegionBooksMagazinesAndSamplers
                         or GameCatalogProxy.RegionTranslations)
                     {
-                        _logger.Debug("Ignoring non-retail region ({0}) for platform [{1}] {2} by default", season.SeasonNumber, series.CatalogId, series.Title);
+                        _logger.Debug("Ignoring non-retail region ({0}) for platform [{1}] {2} by default", season.RegionNumber, series.CatalogId, series.Title);
                         season.Monitored = false;
                         continue;
                     }
 
                     var monitorNewSeasons = series.MonitorNewItems == NewItemMonitorTypes.All;
 
-                    _logger.Debug("New region ({0}) for platform: [{1}] {2}, setting monitored to {3}", season.SeasonNumber, series.CatalogId, series.Title, monitorNewSeasons.ToString().ToLowerInvariant());
+                    _logger.Debug("New region ({0}) for platform: [{1}] {2}, setting monitored to {3}", season.RegionNumber, series.CatalogId, series.Title, monitorNewSeasons.ToString().ToLowerInvariant());
                     season.Monitored = monitorNewSeasons;
                 }
                 else
@@ -260,17 +260,17 @@ namespace Controllarr.Core.Platforms
             var isNew = message.IsNewSeries;
             _eventAggregator.PublishEvent(new PlatformRefreshStartingEvent(trigger == CommandTrigger.Manual));
 
-            if (message.SeriesIds.Any())
+            if (message.PlatformIds.Any())
             {
-                foreach (var seriesId in message.SeriesIds)
+                foreach (var platformId in message.PlatformIds)
                 {
                     Platform series = null;
 
                     try
                     {
-                        series = _seriesService.GetSeries(seriesId);
-                        series = RefreshSeriesInfo(seriesId);
-                        if (_seriesService.IsSeriesDeletedWithFiles(seriesId))
+                        series = _seriesService.GetSeries(platformId);
+                        series = RefreshSeriesInfo(platformId);
+                        if (_seriesService.IsSeriesDeletedWithFiles(platformId))
                         {
                             _logger.Debug("Platform {0} was deleted during refresh; skipping tag update and rescan.", series.Title);
                             continue;
@@ -280,7 +280,7 @@ namespace Controllarr.Core.Platforms
                     }
                     catch (SeriesNotFoundException)
                     {
-                        _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", series?.Title ?? seriesId.ToString(), series?.CatalogId ?? seriesId);
+                        _logger.Error("Platform '{0}' (id {1}) was not found, it may have been removed from the game database.", series?.Title ?? platformId.ToString(), series?.CatalogId ?? platformId);
 
                         // Mark the result as indeterminate so it's not marked as a full success,
                         // but we can still process other series if needed.
@@ -288,13 +288,13 @@ namespace Controllarr.Core.Platforms
                     }
                     catch (Exception e)
                     {
-                        if (_seriesService.IsSeriesDeletedWithFiles(seriesId))
+                        if (_seriesService.IsSeriesDeletedWithFiles(platformId))
                         {
-                            _logger.Debug("Platform {0} was deleted during refresh; aborting rescan.", series?.Title ?? seriesId.ToString());
+                            _logger.Debug("Platform {0} was deleted during refresh; aborting rescan.", series?.Title ?? platformId.ToString());
                             continue;
                         }
 
-                        _logger.Error(e, "Couldn't refresh info for {0}", series?.ToString() ?? seriesId.ToString());
+                        _logger.Error(e, "Couldn't refresh info for {0}", series?.ToString() ?? platformId.ToString());
                         if (series != null)
                         {
                             RescanSeries(series, isNew, trigger);

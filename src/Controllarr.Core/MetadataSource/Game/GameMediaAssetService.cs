@@ -996,8 +996,8 @@ namespace Controllarr.Core.MetadataSource.Game
                 return;
             }
 
-            var series = message.EpisodeFile?.Platform?.Value ??
-                         (message.EpisodeFile != null ? _seriesService?.GetSeries(message.EpisodeFile.PlatformId) : null);
+            var series = message.RomFile?.Platform?.Value ??
+                         (message.RomFile != null ? _seriesService?.GetSeries(message.RomFile.PlatformId) : null);
             if (series == null)
             {
                 return;

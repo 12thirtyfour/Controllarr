@@ -42,13 +42,13 @@ namespace Controllarr.Core.Platforms
 
         public void Handle(PlatformImportedEvent message)
         {
-            _commandQueueManager.PushMany(message.SeriesIds.Select(s => new RefreshPlatformCommand(new List<int> { s }, true)).ToList());
+            _commandQueueManager.PushMany(message.PlatformIds.Select(s => new RefreshPlatformCommand(new List<int> { s }, true)).ToList());
 
             if (_configService?.AutoDownloadRequiredBios == true && _seriesService != null)
             {
-                foreach (var seriesId in message.SeriesIds)
+                foreach (var platformId in message.PlatformIds)
                 {
-                    var series = _seriesService.GetSeries(seriesId);
+                    var series = _seriesService.GetSeries(platformId);
                     TriggerAutoDownloadRequiredBios(series?.TitleSlug);
                 }
             }

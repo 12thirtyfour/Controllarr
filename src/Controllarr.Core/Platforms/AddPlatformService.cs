@@ -247,7 +247,7 @@ namespace Controllarr.Core.Platforms
                     _episodeService.InsertMany(new List<Game> { newEpisode });
                 }
 
-                var regionSeason = existingPlatform.Seasons?.FirstOrDefault(s => s.SeasonNumber == gameEntry.RegionNumber);
+                var regionSeason = existingPlatform.Seasons?.FirstOrDefault(s => s.RegionNumber == gameEntry.RegionNumber);
                 if (regionSeason != null)
                 {
                     if (isRegionHidden)
@@ -343,10 +343,10 @@ namespace Controllarr.Core.Platforms
 
                     foreach (var season in series.Seasons.Where(s => s.Monitored))
                     {
-                        var regionFolder = _fileNameBuilder?.GetRegionFolder(series, season.SeasonNumber);
+                        var regionFolder = _fileNameBuilder?.GetRegionFolder(series, season.RegionNumber);
                         if (string.IsNullOrWhiteSpace(regionFolder))
                         {
-                            regionFolder = ResolveCanonicalRegionFolderName(season.SeasonNumber, season.Title);
+                            regionFolder = ResolveCanonicalRegionFolderName(season.RegionNumber, season.Title);
                         }
 
                         if (!string.IsNullOrWhiteSpace(regionFolder))
@@ -366,11 +366,11 @@ namespace Controllarr.Core.Platforms
             }
         }
 
-        private static string ResolveCanonicalRegionFolderName(int seasonNumber, string seasonTitle)
+        private static string ResolveCanonicalRegionFolderName(int regionNumber, string seasonTitle)
         {
-            if (seasonNumber >= 0 && (seasonNumber <= 10 || seasonNumber == 99))
+            if (regionNumber >= 0 && (regionNumber <= 10 || regionNumber == 99))
             {
-                return GameCatalogProxy.GetRegionFolderName(seasonNumber);
+                return GameCatalogProxy.GetRegionFolderName(regionNumber);
             }
 
             if (!string.IsNullOrWhiteSpace(seasonTitle))
@@ -529,7 +529,7 @@ namespace Controllarr.Core.Platforms
             {
                 foreach (var season in newSeries.Seasons)
                 {
-                    if (HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+                    if (HiddenRegionsHelper.IsRegionHidden(_configService, season.RegionNumber))
                     {
                         season.Monitored = false;
                     }

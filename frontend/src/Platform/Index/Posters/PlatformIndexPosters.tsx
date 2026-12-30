@@ -69,7 +69,7 @@ function Cell({
       }}
     >
       <PlatformIndexPoster
-        seriesId={series.id}
+        platformId={series.id}
         sortKey={sortKey}
         isSelectMode={isSelectMode}
         posterWidth={posterWidth}

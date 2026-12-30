@@ -11,7 +11,7 @@ namespace Controllarr.Core.Notifications
         public string Message { get; set; }
         public Platform Series { get; set; }
         public LocalGame EpisodeInfo { get; set; }
-        public RomFile EpisodeFile { get; set; }
+        public RomFile RomFile { get; set; }
         public List<DeletedRomFile> OldFiles { get; set; }
         public string SourcePath { get; set; }
         public DownloadClientItemClientInfo DownloadClientInfo { get; set; }

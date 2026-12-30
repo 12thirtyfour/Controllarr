@@ -82,7 +82,7 @@ namespace Controllarr.Core.IndexerSearch
             ISearchForReleases releaseSearchService,
             IProcessDownloadDecisions processDownloadDecisions,
             Logger logger,
-            int seriesId,
+            int platformId,
             bool userInvokedSearch)
         {
             try
@@ -90,7 +90,7 @@ namespace Controllarr.Core.IndexerSearch
                 logger.ProgressInfo("Searching for platform collection before individual ROMs...");
 
                 var decisions = releaseSearchService
-                    .PlatformCollectionSearch(seriesId, userInvokedSearch, false)
+                    .PlatformCollectionSearch(platformId, userInvokedSearch, false)
                     .GetAwaiter()
                     .GetResult();
                 var processed = processDownloadDecisions

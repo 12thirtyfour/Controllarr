@@ -2,10 +2,10 @@ import ModelBase from 'App/ModelBase';
 import Series from 'Platform/Platform';
 
 interface Game extends ModelBase {
-  seriesId: number;
+  platformId: number;
   catalogId: number;
   romFileId: number;
-  seasonNumber: number;
+  regionNumber: number;
   gameNumber: number;
   releaseDate: string;
   releaseDateUtc?: string;

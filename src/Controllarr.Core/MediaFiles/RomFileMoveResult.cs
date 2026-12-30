@@ -9,7 +9,7 @@ namespace Controllarr.Core.MediaFiles
             OldFiles = new List<DeletedRomFile>();
         }
 
-        public RomFile EpisodeFile { get; set; }
+        public RomFile RomFile { get; set; }
         public List<DeletedRomFile> OldFiles { get; set; }
     }
 }

@@ -9,6 +9,6 @@ namespace Controllarr.Core.Organizer
         public string FileName { get; set; }
         public Platform Series { get; set; }
         public List<Game> Episodes { get; set; }
-        public RomFile EpisodeFile { get; set; }
+        public RomFile RomFile { get; set; }
     }
 }

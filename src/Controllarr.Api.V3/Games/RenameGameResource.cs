@@ -6,10 +6,10 @@ namespace Controllarr.Api.V3.Games
 {
     public class RenameGameResource : RestResource
     {
-        public int SeriesId { get; set; }
-        public int SeasonNumber { get; set; }
-        public List<int> EpisodeNumbers { get; set; }
-        public int EpisodeFileId { get; set; }
+        public int PlatformId { get; set; }
+        public int RegionNumber { get; set; }
+        public List<int> GameNumbers { get; set; }
+        public int RomFileId { get; set; }
         public string ExistingPath { get; set; }
         public string NewPath { get; set; }
     }
@@ -29,11 +29,11 @@ namespace Controllarr.Api.V3.Games
 
             return new RenameEpisodeResource
             {
-                Id = model.EpisodeFileId,
-                SeriesId = model.SeriesId,
-                SeasonNumber = model.SeasonNumber,
-                EpisodeNumbers = model.EpisodeNumbers.ToList(),
-                EpisodeFileId = model.EpisodeFileId,
+                Id = model.RomFileId,
+                PlatformId = model.PlatformId,
+                RegionNumber = model.RegionNumber,
+                GameNumbers = model.GameNumbers.ToList(),
+                RomFileId = model.RomFileId,
                 ExistingPath = model.ExistingPath,
                 NewPath = model.NewPath
             };

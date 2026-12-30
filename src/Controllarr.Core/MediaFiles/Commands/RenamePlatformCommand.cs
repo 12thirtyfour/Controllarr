@@ -5,14 +5,14 @@ namespace Controllarr.Core.MediaFiles.Commands
 {
     public class RenamePlatformCommand : Command
     {
-        public List<int> SeriesIds { get; set; }
+        public List<int> PlatformIds { get; set; }
 
         public override bool SendUpdatesToClient => true;
         public override bool RequiresDiskAccess => true;
 
         public RenamePlatformCommand()
         {
-            SeriesIds = new List<int>();
+            PlatformIds = new List<int>();
         }
     }
 }

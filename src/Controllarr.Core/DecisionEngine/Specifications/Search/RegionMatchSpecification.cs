@@ -30,16 +30,16 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Accept();
             }
 
-            if (singleEpisodeSpec.IsPlatformCollectionSearch || singleEpisodeSpec.SeasonNumber <= 0)
+            if (singleEpisodeSpec.IsPlatformCollectionSearch || singleEpisodeSpec.RegionNumber <= 0)
             {
                 return DownloadSpecDecision.Accept();
             }
 
-            var seasonNumbers = remoteGame.ParsedGameInfo.SeasonNumbers;
+            var regionNumbers = remoteGame.ParsedGameInfo.RegionNumbers;
 
-            var matches = seasonNumbers.Count > 0
-                ? seasonNumbers.Contains(singleEpisodeSpec.SeasonNumber)
-                : singleEpisodeSpec.SeasonNumber == remoteGame.MappedSeasonNumber;
+            var matches = regionNumbers.Count > 0
+                ? regionNumbers.Contains(singleEpisodeSpec.RegionNumber)
+                : singleEpisodeSpec.RegionNumber == remoteGame.MappedSeasonNumber;
 
             if (!matches)
             {

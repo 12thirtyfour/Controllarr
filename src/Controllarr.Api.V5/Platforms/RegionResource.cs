@@ -5,7 +5,7 @@ namespace Controllarr.Api.V5.Platforms;
 
 public class RegionResource
 {
-    public int SeasonNumber { get; set; }
+    public int RegionNumber { get; set; }
     public bool Monitored { get; set; }
     public string? Title { get; set; }
     public SeasonStatisticsResource? Statistics { get; set; }
@@ -22,7 +22,7 @@ public static class RegionResourceMapper
     {
         return new SeasonResource
         {
-            SeasonNumber = model.SeasonNumber,
+            RegionNumber = model.RegionNumber,
             Monitored = model.Monitored,
             Title = model.Title,
             Images = includeImages ? model.Images : null
@@ -33,7 +33,7 @@ public static class RegionResourceMapper
     {
         return new Region
         {
-            SeasonNumber = resource.SeasonNumber,
+            RegionNumber = resource.RegionNumber,
             Monitored = resource.Monitored,
             Title = resource.Title
         };

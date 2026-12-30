@@ -56,7 +56,7 @@ const COLUMNS: Column[] = [
 ];
 
 interface GameSummaryProps {
-  seriesId: number;
+  platformId: number;
   gameId: number;
   gameEntity: GameEntity;
   romFileId?: number;
@@ -82,19 +82,19 @@ function formatGameRating(rawRating?: string | null): string | null {
 }
 
 function GameSummary({
-  seriesId,
+  platformId,
   gameId,
   gameEntity,
   romFileId,
 }: GameSummaryProps) {
   const queryClient = useQueryClient();
-  const series = useSingleSeries(seriesId) as Series;
+  const series = useSingleSeries(platformId) as Series;
   const platformTitle = series?.title;
   const { network } = series;
 
   const {
     title = '',
-    seasonNumber = 1,
+    regionNumber = 1,
     releaseDate,
     releaseDateUtc,
     finaleType,
@@ -184,11 +184,11 @@ function GameSummary({
     () =>
       getGameAchievementSummary(
         title,
-        seasonNumber,
+        regionNumber,
         raLibraryVersion,
         platformTitle
       ),
-    [title, seasonNumber, raLibraryVersion, platformTitle]
+    [title, regionNumber, raLibraryVersion, platformTitle]
   );
 
   const resolvedOverview = overview || mediaMetadata?.description;

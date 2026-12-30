@@ -20,7 +20,7 @@ function Tag({ id, label }: TagProps) {
     notificationIds,
     indexerIds,
     downloadClientIds,
-    seriesIds,
+    platformIds,
   } = useTagDetail(id);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isDeleteTagModalOpen, setIsDeleteTagModalOpen] = useState(false);
@@ -29,7 +29,7 @@ function Tag({ id, label }: TagProps) {
     notificationIds.length ||
     indexerIds.length ||
     downloadClientIds.length ||
-    seriesIds.length
+    platformIds.length
   );
 
   const handleShowDetailsPress = useCallback(() => {
@@ -61,7 +61,7 @@ function Tag({ id, label }: TagProps) {
     >
       {isTagUsed ? (
         <div className={settingsCardStyles.labels}>
-          <TagInUse label={translate('Platforms')} count={seriesIds.length} />
+          <TagInUse label={translate('Platforms')} count={platformIds.length} />
 
           <TagInUse
             label={translate('Connection')}
@@ -88,7 +88,7 @@ function Tag({ id, label }: TagProps) {
       <TagDetailsModal
         label={label}
         isTagUsed={isTagUsed}
-        seriesIds={seriesIds}
+        platformIds={platformIds}
         notificationIds={notificationIds}
         indexerIds={indexerIds}
         downloadClientIds={downloadClientIds}

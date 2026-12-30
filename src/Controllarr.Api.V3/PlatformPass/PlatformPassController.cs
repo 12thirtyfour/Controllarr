@@ -38,7 +38,7 @@ namespace Controllarr.Api.V3.PlatformPass
                 {
                     foreach (var seriesSeason in series.Seasons)
                     {
-                        var season = s.Seasons.FirstOrDefault(c => c.SeasonNumber == seriesSeason.SeasonNumber);
+                        var season = s.Seasons.FirstOrDefault(c => c.RegionNumber == seriesSeason.RegionNumber);
 
                         if (season != null)
                         {

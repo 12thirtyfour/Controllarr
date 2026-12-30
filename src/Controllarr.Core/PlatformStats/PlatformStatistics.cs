@@ -8,7 +8,7 @@ namespace Controllarr.Core.PlatformStats
 {
     public class PlatformStatistics : ResultSet
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public DateTime? NextRelease { get; set; }
         public DateTime? PreviousRelease { get; set; }
         public DateTime? LastReleased { get; set; }

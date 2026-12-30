@@ -17,7 +17,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
     public class HandleRomFileDeletedFixture : CoreTest<GameService>
     {
         private Platform _series;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private List<Game> _episodes;
 
         [SetUp]
@@ -27,7 +27,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                 .CreateNew()
                 .Build();
 
-            _episodeFile = Builder<RomFile>
+            _romFile = Builder<RomFile>
                 .CreateNew()
                 .With(e => e.PlatformId = _series.Id)
                 .Build();
@@ -44,7 +44,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                 .ToList();
 
             Mocker.GetMock<IEpisodeRepository>()
-                  .Setup(s => s.GetEpisodeByFileId(_episodeFile.Id))
+                  .Setup(s => s.GetEpisodeByFileId(_romFile.Id))
                   .Returns(_episodes);
         }
 
@@ -59,7 +59,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                 .ToList();
 
             Mocker.GetMock<IEpisodeRepository>()
-                  .Setup(s => s.GetEpisodeByFileId(_episodeFile.Id))
+                  .Setup(s => s.GetEpisodeByFileId(_romFile.Id))
                   .Returns(_episodes);
         }
 
@@ -68,7 +68,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
         {
             GivenSingleEpisodeFile();
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.MissingFromDisk));
 
             Mocker.GetMock<IEpisodeRepository>()
                 .Verify(v => v.ClearFileId(It.IsAny<Game>(), It.IsAny<bool>()), Times.Once());
@@ -79,7 +79,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
         {
             GivenMultiEpisodeFile();
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.MissingFromDisk));
 
             Mocker.GetMock<IEpisodeRepository>()
                 .Verify(v => v.ClearFileId(It.IsAny<Game>(), It.IsAny<bool>()), Times.Exactly(2));
@@ -94,7 +94,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                   .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
                   .Returns(true);
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.MissingFromDisk));
             Subject.HandleAsync(new PlatformScannedEvent(_series, new List<string>()));
 
             Mocker.GetMock<IEpisodeRepository>()
@@ -106,7 +106,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
         {
             GivenSingleEpisodeFile();
 
-            var newEpisodeFile = _episodeFile.JsonClone();
+            var newEpisodeFile = _romFile.JsonClone();
             newEpisodeFile.Id = 123;
             newEpisodeFile.Games = new LazyLoaded<List<Game>>(_episodes);
 
@@ -114,7 +114,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                 .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
                 .Returns(true);
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.MissingFromDisk));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.MissingFromDisk));
             Subject.Handle(new RomFileAddedEvent(newEpisodeFile));
             Subject.HandleAsync(new PlatformScannedEvent(_series, new List<string>()));
 
@@ -131,7 +131,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                   .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
                   .Returns(false);
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.Upgrade));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.Upgrade));
 
             Mocker.GetMock<IEpisodeRepository>()
                 .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());
@@ -146,7 +146,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                   .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
                   .Returns(true);
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.Upgrade));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.Upgrade));
 
             Mocker.GetMock<IEpisodeRepository>()
                 .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());
@@ -161,7 +161,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameServiceTests
                   .SetupGet(s => s.AutoUnmonitorPreviouslyDownloadedGames)
                   .Returns(true);
 
-            Subject.Handle(new RomFileDeletedEvent(_episodeFile, DeleteMediaFileReason.ManualOverride));
+            Subject.Handle(new RomFileDeletedEvent(_romFile, DeleteMediaFileReason.ManualOverride));
 
             Mocker.GetMock<IEpisodeRepository>()
                   .Verify(v => v.ClearFileId(It.IsAny<Game>(), false), Times.Once());

@@ -30,7 +30,7 @@ import {
 export interface ReleaseGame {
   id: number;
   romFileId: number;
-  seasonNumber: number;
+  regionNumber: number;
   gameNumber: number;
   absoluteGameNumber?: number;
   title: string;
@@ -59,7 +59,7 @@ export interface ParsedInfo {
   releaseGroup: string;
   releaseHash: string;
   fullSeason: boolean;
-  seasonNumber: number | null;
+  regionNumber: number | null;
   platformTitle: string;
   gameNumbers: number[];
   absoluteGameNumbers?: number[];
@@ -394,7 +394,7 @@ const useReleases = (
   const { sortKey, sortDirection } = releaseStore();
 
   const selectedFilterKey =
-    'seriesId' in payload ? seasonSelectedFilterKey : gameSelectedFilterKey;
+    'platformId' in payload ? seasonSelectedFilterKey : gameSelectedFilterKey;
 
   const { data, queryKey, ...result } = useApiQuery<Release[]>({
     path: '/release',
@@ -496,7 +496,7 @@ export const useClearReleasesOnUnmount = (
 };
 
 interface OverrideRelease {
-  seriesId: number;
+  platformId: number;
   gameIds: number[];
   downloadClientId: number | null;
   quality: QualityModel;

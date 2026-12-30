@@ -201,22 +201,22 @@ namespace Controllarr.Core.DecisionEngine
                             }
 
                             var cleanRssTitle = CleanRomTitleForComparison(RomParser.ParseRomName(report.Title)?.GameTitle ?? report.Title);
-                            var matchedEp = rssLookup.FindMatch(cleanRssTitle, parsedGameInfo.SeasonNumber);
+                            var matchedEp = rssLookup.FindMatch(cleanRssTitle, parsedGameInfo.RegionNumber);
                             if (matchedEp == null)
                             {
                                 var cleanRawTitle = CleanRomTitleForComparison(report.Title);
                                 if (!string.Equals(cleanRawTitle, cleanRssTitle, StringComparison.Ordinal))
                                 {
-                                    matchedEp = rssLookup.FindMatch(cleanRawTitle, parsedGameInfo.SeasonNumber);
+                                    matchedEp = rssLookup.FindMatch(cleanRawTitle, parsedGameInfo.RegionNumber);
                                 }
                             }
 
                             if (matchedEp != null)
                             {
                                 remoteGame.Episodes = new List<Game> { matchedEp };
-                                parsedGameInfo.SeasonNumber = matchedEp.RegionNumber;
-                                parsedGameInfo.SeasonNumbers = new List<int> { matchedEp.RegionNumber };
-                                parsedGameInfo.EpisodeNumbers = new[] { matchedEp.GameNumber };
+                                parsedGameInfo.RegionNumber = matchedEp.RegionNumber;
+                                parsedGameInfo.RegionNumbers = new List<int> { matchedEp.RegionNumber };
+                                parsedGameInfo.GameNumbers = new[] { matchedEp.GameNumber };
                                 parsedGameInfo.AbsoluteEpisodeNumbers = new[] { matchedEp.AbsoluteGameNumber ?? matchedEp.GameNumber };
                             }
                         }
@@ -360,9 +360,9 @@ namespace Controllarr.Core.DecisionEngine
             };
 
             private readonly Dictionary<string, Game> _exactMatches = new(StringComparer.Ordinal);
-            private readonly Dictionary<(string Title, int SeasonNumber), Game> _regionMatches = new();
+            private readonly Dictionary<(string Title, int RegionNumber), Game> _regionMatches = new();
             private readonly Dictionary<string, Game> _baseExactMatches = new(StringComparer.Ordinal);
-            private readonly Dictionary<(string Title, int SeasonNumber), Game> _baseRegionMatches = new();
+            private readonly Dictionary<(string Title, int RegionNumber), Game> _baseRegionMatches = new();
 
             public SearchEpisodeTitleLookup(IList<Game> episodes)
             {
@@ -427,7 +427,7 @@ namespace Controllarr.Core.DecisionEngine
             private static bool TryLookup(
                 string key,
                 int? preferredSeasonNumber,
-                Dictionary<(string Title, int SeasonNumber), Game> regionMap,
+                Dictionary<(string Title, int RegionNumber), Game> regionMap,
                 Dictionary<string, Game> exactMap,
                 out Game match)
             {
@@ -610,9 +610,9 @@ namespace Controllarr.Core.DecisionEngine
                             {
                                 SeriesTitle = series.Title,
                                 SeriesTitleInfo = new SeriesTitleInfo { Title = series.Title },
-                                SeasonNumber = effectiveSeason,
-                                SeasonNumbers = new List<int> { effectiveSeason },
-                                EpisodeNumbers = new[] { matchingEp.GameNumber },
+                                RegionNumber = effectiveSeason,
+                                RegionNumbers = new List<int> { effectiveSeason },
+                                GameNumbers = new[] { matchingEp.GameNumber },
                                 AbsoluteEpisodeNumbers = new[] { matchingEp.AbsoluteGameNumber ?? matchingEp.GameNumber },
                                 ReleaseTitle = releaseTitle,
                                 Languages = LanguageParser.ParseLanguages(releaseTitle),
@@ -630,12 +630,12 @@ namespace Controllarr.Core.DecisionEngine
                             var isPlatformCollection = isCollectionSearch || romInfoIsFullSet;
 
                             var allSeriesSeasons = series.Seasons?
-                                .Select(s => s.SeasonNumber)
+                                .Select(s => s.RegionNumber)
                                 .Where(s => s > 0)
                                 .Distinct()
                                 .ToList() ?? new List<int>();
 
-                            var targetSeason = searchCriteria is SeasonSearchCriteria ssc && ssc.SeasonNumber > 0 ? ssc.SeasonNumber : 1;
+                            var targetSeason = searchCriteria is SeasonSearchCriteria ssc && ssc.RegionNumber > 0 ? ssc.RegionNumber : 1;
                             if (allSeriesSeasons.Count == 0)
                             {
                                 allSeriesSeasons.Add(targetSeason);
@@ -647,15 +647,15 @@ namespace Controllarr.Core.DecisionEngine
                                 romQuality = new QualityModel(Quality.VerifiedGoodDump);
                             }
 
-                            var seasonNumbers = isPlatformCollection ? allSeriesSeasons : new List<int> { targetSeason };
+                            var regionNumbers = isPlatformCollection ? allSeriesSeasons : new List<int> { targetSeason };
 
                             return new ParsedGameInfo
                             {
                                 SeriesTitle = series.Title,
                                 SeriesTitleInfo = new SeriesTitleInfo { Title = series.Title },
                                 FullSeason = true,
-                                SeasonNumber = seasonNumbers.First(),
-                                SeasonNumbers = seasonNumbers,
+                                RegionNumber = regionNumbers.First(),
+                                RegionNumbers = regionNumbers,
                                 ReleaseTitle = releaseTitle,
                                 Languages = LanguageParser.ParseLanguages(releaseTitle),
                                 Quality = romQuality
@@ -692,8 +692,8 @@ namespace Controllarr.Core.DecisionEngine
                         SeriesTitle = seriesTitle,
                         SeriesTitleInfo = new SeriesTitleInfo { Title = seriesTitle },
                         FullSeason = true,
-                        SeasonNumber = 1,
-                        SeasonNumbers = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8 },
+                        RegionNumber = 1,
+                        RegionNumbers = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8 },
                         ReleaseTitle = releaseTitle,
                         Languages = LanguageParser.ParseLanguages(releaseTitle),
                         Quality = romQuality
@@ -705,8 +705,8 @@ namespace Controllarr.Core.DecisionEngine
                     SeriesTitle = seriesTitle,
                     SeriesTitleInfo = new SeriesTitleInfo { Title = seriesTitle },
                     ReleaseTitle = releaseTitle,
-                    SeasonNumber = seasonNum,
-                    SeasonNumbers = new List<int> { seasonNum },
+                    RegionNumber = seasonNum,
+                    RegionNumbers = new List<int> { seasonNum },
                     Languages = LanguageParser.ParseLanguages(releaseTitle),
                     Quality = romQuality
                 };

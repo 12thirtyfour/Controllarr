@@ -52,13 +52,13 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
                   .Returns(new List<Game> { _episode });
         }
 
-        private void AddPending(int id, int seasonNumber, int[] episodes)
+        private void AddPending(int id, int regionNumber, int[] episodes)
         {
             _pending.Add(new PendingRelease
              {
                  Id = id,
                  Title = "Series.Title.S01E05.abc-Sonarr",
-                 ParsedGameInfo = new ParsedGameInfo { SeasonNumbers = [seasonNumber], EpisodeNumbers = episodes },
+                 ParsedGameInfo = new ParsedGameInfo { RegionNumbers = [regionNumber], GameNumbers = episodes },
                  Release = Builder<ReleaseInfo>.CreateNew().Build()
              });
         }
@@ -71,7 +71,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_remove_same_release()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 3 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 3 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 1, _episode.Id));
 
@@ -84,10 +84,10 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_remove_multiple_releases_release()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 2, seasonNumber: 2, episodes: new[] { 2 });
-            AddPending(id: 3, seasonNumber: 2, episodes: new[] { 3 });
-            AddPending(id: 4, seasonNumber: 2, episodes: new[] { 3 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 2, regionNumber: 2, episodes: new[] { 2 });
+            AddPending(id: 3, regionNumber: 2, episodes: new[] { 3 });
+            AddPending(id: 4, regionNumber: 2, episodes: new[] { 3 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 3, _episode.Id));
 
@@ -100,10 +100,10 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_not_remove_different_season()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 2, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 3, seasonNumber: 3, episodes: new[] { 1 });
-            AddPending(id: 4, seasonNumber: 3, episodes: new[] { 1 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 2, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 3, regionNumber: 3, episodes: new[] { 1 });
+            AddPending(id: 4, regionNumber: 3, episodes: new[] { 1 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 1, _episode.Id));
 
@@ -116,10 +116,10 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_not_remove_different_episodes()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 2, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 3, seasonNumber: 2, episodes: new[] { 2 });
-            AddPending(id: 4, seasonNumber: 2, episodes: new[] { 3 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 2, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 3, regionNumber: 2, episodes: new[] { 2 });
+            AddPending(id: 4, regionNumber: 2, episodes: new[] { 3 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 1, _episode.Id));
 
@@ -132,8 +132,8 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_not_remove_multiepisodes()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 2, seasonNumber: 2, episodes: new[] { 1, 2 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 2, regionNumber: 2, episodes: new[] { 1, 2 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 1, _episode.Id));
 
@@ -146,8 +146,8 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_not_remove_singleepisodes()
         {
-            AddPending(id: 1, seasonNumber: 2, episodes: new[] { 1 });
-            AddPending(id: 2, seasonNumber: 2, episodes: new[] { 1, 2 });
+            AddPending(id: 1, regionNumber: 2, episodes: new[] { 1 });
+            AddPending(id: 2, regionNumber: 2, episodes: new[] { 1, 2 });
 
             var queueId = HashConverter.GetHashInt31(string.Format("pending-{0}-ep{1}", 2, _episode.Id));
 

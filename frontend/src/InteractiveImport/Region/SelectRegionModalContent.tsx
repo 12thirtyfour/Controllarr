@@ -10,15 +10,15 @@ import translate from 'Utilities/String/translate';
 import SelectRegionRow from './SelectRegionRow';
 
 interface SelectRegionModalContentProps {
-  seriesId?: number;
+  platformId?: number;
   modalTitle: string;
-  onSeasonSelect(seasonNumber: number): void;
+  onSeasonSelect(regionNumber: number): void;
   onModalClose(): void;
 }
 
 function SelectRegionModalContent(props: SelectRegionModalContentProps) {
-  const { seriesId, modalTitle, onSeasonSelect, onModalClose } = props;
-  const series = useSingleSeries(seriesId);
+  const { platformId, modalTitle, onSeasonSelect, onModalClose } = props;
+  const series = useSingleSeries(platformId);
   const seasons = useMemo<Season[]>(() => {
     return series?.seasons.slice(0).reverse() || [];
   }, [series]);
@@ -33,8 +33,8 @@ function SelectRegionModalContent(props: SelectRegionModalContentProps) {
         {seasons.map((item) => {
           return (
             <SelectRegionRow
-              key={item.seasonNumber}
-              seasonNumber={item.seasonNumber}
+              key={item.regionNumber}
+              regionNumber={item.regionNumber}
               onSeasonSelect={onSeasonSelect}
             />
           );

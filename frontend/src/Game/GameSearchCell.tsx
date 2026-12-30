@@ -14,7 +14,7 @@ import styles from './GameSearchCell.module.css';
 interface GameSearchCellProps {
   gameId: number;
   gameEntity: GameEntity;
-  seriesId: number;
+  platformId: number;
   gameTitle: string;
   romFileId?: number;
   showOpenSeriesButton: boolean;
@@ -23,7 +23,7 @@ interface GameSearchCellProps {
 function GameSearchCell({
   gameId,
   gameEntity,
-  seriesId,
+  platformId,
   gameTitle,
   showOpenSeriesButton,
 }: GameSearchCellProps) {
@@ -65,7 +65,7 @@ function GameSearchCell({
         isOpen={isDetailsModalOpen}
         gameId={gameId}
         gameEntity={gameEntity}
-        seriesId={seriesId}
+        platformId={platformId}
         gameTitle={gameTitle}
         selectedTab="search"
         startInteractiveSearch={true}

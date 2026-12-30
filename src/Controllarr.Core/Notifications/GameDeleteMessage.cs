@@ -7,7 +7,7 @@ namespace Controllarr.Core.Notifications
     {
         public string Message { get; set; }
         public Platform Series { get; set; }
-        public RomFile EpisodeFile { get; set; }
+        public RomFile RomFile { get; set; }
 
         public DeleteMediaFileReason Reason { get; set; }
 

@@ -138,7 +138,7 @@ namespace Controllarr.Api.V3.Queue
 
         [HttpGet]
         [Produces("application/json")]
-        public PagingResource<QueueResource> GetQueue([FromQuery] PagingRequestResource paging, bool includeUnknownSeriesItems = false, bool includeSeries = false, bool includeEpisode = false, [FromQuery] int[] seriesIds = null, DownloadProtocol? protocol = null, [FromQuery] int[] languages = null, [FromQuery] int[] quality = null, [FromQuery] QueueStatus[] status = null, [FromQuery] bool? isInternetArchive = null)
+        public PagingResource<QueueResource> GetQueue([FromQuery] PagingRequestResource paging, bool includeUnknownSeriesItems = false, bool includeSeries = false, bool includeEpisode = false, [FromQuery] int[] platformIds = null, DownloadProtocol? protocol = null, [FromQuery] int[] languages = null, [FromQuery] int[] quality = null, [FromQuery] QueueStatus[] status = null, [FromQuery] bool? isInternetArchive = null)
         {
             var pagingResource = new PagingResource<QueueResource>(paging);
             var pagingSpec = pagingResource.MapToPagingSpec<QueueResource, Controllarr.Core.Queue.Queue>(
@@ -168,10 +168,10 @@ namespace Controllarr.Api.V3.Queue
                 "timeleft",
                 SortDirection.Ascending);
 
-            return pagingSpec.ApplyToPage((spec) => GetQueue(spec, seriesIds?.ToHashSet(), protocol, languages?.ToHashSet(), quality?.ToHashSet(), status?.ToHashSet(), includeUnknownSeriesItems, isInternetArchive), (q) => MapToResource(q, includeSeries, includeEpisode));
+            return pagingSpec.ApplyToPage((spec) => GetQueue(spec, platformIds?.ToHashSet(), protocol, languages?.ToHashSet(), quality?.ToHashSet(), status?.ToHashSet(), includeUnknownSeriesItems, isInternetArchive), (q) => MapToResource(q, includeSeries, includeEpisode));
         }
 
-        private PagingSpec<Controllarr.Core.Queue.Queue> GetQueue(PagingSpec<Controllarr.Core.Queue.Queue> pagingSpec, HashSet<int> seriesIds, DownloadProtocol? protocol, HashSet<int> languages, HashSet<int> quality, HashSet<QueueStatus> status, bool includeUnknownSeriesItems, bool? isInternetArchive)
+        private PagingSpec<Controllarr.Core.Queue.Queue> GetQueue(PagingSpec<Controllarr.Core.Queue.Queue> pagingSpec, HashSet<int> platformIds, DownloadProtocol? protocol, HashSet<int> languages, HashSet<int> quality, HashSet<QueueStatus> status, bool includeUnknownSeriesItems, bool? isInternetArchive)
         {
             var ascending = pagingSpec.SortDirection == SortDirection.Ascending;
             var orderByFunc = GetOrderByFunc(pagingSpec);
@@ -180,7 +180,7 @@ namespace Controllarr.Api.V3.Queue
             var filteredQueue = includeUnknownSeriesItems ? queue : queue.Where(q => q.Series != null);
             var pending = _pendingReleaseService.GetPendingQueueObsolete();
 
-            var hasSeriesIdFilter = seriesIds is { Count: > 0 };
+            var hasSeriesIdFilter = platformIds is { Count: > 0 };
             var hasLanguageFilter = languages is { Count: > 0 };
             var hasQualityFilter = quality is { Count: > 0 };
             var hasStatusFilter = status is { Count: > 0 };
@@ -191,7 +191,7 @@ namespace Controllarr.Api.V3.Queue
 
                 if (hasSeriesIdFilter)
                 {
-                    include &= q.Series != null && seriesIds.Contains(q.Series.Id);
+                    include &= q.Series != null && platformIds.Contains(q.Series.Id);
                 }
 
                 if (include && protocol.HasValue)

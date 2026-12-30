@@ -169,7 +169,7 @@ namespace Controllarr.Core.IndexerSearch
                 .Where(e => e != null)
                 .ToDictionary(e => e.Id) ?? new Dictionary<int, Game>();
 
-            foreach (var episodeId in message.GameIds)
+            foreach (var gameId in message.GameIds)
             {
                 if (_shutdownRequested)
                 {
@@ -177,9 +177,9 @@ namespace Controllarr.Core.IndexerSearch
                     break;
                 }
 
-                if (!episodesById.TryGetValue(episodeId, out var episode))
+                if (!episodesById.TryGetValue(gameId, out var episode))
                 {
-                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", episodeId);
+                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", gameId);
                     continue;
                 }
 
@@ -197,14 +197,14 @@ namespace Controllarr.Core.IndexerSearch
                         continue;
                     }
 
-                    var decisions = _releaseSearchService.EpisodeSearch(episodeId, message.Trigger == CommandTrigger.Manual, false).GetAwaiter().GetResult();
+                    var decisions = _releaseSearchService.EpisodeSearch(gameId, message.Trigger == CommandTrigger.Manual, false).GetAwaiter().GetResult();
                     var processed = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
 
                     _logger.ProgressInfo("Game search completed. {0} releases downloaded.", processed.Grabbed.Count);
                 }
                 catch (ModelNotFoundException)
                 {
-                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", episodeId);
+                    _logger.Info("Skipping game search for ID {0} because it no longer exists in the library.", gameId);
                 }
                 catch (Exception ex) when (_shutdownRequested || SearchShutdownHelper.IsContainerDisposedException(ex))
                 {
@@ -259,13 +259,13 @@ namespace Controllarr.Core.IndexerSearch
         {
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
 
-            var targetSeries = message.SeriesId.HasValue ? _seriesService?.GetSeries(message.SeriesId.Value) : null;
+            var targetSeries = message.PlatformId.HasValue ? _seriesService?.GetSeries(message.PlatformId.Value) : null;
             var isDiscBasedPlatform = targetSeries != null && Games.PlatformCatalogService.IsDiscBasedPlatform(targetSeries.TitleSlug, targetSeries.Title);
 
             if (message.SearchCollectionFirst &&
-                message.SeriesId.HasValue &&
+                message.PlatformId.HasValue &&
                 !isDiscBasedPlatform &&
-                CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, message.SeriesId.Value, userInvokedSearch))
+                CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, message.PlatformId.Value, userInvokedSearch))
             {
                 return;
             }
@@ -273,9 +273,9 @@ namespace Controllarr.Core.IndexerSearch
             var monitored = message.Monitored;
             List<Game> episodes;
 
-            if (message.SeriesId.HasValue)
+            if (message.PlatformId.HasValue)
             {
-                episodes = _episodeService.GetEpisodeBySeries(message.SeriesId.Value)
+                episodes = _episodeService.GetEpisodeBySeries(message.PlatformId.Value)
                                           .Where(e => e.Monitored == monitored &&
                                                  !e.HasFile &&
                                                  (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)))
@@ -300,9 +300,9 @@ namespace Controllarr.Core.IndexerSearch
                     pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
                 }
 
-                if (message.SeriesIds?.Any() == true)
+                if (message.PlatformIds?.Any() == true)
                 {
-                    pagingSpec.FilterExpressions.Add(e => message.SeriesIds.Contains(e.PlatformId));
+                    pagingSpec.FilterExpressions.Add(e => message.PlatformIds.Contains(e.PlatformId));
                 }
 
                 if (message.QualityProfileIds?.Any() == true)

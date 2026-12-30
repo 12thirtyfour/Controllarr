@@ -5,7 +5,7 @@ namespace Controllarr.Core.MediaFiles.Commands
 {
     public class RenameFilesCommand : Command
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public List<int> Files { get; set; }
 
         public override bool SendUpdatesToClient => true;
@@ -15,9 +15,9 @@ namespace Controllarr.Core.MediaFiles.Commands
         {
         }
 
-        public RenameFilesCommand(int seriesId, List<int> files)
+        public RenameFilesCommand(int platformId, List<int> files)
         {
-            SeriesId = seriesId;
+            PlatformId = platformId;
             Files = files;
         }
     }

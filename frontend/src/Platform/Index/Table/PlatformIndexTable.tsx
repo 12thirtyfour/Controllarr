@@ -50,7 +50,7 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
       className={styles.row}
     >
       <PlatformIndexRow
-        seriesId={series.id}
+        platformId={series.id}
         sortKey={sortKey}
         columns={columns}
         isSelectMode={isSelectMode}

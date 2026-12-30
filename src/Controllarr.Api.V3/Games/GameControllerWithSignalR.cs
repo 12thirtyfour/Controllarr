@@ -67,7 +67,7 @@ namespace Controllarr.Api.V3.Games
 
                 if (includeEpisodeFile && episode.RomFileId != 0)
                 {
-                    resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
+                    resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
                 }
 
                 if (includeImages)
@@ -101,7 +101,7 @@ namespace Controllarr.Api.V3.Games
 
                     if (includeEpisodeFile && episode.RomFileId != 0)
                     {
-                        resource.EpisodeFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
+                        resource.RomFile = episode.RomFile.Value.ToResource(series, _upgradableSpecification);
                     }
 
                     if (includeImages)
@@ -138,7 +138,7 @@ namespace Controllarr.Api.V3.Games
         [NonAction]
         public void Handle(RomFileDeletedEvent message)
         {
-            foreach (var episode in message.EpisodeFile.Games.Value)
+            foreach (var episode in message.RomFile.Games.Value)
             {
                 BroadcastResourceChange(ModelAction.Updated, episode.Id);
             }

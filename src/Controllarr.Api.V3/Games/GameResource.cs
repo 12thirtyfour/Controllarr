@@ -13,15 +13,11 @@ namespace Controllarr.Api.V3.Games
 {
     public class GameResource : RestResource
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public int CatalogId { get; set; }
-        public int EpisodeFileId { get; set; }
-        public int SeasonNumber { get; set; }
-        public int EpisodeNumber { get; set; }
-        public int PlatformId { get => SeriesId; set => SeriesId = value; }
-        public int RomFileId { get => EpisodeFileId; set => EpisodeFileId = value; }
-        public int RegionNumber { get => SeasonNumber; set => SeasonNumber = value; }
-        public int GameNumber { get => EpisodeNumber; set => EpisodeNumber = value; }
+        public int RomFileId { get; set; }
+        public int RegionNumber { get; set; }
+        public int GameNumber { get; set; }
         public string Title { get; set; }
         public string ReleaseDate { get; set; }
         public DateTime? ReleaseDateUtc { get; set; }
@@ -30,7 +26,7 @@ namespace Controllarr.Api.V3.Games
         public int Runtime { get; set; }
         public string FinaleType { get; set; }
         public string Overview { get; set; }
-        public RomFileResource EpisodeFile { get; set; }
+        public RomFileResource RomFile { get; set; }
         public bool HasFile { get; set; }
         public bool Monitored { get; set; }
         public int? AbsoluteEpisodeNumber { get; set; }
@@ -59,11 +55,11 @@ namespace Controllarr.Api.V3.Games
             {
                 Id = model.Id,
 
-                SeriesId = model.PlatformId,
+                PlatformId = model.PlatformId,
                 CatalogId = model.CatalogId,
-                EpisodeFileId = model.RomFileId,
-                SeasonNumber = model.RegionNumber,
-                EpisodeNumber = model.GameNumber,
+                RomFileId = model.RomFileId,
+                RegionNumber = model.RegionNumber,
+                GameNumber = model.GameNumber,
                 Title = model.Title,
                 ReleaseDate = model.ReleaseDate,
                 ReleaseDateUtc = model.ReleaseDateUtc,
@@ -71,7 +67,7 @@ namespace Controllarr.Api.V3.Games
                 Overview = model.Overview,
                 LastSearchTime = model.LastSearchTime,
 
-                // EpisodeFile
+                // RomFile
 
                 HasFile = model.HasFile,
                 Monitored = model.Monitored,

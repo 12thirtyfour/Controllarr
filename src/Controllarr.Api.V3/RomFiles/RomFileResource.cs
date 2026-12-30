@@ -12,8 +12,8 @@ namespace Controllarr.Api.V3.RomFiles
 {
     public class RomFileResource : RestResource
     {
-        public int SeriesId { get; set; }
-        public int SeasonNumber { get; set; }
+        public int PlatformId { get; set; }
+        public int RegionNumber { get; set; }
         public string RelativePath { get; set; }
         public string Path { get; set; }
         public long Size { get; set; }
@@ -43,8 +43,8 @@ namespace Controllarr.Api.V3.RomFiles
             {
                 Id = model.Id,
 
-                SeriesId = model.PlatformId,
-                SeasonNumber = model.RegionNumber,
+                PlatformId = model.PlatformId,
+                RegionNumber = model.RegionNumber,
                 RelativePath = model.RelativePath,
                 Path = Path.Combine(series.Path, model.RelativePath),
                 Size = model.Size,

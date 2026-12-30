@@ -54,14 +54,14 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                 .Returns<int, int>((i, j) => _xemEpisodes.Where(d => d.RegionNumber == j).ToList());
         }
 
-        private void WithEpisode(int seasonNumber, int episodeNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string airDate = null)
+        private void WithEpisode(int regionNumber, int gameNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string airDate = null)
         {
             var episode = Builder<Game>.CreateNew()
                 .With(v => v.PlatformId == _xemSeries.Id)
                 .With(v => v.Platform == _xemSeries)
-                .With(v => v.RegionNumber, seasonNumber)
-                .With(v => v.GameNumber, episodeNumber)
-                .With(v => v.ReleaseDate = airDate ?? $"{2000 + seasonNumber}-{(episodeNumber % 12) + 1:00}-05")
+                .With(v => v.RegionNumber, regionNumber)
+                .With(v => v.GameNumber, gameNumber)
+                .With(v => v.ReleaseDate = airDate ?? $"{2000 + regionNumber}-{(gameNumber % 12) + 1:00}-05")
                 .With(v => v.ReleaseDateUtc = DateTime.ParseExact(v.ReleaseDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUniversalTime())
                 .With(v => v.Monitored = true)
                 .Build();
@@ -231,7 +231,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
             var criteria = allCriteria.OfType<SeasonSearchCriteria>().ToList();
 
             criteria.Count.Should().Be(1);
-            criteria[0].SeasonNumber.Should().Be(7);
+            criteria[0].RegionNumber.Should().Be(7);
         }
 
         [Test]
@@ -260,7 +260,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
 
             allCriteria.Should().HaveCount(1);
             allCriteria.First().Should().BeOfType<SeasonSearchCriteria>();
-            allCriteria.First().As<SeasonSearchCriteria>().SeasonNumber.Should().Be(7);
+            allCriteria.First().As<SeasonSearchCriteria>().RegionNumber.Should().Be(7);
         }
 
         [Test]

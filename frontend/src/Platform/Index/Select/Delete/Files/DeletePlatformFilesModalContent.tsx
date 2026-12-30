@@ -19,18 +19,18 @@ export interface DeletePlatformFilesModalContentProps {
 function DeletePlatformFilesModalContent({
   onModalClose,
 }: DeletePlatformFilesModalContentProps) {
-  const { series, seriesIds, totalRomFileCount, totalSizeOnDisk } =
+  const { series, platformIds, totalRomFileCount, totalSizeOnDisk } =
     useSelectedPlatformStats();
   const executeCommand = useExecuteCommand();
 
   const onDeletePlatformConfirmed = useCallback(() => {
     executeCommand({
       name: CommandNames.DeletePlatformFiles,
-      seriesIds,
+      platformIds,
     });
 
     onModalClose();
-  }, [seriesIds, executeCommand, onModalClose]);
+  }, [platformIds, executeCommand, onModalClose]);
 
   return (
     <ModalContent onModalClose={onModalClose}>

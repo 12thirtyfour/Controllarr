@@ -24,7 +24,7 @@ interface BlocklistRowProps extends Blocklist {
 
 function BlocklistRow({
   id,
-  seriesId,
+  platformId,
   sourceTitle,
   languages,
   date,
@@ -34,7 +34,7 @@ function BlocklistRow({
   source,
   columns,
 }: BlocklistRowProps) {
-  const platform = useSinglePlatform(seriesId);
+  const platform = useSinglePlatform(platformId);
   const { isRemoving, removeBlocklistItem } = useRemoveBlocklistItem(id);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const { toggleSelected, useIsSelected } = useSelect<Blocklist>();

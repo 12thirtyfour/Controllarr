@@ -17,11 +17,11 @@ namespace Controllarr.Core.IndexerSearch
 {
     public interface ISearchForReleases
     {
-        Task<List<DownloadDecision>> EpisodeSearch(int episodeId, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> EpisodeSearch(int gameId, bool userInvokedSearch, bool interactiveSearch);
         Task<List<DownloadDecision>> EpisodeSearch(Game episode, bool userInvokedSearch, bool interactiveSearch, Platform series = null);
-        Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, bool missingOnly, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
-        Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
-        Task<List<DownloadDecision>> PlatformCollectionSearch(int seriesId, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> SeasonSearch(int platformId, int regionNumber, bool missingOnly, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> SeasonSearch(int platformId, int regionNumber, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> PlatformCollectionSearch(int platformId, bool userInvokedSearch, bool interactiveSearch);
     }
 
     public class ReleaseSearchService : ISearchForReleases
@@ -51,9 +51,9 @@ namespace Controllarr.Core.IndexerSearch
             _logger = logger;
         }
 
-        public async Task<List<DownloadDecision>> EpisodeSearch(int episodeId, bool userInvokedSearch, bool interactiveSearch)
+        public async Task<List<DownloadDecision>> EpisodeSearch(int gameId, bool userInvokedSearch, bool interactiveSearch)
         {
-            var episode = _episodeService.GetEpisode(episodeId);
+            var episode = _episodeService.GetEpisode(gameId);
 
             return await EpisodeSearch(episode, userInvokedSearch, interactiveSearch);
         }
@@ -65,9 +65,9 @@ namespace Controllarr.Core.IndexerSearch
             return await SearchSingle(series, episode, false, userInvokedSearch, interactiveSearch);
         }
 
-        public async Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, bool missingOnly, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
+        public async Task<List<DownloadDecision>> SeasonSearch(int platformId, int regionNumber, bool missingOnly, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
         {
-            var episodes = _episodeService.GetEpisodesBySeason(seriesId, seasonNumber);
+            var episodes = _episodeService.GetEpisodesBySeason(platformId, regionNumber);
 
             if (missingOnly)
             {
@@ -76,16 +76,16 @@ namespace Controllarr.Core.IndexerSearch
 
             if (episodes.Count == 0)
             {
-                _logger.Debug("No wanted games found for region {0}", seasonNumber);
+                _logger.Debug("No wanted games found for region {0}", regionNumber);
                 return new List<DownloadDecision>();
             }
 
-            return await SeasonSearch(seriesId, seasonNumber, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
+            return await SeasonSearch(platformId, regionNumber, episodes, monitoredOnly, userInvokedSearch, interactiveSearch);
         }
 
-        public async Task<List<DownloadDecision>> SeasonSearch(int seriesId, int seasonNumber, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
+        public async Task<List<DownloadDecision>> SeasonSearch(int platformId, int regionNumber, List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, bool interactiveSearch)
         {
-            var series = _seriesService.GetSeries(seriesId);
+            var series = _seriesService.GetSeries(platformId);
 
             var mappings = GetSceneSeasonMappings(series, episodes);
 
@@ -96,8 +96,8 @@ namespace Controllarr.Core.IndexerSearch
                 if (mapping.Episodes.Count == 1)
                 {
                     var searchSpec = Get<SingleEpisodeSearchCriteria>(series, mapping, monitoredOnly, userInvokedSearch, interactiveSearch);
-                    searchSpec.SeasonNumber = mapping.SeasonNumber;
-                    searchSpec.EpisodeNumber = mapping.EpisodeMapping.EpisodeNumber;
+                    searchSpec.RegionNumber = mapping.RegionNumber;
+                    searchSpec.GameNumber = mapping.EpisodeMapping.GameNumber;
 
                     var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
                     downloadDecisions.AddRange(decisions);
@@ -105,7 +105,7 @@ namespace Controllarr.Core.IndexerSearch
                 else
                 {
                     var searchSpec = Get<SeasonSearchCriteria>(series, mapping, monitoredOnly, userInvokedSearch, interactiveSearch);
-                    searchSpec.SeasonNumber = mapping.SeasonNumber;
+                    searchSpec.RegionNumber = mapping.RegionNumber;
 
                     var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
                     downloadDecisions.AddRange(decisions);
@@ -218,16 +218,16 @@ namespace Controllarr.Core.IndexerSearch
             return terms.Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
         }
 
-        public async Task<List<DownloadDecision>> PlatformCollectionSearch(int seriesId, bool userInvokedSearch, bool interactiveSearch)
+        public async Task<List<DownloadDecision>> PlatformCollectionSearch(int platformId, bool userInvokedSearch, bool interactiveSearch)
         {
-            var series = _seriesService.GetSeries(seriesId);
-            var episodes = _episodeService.GetEpisodeBySeries(seriesId) ?? new List<Game>();
+            var series = _seriesService.GetSeries(platformId);
+            var episodes = _episodeService.GetEpisodeBySeries(platformId) ?? new List<Game>();
             var terms = BuildPlatformCollectionSearchTerms(series);
 
             var searchSpec = new SeasonSearchCriteria
             {
                 Series = series,
-                SeasonNumber = 0,
+                RegionNumber = 0,
                 IsPlatformCollectionSearch = true,
                 SceneTitles = terms.Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
                 Episodes = episodes,
@@ -244,7 +244,7 @@ namespace Controllarr.Core.IndexerSearch
         {
             var dict = new Dictionary<SceneSeasonMapping, SceneSeasonMapping>();
 
-            // Group the episode by SceneSeasonNumber/SeasonNumber, in 99% of cases this will result in 1 groupedEpisode
+            // Group the episode by SceneSeasonNumber/RegionNumber, in 99% of cases this will result in 1 groupedEpisode
             var groupedEpisodes = episodes.ToLookup(v => (v.RegionNumber * 100000) + v.RegionNumber);
 
             foreach (var groupedEpisode in groupedEpisodes)
@@ -260,7 +260,7 @@ namespace Controllarr.Core.IndexerSearch
                         SceneTitles = episodeMapping.SceneTitles,
                         SeasonSceneTitles = episodeMapping.SeasonSceneTitles,
                         SearchMode = episodeMapping.SearchMode,
-                        SeasonNumber = episodeMapping.SeasonNumber
+                        RegionNumber = episodeMapping.RegionNumber
                     };
 
                     if (dict.TryGetValue(seasonMapping, out var existing))
@@ -306,8 +306,8 @@ namespace Controllarr.Core.IndexerSearch
                     SearchMode = SearchMode.Default,
                     SceneTitles = globalTitles,
                     SeasonSceneTitles = new List<string>(),
-                    SeasonNumber = episode.RegionNumber,
-                    EpisodeNumber = episode.GameNumber,
+                    RegionNumber = episode.RegionNumber,
+                    GameNumber = episode.GameNumber,
                     AbsoluteEpisodeNumber = episode.AbsoluteGameNumber
                 }
             };
@@ -322,8 +322,8 @@ namespace Controllarr.Core.IndexerSearch
             foreach (var mapping in mappings)
             {
                 var searchSpec = Get<SingleEpisodeSearchCriteria>(series, mapping, monitoredOnly, userInvokedSearch, interactiveSearch);
-                searchSpec.SeasonNumber = mapping.SeasonNumber;
-                searchSpec.EpisodeNumber = mapping.EpisodeNumber;
+                searchSpec.RegionNumber = mapping.RegionNumber;
+                searchSpec.GameNumber = mapping.GameNumber;
 
                 var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
                 downloadDecisions.AddRange(decisions);

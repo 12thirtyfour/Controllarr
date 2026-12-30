@@ -59,9 +59,9 @@ namespace Controllarr.Core.DecisionEngine.Specifications.RssSync
             return DownloadSpecDecision.Accept();
         }
 
-        private bool IsEpisodeFileMissing(Platform series, RomFile episodeFile)
+        private bool IsEpisodeFileMissing(Platform series, RomFile romFile)
         {
-            var fullPath = Path.Combine(series.Path, episodeFile.RelativePath);
+            var fullPath = Path.Combine(series.Path, romFile.RelativePath);
 
             return !_diskProvider.FileExists(fullPath);
         }

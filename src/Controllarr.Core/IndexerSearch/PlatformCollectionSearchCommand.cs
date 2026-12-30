@@ -4,7 +4,7 @@ namespace Controllarr.Core.IndexerSearch
 {
     public class PlatformCollectionSearchCommand : Command
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
 
         public override bool SendUpdatesToClient => true;
     }

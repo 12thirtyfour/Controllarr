@@ -107,7 +107,7 @@ public class ReleaseController : RestController<ReleaseResource>
             {
                 var overrideInfo = release.Override;
 
-                Ensure.That(overrideInfo.SeriesId, () => release.Override.SeriesId).IsNotNull();
+                Ensure.That(overrideInfo.PlatformId, () => release.Override.PlatformId).IsNotNull();
                 Ensure.That(overrideInfo.GameIds, () => overrideInfo.GameIds).IsNotNull();
                 Ensure.That(overrideInfo.GameIds, () => overrideInfo.GameIds).HasItems();
                 Ensure.That(overrideInfo.Quality, () => overrideInfo.Quality).IsNotNull();
@@ -126,7 +126,7 @@ public class ReleaseController : RestController<ReleaseResource>
                     ReleaseSource = remoteGame.ReleaseSource
                 };
 
-                remoteGame.Series = _seriesService.GetSeries(overrideInfo.SeriesId!.Value);
+                remoteGame.Series = _seriesService.GetSeries(overrideInfo.PlatformId!.Value);
                 remoteGame.Episodes = _episodeService.GetEpisodes(overrideInfo.GameIds);
                 remoteGame.ParsedGameInfo.Quality = overrideInfo.Quality;
                 remoteGame.Languages = overrideInfo.Languages;
@@ -141,9 +141,9 @@ public class ReleaseController : RestController<ReleaseResource>
                     remoteGame.Series = _seriesService.GetSeries(episode.PlatformId);
                     remoteGame.Episodes = new List<Game> { episode };
                 }
-                else if (release.SearchInfo?.SeriesId.HasValue == true)
+                else if (release.SearchInfo?.PlatformId.HasValue == true)
                 {
-                    var series = _seriesService.GetSeries(release.SearchInfo.SeriesId.Value);
+                    var series = _seriesService.GetSeries(release.SearchInfo.PlatformId.Value);
                     var episodes = _parsingService.GetEpisodes(remoteGame.ParsedGameInfo, series, true);
 
                     if (episodes.Empty())
@@ -191,28 +191,24 @@ public class ReleaseController : RestController<ReleaseResource>
 
     [HttpGet]
     [Produces("application/json")]
-    public async Task<Results<Ok<List<ReleaseResource>>, BadRequest>> GetReleases(int? seriesId, int? gameId, int? seasonNumber, int? platformId = null, int? episodeId = null, int? regionNumber = null)
+    public async Task<Results<Ok<List<ReleaseResource>>, BadRequest>> GetReleases(int? platformId = null, int? gameId = null, int? regionNumber = null)
     {
-        var targetGameId = gameId ?? episodeId;
-        if (targetGameId.HasValue)
+        if (gameId.HasValue)
         {
-            return TypedResults.Ok(await GetGameReleases(targetGameId.Value));
+            return TypedResults.Ok(await GetGameReleases(gameId.Value));
         }
 
-        var targetPlatformId = platformId ?? seriesId;
-        var targetRegionNumber = regionNumber ?? seasonNumber;
-
-        if (targetPlatformId.HasValue && targetRegionNumber.HasValue)
+        if (platformId.HasValue && regionNumber.HasValue)
         {
-            return TypedResults.Ok(await GetRegionReleases(targetPlatformId.Value, targetRegionNumber.Value));
+            return TypedResults.Ok(await GetRegionReleases(platformId.Value, regionNumber.Value));
         }
 
-        if (targetPlatformId.HasValue)
+        if (platformId.HasValue)
         {
-            return TypedResults.Ok(await GetPlatformCollectionReleases(targetPlatformId.Value));
+            return TypedResults.Ok(await GetPlatformCollectionReleases(platformId.Value));
         }
 
-        if (targetRegionNumber.HasValue)
+        if (regionNumber.HasValue)
         {
             throw new NzbDroneClientException(HttpStatusCode.BadRequest, "platformId and regionNumber must be provided together");
         }

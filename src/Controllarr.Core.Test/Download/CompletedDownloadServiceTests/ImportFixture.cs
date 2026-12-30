@@ -743,7 +743,7 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
             Mocker.GetMock<Controllarr.Core.Messaging.Commands.IManageCommandQueue>()
                   .Verify(q => q.Push(
                       It.Is<Controllarr.Core.IndexerSearch.PlatformSearchCommand>(c =>
-                          c.SeriesId == _trackedDownload.RemoteGame.Series.Id && !c.SearchCollectionFirst),
+                          c.PlatformId == _trackedDownload.RemoteGame.Series.Id && !c.SearchCollectionFirst),
                       It.IsAny<Controllarr.Core.Messaging.Commands.CommandPriority>(),
                       It.IsAny<Controllarr.Core.Messaging.Commands.CommandTrigger>()),
                   Times.Once());

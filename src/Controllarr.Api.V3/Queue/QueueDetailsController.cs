@@ -41,20 +41,20 @@ namespace Controllarr.Api.V3.Queue
 
         [HttpGet]
         [Produces("application/json")]
-        public List<QueueResource> GetQueue(int? seriesId, [FromQuery]List<int> episodeIds, bool includeSeries = false, bool includeEpisode = false)
+        public List<QueueResource> GetQueue(int? platformId, [FromQuery]List<int> gameIds, bool includeSeries = false, bool includeEpisode = false)
         {
             var queue = _queueService.GetQueue();
             var pending = _pendingReleaseService.GetPendingQueue();
             var fullQueue = queue.Concat(pending);
 
-            if (seriesId.HasValue)
+            if (platformId.HasValue)
             {
-                return fullQueue.Where(q => q.Series?.Id == seriesId).ToResource(includeSeries, includeEpisode);
+                return fullQueue.Where(q => q.Series?.Id == platformId).ToResource(includeSeries, includeEpisode);
             }
 
-            if (episodeIds.Any())
+            if (gameIds.Any())
             {
-                return fullQueue.Where(q => q.Episode != null && episodeIds.Contains(q.Episode.Id)).ToResource(includeSeries, includeEpisode);
+                return fullQueue.Where(q => q.Episode != null && gameIds.Contains(q.Episode.Id)).ToResource(includeSeries, includeEpisode);
             }
 
             return fullQueue.ToResource(includeSeries, includeEpisode);

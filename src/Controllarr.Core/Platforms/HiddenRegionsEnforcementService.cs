@@ -45,7 +45,7 @@ namespace Controllarr.Core.Platforms
                 {
                     foreach (var season in platform.Seasons)
                     {
-                        if (season.Monitored && hiddenRegions.Contains(season.SeasonNumber))
+                        if (season.Monitored && hiddenRegions.Contains(season.RegionNumber))
                         {
                             season.Monitored = false;
                             seasonChanged = true;

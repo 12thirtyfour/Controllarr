@@ -45,8 +45,8 @@ export interface SelectedGame {
 
 interface SelectGameModalContentProps {
   selectedIds: number[] | string[];
-  seriesId?: number;
-  seasonNumber?: number;
+  platformId?: number;
+  regionNumber?: number;
   selectedDetails?: string;
   modalTitle: string;
   onGamesSelect(selectedGames: SelectedGame[]): unknown;
@@ -56,8 +56,8 @@ interface SelectGameModalContentProps {
 function SelectGameModalContentInner(props: SelectGameModalContentProps) {
   const {
     selectedIds,
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     selectedDetails,
     modalTitle,
     onGamesSelect,
@@ -67,8 +67,8 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
   const [filter, setFilter] = useState('');
 
   const { isFetching, isFetched, data, error } = useGames({
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     isSelection: true,
   });
 
@@ -130,7 +130,7 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
 
     const gamesPerFile = selectedGames.length / selectedIds.length;
     const sortedGames = selectedGames.sort((a, b) => {
-      return a.seasonNumber - b.seasonNumber;
+      return a.regionNumber - b.regionNumber;
     });
 
     const mappedGames = selectedIds.map((id, index): SelectedGame => {
@@ -245,8 +245,8 @@ function SelectGameModalContentInner(props: SelectGameModalContentProps) {
 
 function SelectGameModalContent(props: SelectGameModalContentProps) {
   const { data } = useGames({
-    seriesId: props.seriesId,
-    seasonNumber: props.seasonNumber,
+    platformId: props.platformId,
+    regionNumber: props.regionNumber,
     isSelection: true,
   });
 

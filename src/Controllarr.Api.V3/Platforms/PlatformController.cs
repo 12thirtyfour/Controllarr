@@ -134,7 +134,7 @@ namespace Controllarr.Api.V3.Platforms
             }
 
             MapCoversToLocal(seriesResources.ToArray());
-            LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.SeriesId));
+            LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.PlatformId));
             PopulateAlternateTitles(seriesResources);
             PopulateTranslations(seriesResources, translations.GroupBy(x => x.PlatformId).ToDictionary(x => x.Key, g => g.ToList()));
             PopulateVerificationInfo(seriesResources);
@@ -287,7 +287,7 @@ namespace Controllarr.Api.V3.Platforms
             {
                 foreach (var season in resource.Seasons)
                 {
-                    season.Statistics = seriesStatistics.SeasonStatistics.SingleOrDefault(s => s.SeasonNumber == season.SeasonNumber)?.ToResource();
+                    season.Statistics = seriesStatistics.SeasonStatistics.SingleOrDefault(s => s.RegionNumber == season.RegionNumber)?.ToResource();
                 }
 
                 resource.Seasons = resource.Seasons
@@ -392,7 +392,7 @@ namespace Controllarr.Api.V3.Platforms
                 return;
             }
 
-            BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.PlatformId);
+            BroadcastResourceChange(ModelAction.Updated, message.RomFile.PlatformId);
         }
 
         [NonAction]

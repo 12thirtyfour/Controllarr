@@ -26,9 +26,9 @@ namespace Controllarr.Core.Test.Platforms
             var config = new Mock<IConfigService>();
             config.Setup(c => c.HiddenRegions).Returns("3,6");
 
-            var usSeason = new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = true };
-            var jpSeason = new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = true };
-            var hackSeason = new Region { SeasonNumber = GameCatalogProxy.RegionRomHacks, Monitored = true };
+            var usSeason = new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true };
+            var jpSeason = new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = true };
+            var hackSeason = new Region { RegionNumber = GameCatalogProxy.RegionRomHacks, Monitored = true };
             var platform = new Platform
             {
                 Id = 1,
@@ -75,8 +75,8 @@ namespace Controllarr.Core.Test.Platforms
                 Monitored = false,
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = false },
-                    new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = false }
+                    new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = false },
+                    new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = false }
                 }
             };
 
@@ -88,8 +88,8 @@ namespace Controllarr.Core.Test.Platforms
                 CollectionStrategy = CollectionStrategy.Preservationist,
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = true },
-                    new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = true }
+                    new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true },
+                    new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = true }
                 }
             };
 
@@ -111,16 +111,16 @@ namespace Controllarr.Core.Test.Platforms
 
             service.UpdateSeries(updated);
 
-            updated.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionUsa).Monitored.Should().BeTrue();
-            updated.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
+            updated.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionUsa).Monitored.Should().BeTrue();
+            updated.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
             gameService.Verify(g => g.SetEpisodeMonitoredBySeason(5, GameCatalogProxy.RegionJapan, true), Times.Never);
             gameService.Verify(g => g.SetEpisodeMonitoredBySeason(5, GameCatalogProxy.RegionJapan, false), Times.Once);
 
             stored.Monitored = false;
-            stored.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionJapan).Monitored = false;
+            stored.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionJapan).Monitored = false;
             service.EnsureMonitoredForGames(new[] { new Game { PlatformId = 5, RegionNumber = GameCatalogProxy.RegionJapan } });
             stored.Monitored.Should().BeFalse();
-            stored.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
+            stored.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
         }
 
         [Test]
@@ -137,9 +137,9 @@ namespace Controllarr.Core.Test.Platforms
                 CollectionStrategy = CollectionStrategy.Preservationist,
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = false },
-                    new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = true },
-                    new Region { SeasonNumber = GameCatalogProxy.RegionRomHacks, Monitored = true }
+                    new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = false },
+                    new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = true },
+                    new Region { RegionNumber = GameCatalogProxy.RegionRomHacks, Monitored = true }
                 }
             };
 
@@ -164,9 +164,9 @@ namespace Controllarr.Core.Test.Platforms
 
             service.SetGameMonitoredStatus(platform, new MonitoringOptions { Monitor = MonitorTypes.All });
 
-            platform.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionUsa).Monitored.Should().BeTrue();
-            platform.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
-            platform.Seasons.Single(s => s.SeasonNumber == GameCatalogProxy.RegionRomHacks).Monitored.Should().BeFalse();
+            platform.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionUsa).Monitored.Should().BeTrue();
+            platform.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionJapan).Monitored.Should().BeFalse();
+            platform.Seasons.Single(s => s.RegionNumber == GameCatalogProxy.RegionRomHacks).Monitored.Should().BeFalse();
 
             games.Single(g => g.Id == 1).Monitored.Should().BeTrue();
             games.Single(g => g.Id == 2).Monitored.Should().BeFalse();
@@ -212,8 +212,8 @@ namespace Controllarr.Core.Test.Platforms
                 AddOptions = new AddPlatformOptions { Monitor = MonitorTypes.All },
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = true },
-                    new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = true }
+                    new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = true },
+                    new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = true }
                 }
             };
 

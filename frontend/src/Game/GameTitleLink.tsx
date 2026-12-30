@@ -6,7 +6,7 @@ import styles from './GameTitleLink.module.css';
 
 interface GameTitleLinkProps {
   gameId: number;
-  seriesId: number;
+  platformId: number;
   gameEntity: GameEntity;
   gameTitle: string;
   showOpenSeriesButton: boolean;

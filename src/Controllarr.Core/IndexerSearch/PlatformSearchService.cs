@@ -68,7 +68,7 @@ namespace Controllarr.Core.IndexerSearch
 
         private async Task ExecuteAsync(PlatformSearchCommand message)
         {
-            var series = _seriesService.GetSeries(message.SeriesId);
+            var series = _seriesService.GetSeries(message.PlatformId);
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
 
@@ -95,7 +95,7 @@ namespace Controllarr.Core.IndexerSearch
             var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
             var monitoredSeasons = series.Seasons
                 .Where(s => s.Monitored)
-                .Select(s => s.SeasonNumber)
+                .Select(s => s.RegionNumber)
                 .ToHashSet();
 
             var episodes = allEpisodes.Where(e =>

@@ -3,11 +3,11 @@ namespace Controllarr.Core.MediaFiles
     public class DeletedRomFile
     {
         public string RecycleBinPath { get; set; }
-        public RomFile EpisodeFile { get; set; }
+        public RomFile RomFile { get; set; }
 
-        public DeletedRomFile(RomFile episodeFile, string recycleBinPath)
+        public DeletedRomFile(RomFile romFile, string recycleBinPath)
         {
-            EpisodeFile = episodeFile;
+            RomFile = romFile;
             RecycleBinPath = recycleBinPath;
         }
     }

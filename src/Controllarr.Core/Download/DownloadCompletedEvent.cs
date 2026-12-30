@@ -9,15 +9,15 @@ namespace Controllarr.Core.Download
     public class DownloadCompletedEvent : IEvent
     {
         public TrackedDownload TrackedDownload { get; private set; }
-        public int SeriesId { get; private set; }
-        public List<RomFile> EpisodeFiles { get; private set; }
+        public int PlatformId { get; private set; }
+        public List<RomFile> RomFiles { get; private set; }
         public GrabbedReleaseInfo Release { get; private set; }
 
-        public DownloadCompletedEvent(TrackedDownload trackedDownload, int seriesId, List<RomFile> episodeFiles, GrabbedReleaseInfo release)
+        public DownloadCompletedEvent(TrackedDownload trackedDownload, int platformId, List<RomFile> romFiles, GrabbedReleaseInfo release)
         {
             TrackedDownload = trackedDownload;
-            SeriesId = seriesId;
-            EpisodeFiles = episodeFiles;
+            PlatformId = platformId;
+            RomFiles = romFiles;
             Release = release;
         }
     }

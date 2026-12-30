@@ -609,7 +609,7 @@ function PlatformSearchInput() {
           isOpen={true}
           gameId={selectedGameModal.id}
           gameEntity={gameEntities.EPISODES}
-          seriesId={selectedGameModal.platformId}
+          platformId={selectedGameModal.platformId}
           gameTitle={selectedGameModal.title}
           showOpenSeriesButton={true}
           onModalClose={() => setSelectedGameModal(null)}

@@ -263,7 +263,7 @@ namespace Controllarr.Core.Test.NotificationTests
             discord.OnDownload(new DownloadMessage
             {
                 Series = _platform,
-                EpisodeFile = romFile,
+                RomFile = romFile,
                 EpisodeInfo = new LocalGame(),
                 OldFiles = new List<DeletedRomFile>()
             });
@@ -321,7 +321,7 @@ namespace Controllarr.Core.Test.NotificationTests
             Subject.Handle(new DownloadCompletedEvent(trackedDownload, _platform.Id, new List<RomFile> { null, romFile }, null));
 
             capturedImportComplete.Should().NotBeNull();
-            capturedImportComplete.EpisodeFiles.Should().ContainSingle().Which.Should().BeSameAs(romFile);
+            capturedImportComplete.RomFiles.Should().ContainSingle().Which.Should().BeSameAs(romFile);
             capturedImportComplete.DestinationPath.Should().NotBeNullOrWhiteSpace();
         }
 

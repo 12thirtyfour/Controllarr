@@ -40,7 +40,7 @@ export interface Statistics {
 
 export interface Season {
   monitored: boolean;
-  seasonNumber: number;
+  regionNumber: number;
   statistics: Statistics;
   title?: string;
 }
@@ -51,7 +51,7 @@ export interface Ratings {
 }
 
 export interface AlternateTitle {
-  seasonNumber: number;
+  regionNumber: number;
   title: string;
   comment?: string;
 }
@@ -72,7 +72,7 @@ export interface Translation {
 export interface SeasonType {
   name: string;
   type: string;
-  seasonNumbers: number[];
+  regionNumbers: number[];
   gameCount: number;
 }
 

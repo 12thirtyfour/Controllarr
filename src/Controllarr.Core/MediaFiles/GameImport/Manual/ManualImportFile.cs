@@ -11,7 +11,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
     {
         public string Path { get; set; }
         public string FolderName { get; set; }
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public List<int> GameIds { get; set; } = [];
         public int? RomFileId { get; set; }
         public QualityModel Quality { get; set; } = new();

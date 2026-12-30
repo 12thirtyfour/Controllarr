@@ -92,7 +92,7 @@ namespace Controllarr.Core.Test.Messaging.Commands
         [Test]
         public void should_allow_process_monitored_downloads_while_rename_platform_is_running()
         {
-            var first = QueueCommand(new RenamePlatformCommand { SeriesIds = new List<int> { 1, 2 } });
+            var first = QueueCommand(new RenamePlatformCommand { PlatformIds = new List<int> { 1, 2 } });
             var second = QueueCommand(new ProcessMonitoredDownloadsCommand());
 
             _queue.TryGet(out var dequeuedFirst).Should().BeTrue();

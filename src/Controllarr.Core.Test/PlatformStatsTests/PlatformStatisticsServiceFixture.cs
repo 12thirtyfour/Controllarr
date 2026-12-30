@@ -17,8 +17,8 @@ namespace Controllarr.Core.Test.SeriesStatsTests
         {
             var regularSeason = new SeasonStatistics
             {
-                SeriesId = 1,
-                SeasonNumber = 1,
+                PlatformId = 1,
+                RegionNumber = 1,
                 EpisodeFileCount = 10,
                 EpisodeCount = 12,
                 TotalEpisodeCount = 15,
@@ -28,8 +28,8 @@ namespace Controllarr.Core.Test.SeriesStatsTests
 
             var biosSeason = new SeasonStatistics
             {
-                SeriesId = 1,
-                SeasonNumber = 99,
+                PlatformId = 1,
+                RegionNumber = 99,
                 EpisodeFileCount = 3,
                 EpisodeCount = 3,
                 TotalEpisodeCount = 3,

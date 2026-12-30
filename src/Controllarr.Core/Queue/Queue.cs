@@ -14,7 +14,7 @@ namespace Controllarr.Core.Queue
     {
         public Platform Series { get; set; }
 
-        public int? SeasonNumber { get; set; }
+        public int? RegionNumber { get; set; }
 
         [Obsolete]
         public Game Episode { get; set; }

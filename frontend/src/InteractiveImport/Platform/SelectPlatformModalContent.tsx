@@ -56,7 +56,7 @@ interface SelectPlatformModalContentProps {
 interface RowItemData {
   items: Series[];
   columns: Column[];
-  onSeriesSelect(seriesId: number): void;
+  onSeriesSelect(platformId: number): void;
 }
 
 function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
@@ -147,8 +147,8 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
   );
 
   const onSeriesSelectWrapper = useCallback(
-    (seriesId: number) => {
-      const series = allSeries.find((s) => s.id === seriesId) as Series;
+    (platformId: number) => {
+      const series = allSeries.find((s) => s.id === platformId) as Series;
 
       onSeriesSelect(series);
     },

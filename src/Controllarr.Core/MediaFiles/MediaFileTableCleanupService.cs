@@ -38,16 +38,16 @@ namespace Controllarr.Core.MediaFiles
 
             foreach (var seriesFile in seriesFiles)
             {
-                var episodeFile = seriesFile;
-                var episodeFilePath = Path.Combine(series.Path, episodeFile.RelativePath);
+                var romFile = seriesFile;
+                var episodeFilePath = Path.Combine(series.Path, romFile.RelativePath);
 
                 try
                 {
                     if (!filesOnDiskKeys.Contains(episodeFilePath))
                     {
-                        if (TryRemapLegacyRegionRelativePath(series.Path, episodeFile.RelativePath, filesOnDiskKeys, out var remappedRelativePath))
+                        if (TryRemapLegacyRegionRelativePath(series.Path, romFile.RelativePath, filesOnDiskKeys, out var remappedRelativePath))
                         {
-                            _logger.Info("Updating migrated relative path for [{0}]: {1} -> {2}", seriesFile.Id, episodeFile.RelativePath, remappedRelativePath);
+                            _logger.Info("Updating migrated relative path for [{0}]: {1} -> {2}", seriesFile.Id, romFile.RelativePath, remappedRelativePath);
                             seriesFile.RelativePath = remappedRelativePath;
                             _mediaFileService.Update(seriesFile);
                         }
@@ -59,25 +59,25 @@ namespace Controllarr.Core.MediaFiles
                         }
                     }
 
-                    if (episodes.None(e => e.RomFileId == episodeFile.Id))
+                    if (episodes.None(e => e.RomFileId == romFile.Id))
                     {
                         _logger.Trace("File [{0}] is not assigned to any games, removing from db", episodeFilePath);
-                        _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.NoLinkedEpisodes);
+                        _mediaFileService.Delete(romFile, DeleteMediaFileReason.NoLinkedEpisodes);
                         continue;
                     }
 
-// var localEpsiode = _parsingService.GetLocalEpisode(episodeFile.Path, series);
+// var localEpsiode = _parsingService.GetLocalEpisode(romFile.Path, series);
 //
 //                    if (localEpsiode == null || episodes.Count != localEpsiode.Episodes.Count)
 //                    {
-//                        _logger.Debug("File [{0}] parsed episodes has changed, removing from db", episodeFile.Path);
-//                        _mediaFileService.Delete(episodeFile);
+//                        _logger.Debug("File [{0}] parsed episodes has changed, removing from db", romFile.Path);
+//                        _mediaFileService.Delete(romFile);
 //                        continue;
 //                    }
                 }
                 catch (Exception ex)
                 {
-                    _logger.Error(ex, "Unable to cleanup ROM file in DB: {0}", episodeFile.Id);
+                    _logger.Error(ex, "Unable to cleanup ROM file in DB: {0}", romFile.Id);
                 }
             }
 

@@ -7,7 +7,7 @@ namespace Controllarr.Api.V3.Platforms
 {
     public class RegionResource
     {
-        public int SeasonNumber { get; set; }
+        public int RegionNumber { get; set; }
         public bool Monitored { get; set; }
         public string Title { get; set; }
         public SeasonStatisticsResource Statistics { get; set; }
@@ -29,7 +29,7 @@ namespace Controllarr.Api.V3.Platforms
 
             return new SeasonResource
             {
-                SeasonNumber = model.SeasonNumber,
+                RegionNumber = model.RegionNumber,
                 Monitored = model.Monitored,
                 Title = model.Title,
                 Images = includeImages ? model.Images : null
@@ -45,7 +45,7 @@ namespace Controllarr.Api.V3.Platforms
 
             return new Region
             {
-                SeasonNumber = resource.SeasonNumber,
+                RegionNumber = resource.RegionNumber,
                 Monitored = resource.Monitored,
                 Title = resource.Title,
             };

@@ -44,7 +44,7 @@ namespace Controllarr.Core.Test.HistoryTests
         {
             var series = Builder<Platform>.CreateNew().Build();
             var episodes = Builder<Game>.CreateListOfSize(1).Build().ToList();
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.SceneName = null)
                                                   .Build();
 
@@ -66,7 +66,7 @@ namespace Controllarr.Core.Test.HistoryTests
                                          DownloadId = "abcd"
                                      };
 
-            Subject.Handle(new GameImportedEvent(localEpisode, episodeFile, new List<DeletedRomFile>(), true, downloadClientItem));
+            Subject.Handle(new GameImportedEvent(localEpisode, romFile, new List<DeletedRomFile>(), true, downloadClientItem));
 
             Mocker.GetMock<IHistoryRepository>()
                 .Verify(v => v.Insert(It.Is<GameHistory>(h => h.SourceTitle == Path.GetFileNameWithoutExtension(localEpisode.Path))));
@@ -77,7 +77,7 @@ namespace Controllarr.Core.Test.HistoryTests
         {
             var series = Builder<Platform>.CreateNew().Build();
             var episodes = Builder<Game>.CreateListOfSize(1).Build().ToList();
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.Quality = new QualityModel(Quality.VerifiedGoodDump))
                                                   .Build();
 
@@ -100,15 +100,15 @@ namespace Controllarr.Core.Test.HistoryTests
                 DownloadId = "dl-quality-fallback"
             };
 
-            Subject.Handle(new GameImportedEvent(localEpisode, episodeFile, new List<DeletedRomFile>(), true, downloadClientItem));
+            Subject.Handle(new GameImportedEvent(localEpisode, romFile, new List<DeletedRomFile>(), true, downloadClientItem));
 
             Mocker.GetMock<IHistoryRepository>()
                 .Verify(v => v.Insert(It.Is<GameHistory>(h => h.Quality != null && h.Quality.Quality == Quality.VerifiedGoodDump)), Times.Once());
 
-            episodeFile.Quality = null;
+            romFile.Quality = null;
             localEpisode.RomHashVerified = false;
 
-            Subject.Handle(new GameImportedEvent(localEpisode, episodeFile, new List<DeletedRomFile>(), true, downloadClientItem));
+            Subject.Handle(new GameImportedEvent(localEpisode, romFile, new List<DeletedRomFile>(), true, downloadClientItem));
 
             Mocker.GetMock<IHistoryRepository>()
                 .Verify(v => v.Insert(It.Is<GameHistory>(h => h.Quality != null && h.Quality.Quality == Quality.Unknown)), Times.Once());

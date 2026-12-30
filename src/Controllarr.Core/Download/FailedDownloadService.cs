@@ -96,7 +96,7 @@ namespace Controllarr.Core.Download
                 return;
             }
 
-            var episodeIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
+            var gameIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
             var fallback = new GameHistory
             {
                 EventType = GameHistoryEventType.Grabbed,
@@ -104,7 +104,7 @@ namespace Controllarr.Core.Download
                 Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                 SourceTitle = trackedDownload.DownloadItem.Title,
                 PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
-                GameId = episodeIds.FirstOrDefault(),
+                GameId = gameIds.FirstOrDefault(),
                 DownloadId = trackedDownload.DownloadItem.DownloadId,
                 Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
                 Data = new Dictionary<string, string>
@@ -115,7 +115,7 @@ namespace Controllarr.Core.Download
             };
 
             trackedDownload.State = TrackedDownloadState.FailedPending;
-            PublishDownloadFailedEvent(fallback, episodeIds, message ?? "Manually marked as failed", source, trackedDownload, skipRedownload: skipRedownload);
+            PublishDownloadFailedEvent(fallback, gameIds, message ?? "Manually marked as failed", source, trackedDownload, skipRedownload: skipRedownload);
         }
 
         public void Check(TrackedDownload trackedDownload)
@@ -151,16 +151,16 @@ namespace Controllarr.Core.Download
             var grabbedItems = GetGrabbedHistory(trackedDownload.DownloadItem.DownloadId);
 
             GameHistory historyItem;
-            List<int> episodeIds;
+            List<int> gameIds;
 
             if (grabbedItems.Any())
             {
                 historyItem = grabbedItems.First();
-                episodeIds = GetEpisodeIds(grabbedItems);
+                gameIds = GetEpisodeIds(grabbedItems);
             }
             else
             {
-                episodeIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
+                gameIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
                 historyItem = new GameHistory
                 {
                     EventType = GameHistoryEventType.Grabbed,
@@ -168,7 +168,7 @@ namespace Controllarr.Core.Download
                     Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = trackedDownload.DownloadItem.Title,
                     PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
-                    GameId = episodeIds.FirstOrDefault(),
+                    GameId = gameIds.FirstOrDefault(),
                     DownloadId = trackedDownload.DownloadItem.DownloadId,
                     Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
                     Data = new Dictionary<string, string>
@@ -202,17 +202,17 @@ namespace Controllarr.Core.Download
             }
 
             trackedDownload.State = TrackedDownloadState.Failed;
-            PublishDownloadFailedEvent(historyItem, episodeIds, failure, $"{BuildInfo.AppName} Failed Download Handling", trackedDownload, skipBlocklist: trackedDownload.SkipBlocklist);
+            PublishDownloadFailedEvent(historyItem, gameIds, failure, $"{BuildInfo.AppName} Failed Download Handling", trackedDownload, skipBlocklist: trackedDownload.SkipBlocklist);
         }
 
-        private void PublishDownloadFailedEvent(GameHistory historyItem, List<int> episodeIds, string message, string source, TrackedDownload trackedDownload = null, bool skipRedownload = false, bool skipBlocklist = false)
+        private void PublishDownloadFailedEvent(GameHistory historyItem, List<int> gameIds, string message, string source, TrackedDownload trackedDownload = null, bool skipRedownload = false, bool skipBlocklist = false)
         {
             Enum.TryParse(historyItem.Data.GetValueOrDefault(GameHistory.RELEASE_SOURCE, ReleaseSourceType.Unknown.ToString()), out ReleaseSourceType releaseSource);
 
             var downloadFailedEvent = new DownloadFailedEvent
             {
-                SeriesId = historyItem.PlatformId,
-                EpisodeIds = episodeIds,
+                PlatformId = historyItem.PlatformId,
+                GameIds = gameIds,
                 Quality = historyItem.Quality,
                 SourceTitle = historyItem.SourceTitle,
                 DownloadClient = historyItem.Data.GetValueOrDefault(GameHistory.DOWNLOAD_CLIENT),

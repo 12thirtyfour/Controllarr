@@ -16,7 +16,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
     {
         private Platform _series;
         private Game _episode1;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
@@ -40,7 +40,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
-            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
@@ -52,7 +52,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _namingConfig.StandardGameFormat = "{Series Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                    .Should().Be("CSI - Vegas");
         }
 
@@ -67,7 +67,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title}";
             _namingConfig.ColonReplacementFormat = replacementFormat;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be(expected);
         }
 
@@ -82,7 +82,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.StandardGameFormat = "{Series Title}";
             _namingConfig.ColonReplacementFormat = replacementFormat;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be(expected);
         }
 
@@ -95,7 +95,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.ColonReplacementFormat = replacementFormat;
             _namingConfig.CustomColonReplacementFormat = customFormat;
 
-            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
                 .Should().Be(expected);
         }
     }

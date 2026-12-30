@@ -6,10 +6,10 @@ namespace Controllarr.Core.IndexerSearch
 {
     public class MissingGameSearchCommand : Command
     {
-        public int? SeriesId { get; set; }
+        public int? PlatformId { get; set; }
         public bool Monitored { get; set; }
         public bool SearchCollectionFirst { get; set; }
-        public List<int> SeriesIds { get; set; } = [];
+        public List<int> PlatformIds { get; set; } = [];
         public List<int> QualityProfileIds { get; set; } = [];
         public List<SeriesTypes> SeriesType { get; set; } = [];
         public HashSet<int> SeriesTags { get; set; } = [];
@@ -21,9 +21,9 @@ namespace Controllarr.Core.IndexerSearch
             Monitored = true;
         }
 
-        public MissingGameSearchCommand(int seriesId)
+        public MissingGameSearchCommand(int platformId)
         {
-            SeriesId = seriesId;
+            PlatformId = platformId;
             Monitored = true;
         }
     }

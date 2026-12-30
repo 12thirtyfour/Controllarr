@@ -16,7 +16,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
     {
         private Platform _series;
         private Game _episode;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
@@ -34,7 +34,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
-            _episodeFile = new RomFile { Id = 5, Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Id = 5, Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             _namingConfig = NamingConfig.Default;
             _namingConfig.RenameEpisodes = true;
@@ -50,31 +50,31 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_include_original_title_if_not_current_file_name()
         {
-            _episodeFile.SceneName = "my.series.s15e06";
-            _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
+            _romFile.SceneName = "my.series.s15e06";
+            _romFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - S15E06 - City Sushi [my.series.s15e06]");
         }
 
         [Test]
         public void should_include_current_filename_if_not_renaming_files()
         {
-            _episodeFile.SceneName = "my.series.s15e06";
+            _romFile.SceneName = "my.series.s15e06";
             _namingConfig.RenameEpisodes = false;
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("my.series.s15e06");
         }
 
         [Test]
         public void should_include_current_filename_if_not_including_season_and_episode_tokens_for_standard_series()
         {
-            _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
+            _romFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - S15E06 - City Sushi UnverifiedRaw");
         }
 
@@ -83,10 +83,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Daily;
             _episode.ReleaseDate = "2022-04-28";
-            _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
+            _romFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 2022-04-28 - City Sushi UnverifiedRaw");
         }
 
@@ -95,20 +95,20 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Anime;
             _episode.AbsoluteGameNumber = 123;
-            _episodeFile.RelativePath = "My Series - 123 - City Sushi";
+            _romFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Original Title} {Quality Title}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 123 - City Sushi UnverifiedRaw");
         }
 
         [Test]
         public void should_not_include_current_filename_if_including_season_and_episode_tokens_for_standard_series()
         {
-            _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
+            _romFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - S15E06");
         }
 
@@ -117,10 +117,10 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Daily;
             _episode.ReleaseDate = "2022-04-28";
-            _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
+            _romFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 2022-04-28");
         }
 
@@ -129,21 +129,21 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Anime;
             _episode.AbsoluteGameNumber = 123;
-            _episodeFile.RelativePath = "My Series - 123 - City Sushi";
+            _romFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 123");
         }
 
         [Test]
         public void should_include_current_filename_for_new_file_if_including_season_and_episode_tokens_for_standard_series()
         {
-            _episodeFile.Id = 0;
-            _episodeFile.RelativePath = "My Series - S15E06 - City Sushi";
+            _romFile.Id = 0;
+            _romFile.RelativePath = "My Series - S15E06 - City Sushi";
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - S15E06 [My Series - S15E06 - City Sushi]");
         }
 
@@ -152,11 +152,11 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Daily;
             _episode.ReleaseDate = "2022-04-28";
-            _episodeFile.Id = 0;
-            _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
+            _romFile.Id = 0;
+            _romFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
             _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 2022-04-28 [My Series - 2022-04-28 - City Sushi]");
         }
 
@@ -165,11 +165,11 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.SeriesType = SeriesTypes.Anime;
             _episode.AbsoluteGameNumber = 123;
-            _episodeFile.Id = 0;
-            _episodeFile.RelativePath = "My Series - 123 - City Sushi";
+            _romFile.Id = 0;
+            _romFile.RelativePath = "My Series - 123 - City Sushi";
             _namingConfig.AnimeGameFormat = "{Series Title} - {absolute:00} {[Original Title]}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be("My Series - 123 [My Series - 123 - City Sushi]");
         }
     }

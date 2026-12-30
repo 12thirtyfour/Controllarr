@@ -6,7 +6,7 @@ import styles from './PlatformStatusCell.module.css';
 
 interface PlatformStatusCellProps {
   className: string;
-  seriesId: number;
+  platformId: number;
   monitored: boolean;
   isSelectMode: boolean;
   component?: React.ElementType;
@@ -14,14 +14,14 @@ interface PlatformStatusCellProps {
 
 function PlatformStatusCell({
   className,
-  seriesId,
+  platformId,
   monitored,
   isSelectMode,
   component: Component = VirtualTableRowCell,
   ...otherProps
 }: PlatformStatusCellProps) {
   const { toggleSeriesMonitored, isTogglingSeriesMonitored } =
-    useToggleSeriesMonitored(seriesId);
+    useToggleSeriesMonitored(platformId);
 
   const onMonitoredPress = useCallback(() => {
     toggleSeriesMonitored({ monitored: !monitored });

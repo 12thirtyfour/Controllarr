@@ -8,8 +8,8 @@ namespace Controllarr.Core.Download
 {
     public class DownloadIgnoredEvent : IEvent
     {
-        public int SeriesId { get; set; }
-        public List<int> EpisodeIds { get; set; }
+        public int PlatformId { get; set; }
+        public List<int> GameIds { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
         public string SourceTitle { get; set; }

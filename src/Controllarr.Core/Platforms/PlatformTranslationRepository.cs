@@ -6,8 +6,8 @@ namespace Controllarr.Core.Platforms
 {
     public interface IPlatformTranslationRepository : IBasicRepository<PlatformTranslation>
     {
-        List<PlatformTranslation> GetTranslations(int seriesId);
-        void DeleteTranslations(List<int> seriesIds);
+        List<PlatformTranslation> GetTranslations(int platformId);
+        void DeleteTranslations(List<int> platformIds);
     }
 
     public class PlatformTranslationRepository : BasicRepository<PlatformTranslation>, IPlatformTranslationRepository
@@ -17,14 +17,14 @@ namespace Controllarr.Core.Platforms
         {
         }
 
-        public List<PlatformTranslation> GetTranslations(int seriesId)
+        public List<PlatformTranslation> GetTranslations(int platformId)
         {
-            return Query(c => c.PlatformId == seriesId);
+            return Query(c => c.PlatformId == platformId);
         }
 
-        public void DeleteTranslations(List<int> seriesIds)
+        public void DeleteTranslations(List<int> platformIds)
         {
-            Delete(t => seriesIds.Contains(t.PlatformId));
+            Delete(t => platformIds.Contains(t.PlatformId));
         }
     }
 }

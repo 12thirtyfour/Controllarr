@@ -4,8 +4,8 @@ import Language from 'Language/Language';
 import { QualityModel } from 'Quality/Quality';
 
 export interface RomFile extends ModelBase {
-  seriesId: number;
-  seasonNumber: number;
+  platformId: number;
+  regionNumber: number;
   relativePath: string;
   path: string;
   size: number;

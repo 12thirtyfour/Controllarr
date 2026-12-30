@@ -138,7 +138,7 @@ namespace Controllarr.Core.Test.OrganizerTests
                 Year = 1995,
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Title = "USA" }
+                    new Region { RegionNumber = 1, Title = "USA" }
                 }
             };
 
@@ -150,7 +150,7 @@ namespace Controllarr.Core.Test.OrganizerTests
                 ReleaseDate = "1997-09-07"
             };
 
-            var episodeFile = new Controllarr.Core.MediaFiles.RomFile
+            var romFile = new Controllarr.Core.MediaFiles.RomFile
             {
                 Quality = new Controllarr.Core.Qualities.QualityModel(Controllarr.Core.Qualities.Quality.Unknown),
                 SceneName = "Final Fantasy VII (USA) (Rev 1) (Disc 1)"
@@ -158,7 +158,7 @@ namespace Controllarr.Core.Test.OrganizerTests
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("PS1");
             Subject.GetRegionFolder(series, 1, _namingConfig).Should().Be("US");
-            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".chd", _namingConfig)
+            Subject.BuildFileName(new List<Game> { episode }, series, romFile, ".chd", _namingConfig)
                    .Should().Be("Final Fantasy VII USA Rev 1 Disc 1 (1997) (Rev 1) (Disc 1).chd");
         }
 
@@ -185,7 +185,7 @@ namespace Controllarr.Core.Test.OrganizerTests
                 TitleSlug = "snes",
                 Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Title = "USA" }
+                    new Region { RegionNumber = 1, Title = "USA" }
                 }
             };
 
@@ -196,14 +196,14 @@ namespace Controllarr.Core.Test.OrganizerTests
                 RegionNumber = 1
             };
 
-            var episodeFile = new Controllarr.Core.MediaFiles.RomFile
+            var romFile = new Controllarr.Core.MediaFiles.RomFile
             {
                 Quality = new Controllarr.Core.Qualities.QualityModel(Controllarr.Core.Qualities.Quality.Unknown),
                 SceneName = "Chrono Trigger (USA) [!]"
             };
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("Nintendo Super Nintendo");
-            Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".sfc", _namingConfig)
+            Subject.BuildFileName(new List<Game> { episode }, series, romFile, ".sfc", _namingConfig)
                    .Should().Be("C - Chrono Trigger (1995) (en) [!].sfc");
         }
     }

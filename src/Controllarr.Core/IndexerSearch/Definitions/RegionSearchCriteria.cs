@@ -7,17 +7,17 @@ namespace Controllarr.Core.IndexerSearch.Definitions
 {
     public class RegionSearchCriteria : SearchCriteriaBase
     {
-        public int SeasonNumber { get; set; }
+        public int RegionNumber { get; set; }
         public bool IsPlatformCollectionSearch { get; set; }
 
         public override string ToString()
         {
-            if (IsPlatformCollectionSearch || SeasonNumber <= 0)
+            if (IsPlatformCollectionSearch || RegionNumber <= 0)
             {
                 return string.Format("[{0} : Platform Collection]", Series.Title);
             }
 
-            var region = RegionHelper.GetRegionName(SeasonNumber);
+            var region = RegionHelper.GetRegionName(RegionNumber);
             return string.Format("[{0} : {1}]", Series.Title, region);
         }
     }
@@ -28,7 +28,7 @@ namespace Controllarr.Core.IndexerSearch.Definitions
 
     public class AnimeSeasonSearchCriteria : SearchCriteriaBase
     {
-        public int SeasonNumber { get; set; }
+        public int RegionNumber { get; set; }
         public List<string> SeasonSceneTitles { get; set; } = [];
 
         public List<string> AllSeasonSceneTitles => SeasonSceneTitles.Concat(CleanSeasonSceneTitles).Distinct(StringComparer.InvariantCultureIgnoreCase).ToList();
@@ -36,7 +36,7 @@ namespace Controllarr.Core.IndexerSearch.Definitions
 
         public override string ToString()
         {
-            var region = RegionHelper.GetRegionName(SeasonNumber);
+            var region = RegionHelper.GetRegionName(RegionNumber);
             return $"[{Series.Title} : {region}]";
         }
     }

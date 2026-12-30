@@ -27,22 +27,22 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_get_episodes_by_file()
         {
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
 
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var episode = Builder<Game>.CreateListOfSize(2)
                                         .All()
                                         .With(e => e.PlatformId = _series.Id)
-                                        .With(e => e.RomFileId = episodeFile.Id)
+                                        .With(e => e.RomFileId = romFile.Id)
                                         .BuildListOfNew();
 
             Db.InsertMany(episode);
 
-            var episodes = Subject.GetEpisodeByFileId(episodeFile.Id);
+            var episodes = Subject.GetEpisodeByFileId(romFile.Id);
             episodes.Should().HaveCount(2);
         }
     }

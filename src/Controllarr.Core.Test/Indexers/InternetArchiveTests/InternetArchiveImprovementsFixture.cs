@@ -253,7 +253,7 @@ namespace Controllarr.Core.Test.Indexers.InternetArchiveTests
                 ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.VerifiedGoodDump),
-                    EpisodeNumbers = new[] { 1 }
+                    GameNumbers = new[] { 1 }
                 },
                 Release = new ReleaseInfo
                 {

@@ -93,7 +93,7 @@ export const FILTER_BUILDER: FilterBuilderProp<History>[] = [
     valueType: filterBuilderValueTypes.HISTORY_EVENT_TYPE,
   },
   {
-    name: 'seriesIds',
+    name: 'platformIds',
     label: () => translate('Platform'),
     type: 'equal',
     valueType: filterBuilderValueTypes.SERIES,

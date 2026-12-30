@@ -45,9 +45,9 @@ namespace Controllarr.Core.MediaFiles.GameImport.Specifications
                         $"Region '{regionName}' is hidden in Collection Settings and will not be imported.");
                 }
             }
-            else if (localEpisode.FileEpisodeInfo?.SeasonNumber.HasValue == true && hiddenRegions.Contains(localEpisode.FileEpisodeInfo.SeasonNumber.Value))
+            else if (localEpisode.FileEpisodeInfo?.RegionNumber.HasValue == true && hiddenRegions.Contains(localEpisode.FileEpisodeInfo.RegionNumber.Value))
             {
-                var regionName = GameCatalogProxy.GetRegionDisplayName(localEpisode.FileEpisodeInfo.SeasonNumber.Value);
+                var regionName = GameCatalogProxy.GetRegionDisplayName(localEpisode.FileEpisodeInfo.RegionNumber.Value);
                 _logger.Debug("Rejecting '{0}' because region '{1}' is hidden in Collection Settings.", localEpisode.Path, regionName);
                 return ImportSpecDecision.Reject(
                     ImportRejectionReason.HiddenRegion,

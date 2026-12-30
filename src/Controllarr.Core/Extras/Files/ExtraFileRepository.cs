@@ -8,13 +8,13 @@ namespace Controllarr.Core.Extras.Files
     public interface IExtraFileRepository<TExtraFile> : IBasicRepository<TExtraFile>
         where TExtraFile : ExtraFile, new()
     {
-        void DeleteForSeriesIds(List<int> seriesIds);
-        void DeleteForSeason(int seriesId, int seasonNumber);
-        void DeleteForEpisodeFile(int episodeFileId);
-        List<TExtraFile> GetFilesBySeries(int seriesId);
-        List<TExtraFile> GetFilesBySeason(int seriesId, int seasonNumber);
-        List<TExtraFile> GetFilesByEpisodeFile(int episodeFileId);
-        TExtraFile FindByPath(int seriesId, string path);
+        void DeleteForSeriesIds(List<int> platformIds);
+        void DeleteForSeason(int platformId, int regionNumber);
+        void DeleteForEpisodeFile(int romFileId);
+        List<TExtraFile> GetFilesBySeries(int platformId);
+        List<TExtraFile> GetFilesBySeason(int platformId, int regionNumber);
+        List<TExtraFile> GetFilesByEpisodeFile(int romFileId);
+        TExtraFile FindByPath(int platformId, string path);
     }
 
     public class ExtraFileRepository<TExtraFile> : BasicRepository<TExtraFile>, IExtraFileRepository<TExtraFile>
@@ -25,39 +25,39 @@ namespace Controllarr.Core.Extras.Files
         {
         }
 
-        public void DeleteForSeriesIds(List<int> seriesIds)
+        public void DeleteForSeriesIds(List<int> platformIds)
         {
-            Delete(c => seriesIds.Contains(c.PlatformId));
+            Delete(c => platformIds.Contains(c.PlatformId));
         }
 
-        public void DeleteForSeason(int seriesId, int seasonNumber)
+        public void DeleteForSeason(int platformId, int regionNumber)
         {
-            Delete(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber);
+            Delete(c => c.PlatformId == platformId && c.RegionNumber == regionNumber);
         }
 
-        public void DeleteForEpisodeFile(int episodeFileId)
+        public void DeleteForEpisodeFile(int romFileId)
         {
-            Delete(c => c.RomFileId == episodeFileId);
+            Delete(c => c.RomFileId == romFileId);
         }
 
-        public List<TExtraFile> GetFilesBySeries(int seriesId)
+        public List<TExtraFile> GetFilesBySeries(int platformId)
         {
-            return Query(c => c.PlatformId == seriesId);
+            return Query(c => c.PlatformId == platformId);
         }
 
-        public List<TExtraFile> GetFilesBySeason(int seriesId, int seasonNumber)
+        public List<TExtraFile> GetFilesBySeason(int platformId, int regionNumber)
         {
-            return Query(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber);
+            return Query(c => c.PlatformId == platformId && c.RegionNumber == regionNumber);
         }
 
-        public List<TExtraFile> GetFilesByEpisodeFile(int episodeFileId)
+        public List<TExtraFile> GetFilesByEpisodeFile(int romFileId)
         {
-            return Query(c => c.RomFileId == episodeFileId);
+            return Query(c => c.RomFileId == romFileId);
         }
 
-        public TExtraFile FindByPath(int seriesId, string path)
+        public TExtraFile FindByPath(int platformId, string path)
         {
-            return Query(c => c.PlatformId == seriesId && c.RelativePath == path).SingleOrDefault();
+            return Query(c => c.PlatformId == platformId && c.RelativePath == path).SingleOrDefault();
         }
     }
 }

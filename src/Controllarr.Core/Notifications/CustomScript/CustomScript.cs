@@ -88,7 +88,7 @@ namespace Controllarr.Core.Notifications.CustomScript
         public override void OnDownload(DownloadMessage message)
         {
             var platform = message.Series;
-            var romFile = message.EpisodeFile;
+            var romFile = message.RomFile;
             var sourcePath = message.SourcePath;
             var environmentVariables = new StringDictionary();
 
@@ -122,9 +122,9 @@ namespace Controllarr.Core.Notifications.CustomScript
 
             if (message.OldFiles.Any())
             {
-                environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", message.OldFiles.Select(e => e.EpisodeFile.RelativePath)));
-                environmentVariables.Add("Controllarr_DeletedPaths", string.Join("|", message.OldFiles.Select(e => Path.Combine(platform.Path, e.EpisodeFile.RelativePath))));
-                environmentVariables.Add("Controllarr_DeletedDateAdded", string.Join("|", message.OldFiles.Select(e => e.EpisodeFile.DateAdded)));
+                environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", message.OldFiles.Select(e => e.RomFile.RelativePath)));
+                environmentVariables.Add("Controllarr_DeletedPaths", string.Join("|", message.OldFiles.Select(e => Path.Combine(platform.Path, e.RomFile.RelativePath))));
+                environmentVariables.Add("Controllarr_DeletedDateAdded", string.Join("|", message.OldFiles.Select(e => e.RomFile.DateAdded)));
                 environmentVariables.Add("Controllarr_DeletedRecycleBinPaths", string.Join("|", message.OldFiles.Select(e => e.RecycleBinPath ?? string.Empty)));
             }
 
@@ -135,7 +135,7 @@ namespace Controllarr.Core.Notifications.CustomScript
         {
             var platform = message.Series;
             var games = message.Episodes;
-            var romFiles = message.EpisodeFiles;
+            var romFiles = message.RomFiles;
             var sourcePath = message.SourcePath;
             var regionNumber = games.FirstOrDefault()?.RegionNumber ?? 0;
             var environmentVariables = new StringDictionary();
@@ -144,7 +144,7 @@ namespace Controllarr.Core.Notifications.CustomScript
             AddPlatformVariables(environmentVariables, platform);
 
             environmentVariables.Add("Controllarr_RomFile_Ids", string.Join("|", romFiles.Select(f => f.Id)));
-            environmentVariables.Add("Controllarr_RomFile_Count", message.EpisodeFiles.Count.ToString());
+            environmentVariables.Add("Controllarr_RomFile_Count", message.RomFiles.Count.ToString());
             environmentVariables.Add("Controllarr_RomFile_RelativePaths", string.Join("|", romFiles.Select(f => f.RelativePath)));
             environmentVariables.Add("Controllarr_RomFile_Paths", string.Join("|", romFiles.Select(f => Path.Combine(platform.Path, f.RelativePath))));
             environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", games.Select(e => e.Id)));
@@ -168,7 +168,7 @@ namespace Controllarr.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Release_Title", message.Release?.Title ?? string.Empty);
 
             // Prefer the release type from the release, otherwise use the first imported file (useful for untracked manual imports)
-            environmentVariables.Add("Controllarr_Release_ReleaseType", message.Release == null ? message.EpisodeFiles.First().ReleaseType.ToString() : message.Release.ReleaseType.ToString());
+            environmentVariables.Add("Controllarr_Release_ReleaseType", message.Release == null ? message.RomFiles.First().ReleaseType.ToString() : message.Release.ReleaseType.ToString());
             environmentVariables.Add("Controllarr_SourcePath", sourcePath);
             environmentVariables.Add("Controllarr_SourceFolder", Path.GetDirectoryName(sourcePath));
             environmentVariables.Add("Controllarr_DestinationPath", message.DestinationPath);
@@ -184,9 +184,9 @@ namespace Controllarr.Core.Notifications.CustomScript
             AddInstanceVariables(environmentVariables, "Rename");
             AddPlatformVariables(environmentVariables, series);
 
-            environmentVariables.Add("Controllarr_RomFile_Ids", string.Join(",", renamedFiles.Select(e => e.EpisodeFile.Id)));
-            environmentVariables.Add("Controllarr_RomFile_RelativePaths", string.Join("|", renamedFiles.Select(e => e.EpisodeFile.RelativePath)));
-            environmentVariables.Add("Controllarr_RomFile_Paths", string.Join("|", renamedFiles.Select(e => Path.Combine(series.Path, e.EpisodeFile.RelativePath))));
+            environmentVariables.Add("Controllarr_RomFile_Ids", string.Join(",", renamedFiles.Select(e => e.RomFile.Id)));
+            environmentVariables.Add("Controllarr_RomFile_RelativePaths", string.Join("|", renamedFiles.Select(e => e.RomFile.RelativePath)));
+            environmentVariables.Add("Controllarr_RomFile_Paths", string.Join("|", renamedFiles.Select(e => Path.Combine(series.Path, e.RomFile.RelativePath))));
             environmentVariables.Add("Controllarr_RomFile_PreviousRelativePaths", string.Join("|", renamedFiles.Select(e => e.PreviousRelativePath)));
             environmentVariables.Add("Controllarr_RomFile_PreviousPaths", string.Join("|", renamedFiles.Select(e => e.PreviousPath)));
 
@@ -196,7 +196,7 @@ namespace Controllarr.Core.Notifications.CustomScript
         public override void OnEpisodeFileDelete(GameDeleteMessage deleteMessage)
         {
             var platform = deleteMessage.Series;
-            var romFile = deleteMessage.EpisodeFile;
+            var romFile = deleteMessage.RomFile;
 
             var environmentVariables = new StringDictionary();
 

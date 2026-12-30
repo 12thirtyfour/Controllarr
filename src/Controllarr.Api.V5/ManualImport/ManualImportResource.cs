@@ -19,7 +19,7 @@ public class ManualImportResource : RestResource
     public string? Name { get; set; }
     public long Size { get; set; }
     public PlatformResource? Series { get; set; }
-    public int? SeasonNumber { get; set; }
+    public int? RegionNumber { get; set; }
     public List<GameResource> Games { get; set; } = [];
     public int? RomFileId { get; set; }
     public string? ReleaseGroup { get; set; }
@@ -45,9 +45,9 @@ public static class ManualImportResourceMapper
             Name = model.Name,
             Size = model.Size,
             Series = model.Series?.ToResource(),
-            SeasonNumber = model.SeasonNumber,
+            RegionNumber = model.RegionNumber,
             Games = model.Episodes?.ToResource() ?? [],
-            RomFileId = model.EpisodeFileId,
+            RomFileId = model.RomFileId,
             ReleaseGroup = model.ReleaseGroup,
             Quality = model.Quality,
             Languages = model.Languages,

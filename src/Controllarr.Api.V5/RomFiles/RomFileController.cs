@@ -45,27 +45,27 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
 
     protected override RomFileResource GetResourceById(int id)
     {
-        var episodeFile = _mediaFileService.Get(id);
-        var series = _seriesService.GetSeries(episodeFile.PlatformId);
+        var romFile = _mediaFileService.Get(id);
+        var series = _seriesService.GetSeries(romFile.PlatformId);
 
-        var resource = episodeFile.ToResource(series, _upgradableSpecification);
+        var resource = romFile.ToResource(series, _upgradableSpecification);
 
         return resource;
     }
 
     [HttpGet]
     [Produces("application/json")]
-    public Results<Ok<List<RomFileResource>>, BadRequest> GetEpisodeFiles(int? seriesId, [FromQuery] List<int>? romFileIds)
+    public Results<Ok<List<RomFileResource>>, BadRequest> GetEpisodeFiles(int? platformId, [FromQuery] List<int>? romFileIds)
     {
-        if (!seriesId.HasValue && (romFileIds == null || !romFileIds.Any()))
+        if (!platformId.HasValue && (romFileIds == null || !romFileIds.Any()))
         {
-            throw new BadRequestException("seriesId or romFileIds must be provided");
+            throw new BadRequestException("platformId or romFileIds must be provided");
         }
 
-        if (seriesId.HasValue)
+        if (platformId.HasValue)
         {
-            var series = _seriesService.GetSeries(seriesId.Value);
-            var files = _mediaFileService.GetFilesBySeries(seriesId.Value);
+            var series = _seriesService.GetSeries(platformId.Value);
+            var files = _mediaFileService.GetFilesBySeries(platformId.Value);
 
             if (files == null)
             {
@@ -76,9 +76,9 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
         }
         else
         {
-            var episodeFiles = _mediaFileService.Get(romFileIds);
+            var romFiles = _mediaFileService.Get(romFileIds);
 
-            return TypedResults.Ok(episodeFiles.GroupBy(e => e.PlatformId)
+            return TypedResults.Ok(romFiles.GroupBy(e => e.PlatformId)
                                .SelectMany(f =>
                                {
                                    var series = _seriesService.GetSeries(f.Key);
@@ -92,36 +92,36 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
     [Consumes("application/json")]
     public Results<Accepted<RomFileResource>, NotFound> SetQuality([FromBody] RomFileResource episodeFileResource)
     {
-        var episodeFile = _mediaFileService.Get(episodeFileResource.Id);
-        episodeFile.Quality = episodeFileResource.Quality;
+        var romFile = _mediaFileService.Get(episodeFileResource.Id);
+        romFile.Quality = episodeFileResource.Quality;
 
         if (episodeFileResource.SceneName != null && SceneChecker.IsSceneTitle(episodeFileResource.SceneName))
         {
-            episodeFile.SceneName = episodeFileResource.SceneName;
+            romFile.SceneName = episodeFileResource.SceneName;
         }
 
         if (episodeFileResource.ReleaseGroup != null)
         {
-            episodeFile.ReleaseGroup = episodeFileResource.ReleaseGroup;
+            romFile.ReleaseGroup = episodeFileResource.ReleaseGroup;
         }
 
-        _mediaFileService.Update(episodeFile);
-        return TypedAccepted(episodeFile.Id);
+        _mediaFileService.Update(romFile);
+        return TypedAccepted(romFile.Id);
     }
 
     [RestDeleteById]
     public Results<NoContent, NotFound> DeleteEpisodeFile(int id)
     {
-        var episodeFile = _mediaFileService.Get(id);
+        var romFile = _mediaFileService.Get(id);
 
-        if (episodeFile == null)
+        if (romFile == null)
         {
             throw new NzbDroneClientException(HttpStatusCode.NotFound, "Episode file not found");
         }
 
-        var series = _seriesService.GetSeries(episodeFile.PlatformId);
+        var series = _seriesService.GetSeries(romFile.PlatformId);
 
-        _mediaFileDeletionService.DeleteEpisodeFile(series, episodeFile);
+        _mediaFileDeletionService.DeleteEpisodeFile(series, romFile);
 
         return TypedResults.NoContent();
     }
@@ -135,19 +135,19 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
             return TypedResults.NoContent();
         }
 
-        var episodeFiles = _mediaFileService.GetFiles(resource.RomFileIds);
-        if (episodeFiles == null || episodeFiles.Count == 0)
+        var romFiles = _mediaFileService.GetFiles(resource.RomFileIds);
+        if (romFiles == null || romFiles.Count == 0)
         {
             return TypedResults.NoContent();
         }
 
-        foreach (var group in episodeFiles.GroupBy(f => f.PlatformId))
+        foreach (var group in romFiles.GroupBy(f => f.PlatformId))
         {
             var series = _seriesService.GetSeries(group.Key);
 
-            foreach (var episodeFile in group)
+            foreach (var romFile in group)
             {
-                _mediaFileDeletionService.DeleteEpisodeFile(series, episodeFile);
+                _mediaFileDeletionService.DeleteEpisodeFile(series, romFile);
             }
         }
 
@@ -163,53 +163,53 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
             return TypedResults.Ok(new List<RomFileResource>());
         }
 
-        var episodeFiles = _mediaFileService.GetFiles(resources.Select(r => r.Id));
-        if (episodeFiles == null || episodeFiles.Count == 0)
+        var romFiles = _mediaFileService.GetFiles(resources.Select(r => r.Id));
+        if (romFiles == null || romFiles.Count == 0)
         {
             return TypedResults.Ok(new List<RomFileResource>());
         }
 
         var resourceById = resources.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
 
-        foreach (var episodeFile in episodeFiles)
+        foreach (var romFile in romFiles)
         {
-            var resourceEpisodeFile = resourceById[episodeFile.Id];
+            var resourceEpisodeFile = resourceById[romFile.Id];
 
             if (resourceEpisodeFile.Languages != null)
             {
                 // Don't allow user to set files with 'Original' language
-                episodeFile.Languages = resourceEpisodeFile.Languages.Where(l => l != null && l != Language.Original).ToList();
+                romFile.Languages = resourceEpisodeFile.Languages.Where(l => l != null && l != Language.Original).ToList();
             }
 
             if (resourceEpisodeFile.Quality != null)
             {
-                episodeFile.Quality = resourceEpisodeFile.Quality;
+                romFile.Quality = resourceEpisodeFile.Quality;
             }
 
             if (resourceEpisodeFile.SceneName != null && SceneChecker.IsSceneTitle(resourceEpisodeFile.SceneName))
             {
-                episodeFile.SceneName = resourceEpisodeFile.SceneName;
+                romFile.SceneName = resourceEpisodeFile.SceneName;
             }
 
             if (resourceEpisodeFile.ReleaseGroup != null)
             {
-                episodeFile.ReleaseGroup = resourceEpisodeFile.ReleaseGroup;
+                romFile.ReleaseGroup = resourceEpisodeFile.ReleaseGroup;
             }
 
             if (resourceEpisodeFile.IndexerFlags.HasValue)
             {
-                episodeFile.IndexerFlags = (IndexerFlags)resourceEpisodeFile.IndexerFlags;
+                romFile.IndexerFlags = (IndexerFlags)resourceEpisodeFile.IndexerFlags;
             }
 
             if (resourceEpisodeFile.ReleaseType != null)
             {
-                episodeFile.ReleaseType = (ReleaseType)resourceEpisodeFile.ReleaseType;
+                romFile.ReleaseType = (ReleaseType)resourceEpisodeFile.ReleaseType;
             }
         }
 
-        _mediaFileService.Update(episodeFiles);
+        _mediaFileService.Update(romFiles);
 
-        var updated = episodeFiles.GroupBy(f => f.PlatformId)
+        var updated = romFiles.GroupBy(f => f.PlatformId)
                                   .SelectMany(group =>
                                   {
                                       var series = _seriesService.GetSeries(group.Key);
@@ -223,12 +223,12 @@ public class RomFileController : RestControllerWithSignalR<RomFileResource, RomF
     [NonAction]
     public void Handle(RomFileAddedEvent message)
     {
-        BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.Id);
+        BroadcastResourceChange(ModelAction.Updated, message.RomFile.Id);
     }
 
     [NonAction]
     public void Handle(RomFileDeletedEvent message)
     {
-        BroadcastResourceChange(ModelAction.Deleted, message.EpisodeFile.Id);
+        BroadcastResourceChange(ModelAction.Deleted, message.RomFile.Id);
     }
 }

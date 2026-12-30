@@ -23,7 +23,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
     {
         private const string ROOT_FOLDER = @"C:\Test\TV";
         private Platform _series;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
 
         [SetUp]
         public void Setup()
@@ -32,7 +32,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                                      .With(s => s.Path = Path.Combine(ROOT_FOLDER, "Series Title"))
                                      .Build();
 
-            _episodeFile = Builder<RomFile>.CreateNew()
+            _romFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.RelativePath = "Series Title - S01E01")
                                                .With(f => f.Path = Path.Combine(_series.Path, "Series Title - S01E01"))
                                                .Build();
@@ -42,7 +42,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                   .Returns(ROOT_FOLDER);
 
             Mocker.GetMock<IDiskProvider>()
-                  .Setup(s => s.GetParentFolder(_episodeFile.Path))
+                  .Setup(s => s.GetParentFolder(_romFile.Path))
                   .Returns(_series.Path);
         }
 
@@ -74,7 +74,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
         [Test]
         public void should_throw_if_root_folder_does_not_exist()
         {
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _episodeFile));
+            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -83,7 +83,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
         {
             GivenRootFolderExists();
 
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _episodeFile));
+            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
             ExceptionVerification.ExpectedWarns(1);
         }
 
@@ -93,10 +93,10 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
             GivenRootFolderExists();
             GivenRootFolderHasFolders();
 
-            Subject.DeleteEpisodeFile(_series, _episodeFile);
+            Subject.DeleteEpisodeFile(_series, _romFile);
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_episodeFile, DeleteMediaFileReason.Manual), Times.Once());
-            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_episodeFile.Path, It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_romFile, DeleteMediaFileReason.Manual), Times.Once());
+            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_romFile.Path, It.IsAny<string>()), Times.Never());
         }
 
         [Test]
@@ -106,10 +106,10 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
             GivenRootFolderHasFolders();
             GivenSeriesFolderExists();
 
-            Subject.DeleteEpisodeFile(_series, _episodeFile);
+            Subject.DeleteEpisodeFile(_series, _romFile);
 
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_episodeFile, DeleteMediaFileReason.Manual), Times.Once());
-            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_episodeFile.Path, It.IsAny<string>()), Times.Never());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_romFile, DeleteMediaFileReason.Manual), Times.Once());
+            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_romFile.Path, It.IsAny<string>()), Times.Never());
         }
 
         [Test]
@@ -120,13 +120,13 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
             GivenSeriesFolderExists();
 
             Mocker.GetMock<IDiskProvider>()
-                  .Setup(s => s.FileExists(_episodeFile.Path))
+                  .Setup(s => s.FileExists(_romFile.Path))
                   .Returns(true);
 
-            Subject.DeleteEpisodeFile(_series, _episodeFile);
+            Subject.DeleteEpisodeFile(_series, _romFile);
 
-            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_episodeFile.Path, "Series Title"), Times.Once());
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_episodeFile, DeleteMediaFileReason.Manual), Times.Once());
+            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_romFile.Path, "Series Title"), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_romFile, DeleteMediaFileReason.Manual), Times.Once());
         }
 
         [Test]
@@ -137,18 +137,18 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
             GivenSeriesFolderExists();
 
             Mocker.GetMock<IDiskProvider>()
-                  .Setup(s => s.FileExists(_episodeFile.Path))
+                  .Setup(s => s.FileExists(_romFile.Path))
                   .Returns(true);
 
             Mocker.GetMock<IRecycleBinProvider>()
-                  .Setup(s => s.DeleteFile(_episodeFile.Path, "Series Title"))
+                  .Setup(s => s.DeleteFile(_romFile.Path, "Series Title"))
                   .Throws(new IOException());
 
-            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _episodeFile));
+            Assert.Throws<NzbDroneClientException>(() => Subject.DeleteEpisodeFile(_series, _romFile));
 
             ExceptionVerification.ExpectedErrors(1);
-            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_episodeFile.Path, "Series Title"), Times.Once());
-            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_episodeFile, DeleteMediaFileReason.Manual), Times.Never());
+            Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(_romFile.Path, "Series Title"), Times.Once());
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_romFile, DeleteMediaFileReason.Manual), Times.Never());
         }
 
         [Test]
@@ -225,7 +225,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                   .Setup(s => s.GetFilesBySeries(_series.Id))
                   .Returns(new List<RomFile>());
 
-            Subject.Execute(new DeletePlatformFilesCommand { SeriesIds = new List<int> { _series.Id } });
+            Subject.Execute(new DeletePlatformFilesCommand { PlatformIds = new List<int> { _series.Id } });
 
             Mocker.GetMock<IBiosService>().Verify(v => v.DeletePlatformBiosFiles(_series), Times.Once());
         }
@@ -248,7 +248,7 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                 var series = Builder<Platform>.CreateNew()
                     .With(s => s.Path = platformDir)
                     .Build();
-                var episodeFile = Builder<RomFile>.CreateNew()
+                var romFile = Builder<RomFile>.CreateNew()
                     .With(f => f.RelativePath = Path.Combine("Crash", "Crash.cue"))
                     .Build();
 
@@ -281,14 +281,14 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                       .Setup(s => s.GetParentFolder(binPath))
                       .Returns(gameDir);
 
-                Subject.DeleteEpisodeFile(series, episodeFile);
+                Subject.DeleteEpisodeFile(series, romFile);
 
                 Mocker.GetMock<IRecycleBinProvider>()
                       .Verify(v => v.DeleteFile(cuePath, Path.Combine("3DO", "Crash")), Times.Once());
                 Mocker.GetMock<IRecycleBinProvider>()
                       .Verify(v => v.DeleteFile(binPath, Path.Combine("3DO", "Crash")), Times.Once());
                 Mocker.GetMock<IMediaFileService>()
-                      .Verify(v => v.Delete(episodeFile, DeleteMediaFileReason.Manual), Times.Once());
+                      .Verify(v => v.Delete(romFile, DeleteMediaFileReason.Manual), Times.Once());
             }
             finally
             {

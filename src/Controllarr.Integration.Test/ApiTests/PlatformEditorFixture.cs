@@ -34,7 +34,7 @@ namespace Controllarr.Integration.Test.ApiTests
             var seriesEditor = new SeriesEditorResource
             {
                 QualityProfileId = 2,
-                SeriesIds = series.Select(s => s.Id).ToList()
+                PlatformIds = series.Select(s => s.Id).ToList()
             };
 
             var result = Series.Editor(seriesEditor);

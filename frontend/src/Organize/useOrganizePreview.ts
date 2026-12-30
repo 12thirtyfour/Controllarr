@@ -2,8 +2,8 @@ import ModelBase from 'App/ModelBase';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 
 export interface OrganizePreviewModel extends ModelBase {
-  seriesId: number;
-  seasonNumber: number;
+  platformId: number;
+  regionNumber: number;
   gameNumbers: number[];
   romFileId: number;
   existingPath: string;
@@ -12,11 +12,11 @@ export interface OrganizePreviewModel extends ModelBase {
 
 const DEFAULT_ORGANIZE_PREVIEW: OrganizePreviewModel[] = [];
 
-const useOrganizePreview = (seriesId: number, seasonNumber?: number) => {
-  const queryParams: { seriesId: number; seasonNumber?: number } = { seriesId };
+const useOrganizePreview = (platformId: number, regionNumber?: number) => {
+  const queryParams: { platformId: number; regionNumber?: number } = { platformId };
 
-  if (seasonNumber != null) {
-    queryParams.seasonNumber = seasonNumber;
+  if (regionNumber != null) {
+    queryParams.regionNumber = regionNumber;
   }
 
   const { data, ...result } = useApiQuery<OrganizePreviewModel[]>({

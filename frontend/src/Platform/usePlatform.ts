@@ -204,7 +204,7 @@ const FILTER_PREDICATES = {
     const { seasons, statistics = {} as Statistics } = item;
     const { monitoredGameCount = 0, totalGameCount = 0 } = statistics;
     const nonRetailSeasons =
-      seasons?.filter((s) => [0, 5, 6, 7, 8, 9].includes(s.seasonNumber)) ??
+      seasons?.filter((s) => [0, 5, 6, 7, 8, 9].includes(s.regionNumber)) ??
       [];
 
     // Exclude non-retail regions (Unlicensed, Aftermarket & Homebrew, ROM Hacks, Utilities, Miscellaneous, Translations)
@@ -472,28 +472,28 @@ export const useHasSeries = () => {
   }, [seriesData]);
 };
 
-export const useSingleSeries = (seriesId?: number) => {
+export const useSingleSeries = (platformId?: number) => {
   const { seriesMap } = usePlatform();
 
   return useMemo(() => {
-    if (!seriesId) {
+    if (!platformId) {
       return undefined;
     }
 
-    return seriesMap.get(seriesId);
-  }, [seriesMap, seriesId]);
+    return seriesMap.get(platformId);
+  }, [seriesMap, platformId]);
 };
 
-export const useMultipleSeries = (seriesIds: number[]) => {
+export const useMultipleSeries = (platformIds: number[]) => {
   const { seriesMap } = usePlatform();
 
   return useMemo(() => {
-    if (seriesIds.length === 0) {
+    if (platformIds.length === 0) {
       return DEFAULT_SERIES;
     }
 
-    return seriesIds.reduce((acc: Series[], seriesId) => {
-      const series = seriesMap.get(seriesId);
+    return platformIds.reduce((acc: Series[], platformId) => {
+      const series = seriesMap.get(platformId);
 
       if (series) {
         acc.push(series);
@@ -501,7 +501,7 @@ export const useMultipleSeries = (seriesIds: number[]) => {
 
       return acc;
     }, []);
-  }, [seriesMap, seriesIds]);
+  }, [seriesMap, platformIds]);
 };
 
 interface SaveSeriesPayload extends Partial<Series> {
@@ -521,7 +521,7 @@ interface ToggleSeriesMonitoredPayload {
 }
 
 interface ToggleSeasonMonitoredPayload {
-  seasonNumber: number;
+  regionNumber: number;
   monitored: boolean;
 }
 
@@ -530,7 +530,7 @@ interface UpdateSeriesMonitorPayload {
     id: number;
     monitored?: boolean;
     seasons?: {
-      seasonNumber: number;
+      regionNumber: number;
       monitored: boolean;
     }[];
   }[];
@@ -540,12 +540,12 @@ interface UpdateSeriesMonitorPayload {
 }
 
 interface BulkDeletePlatformPayload {
-  seriesIds: number[];
+  platformIds: number[];
   deleteFiles?: boolean;
 }
 
 interface SaveSeriesEditorPayload {
-  seriesIds: number[];
+  platformIds: number[];
   monitored?: boolean;
   qualityProfileId?: number;
   seriesType?: string;
@@ -615,13 +615,13 @@ export const useSaveSeries = (moveFiles?: boolean) => {
 };
 
 export const useDeletePlatform = (
-  seriesId: number,
+  platformId: number,
   options: DeletePlatformPayload
 ) => {
   const queryClient = useQueryClient();
 
   const { mutate, isPending, error } = useApiMutation<unknown, void>({
-    path: `/platform/${seriesId}`,
+    path: `/platform/${platformId}`,
     queryParams: {
       ...options,
     },
@@ -633,7 +633,7 @@ export const useDeletePlatform = (
             return oldSeries;
           }
 
-          return oldSeries.filter((series) => series.id !== seriesId);
+          return oldSeries.filter((series) => series.id !== platformId);
         });
       },
     },
@@ -646,9 +646,9 @@ export const useDeletePlatform = (
   };
 };
 
-export const useToggleSeriesMonitored = (seriesId: number) => {
+export const useToggleSeriesMonitored = (platformId: number) => {
   const queryClient = useQueryClient();
-  const series = useSingleSeries(seriesId);
+  const series = useSingleSeries(platformId);
 
   const { mutate, isPending, error } = useApiMutation<Series, Partial<Series>>({
     path: '/platform',
@@ -678,7 +678,7 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
         series ??
         queryClient
           .getQueryData<Series[]>(['/platform'])
-          ?.find((s) => s.id === seriesId);
+          ?.find((s) => s.id === platformId);
 
       const updatedSeasons = targetSeries?.seasons?.map((s) => ({
         ...s,
@@ -691,7 +691,7 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
         ...(updatedSeasons ? { seasons: updatedSeasons } : {}),
       });
     },
-    [series, queryClient, seriesId, mutate]
+    [series, queryClient, platformId, mutate]
   );
 
   return {
@@ -701,14 +701,14 @@ export const useToggleSeriesMonitored = (seriesId: number) => {
   };
 };
 
-export const useToggleSeasonMonitored = (seriesId: number) => {
+export const useToggleSeasonMonitored = (platformId: number) => {
   const queryClient = useQueryClient();
 
   const { mutate, isPending, error } = useApiMutation<
     Season,
     ToggleSeasonMonitoredPayload
   >({
-    path: `/platform/${seriesId}/season`,
+    path: `/platform/${platformId}/season`,
     method: 'PUT',
     mutationOptions: {
       onSuccess: (updatedSeason) => {
@@ -718,12 +718,12 @@ export const useToggleSeasonMonitored = (seriesId: number) => {
           }
 
           return oldSeries.map((series) => {
-            if (series.id === seriesId) {
+            if (series.id === platformId) {
               return {
                 ...series,
                 monitored: updatedSeason.monitored ? true : series.monitored,
                 seasons: series.seasons.map((season) => {
-                  if (season.seasonNumber === updatedSeason.seasonNumber) {
+                  if (season.regionNumber === updatedSeason.regionNumber) {
                     return {
                       ...season,
                       ...updatedSeason,
@@ -767,7 +767,7 @@ export const useUpdateSeriesMonitor = (shouldFetchGamesAfterUpdate = false) => {
         if (shouldFetchGamesAfterUpdate) {
           variables.series.forEach((s) => {
             queryClient.invalidateQueries({
-              queryKey: ['/game', { seriesId: s.id }],
+              queryKey: ['/game', { platformId: s.id }],
             });
           });
         }
@@ -791,7 +791,7 @@ export const useUpdateSeriesMonitor = (shouldFetchGamesAfterUpdate = false) => {
               monitored: updatedSeries.monitored ?? series.monitored,
               seasons: series.seasons.map((season) => {
                 const updatedSeason = updatedSeries.seasons?.find(
-                  (s) => s.seasonNumber === season.seasonNumber
+                  (s) => s.regionNumber === season.regionNumber
                 );
 
                 if (updatedSeason) {
@@ -876,14 +876,14 @@ export const useBulkDeletePlatform = () => {
     method: 'DELETE',
     mutationOptions: {
       onSuccess: (_, variables) => {
-        const seriesIds = new Set(variables.seriesIds);
+        const platformIds = new Set(variables.platformIds);
 
         queryClient.setQueryData<Series[]>(['/platform'], (oldSeries) => {
           if (!oldSeries) {
             return oldSeries;
           }
 
-          return oldSeries.filter((series) => !seriesIds.has(series.id));
+          return oldSeries.filter((series) => !platformIds.has(series.id));
         });
       },
     },

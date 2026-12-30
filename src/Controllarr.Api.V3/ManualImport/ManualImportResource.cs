@@ -21,9 +21,9 @@ namespace Controllarr.Api.V3.ManualImport
         public string Name { get; set; }
         public long Size { get; set; }
         public PlatformResource Series { get; set; }
-        public int? SeasonNumber { get; set; }
+        public int? RegionNumber { get; set; }
         public List<GameResource> Episodes { get; set; }
-        public int? EpisodeFileId { get; set; }
+        public int? RomFileId { get; set; }
         public string ReleaseGroup { get; set; }
         public QualityModel Quality { get; set; }
         public List<Language> Languages { get; set; }
@@ -52,9 +52,9 @@ namespace Controllarr.Api.V3.ManualImport
                 Name = model.Name,
                 Size = model.Size,
                 Series = model.Series.ToResource(),
-                SeasonNumber = model.SeasonNumber,
+                RegionNumber = model.RegionNumber,
                 Episodes = model.Episodes.ToResource(),
-                EpisodeFileId = model.EpisodeFileId,
+                RomFileId = model.RomFileId,
                 ReleaseGroup = model.ReleaseGroup,
                 Quality = model.Quality,
                 Languages = model.Languages,

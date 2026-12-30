@@ -45,7 +45,7 @@ namespace Controllarr.Core.PlatformStats
         {
             gamesResult.ForEach(e =>
             {
-                var file = filesResult.SingleOrDefault(f => f.SeriesId == e.SeriesId & f.SeasonNumber == e.SeasonNumber);
+                var file = filesResult.SingleOrDefault(f => f.PlatformId == e.PlatformId & f.RegionNumber == e.RegionNumber);
 
                 e.SizeOnDisk = file?.SizeOnDisk ?? 0;
                 e.ReleaseGroupsString = file?.ReleaseGroupsString;
@@ -75,8 +75,8 @@ namespace Controllarr.Core.PlatformStats
             var falseIndicator = _database.DatabaseType == DatabaseType.PostgreSQL ? "false" : "0";
 
             return new SqlBuilder(_database.DatabaseType)
-            .Select($@"""Games"".""PlatformId"" AS SeriesId,
-                             ""Games"".""RegionNumber"" AS SeasonNumber,
+            .Select($@"""Games"".""PlatformId"" AS PlatformId,
+                             ""Games"".""RegionNumber"" AS RegionNumber,
                              COUNT(*) AS TotalEpisodeCount,
                              SUM(CASE WHEN ""ReleaseDateUtc"" <= @currentDate OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
                              SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
@@ -95,8 +95,8 @@ namespace Controllarr.Core.PlatformStats
             if (_database.DatabaseType == DatabaseType.SQLite)
             {
                 return new SqlBuilder(_database.DatabaseType)
-                .Select(@"""PlatformId"" AS SeriesId,
-                            ""RegionNumber"" AS SeasonNumber,
+                .Select(@"""PlatformId"" AS PlatformId,
+                            ""RegionNumber"" AS RegionNumber,
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             GROUP_CONCAT(""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             GROUP_CONCAT(""ReleaseType"", '|') AS ReleaseTypesString,
@@ -106,8 +106,8 @@ namespace Controllarr.Core.PlatformStats
             }
 
             return new SqlBuilder(_database.DatabaseType)
-                .Select(@"""PlatformId"" AS SeriesId,
-                            ""RegionNumber"" AS SeasonNumber,
+                .Select(@"""PlatformId"" AS PlatformId,
+                            ""RegionNumber"" AS RegionNumber,
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             string_agg(DISTINCT ""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             string_agg(DISTINCT ""ReleaseType""::text, '|') AS ReleaseTypesString,

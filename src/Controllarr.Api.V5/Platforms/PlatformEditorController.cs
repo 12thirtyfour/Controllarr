@@ -25,7 +25,7 @@ public class PlatformEditorController : Controller
     [Produces("application/json")]
     public Results<Ok<List<PlatformResource>>, BadRequest> SaveAll([FromBody] SeriesEditorResource resource)
     {
-        var seriesToUpdate = _seriesService.GetSeries(resource.SeriesIds);
+        var seriesToUpdate = _seriesService.GetSeries(resource.PlatformIds);
 
         foreach (var series in seriesToUpdate)
         {
@@ -100,7 +100,7 @@ public class PlatformEditorController : Controller
     [Consumes("application/json")]
     public NoContent DeleteSeries([FromBody] SeriesEditorResource resource)
     {
-        _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles);
+        _seriesService.DeleteSeries(resource.PlatformIds, resource.DeleteFiles);
 
         return TypedResults.NoContent();
     }

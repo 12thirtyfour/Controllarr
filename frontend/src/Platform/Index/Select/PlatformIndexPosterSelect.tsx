@@ -7,16 +7,16 @@ import { icons } from 'Helpers/Props';
 import styles from './PlatformIndexPosterSelect.module.css';
 
 interface PlatformIndexPosterSelectProps {
-  seriesId: number;
+  platformId: number;
   titleSlug: string;
 }
 
 function PlatformIndexPosterSelect({
-  seriesId,
+  platformId,
   titleSlug,
 }: PlatformIndexPosterSelectProps) {
   const { toggleSelected, useIsSelected } = useSelect();
-  const isSelected = useIsSelected(seriesId);
+  const isSelected = useIsSelected(platformId);
 
   const onSelectPress = useCallback(
     (event: SyntheticEvent<HTMLElement, PointerEvent>) => {
@@ -31,12 +31,12 @@ function PlatformIndexPosterSelect({
       const shiftKey = event.nativeEvent.shiftKey;
 
       toggleSelected({
-        id: seriesId,
+        id: platformId,
         isSelected: !isSelected,
         shiftKey,
       });
     },
-    [seriesId, titleSlug, isSelected, toggleSelected]
+    [platformId, titleSlug, isSelected, toggleSelected]
   );
 
   return (

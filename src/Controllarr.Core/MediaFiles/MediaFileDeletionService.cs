@@ -23,7 +23,7 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IDeleteMediaFiles
     {
-        void DeleteEpisodeFile(Platform series, RomFile episodeFile);
+        void DeleteEpisodeFile(Platform series, RomFile romFile);
     }
 
     public class MediaFileDeletionService : IDeleteMediaFiles,
@@ -65,9 +65,9 @@ namespace Controllarr.Core.MediaFiles
             _logger = logger;
         }
 
-        public void DeleteEpisodeFile(Platform series, RomFile episodeFile)
+        public void DeleteEpisodeFile(Platform series, RomFile romFile)
         {
-            var fullPath = Path.Combine(series.Path, episodeFile.RelativePath);
+            var fullPath = Path.Combine(series.Path, romFile.RelativePath);
             var rootFolder = _rootFolderService.GetBestRootFolderPath(series.Path);
 
             if (!_diskProvider.FolderExists(rootFolder))
@@ -100,19 +100,19 @@ namespace Controllarr.Core.MediaFiles
             }
 
             // Delete the episode file from the database to clean it up even if the file was already deleted
-            _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.Manual);
+            _mediaFileService.Delete(romFile, DeleteMediaFileReason.Manual);
 
             _eventAggregator.PublishEvent(new DeleteCompletedEvent());
         }
 
         public void Execute(DeletePlatformFilesCommand message)
         {
-            foreach (var seriesId in message.SeriesIds)
+            foreach (var platformId in message.PlatformIds)
             {
                 try
                 {
-                    var series = _seriesService.GetSeries(seriesId);
-                    var mediaFiles = _mediaFileService.GetFilesBySeries(seriesId);
+                    var series = _seriesService.GetSeries(platformId);
+                    var mediaFiles = _mediaFileService.GetFilesBySeries(platformId);
 
                     _logger.ProgressDebug("{0}: Deleting ROM files", series.Title);
 
@@ -147,9 +147,9 @@ namespace Controllarr.Core.MediaFiles
                         continue;
                     }
 
-                    foreach (var episodeFile in mediaFiles)
+                    foreach (var romFile in mediaFiles)
                     {
-                        var fullPath = Path.Combine(series.Path, episodeFile.RelativePath);
+                        var fullPath = Path.Combine(series.Path, romFile.RelativePath);
 
                         if (_diskProvider.FileExists(fullPath))
                         {
@@ -168,7 +168,7 @@ namespace Controllarr.Core.MediaFiles
                                 continue;
                             }
 
-                            _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.Manual);
+                            _mediaFileService.Delete(romFile, DeleteMediaFileReason.Manual);
                         }
                     }
 
@@ -176,7 +176,7 @@ namespace Controllarr.Core.MediaFiles
                 }
                 catch (Exception ex)
                 {
-                    _logger.Warn(ex, "Unable to delete files for platform with ID: {0}", seriesId);
+                    _logger.Warn(ex, "Unable to delete files for platform with ID: {0}", platformId);
                     _commandResultReporter.Report(CommandResult.Indeterminate);
                 }
             }
@@ -249,9 +249,9 @@ namespace Controllarr.Core.MediaFiles
                 return;
             }
 
-            var series = message.EpisodeFile.Platform.Value;
+            var series = message.RomFile.Platform.Value;
             var seriesPath = series.Path;
-            var folder = message.EpisodeFile.Path.GetParentPath();
+            var folder = message.RomFile.Path.GetParentPath();
 
             while (seriesPath.IsParentPath(folder))
             {

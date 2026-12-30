@@ -10,11 +10,11 @@ namespace Controllarr.Core.IndexerSearch.Definitions
         public SearchMode SearchMode { get; set; }
         public List<string> SceneTitles { get; set; }
         public List<string> SeasonSceneTitles { get; set; }
-        public int SeasonNumber { get; set; }
+        public int RegionNumber { get; set; }
 
         public override int GetHashCode()
         {
-            return SearchMode.GetHashCode() ^ SeasonNumber.GetHashCode();
+            return SearchMode.GetHashCode() ^ RegionNumber.GetHashCode();
         }
 
         public override bool Equals(object obj)
@@ -26,7 +26,7 @@ namespace Controllarr.Core.IndexerSearch.Definitions
                 return false;
             }
 
-            return SeasonNumber == other.SeasonNumber && SearchMode == other.SearchMode;
+            return RegionNumber == other.RegionNumber && SearchMode == other.SearchMode;
         }
     }
 

@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.Extras.Others
     public class OtherExtraServiceFixture : CoreTest<OtherExtraService>
     {
         private Platform _series;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private LocalGame _localEpisode;
 
         private string _seriesFolder;
@@ -41,7 +41,7 @@ namespace Controllarr.Core.Test.Extras.Others
                                            .Build()
                                            .ToList();
 
-            _episodeFile = Builder<RomFile>.CreateNew()
+            _romFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.Path = Path.Combine(_series.Path, "Season 1", "Series Title - S01E01.mkv").AsOsAgnostic())
                                                .With(f => f.RelativePath = @"Season 1\Series Title - S01E01.mkv")
                                                .Build();
@@ -52,8 +52,8 @@ namespace Controllarr.Core.Test.Extras.Others
                                                  .With(l => l.Path = Path.Combine(_episodeFolder, "Series.Title.S01E01.mkv").AsOsAgnostic())
                                                  .With(l => l.FileEpisodeInfo = new ParsedGameInfo
                                                  {
-                                                     SeasonNumbers = [1],
-                                                     EpisodeNumbers = [1]
+                                                     RegionNumbers = [1],
+                                                     GameNumbers = [1]
                                                  })
                                                  .Build();
         }
@@ -70,7 +70,7 @@ namespace Controllarr.Core.Test.Extras.Others
         {
             var files = new List<string> { Path.Combine(_episodeFolder, filePath).AsOsAgnostic() };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(1);
 
@@ -86,7 +86,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, "Series_Title_S01E01.nfo").AsOsAgnostic(),
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(1);
         }
@@ -101,7 +101,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, secondExtraFilePath).AsOsAgnostic()
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(2);
 
@@ -119,7 +119,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, @"audio_folder_3\Series Title S01E01.mka").AsOsAgnostic(),
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(3);
             results[0].RelativePath.AsOsAgnostic().PathEquals(Path.Combine("Season 1", "Series Title - S01E01.1.mka").AsOsAgnostic()).Should().Be(true);
@@ -136,7 +136,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, "Series.Title.S01E01.commentary.mka").AsOsAgnostic(),
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(2);
             results[0].RelativePath.AsOsAgnostic().PathEquals(Path.Combine("Season 1", "Series Title - S01E01.1.mka").AsOsAgnostic()).Should().Be(true);
@@ -152,7 +152,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, @"extras\S01E01.mka").AsOsAgnostic(),
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(2);
             results[0].RelativePath.AsOsAgnostic().PathEquals(Path.Combine("Season 1", "Series Title - S01E01.1.mka").AsOsAgnostic()).Should().Be(true);
@@ -168,7 +168,7 @@ namespace Controllarr.Core.Test.Extras.Others
                 Path.Combine(_episodeFolder, "Series.Title.S01E02.mka").AsOsAgnostic(),
             };
 
-            var results = Subject.ImportFiles(_localEpisode, _episodeFile, files, true).ToList();
+            var results = Subject.ImportFiles(_localEpisode, _romFile, files, true).ToList();
 
             results.Count.Should().Be(1);
             results[0].RelativePath.AsOsAgnostic().PathEquals(Path.Combine("Season 1", "Series Title - S01E01.mka").AsOsAgnostic()).Should().Be(true);

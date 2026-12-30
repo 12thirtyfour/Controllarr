@@ -25,27 +25,27 @@ namespace Controllarr.Api.V3.Games
 
         [HttpGet]
         [Produces("application/json")]
-        public List<GameResource> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> episodeIds, int? episodeFileId, bool includeSeries = false, bool includeEpisodeFile = false, bool includeImages = false)
+        public List<GameResource> GetEpisodes(int? platformId, int? regionNumber, [FromQuery]List<int> gameIds, int? romFileId, bool includeSeries = false, bool includeEpisodeFile = false, bool includeImages = false)
         {
-            if (seriesId.HasValue)
+            if (platformId.HasValue)
             {
-                if (seasonNumber.HasValue)
+                if (regionNumber.HasValue)
                 {
-                    return MapToResource(_episodeService.GetEpisodesBySeason(seriesId.Value, seasonNumber.Value), includeSeries, includeEpisodeFile, includeImages);
+                    return MapToResource(_episodeService.GetEpisodesBySeason(platformId.Value, regionNumber.Value), includeSeries, includeEpisodeFile, includeImages);
                 }
 
-                return MapToResource(_episodeService.GetEpisodeBySeries(seriesId.Value), includeSeries, includeEpisodeFile, includeImages);
+                return MapToResource(_episodeService.GetEpisodeBySeries(platformId.Value), includeSeries, includeEpisodeFile, includeImages);
             }
-            else if (episodeIds.Any())
+            else if (gameIds.Any())
             {
-                return MapToResource(_episodeService.GetEpisodes(episodeIds), includeSeries, includeEpisodeFile, includeImages);
+                return MapToResource(_episodeService.GetEpisodes(gameIds), includeSeries, includeEpisodeFile, includeImages);
             }
-            else if (episodeFileId.HasValue)
+            else if (romFileId.HasValue)
             {
-                return MapToResource(_episodeService.GetEpisodesByFileId(episodeFileId.Value), includeSeries, includeEpisodeFile, includeImages);
+                return MapToResource(_episodeService.GetEpisodesByFileId(romFileId.Value), includeSeries, includeEpisodeFile, includeImages);
             }
 
-            throw new BadRequestException("seriesId or episodeIds must be provided");
+            throw new BadRequestException("platformId or gameIds must be provided");
         }
 
         [RestPutById]
@@ -70,16 +70,16 @@ namespace Controllarr.Api.V3.Games
         [Consumes("application/json")]
         public IActionResult SetEpisodesMonitored([FromBody] EpisodesMonitoredResource resource, [FromQuery] bool includeImages = false)
         {
-            if (resource.EpisodeIds.Count == 1)
+            if (resource.GameIds.Count == 1)
             {
-                _episodeService.SetEpisodeMonitored(resource.EpisodeIds.First(), resource.Monitored);
+                _episodeService.SetEpisodeMonitored(resource.GameIds.First(), resource.Monitored);
             }
             else
             {
-                _episodeService.SetMonitored(resource.EpisodeIds, resource.Monitored);
+                _episodeService.SetMonitored(resource.GameIds, resource.Monitored);
             }
 
-            var episodes = _episodeService.GetEpisodes(resource.EpisodeIds);
+            var episodes = _episodeService.GetEpisodes(resource.GameIds);
             if (resource.Monitored && episodes != null)
             {
                 _seriesService.EnsureMonitoredForGames(episodes);

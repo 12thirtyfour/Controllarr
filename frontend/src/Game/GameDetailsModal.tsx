@@ -9,7 +9,7 @@ interface GameDetailsModalProps {
   isOpen: boolean;
   gameId: number;
   gameEntity: GameEntity;
-  seriesId: number;
+  platformId: number;
   gameTitle: string;
   isSaving?: boolean;
   showOpenSeriesButton?: boolean;

@@ -29,7 +29,7 @@ const TITLE_HEIGHT = 38;
 const CHIP_STRIP_HEIGHT = 28;
 
 interface PlatformIndexOverviewProps {
-  seriesId: number;
+  platformId: number;
   sortKey: string;
   posterWidth: number;
   posterHeight: number;
@@ -39,7 +39,7 @@ interface PlatformIndexOverviewProps {
 
 function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
   const {
-    seriesId,
+    platformId,
     sortKey,
     posterWidth,
     posterHeight,
@@ -48,13 +48,13 @@ function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
   } = props;
 
   const { series, isRefreshingSeries, isSearchingSeries } =
-    usePlatformIndexItem(seriesId);
+    usePlatformIndexItem(platformId);
 
   const overviewOptions = usePlatformOverviewOptions();
 
   const executeCommand = useExecuteCommand();
   const { toggleSeriesMonitored, isTogglingSeriesMonitored } =
-    useToggleSeriesMonitored(seriesId);
+    useToggleSeriesMonitored(platformId);
 
   const onMonitorPress = useCallback(() => {
     toggleSeriesMonitored({ monitored: !series?.monitored });
@@ -66,16 +66,16 @@ function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
   const onRefreshPress = useCallback(() => {
     executeCommand({
       name: CommandNames.RefreshPlatform,
-      seriesIds: [seriesId],
+      platformIds: [platformId],
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onSearchPress = useCallback(() => {
     executeCommand({
       name: CommandNames.PlatformSearch,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onEditPlatformPress = useCallback(() => {
     setIsEditPlatformModalOpen(true);
@@ -148,7 +148,7 @@ function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
           <div className={styles.posterContainer}>
             {isSelectMode ? (
               <PlatformIndexPosterSelect
-                seriesId={seriesId}
+                platformId={platformId}
                 titleSlug={titleSlug}
               />
             ) : null}
@@ -167,7 +167,7 @@ function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
           </div>
 
           <PlatformIndexProgressBar
-            seriesId={seriesId}
+            platformId={platformId}
             monitored={monitored}
             status={status}
             gameCount={gameCount}
@@ -250,14 +250,14 @@ function PlatformIndexOverview(props: PlatformIndexOverviewProps) {
 
       <EditPlatformModal
         isOpen={isEditPlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onEditPlatformModalClose}
         onDeletePlatformPress={onDeletePlatformPress}
       />
 
       <DeletePlatformModal
         isOpen={isDeletePlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onDeletePlatformModalClose}
       />
     </div>

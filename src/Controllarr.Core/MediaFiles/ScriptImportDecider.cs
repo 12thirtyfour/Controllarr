@@ -16,7 +16,7 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IImportScript
     {
-        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalGame localEpisode, RomFile episodeFile, TransferMode mode);
+        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalGame localEpisode, RomFile romFile, TransferMode mode);
     }
 
     public class ImportScriptService : IImportScript
@@ -106,7 +106,7 @@ namespace Controllarr.Core.MediaFiles
             return new ScriptImportInfo(possibleExtraFiles, mediaFile, decision, importExtraFiles);
         }
 
-        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalGame localEpisode, RomFile episodeFile, TransferMode mode)
+        public ScriptImportDecision TryImport(string sourcePath, string destinationFilePath, LocalGame localEpisode, RomFile romFile, TransferMode mode)
         {
             var series = localEpisode.Series;
             var oldFiles = localEpisode.OldFiles;
@@ -139,7 +139,7 @@ namespace Controllarr.Core.MediaFiles
 
             environmentVariables.Add("Controllarr_RomFile_GameCount", localEpisode.Episodes.Count.ToString());
             environmentVariables.Add("Controllarr_RomFile_GameIds", string.Join(",", localEpisode.Episodes.Select(e => e.Id)));
-            environmentVariables.Add("Controllarr_RomFile_RegionNumber", localEpisode.SeasonNumber.ToString());
+            environmentVariables.Add("Controllarr_RomFile_RegionNumber", localEpisode.RegionNumber.ToString());
             environmentVariables.Add("Controllarr_RomFile_GameNumbers", string.Join(",", localEpisode.Episodes.Select(e => e.GameNumber)));
             environmentVariables.Add("Controllarr_RomFile_GameReleaseDates", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDate)));
             environmentVariables.Add("Controllarr_RomFile_GameReleaseDatesUtc", string.Join(",", localEpisode.Episodes.Select(e => e.ReleaseDateUtc)));
@@ -156,9 +156,9 @@ namespace Controllarr.Core.MediaFiles
 
             if (oldFiles.Any())
             {
-                environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", oldFiles.Select(e => e.EpisodeFile.RelativePath)));
-                environmentVariables.Add("Controllarr_DeletedPaths", string.Join("|", oldFiles.Select(e => Path.Combine(series.Path, e.EpisodeFile.RelativePath))));
-                environmentVariables.Add("Controllarr_DeletedDateAdded", string.Join("|", oldFiles.Select(e => e.EpisodeFile.DateAdded)));
+                environmentVariables.Add("Controllarr_DeletedRelativePaths", string.Join("|", oldFiles.Select(e => e.RomFile.RelativePath)));
+                environmentVariables.Add("Controllarr_DeletedPaths", string.Join("|", oldFiles.Select(e => Path.Combine(series.Path, e.RomFile.RelativePath))));
+                environmentVariables.Add("Controllarr_DeletedDateAdded", string.Join("|", oldFiles.Select(e => e.RomFile.DateAdded)));
                 environmentVariables.Add("Controllarr_DeletedRecycleBinPaths", string.Join("|", oldFiles.Select(e => e.RecycleBinPath ?? string.Empty)));
             }
 
@@ -178,8 +178,8 @@ namespace Controllarr.Core.MediaFiles
             var mediaFile = scriptImportInfo.MediaFile ?? destinationFilePath;
             localEpisode.PossibleExtraFiles = scriptImportInfo.PossibleExtraFiles;
 
-            episodeFile.RelativePath = series.Path.GetRelativePath(mediaFile);
-            episodeFile.Path = mediaFile;
+            romFile.RelativePath = series.Path.GetRelativePath(mediaFile);
+            romFile.Path = mediaFile;
 
             var exitCode = processOutput.ExitCode;
 
@@ -192,7 +192,7 @@ namespace Controllarr.Core.MediaFiles
 
             if (scriptImportInfo.Decision == ScriptImportDecision.RenameRequested)
             {
-                episodeFile.Path = null;
+                romFile.Path = null;
             }
 
             return scriptImportInfo.Decision;

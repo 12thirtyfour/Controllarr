@@ -42,7 +42,7 @@ namespace Controllarr.Core.Parser.Model
         public bool IsCorruptArchive { get; set; }
         public Dictionary<string, string> RomHashes { get; set; } = new Dictionary<string, string>();
 
-        public int SeasonNumber
+        public int RegionNumber
         {
             get
             {
@@ -62,7 +62,7 @@ namespace Controllarr.Core.Parser.Model
             }
         }
 
-        public bool IsSpecial => SeasonNumber == 0;
+        public bool IsSpecial => RegionNumber == 0;
 
         public override string ToString()
         {
@@ -86,14 +86,14 @@ namespace Controllarr.Core.Parser.Model
 
         public RomFile ToEpisodeFile()
         {
-            var episodeFile = new RomFile
+            var romFile = new RomFile
             {
                 DateAdded = DateTime.UtcNow,
                 PlatformId = Series.Id,
                 Path = Path.CleanFilePath(),
                 Quality = Quality ?? new QualityModel(RomHashVerified ? Qualities.Quality.VerifiedGoodDump : Qualities.Quality.Unknown),
                 Platform = Series,
-                RegionNumber = SeasonNumber,
+                RegionNumber = RegionNumber,
                 Games = Episodes,
                 ReleaseGroup = ReleaseGroup,
                 ReleaseHash = ReleaseHash,
@@ -105,20 +105,20 @@ namespace Controllarr.Core.Parser.Model
                 OriginalFilePath = GetOriginalFilePath()
             };
 
-            if (Series.Path.IsParentPath(episodeFile.Path))
+            if (Series.Path.IsParentPath(romFile.Path))
             {
-                episodeFile.RelativePath = Series.Path.GetRelativePath(Path.CleanFilePath());
+                romFile.RelativePath = Series.Path.GetRelativePath(Path.CleanFilePath());
             }
 
-            if (episodeFile.ReleaseType == ReleaseType.Unknown)
+            if (romFile.ReleaseType == ReleaseType.Unknown)
             {
-                episodeFile.ReleaseType = DownloadClientEpisodeInfo?.ReleaseType ??
+                romFile.ReleaseType = DownloadClientEpisodeInfo?.ReleaseType ??
                                           FolderEpisodeInfo?.ReleaseType ??
                                           FileEpisodeInfo?.ReleaseType ??
                                           ReleaseType.Unknown;
             }
 
-            return episodeFile;
+            return romFile;
         }
 
         private string GetOriginalFilePath()

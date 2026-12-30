@@ -41,16 +41,16 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             {
                 SeriesTitle = _series.Title,
                 SeriesTitleInfo = new SeriesTitleInfo(),
-                SeasonNumbers = [1],
-                EpisodeNumbers = [1],
+                RegionNumbers = [1],
+                GameNumbers = [1],
                 Languages = [Language.English]
             };
 
             _singleEpisodeSearchCriteria = new SingleEpisodeSearchCriteria
             {
                 Series = _series,
-                EpisodeNumber = _episodes.First().GameNumber,
-                SeasonNumber = _episodes.First().RegionNumber,
+                GameNumber = _episodes.First().GameNumber,
+                RegionNumber = _episodes.First().RegionNumber,
                 Episodes = _episodes
             };
         }

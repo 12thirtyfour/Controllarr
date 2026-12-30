@@ -1345,7 +1345,7 @@ namespace Controllarr.Core.MediaFiles
 
         private void EnsureGameFolder(RomFile romFile, LocalGame localGame, string filePath)
         {
-            EnsureGameFolder(romFile, localGame.Series, localGame.SeasonNumber, filePath);
+            EnsureGameFolder(romFile, localGame.Series, localGame.RegionNumber, filePath);
         }
 
         private void EnsureGameFolder(RomFile romFile, Platform platform, int regionNumber, string filePath)

@@ -27,7 +27,7 @@ namespace Controllarr.Core.Test.PlatformTests
         public void Setup()
         {
             var season1 = Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 1)
+                                         .With(s => s.RegionNumber = 1)
                                          .Build();
 
             _series = Builder<Platform>.CreateNew()
@@ -63,7 +63,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             GivenNewSeriesInfo(newSeriesInfo);
@@ -71,7 +71,7 @@ namespace Controllarr.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == true), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.RegionNumber == 2).Monitored == true), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -81,7 +81,7 @@ namespace Controllarr.Core.Test.PlatformTests
 
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
-                .With(s => s.SeasonNumber = 2)
+                .With(s => s.RegionNumber = 2)
                 .Build());
 
             GivenNewSeriesInfo(newSeriesInfo);
@@ -89,7 +89,7 @@ namespace Controllarr.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 2).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.RegionNumber == 2).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -97,7 +97,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = _series.JsonClone();
             series.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 0)
+                                         .With(s => s.RegionNumber = 0)
                                          .Build());
 
             GivenNewSeriesInfo(series);
@@ -105,7 +105,7 @@ namespace Controllarr.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 0).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.RegionNumber == 0).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -113,7 +113,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = _series.JsonClone();
             series.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 7)
+                                         .With(s => s.RegionNumber = 7)
                                          .With(s => s.Monitored = true)
                                          .Build());
 
@@ -122,7 +122,7 @@ namespace Controllarr.Core.Test.PlatformTests
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<IPlatformService>()
-                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.SeasonNumber == 7).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
+                .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Count == 2 && s.Seasons.Single(season => season.RegionNumber == 7).Monitored == false), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
         [Test]
@@ -181,15 +181,15 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             _series.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             _series.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             GivenNewSeriesInfo(newSeriesInfo);
@@ -205,11 +205,11 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             newSeriesInfo.Seasons.Add(Builder<Region>.CreateNew()
-                                         .With(s => s.SeasonNumber = 2)
+                                         .With(s => s.RegionNumber = 2)
                                          .Build());
 
             GivenNewSeriesInfo(newSeriesInfo);
@@ -276,7 +276,7 @@ namespace Controllarr.Core.Test.PlatformTests
             refreshedPlatform.Title = "Super Nintendo Entertainment System (Updated)";
             refreshedPlatform.Seasons = new List<Region>
             {
-                Builder<Region>.CreateNew().With(s => s.SeasonNumber = 1).Build()
+                Builder<Region>.CreateNew().With(s => s.RegionNumber = 1).Build()
             };
 
             Mocker.GetMock<IPlatformService>()

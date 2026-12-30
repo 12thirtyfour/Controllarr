@@ -15,9 +15,9 @@ namespace Controllarr.Api.V3.Queue
 {
     public class QueueResource : RestResource
     {
-        public int? SeriesId { get; set; }
-        public int? EpisodeId { get; set; }
-        public int? SeasonNumber { get; set; }
+        public int? PlatformId { get; set; }
+        public int? GameId { get; set; }
+        public int? RegionNumber { get; set; }
         public PlatformResource Series { get; set; }
         public GameResource Episode { get; set; }
         public List<Language> Languages { get; set; }
@@ -67,9 +67,9 @@ namespace Controllarr.Api.V3.Queue
             return new QueueResource
             {
                 Id = model.Id,
-                SeriesId = model.Series?.Id,
-                EpisodeId = model.Episode?.Id,
-                SeasonNumber = model.Episode?.RegionNumber,
+                PlatformId = model.Series?.Id,
+                GameId = model.Episode?.Id,
+                RegionNumber = model.Episode?.RegionNumber,
                 Series = includeSeries && model.Series != null ? model.Series.ToResource() : null,
                 Episode = includeEpisode && model.Episode != null ? model.Episode.ToResource() : null,
                 Languages = model.Languages,

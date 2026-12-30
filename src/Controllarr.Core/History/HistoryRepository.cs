@@ -10,15 +10,15 @@ namespace Controllarr.Core.History
 {
     public interface IHistoryRepository : IBasicRepository<GameHistory>
     {
-        GameHistory MostRecentForEpisode(int episodeId);
-        List<GameHistory> FindByEpisodeId(int episodeId);
+        GameHistory MostRecentForEpisode(int gameId);
+        List<GameHistory> FindByEpisodeId(int gameId);
         GameHistory MostRecentForDownloadId(string downloadId);
         List<GameHistory> FindByDownloadId(string downloadId);
-        List<GameHistory> GetBySeries(int seriesId, GameHistoryEventType? eventType);
-        List<GameHistory> GetBySeason(int seriesId, int seasonNumber, GameHistoryEventType? eventType);
-        List<GameHistory> GetByEpisode(int episodeId, GameHistoryEventType? eventType);
+        List<GameHistory> GetBySeries(int platformId, GameHistoryEventType? eventType);
+        List<GameHistory> GetBySeason(int platformId, int regionNumber, GameHistoryEventType? eventType);
+        List<GameHistory> GetByEpisode(int gameId, GameHistoryEventType? eventType);
         List<GameHistory> FindDownloadHistory(int idSeriesId, QualityModel quality);
-        void DeleteForSeries(List<int> seriesIds);
+        void DeleteForSeries(List<int> platformIds);
         List<GameHistory> Since(DateTime date, GameHistoryEventType? eventType);
         PagingSpec<GameHistory> GetPaged(PagingSpec<GameHistory> pagingSpec, int[] languages, int[] qualities);
     }
@@ -30,14 +30,14 @@ namespace Controllarr.Core.History
         {
         }
 
-        public GameHistory MostRecentForEpisode(int episodeId)
+        public GameHistory MostRecentForEpisode(int gameId)
         {
-            return Query(h => h.GameId == episodeId).MaxBy(h => h.Date);
+            return Query(h => h.GameId == gameId).MaxBy(h => h.Date);
         }
 
-        public List<GameHistory> FindByEpisodeId(int episodeId)
+        public List<GameHistory> FindByEpisodeId(int gameId)
         {
-            return Query(h => h.GameId == episodeId)
+            return Query(h => h.GameId == gameId)
                         .OrderByDescending(h => h.Date)
                         .ToList();
         }
@@ -52,11 +52,11 @@ namespace Controllarr.Core.History
             return Query(h => h.DownloadId == downloadId);
         }
 
-        public List<GameHistory> GetBySeries(int seriesId, GameHistoryEventType? eventType)
+        public List<GameHistory> GetBySeries(int platformId, GameHistoryEventType? eventType)
         {
             var builder = Builder().Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
                                    .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
-                                   .Where<GameHistory>(h => h.PlatformId == seriesId);
+                                   .Where<GameHistory>(h => h.PlatformId == platformId);
 
             if (eventType.HasValue)
             {
@@ -66,12 +66,12 @@ namespace Controllarr.Core.History
             return Query(builder).OrderByDescending(h => h.Date).ToList();
         }
 
-        public List<GameHistory> GetBySeason(int seriesId, int seasonNumber, GameHistoryEventType? eventType)
+        public List<GameHistory> GetBySeason(int platformId, int regionNumber, GameHistoryEventType? eventType)
         {
             var builder = Builder()
                 .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
                 .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
-                .Where<GameHistory>(h => h.PlatformId == seriesId && h.Game.RegionNumber == seasonNumber);
+                .Where<GameHistory>(h => h.PlatformId == platformId && h.Game.RegionNumber == regionNumber);
 
             if (eventType.HasValue)
             {
@@ -87,12 +87,12 @@ namespace Controllarr.Core.History
                 }).OrderByDescending(h => h.Date).ToList();
         }
 
-        public List<GameHistory> GetByEpisode(int episodeId, GameHistoryEventType? eventType)
+        public List<GameHistory> GetByEpisode(int gameId, GameHistoryEventType? eventType)
         {
             var builder = Builder()
                 .Join<GameHistory, Platform>((h, a) => h.PlatformId == a.Id)
                 .Join<GameHistory, Game>((h, a) => h.GameId == a.Id)
-                .Where<GameHistory>(h => h.GameId == episodeId);
+                .Where<GameHistory>(h => h.GameId == gameId);
 
             if (eventType.HasValue)
             {
@@ -113,9 +113,9 @@ namespace Controllarr.Core.History
                  .ToList();
         }
 
-        public void DeleteForSeries(List<int> seriesIds)
+        public void DeleteForSeries(List<int> platformIds)
         {
-            Delete(c => seriesIds.Contains(c.PlatformId));
+            Delete(c => platformIds.Contains(c.PlatformId));
         }
 
         public List<GameHistory> Since(DateTime date, GameHistoryEventType? eventType)

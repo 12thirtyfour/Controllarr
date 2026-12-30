@@ -32,8 +32,8 @@ namespace Controllarr.Core.Test.PlatformTests
                 .With(s => s.Status = SeriesStatusType.Continuing)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 2, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = true }
                 })
                 .Build();
 
@@ -165,7 +165,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = GetSeries();
             series.Seasons = new List<Region>();
-            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = false });
+            series.Seasons.Add(new Region { RegionNumber = 1, Monitored = false });
 
             var episodes = GetEpisodes();
 
@@ -185,7 +185,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = GetSeries();
             series.Seasons = new List<Region>();
-            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = true });
+            series.Seasons.Add(new Region { RegionNumber = 1, Monitored = true });
 
             var episodes = GetEpisodes().OrderBy(v => v.RegionNumber).ThenBy(v => v.GameNumber).Take(5).ToList();
 
@@ -253,7 +253,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = GetSeries();
             series.Seasons = new List<Region>();
-            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = true });
+            series.Seasons.Add(new Region { RegionNumber = 1, Monitored = true });
 
             var episodes = Builder<Game>.CreateListOfSize(2)
                 .All()
@@ -283,7 +283,7 @@ namespace Controllarr.Core.Test.PlatformTests
         {
             var series = GetSeries();
             series.Seasons = new List<Region>();
-            series.Seasons.Add(new Region { SeasonNumber = 1, Monitored = false });
+            series.Seasons.Add(new Region { RegionNumber = 1, Monitored = false });
 
             var episodes = Builder<Game>.CreateListOfSize(2)
                 .All()

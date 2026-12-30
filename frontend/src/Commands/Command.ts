@@ -30,16 +30,16 @@ export interface BaseCommandBody {
 
 // Specific command body interfaces
 export interface SeriesCommandBody extends BaseCommandBody {
-  seriesId: number;
+  platformId: number;
 }
 
 export interface MultipleSeriesCommandBody extends BaseCommandBody {
-  seriesIds: number[];
+  platformIds: number[];
 }
 
 export interface SeasonCommandBody extends BaseCommandBody {
-  seriesId: number;
-  seasonNumber: number;
+  platformId: number;
+  regionNumber: number;
 }
 
 export interface GameCommandBody extends BaseCommandBody {
@@ -47,17 +47,17 @@ export interface GameCommandBody extends BaseCommandBody {
 }
 
 export interface SeriesGameCommandBody extends BaseCommandBody {
-  seriesId: number;
+  platformId: number;
   gameIds: number[];
 }
 
 export interface RenameFilesCommandBody extends BaseCommandBody {
-  seriesId: number;
+  platformId: number;
   files: number[];
 }
 
 export interface MovePlatformCommandBody extends BaseCommandBody {
-  seriesId: number;
+  platformId: number;
   destinationPath: string;
 }
 
@@ -68,7 +68,7 @@ export interface LibraryIntegrityCommandBody extends BaseCommandBody {
 export interface ManualImportCommandBody extends BaseCommandBody {
   files: Array<{
     path: string;
-    seriesId: number;
+    platformId: number;
     gameIds: number[];
     quality: Record<string, unknown>;
     language: Record<string, unknown>;
@@ -92,9 +92,9 @@ export type CommandBody =
 export interface NewCommandBody {
   name: string;
   priority?: CommandPriority;
-  seriesId?: number;
-  seriesIds?: number[];
-  seasonNumber?: number;
+  platformId?: number;
+  platformIds?: number[];
+  regionNumber?: number;
   gameIds?: number[];
   files?: number[] | InteractiveImportCommandOptions[];
   destinationPath?: string;

@@ -83,7 +83,7 @@ namespace Controllarr.Core.Test.MetadataSource.Game
 
             tuple.Item1.Title.Should().Be("Nintendo Game Boy Advance");
             tuple.Item1.Seasons.Should().NotBeEmpty();
-            tuple.Item1.Seasons.Should().OnlyContain(s => tuple.Item2.Any(e => e.RegionNumber == s.SeasonNumber));
+            tuple.Item1.Seasons.Should().OnlyContain(s => tuple.Item2.Any(e => e.RegionNumber == s.RegionNumber));
             tuple.Item2.Should().NotBeEmpty();
             tuple.Item2.Should().Contain(e => e.Title.Contains("Pokemon - Emerald Version") && e.RegionNumber == GameCatalogProxy.RegionUsa);
         }
@@ -2384,7 +2384,7 @@ game (
             Subject.TryGetPlatformEntryBySlug("gb", out var gbPlatform).Should().BeTrue();
 
             var searchResults = Subject.SearchForNewSeries("SNES", Language.English);
-            searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionTranslations && s.Title == "Translations");
+            searchResults.First().Seasons.Should().Contain(s => s.RegionNumber == GameCatalogProxy.RegionTranslations && s.Title == "Translations");
 
             var snesTrans = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(snesPlatform, "Bahamut Lagoon (Japan) [T-En by DeJap]", 1996, "ROM Hacks");
             var gbTrans = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(gbPlatform, "Kaeru no Tame ni Kane wa Naru (Japan) (English Translation)", 1992, "SmokeMonster HTGDB / SMDB");
@@ -2418,7 +2418,7 @@ game (
             Subject.TryGetPlatformEntryBySlug("nes", out var nesPlatform).Should().BeTrue();
 
             var searchResults = Subject.SearchForNewSeries("NES", Language.English);
-            searchResults.First().Seasons.Should().Contain(s => s.SeasonNumber == GameCatalogProxy.RegionAftermarketAndHomebrew && s.Title == "Aftermarket & Homebrew");
+            searchResults.First().Seasons.Should().Contain(s => s.RegionNumber == GameCatalogProxy.RegionAftermarketAndHomebrew && s.Title == "Aftermarket & Homebrew");
 
             var aftermarketEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(nesPlatform, "Micro Mages (World) (Aftermarket)", 2019, "No-Intro");
             var homebrewEntry = GameCatalogProxy.CreateCatalogEntryFromNoIntroName(nesPlatform, "Blade Buster (World) (Homebrew)", 2010, "SmokeMonster HTGDB / SMDB");

@@ -4,7 +4,7 @@ namespace Controllarr.Core.MediaFiles.Commands
 {
     public class RescanPlatformCommand : Command
     {
-        public int? SeriesId { get; set; }
+        public int? PlatformId { get; set; }
 
         public override bool SendUpdatesToClient => true;
         public override bool IsLibraryRefreshOrScan => true;
@@ -13,9 +13,9 @@ namespace Controllarr.Core.MediaFiles.Commands
         {
         }
 
-        public RescanPlatformCommand(int seriesId)
+        public RescanPlatformCommand(int platformId)
         {
-            SeriesId = seriesId;
+            PlatformId = platformId;
         }
     }
 }

@@ -29,10 +29,10 @@ import styles from './GameRow.module.css';
 
 interface GameRowProps {
   id: number;
-  seriesId: number;
+  platformId: number;
   romFileId?: number;
   monitored: boolean;
-  seasonNumber: number;
+  regionNumber: number;
   gameNumber: number;
   absoluteGameNumber?: number;
   sceneSeasonNumber?: number;
@@ -61,10 +61,10 @@ interface GameRowProps {
 
 function GameRow({
   id,
-  seriesId,
+  platformId,
   romFileId,
   monitored,
-  seasonNumber,
+  regionNumber,
   releaseDate,
   releaseDateUtc,
   runtime,
@@ -81,7 +81,7 @@ function GameRow({
   columns,
   onMonitorGamePress,
 }: GameRowProps) {
-  const series = useSingleSeries(seriesId);
+  const series = useSingleSeries(platformId);
   const platformTitle = series?.titleSlug || series?.title;
   const romFile = useRomFile(romFileId);
   const [isAchievementsModalOpen, setIsAchievementsModalOpen] = useState(false);
@@ -94,11 +94,11 @@ function GameRow({
     () =>
       getGameAchievementSummary(
         title,
-        seasonNumber,
+        regionNumber,
         raLibraryVersion,
         platformTitle
       ),
-    [title, seasonNumber, raLibraryVersion, platformTitle]
+    [title, regionNumber, raLibraryVersion, platformTitle]
   );
 
   const handleToggleGroupExpandPress = useCallback(() => {
@@ -195,7 +195,7 @@ function GameRow({
             <TableRowCell key={name} className={styles.title}>
               <GameTitleLink
                 gameId={id}
-                seriesId={seriesId}
+                platformId={platformId}
                 gameTitle={title}
                 gameEntity="games"
                 showOpenSeriesButton={false}
@@ -385,7 +385,7 @@ function GameRow({
         }
 
         if (name === 'status') {
-          const isPatchCategory = seasonNumber === 10 || seasonNumber === 11;
+          const isPatchCategory = regionNumber === 10 || regionNumber === 11;
 
           return (
             <TableRowCell key={name} className={styles.status}>
@@ -407,7 +407,7 @@ function GameRow({
                   aria-label="Open in ROM Patcher"
                   onPress={() => {
                     const params = new URLSearchParams({
-                      seriesId: String(seriesId),
+                      platformId: String(platformId),
                       title,
                     });
 
@@ -429,7 +429,7 @@ function GameRow({
               key={name}
               gameId={id}
               gameEntity="games"
-              seriesId={seriesId}
+              platformId={platformId}
               gameTitle={title}
               romFileId={romFileId}
               showOpenSeriesButton={false}

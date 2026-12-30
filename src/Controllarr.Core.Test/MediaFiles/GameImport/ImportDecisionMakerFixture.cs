@@ -281,7 +281,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
 
             decisions.Should().ContainSingle();
             decisions[0].Approved.Should().BeTrue();
-            decisions[0].LocalEpisode.SeasonNumber.Should().Be(2);
+            decisions[0].LocalEpisode.RegionNumber.Should().Be(2);
             decisions[0].LocalEpisode.Episodes.Should().ContainSingle().Which.Id.Should().Be(10);
         }
 
@@ -309,7 +309,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
 
             decisions.Should().ContainSingle();
             decisions[0].Approved.Should().BeTrue();
-            decisions[0].LocalEpisode.SeasonNumber.Should().Be(2);
+            decisions[0].LocalEpisode.RegionNumber.Should().Be(2);
             decisions[0].LocalEpisode.Episodes.Should().ContainSingle().Which.Id.Should().Be(20);
         }
 

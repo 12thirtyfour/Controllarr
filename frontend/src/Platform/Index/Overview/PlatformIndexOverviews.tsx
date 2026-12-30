@@ -47,7 +47,7 @@ function Row({ index, style, data }: ListChildComponentProps<RowItemData>) {
 
   return (
     <div style={style}>
-      <PlatformIndexOverview seriesId={series.id} {...otherData} />
+      <PlatformIndexOverview platformId={series.id} {...otherData} />
     </div>
   );
 }

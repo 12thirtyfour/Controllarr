@@ -25,10 +25,10 @@ function OrganizePlatformModalContent({
   const { data: allSeries } = usePlatform();
   const executeCommand = useExecuteCommand();
   const { useSelectedIds } = useSelect<Series>();
-  const seriesIds = useSelectedIds();
+  const platformIds = useSelectedIds();
 
   const platformTitles = useMemo(() => {
-    const series = seriesIds.reduce((acc: Series[], id) => {
+    const series = platformIds.reduce((acc: Series[], id) => {
       const s = allSeries.find((s) => s.id === id);
 
       if (s) {
@@ -41,16 +41,16 @@ function OrganizePlatformModalContent({
     const sorted = orderBy(series, ['sortTitle']);
 
     return sorted.map((s) => s.title);
-  }, [allSeries, seriesIds]);
+  }, [allSeries, platformIds]);
 
   const onOrganizePress = useCallback(() => {
     executeCommand({
       name: CommandNames.RenamePlatform,
-      seriesIds,
+      platformIds,
     });
 
     onModalClose();
-  }, [seriesIds, onModalClose, executeCommand]);
+  }, [platformIds, onModalClose, executeCommand]);
 
   return (
     <ModalContent onModalClose={onModalClose}>

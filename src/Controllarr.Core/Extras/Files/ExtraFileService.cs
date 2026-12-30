@@ -16,9 +16,9 @@ namespace Controllarr.Core.Extras.Files
     public interface IExtraFileService<TExtraFile>
         where TExtraFile : ExtraFile, new()
     {
-        List<TExtraFile> GetFilesBySeries(int seriesId);
-        List<TExtraFile> GetFilesByEpisodeFile(int episodeFileId);
-        TExtraFile FindByPath(int seriesId, string path);
+        List<TExtraFile> GetFilesBySeries(int platformId);
+        List<TExtraFile> GetFilesByEpisodeFile(int romFileId);
+        TExtraFile FindByPath(int platformId, string path);
         void Upsert(TExtraFile extraFile);
         void Upsert(List<TExtraFile> extraFiles);
         void Delete(int id);
@@ -49,19 +49,19 @@ namespace Controllarr.Core.Extras.Files
             _logger = logger;
         }
 
-        public List<TExtraFile> GetFilesBySeries(int seriesId)
+        public List<TExtraFile> GetFilesBySeries(int platformId)
         {
-            return _repository.GetFilesBySeries(seriesId);
+            return _repository.GetFilesBySeries(platformId);
         }
 
-        public List<TExtraFile> GetFilesByEpisodeFile(int episodeFileId)
+        public List<TExtraFile> GetFilesByEpisodeFile(int romFileId)
         {
-            return _repository.GetFilesByEpisodeFile(episodeFileId);
+            return _repository.GetFilesByEpisodeFile(romFileId);
         }
 
-        public TExtraFile FindByPath(int seriesId, string path)
+        public TExtraFile FindByPath(int platformId, string path)
         {
-            return _repository.FindByPath(seriesId, path);
+            return _repository.FindByPath(platformId, path);
         }
 
         public void Upsert(TExtraFile extraFile)
@@ -103,7 +103,7 @@ namespace Controllarr.Core.Extras.Files
 
         public void Handle(RomFileDeletedEvent message)
         {
-            var episodeFile = message.EpisodeFile;
+            var romFile = message.RomFile;
 
             if (message.Reason == DeleteMediaFileReason.NoLinkedEpisodes)
             {
@@ -111,9 +111,9 @@ namespace Controllarr.Core.Extras.Files
             }
             else
             {
-                var series = _seriesService.GetSeries(message.EpisodeFile.PlatformId);
+                var series = _seriesService.GetSeries(message.RomFile.PlatformId);
 
-                foreach (var extra in _repository.GetFilesByEpisodeFile(episodeFile.Id))
+                foreach (var extra in _repository.GetFilesByEpisodeFile(romFile.Id))
                 {
                     var path = Path.Combine(series.Path, extra.RelativePath);
 
@@ -126,8 +126,8 @@ namespace Controllarr.Core.Extras.Files
                 }
             }
 
-            _logger.Trace("Deleting Extra from database for ROM file: {0}", episodeFile);
-            _repository.DeleteForEpisodeFile(episodeFile.Id);
+            _logger.Trace("Deleting Extra from database for ROM file: {0}", romFile);
+            _repository.DeleteForEpisodeFile(romFile.Id);
         }
     }
 }

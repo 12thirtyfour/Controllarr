@@ -24,7 +24,7 @@ import styles from './HistoryRow.module.css';
 interface HistoryRowProps {
   id: number;
   gameId: number;
-  seriesId: number;
+  platformId: number;
   languages: Language[];
   quality: QualityModel;
   qualityCutoffNotMet: boolean;
@@ -90,7 +90,7 @@ function HistoryRow(props: HistoryRowProps) {
   const {
     id,
     gameId,
-    seriesId,
+    platformId,
     languages,
     eventType,
     sourceTitle,
@@ -100,7 +100,7 @@ function HistoryRow(props: HistoryRowProps) {
     columns,
   } = props;
 
-  const platform = useSinglePlatform(seriesId);
+  const platform = useSinglePlatform(platformId);
   const game = useGame(gameId, 'games');
 
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
@@ -157,7 +157,7 @@ function HistoryRow(props: HistoryRowProps) {
               <GameTitleLink
                 gameId={gameId}
                 gameEntity={gameEntities.EPISODES}
-                seriesId={platform.id}
+                platformId={platform.id}
                 gameTitle={game.title}
                 showOpenSeriesButton={true}
               />

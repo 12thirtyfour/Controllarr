@@ -23,20 +23,20 @@ public class GameController : GameControllerWithSignalR
 
     [HttpGet]
     [Produces("application/json")]
-    public Results<Ok<List<GameResource>>, BadRequest> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> gameIds, int? romFileId, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
+    public Results<Ok<List<GameResource>>, BadRequest> GetEpisodes(int? platformId, int? regionNumber, [FromQuery]List<int> gameIds, int? romFileId, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
     {
         var includeSeries = includeSubresources.Contains(EpisodeSubresource.Series);
         var includeRomFile = includeSubresources.Contains(EpisodeSubresource.RomFile);
         var includeImages = includeSubresources.Contains(EpisodeSubresource.Images);
 
-        if (seriesId.HasValue)
+        if (platformId.HasValue)
         {
-            if (seasonNumber.HasValue)
+            if (regionNumber.HasValue)
             {
-                return TypedResults.Ok(MapToResource(_episodeService.GetEpisodesBySeason(seriesId.Value, seasonNumber.Value), includeSeries, includeRomFile, includeImages));
+                return TypedResults.Ok(MapToResource(_episodeService.GetEpisodesBySeason(platformId.Value, regionNumber.Value), includeSeries, includeRomFile, includeImages));
             }
 
-            return TypedResults.Ok(MapToResource(_episodeService.GetEpisodeBySeries(seriesId.Value), includeSeries, includeRomFile, includeImages));
+            return TypedResults.Ok(MapToResource(_episodeService.GetEpisodeBySeries(platformId.Value), includeSeries, includeRomFile, includeImages));
         }
         else if (gameIds.Any())
         {
@@ -47,7 +47,7 @@ public class GameController : GameControllerWithSignalR
             return TypedResults.Ok(MapToResource(_episodeService.GetEpisodesByFileId(romFileId.Value), includeSeries, includeRomFile, includeImages));
         }
 
-        throw new BadRequestException("seriesId or gameIds must be provided");
+        throw new BadRequestException("platformId or gameIds must be provided");
     }
 
     [HttpGet("search")]

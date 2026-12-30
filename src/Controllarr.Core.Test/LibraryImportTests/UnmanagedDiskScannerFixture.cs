@@ -189,7 +189,7 @@ namespace Controllarr.Core.Test.LibraryImportTests
             results.Should().HaveCount(1);
             results.First().Series.Title.Should().Be("Super Nintendo Entertainment System");
             results.First().Episodes.First().Title.Should().Be("EarthBound");
-            results.First().SeasonNumber.Should().Be(1);
+            results.First().RegionNumber.Should().Be(1);
             results.First().IsHighConfidenceMatch.Should().BeTrue();
         }
 
@@ -451,7 +451,7 @@ namespace Controllarr.Core.Test.LibraryImportTests
             var item = results.First();
             item.IsHighConfidenceMatch.Should().BeTrue();
             item.Name.Should().Be("Super Mario Bros.");
-            item.SeasonNumber.Should().Be(2);
+            item.RegionNumber.Should().Be(2);
             item.Episodes.Should().ContainSingle();
             item.Episodes[0].Id.Should().Be(1002);
             item.Episodes[0].FinaleType.Should().Be("Rev 1");

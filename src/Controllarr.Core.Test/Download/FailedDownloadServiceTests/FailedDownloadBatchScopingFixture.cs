@@ -80,8 +80,8 @@ namespace Controllarr.Core.Test.Download.FailedDownloadServiceTests
             Subject.ProcessFailed(tracked);
 
             published.Should().NotBeNull();
-            published.EpisodeIds.Should().BeEquivalentTo(new[] { 637612, 637608 });
-            published.EpisodeIds.Should().NotContain(637607);
+            published.GameIds.Should().BeEquivalentTo(new[] { 637612, 637608 });
+            published.GameIds.Should().NotContain(637607);
         }
     }
 }

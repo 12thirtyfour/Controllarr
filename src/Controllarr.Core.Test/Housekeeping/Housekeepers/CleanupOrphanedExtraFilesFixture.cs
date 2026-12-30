@@ -18,15 +18,15 @@ namespace Controllarr.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_delete_extra_files_that_dont_have_a_coresponding_series()
         {
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
 
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
-                                                    .With(m => m.RomFileId = episodeFile.Id)
+                                                    .With(m => m.RomFileId = romFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -40,17 +40,17 @@ namespace Controllarr.Core.Test.Housekeeping.Housekeepers
             var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
 
             Db.Insert(series);
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
                                                     .With(m => m.PlatformId = series.Id)
-                                                    .With(m => m.RomFileId = episodeFile.Id)
+                                                    .With(m => m.RomFileId = romFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);
@@ -82,17 +82,17 @@ namespace Controllarr.Core.Test.Housekeeping.Housekeepers
             var series = Builder<Platform>.CreateNew()
                                         .BuildNew();
 
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Quality = new QualityModel())
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .BuildNew();
 
             Db.Insert(series);
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var extraFile = Builder<OtherExtraFile>.CreateNew()
                                                     .With(m => m.PlatformId = series.Id)
-                                                    .With(m => m.RomFileId = episodeFile.Id)
+                                                    .With(m => m.RomFileId = romFile.Id)
                                                     .BuildNew();
 
             Db.Insert(extraFile);

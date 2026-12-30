@@ -27,7 +27,7 @@ export default function GameTitleCellContent({
     return (
       <GameTitleLink
         gameId={game.id}
-        seriesId={series.id}
+        platformId={series.id}
         gameTitle={game.title}
         gameEntity="games"
         showOpenSeriesButton={true}
@@ -48,7 +48,7 @@ export default function GameTitleCellContent({
               <div key={game.id} className={styles.row}>
                 <GameTitleLink
                   gameId={game.id}
-                  seriesId={series.id}
+                  platformId={series.id}
                   gameTitle={game.title}
                   gameEntity="games"
                   showOpenSeriesButton={true}

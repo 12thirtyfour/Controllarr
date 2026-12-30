@@ -4,13 +4,13 @@ import { RomFileContext } from 'RomFile/RomFileProvider';
 import useRomFiles from 'RomFile/useRomFiles';
 
 function PlatformDetailsProvider({
-  seriesId,
+  platformId,
   children,
-}: PropsWithChildren<{ seriesId: number }>) {
-  const { data } = useRomFiles({ seriesId });
+}: PropsWithChildren<{ platformId: number }>) {
+  const { data } = useRomFiles({ platformId });
 
   return (
-    <QueueDetailsProvider seriesId={seriesId}>
+    <QueueDetailsProvider platformId={platformId}>
       <RomFileContext.Provider value={data}>{children}</RomFileContext.Provider>
     </QueueDetailsProvider>
   );

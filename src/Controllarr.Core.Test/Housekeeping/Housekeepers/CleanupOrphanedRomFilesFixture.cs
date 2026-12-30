@@ -18,12 +18,12 @@ namespace Controllarr.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_delete_orphaned_episode_files()
         {
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .With(h => h.Quality = new QualityModel())
                 .BuildNew();
 
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
             Subject.Clean();
             AllStoredModels.Should().BeEmpty();
         }
@@ -31,16 +31,16 @@ namespace Controllarr.Core.Test.Housekeeping.Housekeepers
         [Test]
         public void should_not_delete_unorphaned_episode_files()
         {
-            var episodeFiles = Builder<RomFile>.CreateListOfSize(2)
+            var romFiles = Builder<RomFile>.CreateListOfSize(2)
                 .All()
                 .With(h => h.Languages = new List<Language> { Language.English })
                 .With(h => h.Quality = new QualityModel())
                 .BuildListOfNew();
 
-            Db.InsertMany(episodeFiles);
+            Db.InsertMany(romFiles);
 
             var episode = Builder<Game>.CreateNew()
-                .With(e => e.RomFileId = episodeFiles.First().Id)
+                .With(e => e.RomFileId = romFiles.First().Id)
                 .BuildNew();
 
             Db.Insert(episode);

@@ -20,10 +20,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         {
             _remoteGame.ParsedGameInfo = new ParsedGameInfo
             {
-                SeasonNumbers = [5]
+                RegionNumbers = [5]
             };
 
-            _searchCriteria.SeasonNumber = 5;
+            _searchCriteria.RegionNumber = 5;
             _information = new ReleaseDecisionInformation(false, _searchCriteria);
         }
 
@@ -36,7 +36,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         [Test]
         public void should_return_false_if_season_does_not_match()
         {
-            _searchCriteria.SeasonNumber = 10;
+            _searchCriteria.RegionNumber = 10;
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }
@@ -44,8 +44,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         [Test]
         public void should_return_true_if_searched_season_is_within_multi_season_pack_range()
         {
-            _remoteGame.ParsedGameInfo.SeasonNumbers = [1, 2, 3, 4, 5];
-            _searchCriteria.SeasonNumber = 3;
+            _remoteGame.ParsedGameInfo.RegionNumbers = [1, 2, 3, 4, 5];
+            _searchCriteria.RegionNumber = 3;
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
@@ -53,8 +53,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         [Test]
         public void should_return_false_if_searched_season_is_outside_multi_season_pack_range()
         {
-            _remoteGame.ParsedGameInfo.SeasonNumbers = [1, 2, 3, 4, 5];
-            _searchCriteria.SeasonNumber = 7;
+            _remoteGame.ParsedGameInfo.RegionNumbers = [1, 2, 3, 4, 5];
+            _searchCriteria.RegionNumber = 7;
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }
@@ -62,8 +62,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         [Test]
         public void should_return_true_if_is_a_platform_collection_search()
         {
-            _remoteGame.ParsedGameInfo.SeasonNumbers = [3];
-            _searchCriteria.SeasonNumber = 0;
+            _remoteGame.ParsedGameInfo.RegionNumbers = [3];
+            _searchCriteria.RegionNumber = 0;
             _searchCriteria.IsPlatformCollectionSearch = true;
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();

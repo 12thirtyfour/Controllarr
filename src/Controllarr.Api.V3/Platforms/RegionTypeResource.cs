@@ -8,7 +8,7 @@ namespace Controllarr.Api.V3.Platforms
     {
         public string Name { get; set; }
         public string Type { get; set; }
-        public List<int> SeasonNumbers { get; set; }
+        public List<int> RegionNumbers { get; set; }
         public int EpisodeCount { get; set; }
     }
 
@@ -29,7 +29,7 @@ namespace Controllarr.Api.V3.Platforms
             {
                 Name = model.Name,
                 Type = model.Type,
-                SeasonNumbers = model.SeasonNumbers,
+                RegionNumbers = model.RegionNumbers,
                 EpisodeCount = model.EpisodeCount
             };
         }
@@ -45,7 +45,7 @@ namespace Controllarr.Api.V3.Platforms
             {
                 Name = resource.Name,
                 Type = resource.Type,
-                SeasonNumbers = resource.SeasonNumbers,
+                RegionNumbers = resource.RegionNumbers,
                 EpisodeCount = resource.EpisodeCount
             };
         }

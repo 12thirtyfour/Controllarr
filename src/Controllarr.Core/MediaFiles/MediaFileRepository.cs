@@ -7,11 +7,11 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IMediaFileRepository : IBasicRepository<RomFile>
     {
-        List<RomFile> GetFilesBySeries(int seriesId);
-        List<RomFile> GetFilesBySeriesIds(List<int> seriesIds);
-        List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber);
-        List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath);
-        void DeleteForSeries(List<int> seriesIds);
+        List<RomFile> GetFilesBySeries(int platformId);
+        List<RomFile> GetFilesBySeriesIds(List<int> platformIds);
+        List<RomFile> GetFilesBySeason(int platformId, int regionNumber);
+        List<RomFile> GetFilesWithRelativePath(int platformId, string relativePath);
+        void DeleteForSeries(List<int> platformIds);
     }
 
     public class MediaFileRepository : BasicRepository<RomFile>, IMediaFileRepository
@@ -21,30 +21,30 @@ namespace Controllarr.Core.MediaFiles
         {
         }
 
-        public List<RomFile> GetFilesBySeries(int seriesId)
+        public List<RomFile> GetFilesBySeries(int platformId)
         {
-            return Query(c => c.PlatformId == seriesId).ToList();
+            return Query(c => c.PlatformId == platformId).ToList();
         }
 
-        public List<RomFile> GetFilesBySeriesIds(List<int> seriesIds)
+        public List<RomFile> GetFilesBySeriesIds(List<int> platformIds)
         {
-            return Query(c => seriesIds.Contains(c.PlatformId)).ToList();
+            return Query(c => platformIds.Contains(c.PlatformId)).ToList();
         }
 
-        public List<RomFile> GetFilesBySeason(int seriesId, int seasonNumber)
+        public List<RomFile> GetFilesBySeason(int platformId, int regionNumber)
         {
-            return Query(c => c.PlatformId == seriesId && c.RegionNumber == seasonNumber).ToList();
+            return Query(c => c.PlatformId == platformId && c.RegionNumber == regionNumber).ToList();
         }
 
-        public List<RomFile> GetFilesWithRelativePath(int seriesId, string relativePath)
+        public List<RomFile> GetFilesWithRelativePath(int platformId, string relativePath)
         {
-            return Query(c => c.PlatformId == seriesId && c.RelativePath == relativePath)
+            return Query(c => c.PlatformId == platformId && c.RelativePath == relativePath)
                         .ToList();
         }
 
-        public void DeleteForSeries(List<int> seriesIds)
+        public void DeleteForSeries(List<int> platformIds)
         {
-            Delete(x => seriesIds.Contains(x.PlatformId));
+            Delete(x => platformIds.Contains(x.PlatformId));
         }
     }
 }

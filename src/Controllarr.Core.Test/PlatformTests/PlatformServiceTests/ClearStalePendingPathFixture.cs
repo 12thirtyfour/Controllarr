@@ -64,7 +64,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                     new CommandModel
                     {
                         Status = CommandStatus.Started,
-                        Body = new MovePlatformCommand { SeriesId = genuineSeries.Id }
+                        Body = new MovePlatformCommand { PlatformId = genuineSeries.Id }
                     }
                 });
 

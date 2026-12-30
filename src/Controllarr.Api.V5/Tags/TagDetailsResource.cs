@@ -9,7 +9,7 @@ public class TagDetailsResource : RestResource
     public List<int> NotificationIds { get; set; } = [];
     public List<int> IndexerIds { get; set; } = [];
     public List<int> DownloadClientIds { get; set; } = [];
-    public List<int> SeriesIds { get; set; } = [];
+    public List<int> PlatformIds { get; set; } = [];
 }
 
 public static class TagDetailsResourceMapper
@@ -23,7 +23,7 @@ public static class TagDetailsResourceMapper
             NotificationIds = model.NotificationIds,
             IndexerIds = model.IndexerIds,
             DownloadClientIds = model.DownloadClientIds,
-            SeriesIds = model.SeriesIds
+            PlatformIds = model.PlatformIds
         };
     }
 

@@ -16,8 +16,8 @@ namespace Controllarr.Core.Blocklisting
 {
     public interface IBlocklistService
     {
-        bool Blocklisted(int seriesId, ReleaseInfo release);
-        bool BlocklistedTorrentHash(int seriesId, string hash);
+        bool Blocklisted(int platformId, ReleaseInfo release);
+        bool BlocklistedTorrentHash(int platformId, string hash);
         PagingSpec<Blocklist> Paged(PagingSpec<Blocklist> pagingSpec);
         void Block(RemoteGame remoteGame, string message, string source);
         void Delete(int id);
@@ -36,7 +36,7 @@ namespace Controllarr.Core.Blocklisting
             _blocklistRepository = blocklistRepository;
         }
 
-        public bool Blocklisted(int seriesId, ReleaseInfo release)
+        public bool Blocklisted(int platformId, ReleaseInfo release)
         {
             if (release.DownloadProtocol == DownloadProtocol.Torrent)
             {
@@ -47,31 +47,31 @@ namespace Controllarr.Core.Blocklisting
 
                 if (torrentInfo.InfoHash.IsNotNullOrWhiteSpace())
                 {
-                    var blocklistedByTorrentInfohash = _blocklistRepository.BlocklistedByTorrentInfoHash(seriesId, torrentInfo.InfoHash);
+                    var blocklistedByTorrentInfohash = _blocklistRepository.BlocklistedByTorrentInfoHash(platformId, torrentInfo.InfoHash);
 
                     return blocklistedByTorrentInfohash.Any(b => SameTorrent(b, torrentInfo));
                 }
 
-                return _blocklistRepository.BlocklistedByTitle(seriesId, release.Title)
+                return _blocklistRepository.BlocklistedByTitle(platformId, release.Title)
                     .Where(b => b.Protocol == DownloadProtocol.Torrent)
                     .Any(b => SameTorrent(b, torrentInfo));
             }
 
             if (release.DownloadProtocol == DownloadProtocol.Http)
             {
-                return _blocklistRepository.BlocklistedByTitle(seriesId, release.Title)
+                return _blocklistRepository.BlocklistedByTitle(platformId, release.Title)
                     .Where(b => b.Protocol == DownloadProtocol.Http)
                     .Any(b => SameReleaseByTitleSizeOrDate(b, release));
             }
 
-            return _blocklistRepository.BlocklistedByTitle(seriesId, release.Title)
+            return _blocklistRepository.BlocklistedByTitle(platformId, release.Title)
                 .Where(b => b.Protocol == DownloadProtocol.Usenet)
                 .Any(b => SameNzb(b, release) || SameReleaseByTitleSizeOrDate(b, release));
         }
 
-        public bool BlocklistedTorrentHash(int seriesId, string hash)
+        public bool BlocklistedTorrentHash(int platformId, string hash)
         {
-            return _blocklistRepository.BlocklistedByTorrentInfoHash(seriesId, hash).Any(b =>
+            return _blocklistRepository.BlocklistedByTorrentInfoHash(platformId, hash).Any(b =>
                 b.TorrentInfoHash.Equals(hash, StringComparison.InvariantCultureIgnoreCase));
         }
 
@@ -161,8 +161,8 @@ namespace Controllarr.Core.Blocklisting
 
             var blocklist = new Blocklist
             {
-                PlatformId = message.SeriesId,
-                GameIds = message.EpisodeIds,
+                PlatformId = message.PlatformId,
+                GameIds = message.GameIds,
                 SourceTitle = message.SourceTitle,
                 Quality = message.Quality,
                 Date = DateTime.UtcNow,

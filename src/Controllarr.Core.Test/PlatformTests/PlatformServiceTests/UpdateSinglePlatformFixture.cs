@@ -45,7 +45,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
             var result = Subject.UpdateSeries(_series, _series.Path, destinationPath, true);
 
             Mocker.GetMock<IManageCommandQueue>()
-                .Verify(v => v.Push(It.Is<MovePlatformCommand>(c => c.SeriesId == _series.Id && c.SourcePath == _series.Path && c.DestinationPath == destinationPath), It.IsAny<CommandPriority>(), CommandTrigger.Manual), Times.Once());
+                .Verify(v => v.Push(It.Is<MovePlatformCommand>(c => c.PlatformId == _series.Id && c.SourcePath == _series.Path && c.DestinationPath == destinationPath), It.IsAny<CommandPriority>(), CommandTrigger.Manual), Times.Once());
 
             result.Path.Should().Be(@"C:\Test\source".AsOsAgnostic());
             result.PendingPath.Should().Be(destinationPath);
@@ -64,7 +64,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                     new CommandModel
                     {
                         Status = CommandStatus.Started,
-                        Body = new MovePlatformCommand { SeriesId = _series.Id }
+                        Body = new MovePlatformCommand { PlatformId = _series.Id }
                     }
                 });
 
@@ -95,7 +95,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
             result.PendingPath.Should().Be(newDestinationPath);
 
             Mocker.GetMock<IManageCommandQueue>()
-                .Verify(v => v.Push(It.Is<MovePlatformCommand>(c => c.SeriesId == _series.Id), It.IsAny<CommandPriority>(), CommandTrigger.Manual), Times.Once());
+                .Verify(v => v.Push(It.Is<MovePlatformCommand>(c => c.PlatformId == _series.Id), It.IsAny<CommandPriority>(), CommandTrigger.Manual), Times.Once());
         }
 
         [Test]
@@ -136,7 +136,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                     new CommandModel
                     {
                         Status = CommandStatus.Started,
-                        Body = new MovePlatformCommand { SeriesId = _series.Id }
+                        Body = new MovePlatformCommand { PlatformId = _series.Id }
                     }
                 });
 

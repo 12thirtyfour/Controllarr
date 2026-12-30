@@ -28,7 +28,7 @@ public class MissingController : GameControllerWithSignalR
         [FromQuery] PagingRequestResource paging,
         [FromQuery] bool monitored = true,
         [FromQuery] bool includeSpecials = true,
-        [FromQuery] List<int>? seriesIds = null,
+        [FromQuery] List<int>? platformIds = null,
         [FromQuery] List<int>? qualityProfileIds = null,
         [FromQuery] List<SeriesTypes>? seriesType = null,
         [FromQuery] HashSet<int>? seriesTags = null,
@@ -54,9 +54,9 @@ public class MissingController : GameControllerWithSignalR
             pagingSpec.FilterExpressions.Add(v => v.Monitored == false || v.Platform.Monitored == false);
         }
 
-        if (seriesIds?.Any() == true)
+        if (platformIds?.Any() == true)
         {
-            pagingSpec.FilterExpressions.Add(e => seriesIds.Contains(e.PlatformId));
+            pagingSpec.FilterExpressions.Add(e => platformIds.Contains(e.PlatformId));
         }
 
         if (qualityProfileIds?.Any() == true)

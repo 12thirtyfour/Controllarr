@@ -12,7 +12,7 @@ interface GameDetails {
 }
 
 interface PlatformDetails {
-  seriesId: number;
+  platformId: number;
 }
 
 interface AllDetails {
@@ -70,8 +70,8 @@ export interface SeriesQueueDetails {
 }
 
 export function useQueueDetailsForSeries(
-  seriesId: number,
-  seasonNumber?: number
+  platformId: number,
+  regionNumber?: number
 ) {
   const queue = useContext(QueueDetailsContext);
 
@@ -84,14 +84,14 @@ export function useQueueDetailsForSeries(
       (acc: SeriesQueueDetails, item) => {
         if (
           item.trackedDownloadState === 'imported' ||
-          item.seriesId !== seriesId
+          item.platformId !== platformId
         ) {
           return acc;
         }
 
         if (
-          seasonNumber != null &&
-          !item.seasonNumbers?.includes(seasonNumber)
+          regionNumber != null &&
+          !item.regionNumbers?.includes(regionNumber)
         ) {
           return acc;
         }
@@ -106,7 +106,7 @@ export function useQueueDetailsForSeries(
         gamesWithFiles: 0,
       }
     );
-  }, [seriesId, seasonNumber, queue]);
+  }, [platformId, regionNumber, queue]);
 }
 
 export const useQueueDetails = () => {

@@ -171,7 +171,7 @@ namespace Controllarr.Core.Notifications
                 Message = GetMessage(message.EpisodeInfo.Series, message.EpisodeInfo.Episodes, message.EpisodeInfo.Quality),
                 Series = message.EpisodeInfo.Series,
                 EpisodeInfo = message.EpisodeInfo,
-                EpisodeFile = message.ImportedEpisode,
+                RomFile = message.ImportedEpisode,
                 OldFiles = message.OldFiles,
                 SourcePath = message.EpisodeInfo.Path,
                 DownloadClientInfo = message.DownloadClientInfo,
@@ -205,20 +205,20 @@ namespace Controllarr.Core.Notifications
             var series = message.TrackedDownload.RemoteGame.Series;
             var episodes = message.TrackedDownload.RemoteGame.Episodes;
             var parsedGameInfo = message.TrackedDownload.RemoteGame.ParsedGameInfo;
-            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
-            if (episodeFiles.Count == 0)
+            var romFiles = message.RomFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
+            if (romFiles.Count == 0)
             {
                 _logger.Debug("Skipping Import Complete notification for '{0}' because no new ROM files were imported.", message.TrackedDownload?.DownloadItem?.Title);
                 return;
             }
 
-            var importedGames = episodeFiles
+            var importedGames = romFiles
                 .SelectMany(f => f.Games?.Value ?? Enumerable.Empty<Game>())
                 .Where(g => g != null)
                 .ToList();
             var effectiveEpisodes = importedGames.Count > 0 ? importedGames : episodes;
 
-            var destinationPaths = episodeFiles
+            var destinationPaths = romFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
                     ? Path.Join(series.Path, e.RelativePath)
@@ -232,7 +232,7 @@ namespace Controllarr.Core.Notifications
                     : GetMessage(series, effectiveEpisodes, parsedGameInfo?.Quality),
                 Series = series,
                 Episodes = effectiveEpisodes,
-                EpisodeFiles = episodeFiles,
+                RomFiles = romFiles,
                 DownloadClientInfo = message.TrackedDownload.DownloadItem.DownloadClientInfo,
                 DownloadId = message.TrackedDownload.DownloadItem.DownloadId,
                 Release = message.Release,
@@ -268,20 +268,20 @@ namespace Controllarr.Core.Notifications
             var series = message.Series;
             var episodes = message.Episodes;
             var parsedGameInfo = message.ParsedGameInfo;
-            var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
-            if (episodeFiles.Count == 0)
+            var romFiles = message.RomFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
+            if (romFiles.Count == 0)
             {
                 _logger.Debug("Skipping Import Complete notification for '{0}' because no new ROM files were imported.", message.SourcePath ?? message.Series?.Title);
                 return;
             }
 
-            var importedGames = episodeFiles
+            var importedGames = romFiles
                 .SelectMany(f => f.Games?.Value ?? Enumerable.Empty<Game>())
                 .Where(g => g != null)
                 .ToList();
             var effectiveEpisodes = importedGames.Count > 0 ? importedGames : episodes;
 
-            var destinationPaths = episodeFiles
+            var destinationPaths = romFiles
                 .Where(e => e.RelativePath.IsNotNullOrWhiteSpace() || e.Path.IsNotNullOrWhiteSpace())
                 .Select(e => e.RelativePath.IsNotNullOrWhiteSpace() && series?.Path.IsNotNullOrWhiteSpace() == true
                     ? Path.Join(series.Path, e.RelativePath)
@@ -295,7 +295,7 @@ namespace Controllarr.Core.Notifications
                     : GetMessage(series, effectiveEpisodes, parsedGameInfo?.Quality),
                 Series = series,
                 Episodes = effectiveEpisodes,
-                EpisodeFiles = episodeFiles,
+                RomFiles = romFiles,
                 SourcePath = message.SourcePath,
                 SourceTitle = parsedGameInfo?.ReleaseTitle,
                 DestinationPath = destinationPaths.Any() ? destinationPaths.GetLongestCommonPath() : series?.Path,
@@ -420,7 +420,7 @@ namespace Controllarr.Core.Notifications
 
         public void Handle(RomFileDeletedEvent message)
         {
-            if (message.EpisodeFile.Games.Value.Empty())
+            if (message.RomFile.Games.Value.Empty())
             {
                 _logger.Trace("Skipping notification for deleted file without a game (game metadata was removed)");
 
@@ -428,9 +428,9 @@ namespace Controllarr.Core.Notifications
             }
 
             var deleteMessage = new GameDeleteMessage();
-            deleteMessage.Message = GetMessage(message.EpisodeFile.Platform, message.EpisodeFile.Games, message.EpisodeFile.Quality);
-            deleteMessage.Series = message.EpisodeFile.Platform;
-            deleteMessage.EpisodeFile = message.EpisodeFile;
+            deleteMessage.Message = GetMessage(message.RomFile.Platform, message.RomFile.Games, message.RomFile.Quality);
+            deleteMessage.Series = message.RomFile.Platform;
+            deleteMessage.RomFile = message.RomFile;
             deleteMessage.Reason = message.Reason;
 
             foreach (var notification in _notificationFactory.OnEpisodeFileDeleteEnabled())
@@ -439,7 +439,7 @@ namespace Controllarr.Core.Notifications
                 {
                     if (message.Reason != MediaFiles.DeleteMediaFileReason.Upgrade || ((NotificationDefinition)notification.Definition).OnEpisodeFileDeleteForUpgrade)
                     {
-                        if (ShouldHandleSeries(notification.Definition, deleteMessage.EpisodeFile.Platform))
+                        if (ShouldHandleSeries(notification.Definition, deleteMessage.RomFile.Platform))
                         {
                             notification.OnEpisodeFileDelete(deleteMessage);
                             _notificationStatusService.RecordSuccess(notification.Definition.Id);

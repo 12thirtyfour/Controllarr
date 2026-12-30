@@ -48,7 +48,7 @@ namespace Controllarr.Core.MediaFiles.Patching
 
     public class RomHackAcquireRequest
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public int? TargetEpisodeId { get; set; }
         public int? BaseEpisodeFileId { get; set; }
         public string BaseRomPath { get; set; }
@@ -77,8 +77,8 @@ namespace Controllarr.Core.MediaFiles.Patching
         public string BaseRomCrc32 { get; set; }
         public string OutputCrc32 { get; set; }
         public string OutputSha1 { get; set; }
-        public int? EpisodeId { get; set; }
-        public int? EpisodeFileId { get; set; }
+        public int? GameId { get; set; }
+        public int? RomFileId { get; set; }
         public string Message { get; set; }
     }
 
@@ -280,7 +280,7 @@ namespace Controllarr.Core.MediaFiles.Patching
             {
                 var attempt = AcquireAndCreate(new RomHackAcquireRequest
                 {
-                    SeriesId = series.Id,
+                    PlatformId = series.Id,
                     TargetEpisodeId = episode.Id,
                     Title = episode.Title,
                     DownloadUrl = candidate.DownloadUrl,
@@ -332,23 +332,23 @@ namespace Controllarr.Core.MediaFiles.Patching
 
         public RomHackAcquireResult AcquireAndCreate(RomHackAcquireRequest request)
         {
-            if (request == null || request.SeriesId <= 0 ||
+            if (request == null || request.PlatformId <= 0 ||
                 (string.IsNullOrWhiteSpace(request.DownloadUrl) && string.IsNullOrWhiteSpace(request.PageUrl)))
             {
                 return new RomHackAcquireResult
                 {
                     Success = false,
-                    Message = "SeriesId and DownloadUrl are required."
+                    Message = "PlatformId and DownloadUrl are required."
                 };
             }
 
-            var series = _seriesService.GetSeries(request.SeriesId);
+            var series = _seriesService.GetSeries(request.PlatformId);
             if (series == null)
             {
                 return new RomHackAcquireResult
                 {
                     Success = false,
-                    Message = $"Platform {request.SeriesId} not found."
+                    Message = $"Platform {request.PlatformId} not found."
                 };
             }
 
@@ -478,9 +478,9 @@ namespace Controllarr.Core.MediaFiles.Patching
                             Success = true,
                             PatchFormat = "Homebrew",
                             PatchDownloadUrl = effectiveDownloadUrl,
-                            OutputRomPath = imported.EpisodeFile?.RelativePath,
-                            EpisodeId = imported.EpisodeFile?.Games.Value?.FirstOrDefault()?.Id,
-                            EpisodeFileId = imported.EpisodeFile?.Id,
+                            OutputRomPath = imported.RomFile?.RelativePath,
+                            GameId = imported.RomFile?.Games.Value?.FirstOrDefault()?.Id,
+                            RomFileId = imported.RomFile?.Id,
                             Message = $"Imported homebrew '{request.Title}' into {series.Title}."
                         };
                     }
@@ -488,7 +488,7 @@ namespace Controllarr.Core.MediaFiles.Patching
 
                 var patchRequest = new RomPatchRequestModel
                 {
-                    SeriesId = series.Id,
+                    PlatformId = series.Id,
                     TargetEpisodeId = request.TargetEpisodeId,
                     BaseEpisodeFileId = request.BaseEpisodeFileId,
                     BaseRomPath = request.BaseRomPath,
@@ -522,8 +522,8 @@ namespace Controllarr.Core.MediaFiles.Patching
                         OutputRomPath = patchResult.OutputRomPath,
                         OutputCrc32 = patchResult.OutputCrc32,
                         OutputSha1 = patchResult.OutputSha1,
-                        EpisodeId = patchResult.EpisodeId,
-                        EpisodeFileId = patchResult.EpisodeFileId,
+                        GameId = patchResult.GameId,
+                        RomFileId = patchResult.RomFileId,
                         Message = message
                     };
                 }
@@ -724,7 +724,7 @@ namespace Controllarr.Core.MediaFiles.Patching
             string sourceName,
             string message)
         {
-            var gameId = patchResult.EpisodeId ?? request.TargetEpisodeId;
+            var gameId = patchResult.GameId ?? request.TargetEpisodeId;
             if (_historyRepository == null || !gameId.HasValue || gameId.Value <= 0)
             {
                 return;
@@ -747,9 +747,9 @@ namespace Controllarr.Core.MediaFiles.Patching
                     Languages = new List<Language> { Language.English }
                 };
 
-                if (patchResult.EpisodeFileId.HasValue)
+                if (patchResult.RomFileId.HasValue)
                 {
-                    history.Data["FileId"] = patchResult.EpisodeFileId.Value.ToString();
+                    history.Data["FileId"] = patchResult.RomFileId.Value.ToString();
                 }
 
                 history.Data["DroppedPath"] = effectiveDownloadUrl ?? string.Empty;

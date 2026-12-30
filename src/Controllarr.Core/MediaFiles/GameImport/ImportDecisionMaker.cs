@@ -154,8 +154,8 @@ namespace Controllarr.Core.MediaFiles.GameImport
                     {
                         ReleaseTitle = downloadClientItem.Title,
                         SeriesTitle = trackedDownload.RemoteGame.Series?.Title,
-                        SeasonNumber = trackedDownload.RemoteGame.Episodes.First().RegionNumber,
-                        EpisodeNumbers = trackedDownload.RemoteGame.Episodes.Select(e => e.GameNumber).ToArray(),
+                        RegionNumber = trackedDownload.RemoteGame.Episodes.First().RegionNumber,
+                        GameNumbers = trackedDownload.RemoteGame.Episodes.Select(e => e.GameNumber).ToArray(),
                         Quality = trackedDownload.RemoteGame.ParsedGameInfo?.Quality ?? new Qualities.QualityModel(Qualities.Quality.Unknown),
                         Languages = trackedDownload.RemoteGame.Languages
                     };
@@ -171,7 +171,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
                         Quality = parsedRom?.Quality ?? new Qualities.QualityModel(Qualities.Quality.Unknown),
                         Languages = LanguageParser.ParseLanguages(Path.GetFileName(localEpisode.Path)),
                         FullSeason = false,
-                        EpisodeNumbers = Array.Empty<int>()
+                        GameNumbers = Array.Empty<int>()
                     };
                 }
 
@@ -359,7 +359,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
                 }
             }
 
-            if (localEpisode.FileEpisodeInfo?.SeasonNumber is int fileSeason && distinctRegions.Contains(fileSeason))
+            if (localEpisode.FileEpisodeInfo?.RegionNumber is int fileSeason && distinctRegions.Contains(fileSeason))
             {
                 selectedRegion = fileSeason;
             }

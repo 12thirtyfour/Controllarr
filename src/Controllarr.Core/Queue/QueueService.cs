@@ -93,7 +93,7 @@ namespace Controllarr.Core.Queue
             var queue = new Queue
             {
                 Series = trackedDownload.RemoteGame?.Series,
-                SeasonNumber = trackedDownload.RemoteGame?.MappedSeasonNumber,
+                RegionNumber = trackedDownload.RemoteGame?.MappedSeasonNumber,
                 Episodes = episodes,
                 Languages = trackedDownload.RemoteGame?.Languages ?? new List<Language> { Language.Unknown },
                 Quality = trackedDownload.RemoteGame?.ParsedGameInfo.Quality ?? new QualityModel(Quality.Unknown),

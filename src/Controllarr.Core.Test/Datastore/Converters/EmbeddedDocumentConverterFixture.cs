@@ -33,26 +33,26 @@ namespace Controllarr.Core.Test.Datastore.Converters
             var parsedGameInfo = new ParsedGameInfo
             {
                 SeriesTitle = "Series Title",
-                SeasonNumbers = [1, 2, 3],
+                RegionNumbers = [1, 2, 3],
                 FullSeason = true
             };
 
             var json = Serialize(parsedGameInfo);
             var result = Deserialize(json);
 
-            result.SeasonNumbers.Should().Equal(1, 2, 3);
+            result.RegionNumbers.Should().Equal(1, 2, 3);
             result.IsMultiSeason.Should().BeTrue();
         }
 
         [Test]
         public void should_populate_season_numbers_from_legacy_season_number_json()
         {
-            var json = "{\"seriesTitle\":\"Series Title\",\"seasonNumber\":2,\"fullSeason\":true}";
+            var json = "{\"seriesTitle\":\"Series Title\",\"regionNumber\":2,\"fullSeason\":true}";
 
             var result = Deserialize(json);
 
-            result.SeasonNumbers.Should().Equal(2);
-            result.SeasonNumber.Should().Be(2);
+            result.RegionNumbers.Should().Equal(2);
+            result.RegionNumber.Should().Be(2);
             result.IsMultiSeason.Should().BeFalse();
         }
     }

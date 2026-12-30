@@ -4,8 +4,8 @@ namespace Controllarr.Core.IndexerSearch
 {
     public class RegionSearchCommand : Command
     {
-        public int SeriesId { get; set; }
-        public int SeasonNumber { get; set; }
+        public int PlatformId { get; set; }
+        public int RegionNumber { get; set; }
 
         public override bool SendUpdatesToClient => true;
     }

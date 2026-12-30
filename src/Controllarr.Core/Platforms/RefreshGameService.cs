@@ -371,7 +371,7 @@ namespace Controllarr.Core.Platforms
                 return false;
             }
 
-            var region = regions.SingleOrDefault(c => c.SeasonNumber == game.RegionNumber);
+            var region = regions.SingleOrDefault(c => c.RegionNumber == game.RegionNumber);
             return region == null || region.Monitored;
         }
 

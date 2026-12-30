@@ -208,7 +208,7 @@ namespace Controllarr.Core.MediaFiles.Patching
 
             return ApplyPatchToLibrary(new RomPatchRequestModel
             {
-                SeriesId = series.Id,
+                PlatformId = series.Id,
                 PatchFilePath = patchOrArchivePath,
                 RequireDatVerification = true
             });
@@ -276,9 +276,9 @@ namespace Controllarr.Core.MediaFiles.Patching
                 }
 
                 Platform series = null;
-                if (request.SeriesId.HasValue && request.SeriesId.Value > 0 && _seriesService != null)
+                if (request.PlatformId.HasValue && request.PlatformId.Value > 0 && _seriesService != null)
                 {
-                    series = _seriesService.GetSeries(request.SeriesId.Value);
+                    series = _seriesService.GetSeries(request.PlatformId.Value);
                 }
 
                 if (format == RomPatchFormat.Bps)
@@ -385,9 +385,9 @@ namespace Controllarr.Core.MediaFiles.Patching
                 }
 
                 Platform series = null;
-                if (request.SeriesId.HasValue && request.SeriesId.Value > 0 && _seriesService != null)
+                if (request.PlatformId.HasValue && request.PlatformId.Value > 0 && _seriesService != null)
                 {
-                    series = _seriesService.GetSeries(request.SeriesId.Value);
+                    series = _seriesService.GetSeries(request.PlatformId.Value);
                 }
 
                 long? expectedSourceSize = null;
@@ -582,7 +582,7 @@ namespace Controllarr.Core.MediaFiles.Patching
                                 AlreadyInLibrary = true,
                                 ImportedToLibrary = false,
                                 MatchedCatalogName = matchedCatalogName,
-                                EpisodeFileId = intakeCandidate.DuplicateLibraryFile?.Id,
+                                RomFileId = intakeCandidate.DuplicateLibraryFile?.Id,
                                 Message = $"Applied {formatLabel} patch onto '{baseFileName}'. Verified patched ROM '{matchedCatalogName}' (CRC32: {crc32Hex}) is already in your library."
                             };
                         }
@@ -652,8 +652,8 @@ namespace Controllarr.Core.MediaFiles.Patching
 
                             outputRomPath = commitResult.DestinationPath;
                             var importedItem = commitResult.ImportResults?.FirstOrDefault(r => r.Result == ImportResultType.Imported);
-                            createdFileId = importedItem?.EpisodeFile?.Id;
-                            createdEpisodeId = importedItem?.EpisodeFile?.Games?.Value?.FirstOrDefault()?.Id ?? intakeCandidate.MatchedGame?.Id;
+                            createdFileId = importedItem?.RomFile?.Id;
+                            createdEpisodeId = importedItem?.RomFile?.Games?.Value?.FirstOrDefault()?.Id ?? intakeCandidate.MatchedGame?.Id;
 
                             if (!commitResult.UsedDirectImportApproved &&
                                 !createdFileId.HasValue &&
@@ -700,8 +700,8 @@ namespace Controllarr.Core.MediaFiles.Patching
                             VerifiedInCatalog = true,
                             ImportedToLibrary = true,
                             MatchedCatalogName = matchedCatalogName,
-                            EpisodeId = createdEpisodeId,
-                            EpisodeFileId = createdFileId,
+                            GameId = createdEpisodeId,
+                            RomFileId = createdFileId,
                             Message = $"Applied {formatLabel} patch onto '{baseFileName}'{verifiedPlatformQualifier}. Verified '{matchedCatalogName}' (CRC32: {crc32Hex}) and imported into your library without modifying the retail file."
                         };
                     }
@@ -802,8 +802,8 @@ namespace Controllarr.Core.MediaFiles.Patching
                         VerifiedInCatalog = false,
                         ImportedToLibrary = true,
                         MatchedCatalogName = null,
-                        EpisodeId = legacyEpisodeId,
-                        EpisodeFileId = legacyFileId,
+                        GameId = legacyEpisodeId,
+                        RomFileId = legacyFileId,
                         Message = $"Applied {formatLabel} patch onto '{baseFileName}'{platformQualifier} and created '{Path.GetFileName(legacyOutputPath)}' (CRC32: {crc32Hex}) in {targetRegionFolder} without modifying the retail file."
                     };
                 }

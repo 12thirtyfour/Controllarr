@@ -356,7 +356,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_when_rom_hash_matches_existing_file_with_equal_quality_and_format_score()
         {
-            var episodeFile = new RomFile
+            var romFile = new RomFile
             {
                 RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
@@ -371,7 +371,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
+                .With(e => e.RomFile = new LazyLoaded<RomFile>(romFile))
                 .Build()
                 .ToList();
 
@@ -383,7 +383,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_when_chd_hash_matches_existing_file_with_equal_quality_and_format_score()
         {
-            var episodeFile = new RomFile
+            var romFile = new RomFile
             {
                 RelativePath = "USA/Sonic Adventure.chd",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1)),
@@ -398,7 +398,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
+                .With(e => e.RomFile = new LazyLoaded<RomFile>(romFile))
                 .Build()
                 .ToList();
 
@@ -410,7 +410,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_allow_quality_upgrade_even_when_rom_hash_matches_existing_file()
         {
-            var episodeFile = new RomFile
+            var romFile = new RomFile
             {
                 RelativePath = "USA/Chrono Trigger.sfc",
                 Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1)),
@@ -425,7 +425,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
+                .With(e => e.RomFile = new LazyLoaded<RomFile>(romFile))
                 .Build()
                 .ToList();
 
@@ -436,7 +436,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_reject_equal_quality_and_format_score_for_existing_library_file_during_disk_scan()
         {
-            var episodeFile = new RomFile
+            var romFile = new RomFile
             {
                 RelativePath = "EUR/Gex 3 - Deep Cover Gecko.zip",
                 Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1))
@@ -447,7 +447,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             _localEpisode.Episodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(e => e.RomFileId = 1)
-                .With(e => e.RomFile = new LazyLoaded<RomFile>(episodeFile))
+                .With(e => e.RomFile = new LazyLoaded<RomFile>(romFile))
                 .Build()
                 .ToList();
 

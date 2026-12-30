@@ -14,24 +14,24 @@ namespace Controllarr.Core.Parser.Model
         public string SeriesTitle { get; set; }
         public SeriesTitleInfo SeriesTitleInfo { get; set; }
         public QualityModel Quality { get; set; }
-        public List<int> SeasonNumbers { get; set; } = [];
+        public List<int> RegionNumbers { get; set; } = [];
 
-        // TODO: Remove this once `SeasonNumbers` replaces `SeasonNumber`
+        // TODO: Remove this once `RegionNumbers` replaces `RegionNumber`
         [JsonPropertyOrder(-1)]
-        public int? SeasonNumber
+        public int? RegionNumber
         {
-            get => SeasonNumbers.Count > 0 ? SeasonNumbers[0] : null;
-            set => SeasonNumbers = value.HasValue ? [value.Value] : [];
+            get => RegionNumbers.Count > 0 ? RegionNumbers[0] : null;
+            set => RegionNumbers = value.HasValue ? [value.Value] : [];
         }
 
-        public int[] EpisodeNumbers { get; set; }
+        public int[] GameNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
         public decimal[] SpecialAbsoluteEpisodeNumbers { get; set; }
         public string ReleaseDate { get; set; }
         public List<Language> Languages { get; set; }
         public bool FullSeason { get; set; }
         public bool IsPartialSeason { get; set; }
-        public bool IsMultiSeason => SeasonNumbers.Count > 1;
+        public bool IsMultiSeason => RegionNumbers.Count > 1;
         public bool IsSeasonExtra { get; set; }
         public bool IsSeasonTitle { get; set; }
         public bool IsSplitEpisode { get; set; }
@@ -45,7 +45,7 @@ namespace Controllarr.Core.Parser.Model
 
         public ParsedGameInfo()
         {
-            EpisodeNumbers = Array.Empty<int>();
+            GameNumbers = Array.Empty<int>();
             AbsoluteEpisodeNumbers = Array.Empty<int>();
             SpecialAbsoluteEpisodeNumbers = Array.Empty<decimal>();
             Languages = new List<Language>();
@@ -81,8 +81,8 @@ namespace Controllarr.Core.Parser.Model
             {
                 return ((ReleaseDate.IsNullOrWhiteSpace() &&
                        SeriesTitle.IsNullOrWhiteSpace() &&
-                       (EpisodeNumbers.Length == 0 || SeasonNumber == 0)) || (!SeriesTitle.IsNullOrWhiteSpace() && Special)) ||
-                       (EpisodeNumbers.Length == 1 && EpisodeNumbers[0] == 0);
+                       (GameNumbers.Length == 0 || RegionNumber == 0)) || (!SeriesTitle.IsNullOrWhiteSpace() && Special)) ||
+                       (GameNumbers.Length == 1 && GameNumbers[0] == 0);
             }
 
             private set
@@ -94,7 +94,7 @@ namespace Controllarr.Core.Parser.Model
         {
             get
             {
-                return SeasonNumber.HasValue && SeasonNumber != 0 && EpisodeNumbers.Length == 1 && EpisodeNumbers[0] == 0;
+                return RegionNumber.HasValue && RegionNumber != 0 && GameNumbers.Length == 1 && GameNumbers[0] == 0;
             }
 
             private set
@@ -106,12 +106,12 @@ namespace Controllarr.Core.Parser.Model
         {
             get
             {
-                if (EpisodeNumbers.Length > 1 || AbsoluteEpisodeNumbers.Length > 1)
+                if (GameNumbers.Length > 1 || AbsoluteEpisodeNumbers.Length > 1)
                 {
                     return Model.ReleaseType.MultiEpisode;
                 }
 
-                if (EpisodeNumbers.Length == 1 || AbsoluteEpisodeNumbers.Length == 1)
+                if (GameNumbers.Length == 1 || AbsoluteEpisodeNumbers.Length == 1)
                 {
                     return Model.ReleaseType.SingleEpisode;
                 }
@@ -129,7 +129,7 @@ namespace Controllarr.Core.Parser.Model
         {
             var gameString = "[Unknown Game]";
 
-            if (IsDaily && EpisodeNumbers.Empty())
+            if (IsDaily && GameNumbers.Empty())
             {
                 gameString = string.Format("{0}", ReleaseDate);
             }
@@ -137,17 +137,17 @@ namespace Controllarr.Core.Parser.Model
             {
                 if (IsMultiSeason)
                 {
-                    gameString = string.Format("Regions {0}-{1}", Controllarr.Core.Games.RegionHelper.GetRegionName(SeasonNumbers.First()), Controllarr.Core.Games.RegionHelper.GetRegionName(SeasonNumbers.Last()));
+                    gameString = string.Format("Regions {0}-{1}", Controllarr.Core.Games.RegionHelper.GetRegionName(RegionNumbers.First()), Controllarr.Core.Games.RegionHelper.GetRegionName(RegionNumbers.Last()));
                 }
                 else
                 {
-                    gameString = SeasonNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(SeasonNumber.Value) : "[Unknown Region]";
+                    gameString = RegionNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(RegionNumber.Value) : "[Unknown Region]";
                 }
             }
-            else if (EpisodeNumbers != null && EpisodeNumbers.Any())
+            else if (GameNumbers != null && GameNumbers.Any())
             {
-                var region = SeasonNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(SeasonNumber.Value) : "Game";
-                gameString = string.Format("{0} #{1}", region, string.Join("-", EpisodeNumbers));
+                var region = RegionNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(RegionNumber.Value) : "Game";
+                gameString = string.Format("{0} #{1}", region, string.Join("-", GameNumbers));
             }
             else if (AbsoluteEpisodeNumbers != null && AbsoluteEpisodeNumbers.Any())
             {
@@ -155,7 +155,7 @@ namespace Controllarr.Core.Parser.Model
             }
             else if (Special)
             {
-                var region = SeasonNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(SeasonNumber.Value) : "Unlicensed";
+                var region = RegionNumber.HasValue ? Controllarr.Core.Games.RegionHelper.GetRegionName(RegionNumber.Value) : "Unlicensed";
                 gameString = string.Format("{0} Special", region);
             }
 

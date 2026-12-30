@@ -207,7 +207,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 1,
+                    PlatformId = 1,
                     PatchFileName = "Mother 3 [T+Eng v1.3].bps",
                     PatchBase64Content = Convert.ToBase64String(bpsPatch)
                 });
@@ -374,7 +374,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 11,
+                    PlatformId = 11,
                     BaseEpisodeFileId = 202,
                     PatchFileName = "Pokemon Orange Islands Beta 5.7.ips",
                     PatchBase64Content = Convert.ToBase64String(BuildSimpleIpsPatch())
@@ -506,7 +506,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var crcResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 22,
+                    PlatformId = 22,
                     PatchFileName = "Pokemon Orange Islands Beta 5.7.ips",
                     PatchBase64Content = Convert.ToBase64String(ipsBytes),
                     ExpectedBaseRomCrc32 = fireRedCrc32,
@@ -518,7 +518,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var hintResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 22,
+                    PlatformId = 22,
                     PatchFileName = "Pokemon Orange Islands Beta 5.7.ips",
                     PatchBase64Content = Convert.ToBase64String(ipsBytes),
                     BaseGameTitleHint = "Pokemon - FireRed Version (USA)",
@@ -593,7 +593,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 33,
+                    PlatformId = 33,
                     TargetEpisodeId = 905,
                     PatchFileName = "smw-return-bundle.zip",
                     PatchBase64Content = Convert.ToBase64String(zipMs.ToArray()),
@@ -602,8 +602,8 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 result.Success.Should().BeTrue();
                 result.Format.Should().Be("BPS");
-                result.EpisodeId.Should().Be(905);
-                result.EpisodeFileId.Should().Be(999);
+                result.GameId.Should().Be(905);
+                result.RomFileId.Should().Be(999);
                 _mediaFileServiceMock.Verify(
                     m => m.Add(It.Is<RomFile>(f => f.RegionNumber == 6 && f.Games.Value.Contains(targetEpisode))),
                     Times.Once);
@@ -682,7 +682,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = subjectWithIntake.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 41,
+                    PlatformId = 41,
                     PatchFileName = "smw-verified.bps",
                     PatchBase64Content = Convert.ToBase64String(bpsPatch),
                     DownloadIfUnverified = true
@@ -735,7 +735,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 42,
+                    PlatformId = 42,
                     PatchFileName = "Kaizo Mario World.bps",
                     PatchBase64Content = Convert.ToBase64String(bpsPatch),
                     DownloadIfUnverified = true
@@ -791,7 +791,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 43,
+                    PlatformId = 43,
                     PatchFileName = "Mystery Hack.bps",
                     PatchBase64Content = Convert.ToBase64String(bpsPatch),
                     RequireDatVerification = true
@@ -850,7 +850,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var mismatchResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 44,
+                    PlatformId = 44,
                     BaseEpisodeFileId = 404,
                     ExpectedBaseRomCrc32 = "deadbeef",
                     PatchFileName = "hack.ips",
@@ -863,7 +863,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
                 var noopBps = BuildBpsTargetReadPatch(gbaBytes, gbaBytes);
                 var noopResult = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 44,
+                    PlatformId = 44,
                     BaseEpisodeFileId = 404,
                     PatchFileName = "noop.bps",
                     PatchBase64Content = Convert.ToBase64String(noopBps)
@@ -916,7 +916,7 @@ namespace Controllarr.Core.Test.MediaFiles.Patching
 
                 var result = _subject.ApplyPatchToLibrary(new RomPatchRequestModel
                 {
-                    SeriesId = 45,
+                    PlatformId = 45,
                     PatchFileName = "Fire Emblem [T+Eng v1.0].ips",
                     PatchBase64Content = Convert.ToBase64String(BuildSimpleIpsPatch()),
                     BaseGameTitleHint = "Fire Emblem"

@@ -8,7 +8,7 @@ namespace Controllarr.Core.Platforms
     {
         public string Name { get; set; }
         public string Type { get; set; }
-        public List<int> SeasonNumbers { get; set; }
+        public List<int> RegionNumbers { get; set; }
         public int EpisodeCount { get; set; }
 
         [JsonIgnore]

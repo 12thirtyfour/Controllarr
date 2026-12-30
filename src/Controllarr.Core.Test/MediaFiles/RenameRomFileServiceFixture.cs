@@ -166,7 +166,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
                 _series.Path = seriesDir;
 
-                var episodeFile = new RomFile
+                var romFile = new RomFile
                 {
                     Id = 1,
                     PlatformId = _series.Id,
@@ -176,15 +176,15 @@ namespace Controllarr.Core.Test.MediaFiles
 
                 Mocker.GetMock<IMediaFileService>()
                       .Setup(s => s.Get(It.IsAny<IEnumerable<int>>()))
-                      .Returns(new List<RomFile> { episodeFile });
+                      .Returns(new List<RomFile> { romFile });
 
                 Mocker.GetMock<IMoveRomFiles>()
-                      .Setup(s => s.MoveEpisodeFile(episodeFile, _series))
+                      .Setup(s => s.MoveEpisodeFile(romFile, _series))
                       .Callback(() =>
                       {
                           Directory.CreateDirectory(newDir);
                           File.Move(oldFile, Path.Combine(newDir, "Game.chd"));
-                          episodeFile.RelativePath = Path.Combine("NewRegion", "Game.chd");
+                          romFile.RelativePath = Path.Combine("NewRegion", "Game.chd");
                       });
 
                 Subject.Execute(new RenameFilesCommand(_series.Id, new List<int> { 1 }));
@@ -260,7 +260,7 @@ namespace Controllarr.Core.Test.MediaFiles
             var previews = Subject.GetRenamePreviews(_series.Id);
 
             previews.Should().ContainSingle();
-            previews[0].EpisodeFileId.Should().Be(2);
+            previews[0].RomFileId.Should().Be(2);
             previews[0].NewPath.Should().Be(Path.Combine("ROM Hacks", "Ultra Pac-Man (Fast Hack).zip"));
         }
 

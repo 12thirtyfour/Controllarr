@@ -16,7 +16,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
     {
         private Platform _series;
         private Game _episode;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
@@ -33,7 +33,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
-            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             _namingConfig = NamingConfig.Default;
             _namingConfig.RenameEpisodes = true;
@@ -61,7 +61,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = title;
             _namingConfig.StandardGameFormat = "{Series TitleThe}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be(expected);
         }
 
@@ -74,7 +74,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.Title = title;
             _namingConfig.StandardGameFormat = "{Series TitleThe}";
 
-            Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
+            Subject.BuildFileName(new List<Game> { _episode }, _series, _romFile)
                    .Should().Be(title);
         }
     }

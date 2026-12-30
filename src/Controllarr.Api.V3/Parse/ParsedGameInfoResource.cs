@@ -11,9 +11,9 @@ namespace Controllarr.Api.V3.Parse
         public string SeriesTitle { get; set; }
         public SeriesTitleInfo SeriesTitleInfo { get; set; }
         public QualityModel Quality { get; set; }
-        public List<int> SeasonNumbers { get; set; }
-        public int SeasonNumber { get; set; }
-        public int[] EpisodeNumbers { get; set; }
+        public List<int> RegionNumbers { get; set; }
+        public int RegionNumber { get; set; }
+        public int[] GameNumbers { get; set; }
         public int[] AbsoluteEpisodeNumbers { get; set; }
         public decimal[] SpecialAbsoluteEpisodeNumbers { get; set; }
         public string ReleaseDate { get; set; }
@@ -56,9 +56,9 @@ namespace Controllarr.Api.V3.Parse
                 SeriesTitle = model.SeriesTitle,
                 SeriesTitleInfo = model.SeriesTitleInfo,
                 Quality = model.Quality,
-                SeasonNumbers = model.SeasonNumbers,
-                SeasonNumber = model.SeasonNumber ?? -1,
-                EpisodeNumbers = model.EpisodeNumbers,
+                RegionNumbers = model.RegionNumbers,
+                RegionNumber = model.RegionNumber ?? -1,
+                GameNumbers = model.GameNumbers,
                 AbsoluteEpisodeNumbers = model.AbsoluteEpisodeNumbers,
                 SpecialAbsoluteEpisodeNumbers = model.SpecialAbsoluteEpisodeNumbers,
                 ReleaseDate = model.ReleaseDate,

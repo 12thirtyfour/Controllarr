@@ -10,7 +10,7 @@ namespace Controllarr.Api.V5.History;
 public class HistoryResource : RestResource
 {
     public int GameId { get; set; }
-    public int SeriesId { get; set; }
+    public int PlatformId { get; set; }
     public required string SourceTitle { get; set; }
     public required List<Language> Languages { get; set; }
     public required QualityModel Quality { get; set; }
@@ -31,7 +31,7 @@ public static class HistoryResourceMapper
         {
             Id = model.Id,
             GameId = model.GameId,
-            SeriesId = model.PlatformId,
+            PlatformId = model.PlatformId,
             SourceTitle = model.SourceTitle,
             Languages = model.Languages,
             Quality = model.Quality,

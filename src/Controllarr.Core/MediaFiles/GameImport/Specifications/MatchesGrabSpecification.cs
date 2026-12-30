@@ -30,7 +30,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Specifications
 
             var releaseInfo = localEpisode.Release;
 
-            if (releaseInfo == null || releaseInfo.EpisodeIds.Empty())
+            if (releaseInfo == null || releaseInfo.GameIds.Empty())
             {
                 return ImportSpecDecision.Accept();
             }
@@ -40,11 +40,11 @@ namespace Controllarr.Core.MediaFiles.GameImport.Specifications
                 return ImportSpecDecision.Accept();
             }
 
-            var unexpected = localEpisode.Episodes.Where(e => releaseInfo.EpisodeIds.All(o => o != e.Id)).ToList();
+            var unexpected = localEpisode.Episodes.Where(e => releaseInfo.GameIds.All(o => o != e.Id)).ToList();
 
-            if (unexpected.Any() && _episodeService != null && releaseInfo.EpisodeIds.Any())
+            if (unexpected.Any() && _episodeService != null && releaseInfo.GameIds.Any())
             {
-                var grabbedEpisodes = _episodeService.GetEpisodes(releaseInfo.EpisodeIds) ?? new List<Game>();
+                var grabbedEpisodes = _episodeService.GetEpisodes(releaseInfo.GameIds) ?? new List<Game>();
                 var grabbedTitles = grabbedEpisodes
                     .Select(g => g.Title?.CleanSeriesTitle())
                     .Where(t => t.IsNotNullOrWhiteSpace())

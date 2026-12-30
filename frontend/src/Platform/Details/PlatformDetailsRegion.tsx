@@ -71,38 +71,38 @@ import {
   parseMagazineBaseAndIssue,
 } from './platformRegionGrouping';
 
-function useIsSearching(seriesId: number, seasonNumber: number) {
+function useIsSearching(platformId: number, regionNumber: number) {
   const { data: commands } = useCommands();
   return isCommandExecuting(
     findCommand(commands, {
       name: CommandNames.RegionSearch,
-      seriesId,
-      seasonNumber,
+      platformId,
+      regionNumber,
     })
   );
 }
 
 interface PlatformDetailsSeasonProps {
-  seriesId: number;
+  platformId: number;
   monitored: boolean;
-  seasonNumber: number;
+  regionNumber: number;
   statistics?: Statistics;
   title?: string;
   isExpanded?: boolean;
-  onExpandPress: (seasonNumber: number, isExpanded: boolean) => void;
+  onExpandPress: (regionNumber: number, isExpanded: boolean) => void;
 }
 
 function PlatformDetailsRegion({
-  seriesId,
+  platformId,
   monitored,
-  seasonNumber,
+  regionNumber,
   statistics = {} as Statistics,
   title,
   isExpanded,
   onExpandPress,
 }: PlatformDetailsSeasonProps) {
   const executeCommand = useExecuteCommand();
-  const series = useSingleSeries(seriesId)!;
+  const series = useSingleSeries(platformId)!;
   const {
     monitored: seriesMonitored,
     path,
@@ -111,7 +111,7 @@ function PlatformDetailsRegion({
     revisionPreference = 0,
   } = series;
   const platformTitle = series?.title;
-  const { data: items } = useRegionGames(seriesId, seasonNumber);
+  const { data: items } = useRegionGames(platformId, regionNumber);
 
   const { columns, sortKey, sortDirection } = useGameOptions();
 
@@ -128,10 +128,10 @@ function PlatformDetailsRegion({
   }, [columns, isRaSupported]);
 
   const isSmallScreen = useAppDimension('isSmallScreen');
-  const isSearching = useIsSearching(seriesId, seasonNumber);
+  const isSearching = useIsSearching(platformId, regionNumber);
 
   const { isTogglingSeasonMonitored, toggleSeasonMonitored } =
-    useToggleSeasonMonitored(seriesId);
+    useToggleSeasonMonitored(platformId);
 
   const { isToggling, togglingGameIds, toggleGamesMonitored } =
     useToggleGamesMonitored(getQueryKey('games')!);
@@ -161,8 +161,8 @@ function PlatformDetailsRegion({
   const hasSetInitalExpand = useRef(false);
 
   const seasonNumberTitle =
-    formatSeason(seasonNumber, false, titleSlug) ??
-    translate('RegionNumberToken', { regionNumber: seasonNumber });
+    formatSeason(regionNumber, false, titleSlug) ??
+    translate('RegionNumberToken', { regionNumber: regionNumber });
 
   const isCompletionist =
     String(collectionStrategy) === 'preservationist' ||
@@ -190,7 +190,7 @@ function PlatformDetailsRegion({
 
     items.forEach((item) => {
       const { baseTitle, versionLabel } =
-        seasonNumber === 8
+        regionNumber === 8
           ? parseMagazineBaseAndIssue(item)
           : parseBaseGameAndVersion(item);
       const key = normalizeGroupKey(baseTitle);
@@ -262,13 +262,13 @@ function PlatformDetailsRegion({
       });
 
       // Most recent retail releases/issues first, then encrypted retail, updates/DLC, demos, betas, and protos at the bottom
-      const isMagazineRegion = seasonNumber === 8;
+      const isMagazineRegion = regionNumber === 8;
       const entries = [...uniqueEntries].sort((a, b) =>
         compareGroupedRegionEntries(a, b, isMagazineRegion)
       );
 
       const retailEntries =
-        seasonNumber === 8
+        regionNumber === 8
           ? entries
           : entries.filter(
               (e) =>
@@ -280,13 +280,13 @@ function PlatformDetailsRegion({
             );
 
       // Demos, Protos, Betas, and Samples are never considered for 1G1R at all
-      if (!isCompletionist && seasonNumber !== 8 && retailEntries.length === 0) {
+      if (!isCompletionist && regionNumber !== 8 && retailEntries.length === 0) {
         return;
       }
 
       let effectiveEntries = entries;
 
-      if (!isCompletionist && seasonNumber !== 8) {
+      if (!isCompletionist && regionNumber !== 8) {
         const patchUpdateEntries = entries.filter((e) =>
           isPatchUpdateLabel(e.versionLabel, e.item.title)
         );
@@ -551,16 +551,16 @@ function PlatformDetailsRegion({
   const handleMonitorSeasonPress = useCallback(
     (value: boolean) => {
       toggleSeasonMonitored({
-        seasonNumber,
+        regionNumber,
         monitored: value,
       });
     },
-    [seasonNumber, toggleSeasonMonitored]
+    [regionNumber, toggleSeasonMonitored]
   );
 
   const handleExpandPress = useCallback(() => {
-    onExpandPress(seasonNumber, !isExpanded);
-  }, [seasonNumber, isExpanded, onExpandPress]);
+    onExpandPress(regionNumber, !isExpanded);
+  }, [regionNumber, isExpanded, onExpandPress]);
 
   const handleMonitorGamePress = useCallback(
     (gameId: number, value: boolean, { shiftKey }: { shiftKey: boolean }) => {
@@ -588,10 +588,10 @@ function PlatformDetailsRegion({
   const handleSearchPress = useCallback(() => {
     executeCommand({
       name: CommandNames.RegionSearch,
-      seriesId,
-      seasonNumber,
+      platformId,
+      regionNumber,
     });
-  }, [seriesId, seasonNumber, executeCommand]);
+  }, [platformId, regionNumber, executeCommand]);
 
   const handleOrganizePress = useCallback(() => {
     setIsOrganizeModalOpen(true);
@@ -649,8 +649,8 @@ function PlatformDetailsRegion({
 
     hasSetInitalExpand.current = true;
 
-    onExpandPress(seasonNumber, false);
-  }, [items, seriesId, seasonNumber, onExpandPress]);
+    onExpandPress(regionNumber, false);
+  }, [items, platformId, regionNumber, onExpandPress]);
 
   useEffect(() => {
     if ((previousRomFileCount ?? 0) > 0 && romFileCount === 0) {
@@ -814,8 +814,8 @@ function PlatformDetailsRegion({
               anchor={
                 <RegionProgressLabel
                   className={styles.seasonStatsLabel}
-                  seriesId={seriesId}
-                  seasonNumber={seasonNumber}
+                  platformId={platformId}
+                  regionNumber={regionNumber}
                   monitored={monitored}
                   gameCount={gameCount}
                   romFileCount={romFileCount}
@@ -1078,15 +1078,15 @@ function PlatformDetailsRegion({
 
       <OrganizePreviewModal
         isOpen={isOrganizeModalOpen}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         onModalClose={handleOrganizeModalClose}
       />
 
       <InteractiveImportModal
         isOpen={isManageGamesOpen}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         title={seasonNumberTitle}
         folder={path}
         initialSortKey="relativePath"
@@ -1101,16 +1101,16 @@ function PlatformDetailsRegion({
 
       <PlatformHistoryModal
         isOpen={isHistoryModalOpen}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         onModalClose={handleHistoryModalClose}
       />
 
       <RegionInteractiveSearchModal
         isOpen={isInteractiveSearchModalOpen}
         gameCount={totalGameCount}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         onModalClose={handleInteractiveSearchModalClose}
       />
     </div>

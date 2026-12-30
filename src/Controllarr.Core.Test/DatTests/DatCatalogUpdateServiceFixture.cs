@@ -56,7 +56,7 @@ namespace Controllarr.Core.Test.DatTests
             _gameCatalogServiceMock.Verify(g => g.SyncPlatformDatCatalogs(1012, true, "both"), Times.Once);
             _commandQueueMock.Verify(
                 q => q.Push(
-                    It.Is<RefreshPlatformCommand>(c => c.SeriesIds.Contains(1) && c.SeriesIds.Contains(2)),
+                    It.Is<RefreshPlatformCommand>(c => c.PlatformIds.Contains(1) && c.PlatformIds.Contains(2)),
                     It.IsAny<CommandPriority>(),
                     It.IsAny<CommandTrigger>()),
                 Times.Once);

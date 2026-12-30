@@ -12,13 +12,13 @@ function PlatformDetailsPage() {
   const navigate = useNavigate();
 
   const series = allSeries.find((series) => series.titleSlug === titleSlug);
-  const seriesId = series?.id;
-  const previousSeriesId = usePrevious(seriesId);
+  const platformId = series?.id;
+  const previousSeriesId = usePrevious(platformId);
   const previousTitleSlug = usePrevious(titleSlug);
 
   useEffect(() => {
     if (
-      seriesId !== undefined ||
+      platformId !== undefined ||
       previousSeriesId === undefined ||
       titleSlug !== previousTitleSlug
     ) {
@@ -36,7 +36,7 @@ function PlatformDetailsPage() {
     }
   }, [
     allSeries,
-    seriesId,
+    platformId,
     previousSeriesId,
     titleSlug,
     previousTitleSlug,
@@ -47,7 +47,7 @@ function PlatformDetailsPage() {
     return <NotFound message={translate('PlatformCannotBeFound')} />;
   }
 
-  return <PlatformDetails seriesId={series.id} />;
+  return <PlatformDetails platformId={series.id} />;
 }
 
 export default PlatformDetailsPage;

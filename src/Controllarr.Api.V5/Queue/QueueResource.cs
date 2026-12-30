@@ -11,9 +11,9 @@ namespace Controllarr.Api.V5.Queue
 {
     public class QueueResource : RestResource
     {
-        public int? SeriesId { get; set; }
+        public int? PlatformId { get; set; }
         public IEnumerable<int> GameIds { get; set; } = [];
-        public List<int> SeasonNumbers { get; set; } = [];
+        public List<int> RegionNumbers { get; set; } = [];
         public PlatformResource? Series { get; set; }
         public List<GameResource>? Games { get; set; }
         public List<Language> Languages { get; set; } = [];
@@ -52,9 +52,9 @@ namespace Controllarr.Api.V5.Queue
             return new QueueResource
             {
                 Id = model.Id,
-                SeriesId = model.Series?.Id,
+                PlatformId = model.Series?.Id,
                 GameIds = isFullSet ? [] : (model.Episodes?.Select(e => e.Id).ToList() ?? []),
-                SeasonNumbers = model.SeasonNumber.HasValue ? [model.SeasonNumber.Value] : [],
+                RegionNumbers = model.RegionNumber.HasValue ? [model.RegionNumber.Value] : [],
                 Series = includeSeries && model.Series != null ? model.Series.ToResource() : null,
                 Games = includeEpisodes ? model.Episodes?.ToResource() : null,
                 Languages = model.Languages,

@@ -25,7 +25,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
-                    SeasonNumbers = [1, 2, 3, 4, 5]
+                    RegionNumbers = [1, 2, 3, 4, 5]
                 },
                 Episodes = Builder<Game>.CreateListOfSize(3)
                                            .All()
@@ -42,7 +42,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_true_if_is_not_a_multi_season_release()
         {
-            _remoteGame.ParsedGameInfo.SeasonNumbers = [1];
+            _remoteGame.ParsedGameInfo.RegionNumbers = [1];
             _remoteGame.Episodes.Last().ReleaseDateUtc = DateTime.UtcNow.AddDays(+2);
             Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }

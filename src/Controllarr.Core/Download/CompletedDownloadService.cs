@@ -440,7 +440,7 @@ namespace Controllarr.Core.Download
 
                 _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload,
                     trackedDownload.RemoteGame.Series.Id,
-                    importResults.Where(c => c.Result == ImportResultType.Imported && c.EpisodeFile != null).Select(c => c.EpisodeFile).ToList(),
+                    importResults.Where(c => c.Result == ImportResultType.Imported && c.RomFile != null).Select(c => c.RomFile).ToList(),
                     releaseInfo));
 
                 if (isCollectionDownload && _commandQueueManager != null && trackedDownload.RemoteGame?.Series != null)
@@ -484,7 +484,7 @@ namespace Controllarr.Core.Download
                 {
                     _logger.ForDebugEvent()
                            .Message("No games were just imported, but all games were previously imported, possible issue with download history.")
-                           .Property("SeriesId", trackedDownload.RemoteGame.Series.Id)
+                           .Property("PlatformId", trackedDownload.RemoteGame.Series.Id)
                            .Property("DownloadId", trackedDownload.DownloadItem.DownloadId)
                            .Property("Title", trackedDownload.DownloadItem.Title)
                            .Property("Path", trackedDownload.ImportItem.OutputPath.ToString())

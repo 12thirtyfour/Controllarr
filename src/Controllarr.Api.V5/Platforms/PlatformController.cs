@@ -169,7 +169,7 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
         }
 
         MapCoversToLocal(seriesResources.ToArray());
-        LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.SeriesId));
+        LinkSeriesStatistics(seriesResources, seriesStats.ToDictionary(x => x.PlatformId));
         PopulateAlternateTitles(seriesResources);
         PopulateTranslations(seriesResources);
         PopulateVerificationInfo(seriesResources);
@@ -330,19 +330,19 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
                     {
                         season.Monitored = false;
                     }
-                    else if (season.SeasonNumber == 0)
+                    else if (season.RegionNumber == 0)
                     {
                         season.Monitored = resource.TrackUnlicensed;
                     }
-                    else if (season.SeasonNumber == 5)
+                    else if (season.RegionNumber == 5)
                     {
                         season.Monitored = resource.TrackHomebrew || resource.TrackAftermarket;
                     }
-                    else if (season.SeasonNumber == 6)
+                    else if (season.RegionNumber == 6)
                     {
                         season.Monitored = resource.TrackRomHacks;
                     }
-                    else if (season.SeasonNumber == 9)
+                    else if (season.RegionNumber == 9)
                     {
                         season.Monitored = resource.TrackTranslations;
                     }
@@ -428,7 +428,7 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
         lock (_seriesLockPool.GetLock(id))
         {
             var series = _seriesService.GetSeries(id);
-            var season = series.Seasons.FirstOrDefault(s => s.SeasonNumber == seasonResource.SeasonNumber);
+            var season = series.Seasons.FirstOrDefault(s => s.RegionNumber == seasonResource.RegionNumber);
 
             if (season == null)
             {
@@ -436,7 +436,7 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
             }
 
             var desiredMonitored = seasonResource.Monitored;
-            if (desiredMonitored && HiddenRegionsHelper.IsRegionHidden(_configService, season.SeasonNumber))
+            if (desiredMonitored && HiddenRegionsHelper.IsRegionHidden(_configService, season.RegionNumber))
             {
                 desiredMonitored = false;
             }
@@ -531,7 +531,7 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
         {
             foreach (var season in resource.Seasons)
             {
-                season.Statistics = seriesStatistics.SeasonStatistics?.SingleOrDefault(s => s.SeasonNumber == season.SeasonNumber)?.ToResource();
+                season.Statistics = seriesStatistics.SeasonStatistics?.SingleOrDefault(s => s.RegionNumber == season.RegionNumber)?.ToResource();
             }
 
             resource.Seasons = resource.Seasons
@@ -654,7 +654,7 @@ public class PlatformController : RestControllerWithSignalR<PlatformResource, Co
         }
 
         InvalidateAllSeriesCache();
-        BroadcastResourceChange(ModelAction.Updated, message.EpisodeFile.PlatformId);
+        BroadcastResourceChange(ModelAction.Updated, message.RomFile.PlatformId);
     }
 
     [NonAction]

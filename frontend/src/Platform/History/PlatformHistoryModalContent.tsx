@@ -48,31 +48,31 @@ const columns: Column[] = [
 ];
 
 export interface PlatformHistoryModalContentProps {
-  seriesId: number;
-  seasonNumber?: number;
+  platformId: number;
+  regionNumber?: number;
   onModalClose: () => void;
 }
 
 function PlatformHistoryModalContent({
-  seriesId,
-  seasonNumber,
+  platformId,
+  regionNumber,
   onModalClose,
 }: PlatformHistoryModalContentProps) {
   const { isFetching, isFetched, error, data } = usePlatformHistory(
-    seriesId,
-    seasonNumber
+    platformId,
+    regionNumber
   );
 
-  const fullSeries = seasonNumber == null;
+  const fullSeries = regionNumber == null;
   const hasItems = !!data.length;
 
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>
-        {seasonNumber == null
+        {regionNumber == null
           ? translate('History')
           : translate('HistoryModalHeaderRegion', {
-              season: formatSeason(seasonNumber)!,
+              season: formatSeason(regionNumber)!,
             })}
       </ModalHeader>
 

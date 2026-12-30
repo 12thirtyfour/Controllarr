@@ -23,12 +23,12 @@ import styles from './MonitoringOptionsModalContent.module.css';
 const NO_CHANGE = 'noChange';
 
 export interface MonitoringOptionsModalContentProps {
-  seriesId: number;
+  platformId: number;
   onModalClose: () => void;
 }
 
 function MonitoringOptionsModalContent({
-  seriesId,
+  platformId,
   onModalClose,
 }: MonitoringOptionsModalContentProps) {
   const {
@@ -52,12 +52,12 @@ function MonitoringOptionsModalContent({
     updateSeriesMonitor({
       series: [
         {
-          id: seriesId,
+          id: platformId,
         },
       ],
       monitoringOptions: { monitor },
     });
-  }, [monitor, seriesId, updateSeriesMonitor]);
+  }, [monitor, platformId, updateSeriesMonitor]);
 
   useEffect(() => {
     if (!isUpdatingSeriesMonitor && wasSaving && !updateSeriesMonitorError) {

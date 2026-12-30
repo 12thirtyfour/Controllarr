@@ -18,7 +18,7 @@ namespace Controllarr.Core.Test.MediaFiles
 {
     public class UpgradeMediaFileServiceFixture : CoreTest<UpgradeMediaFileService>
     {
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private LocalGame _localEpisode;
 
         [SetUp]
@@ -30,7 +30,7 @@ namespace Controllarr.Core.Test.MediaFiles
                                        Path = @"C:\Test\TV\Series".AsOsAgnostic()
                                    };
 
-            _episodeFile = Builder<RomFile>
+            _romFile = Builder<RomFile>
                 .CreateNew()
                 .Build();
 
@@ -99,7 +99,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenSingleEpisodeWithSingleEpisodeFile();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(It.IsAny<string>(), It.IsAny<string>()), Times.Once());
         }
@@ -109,7 +109,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenMultipleEpisodesWithSingleEpisodeFile();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(It.IsAny<string>(), It.IsAny<string>()), Times.Once());
         }
@@ -119,7 +119,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenMultipleEpisodesWithMultipleEpisodeFiles();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(It.IsAny<string>(), It.IsAny<string>()), Times.Exactly(2));
         }
@@ -129,7 +129,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenSingleEpisodeWithSingleEpisodeFile();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(It.IsAny<RomFile>(), DeleteMediaFileReason.Upgrade), Times.Once());
         }
@@ -143,7 +143,7 @@ namespace Controllarr.Core.Test.MediaFiles
                 .Setup(c => c.FileExists(It.IsAny<string>()))
                 .Returns(false);
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, DeleteMediaFileReason.Upgrade), Times.Once());
 
@@ -159,7 +159,7 @@ namespace Controllarr.Core.Test.MediaFiles
                 .Setup(c => c.FileExists(It.IsAny<string>()))
                 .Returns(false);
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IRecycleBinProvider>().Verify(v => v.DeleteFile(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
 
@@ -171,7 +171,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenSingleEpisodeWithSingleEpisodeFile();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode).OldFiles.Count.Should().Be(1);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode).OldFiles.Count.Should().Be(1);
         }
 
         [Test]
@@ -179,7 +179,7 @@ namespace Controllarr.Core.Test.MediaFiles
         {
             GivenMultipleEpisodesWithMultipleEpisodeFiles();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode).OldFiles.Count.Should().Be(2);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode).OldFiles.Count.Should().Be(2);
         }
 
         [Test]
@@ -191,7 +191,7 @@ namespace Controllarr.Core.Test.MediaFiles
                   .Setup(c => c.FolderExists(Directory.GetParent(_localEpisode.Series.Path).FullName))
                   .Returns(false);
 
-            Assert.Throws<RootFolderNotFoundException>(() => Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode));
+            Assert.Throws<RootFolderNotFoundException>(() => Subject.UpgradeEpisodeFile(_romFile, _localEpisode));
 
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, DeleteMediaFileReason.Upgrade), Times.Never());
         }
@@ -206,7 +206,7 @@ namespace Controllarr.Core.Test.MediaFiles
                                                      .Build()
                                                      .ToList();
 
-            Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+            Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Delete(_localEpisode.Episodes.Single().RomFile, It.IsAny<DeleteMediaFileReason>()), Times.Never());
         }
@@ -251,7 +251,7 @@ namespace Controllarr.Core.Test.MediaFiles
                       .Setup(c => c.GetParentFolder(binPath))
                       .Returns(gameDir);
 
-                Subject.UpgradeEpisodeFile(_episodeFile, _localEpisode);
+                Subject.UpgradeEpisodeFile(_romFile, _localEpisode);
 
                 Mocker.GetMock<IRecycleBinProvider>()
                       .Verify(v => v.DeleteFile(cuePath, Path.Combine("Saturn", "Panzer")), Times.Once());

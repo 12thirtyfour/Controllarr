@@ -13,7 +13,7 @@ namespace Controllarr.Core.MediaFiles.Patching
 
     public class RomPatchRequestModel
     {
-        public int? SeriesId { get; set; }
+        public int? PlatformId { get; set; }
         public int? TargetEpisodeId { get; set; }
         public int? BaseEpisodeFileId { get; set; }
         public string BaseRomPath { get; set; }
@@ -52,8 +52,8 @@ namespace Controllarr.Core.MediaFiles.Patching
         public bool DownloadReady { get; set; }
         public string DownloadToken { get; set; }
         public string DownloadFileName { get; set; }
-        public int? EpisodeId { get; set; }
-        public int? EpisodeFileId { get; set; }
+        public int? GameId { get; set; }
+        public int? RomFileId { get; set; }
     }
 
     public class RomPatchInspectResultModel

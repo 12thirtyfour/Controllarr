@@ -5,19 +5,19 @@ import SelectRegionModalContent from './SelectRegionModalContent';
 interface SelectRegionModalProps {
   isOpen: boolean;
   modalTitle: string;
-  seriesId?: number;
-  onSeasonSelect(seasonNumber: number): void;
+  platformId?: number;
+  onSeasonSelect(regionNumber: number): void;
   onModalClose(): void;
 }
 
 function SelectRegionModal(props: SelectRegionModalProps) {
-  const { isOpen, modalTitle, seriesId, onSeasonSelect, onModalClose } = props;
+  const { isOpen, modalTitle, platformId, onSeasonSelect, onModalClose } = props;
 
   return (
     <Modal isOpen={isOpen} onModalClose={onModalClose}>
       <SelectRegionModalContent
         modalTitle={modalTitle}
-        seriesId={seriesId}
+        platformId={platformId}
         onSeasonSelect={onSeasonSelect}
         onModalClose={onModalClose}
       />

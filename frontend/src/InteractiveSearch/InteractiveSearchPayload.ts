@@ -3,8 +3,8 @@ interface GameSearchPayload {
 }
 
 interface RegionSearchPayload {
-  seriesId: number;
-  seasonNumber?: number;
+  platformId: number;
+  regionNumber?: number;
 }
 
 type InteractiveSearchPayload = GameSearchPayload | RegionSearchPayload;

@@ -23,14 +23,14 @@ namespace Controllarr.Api.V3.ManualImport
 
         [HttpGet]
         [Produces("application/json")]
-        public List<ManualImportResource> GetMediaFiles(string folder, string downloadId, int? seriesId, int? seasonNumber, bool filterExistingFiles = true)
+        public List<ManualImportResource> GetMediaFiles(string folder, string downloadId, int? platformId, int? regionNumber, bool filterExistingFiles = true)
         {
-            if (seriesId.HasValue && downloadId.IsNullOrWhiteSpace())
+            if (platformId.HasValue && downloadId.IsNullOrWhiteSpace())
             {
-                return _manualImportService.GetMediaFiles(seriesId.Value, seasonNumber).ToResource().Select(AddQualityWeight).ToList();
+                return _manualImportService.GetMediaFiles(platformId.Value, regionNumber).ToResource().Select(AddQualityWeight).ToList();
             }
 
-            return _manualImportService.GetMediaFiles(folder, downloadId, seriesId, filterExistingFiles).ToResource().Select(AddQualityWeight).ToList();
+            return _manualImportService.GetMediaFiles(folder, downloadId, platformId, filterExistingFiles).ToResource().Select(AddQualityWeight).ToList();
         }
 
         [HttpPost]
@@ -44,9 +44,9 @@ namespace Controllarr.Api.V3.ManualImport
 
             foreach (var item in items)
             {
-                var processedItem = _manualImportService.ReprocessItem(item.Path, item.DownloadId, item.SeriesId, item.SeasonNumber, item.EpisodeIds ?? new List<int>(), item.ReleaseGroup, item.Quality, item.Languages, item.IndexerFlags, item.ReleaseType);
+                var processedItem = _manualImportService.ReprocessItem(item.Path, item.DownloadId, item.PlatformId, item.RegionNumber, item.GameIds ?? new List<int>(), item.ReleaseGroup, item.Quality, item.Languages, item.IndexerFlags, item.ReleaseType);
 
-                item.SeasonNumber = processedItem.SeasonNumber;
+                item.RegionNumber = processedItem.RegionNumber;
                 item.Episodes = processedItem.Episodes.ToResource();
                 item.ReleaseType = processedItem.ReleaseType;
                 item.IndexerFlags = processedItem.IndexerFlags;
@@ -70,7 +70,7 @@ namespace Controllarr.Api.V3.ManualImport
                 }
 
                 // Clear episode IDs in favour of the full episode
-                item.EpisodeIds = null;
+                item.GameIds = null;
             }
 
             return items;

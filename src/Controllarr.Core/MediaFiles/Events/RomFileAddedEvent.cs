@@ -4,11 +4,11 @@ namespace Controllarr.Core.MediaFiles.Events
 {
     public class RomFileAddedEvent : IEvent
     {
-        public RomFile EpisodeFile { get; private set; }
+        public RomFile RomFile { get; private set; }
 
-        public RomFileAddedEvent(RomFile episodeFile)
+        public RomFileAddedEvent(RomFile romFile)
         {
-            EpisodeFile = episodeFile;
+            RomFile = romFile;
         }
     }
 }

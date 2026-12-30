@@ -17,7 +17,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
     {
         private Platform _series;
         private List<Game> _episodes;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private NamingConfig _namingConfig;
 
         [SetUp]
@@ -44,7 +44,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                                             .Build()
                         };
 
-            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
@@ -53,7 +53,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
 
         private void GivenProper()
         {
-            _episodeFile.Quality.Revision.Version = 2;
+            _romFile.Quality.Revision.Version = 2;
         }
 
         [Test]
@@ -61,12 +61,12 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.Title = "The Fantastic Life of Mr. Sisko";
 
-            _episodeFile.Quality.Quality = Quality.NoIntroVerified;
-            _episodeFile.ReleaseGroup = "IWishIWasALittleBitTallerIWishIWasABallerIWishIHadAGirlWhoLookedGoodIWouldCallHerIWishIHadARabbitInAHatWithABatAndASixFourImpala";
+            _romFile.Quality.Quality = Quality.NoIntroVerified;
+            _romFile.ReleaseGroup = "IWishIWasALittleBitTallerIWishIWasABallerIWishIHadAGirlWhoLookedGoodIWouldCallHerIWishIHadARabbitInAHatWithABatAndASixFourImpala";
             _episodes = _episodes.Take(1).ToList();
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} {Quality Full}-{ReleaseGroup:12}";
 
-            var result = Subject.BuildFileName(_episodes, _series, _episodeFile, ".mkv");
+            var result = Subject.BuildFileName(_episodes, _series, _romFile, ".mkv");
             result.Length.Should().BeLessOrEqualTo(255);
             result.Should().Be("The Fantastic Life of Mr. Sisko - S01E01 - Episode Title 1 NoIntroVerified-IWishIWas....mkv");
         }
@@ -76,12 +76,12 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         {
             _series.Title = "The Fantastic Life of Mr. Sisko";
 
-            _episodeFile.Quality.Quality = Quality.NoIntroVerified;
-            _episodeFile.ReleaseGroup = "IWishIWasALittleBitTallerIWishIWasABallerIWishIHadAGirlWhoLookedGoodIWouldCallHerIWishIHadARabbitInAHatWithABatAndASixFourImpala";
+            _romFile.Quality.Quality = Quality.NoIntroVerified;
+            _romFile.ReleaseGroup = "IWishIWasALittleBitTallerIWishIWasABallerIWishIHadAGirlWhoLookedGoodIWouldCallHerIWishIHadARabbitInAHatWithABatAndASixFourImpala";
             _episodes = _episodes.Take(1).ToList();
             _namingConfig.StandardGameFormat = "{Series Title} - S{season:00}E{episode:00} - {Episode Title} {Quality Full}-{ReleaseGroup:-17}";
 
-            var result = Subject.BuildFileName(_episodes, _series, _episodeFile, ".mkv");
+            var result = Subject.BuildFileName(_episodes, _series, _romFile, ".mkv");
             result.Length.Should().BeLessOrEqualTo(255);
             result.Should().Be("The Fantastic Life of Mr. Sisko - S01E01 - Episode Title 1 NoIntroVerified-...ASixFourImpala.mkv");
         }

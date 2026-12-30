@@ -8,10 +8,10 @@ namespace Controllarr.Core.Blocklisting
 {
     public interface IBlocklistRepository : IBasicRepository<Blocklist>
     {
-        List<Blocklist> BlocklistedByTitle(int seriesId, string sourceTitle);
-        List<Blocklist> BlocklistedByTorrentInfoHash(int seriesId, string torrentInfoHash);
-        List<Blocklist> BlocklistedBySeries(int seriesId);
-        void DeleteForSeriesIds(List<int> seriesIds);
+        List<Blocklist> BlocklistedByTitle(int platformId, string sourceTitle);
+        List<Blocklist> BlocklistedByTorrentInfoHash(int platformId, string torrentInfoHash);
+        List<Blocklist> BlocklistedBySeries(int platformId);
+        void DeleteForSeriesIds(List<int> platformIds);
     }
 
     public class BlocklistRepository : BasicRepository<Blocklist>, IBlocklistRepository
@@ -21,24 +21,24 @@ namespace Controllarr.Core.Blocklisting
         {
         }
 
-        public List<Blocklist> BlocklistedByTitle(int seriesId, string sourceTitle)
+        public List<Blocklist> BlocklistedByTitle(int platformId, string sourceTitle)
         {
-            return Query(e => e.PlatformId == seriesId && e.SourceTitle.Contains(sourceTitle));
+            return Query(e => e.PlatformId == platformId && e.SourceTitle.Contains(sourceTitle));
         }
 
-        public List<Blocklist> BlocklistedByTorrentInfoHash(int seriesId, string torrentInfoHash)
+        public List<Blocklist> BlocklistedByTorrentInfoHash(int platformId, string torrentInfoHash)
         {
-            return Query(e => e.PlatformId == seriesId && e.TorrentInfoHash.Contains(torrentInfoHash));
+            return Query(e => e.PlatformId == platformId && e.TorrentInfoHash.Contains(torrentInfoHash));
         }
 
-        public List<Blocklist> BlocklistedBySeries(int seriesId)
+        public List<Blocklist> BlocklistedBySeries(int platformId)
         {
-            return Query(b => b.PlatformId == seriesId);
+            return Query(b => b.PlatformId == platformId);
         }
 
-        public void DeleteForSeriesIds(List<int> seriesIds)
+        public void DeleteForSeriesIds(List<int> platformIds)
         {
-            Delete(x => seriesIds.Contains(x.PlatformId));
+            Delete(x => platformIds.Contains(x.PlatformId));
         }
 
         public override PagingSpec<Blocklist> GetPaged(PagingSpec<Blocklist> pagingSpec)

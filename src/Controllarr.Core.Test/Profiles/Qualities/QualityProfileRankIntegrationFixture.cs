@@ -57,7 +57,7 @@ namespace Controllarr.Core.Test.Qualities
             var result = Mocker.Resolve<IHistoryRepository>().GetPaged(spec, null, null);
 
             var rows = result.Records
-                .Select(r => (seriesId: r.PlatformId, qualityId: r.Quality.Quality.Id))
+                .Select(r => (platformId: r.PlatformId, qualityId: r.Quality.Quality.Id))
                 .ToList();
 
             rows.Should().HaveCount(3);
@@ -90,7 +90,7 @@ namespace Controllarr.Core.Test.Qualities
             var result = Mocker.Resolve<BlocklistRepository>().GetPaged(spec);
 
             var rows = result.Records
-                .Select(b => (seriesId: b.PlatformId, qualityId: b.Quality.Quality.Id))
+                .Select(b => (platformId: b.PlatformId, qualityId: b.Quality.Quality.Id))
                 .ToList();
 
             rows.Should().HaveCount(3);
@@ -164,15 +164,15 @@ namespace Controllarr.Core.Test.Qualities
             return series;
         }
 
-        private Game AddEpisode(int seriesId, int seasonNumber, int episodeNumber, int episodeFileId = 0)
+        private Game AddEpisode(int platformId, int regionNumber, int gameNumber, int romFileId = 0)
         {
             var episode = new Game
             {
-                PlatformId = seriesId,
-                RegionNumber = seasonNumber,
-                GameNumber = episodeNumber,
-                Title = $"s{seasonNumber}e{episodeNumber}",
-                RomFileId = episodeFileId,
+                PlatformId = platformId,
+                RegionNumber = regionNumber,
+                GameNumber = gameNumber,
+                Title = $"s{regionNumber}e{gameNumber}",
+                RomFileId = romFileId,
                 Monitored = true,
                 ReleaseDateUtc = DateTime.UtcNow.AddDays(-1)
             };
@@ -192,12 +192,12 @@ namespace Controllarr.Core.Test.Qualities
             });
         }
 
-        private void InsertHistory(int seriesId, int episodeId, Quality quality)
+        private void InsertHistory(int platformId, int gameId, Quality quality)
         {
             Mocker.Resolve<IHistoryRepository>().Insert(new GameHistory
             {
-                PlatformId = seriesId,
-                GameId = episodeId,
+                PlatformId = platformId,
+                GameId = gameId,
                 SourceTitle = "test",
                 Date = DateTime.UtcNow,
                 Quality = new QualityModel(quality),
@@ -206,11 +206,11 @@ namespace Controllarr.Core.Test.Qualities
             });
         }
 
-        private void InsertBlocklist(int seriesId, Quality quality)
+        private void InsertBlocklist(int platformId, Quality quality)
         {
             Mocker.Resolve<BlocklistRepository>().Insert(new Blocklist
             {
-                PlatformId = seriesId,
+                PlatformId = platformId,
                 GameIds = new List<int>(),
                 SourceTitle = "test",
                 Quality = new QualityModel(quality),

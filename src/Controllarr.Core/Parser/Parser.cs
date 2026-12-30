@@ -145,7 +145,7 @@ namespace Controllarr.Core.Parser
                 new Regex(@"^(?<title>.+?)(?:(?:[-_\W](?<![()\[!]))+S?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+))(?:[ex]|\W[ex]|_){1,2}(?<episode>\d{2,3}(?!\d+|(?:[ex]|\W[ex]|_|-){1,2}\d+))).+?(?:\[.+?\])(?!\\)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Anime - Title Season EpisodeNumber + Absolute Episode Number [SubGroup]
+                // Anime - Title Season GameNumber + Absolute Episode Number [SubGroup]
                 new Regex(@"^(?<title>.+?)(?:[-_\W](?<![()\[!]))+(?:S?(?<season>(?<!\d+)\d{1,2}(?!\d+))(?:(?:[ex]|\W[ex]|-){1,2}(?<episode>(?<!\d+)\d{2}(?!\d+)))+)[-_. (]+?(?:[-_. ]?(?<absoluteepisode>(?<!\d+)\d{3}(\.\d{1,2})?(?!\d+|[pi])))+.+?\[(?<subgroup>.+?)\](?:$|\.mkv)",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
@@ -641,9 +641,9 @@ namespace Controllarr.Core.Parser
                 {
                     result.AbsoluteEpisodeNumbers = new[] { number };
                 }
-                else if (result != null && result.EpisodeNumbers.Contains(number))
+                else if (result != null && result.GameNumbers.Contains(number))
                 {
-                    result.EpisodeNumbers = new[] { number };
+                    result.GameNumbers = new[] { number };
                 }
                 else
                 {
@@ -777,8 +777,8 @@ namespace Controllarr.Core.Parser
                             {
                                 var titleExtension = Path.GetExtension(title);
                                 if (!string.IsNullOrWhiteSpace(result.ReleaseDate) &&
-                                    result.SeasonNumber == 0 &&
-                                    (result.EpisodeNumbers == null || result.EpisodeNumbers.Length == 0) &&
+                                    result.RegionNumber == 0 &&
+                                    (result.GameNumbers == null || result.GameNumbers.Length == 0) &&
                                     !string.IsNullOrWhiteSpace(titleExtension) &&
                                     MediaFileExtensions.Extensions.Contains(titleExtension))
                                 {
@@ -867,8 +867,8 @@ namespace Controllarr.Core.Parser
                     Title = seriesTitle,
                     TitleWithoutYear = seriesTitle
                 },
-                SeasonNumber = null,
-                EpisodeNumbers = [],
+                RegionNumber = null,
+                GameNumbers = [],
                 AbsoluteEpisodeNumbers = [],
                 FullSeason = true,
                 IsSeasonTitle = true,
@@ -1002,8 +1002,8 @@ namespace Controllarr.Core.Parser
                 result = new ParsedGameInfo
                 {
                     ReleaseTitle = releaseTitle,
-                    SeasonNumber = 0,
-                    EpisodeNumbers = Array.Empty<int>(),
+                    RegionNumber = 0,
+                    GameNumbers = Array.Empty<int>(),
                     AbsoluteEpisodeNumbers = Array.Empty<int>()
                 };
 
@@ -1024,7 +1024,7 @@ namespace Controllarr.Core.Parser
                         }
 
                         var count = last - first + 1;
-                        result.EpisodeNumbers = Enumerable.Range(first, count).ToArray();
+                        result.GameNumbers = Enumerable.Range(first, count).ToArray();
 
                         lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, episodeCaptures.Last().EndIndex());
 
@@ -1105,7 +1105,7 @@ namespace Controllarr.Core.Parser
 
                     if (episodeCaptures.Count == 2 && matchCollection[0].Groups["episodecount"].Success && episodeCaptures.Last().Value == matchCollection[0].Groups["episodecount"].Value)
                     {
-                        result.EpisodeNumbers = Array.Empty<int>();
+                        result.GameNumbers = Array.Empty<int>();
                         result.FullSeason = true;
                     }
                 }
@@ -1126,16 +1126,16 @@ namespace Controllarr.Core.Parser
 
                 if (distinctSeasons.Count is 1 or > 2)
                 {
-                    result.SeasonNumbers = distinctSeasons;
+                    result.RegionNumbers = distinctSeasons;
                 }
                 else if (distinctSeasons.Count == 2)
                 {
-                    result.SeasonNumbers = Enumerable.Range(distinctSeasons.First(), distinctSeasons.Last() - distinctSeasons.First() + 1).ToList();
+                    result.RegionNumbers = Enumerable.Range(distinctSeasons.First(), distinctSeasons.Last() - distinctSeasons.First() + 1).ToList();
                 }
-                else if (!result.AbsoluteEpisodeNumbers.Any() && result.EpisodeNumbers.Any())
+                else if (!result.AbsoluteEpisodeNumbers.Any() && result.GameNumbers.Any())
                 {
                     // If no season was found and it's not an absolute only release it should be treated as a mini series and season 1
-                    result.SeasonNumbers = [1];
+                    result.RegionNumbers = [1];
                     result.IsMiniSeries = true;
                 }
             }
@@ -1216,7 +1216,7 @@ namespace Controllarr.Core.Parser
                 result = new ParsedGameInfo
                 {
                     ReleaseTitle = releaseTitle,
-                    SeasonNumber = 0,
+                    RegionNumber = 0,
                     ReleaseDate = releaseDate.ToString(Game.RELEASE_DATE_FORMAT),
                 };
 

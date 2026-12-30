@@ -77,7 +77,7 @@ namespace Controllarr.Core.Extras.Others
                 var extraFile = new OtherExtraFile
                 {
                     PlatformId = series.Id,
-                    RegionNumber = localEpisode.SeasonNumber,
+                    RegionNumber = localEpisode.RegionNumber,
                     RomFileId = localEpisode.Episodes.First().RomFileId,
                     RelativePath = series.Path.GetRelativePath(possibleExtraFile),
                     Extension = extension

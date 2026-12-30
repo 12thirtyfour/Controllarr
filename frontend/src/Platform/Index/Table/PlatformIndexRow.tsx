@@ -47,17 +47,17 @@ function formatCollectionStrategy(value: string | number | undefined): string {
 }
 
 interface PlatformIndexRowProps {
-  seriesId: number;
+  platformId: number;
   sortKey: string;
   columns: Column[];
   isSelectMode: boolean;
 }
 
 function PlatformIndexRow(props: PlatformIndexRowProps) {
-  const { seriesId, columns, isSelectMode } = props;
+  const { platformId, columns, isSelectMode } = props;
 
   const { series, isRefreshingSeries, isSearchingSeries } =
-    usePlatformIndexItem(seriesId);
+    usePlatformIndexItem(platformId);
   const raMastery = usePlatformRetroAchievementsMastery(
     series?.title,
     series?.titleSlug
@@ -75,16 +75,16 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
   const onRefreshPress = useCallback(() => {
     executeCommand({
       name: CommandNames.RefreshPlatform,
-      seriesIds: [seriesId],
+      platformIds: [platformId],
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onSearchPress = useCallback(() => {
     executeCommand({
       name: CommandNames.PlatformSearch,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const onBannerLoadError = useCallback(() => {
     setHasBannerError(true);
@@ -153,8 +153,8 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
     <>
       {isSelectMode ? (
         <VirtualTableSelectCell
-          id={seriesId}
-          isSelected={getIsSelected(seriesId)}
+          id={platformId}
+          isSelected={getIsSelected(platformId)}
           isDisabled={false}
           onSelectedChange={onSelectedChange}
         />
@@ -172,7 +172,7 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
             <PlatformStatusCell
               key={name}
               className={styles[name]}
-              seriesId={seriesId}
+              platformId={platformId}
               monitored={monitored}
               isSelectMode={isSelectMode}
               component={VirtualTableRowCell}
@@ -248,7 +248,7 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>
               <PlatformIndexProgressBar
-                seriesId={seriesId}
+                platformId={platformId}
                 monitored={monitored}
                 status={status}
                 gameCount={gameCount}
@@ -375,14 +375,14 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
 
       <EditPlatformModal
         isOpen={isEditPlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onEditPlatformModalClose}
         onDeletePlatformPress={onDeletePlatformPress}
       />
 
       <DeletePlatformModal
         isOpen={isDeletePlatformModalOpen}
-        seriesId={seriesId}
+        platformId={platformId}
         onModalClose={onDeletePlatformModalClose}
       />
     </>

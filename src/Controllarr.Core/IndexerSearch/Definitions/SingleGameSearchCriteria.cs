@@ -6,20 +6,20 @@ namespace Controllarr.Core.IndexerSearch.Definitions
 {
     public class SingleGameSearchCriteria : SearchCriteriaBase
     {
-        public int EpisodeNumber { get; set; }
-        public int SeasonNumber { get; set; }
+        public int GameNumber { get; set; }
+        public int RegionNumber { get; set; }
 
         public override string ToString()
         {
             var gameTitle = Episodes?.FirstOrDefault()?.Title;
-            var region = RegionHelper.GetRegionName(SeasonNumber);
+            var region = RegionHelper.GetRegionName(RegionNumber);
 
             if (!string.IsNullOrWhiteSpace(gameTitle))
             {
                 return string.Format("[{0} - {1} ({2})]", Series.Title, gameTitle, region);
             }
 
-            return string.Format("[{0} : {1} #{2}]", Series.Title, region, EpisodeNumber);
+            return string.Format("[{0} : {1} #{2}]", Series.Title, region, GameNumber);
         }
     }
 
@@ -30,21 +30,21 @@ namespace Controllarr.Core.IndexerSearch.Definitions
     public class AnimeEpisodeSearchCriteria : SearchCriteriaBase
     {
         public int AbsoluteEpisodeNumber { get; set; }
-        public int EpisodeNumber { get; set; }
-        public int SeasonNumber { get; set; }
+        public int GameNumber { get; set; }
+        public int RegionNumber { get; set; }
         public bool IsSeasonSearch { get; set; }
 
         public override string ToString()
         {
             var gameTitle = Episodes?.FirstOrDefault()?.Title;
-            var region = RegionHelper.GetRegionName(SeasonNumber);
+            var region = RegionHelper.GetRegionName(RegionNumber);
 
             if (!string.IsNullOrWhiteSpace(gameTitle))
             {
                 return $"[{Series.Title} - {gameTitle} ({region})]";
             }
 
-            return $"[{Series.Title} : {region} #{EpisodeNumber}]";
+            return $"[{Series.Title} : {region} #{GameNumber}]";
         }
     }
 

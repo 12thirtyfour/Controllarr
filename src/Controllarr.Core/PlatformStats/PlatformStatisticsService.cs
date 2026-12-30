@@ -9,7 +9,7 @@ namespace Controllarr.Core.PlatformStats
     public interface IPlatformStatisticsService
     {
         List<SeriesStatistics> SeriesStatistics();
-        SeriesStatistics SeriesStatistics(int seriesId, int qualityProfileId);
+        SeriesStatistics SeriesStatistics(int platformId, int qualityProfileId);
     }
 
     public interface ISeriesStatisticsService : IPlatformStatisticsService
@@ -38,7 +38,7 @@ namespace Controllarr.Core.PlatformStats
             var profiles = _qualityProfileService.All().ToDictionary(p => p.Id);
 
             return seasonStatistics
-                .GroupBy(s => s.SeriesId)
+                .GroupBy(s => s.PlatformId)
                 .Select(s =>
                 {
                     var profileId = seriesProfiles.GetValueOrDefault(s.Key);
@@ -48,9 +48,9 @@ namespace Controllarr.Core.PlatformStats
                 .ToList();
         }
 
-        public SeriesStatistics SeriesStatistics(int seriesId, int qualityProfileId)
+        public SeriesStatistics SeriesStatistics(int platformId, int qualityProfileId)
         {
-            var stats = _platformStatisticsRepository.SeriesStatistics(seriesId);
+            var stats = _platformStatisticsRepository.SeriesStatistics(platformId);
 
             if (stats == null || stats.Count == 0)
             {
@@ -70,7 +70,7 @@ namespace Controllarr.Core.PlatformStats
             {
                 SeasonStatistics = seasonStatistics,
                 RegionStatistics = seasonStatistics,
-                SeriesId = seasonStatistics.First().SeriesId,
+                PlatformId = seasonStatistics.First().PlatformId,
                 RomFileCount = romStatistics.Sum(s => s.RomFileCount),
                 GameCount = romStatistics.Sum(s => s.GameCount),
                 TotalGameCount = romStatistics.Sum(s => s.TotalGameCount),

@@ -173,7 +173,7 @@ export function isSameRomFile(
   file: InteractiveImport,
   originalFile?: InteractiveImport
 ) {
-  const { series, seasonNumber, games } = file;
+  const { series, regionNumber, games } = file;
 
   if (!originalFile) {
     return false;
@@ -183,7 +183,7 @@ export function isSameRomFile(
     return false;
   }
 
-  if (seasonNumber !== originalFile.seasonNumber) {
+  if (regionNumber !== originalFile.regionNumber) {
     return false;
   }
 

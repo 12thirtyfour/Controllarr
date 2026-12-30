@@ -32,8 +32,8 @@ namespace Controllarr.Api.Test.v5.Platforms
         {
             Mocker.GetMock<IConfigService>().Setup(c => c.HiddenRegions).Returns(string.Empty);
 
-            var usSeason = new Region { SeasonNumber = GameCatalogProxy.RegionUsa, Monitored = false };
-            var euSeason = new Region { SeasonNumber = GameCatalogProxy.RegionEurope, Monitored = false };
+            var usSeason = new Region { RegionNumber = GameCatalogProxy.RegionUsa, Monitored = false };
+            var euSeason = new Region { RegionNumber = GameCatalogProxy.RegionEurope, Monitored = false };
             var platform = new Platform
             {
                 Id = 42,
@@ -47,12 +47,12 @@ namespace Controllarr.Api.Test.v5.Platforms
 
             var result = Subject.UpdateSeasonMonitored(42, new SeasonResource
             {
-                SeasonNumber = GameCatalogProxy.RegionUsa,
+                RegionNumber = GameCatalogProxy.RegionUsa,
                 Monitored = true
             });
 
             var ok = result.Result.Should().BeOfType<Ok<SeasonResource>>().Subject;
-            ok.Value.SeasonNumber.Should().Be(GameCatalogProxy.RegionUsa);
+            ok.Value.RegionNumber.Should().Be(GameCatalogProxy.RegionUsa);
             ok.Value.Monitored.Should().BeTrue();
             usSeason.Monitored.Should().BeTrue();
             euSeason.Monitored.Should().BeFalse();
@@ -67,7 +67,7 @@ namespace Controllarr.Api.Test.v5.Platforms
         {
             Mocker.GetMock<IConfigService>().Setup(c => c.HiddenRegions).Returns("3");
 
-            var jpSeason = new Region { SeasonNumber = GameCatalogProxy.RegionJapan, Monitored = false };
+            var jpSeason = new Region { RegionNumber = GameCatalogProxy.RegionJapan, Monitored = false };
             var platform = new Platform
             {
                 Id = 43,
@@ -81,7 +81,7 @@ namespace Controllarr.Api.Test.v5.Platforms
 
             var result = Subject.UpdateSeasonMonitored(43, new SeasonResource
             {
-                SeasonNumber = GameCatalogProxy.RegionJapan,
+                RegionNumber = GameCatalogProxy.RegionJapan,
                 Monitored = true
             });
 

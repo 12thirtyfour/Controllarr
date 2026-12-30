@@ -40,7 +40,7 @@ public static class PlatformStatisticsResourceMapper
     {
         return new SeriesStatisticsResource
         {
-            SeasonCount = seasons?.Count(s => s.SeasonNumber > 0) ?? 0,
+            SeasonCount = seasons?.Count(s => s.RegionNumber > 0) ?? 0,
             RomFileCount = model.EpisodeFileCount,
             GameCount = model.EpisodeCount,
             TotalGameCount = model.TotalEpisodeCount,

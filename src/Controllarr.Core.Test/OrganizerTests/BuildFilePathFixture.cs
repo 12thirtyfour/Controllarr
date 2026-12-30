@@ -32,12 +32,12 @@ namespace Controllarr.Core.Test.OrganizerTests
         [TestCase("30 Rock - S01E05 - Episode Title", 1, false, "Season {season}", @"C:\Test\30 Rock\30 Rock - S01E05 - Episode Title.mkv")]
         [TestCase("30 Rock - S01E05 - Episode Title", 1, true, "ReallyUglyRegionFolder {season}", @"C:\Test\30 Rock\ReallyUglyRegionFolder 1\30 Rock - S01E05 - Episode Title.mkv")]
         [TestCase("30 Rock - S00E05 - Episode Title", 0, true, "Season {season}", @"C:\Test\30 Rock\MySpecials\30 Rock - S00E05 - Episode Title.mkv")]
-        public void CalculateFilePath_RegionFolder_SingleNumber(string filename, int seasonNumber, bool useRegionFolder, string regionFolderFormat, string expectedPath)
+        public void CalculateFilePath_RegionFolder_SingleNumber(string filename, int regionNumber, bool useRegionFolder, string regionFolderFormat, string expectedPath)
         {
             var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
-                .With(s => s.RegionNumber = seasonNumber)
+                .With(s => s.RegionNumber = regionNumber)
                 .With(s => s.GameNumber = 5)
                 .Build().ToList();
             var fakeSeries = Builder<Platform>.CreateNew()
@@ -60,13 +60,13 @@ namespace Controllarr.Core.Test.OrganizerTests
         public void should_clean_season_folder_when_it_contains_illegal_characters_in_series_title()
         {
             var filename = @"S01E05 - Episode Title";
-            var seasonNumber = 1;
+            var regionNumber = 1;
             var expectedPath = @"C:\Test\NCIS - Los Angeles\NCIS - Los Angeles Season 1\S01E05 - Episode Title.mkv";
 
             var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
                 .With(s => s.Title = "Episode Title")
-                .With(s => s.RegionNumber = seasonNumber)
+                .With(s => s.RegionNumber = regionNumber)
                 .With(s => s.GameNumber = 5)
                 .Build().ToList();
             var fakeSeries = Builder<Platform>.CreateNew()

@@ -10,14 +10,10 @@ namespace Controllarr.Api.V5.Games
 {
     public class GameResource : RestResource
     {
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public int CatalogId { get; set; }
         public int RomFileId { get; set; }
-        public int SeasonNumber { get; set; }
-        public int PlatformId { get => SeriesId; set => SeriesId = value; }
-        public int EpisodeFileId { get => RomFileId; set => RomFileId = value; }
-        public int RegionNumber { get => SeasonNumber; set => SeasonNumber = value; }
-        public int EpisodeNumber { get => GameNumber; set => GameNumber = value; }
+        public int RegionNumber { get; set; }
         public int GameNumber { get; set; }
         public string? Title { get; set; }
         public string? ReleaseDate { get; set; }
@@ -53,10 +49,10 @@ namespace Controllarr.Api.V5.Games
             {
                 Id = model.Id,
 
-                SeriesId = model.PlatformId,
+                PlatformId = model.PlatformId,
                 CatalogId = model.CatalogId,
                 RomFileId = model.RomFileId,
-                SeasonNumber = model.RegionNumber,
+                RegionNumber = model.RegionNumber,
                 GameNumber = model.GameNumber,
                 Title = model.Title,
                 ReleaseDate = model.ReleaseDate,

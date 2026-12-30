@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
     {
         private Platform _series;
         private Game _episode;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
 
         [SetUp]
         public void Setup()
@@ -36,7 +36,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
                                           .With(e => e.ReleaseDateUtc = DateTime.Today.AddDays(5))
                                           .BuildNew();
 
-            _episodeFile = Builder<RomFile>.CreateNew()
+            _romFile = Builder<RomFile>.CreateNew()
                                            .With(e => e.PlatformId = _series.Id)
                                            .With(e => e.Quality = new QualityModel(Quality.UnverifiedRaw))
                                            .With(e => e.Languages = new List<Language> { Language.English })
@@ -65,7 +65,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
 
         private void GivenEpisodeFile()
         {
-            Db.Insert(_episodeFile);
+            Db.Insert(_romFile);
         }
 
         [Test]
@@ -178,7 +178,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().SizeOnDisk.Should().Be(_episodeFile.Size);
+            stats.First().SizeOnDisk.Should().Be(_romFile.Size);
         }
 
         [Test]
@@ -198,7 +198,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().SizeOnDisk.Should().Be(_episodeFile.Size);
+            stats.First().SizeOnDisk.Should().Be(_romFile.Size);
         }
     }
 }

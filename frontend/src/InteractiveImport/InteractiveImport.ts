@@ -9,7 +9,7 @@ import Rejection from 'typings/Rejection';
 export interface InteractiveImportCommandOptions {
   path: string;
   folderName: string;
-  seriesId: number;
+  platformId: number;
   gameIds: number[];
   releaseGroup?: string;
   quality: QualityModel;
@@ -30,7 +30,7 @@ interface InteractiveImport extends ModelBase {
   quality: QualityModel;
   languages: Language[];
   series?: Series;
-  seasonNumber: number;
+  regionNumber: number;
   games: Game[];
   qualityWeight: number;
   indexerFlags: number;

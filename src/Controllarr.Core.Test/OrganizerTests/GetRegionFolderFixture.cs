@@ -26,7 +26,7 @@ namespace Controllarr.Core.Test.OrganizerTests
         [TestCase("Series Title?", 1, "{Series Title} Season {season:00}", "Series Title! Season 01")]
         [TestCase("Series Title?", 1, "Season {season:00} - {Season Title}", "Season 01 - Part 1!")]
         [TestCase("Series Title?", 1, "Season {season:00} - {Season CleanTitle}", "Season 01 - Part 1")]
-        public void should_use_seriesFolderFormat_to_build_folder_name(string seriesTitle, int seasonNumber, string format, string expected)
+        public void should_use_seriesFolderFormat_to_build_folder_name(string seriesTitle, int regionNumber, string format, string expected)
         {
             _namingConfig.RegionFolderFormat = format;
 
@@ -36,13 +36,13 @@ namespace Controllarr.Core.Test.OrganizerTests
                 {
                     new Region
                     {
-                        SeasonNumber = seasonNumber,
-                        Title = $"Part {seasonNumber}?"
+                        RegionNumber = regionNumber,
+                        Title = $"Part {regionNumber}?"
                     }
                 }
             };
 
-            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be(expected);
+            Subject.GetRegionFolder(series, regionNumber, _namingConfig).Should().Be(expected);
         }
 
         [Test]
@@ -50,7 +50,7 @@ namespace Controllarr.Core.Test.OrganizerTests
         {
             _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle}";
 
-            var seasonNumber = 1;
+            var regionNumber = 1;
 
             var series = new Platform
             {
@@ -59,13 +59,13 @@ namespace Controllarr.Core.Test.OrganizerTests
                 {
                     new Region
                     {
-                        SeasonNumber = seasonNumber,
+                        RegionNumber = regionNumber,
                         Title = null
                     }
                 }
             };
 
-            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
+            Subject.GetRegionFolder(series, regionNumber, _namingConfig).Should().Be("Season 01");
         }
 
         [TestCase("Season {season:00} - {Season Title}")]
@@ -74,7 +74,7 @@ namespace Controllarr.Core.Test.OrganizerTests
         {
             _namingConfig.RegionFolderFormat = format;
 
-            var seasonNumber = 1;
+            var regionNumber = 1;
 
             var series = new Platform
             {
@@ -83,13 +83,13 @@ namespace Controllarr.Core.Test.OrganizerTests
                 {
                     new Region
                     {
-                        SeasonNumber = seasonNumber,
+                        RegionNumber = regionNumber,
                         Title = null
                     }
                 }
             };
 
-            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
+            Subject.GetRegionFolder(series, regionNumber, _namingConfig).Should().Be("Season 01");
         }
 
         [Test]
@@ -97,7 +97,7 @@ namespace Controllarr.Core.Test.OrganizerTests
         {
             _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle:10}";
 
-            var seasonNumber = 1;
+            var regionNumber = 1;
 
             var series = new Platform
             {
@@ -106,13 +106,13 @@ namespace Controllarr.Core.Test.OrganizerTests
                 {
                     new Region
                     {
-                        SeasonNumber = seasonNumber,
+                        RegionNumber = regionNumber,
                         Title = "Partial Title"
                     }
                 }
             };
 
-            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - Partial...");
+            Subject.GetRegionFolder(series, regionNumber, _namingConfig).Should().Be("Season 01 - Partial...");
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace Controllarr.Core.Test.OrganizerTests
         {
             _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle:-8}";
 
-            var seasonNumber = 1;
+            var regionNumber = 1;
 
             var series = new Platform
             {
@@ -129,13 +129,13 @@ namespace Controllarr.Core.Test.OrganizerTests
                 {
                     new Region
                     {
-                        SeasonNumber = seasonNumber,
+                        RegionNumber = regionNumber,
                         Title = "Partial Title"
                     }
                 }
             };
 
-            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - ...Title");
+            Subject.GetRegionFolder(series, regionNumber, _namingConfig).Should().Be("Season 01 - ...Title");
         }
     }
 }

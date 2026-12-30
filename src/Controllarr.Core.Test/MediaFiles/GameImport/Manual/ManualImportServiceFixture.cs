@@ -82,8 +82,8 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                 ImportMode = ImportMode.Move,
                 Files = new List<ManualImportFile>
                 {
-                    new ManualImportFile { Path = cuePath, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) },
-                    new ManualImportFile { Path = binPath, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
+                    new ManualImportFile { Path = cuePath, PlatformId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) },
+                    new ManualImportFile { Path = binPath, PlatformId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
                 }
             };
 
@@ -175,7 +175,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                 ImportMode = ImportMode.Move,
                 Files = new List<ManualImportFile>
                 {
-                    new ManualImportFile { Path = existingCuePath, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
+                    new ManualImportFile { Path = existingCuePath, PlatformId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
                 }
             };
 
@@ -240,7 +240,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                     new ManualImportFile
                     {
                         Path = romPath,
-                        SeriesId = 1,
+                        PlatformId = 1,
                         GameIds = new List<int> { 10 },
                         Quality = new QualityModel(Quality.NoIntroVerified),
                         DownloadId = "ia-dl-1"
@@ -308,7 +308,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                     new ManualImportFile
                     {
                         Path = missingPath,
-                        SeriesId = 1,
+                        PlatformId = 1,
                         GameIds = new List<int> { 10 },
                         Quality = new QualityModel(Quality.VerifiedGoodDump)
                     }
@@ -365,8 +365,8 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                 ImportMode = ImportMode.Move,
                 Files = new List<ManualImportFile>
                 {
-                    new ManualImportFile { Path = rom1, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) },
-                    new ManualImportFile { Path = rom2, SeriesId = 1, GameIds = new List<int> { 11 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
+                    new ManualImportFile { Path = rom1, PlatformId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.VerifiedGoodDump) },
+                    new ManualImportFile { Path = rom2, PlatformId = 1, GameIds = new List<int> { 11 }, Quality = new QualityModel(Quality.VerifiedGoodDump) }
                 }
             };
 
@@ -400,7 +400,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                 ImportMode = ImportMode.Move,
                 Files = new List<ManualImportFile>
                 {
-                    new ManualImportFile { Path = corruptZip, SeriesId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.Unknown) }
+                    new ManualImportFile { Path = corruptZip, PlatformId = 1, GameIds = new List<int> { 10 }, Quality = new QualityModel(Quality.Unknown) }
                 }
             };
 
@@ -515,7 +515,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
                     new ManualImportFile
                     {
                         Path = romPath,
-                        SeriesId = 1,
+                        PlatformId = 1,
                         GameIds = new List<int> { 10 },
                         DownloadId = "dl-manual-1",
                         Quality = new QualityModel(Quality.VerifiedGoodDump)

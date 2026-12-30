@@ -26,7 +26,7 @@ function getGameCountKind(
 
 interface SeriesProgressLabelProps {
   className: string;
-  seriesId: number;
+  platformId: number;
   monitored: boolean;
   gameCount: number;
   romFileCount: number;
@@ -35,13 +35,13 @@ interface SeriesProgressLabelProps {
 
 function PlatformProgressLabel({
   className,
-  seriesId,
+  platformId,
   monitored,
   gameCount,
   romFileCount,
   totalGameCount,
 }: SeriesProgressLabelProps) {
-  const queueDetails = useQueueDetailsForSeries(seriesId);
+  const queueDetails = useQueueDetailsForSeries(platformId);
 
   const newDownloads = queueDetails.count - queueDetails.gamesWithFiles;
   const text = newDownloads

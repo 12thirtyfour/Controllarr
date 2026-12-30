@@ -10,8 +10,8 @@ namespace Controllarr.Api.V3.Blocklist
 {
     public class BlocklistResource : RestResource
     {
-        public int SeriesId { get; set; }
-        public List<int> EpisodeIds { get; set; }
+        public int PlatformId { get; set; }
+        public List<int> GameIds { get; set; }
         public string SourceTitle { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
@@ -36,8 +36,8 @@ namespace Controllarr.Api.V3.Blocklist
             {
                 Id = model.Id,
 
-                SeriesId = model.PlatformId,
-                EpisodeIds = model.GameIds,
+                PlatformId = model.PlatformId,
+                GameIds = model.GameIds,
                 SourceTitle = model.SourceTitle,
                 Languages = model.Languages,
                 Quality = model.Quality,

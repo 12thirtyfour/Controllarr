@@ -38,13 +38,12 @@ vi.mock('Game/useGames', () => ({
     data: [
       {
         id: 101,
-        seriesId: 1,
-        seasonNumber: 1,
+        platformId: 1,
+        regionNumber: 1,
         title: 'Super Mario World (USA)',
         monitored: true,
         hasFile: true,
         romFileId: 10,
-        episodeFileId: 10,
       },
     ],
     isFetching: false,
@@ -95,9 +94,9 @@ describe('PlatformDetailsRegion', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <PlatformDetailsRegion
-          seriesId={1}
+          platformId={1}
           monitored={true}
-          seasonNumber={1}
+          regionNumber={1}
           title="USA"
           isExpanded={false}
           onExpandPress={onExpandPress}

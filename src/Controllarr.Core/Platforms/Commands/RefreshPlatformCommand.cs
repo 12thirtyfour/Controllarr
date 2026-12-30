@@ -8,41 +8,41 @@ namespace Controllarr.Core.Platforms.Commands
     public class RefreshPlatformCommand : Command
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        public int SeriesId
+        public int PlatformId
         {
             get => 0;
             set
             {
-                if (SeriesIds.Empty())
+                if (PlatformIds.Empty())
                 {
-                    SeriesIds.Add(value);
+                    PlatformIds.Add(value);
                 }
             }
         }
 
-        public List<int> SeriesIds { get; set; }
+        public List<int> PlatformIds { get; set; }
         public bool IsNewSeries { get; set; }
 
         public RefreshPlatformCommand()
         {
-            SeriesIds = new List<int>();
+            PlatformIds = new List<int>();
         }
 
-        public RefreshPlatformCommand(List<int> seriesIds, bool isNewSeries = false)
+        public RefreshPlatformCommand(List<int> platformIds, bool isNewSeries = false)
         {
-            SeriesIds = seriesIds;
+            PlatformIds = platformIds;
             IsNewSeries = isNewSeries;
         }
 
-        public RefreshPlatformCommand(int seriesId, bool isNewSeries = false)
+        public RefreshPlatformCommand(int platformId, bool isNewSeries = false)
         {
-            SeriesIds = new List<int> { seriesId };
+            PlatformIds = new List<int> { platformId };
             IsNewSeries = isNewSeries;
         }
 
         public override bool SendUpdatesToClient => true;
 
-        public override bool UpdateScheduledTask => SeriesIds.Empty();
+        public override bool UpdateScheduledTask => PlatformIds.Empty();
 
         public override bool IsLongRunning => true;
 

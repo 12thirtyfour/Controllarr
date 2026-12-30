@@ -16,8 +16,8 @@ public class ParsedGameInfoResource
     public bool IsPartialSeason { get; set; }
     public bool IsMultiSeason { get; set; }
     public bool IsSeasonExtra { get; set; }
-    public int? SeasonNumber { get; set; }
-    public List<int> SeasonNumbers { get; set; } = [];
+    public int? RegionNumber { get; set; }
+    public List<int> RegionNumbers { get; set; } = [];
     public int SeasonPart { get; set; }
     public string? ReleaseDate { get; set; }
     public int[] GameNumbers { get; set; } = [];
@@ -57,11 +57,11 @@ public static class ParsedGameInfoResourceMapper
             IsPartialSeason = parsedGameInfo.IsPartialSeason,
             IsMultiSeason = parsedGameInfo.IsMultiSeason,
             IsSeasonExtra = parsedGameInfo.IsSeasonExtra,
-            SeasonNumber = parsedGameInfo.SeasonNumber,
-            SeasonNumbers = parsedGameInfo.SeasonNumbers,
+            RegionNumber = parsedGameInfo.RegionNumber,
+            RegionNumbers = parsedGameInfo.RegionNumbers,
             SeasonPart = parsedGameInfo.SeasonPart,
             ReleaseDate = parsedGameInfo.ReleaseDate,
-            GameNumbers = parsedGameInfo.EpisodeNumbers,
+            GameNumbers = parsedGameInfo.GameNumbers,
             AbsoluteGameNumbers = parsedGameInfo.AbsoluteEpisodeNumbers,
             SpecialAbsoluteGameNumbers = parsedGameInfo.SpecialAbsoluteEpisodeNumbers,
             Languages = parsedGameInfo.Languages,

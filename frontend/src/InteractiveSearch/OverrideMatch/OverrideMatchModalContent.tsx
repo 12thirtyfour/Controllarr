@@ -40,8 +40,8 @@ export interface OverrideMatchModalContentProps {
   indexerId: number;
   title: string;
   guid: string;
-  seriesId?: number;
-  seasonNumber?: number;
+  platformId?: number;
+  regionNumber?: number;
   games: ReleaseGame[];
   languages: Language[];
   quality: QualityModel;
@@ -67,8 +67,8 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
     onModalClose,
   } = props;
 
-  const [seriesId, setSeriesId] = useState(props.seriesId);
-  const [seasonNumber, setSeasonNumber] = useState(props.seasonNumber);
+  const [platformId, setSeriesId] = useState(props.platformId);
+  const [regionNumber, setSeasonNumber] = useState(props.regionNumber);
   const [games, setGames] = useState(props.games);
   const [languages, setLanguages] = useState(props.languages);
   const [quality] = useState(props.quality);
@@ -79,7 +79,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
   );
   const previousIsGrabbing = usePrevious(isGrabbing);
 
-  const series: Series | undefined = useSingleSeries(seriesId);
+  const series: Series | undefined = useSingleSeries(platformId);
   const { data: downloadClients } = useEnabledDownloadClients(protocol);
 
   const gameInfo = useMemo(() => {
@@ -161,7 +161,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       return;
     }
 
-    if (!seriesId) {
+    if (!platformId) {
       setError(translate('OverrideGrabNoPlatform'));
       return;
     } else if (!games.length) {
@@ -179,7 +179,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       indexerId,
       guid,
       override: {
-        seriesId,
+        platformId,
         gameIds: games.map((e) => e.id),
         quality,
         languages,
@@ -189,7 +189,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
   }, [
     indexerId,
     guid,
-    seriesId,
+    platformId,
     games,
     quality,
     languages,
@@ -230,9 +230,9 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
             data={
               <OverrideMatchData
                 value={
-                  seasonNumber == null
+                  regionNumber == null
                     ? undefined
-                    : formatSeason(seasonNumber, false, series?.titleSlug) ??
+                    : formatSeason(regionNumber, false, series?.titleSlug) ??
                       undefined
                 }
                 isDisabled={!series}
@@ -247,7 +247,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
             data={
               <OverrideMatchData
                 value={gameInfo}
-                isDisabled={!series || isNaN(Number(seasonNumber))}
+                isDisabled={!series || isNaN(Number(regionNumber))}
                 onPress={onSelectGamePress}
               />
             }
@@ -321,7 +321,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       <SelectRegionModal
         isOpen={selectModalOpen === 'season'}
         modalTitle={modalTitle}
-        seriesId={seriesId}
+        platformId={platformId}
         onSeasonSelect={onSeasonSelect}
         onModalClose={onSelectModalClose}
       />
@@ -329,8 +329,8 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
       <SelectGameModal
         isOpen={selectModalOpen === 'game'}
         selectedIds={[guid]}
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         selectedDetails={title}
         modalTitle={modalTitle}
         onGamesSelect={onGamesSelect}

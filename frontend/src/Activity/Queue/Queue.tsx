@@ -759,7 +759,7 @@ function QueueContent() {
           effectiveRemoveIds.every((id: number) => {
             const item = allRecords.find((i) => i.id === id);
 
-            return !!(item && item.seriesId && item.gameIds.length);
+            return !!(item && item.platformId && item.gameIds.length);
           })
         }
         isPending={

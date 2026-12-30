@@ -88,12 +88,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                   .Returns(() => _seriesHistory);
         }
 
-        private void GivenMostRecentForEpisode(int episodeId, string downloadId, Tuple<QualityModel, Language> quality, DateTime date, GameHistoryEventType eventType)
+        private void GivenMostRecentForEpisode(int gameId, string downloadId, Tuple<QualityModel, Language> quality, DateTime date, GameHistoryEventType eventType)
         {
             var history = new GameHistory
             {
                 Id = ++_historyIdCounter,
-                GameId = episodeId,
+                GameId = gameId,
                 DownloadId = downloadId,
                 Quality = quality.Item1,
                 Date = date,
@@ -101,10 +101,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                 Languages = new List<Language> { quality.Item2 }
             };
 
-            _seriesHistory.RemoveAll(h => h.GameId == episodeId);
+            _seriesHistory.RemoveAll(h => h.GameId == gameId);
             _seriesHistory.Add(history);
 
-            Mocker.GetMock<IHistoryService>().Setup(s => s.MostRecentForEpisode(episodeId))
+            Mocker.GetMock<IHistoryService>().Setup(s => s.MostRecentForEpisode(gameId))
                   .Returns(history);
         }
 

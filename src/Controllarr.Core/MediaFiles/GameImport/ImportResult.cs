@@ -7,7 +7,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
     public class ImportResult
     {
         public ImportDecision ImportDecision { get; private set; }
-        public RomFile EpisodeFile { get; private set; }
+        public RomFile RomFile { get; private set; }
         public List<string> Errors { get; private set; }
 
         public ImportResultType Result
@@ -36,12 +36,12 @@ namespace Controllarr.Core.MediaFiles.GameImport
             Errors = errors.ToList();
         }
 
-        public ImportResult(ImportDecision importDecision, RomFile episodeFile)
+        public ImportResult(ImportDecision importDecision, RomFile romFile)
         {
             Ensure.That(importDecision, () => importDecision).IsNotNull();
 
             ImportDecision = importDecision;
-            EpisodeFile = episodeFile;
+            RomFile = romFile;
             Errors = new List<string>();
         }
     }

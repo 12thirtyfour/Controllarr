@@ -129,7 +129,7 @@ function PlatformIndexBody({
 
     executeCommand({
       name: CommandNames.RefreshPlatform,
-      seriesIds: seriesToRefresh,
+      platformIds: seriesToRefresh,
     });
   }, [executeCommand, anySelected, isSelectMode, data, getSelectedIds]);
 

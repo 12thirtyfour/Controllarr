@@ -8,8 +8,8 @@ import translate from 'Utilities/String/translate';
 import styles from './PlatformIndexProgressBar.module.css';
 
 interface PlatformIndexProgressBarProps {
-  seriesId: number;
-  seasonNumber?: number;
+  platformId: number;
+  regionNumber?: number;
   monitored: boolean;
   status: PlatformStatus;
   gameCount: number;
@@ -22,8 +22,8 @@ interface PlatformIndexProgressBarProps {
 
 function PlatformIndexProgressBar(props: PlatformIndexProgressBarProps) {
   const {
-    seriesId,
-    seasonNumber,
+    platformId,
+    regionNumber,
     monitored,
     status,
     gameCount,
@@ -34,7 +34,7 @@ function PlatformIndexProgressBar(props: PlatformIndexProgressBarProps) {
     isStandalone,
   } = props;
 
-  const queueDetails = useQueueDetailsForSeries(seriesId, seasonNumber);
+  const queueDetails = useQueueDetailsForSeries(platformId, regionNumber);
 
   const containerClassName = useMemo(() => {
     if (isStandalone) {

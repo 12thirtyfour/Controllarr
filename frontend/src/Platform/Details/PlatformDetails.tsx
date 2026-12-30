@@ -97,15 +97,15 @@ import {
 } from './platformDetailsUtils';
 
 interface PlatformDetailsProps {
-  seriesId: number;
+  platformId: number;
 }
 
-function PlatformDetails({ seriesId }: PlatformDetailsProps) {
+function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const executeCommand = useExecuteCommand();
 
-  const series = useSingleSeries(seriesId);
+  const series = useSingleSeries(platformId);
   const { toggleSeriesMonitored, isTogglingSeriesMonitored } =
-    useToggleSeriesMonitored(seriesId);
+    useToggleSeriesMonitored(platformId);
   const { data: allSeries } = usePlatform();
   const uiSettings = useUiSettingsValues();
   const consoleRegion = uiSettings?.consoleRegion;
@@ -133,7 +133,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
     error: gamesError,
     data,
     refetch: refetchGames,
-  } = useGames({ seriesId });
+  } = useGames({ platformId });
 
   const { hasGames, hasMonitoredGames } = useMemo(() => {
     return {
@@ -148,7 +148,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
     error: romFilesError,
     hasRomFiles,
     refetch: refetchRomFiles,
-  } = useRomFiles({ seriesId });
+  } = useRomFiles({ platformId });
 
   const { data: commands } = useCommands();
 
@@ -172,33 +172,33 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
       const allSeriesRefreshing =
         isSeriesRefreshingCommandExecuting &&
         seriesRefreshingCommand &&
-        (!('seriesIds' in seriesRefreshingCommand.body) ||
-          seriesRefreshingCommand.body.seriesIds.length === 0);
+        (!('platformIds' in seriesRefreshingCommand.body) ||
+          seriesRefreshingCommand.body.platformIds.length === 0);
 
       const isSeriesRefreshing =
         isSeriesRefreshingCommandExecuting &&
         seriesRefreshingCommand &&
-        'seriesIds' in seriesRefreshingCommand.body &&
-        seriesRefreshingCommand.body.seriesIds.includes(seriesId);
+        'platformIds' in seriesRefreshingCommand.body &&
+        seriesRefreshingCommand.body.platformIds.includes(platformId);
 
       const isSearchingExecuting = isCommandExecuting(
         findCommand(commands, {
           name: CommandNames.PlatformSearch,
-          seriesId,
+          platformId,
         })
       );
 
       const isSearchingCollectionExecuting = isCommandExecuting(
         findCommand(commands, {
           name: CommandNames.PlatformCollectionSearch,
-          seriesId,
+          platformId,
         })
       );
 
       const isRenamingFiles = isCommandExecuting(
         findCommand(commands, {
           name: CommandNames.RenameFiles,
-          seriesId,
+          platformId,
         })
       );
 
@@ -209,20 +209,20 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
       const isRenamingSeries =
         isCommandExecuting(isRenamingSeriesCommand) &&
         isRenamingSeriesCommand &&
-        'seriesIds' in isRenamingSeriesCommand.body &&
-        isRenamingSeriesCommand.body.seriesIds.includes(seriesId);
+        'platformIds' in isRenamingSeriesCommand.body &&
+        isRenamingSeriesCommand.body.platformIds.includes(platformId);
 
       const isVerifyingIntegrity = isCommandExecuting(
         findCommand(commands, {
           name: CommandNames.LibraryIntegrityCheck,
-          platformId: seriesId,
+          platformId: platformId,
         })
       );
 
       const isConvertingCompression = isCommandExecuting(
         findCommand(commands, {
           name: CommandNames.ConvertPlatformCompression,
-          platformId: seriesId,
+          platformId: platformId,
         })
       );
 
@@ -234,12 +234,12 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         isVerifyingIntegrity,
         isConvertingCompression,
       };
-    }, [seriesId, commands]);
+    }, [platformId, commands]);
 
   const { nextSeries, previousSeries } = useMemo(() => {
     const sortedSeries = [...allSeries].sort(sortByProp('sortTitle'));
     const platformIndex = sortedSeries.findIndex(
-      (series) => series.id === seriesId
+      (series) => series.id === platformId
     );
 
     if (platformIndex === -1) {
@@ -263,7 +263,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         titleSlug: previousSeries.titleSlug,
       },
     };
-  }, [seriesId, allSeries]);
+  }, [platformId, allSeries]);
 
   const [isOrganizeModalOpen, setIsOrganizeModalOpen] = useState(false);
   const [isManageGamesOpen, setIsManageGamesOpen] = useState(false);
@@ -275,7 +275,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
   useEffect(() => {
     setConsoleArtStage(0);
-  }, [seriesId, series?.titleSlug]);
+  }, [platformId, series?.titleSlug]);
 
   const handleConsoleArtError = useCallback(() => {
     setConsoleArtStage((stage) => stage + 1);
@@ -404,7 +404,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   }, [expandedState]);
 
   const handleExpandPress = useCallback(
-    (seasonNumber: number, isExpanded: boolean) => {
+    (regionNumber: number, isExpanded: boolean) => {
       setExpandedState((state) => {
         const { allExpanded, allCollapsed } = state;
 
@@ -418,7 +418,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
         const newState = toggleSelected(
           convertedState,
           [],
-          seasonNumber,
+          regionNumber,
           isExpanded,
           false
         );
@@ -442,16 +442,16 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   const handleRefreshPress = useCallback(() => {
     executeCommand({
       name: CommandNames.RefreshPlatform,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const handleVerifyIntegrityPress = useCallback(() => {
     executeCommand({
       name: CommandNames.LibraryIntegrityCheck,
-      platformId: seriesId,
+      platformId: platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const isCompressionEnabled = useMemo(() => {
     const format = String(series?.preferredArchiveFormat ?? '').trim().toLowerCase();
@@ -466,23 +466,23 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   const handleConvertCompressionPress = useCallback(() => {
     executeCommand({
       name: CommandNames.ConvertPlatformCompression,
-      platformId: seriesId,
+      platformId: platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const handleSearchPress = useCallback(() => {
     executeCommand({
       name: CommandNames.PlatformSearch,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const handleSearchCollectionPress = useCallback(() => {
     executeCommand({
       name: CommandNames.PlatformCollectionSearch,
-      seriesId,
+      platformId,
     });
-  }, [seriesId, executeCommand]);
+  }, [platformId, executeCommand]);
 
   const handleInteractiveSearchCollectionPress = useCallback(() => {
     setIsCollectionInteractiveSearchModalOpen(true);
@@ -644,7 +644,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
   const isPopulated = isGamesFetched && isRomFilesFetched;
 
   return (
-    <PlatformDetailsProvider seriesId={seriesId}>
+    <PlatformDetailsProvider platformId={platformId}>
       <PageContent title={title}>
         <PageToolbar>
           <ToolbarItem id="search" priority={1} groupId="left-a">
@@ -1000,7 +1000,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                             </span>
                           </Label>
                         }
-                        tooltip={<SeriesTags seriesId={seriesId} />}
+                        tooltip={<SeriesTags platformId={platformId} />}
                         kind={kinds.DEFAULT}
                         position={tooltipPositions.BOTTOM}
                       />
@@ -1010,7 +1010,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                   <div className={styles.chipsRow}>
                     <SeriesProgressLabel
                       className={styles.seriesProgressLabel}
-                      seriesId={seriesId}
+                      platformId={platformId}
                       monitored={monitored}
                       gameCount={gameCount}
                       romFileCount={romFileCount}
@@ -1160,7 +1160,7 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                   }
 
                   const season = seasons.find(
-                    (s) => s.seasonNumber === regionId
+                    (s) => s.regionNumber === regionId
                   );
 
                   if (
@@ -1173,10 +1173,10 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
                   return (
                     <PlatformDetailsSeason
-                      key={season.seasonNumber}
-                      seriesId={seriesId}
+                      key={season.regionNumber}
+                      platformId={platformId}
                       {...season}
-                      isExpanded={expandedState.seasons[season.seasonNumber]}
+                      isExpanded={expandedState.seasons[season.regionNumber]}
                       onExpandPress={handleExpandPress}
                     />
                   );
@@ -1184,17 +1184,17 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
                 {seasons
                   .filter(
                     (s) =>
-                      !orderedRegionIds.includes(s.seasonNumber) &&
-                      !hiddenRegionSet.has(s.seasonNumber) &&
-                      !(s.seasonNumber === 99 && hiddenRegionSet.has(-1)) &&
+                      !orderedRegionIds.includes(s.regionNumber) &&
+                      !hiddenRegionSet.has(s.regionNumber) &&
+                      !(s.regionNumber === 99 && hiddenRegionSet.has(-1)) &&
                       (!s.statistics || s.statistics.totalGameCount > 0)
                   )
                   .map((season) => (
                     <PlatformDetailsSeason
-                      key={season.seasonNumber}
-                      seriesId={seriesId}
+                      key={season.regionNumber}
+                      platformId={platformId}
                       {...season}
-                      isExpanded={expandedState.seasons[season.seasonNumber]}
+                      isExpanded={expandedState.seasons[season.regionNumber]}
                       onExpandPress={handleExpandPress}
                     />
                   ))}
@@ -1210,13 +1210,13 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
           <OrganizePreviewModal
             isOpen={isOrganizeModalOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             onModalClose={handleOrganizeModalClose}
           />
 
           <InteractiveImportModal
             isOpen={isManageGamesOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             title={title}
             folder={path}
             initialSortKey="relativePath"
@@ -1231,32 +1231,32 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
 
           <PlatformHistoryModal
             isOpen={isPlatformHistoryModalOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             onModalClose={handlePlatformHistoryModalClose}
           />
 
           <EditPlatformModal
             isOpen={isEditPlatformModalOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             onModalClose={handleEditPlatformModalClose}
             onDeletePlatformPress={handleDeletePlatformPress}
           />
 
           <DeletePlatformModal
             isOpen={isDeletePlatformModalOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             onModalClose={handleDeletePlatformModalClose}
           />
 
           <MonitoringOptionsModal
             isOpen={isMonitorOptionsModalOpen}
-            seriesId={seriesId}
+            platformId={platformId}
             onModalClose={handleMonitorOptionsClose}
           />
 
           <LibraryTriageDrawer
             isOpen={isLibraryTriageOpen}
-            platformId={seriesId}
+            platformId={platformId}
             platformTitle={title}
             onModalClose={handleLibraryTriageClose}
           />
@@ -1271,8 +1271,8 @@ function PlatformDetails({ seriesId }: PlatformDetailsProps) {
           <RegionInteractiveSearchModal
             isOpen={isCollectionInteractiveSearchModalOpen}
             gameCount={gameCount}
-            seriesId={seriesId}
-            seasonNumber={null}
+            platformId={platformId}
+            regionNumber={null}
             onModalClose={handleCollectionInteractiveSearchModalClose}
           />
         </PageContentBody>

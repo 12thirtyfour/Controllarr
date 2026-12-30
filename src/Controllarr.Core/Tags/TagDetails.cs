@@ -7,12 +7,12 @@ namespace Controllarr.Core.Tags
     public class TagDetails : ModelBase
     {
         public string Label { get; set; }
-        public List<int> SeriesIds { get; set; }
+        public List<int> PlatformIds { get; set; }
         public List<int> NotificationIds { get; set; }
         public List<int> IndexerIds { get; set; }
         public List<int> DownloadClientIds { get; set; }
 
-        public bool InUse => SeriesIds.Any() ||
+        public bool InUse => PlatformIds.Any() ||
                              NotificationIds.Any() ||
                              IndexerIds.Any() ||
                              DownloadClientIds.Any();

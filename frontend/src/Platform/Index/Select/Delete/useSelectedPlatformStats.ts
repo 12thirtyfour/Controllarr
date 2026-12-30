@@ -7,15 +7,15 @@ import sortByProp from 'Utilities/Array/sortByProp';
 function useSelectedPlatformStats() {
   const { data: allSeries } = usePlatform();
   const { useSelectedIds } = useSelect<Series>();
-  const seriesIds = useSelectedIds();
+  const platformIds = useSelectedIds();
 
   const series = useMemo((): Series[] => {
-    const seriesList = seriesIds.map((id) => {
+    const seriesList = platformIds.map((id) => {
       return allSeries.find((s) => s.id === id);
     }) as Series[];
 
     return seriesList.sort(sortByProp('sortTitle'));
-  }, [allSeries, seriesIds]);
+  }, [allSeries, platformIds]);
 
   const { totalRomFileCount, totalSizeOnDisk } = useMemo(() => {
     return series.reduce(
@@ -36,7 +36,7 @@ function useSelectedPlatformStats() {
 
   return {
     series,
-    seriesIds,
+    platformIds,
     totalRomFileCount,
     totalSizeOnDisk,
   };

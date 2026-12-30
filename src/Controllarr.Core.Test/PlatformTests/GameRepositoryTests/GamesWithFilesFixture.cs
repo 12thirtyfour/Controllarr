@@ -56,17 +56,17 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
         [Test]
         public void should_only_contain_episodes_for_the_given_series()
         {
-            var episodeFile = Builder<RomFile>.CreateNew()
+            var romFile = Builder<RomFile>.CreateNew()
                                                   .With(f => f.RelativePath = "another path")
                                                   .With(c => c.Quality = new QualityModel())
                                                   .With(c => c.Languages = new List<Language> { Language.English })
                                                   .BuildNew();
 
-            Db.Insert(episodeFile);
+            Db.Insert(romFile);
 
             var episode = Builder<Game>.CreateNew()
                                           .With(e => e.PlatformId = SERIES_ID + 10)
-                                          .With(e => e.RomFileId = episodeFile.Id)
+                                          .With(e => e.RomFileId = romFile.Id)
                                           .BuildNew();
 
             Db.Insert(episode);

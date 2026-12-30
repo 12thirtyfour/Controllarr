@@ -24,14 +24,14 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
 
             _fakeSeries.Seasons = new List<Region>
             {
-                new Region { SeasonNumber = 1, Monitored = true },
-                new Region { SeasonNumber = 2, Monitored = true }
+                new Region { RegionNumber = 1, Monitored = true },
+                new Region { RegionNumber = 2, Monitored = true }
             };
 
             _existingSeries.Seasons = new List<Region>
             {
-                new Region { SeasonNumber = 1, Monitored = true },
-                new Region { SeasonNumber = 2, Monitored = true }
+                new Region { RegionNumber = 1, Monitored = true },
+                new Region { RegionNumber = 2, Monitored = true }
             };
 
             Mocker.GetMock<ISeriesRepository>()
@@ -61,15 +61,15 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
         public void should_update_series_when_it_changes()
         {
             GivenExistingSeries();
-            var seasonNumber = 1;
+            var regionNumber = 1;
             var monitored = false;
 
-            _fakeSeries.Seasons.Single(s => s.SeasonNumber == seasonNumber).Monitored = monitored;
+            _fakeSeries.Seasons.Single(s => s.RegionNumber == regionNumber).Monitored = monitored;
 
             Subject.UpdateSeries(_fakeSeries);
 
             Mocker.GetMock<IGameService>()
-                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, seasonNumber, monitored), Times.Once());
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, regionNumber, monitored), Times.Once());
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Once());
@@ -78,9 +78,9 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
         [Test]
         public void should_monitor_all_retail_seasons_and_episodes_when_series_monitored_becomes_true()
         {
-            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 0, Monitored = false });
-            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 5, Monitored = false });
-            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 6, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { RegionNumber = 0, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { RegionNumber = 5, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { RegionNumber = 6, Monitored = false });
 
             _existingSeries.Monitored = false;
             _fakeSeries.Monitored = true;

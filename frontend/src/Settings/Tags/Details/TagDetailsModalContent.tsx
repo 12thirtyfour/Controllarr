@@ -50,7 +50,7 @@ export interface TagDetailsModalContentProps {
   notificationIds: number[];
   indexerIds: number[];
   downloadClientIds: number[];
-  seriesIds: number[];
+  platformIds: number[];
   onModalClose: () => void;
   onDeleteTagPress: () => void;
 }
@@ -61,11 +61,11 @@ function TagDetailsModalContent({
   notificationIds = [],
   indexerIds = [],
   downloadClientIds = [],
-  seriesIds = [],
+  platformIds = [],
   onModalClose,
   onDeleteTagPress,
 }: TagDetailsModalContentProps) {
-  const platforms = useMatchingPlatforms(seriesIds);
+  const platforms = useMatchingPlatforms(platformIds);
   const notifications = useConnectionsWithIds(notificationIds);
   const indexers = useIndexersWithIds(indexerIds);
   const downloadClients = useDownloadClientsWithIds(downloadClientIds);

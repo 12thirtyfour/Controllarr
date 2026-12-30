@@ -26,9 +26,9 @@ public class MediaCoverController : Controller
         _mimeTypeProvider = new FileExtensionContentTypeProvider();
     }
 
-    [HttpGet(@"{seriesId:int}/{filename:regex((.+)\.(jpg|png|gif))}")]
+    [HttpGet(@"{platformId:int}/{filename:regex((.+)\.(jpg|png|gif))}")]
     [Produces("image/jpeg", "image/png", "image/gif")]
-    public Results<PhysicalFileHttpResult, NotFound> GetMediaCover(int seriesId, string filename)
+    public Results<PhysicalFileHttpResult, NotFound> GetMediaCover(int platformId, string filename)
     {
         if (string.IsNullOrWhiteSpace(filename) ||
             filename.Contains("..") ||
@@ -39,7 +39,7 @@ public class MediaCoverController : Controller
             return TypedResults.NotFound();
         }
 
-        var mediaCoverDir = Path.GetFullPath(Path.Combine(_appFolderInfo.GetAppDataPath(), "MediaCover", seriesId.ToString()));
+        var mediaCoverDir = Path.GetFullPath(Path.Combine(_appFolderInfo.GetAppDataPath(), "MediaCover", platformId.ToString()));
         var filePath = Path.GetFullPath(Path.Combine(mediaCoverDir, filename));
         var expectedPrefix = Path.TrimEndingDirectorySeparator(mediaCoverDir) + Path.DirectorySeparatorChar;
         if (!filePath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))

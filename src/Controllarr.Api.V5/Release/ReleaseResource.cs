@@ -84,7 +84,7 @@ public class ReleaseEpisodeResource
 {
     public int Id { get; set; }
     public int RomFileId { get; set; }
-    public int SeasonNumber { get; set; }
+    public int RegionNumber { get; set; }
     public int GameNumber { get; set; }
     public int? AbsoluteGameNumber { get; set; }
     public string? Title { get; set; }
@@ -97,7 +97,7 @@ public class ReleaseEpisodeResource
     {
         Id = episode.Id;
         RomFileId = episode.RomFileId;
-        SeasonNumber = episode.RegionNumber;
+        RegionNumber = episode.RegionNumber;
         GameNumber = episode.GameNumber;
         AbsoluteGameNumber = episode.AbsoluteGameNumber;
         Title = episode.Title;

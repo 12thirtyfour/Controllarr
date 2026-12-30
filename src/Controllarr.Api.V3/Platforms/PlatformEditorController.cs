@@ -24,7 +24,7 @@ namespace Controllarr.Api.V3.Platforms
         [HttpPut]
         public object SaveAll([FromBody] SeriesEditorResource resource)
         {
-            var seriesToUpdate = _seriesService.GetSeries(resource.SeriesIds);
+            var seriesToUpdate = _seriesService.GetSeries(resource.PlatformIds);
 
             foreach (var series in seriesToUpdate)
             {
@@ -98,7 +98,7 @@ namespace Controllarr.Api.V3.Platforms
         [HttpDelete]
         public object DeleteSeries([FromBody] SeriesEditorResource resource)
         {
-            _seriesService.DeleteSeries(resource.SeriesIds, resource.DeleteFiles);
+            _seriesService.DeleteSeries(resource.PlatformIds, resource.DeleteFiles);
 
             return new { };
         }

@@ -18,13 +18,13 @@ namespace Controllarr.Core.History
     public interface IHistoryService
     {
         PagingSpec<GameHistory> Paged(PagingSpec<GameHistory> pagingSpec, int[] languages, int[] qualities);
-        GameHistory MostRecentForEpisode(int episodeId);
-        List<GameHistory> FindByEpisodeId(int episodeId);
+        GameHistory MostRecentForEpisode(int gameId);
+        List<GameHistory> FindByEpisodeId(int gameId);
         GameHistory MostRecentForDownloadId(string downloadId);
         GameHistory Get(int historyId);
-        List<GameHistory> GetBySeries(int seriesId, GameHistoryEventType? eventType);
-        List<GameHistory> GetBySeason(int seriesId, int seasonNumber, GameHistoryEventType? eventType);
-        List<GameHistory> GetByEpisode(int episodeId, GameHistoryEventType? eventType);
+        List<GameHistory> GetBySeries(int platformId, GameHistoryEventType? eventType);
+        List<GameHistory> GetBySeason(int platformId, int regionNumber, GameHistoryEventType? eventType);
+        List<GameHistory> GetByEpisode(int gameId, GameHistoryEventType? eventType);
         List<GameHistory> Find(string downloadId, GameHistoryEventType eventType);
         List<GameHistory> FindByDownloadId(string downloadId);
         string FindDownloadId(GameImportedEvent trackedDownload);
@@ -54,14 +54,14 @@ namespace Controllarr.Core.History
             return _historyRepository.GetPaged(pagingSpec, languages, qualities);
         }
 
-        public GameHistory MostRecentForEpisode(int episodeId)
+        public GameHistory MostRecentForEpisode(int gameId)
         {
-            return _historyRepository.MostRecentForEpisode(episodeId);
+            return _historyRepository.MostRecentForEpisode(gameId);
         }
 
-        public List<GameHistory> FindByEpisodeId(int episodeId)
+        public List<GameHistory> FindByEpisodeId(int gameId)
         {
-            return _historyRepository.FindByEpisodeId(episodeId);
+            return _historyRepository.FindByEpisodeId(gameId);
         }
 
         public GameHistory MostRecentForDownloadId(string downloadId)
@@ -74,19 +74,19 @@ namespace Controllarr.Core.History
             return _historyRepository.Get(historyId);
         }
 
-        public List<GameHistory> GetBySeries(int seriesId, GameHistoryEventType? eventType)
+        public List<GameHistory> GetBySeries(int platformId, GameHistoryEventType? eventType)
         {
-            return _historyRepository.GetBySeries(seriesId, eventType);
+            return _historyRepository.GetBySeries(platformId, eventType);
         }
 
-        public List<GameHistory> GetBySeason(int seriesId, int seasonNumber, GameHistoryEventType? eventType)
+        public List<GameHistory> GetBySeason(int platformId, int regionNumber, GameHistoryEventType? eventType)
         {
-            return _historyRepository.GetBySeason(seriesId, seasonNumber, eventType);
+            return _historyRepository.GetBySeason(platformId, regionNumber, eventType);
         }
 
-        public List<GameHistory> GetByEpisode(int episodeId, GameHistoryEventType? eventType)
+        public List<GameHistory> GetByEpisode(int gameId, GameHistoryEventType? eventType)
         {
-            return _historyRepository.GetByEpisode(episodeId, eventType);
+            return _historyRepository.GetByEpisode(gameId, eventType);
         }
 
         public List<GameHistory> Find(string downloadId, GameHistoryEventType eventType)
@@ -103,11 +103,11 @@ namespace Controllarr.Core.History
         {
             _logger.Debug("Trying to find downloadId for {0} from history", trackedDownload.ImportedEpisode.Path);
 
-            var episodeIds = trackedDownload.EpisodeInfo.Episodes.Select(c => c.Id).ToList();
+            var gameIds = trackedDownload.EpisodeInfo.Episodes.Select(c => c.Id).ToList();
             var allHistory = _historyRepository.FindDownloadHistory(trackedDownload.EpisodeInfo.Series.Id, trackedDownload.ImportedEpisode.Quality);
 
             // Find download related items for these episodes
-            var episodesHistory = allHistory.Where(h => episodeIds.Contains(h.GameId)).ToList();
+            var episodesHistory = allHistory.Where(h => gameIds.Contains(h.GameId)).ToList();
 
             var processedDownloadId = episodesHistory
                 .Where(c => c.EventType != GameHistoryEventType.Grabbed && c.DownloadId != null)
@@ -283,7 +283,7 @@ namespace Controllarr.Core.History
 
         public void Handle(DownloadFailedEvent message)
         {
-            foreach (var episodeId in message.EpisodeIds)
+            foreach (var gameId in message.GameIds)
             {
                 var history = new GameHistory
                 {
@@ -291,8 +291,8 @@ namespace Controllarr.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
-                    PlatformId = message.SeriesId,
-                    GameId = episodeId,
+                    PlatformId = message.PlatformId,
+                    GameId = gameId,
                     DownloadId = message.DownloadId,
                     Languages = message.Languages
                 };
@@ -322,24 +322,24 @@ namespace Controllarr.Core.History
                 return;
             }
 
-            foreach (var episode in message.EpisodeFile.Games.Value)
+            foreach (var episode in message.RomFile.Games.Value)
             {
                 var history = new GameHistory
                 {
                     EventType = GameHistoryEventType.EpisodeFileDeleted,
                     Date = DateTime.UtcNow,
-                    Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
-                    SourceTitle = message.EpisodeFile.Path,
-                    PlatformId = message.EpisodeFile.PlatformId,
+                    Quality = message.RomFile.Quality ?? new QualityModel(Quality.Unknown),
+                    SourceTitle = message.RomFile.Path,
+                    PlatformId = message.RomFile.PlatformId,
                     GameId = episode.Id,
-                    Languages = message.EpisodeFile.Languages
+                    Languages = message.RomFile.Languages
                 };
 
                 history.Data.Add("Reason", message.Reason.ToString());
-                history.Data.Add("ReleaseGroup", message.EpisodeFile.ReleaseGroup);
-                history.Data.Add("Size", message.EpisodeFile.Size.ToString());
-                history.Data.Add("IndexerFlags", message.EpisodeFile.IndexerFlags.ToString());
-                history.Data.Add("ReleaseType", message.EpisodeFile.ReleaseType.ToString());
+                history.Data.Add("ReleaseGroup", message.RomFile.ReleaseGroup);
+                history.Data.Add("Size", message.RomFile.Size.ToString());
+                history.Data.Add("IndexerFlags", message.RomFile.IndexerFlags.ToString());
+                history.Data.Add("ReleaseType", message.RomFile.ReleaseType.ToString());
 
                 _historyRepository.Insert(history);
             }
@@ -349,30 +349,30 @@ namespace Controllarr.Core.History
         {
             var sourcePath = message.OriginalPath;
             var sourceRelativePath = message.Series.Path.GetRelativePath(message.OriginalPath);
-            var path = Path.Combine(message.Series.Path, message.EpisodeFile.RelativePath);
-            var relativePath = message.EpisodeFile.RelativePath;
+            var path = Path.Combine(message.Series.Path, message.RomFile.RelativePath);
+            var relativePath = message.RomFile.RelativePath;
 
-            foreach (var episode in message.EpisodeFile.Games.Value)
+            foreach (var episode in message.RomFile.Games.Value)
             {
                 var history = new GameHistory
                 {
                     EventType = GameHistoryEventType.EpisodeFileRenamed,
                     Date = DateTime.UtcNow,
-                    Quality = message.EpisodeFile.Quality ?? new QualityModel(Quality.Unknown),
+                    Quality = message.RomFile.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.OriginalPath,
-                    PlatformId = message.EpisodeFile.PlatformId,
+                    PlatformId = message.RomFile.PlatformId,
                     GameId = episode.Id,
-                    Languages = message.EpisodeFile.Languages
+                    Languages = message.RomFile.Languages
                 };
 
                 history.Data.Add("SourcePath", sourcePath);
                 history.Data.Add("SourceRelativePath", sourceRelativePath);
                 history.Data.Add("Path", path);
                 history.Data.Add("RelativePath", relativePath);
-                history.Data.Add("ReleaseGroup", message.EpisodeFile.ReleaseGroup);
-                history.Data.Add("Size", message.EpisodeFile.Size.ToString());
-                history.Data.Add("IndexerFlags", message.EpisodeFile.IndexerFlags.ToString());
-                history.Data.Add("ReleaseType", message.EpisodeFile.ReleaseType.ToString());
+                history.Data.Add("ReleaseGroup", message.RomFile.ReleaseGroup);
+                history.Data.Add("Size", message.RomFile.Size.ToString());
+                history.Data.Add("IndexerFlags", message.RomFile.IndexerFlags.ToString());
+                history.Data.Add("ReleaseType", message.RomFile.ReleaseType.ToString());
 
                 _historyRepository.Insert(history);
             }
@@ -382,7 +382,7 @@ namespace Controllarr.Core.History
         {
             var historyToAdd = new List<GameHistory>();
 
-            foreach (var episodeId in message.EpisodeIds)
+            foreach (var gameId in message.GameIds)
             {
                 var history = new GameHistory
                 {
@@ -390,8 +390,8 @@ namespace Controllarr.Core.History
                     Date = DateTime.UtcNow,
                     Quality = message.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.SourceTitle,
-                    PlatformId = message.SeriesId,
-                    GameId = episodeId,
+                    PlatformId = message.PlatformId,
+                    GameId = gameId,
                     DownloadId = message.DownloadId,
                     Languages = message.Languages
                 };

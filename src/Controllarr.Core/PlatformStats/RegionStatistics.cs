@@ -11,9 +11,8 @@ namespace Controllarr.Core.PlatformStats
 {
     public class RegionStatistics : ResultSet
     {
-        public int SeriesId { get; set; }
-        public int SeasonNumber { get; set; }
-        public int RegionNumber { get => SeasonNumber; set => SeasonNumber = value; }
+        public int PlatformId { get; set; }
+        public int RegionNumber { get; set; }
         public string NextReleaseString { get; set; }
         public string PreviousReleaseString { get; set; }
         public string LastReleasedString { get; set; }

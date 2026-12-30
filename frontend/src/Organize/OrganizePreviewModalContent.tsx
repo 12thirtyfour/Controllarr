@@ -32,14 +32,14 @@ function getValue(allSelected: boolean, allUnselected: boolean) {
 }
 
 export interface OrganizePreviewModalContentProps {
-  seriesId: number;
-  seasonNumber?: number;
+  platformId: number;
+  regionNumber?: number;
   onModalClose: () => void;
 }
 
 function OrganizePreviewModalContentInner({
-  seriesId,
-  seasonNumber,
+  platformId,
+  regionNumber,
   onModalClose,
 }: OrganizePreviewModalContentProps) {
   const executeCommand = useExecuteCommand();
@@ -48,7 +48,7 @@ function OrganizePreviewModalContentInner({
     isFetching: isPreviewFetching,
     isFetched: isPreviewFetched,
     error: previewError,
-  } = useOrganizePreview(seriesId, seasonNumber);
+  } = useOrganizePreview(platformId, regionNumber);
 
   const {
     isFetching: isNamingFetching,
@@ -57,7 +57,7 @@ function OrganizePreviewModalContentInner({
     data: naming,
   } = useNamingSettings();
 
-  const platform = useSingleSeries(seriesId)!;
+  const platform = useSingleSeries(platformId)!;
 
   const { allSelected, allUnselected, getSelectedIds, selectAll, unselectAll } =
     useSelect<OrganizePreviewModel>();
@@ -87,19 +87,19 @@ function OrganizePreviewModalContentInner({
     executeCommand({
       name: CommandNames.RenameFiles,
       files,
-      seriesId,
+      platformId,
     });
 
     onModalClose();
-  }, [seriesId, getSelectedIds, executeCommand, onModalClose]);
+  }, [platformId, getSelectedIds, executeCommand, onModalClose]);
 
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>
-        {seasonNumber == null
+        {regionNumber == null
           ? translate('OrganizeModalHeader')
           : translate('OrganizeModalHeaderRegion', {
-              season: formatRegion(seasonNumber) ?? '',
+              season: formatRegion(regionNumber) ?? '',
             })}
       </ModalHeader>
 
@@ -179,17 +179,17 @@ function OrganizePreviewModalContentInner({
 }
 
 function OrganizePreviewModalContent({
-  seriesId,
-  seasonNumber,
+  platformId,
+  regionNumber,
   onModalClose,
 }: OrganizePreviewModalContentProps) {
-  const { items } = useOrganizePreview(seriesId, seasonNumber);
+  const { items } = useOrganizePreview(platformId, regionNumber);
 
   return (
     <SelectProvider<OrganizePreviewModel> items={items}>
       <OrganizePreviewModalContentInner
-        seriesId={seriesId}
-        seasonNumber={seasonNumber}
+        platformId={platformId}
+        regionNumber={regionNumber}
         onModalClose={onModalClose}
       />
     </SelectProvider>

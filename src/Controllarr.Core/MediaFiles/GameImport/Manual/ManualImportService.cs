@@ -30,9 +30,9 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 {
     public interface IManualImportService
     {
-        List<ManualImportItem> GetMediaFiles(int seriesId, int? seasonNumber);
-        List<ManualImportItem> GetMediaFiles(string path, string downloadId, int? seriesId, bool filterExistingFiles);
-        ManualImportItem ReprocessItem(string path, string downloadId, int seriesId, int? seasonNumber, List<int> episodeIds, string releaseGroup, QualityModel quality, List<Language> languages, int indexerFlags, ReleaseType releaseType);
+        List<ManualImportItem> GetMediaFiles(int platformId, int? regionNumber);
+        List<ManualImportItem> GetMediaFiles(string path, string downloadId, int? platformId, bool filterExistingFiles);
+        ManualImportItem ReprocessItem(string path, string downloadId, int platformId, int? regionNumber, List<int> gameIds, string releaseGroup, QualityModel quality, List<Language> languages, int indexerFlags, ReleaseType releaseType);
     }
 
     public class ManualImportService : IExecute<ManualImportCommand>, IManualImportService
@@ -94,16 +94,16 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             _configService = configService;
         }
 
-        public List<ManualImportItem> GetMediaFiles(int seriesId, int? seasonNumber)
+        public List<ManualImportItem> GetMediaFiles(int platformId, int? regionNumber)
         {
-            var platform = _seriesService.GetSeries(seriesId);
+            var platform = _seriesService.GetSeries(platformId);
             var directoryInfo = new DirectoryInfo(platform.Path);
-            var platformFiles = seasonNumber.HasValue ? _mediaFileService.GetFilesBySeason(seriesId, seasonNumber.Value) : _mediaFileService.GetFilesBySeries(seriesId);
+            var platformFiles = regionNumber.HasValue ? _mediaFileService.GetFilesBySeason(platformId, regionNumber.Value) : _mediaFileService.GetFilesBySeries(platformId);
             var games = _episodeService.GetEpisodeBySeries(platform.Id);
 
             var items = platformFiles.Select(romFile => MapItem(romFile, platform, directoryInfo.Name, games)).ToList();
 
-            if (!seasonNumber.HasValue && directoryInfo.Exists)
+            if (!regionNumber.HasValue && directoryInfo.Exists)
             {
                 var mediaFiles = _diskScanService.FilterPaths(platform.Path, _diskScanService.GetVideoFiles(platform.Path)).ToList();
                 var unmappedFiles = MediaFileService.FilterExistingFiles(mediaFiles, platformFiles, platform);
@@ -117,7 +117,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                         RelativePath = platform.Path.GetRelativePath(file),
                         Name = Path.GetFileNameWithoutExtension(file),
                         Series = platform,
-                        SeasonNumber = null,
+                        RegionNumber = null,
                         Episodes = new List<Game>(),
                         ReleaseGroup = string.Empty,
                         Quality = new QualityModel(Quality.Unknown),
@@ -133,7 +133,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             return items;
         }
 
-        public List<ManualImportItem> GetMediaFiles(string path, string downloadId, int? seriesId, bool filterExistingFiles)
+        public List<ManualImportItem> GetMediaFiles(string path, string downloadId, int? platformId, bool filterExistingFiles)
         {
             if (downloadId.IsNotNullOrWhiteSpace())
             {
@@ -165,7 +165,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     var scanned = _unmanagedDiskScanner.Scan(path);
                     if (scanned != null && scanned.Count > 0)
                     {
-                        return EnrichAndFilterScannedItems(scanned, seriesId, downloadId, false);
+                        return EnrichAndFilterScannedItems(scanned, platformId, downloadId, false);
                     }
                 }
 
@@ -179,11 +179,11 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                             var scannedExtracted = _unmanagedDiskScanner.Scan(extractedDir);
                             if (scannedExtracted != null && scannedExtracted.Count > 0)
                             {
-                                return EnrichAndFilterScannedItems(scannedExtracted, seriesId, downloadId, filterExistingFiles);
+                                return EnrichAndFilterScannedItems(scannedExtracted, platformId, downloadId, filterExistingFiles);
                             }
                         }
 
-                        return ProcessFolder(extractedDir, extractedDir, downloadId, seriesId, filterExistingFiles);
+                        return ProcessFolder(extractedDir, extractedDir, downloadId, platformId, filterExistingFiles);
                     }
                 }
 
@@ -228,17 +228,17 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                 var scannedItems = _unmanagedDiskScanner.Scan(path);
                 if (scannedItems != null && scannedItems.Count > 0)
                 {
-                    return EnrichAndFilterScannedItems(scannedItems, seriesId, downloadId, filterExistingFiles);
+                    return EnrichAndFilterScannedItems(scannedItems, platformId, downloadId, filterExistingFiles);
                 }
             }
 
-            return ProcessFolder(path, path, downloadId, seriesId, filterExistingFiles);
+            return ProcessFolder(path, path, downloadId, platformId, filterExistingFiles);
         }
 
-        public ManualImportItem ReprocessItem(string path, string downloadId, int seriesId, int? seasonNumber, List<int> episodeIds, string releaseGroup, QualityModel quality, List<Language> languages, int indexerFlags, ReleaseType releaseType)
+        public ManualImportItem ReprocessItem(string path, string downloadId, int platformId, int? regionNumber, List<int> gameIds, string releaseGroup, QualityModel quality, List<Language> languages, int indexerFlags, ReleaseType releaseType)
         {
             var rootFolder = Path.GetDirectoryName(path);
-            var platform = _seriesService.GetSeries(seriesId);
+            var platform = _seriesService.GetSeries(platformId);
 
             var languageParse = LanguageParser.ParseLanguages(path);
 
@@ -248,10 +248,10 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                 _logger.Debug("Language couldn't be parsed from release, falling back to platform original language: {0}", platform.OriginalLanguage.Name);
             }
 
-            if (episodeIds.Any())
+            if (gameIds.Any())
             {
                 var downloadClientItem = GetTrackedDownload(downloadId)?.DownloadItem;
-                var games = _episodeService.GetEpisodes(episodeIds);
+                var games = _episodeService.GetEpisodes(gameIds);
                 var finalReleaseGroup = releaseGroup.IsNullOrWhiteSpace()
                     ? Parser.ReleaseGroupParser.ParseReleaseGroup(path)
                     : releaseGroup;
@@ -292,7 +292,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                 return MapItem(_importDecisionMaker.GetDecision(localGame, downloadClientItem), rootFolder, downloadId, null);
             }
 
-            if (seasonNumber.HasValue)
+            if (regionNumber.HasValue)
             {
                 var downloadClientItem = GetTrackedDownload(downloadId)?.DownloadItem;
 
@@ -322,16 +322,16 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             return ProcessFile(rootFolder, rootFolder, path, downloadId, platform);
         }
 
-        private List<ManualImportItem> ProcessFolder(string rootFolder, string baseFolder, string downloadId, int? seriesId, bool filterExistingFiles)
+        private List<ManualImportItem> ProcessFolder(string rootFolder, string baseFolder, string downloadId, int? platformId, bool filterExistingFiles)
         {
             DownloadClientItem downloadClientItem = null;
             Platform platform = null;
 
             var directoryInfo = new DirectoryInfo(baseFolder);
 
-            if (seriesId.HasValue)
+            if (platformId.HasValue)
             {
-                platform = _seriesService.GetSeries(seriesId.Value);
+                platform = _seriesService.GetSeries(platformId.Value);
             }
             else
             {
@@ -508,11 +508,11 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             return null;
         }
 
-        private List<ManualImportItem> EnrichAndFilterScannedItems(List<ManualImportItem> scannedItems, int? seriesId, string downloadId, bool filterExistingFiles)
+        private List<ManualImportItem> EnrichAndFilterScannedItems(List<ManualImportItem> scannedItems, int? platformId, string downloadId, bool filterExistingFiles)
         {
-            if (seriesId.HasValue)
+            if (platformId.HasValue)
             {
-                var targetPlatform = _seriesService.GetSeries(seriesId.Value);
+                var targetPlatform = _seriesService.GetSeries(platformId.Value);
                 foreach (var item in scannedItems)
                 {
                     if (item.Series == null &&
@@ -523,7 +523,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     }
                 }
 
-                scannedItems = scannedItems.Where(i => i.Series?.Id == seriesId.Value).ToList();
+                scannedItems = scannedItems.Where(i => i.Series?.Id == platformId.Value).ToList();
             }
 
             if (downloadId.IsNotNullOrWhiteSpace())
@@ -542,7 +542,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     continue;
                 }
 
-                var isBios = item.SeasonNumber == 99 ||
+                var isBios = item.RegionNumber == 99 ||
                              (!string.IsNullOrWhiteSpace(item.Path) && RegionHelper.IsBios(Path.GetFileName(item.Path), null, null, item.Path));
                 if (isBios)
                 {
@@ -573,10 +573,10 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     continue;
                 }
 
-                var platformId = item.Series?.Id ?? 0;
-                if (platformId > 0)
+                var itemPlatformId = item.Series?.Id ?? 0;
+                if (itemPlatformId > 0)
                 {
-                    var existingFiles = GetExistingFilesForSeries(platformId, existingBySeries);
+                    var existingFiles = GetExistingFilesForSeries(itemPlatformId, existingBySeries);
                     var excludeRelativePath = item.Series != null && !string.IsNullOrWhiteSpace(item.Series.Path) && item.Series.Path.IsParentPath(item.Path)
                         ? item.Series.Path.GetRelativePath(item.Path)
                         : null;
@@ -597,10 +597,10 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     }
                 }
 
-                if (!seenHashesByPlatform.TryGetValue(platformId, out var seenHashes))
+                if (!seenHashesByPlatform.TryGetValue(itemPlatformId, out var seenHashes))
                 {
                     seenHashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    seenHashesByPlatform[platformId] = seenHashes;
+                    seenHashesByPlatform[itemPlatformId] = seenHashes;
                 }
 
                 if (itemHashes.Any(h => seenHashes.Contains(h)))
@@ -640,7 +640,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
             if (decision.LocalEpisode.Episodes.Any() && decision.LocalEpisode.Episodes.Select(c => c.RegionNumber).Distinct().Count() == 1)
             {
-                item.SeasonNumber = decision.LocalEpisode.SeasonNumber;
+                item.RegionNumber = decision.LocalEpisode.RegionNumber;
                 item.Episodes = decision.LocalEpisode.Episodes;
             }
 
@@ -671,7 +671,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             item.RelativePath = romFile.RelativePath;
             item.Name = Path.GetFileNameWithoutExtension(romFile.Path);
             item.Series = platform;
-            item.SeasonNumber = romFile.RegionNumber;
+            item.RegionNumber = romFile.RegionNumber;
             item.Episodes = games.Where(e => e.RomFileId == romFile.Id).ToList();
             item.ReleaseGroup = romFile.ReleaseGroup;
             item.Quality = romFile.Quality;
@@ -680,7 +680,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             item.ReleaseType = romFile.ReleaseType;
             item.Size = GetItemFileSize(item.Path);
             item.Rejections = Enumerable.Empty<ImportRejection>();
-            item.EpisodeFileId = romFile.Id;
+            item.RomFileId = romFile.Id;
 
             _unmanagedDiskScanner?.EnrichItem(item);
 
@@ -724,7 +724,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                     continue;
                 }
 
-                var platform = _seriesService.GetSeries(file.SeriesId);
+                var platform = _seriesService.GetSeries(file.PlatformId);
                 if (platform != null)
                 {
                     platform.RegionFolder = true;
@@ -1115,10 +1115,10 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
             if (untrackedImports.Any())
             {
-                foreach (var groupedUntrackedImport in untrackedImports.GroupBy(i => new { i.EpisodeFile.PlatformId, i.EpisodeFile.RegionNumber }))
+                foreach (var groupedUntrackedImport in untrackedImports.GroupBy(i => new { i.RomFile.PlatformId, i.RomFile.RegionNumber }))
                 {
                     var localGames = groupedUntrackedImport.Select(u => u.ImportDecision.LocalEpisode).ToList();
-                    var romFiles = groupedUntrackedImport.Select(u => u.EpisodeFile).ToList();
+                    var romFiles = groupedUntrackedImport.Select(u => u.RomFile).ToList();
                     var localGame = localGames.First();
                     var platform = localGame.Series;
                     var sourcePath = localGames.Select(l => l.Path).ToList().GetLongestCommonPath();
@@ -1167,7 +1167,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
                 if (importedResults.Any())
                 {
-                    var romFiles = importedResults.Where(i => i.EpisodeFile != null).Select(i => i.EpisodeFile).ToList();
+                    var romFiles = importedResults.Where(i => i.RomFile != null).Select(i => i.RomFile).ToList();
                     var platformId = importedPlatform?.Id ?? trackedDownload.RemoteGame?.Series?.Id ?? 0;
 
                     trackedDownload.State = TrackedDownloadState.Imported;
@@ -1370,12 +1370,12 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
                     if (item.IsHighConfidenceMatch)
                     {
-                        item.SeasonNumber = candidate.MatchedGame.RegionNumber;
+                        item.RegionNumber = candidate.MatchedGame.RegionNumber;
                         item.Episodes = new List<Game> { candidate.MatchedGame };
                     }
                     else
                     {
-                        item.SeasonNumber ??= candidate.MatchedGame.RegionNumber;
+                        item.RegionNumber ??= candidate.MatchedGame.RegionNumber;
                         if (item.Episodes == null || item.Episodes.Count == 0)
                         {
                             item.Episodes = new List<Game> { candidate.MatchedGame };
@@ -1437,17 +1437,17 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
             }
         }
 
-        private List<RomFile> GetExistingFilesForSeries(int seriesId, Dictionary<int, List<RomFile>> cache)
+        private List<RomFile> GetExistingFilesForSeries(int platformId, Dictionary<int, List<RomFile>> cache)
         {
-            if (_mediaFileService == null || seriesId <= 0)
+            if (_mediaFileService == null || platformId <= 0)
             {
                 return new List<RomFile>();
             }
 
-            if (!cache.TryGetValue(seriesId, out var existingFiles))
+            if (!cache.TryGetValue(platformId, out var existingFiles))
             {
-                existingFiles = _mediaFileService.GetFilesBySeries(seriesId) ?? new List<RomFile>();
-                cache[seriesId] = existingFiles;
+                existingFiles = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
+                cache[platformId] = existingFiles;
             }
 
             return existingFiles;

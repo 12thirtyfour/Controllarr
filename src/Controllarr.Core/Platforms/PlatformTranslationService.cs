@@ -9,8 +9,8 @@ namespace Controllarr.Core.Platforms
     public interface IPlatformTranslationService
     {
         List<PlatformTranslation> GetTranslations();
-        List<PlatformTranslation> GetTranslations(int seriesId);
-        List<PlatformTranslation> UpdateTranslations(int seriesId, List<PlatformTranslation> translations);
+        List<PlatformTranslation> GetTranslations(int platformId);
+        List<PlatformTranslation> UpdateTranslations(int platformId, List<PlatformTranslation> translations);
     }
 
     public class PlatformTranslationService : IPlatformTranslationService, IHandleAsync<PlatformDeletedEvent>
@@ -29,22 +29,22 @@ namespace Controllarr.Core.Platforms
             return _seriesTranslationRepository.All().ToList();
         }
 
-        public List<PlatformTranslation> GetTranslations(int seriesId)
+        public List<PlatformTranslation> GetTranslations(int platformId)
         {
-            return _seriesTranslationRepository.GetTranslations(seriesId);
+            return _seriesTranslationRepository.GetTranslations(platformId);
         }
 
-        public List<PlatformTranslation> UpdateTranslations(int seriesId, List<PlatformTranslation> translations)
+        public List<PlatformTranslation> UpdateTranslations(int platformId, List<PlatformTranslation> translations)
         {
             var toAdd = new List<PlatformTranslation>();
             var toUpdate = new List<PlatformTranslation>();
-            var existing = GetTranslations(seriesId);
+            var existing = GetTranslations(platformId);
 
             translations.ForEach(translation =>
             {
                 var existingTranslation = existing.FirstOrDefault(e => e.Language == translation.Language);
 
-                translation.PlatformId = seriesId;
+                translation.PlatformId = platformId;
 
                 if (existingTranslation == null)
                 {

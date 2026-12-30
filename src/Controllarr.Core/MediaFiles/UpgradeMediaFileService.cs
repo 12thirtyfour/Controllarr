@@ -12,7 +12,7 @@ namespace Controllarr.Core.MediaFiles
 {
     public interface IUpgradeMediaFiles
     {
-        RomFileMoveResult UpgradeEpisodeFile(RomFile episodeFile, LocalGame localEpisode, bool copyOnly = false);
+        RomFileMoveResult UpgradeEpisodeFile(RomFile romFile, LocalGame localEpisode, bool copyOnly = false);
     }
 
     public class UpgradeMediaFileService : IUpgradeMediaFiles
@@ -36,7 +36,7 @@ namespace Controllarr.Core.MediaFiles
             _logger = logger;
         }
 
-        public RomFileMoveResult UpgradeEpisodeFile(RomFile episodeFile, LocalGame localEpisode, bool copyOnly = false)
+        public RomFileMoveResult UpgradeEpisodeFile(RomFile romFile, LocalGame localEpisode, bool copyOnly = false)
         {
             var moveFileResult = new RomFileMoveResult();
             var existingFiles = localEpisode.Episodes
@@ -105,11 +105,11 @@ namespace Controllarr.Core.MediaFiles
 
             if (copyOnly)
             {
-                moveFileResult.EpisodeFile = _episodeFileMover.CopyEpisodeFile(episodeFile, localEpisode);
+                moveFileResult.RomFile = _episodeFileMover.CopyEpisodeFile(romFile, localEpisode);
             }
             else
             {
-                moveFileResult.EpisodeFile = _episodeFileMover.MoveEpisodeFile(episodeFile, localEpisode);
+                moveFileResult.RomFile = _episodeFileMover.MoveEpisodeFile(romFile, localEpisode);
             }
 
             return moveFileResult;

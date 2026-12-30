@@ -348,7 +348,7 @@ namespace Controllarr.Core.MediaFiles.Patching
             return (File.ReadAllBytes(path), ext);
         }
 
-        private (int? EpisodeId, int? EpisodeFileId) RegisterPatchedRomInLibrary(
+        private (int? GameId, int? RomFileId) RegisterPatchedRomInLibrary(
             Platform series,
             string hackTitle,
             string outputRomPath,
@@ -405,7 +405,7 @@ namespace Controllarr.Core.MediaFiles.Patching
                     _mediaFileService.Delete(old, DeleteMediaFileReason.Upgrade);
                 }
 
-                var episodeFile = new RomFile
+                var romFile = new RomFile
                 {
                     PlatformId = series.Id,
                     RegionNumber = hackEpisode.RegionNumber,
@@ -416,7 +416,7 @@ namespace Controllarr.Core.MediaFiles.Patching
                     Games = new List<Game> { hackEpisode }
                 };
 
-                var savedFile = _mediaFileService.Add(episodeFile);
+                var savedFile = _mediaFileService.Add(romFile);
                 return (hackEpisode.Id, savedFile?.Id);
             }
             catch (Exception ex)

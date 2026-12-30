@@ -21,7 +21,7 @@ namespace Controllarr.Core.Test.Extras
     public class ExtraServiceFixture : CoreTest<ExtraService>
     {
         private Platform _series;
-        private RomFile _episodeFile;
+        private RomFile _romFile;
         private LocalGame _localEpisode;
 
         private string _seriesFolder;
@@ -46,7 +46,7 @@ namespace Controllarr.Core.Test.Extras
                                            .Build()
                                            .ToList();
 
-            _episodeFile = Builder<RomFile>.CreateNew()
+            _romFile = Builder<RomFile>.CreateNew()
                                                .With(f => f.Path = Path.Combine(_series.Path, "Season 1", "Series Title - S01E01.mkv").AsOsAgnostic())
                                                .With(f => f.RelativePath = @"Season 1\Series Title - S01E01.mkv".AsOsAgnostic())
                                                .Build();
@@ -82,7 +82,7 @@ namespace Controllarr.Core.Test.Extras
                   .Returns((string path) => Directory.GetParent(path).FullName);
 
             WithExistingFolder(_series.Path);
-            WithExistingFile(_episodeFile.Path);
+            WithExistingFile(_romFile.Path);
             WithExistingFile(_localEpisode.Path);
 
             Mocker.GetMock<IConfigService>().Setup(v => v.ImportExtraFiles).Returns(true);
@@ -140,10 +140,10 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
-            _subtitleService.Verify(v => v.CanImportFile(_localEpisode, _episodeFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
-            _otherExtraService.Verify(v => v.CanImportFile(_localEpisode, _episodeFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
+            _subtitleService.Verify(v => v.CanImportFile(_localEpisode, _romFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
+            _otherExtraService.Verify(v => v.CanImportFile(_localEpisode, _romFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
         }
 
         [Test]
@@ -163,10 +163,10 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
-            _subtitleService.Verify(v => v.CanImportFile(_localEpisode, _episodeFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
-            _otherExtraService.Verify(v => v.CanImportFile(_localEpisode, _episodeFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
+            _subtitleService.Verify(v => v.CanImportFile(_localEpisode, _romFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
+            _otherExtraService.Verify(v => v.CanImportFile(_localEpisode, _romFile, It.IsAny<string>(), It.IsAny<string>(), true), Times.Never());
         }
 
         [Test]
@@ -182,10 +182,10 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
-            _subtitleService.Verify(v => v.ImportFiles(_localEpisode, _episodeFile, new List<string> { subtitleFile }, true), Times.Once());
-            _otherExtraService.Verify(v => v.ImportFiles(_localEpisode, _episodeFile, new List<string> { subtitleFile }, true), Times.Never());
+            _subtitleService.Verify(v => v.ImportFiles(_localEpisode, _romFile, new List<string> { subtitleFile }, true), Times.Once());
+            _otherExtraService.Verify(v => v.ImportFiles(_localEpisode, _romFile, new List<string> { subtitleFile }, true), Times.Never());
         }
 
         [Test]
@@ -201,10 +201,10 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
-            _subtitleService.Verify(v => v.ImportFiles(_localEpisode, _episodeFile, new List<string> { nfofile }, true), Times.Never());
-            _otherExtraService.Verify(v => v.ImportFiles(_localEpisode, _episodeFile, new List<string> { nfofile }, true), Times.Once());
+            _subtitleService.Verify(v => v.ImportFiles(_localEpisode, _romFile, new List<string> { nfofile }, true), Times.Never());
+            _otherExtraService.Verify(v => v.ImportFiles(_localEpisode, _romFile, new List<string> { nfofile }, true), Times.Once());
         }
 
         [Test]
@@ -222,7 +222,7 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.GetFiles(_episodeFolder, true), Times.Once);
             Mocker.GetMock<IDiskProvider>().Verify(v => v.GetFiles(_episodeFolder, false), Times.Never);
@@ -243,7 +243,7 @@ namespace Controllarr.Core.Test.Extras
 
             WithExistingFiles(files);
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
             Mocker.GetMock<IDiskProvider>().Verify(v => v.GetFiles(_episodeFolder, true), Times.Never);
             Mocker.GetMock<IDiskProvider>().Verify(v => v.GetFiles(_episodeFolder, false), Times.Once);
@@ -262,12 +262,12 @@ namespace Controllarr.Core.Test.Extras
             _localEpisode.Path = romCue;
             WithExistingFiles(new List<string> { romCue, romBin, manualTxt, metaXml });
 
-            Subject.ImportEpisode(_localEpisode, _episodeFile, true);
+            Subject.ImportEpisode(_localEpisode, _romFile, true);
 
             _otherExtraService.Verify(
                 v => v.ImportFiles(
                     _localEpisode,
-                    _episodeFile,
+                    _romFile,
                     It.Is<List<string>>(list => list.Count == 1 && list.Contains(manualTxt)),
                     true),
                 Times.Once());

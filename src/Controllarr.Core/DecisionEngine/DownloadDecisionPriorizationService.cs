@@ -13,7 +13,7 @@ namespace Controllarr.Core.DecisionEngine
         public List<DownloadDecision> PrioritizeDecisions(List<DownloadDecision> decisions)
         {
             return decisions.Where(c => c.RemoteGame.Series != null)
-                            .GroupBy(c => c.RemoteGame.Series.Id, (seriesId, downloadDecisions) =>
+                            .GroupBy(c => c.RemoteGame.Series.Id, (platformId, downloadDecisions) =>
                                 {
                                     return downloadDecisions.OrderByDescending(decision => decision, new DownloadDecisionComparer());
                                 })

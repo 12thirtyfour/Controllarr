@@ -9,12 +9,12 @@ import { setGameQueryKey } from './useGame';
 const DEFAULT_EPISODES: Game[] = [];
 
 interface SeriesGames {
-  seriesId: number;
+  platformId: number;
 }
 
 interface SeasonGames {
-  seriesId: number | undefined;
-  seasonNumber: number | undefined;
+  platformId: number | undefined;
+  regionNumber: number | undefined;
   isSelection: boolean;
 }
 
@@ -36,13 +36,13 @@ const useGames = (params: GameFilter) => {
     queryParams:
       'isSelection' in params
         ? {
-            seriesId: params.seriesId,
-            seasonNumber: params.seasonNumber,
+            platformId: params.platformId,
+            regionNumber: params.regionNumber,
           }
         : { ...params },
     queryOptions: {
       enabled:
-        ('seriesId' in params && params.seriesId !== undefined) ||
+        ('platformId' in params && params.platformId !== undefined) ||
         ('gameIds' in params && params.gameIds?.length > 0) ||
         ('romFileId' in params && params.romFileId !== undefined),
       placeholderData: 'gameIds' in params ? keepPreviousData : undefined,
@@ -64,13 +64,13 @@ const useGames = (params: GameFilter) => {
 
 export default useGames;
 
-export const useRegionGames = (seriesId: number, seasonNumber: number) => {
-  const { data, ...result } = useGames({ seriesId });
+export const useRegionGames = (platformId: number, regionNumber: number) => {
+  const { data, ...result } = useGames({ platformId });
   const { sortKey, sortDirection } = useGameOptions();
 
   const seasonGames = useMemo(() => {
     const { data: seasonGames } = clientSideFilterAndSort(
-      data.filter((game) => game.seasonNumber === seasonNumber),
+      data.filter((game) => game.regionNumber === regionNumber),
       {
         sortKey,
         sortDirection,
@@ -78,7 +78,7 @@ export const useRegionGames = (seriesId: number, seasonNumber: number) => {
     );
 
     return seasonGames;
-  }, [data, seasonNumber, sortKey, sortDirection]);
+  }, [data, regionNumber, sortKey, sortDirection]);
 
   return {
     ...result,

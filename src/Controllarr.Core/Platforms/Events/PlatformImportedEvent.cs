@@ -5,11 +5,11 @@ namespace Controllarr.Core.Platforms.Events
 {
     public class PlatformImportedEvent : IEvent
     {
-        public List<int> SeriesIds { get; private set; }
+        public List<int> PlatformIds { get; private set; }
 
-        public PlatformImportedEvent(List<int> seriesIds)
+        public PlatformImportedEvent(List<int> platformIds)
         {
-            SeriesIds = seriesIds;
+            PlatformIds = platformIds;
         }
     }
 }

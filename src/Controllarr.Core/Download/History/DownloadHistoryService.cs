@@ -168,7 +168,7 @@ namespace Controllarr.Core.Download.History
             var history = new DownloadHistory
             {
                 EventType = DownloadHistoryEventType.DownloadImported,
-                PlatformId = message.SeriesId,
+                PlatformId = message.PlatformId,
                 DownloadId = downloadItem.DownloadId,
                 SourceTitle = downloadItem.Title,
                 Date = DateTime.UtcNow,
@@ -193,7 +193,7 @@ namespace Controllarr.Core.Download.History
             var history = new DownloadHistory
             {
                 EventType = DownloadHistoryEventType.DownloadFailed,
-                PlatformId = message.SeriesId,
+                PlatformId = message.PlatformId,
                 DownloadId = message.DownloadId,
                 SourceTitle = message.SourceTitle,
                 Date = DateTime.UtcNow,
@@ -212,7 +212,7 @@ namespace Controllarr.Core.Download.History
             var history = new DownloadHistory
             {
                 EventType = DownloadHistoryEventType.DownloadIgnored,
-                PlatformId = message.SeriesId,
+                PlatformId = message.PlatformId,
                 DownloadId = message.DownloadId,
                 SourceTitle = message.SourceTitle,
                 Date = DateTime.UtcNow,

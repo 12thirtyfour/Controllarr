@@ -22,22 +22,22 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                                      .With(s => s.Status = SeriesStatusType.Continuing)
                                      .With(s => s.Seasons = new List<Region>
                                                             {
-                                                                new Region { SeasonNumber = 0, Monitored = true },
-                                                                new Region { SeasonNumber = 1, Monitored = true },
-                                                                new Region { SeasonNumber = 2, Monitored = true }
+                                                                new Region { RegionNumber = 0, Monitored = true },
+                                                                new Region { RegionNumber = 1, Monitored = true },
+                                                                new Region { RegionNumber = 2, Monitored = true }
                                                             })
                                      .Build();
 
-            GivenMonitoredSeasons(_series.Seasons.Where(s => s.SeasonNumber > 0 && s.Monitored)
-                                                 .Select(s => s.SeasonNumber)
+            GivenMonitoredSeasons(_series.Seasons.Where(s => s.RegionNumber > 0 && s.Monitored)
+                                                 .Select(s => s.RegionNumber)
                                                  .ToArray());
         }
 
-        private void GivenMonitoredSeasons(params int[] seasonNumbers)
+        private void GivenMonitoredSeasons(params int[] regionNumbers)
         {
             Mocker.GetMock<IGameService>()
                   .Setup(s => s.SetEpisodeMonitoredBySeries(It.IsAny<int>(), It.IsAny<MonitorTypes>(), It.IsAny<int>(), It.IsAny<int>()))
-                  .Returns(seasonNumbers.ToList());
+                  .Returns(regionNumbers.ToList());
         }
 
         [Test]
@@ -113,10 +113,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -148,10 +148,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.InitialRelease)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -182,10 +182,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -215,10 +215,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -236,9 +236,9 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
 
             Subject.SetGameMonitoredStatus(catalogSeries, new MonitoringOptions { Monitor = MonitorTypes.All });
 
-            catalogSeries.Seasons.Single(s => s.SeasonNumber == 0).Monitored.Should().BeTrue();
-            catalogSeries.Seasons.Single(s => s.SeasonNumber == 5).Monitored.Should().BeTrue();
-            catalogSeries.Seasons.Single(s => s.SeasonNumber == 6).Monitored.Should().BeTrue();
+            catalogSeries.Seasons.Single(s => s.RegionNumber == 0).Monitored.Should().BeTrue();
+            catalogSeries.Seasons.Single(s => s.RegionNumber == 5).Monitored.Should().BeTrue();
+            catalogSeries.Seasons.Single(s => s.RegionNumber == 6).Monitored.Should().BeTrue();
         }
 
         [Test]
@@ -250,10 +250,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -283,10 +283,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -320,8 +320,8 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.RevisionPreference = RevisionPreference.LatestRevision)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 2, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = true }
                 })
                 .Build();
 
@@ -358,7 +358,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.EncryptionPreference = EncryptionPreference.NotEncrypted)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true }
                 })
                 .Build();
 
@@ -397,12 +397,12 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = false },
-                    new Region { SeasonNumber = 2, Monitored = false },
-                    new Region { SeasonNumber = 3, Monitored = false },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = false },
+                    new Region { RegionNumber = 2, Monitored = false },
+                    new Region { RegionNumber = 3, Monitored = false },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false }
                 })
                 .Build();
 
@@ -431,14 +431,14 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = true },
-                    new Region { SeasonNumber = 1, Monitored = false },
-                    new Region { SeasonNumber = 2, Monitored = false },
-                    new Region { SeasonNumber = 3, Monitored = false },
-                    new Region { SeasonNumber = 4, Monitored = false },
-                    new Region { SeasonNumber = 5, Monitored = true },
-                    new Region { SeasonNumber = 6, Monitored = true },
-                    new Region { SeasonNumber = 7, Monitored = true }
+                    new Region { RegionNumber = 0, Monitored = true },
+                    new Region { RegionNumber = 1, Monitored = false },
+                    new Region { RegionNumber = 2, Monitored = false },
+                    new Region { RegionNumber = 3, Monitored = false },
+                    new Region { RegionNumber = 4, Monitored = false },
+                    new Region { RegionNumber = 5, Monitored = true },
+                    new Region { RegionNumber = 6, Monitored = true },
+                    new Region { RegionNumber = 7, Monitored = true }
                 })
                 .Build();
 
@@ -465,16 +465,16 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 2, Monitored = true },
-                    new Region { SeasonNumber = 3, Monitored = true },
-                    new Region { SeasonNumber = 4, Monitored = true },
-                    new Region { SeasonNumber = 5, Monitored = false },
-                    new Region { SeasonNumber = 6, Monitored = false },
-                    new Region { SeasonNumber = 7, Monitored = false },
-                    new Region { SeasonNumber = 8, Monitored = false },
-                    new Region { SeasonNumber = 9, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = true },
+                    new Region { RegionNumber = 3, Monitored = true },
+                    new Region { RegionNumber = 4, Monitored = true },
+                    new Region { RegionNumber = 5, Monitored = false },
+                    new Region { RegionNumber = 6, Monitored = false },
+                    new Region { RegionNumber = 7, Monitored = false },
+                    new Region { RegionNumber = 8, Monitored = false },
+                    new Region { RegionNumber = 9, Monitored = false }
                 })
                 .Build();
 
@@ -503,10 +503,10 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 0, Monitored = false },
-                    new Region { SeasonNumber = 1, Monitored = true },
-                    new Region { SeasonNumber = 2, Monitored = true },
-                    new Region { SeasonNumber = 8, Monitored = false }
+                    new Region { RegionNumber = 0, Monitored = false },
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = true },
+                    new Region { RegionNumber = 8, Monitored = false }
                 })
                 .Build();
 
@@ -545,7 +545,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                 .With(s => s.CollectionStrategy = CollectionStrategy.Preservationist)
                 .With(s => s.Seasons = new List<Region>
                 {
-                    new Region { SeasonNumber = 1, Monitored = true }
+                    new Region { RegionNumber = 1, Monitored = true }
                 })
                 .Build();
 
@@ -565,16 +565,16 @@ namespace Controllarr.Core.Test.PlatformTests.GameMonitoredServiceTests
                   .Verify(v => v.UpdateEpisodes(It.IsAny<List<Game>>()), Times.Never());
         }
 
-        private void VerifySeasonMonitored(int seasonNumber)
+        private void VerifySeasonMonitored(int regionNumber)
         {
             Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Single(n => n.SeasonNumber == seasonNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => s.Seasons.Single(n => n.RegionNumber == regionNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
         }
 
-        private void VerifySeasonNotMonitored(int seasonNumber)
+        private void VerifySeasonNotMonitored(int regionNumber)
         {
             Mocker.GetMock<IPlatformService>()
-                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => !s.Seasons.Single(n => n.SeasonNumber == seasonNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
+                  .Verify(v => v.UpdateSeries(It.Is<Platform>(s => !s.Seasons.Single(n => n.RegionNumber == regionNumber).Monitored), It.IsAny<bool>(), It.IsAny<bool>()));
         }
     }
 }

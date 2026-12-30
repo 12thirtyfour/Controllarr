@@ -26,7 +26,7 @@ function ParseResult(props: ParseResultProps) {
     platformTitleInfo,
     releaseGroup,
     releaseHash,
-    seasonNumber,
+    regionNumber,
     gameNumbers,
     absoluteGameNumbers,
     special,
@@ -82,10 +82,10 @@ function ParseResult(props: ParseResultProps) {
             <ParseResultItem
               title={translate('Region')}
               data={
-                seasonNumber == null ||
-                (seasonNumber === 0 && absoluteGameNumbers.length)
+                regionNumber == null ||
+                (regionNumber === 0 && absoluteGameNumbers.length)
                   ? '-'
-                  : formatSeason(seasonNumber) ?? seasonNumber
+                  : formatSeason(regionNumber) ?? regionNumber
               }
             />
 
@@ -159,8 +159,8 @@ function ParseResult(props: ParseResultProps) {
           title={translate('MatchedToRegion')}
           data={
             games.length
-              ? formatSeason(games[0].seasonNumber, false, series?.titleSlug) ??
-                games[0].seasonNumber
+              ? formatSeason(games[0].regionNumber, false, series?.titleSlug) ??
+                games[0].regionNumber
               : '-'
           }
         />

@@ -37,7 +37,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                 .Returns(new List<CommandModel>());
         }
 
-        private void GivenPendingMove(IEnumerable<int> seriesIds)
+        private void GivenPendingMove(IEnumerable<int> platformIds)
         {
             Mocker.GetMock<IManageCommandQueue>()
                 .Setup(s => s.All())
@@ -48,7 +48,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
                         Status = CommandStatus.Queued,
                         Body = new BulkMovePlatformCommand
                         {
-                            Series = seriesIds.Select(id => new BulkMovePlatform { SeriesId = id }).ToList()
+                            Series = platformIds.Select(id => new BulkMovePlatform { PlatformId = id }).ToList()
                         }
                     }
                 });
@@ -175,7 +175,7 @@ namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
             Subject.UpdateSeries(_series, true);
 
             Mocker.GetMock<IManageCommandQueue>()
-                .Verify(v => v.Push(It.Is<BulkMovePlatformCommand>(c => c.Series.Select(m => m.SeriesId).ToList().SequenceEqual(_series.Select(s => s.Id).ToList())), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
+                .Verify(v => v.Push(It.Is<BulkMovePlatformCommand>(c => c.Series.Select(m => m.PlatformId).ToList().SequenceEqual(_series.Select(s => s.Id).ToList())), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Once());
         }
 
         [Test]

@@ -7,8 +7,8 @@ namespace Controllarr.Core.Download.Pending
 {
     public interface IPendingReleaseRepository : IBasicRepository<PendingRelease>
     {
-        void DeleteBySeriesIds(List<int> seriesIds);
-        List<PendingRelease> AllBySeriesId(int seriesId);
+        void DeleteBySeriesIds(List<int> platformIds);
+        List<PendingRelease> AllBySeriesId(int platformId);
         List<PendingRelease> WithoutFallback();
     }
 
@@ -19,14 +19,14 @@ namespace Controllarr.Core.Download.Pending
         {
         }
 
-        public void DeleteBySeriesIds(List<int> seriesIds)
+        public void DeleteBySeriesIds(List<int> platformIds)
         {
-            Delete(r => seriesIds.Contains(r.PlatformId));
+            Delete(r => platformIds.Contains(r.PlatformId));
         }
 
-        public List<PendingRelease> AllBySeriesId(int seriesId)
+        public List<PendingRelease> AllBySeriesId(int platformId)
         {
-            return Query(p => p.PlatformId == seriesId);
+            return Query(p => p.PlatformId == platformId);
         }
 
         public List<PendingRelease> WithoutFallback()

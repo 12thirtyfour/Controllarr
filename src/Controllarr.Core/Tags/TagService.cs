@@ -81,7 +81,7 @@ namespace Controllarr.Core.Tags
                 Id = tagId,
                 Label = tag.Label,
                 NotificationIds = notifications.Select(c => c.Id).ToList(),
-                SeriesIds = series.Select(c => c.Id).ToList(),
+                PlatformIds = series.Select(c => c.Id).ToList(),
                 IndexerIds = indexers.Select(c => c.Id).ToList(),
                 DownloadClientIds = downloadClients.Select(c => c.Id).ToList()
             };
@@ -104,7 +104,7 @@ namespace Controllarr.Core.Tags
                         Id = tag.Id,
                         Label = tag.Label,
                         NotificationIds = notifications.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
-                        SeriesIds = series.Where(c => c.Value.Contains(tag.Id)).Select(c => c.Key).ToList(),
+                        PlatformIds = series.Where(c => c.Value.Contains(tag.Id)).Select(c => c.Key).ToList(),
                         IndexerIds = indexers.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                         DownloadClientIds = downloadClients.Where(c => c.Tags.Contains(tag.Id)).Select(c => c.Id).ToList(),
                     });

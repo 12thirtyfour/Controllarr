@@ -33,8 +33,8 @@ function TagsModalContent({
   const [tags, setTags] = useState<number[]>([]);
   const [applyTags, setApplyTags] = useState('add');
   const { useSelectedIds } = useSelect<Series>();
-  const seriesIds = useSelectedIds();
-  const selectedSeries = useMultipleSeries(seriesIds);
+  const platformIds = useSelectedIds();
+  const selectedSeries = useMultipleSeries(platformIds);
 
   const seriesTags = useMemo(() => {
     const tags = selectedSeries.reduce((acc: number[], series) => {

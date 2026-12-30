@@ -464,8 +464,8 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
         title={title}
         indexerId={indexerId}
         guid={guid}
-        seriesId={mappedSeriesId}
-        seasonNumber={mappedSeasonNumber}
+        platformId={mappedSeriesId}
+        regionNumber={mappedSeasonNumber}
         games={mappedGameInfo}
         languages={languages}
         quality={quality}

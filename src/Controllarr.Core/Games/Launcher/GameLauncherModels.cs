@@ -34,7 +34,7 @@ namespace Controllarr.Core.Games.Launcher
     public class GameLaunchDescriptor
     {
         public int GameId { get; set; }
-        public int SeriesId { get; set; }
+        public int PlatformId { get; set; }
         public string GameTitle { get; set; } = string.Empty;
         public string PlatformTitle { get; set; } = string.Empty;
         public string PlatformFolder { get; set; } = string.Empty;

@@ -30,7 +30,7 @@ const TABS: GameDetailsTab[] = ['details', 'history', 'search'];
 export interface GameDetailsModalContentProps {
   gameId: number;
   gameEntity: GameEntity;
-  seriesId: number;
+  platformId: number;
   gameTitle: string;
   showOpenSeriesButton?: boolean;
   selectedTab?: GameDetailsTab;
@@ -42,7 +42,7 @@ export interface GameDetailsModalContentProps {
 function GameDetailsModalContent({
   gameId,
   gameEntity = gameEntities.EPISODES,
-  seriesId,
+  platformId,
   gameTitle,
   showOpenSeriesButton = false,
   startInteractiveSearch = false,
@@ -54,7 +54,7 @@ function GameDetailsModalContent({
   const modalBodyRef = useRef<HTMLDivElement>(null);
 
   const { title: platformTitle, titleSlug } = useSingleSeries(
-    seriesId
+    platformId
   ) as Series;
 
   const cachedGame = useGame(gameId, gameEntity);
@@ -68,7 +68,7 @@ function GameDetailsModalContent({
   });
 
   const resolvedGame = cachedGame ?? fetchedGames?.[0];
-  const { romFileId = 0, seasonNumber = 1, monitored = false } =
+  const { romFileId = 0, regionNumber = 1, monitored = false } =
     resolvedGame ?? {};
 
   const { toggleGamesMonitored, isToggling } = useToggleGamesMonitored(
@@ -106,7 +106,7 @@ function GameDetailsModalContent({
             <span className={styles.scopeSeries}>{platformTitle}</span>
 
             <span className={styles.scopeGame}>
-              {formatSeason(seasonNumber, false, titleSlug)}
+              {formatSeason(regionNumber, false, titleSlug)}
             </span>
           </span>
         </div>
@@ -150,7 +150,7 @@ function GameDetailsModalContent({
                 gameId={gameId}
                 gameEntity={gameEntity}
                 romFileId={romFileId}
-                seriesId={seriesId}
+                platformId={platformId}
               />
             </div>
           </TabPanel>
