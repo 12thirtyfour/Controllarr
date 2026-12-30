@@ -472,6 +472,6 @@
   "AddNewPlatformRootFolderHelpText": "Undermappen \"{folder}\" skapas automatiskt",
   "DownloadFailedGameTooltip": "Nedladdningen av avsnittet misslyckades",
   "DownloadIgnoredGameTooltip": "Nedladdningen av avsnittet ignorerades",
-  "EnableColorImpreleasedMode": "Aktivera läge för nedsatt färgseende",
-  "EnableColorImpreleasedModeHelpText": "Anpassar utseendet så att användare med nedsatt färgseende lättare kan skilja på färgkodad information"
+  "EnableColorImpairedMode": "Aktivera läge för nedsatt färgseende",
+  "EnableColorImpairedModeHelpText": "Anpassar utseendet så att användare med nedsatt färgseende lättare kan skilja på färgkodad information"
 }

@@ -1,7 +1,13 @@
+.http,
 .torrent,
 .usenet,
 .unknown {
   composes: label from 'Components/Label.module.css';
+}
+
+.http::before {
+  background-color: var(--httpColor, #0097a7);
+  opacity: 1;
 }
 
 .torrent::before {

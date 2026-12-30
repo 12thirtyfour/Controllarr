@@ -12,11 +12,13 @@ import Icon from 'Components/Icon';
 import Label from 'Components/Label';
 import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
+import ConfirmModal from 'Components/Modal/ConfirmModal';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { icons, kinds, sizes } from 'Helpers/Props';
+import { useSinglePlatform } from 'Platform/usePlatform';
 import {
   LibretroLauncherConfig,
   loadLocalLibretroConfig,
@@ -120,6 +122,7 @@ function WebPlayerPage() {
   const [selectedShader, setSelectedShader] = useState<string>(
     localConfig.defaultShader || 'none'
   );
+  const [pendingShader, setPendingShader] = useState<string | null>(null);
   const [desktopLaunchMessage, setDesktopLaunchMessage] = useState<
     string | null
   >(null);
@@ -202,12 +205,38 @@ function WebPlayerPage() {
     }
   }, [descriptor]);
 
+  const platform = useSinglePlatform(descriptor?.platformId ?? 0);
+  const backToLibraryPath = platform?.titleSlug
+    ? `/platforms/${platform.titleSlug}`
+    : '/platforms';
+
   const handleShaderSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
-      setSelectedShader(e.target.value);
+      const nextShader = e.target.value;
+      if (nextShader === selectedShader) {
+        return;
+      }
+
+      if (descriptor?.hasRomFile && descriptor?.supportsWebAssembly) {
+        setPendingShader(nextShader);
+        return;
+      }
+
+      setSelectedShader(nextShader);
     },
-    []
+    [descriptor?.hasRomFile, descriptor?.supportsWebAssembly, selectedShader]
   );
+
+  const handleConfirmShaderChange = useCallback(() => {
+    if (pendingShader !== null) {
+      setSelectedShader(pendingShader);
+      setPendingShader(null);
+    }
+  }, [pendingShader]);
+
+  const handleCancelShaderChange = useCallback(() => {
+    setPendingShader(null);
+  }, []);
 
   const apiKey = window.Controllarr?.apiKey ?? '';
   const urlBase = window.Controllarr?.urlBase ?? '';
@@ -380,7 +409,7 @@ function WebPlayerPage() {
               styles.actionButton,
               styles.primaryActionButton
             )}
-            to="/platforms"
+            to={backToLibraryPath}
           >
             Return to Library
           </Link>
@@ -576,7 +605,7 @@ function WebPlayerPage() {
                 <span>Libretro Settings</span>
               </Link>
 
-              <Link className={styles.actionButton} to="/platforms">
+              <Link className={styles.actionButton} to={backToLibraryPath}>
                 <Icon name={icons.ARROW_LEFT} size={13} />
                 <span>Back to Library</span>
               </Link>
@@ -590,6 +619,16 @@ function WebPlayerPage() {
           {bodyContent}
         </div>
       </PageContentBody>
+
+      <ConfirmModal
+        isOpen={pendingShader !== null}
+        kind={kinds.WARNING}
+        title="Change Shader & Reload Emulator?"
+        message="Changing the shader reloads the in-browser emulator and will discard any unsaved in-game progress. Continue?"
+        confirmLabel="Reload with Shader"
+        onConfirm={handleConfirmShaderChange}
+        onCancel={handleCancelShaderChange}
+      />
     </PageContent>
   );
 }

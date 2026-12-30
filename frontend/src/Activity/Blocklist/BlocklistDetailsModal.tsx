@@ -43,7 +43,7 @@ function BlocklistDetailsModal({
               data={protocol}
             />
 
-            {message ? (
+            {indexer ? (
               <DescriptionListItem
                 title={translate('Indexer')}
                 data={indexer}

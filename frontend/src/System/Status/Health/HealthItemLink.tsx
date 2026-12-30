@@ -16,6 +16,7 @@ function HealthItemLink(props: HealthItemLinkProps) {
     case 'IndexerStatusCheck':
     case 'IndexerJackettAllCheck':
     case 'IndexerLongTermStatusCheck':
+    case 'IndexerDownloadClientCheck':
       return (
         <IconButton
           name={icons.SETTINGS}
@@ -27,6 +28,10 @@ function HealthItemLink(props: HealthItemLinkProps) {
     case 'DownloadClientCheck':
     case 'DownloadClientStatusCheck':
     case 'ImportMechanismCheck':
+    case 'RemotePathMappingCheck':
+    case 'DownloadClientRootFolderCheck':
+    case 'DownloadClientRemovesCompletedDownloadsCheck':
+    case 'DownloadClientSortingCheck':
       return (
         <IconButton
           name={icons.SETTINGS}
@@ -45,11 +50,33 @@ function HealthItemLink(props: HealthItemLinkProps) {
         />
       );
     case 'RootFolderCheck':
+    case 'RecyclingBinCheck':
       return (
         <IconButton
-          name={icons.SERIES_CONTINUING}
-          title={translate('PlatformEditor')}
-          aria-label={translate('PlatformEditor')}
+          name={icons.SETTINGS}
+          title={translate('Settings')}
+          aria-label={translate('Settings')}
+          to="/settings/mediamanagement"
+        />
+      );
+    case 'ProxyCheck':
+    case 'OidcConfigurationCheck':
+      return (
+        <IconButton
+          name={icons.SETTINGS}
+          title={translate('Settings')}
+          aria-label={translate('Settings')}
+          to="/settings/general"
+        />
+      );
+    case 'LibraryIntegrityCheck':
+    case 'LibraryTriageCheck':
+    case 'RemovedPlatformCheck':
+      return (
+        <IconButton
+          name={icons.FOLDER}
+          title={translate('Platforms')}
+          aria-label={translate('Platforms')}
           to="/platforms"
         />
       );

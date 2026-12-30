@@ -18,8 +18,7 @@ import Popover from 'Components/Tooltip/Popover';
 import GameLanguages from 'Game/GameLanguages';
 import IndexerFlags from 'Game/IndexerFlags';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
-import type Series from 'Platform/Platform';
-import { useSaveSeries } from 'Platform/usePlatform';
+import { useSaveSeries, useSinglePlatform } from 'Platform/usePlatform';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import formatDateTime from 'Utilities/Date/formatDateTime';
 import formatAge from 'Utilities/Number/formatAge';
@@ -110,6 +109,7 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
     publishDate,
     title,
     infoUrl,
+    downloadUrl,
     indexer,
     size,
     seeders,
@@ -127,8 +127,10 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
   const { isGrabbing, isGrabbed, grabError, grabRelease } = useGrabRelease();
   const { saveSeries } = useSaveSeries(false);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const series = (searchPayload as any)?.series as Series | undefined;
+  const targetPlatformId =
+    mappedSeriesId ||
+    ('platformId' in searchPayload ? searchPayload.platformId : 0);
+  const series = useSinglePlatform(targetPlatformId);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const parsedRevision = (parsedInfo as any)?.revision;
   const isPinned =
@@ -231,7 +233,12 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
   return (
     <div ref={rowRef} className={styles.row} style={positionStyle}>
       <VirtualTableRowCell className={styles.protocol}>
-        <ProtocolLabel protocol={protocol} />
+        <ProtocolLabel
+          protocol={protocol}
+          showSourceName={true}
+          indexer={indexer}
+          downloadUrl={downloadUrl}
+        />
       </VirtualTableRowCell>
 
       <VirtualTableRowCell className={styles.age}>

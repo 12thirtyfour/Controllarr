@@ -61,7 +61,11 @@ function Tag({ id, label }: TagProps) {
     >
       {isTagUsed ? (
         <div className={settingsCardStyles.labels}>
-          <TagInUse label={translate('Platforms')} count={platformIds.length} />
+          <TagInUse
+            label={translate('Platform')}
+            labelPlural={translate('Platforms')}
+            count={platformIds.length}
+          />
 
           <TagInUse
             label={translate('Connection')}

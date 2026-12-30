@@ -89,7 +89,7 @@ export const useDeleteRootFolder = (id: number) => {
 export const useAddRootFolder = () => {
   const queryClient = useQueryClient();
 
-  const { mutate, isPending, error, data } = useApiMutation<
+  const { mutate, mutateAsync, isPending, error, data } = useApiMutation<
     RootFolder,
     AddRootFolder
   >({
@@ -108,6 +108,7 @@ export const useAddRootFolder = () => {
 
   return {
     addRootFolder: mutate,
+    addRootFolderAsync: mutateAsync,
     isAdding: isPending,
     addError: error,
     newRootFolder: data,

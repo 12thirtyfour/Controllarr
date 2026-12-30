@@ -167,9 +167,6 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
     } else if (!games.length) {
       setError(translate('OverrideGrabNoGame'));
       return;
-    } else if (!quality) {
-      setError(translate('OverrideGrabNoQuality'));
-      return;
     } else if (!languages.length) {
       setError(translate('OverrideGrabNoLanguage'));
       return;

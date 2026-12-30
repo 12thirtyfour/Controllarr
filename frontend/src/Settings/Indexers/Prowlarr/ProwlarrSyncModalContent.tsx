@@ -83,7 +83,7 @@ export default function ProwlarrSyncModalContent({
   const [apiKey, setApiKey] = useState('');
   const [syncUsenet, setSyncUsenet] = useState(true);
   const [syncTorrent, setSyncTorrent] = useState(true);
-  const [onlyGameCategories, setOnlyGameCategories] = useState(false);
+  const [onlyGameCategories, setOnlyGameCategories] = useState(true);
   const [removeStaleIndexers, setRemoveStaleIndexers] = useState(false);
   const [remoteIndexers, setRemoteIndexers] = useState<
     ProwlarrRemoteIndexerModel[]

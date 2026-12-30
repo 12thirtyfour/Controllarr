@@ -189,7 +189,11 @@ function QueueRow(props: QueueRowProps) {
 
   const progress = 100 - (sizeLeft / size) * 100;
   const showInteractiveImport =
-    status === 'completed' && trackedDownloadStatus === 'warning';
+    status === 'completed' &&
+    (trackedDownloadStatus === 'warning' ||
+      trackedDownloadStatus === 'error' ||
+      trackedDownloadState === 'importBlocked' ||
+      trackedDownloadState === 'importPending');
   const isPending =
     status === 'delay' || status === 'downloadClientUnavailable';
 

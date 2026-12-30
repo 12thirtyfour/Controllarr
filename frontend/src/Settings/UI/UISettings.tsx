@@ -391,9 +391,9 @@ function UISettings() {
                 </FormRow>
 
                 <FormRow>
-                  <FormLabel>{translate('EnableColorImpreleasedMode')}</FormLabel>
+                  <FormLabel>{translate('EnableColorImpairedMode')}</FormLabel>
                   <FormInputHelpText
-                    text={translate('EnableColorImpreleasedModeHelpText')}
+                    text={translate('EnableColorImpairedModeHelpText')}
                   />
                   <FormInput
                     type={inputTypes.CHECK}

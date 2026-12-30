@@ -116,7 +116,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
         series &&
         regionNumber != null &&
         games.length &&
-        quality &&
         languages &&
         size > 0
       ) {
@@ -137,7 +136,6 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
       series &&
       regionNumber != null &&
       games.length &&
-      quality &&
       languages
     );
 

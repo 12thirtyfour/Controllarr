@@ -1200,7 +1200,7 @@
   "EditPlatform": "Modifica Serie",
   "EditPlatformModalHeader": "Modifica - {title}",
   "EnableAutomaticAddPlatformHelpText": "Aggiungi serie da questa lista a {appName} quando la sincronizzazione è effettuata tramite UI o da {appName}",
-  "EnableColorImpreleasedMode": "Abilita la modalità a colori alternati",
+  "EnableColorImpairedMode": "Abilita la modalità a colori alternati",
   "Game": "Episodio",
   "GameDownloaded": "Episodio Scaricato",
   "GameFileDeleted": "File dell'Episodio Eliminato",

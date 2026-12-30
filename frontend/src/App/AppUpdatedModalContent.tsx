@@ -98,7 +98,7 @@ function AppUpdatedModalContent(props: AppUpdatedModalContentProps) {
 
         {isFetched && !error && !!update ? (
           <div>
-            {update.changes ? (
+            {!update.changes ? (
               <div className={styles.maintenance}>
                 {translate('MaintenanceRelease')}
               </div>

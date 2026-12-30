@@ -5,17 +5,22 @@ import {
 import translate from 'Utilities/String/translate';
 
 const { useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<PageableOptions>('missing_options_v3', () => {
+  createOptionsStore<PageableOptions>('missing_options_v4', () => {
     return {
       pageSize: 20,
       selectedFilterKey: 'monitored',
       sortKey: 'platforms.sortTitle',
-      sortDirection: 'descending',
+      sortDirection: 'ascending',
       columns: [
         {
           name: 'platforms.sortTitle',
           label: () => translate('PlatformTitle'),
           isSortable: true,
+          isVisible: true,
+        },
+        {
+          name: 'regionNumber',
+          label: () => translate('Region'),
           isVisible: true,
         },
         {

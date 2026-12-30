@@ -67,12 +67,6 @@ const DATABASE_NAMING_TEMPLATES: DatabaseNamingTemplate[] = [
     hint: 'Nintendo Entertainment System/USA/Super Mario Bros (1985)(Nintendo)(US)(en)[!].nes',
   },
   {
-    key: 'redump',
-    label: 'Redump',
-    format: '{Platform}/{Region}/{Game Title}/{Game Title}',
-    hint: 'PlayStation/USA/Final Fantasy VII (USA) (Disc 1)/Final Fantasy VII (USA) (Disc 1).chd',
-  },
-  {
     key: 'goodtools',
     label: 'GoodTools',
     format: '{Platform}/{Region}/{Game CleanTitle} ({Region Code}) {Dump Tags}',
@@ -321,9 +315,14 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
         const nextDiscPath = String(change.value ?? '');
         setDiscPathFormat(nextDiscPath);
 
-        const { standardGameFormat: discGameFormat } =
-          splitUnifiedPathIntoBackendFields(nextDiscPath);
+        const {
+          platformFolderFormat,
+          regionFolderFormat,
+          standardGameFormat: discGameFormat,
+        } = splitUnifiedPathIntoBackendFields(nextDiscPath);
 
+        updateSetting('platformFolderFormat', platformFolderFormat);
+        updateSetting('regionFolderFormat', regionFolderFormat);
         updateSetting('discGameFormat', discGameFormat);
         return;
       }
@@ -492,7 +491,7 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
               Library Path &amp; ROM Naming Format (Cartridge &amp; Handheld)
             </FormLabel>
             <FormInputHelpText text="Unified path format under your Root Folder for cartridge and handheld games. Click '?' to browse Platform, Region, and Game variables." />
-            <FormInputHelpText text="Default Preview: {RootFolder}/Nintendo Entertainment System/USA/Super Mario Bros. (USA) (Rev 1).nes" />
+            <FormInputHelpText text="Default Preview: {RootFolder}/Nintendo/Nintendo Entertainment System/USA/Super Mario Bros. (USA) (Rev 1).nes" />
             <FormInput
               inputClassName={styles.namingInput}
               type={inputTypes.TEXT}
@@ -512,7 +511,7 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
           <FormRow size={sizes.LARGE}>
             <FormLabel>Disc-Based Games Path &amp; Naming Format</FormLabel>
             <FormInputHelpText text="Path format for optical disc platforms (.chd, .rvz, .iso, .cue/.bin). Houses single-disc and multi-disc games inside their own game-titled subfolder alongside .m3u playlists." />
-            <FormInputHelpText text="Default Preview: {RootFolder}/PlayStation/USA/Castlevania - Symphony of the Night/Castlevania - Symphony of the Night (USA).chd" />
+            <FormInputHelpText text="Default Preview: {RootFolder}/Sony/PlayStation/USA/Castlevania - Symphony of the Night/Castlevania - Symphony of the Night (USA).chd" />
             <FormInput
               inputClassName={styles.namingInput}
               type={inputTypes.TEXT}

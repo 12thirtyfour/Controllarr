@@ -87,7 +87,7 @@ function SetupWizardModalContent({
 
   const { data: rootFolders = [] } = useRootFolders();
   const {
-    addRootFolder,
+    addRootFolderAsync,
     isAdding: isAddingRootFolder,
     addError: addRootFolderError,
   } = useAddRootFolder();
@@ -187,21 +187,28 @@ function SetupWizardModalContent({
     []
   );
 
-  const handleAddRootFolder = useCallback(() => {
+  const handleAddRootFolder = useCallback(async (): Promise<boolean> => {
     const trimmed = newRootFolderPath.trim();
     if (!trimmed) {
-      return;
+      return true;
     }
 
     const alreadyExists = rootFolders.some(
       (rf) => rf.path.toLowerCase() === trimmed.toLowerCase()
     );
-    if (!alreadyExists) {
-      addRootFolder({ path: trimmed });
+    if (alreadyExists) {
+      return true;
     }
-  }, [addRootFolder, newRootFolderPath, rootFolders]);
 
-  const handleNext = useCallback(() => {
+    try {
+      await addRootFolderAsync({ path: trimmed });
+      return true;
+    } catch {
+      return false;
+    }
+  }, [addRootFolderAsync, newRootFolderPath, rootFolders]);
+
+  const handleNext = useCallback(async () => {
     if (step === 0) {
       if (!authenticationEnabled) {
         return;
@@ -215,8 +222,10 @@ function SetupWizardModalContent({
     }
 
     if (step === 1) {
-      handleAddRootFolder();
-      setStep(2);
+      const ok = await handleAddRootFolder();
+      if (ok) {
+        setStep(2);
+      }
     }
   }, [
     authenticationEnabled,

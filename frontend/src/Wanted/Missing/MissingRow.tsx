@@ -11,6 +11,7 @@ import GameStatus from 'Game/GameStatus';
 import GameTitleLink from 'Game/GameTitleLink';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
 import { useSinglePlatform } from 'Platform/usePlatform';
+import formatRegion from 'Region/formatRegion';
 import { SelectStateInputProps } from 'typings/props';
 import styles from './MissingRow.module.css';
 
@@ -35,6 +36,7 @@ function MissingRow({
   id,
   platformId,
   romFileId = 0,
+  regionNumber,
   releaseDate,
   releaseDateUtc,
   lastSearchTime,
@@ -82,6 +84,14 @@ function MissingRow({
                 titleSlug={platform.titleSlug}
                 title={platform.title}
               />
+            </TableRowCell>
+          );
+        }
+
+        if (name === 'regionNumber') {
+          return (
+            <TableRowCell key={name}>
+              {formatRegion(regionNumber, true)}
             </TableRowCell>
           );
         }

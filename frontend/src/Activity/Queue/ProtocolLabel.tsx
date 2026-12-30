@@ -61,7 +61,7 @@ function ProtocolLabel({
     protocolName = 'https';
   }
 
-  const styleKey = protocol === 'http' ? 'torrent' : protocol;
+  const styleKey = protocol;
 
   return (
     <Label className={styles[styleKey]} {...otherProps}>
