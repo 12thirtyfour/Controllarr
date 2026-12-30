@@ -18,13 +18,7 @@
   border-radius: 8px;
 }
 
-.continuing {
-  composes: legendItemColor;
-
-  background-color: var(--accent);
-}
-
-.ended {
+.completed {
   composes: legendItemColor;
 
   background-color: var(--successColor);

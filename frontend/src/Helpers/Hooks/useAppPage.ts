@@ -6,7 +6,7 @@ import { useInitializeLanguage } from 'Language/useLanguageName';
 import { useLanguages } from 'Language/useLanguages';
 import usePlatform from 'Platform/usePlatform';
 import useIndexerFlags from 'Settings/Indexers/useIndexerFlags';
-import { useMetadataSourceSettings } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import { useMetadataSourceSettings } from 'Settings/Metadata/useMetadataSourceSettings';
 import { useUiSettings } from 'Settings/UI/useUiSettings';
 import useSystemStatus from 'System/Status/useSystemStatus';
 import useTags from 'Tags/useTags';

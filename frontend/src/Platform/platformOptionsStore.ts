@@ -2,8 +2,6 @@ import Column from 'Components/Table/Column';
 import { createOptionsStore } from 'Helpers/Hooks/useOptionsStore';
 import translate from 'Utilities/String/translate';
 
-export type ShowStatusMode = 'deleted' | 'continuing' | 'upcoming' | 'ended';
-
 export interface SeriesOptions {
   selectedFilterKey: string | number;
   sortKey: string;
@@ -17,7 +15,6 @@ export interface SeriesOptions {
     showMonitored: boolean;
     showTags: boolean;
     showSearchAction: boolean;
-    showStatuses: ShowStatusMode[];
   };
   overviewOptions: {
     detailedProgressBar: boolean;
@@ -52,7 +49,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         showMonitored: true,
         showTags: false,
         showSearchAction: false,
-        showStatuses: ['deleted'],
       },
       overviewOptions: {
         detailedProgressBar: false,

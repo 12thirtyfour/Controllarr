@@ -39,7 +39,7 @@ vi.mock('System/Status/useSystemStatus', () => ({
   useIsWindows: () => false,
 }));
 
-vi.mock('ImportFolder/useImportFolders', () => ({
+vi.mock('./useImportFolders', () => ({
   default: () => ({
     isFetching: false,
     isFetched: true,
