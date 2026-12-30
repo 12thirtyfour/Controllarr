@@ -4,6 +4,9 @@ import { SelectProvider, useSelect } from 'App/Select/SelectContext';
 import CommandNames from 'Commands/CommandNames';
 import { useCommandExecuting, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
+import SelectInput, { SelectInputOption } from 'Components/Form/SelectInput';
+import TextInput from 'Components/Form/TextInput';
+import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import FilterMenu from 'Components/Menu/FilterMenu';
 import ConfirmModal from 'Components/Modal/ConfirmModal';
@@ -24,10 +27,11 @@ import { Filter } from 'Filters/Filter';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import Game from 'Game/Game';
 import { useToggleGamesMonitored } from 'Game/useGame';
-import { align, icons, kinds } from 'Helpers/Props';
+import { align, icons, kinds, sizes } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
-import { CheckInputChanged } from 'typings/inputs';
+import usePlatform from 'Platform/usePlatform';
+import { CheckInputChanged, InputChanged } from 'typings/inputs';
 import { TableOptionsChangePayload } from 'typings/Table';
 import getFilterValue from 'Utilities/Filter/getFilterValue';
 import selectUniqueIds from 'Utilities/Object/selectUniqueIds';
@@ -37,6 +41,7 @@ import {
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
 import toWantedSearchCommandBody from 'Wanted/toWantedSearchCommandBody';
+import styles from './Missing.module.css';
 import MissingFilterModal from './MissingFilterModal';
 import {
   setMissingOption,
@@ -54,7 +59,25 @@ function getMonitoredValue(
   return !!getFilterValue(filters, selectedFilterKey, 'monitored', false);
 }
 
-function MissingContent() {
+interface MissingContentProps {
+  filteredRecords: Game[];
+  platformOptions: SelectInputOption[];
+  selectedPlatformId: string;
+  searchQuery: string;
+  onPlatformChange: (change: InputChanged<string>) => void;
+  onSearchChange: (change: InputChanged<string>) => void;
+  onClearInlineFilters: () => void;
+}
+
+function MissingContent({
+  filteredRecords,
+  platformOptions,
+  selectedPlatformId,
+  searchQuery,
+  onPlatformChange,
+  onSearchChange,
+  onClearInlineFilters,
+}: MissingContentProps) {
   const executeCommand = useExecuteCommand();
 
   const {
@@ -69,6 +92,8 @@ function MissingContent() {
     refetch,
     filters: activeFilters,
   } = useMissing();
+
+  const hasInlineFilters = Boolean(selectedPlatformId || searchQuery.trim());
 
   const { columns, pageSize, sortKey, sortDirection, selectedFilterKey } =
     useMissingOptions();
@@ -107,8 +132,8 @@ function MissingContent() {
     isSearchingForAllGames || isSearchingForSelectedGames;
 
   const gameIds = useMemo(() => {
-    return selectUniqueIds<Game, number>(records, 'id');
-  }, [records]);
+    return selectUniqueIds<Game, number>(filteredRecords, 'id');
+  }, [filteredRecords]);
 
   const handleSelectAllChange = useCallback(
     ({ value }: CheckInputChanged) => {
@@ -304,11 +329,55 @@ function MissingContent() {
             <Alert kind={kinds.DANGER}>{translate('MissingLoadError')}</Alert>
           ) : null}
 
+          {!isLoading && !error && (records.length > 0 || hasInlineFilters) ? (
+            <div className={styles.filterBar}>
+              <div className={styles.searchWrapper}>
+                <TextInput
+                  name="missingSearch"
+                  value={searchQuery}
+                  placeholder="Filter missing games by title..."
+                  onChange={onSearchChange}
+                />
+              </div>
+
+              <div className={styles.platformSelectWrapper}>
+                <SelectInput<string>
+                  name="missingPlatformFilter"
+                  value={selectedPlatformId}
+                  values={platformOptions}
+                  onChange={onPlatformChange}
+                />
+              </div>
+
+              {hasInlineFilters ? (
+                <>
+                  <Button
+                    kind={kinds.DEFAULT}
+                    size={sizes.SMALL}
+                    onPress={onClearInlineFilters}
+                  >
+                    {translate('Clear')}
+                  </Button>
+                  <span className={styles.filterMeta}>
+                    {`Showing ${filteredRecords.length} of ${records.length}`}
+                  </span>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
           {!isLoading && !error && !records.length ? (
             <PageMessage>{translate('MissingNoItems')}</PageMessage>
           ) : null}
 
-          {!isLoading && !error && !!records.length ? (
+          {!isLoading &&
+          !error &&
+          records.length > 0 &&
+          !filteredRecords.length ? (
+            <PageMessage>No missing games match the current filter.</PageMessage>
+          ) : null}
+
+          {!isLoading && !error && !!filteredRecords.length ? (
             <div>
               <Table
                 selectAll={true}
@@ -323,7 +392,7 @@ function MissingContent() {
                 onSortPress={handleSortPress}
               >
                 <TableBody>
-                  {records.map((item) => {
+                  {filteredRecords.map((item) => {
                     return (
                       <MissingRow key={item.id} columns={columns} {...item} />
                     );
@@ -380,10 +449,81 @@ function MissingContent() {
 
 function Missing() {
   const { records } = useMissing();
+  const { data: platforms = [], seriesMap } = usePlatform();
+  const [selectedPlatformId, setSelectedPlatformId] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const platformOptions = useMemo<SelectInputOption[]>(() => {
+    const sorted = [...platforms].sort((a, b) =>
+      a.title.localeCompare(b.title)
+    );
+
+    return [
+      { key: '', value: 'All Platforms' },
+      ...sorted.map((platform) => ({
+        key: String(platform.id),
+        value: platform.title,
+      })),
+    ];
+  }, [platforms]);
+
+  const filteredRecords = useMemo(() => {
+    const platformIdNum = selectedPlatformId
+      ? Number(selectedPlatformId)
+      : null;
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    if (!platformIdNum && !normalizedQuery) {
+      return records;
+    }
+
+    return records.filter((item) => {
+      if (platformIdNum && item.platformId !== platformIdNum) {
+        return false;
+      }
+
+      if (normalizedQuery) {
+        const titleMatch = item.title?.toLowerCase().includes(normalizedQuery);
+        const platformTitle =
+          seriesMap.get(item.platformId)?.title?.toLowerCase() ?? '';
+        const platformMatch = platformTitle.includes(normalizedQuery);
+
+        if (!titleMatch && !platformMatch) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [records, selectedPlatformId, searchQuery, seriesMap]);
+
+  const handlePlatformChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setSelectedPlatformId(String(value ?? ''));
+    },
+    []
+  );
+
+  const handleSearchChange = useCallback(({ value }: InputChanged<string>) => {
+    setSearchQuery(String(value ?? ''));
+  }, []);
+
+  const handleClearInlineFilters = useCallback(() => {
+    setSelectedPlatformId('');
+    setSearchQuery('');
+  }, []);
 
   return (
-    <SelectProvider<Game> items={records}>
-      <MissingContent />
+    <SelectProvider<Game> items={filteredRecords}>
+      <MissingContent
+        filteredRecords={filteredRecords}
+        platformOptions={platformOptions}
+        selectedPlatformId={selectedPlatformId}
+        searchQuery={searchQuery}
+        onPlatformChange={handlePlatformChange}
+        onSearchChange={handleSearchChange}
+        onClearInlineFilters={handleClearInlineFilters}
+      />
     </SelectProvider>
   );
 }

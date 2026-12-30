@@ -150,6 +150,7 @@ vi.mock('Settings/useProviderSettings', () => ({
 
 vi.mock('Settings/UI/useUiSettings', () => ({
   useSaveUiSettings: () => mockSaveUiSettings,
+  useUiSettingsValues: () => ({ consoleRegion: 'US' }),
 }));
 
 vi.mock('Helpers/Hooks/useApiQuery', () => ({
@@ -236,5 +237,43 @@ describe('SetupWizardModalContent', () => {
     });
     expect(onModalClose).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith('/add/new');
+  });
+
+  it('persists consoleRegion on Step 2 and supports jumping to indexers on Step 3', () => {
+    const onModalClose = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <SetupWizardModalContent isFirstRun={false} onModalClose={onModalClose} />
+      </MemoryRouter>
+    );
+
+    // Step 1 -> Step 2
+    fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
+
+    // Change Console Region Naming to JP
+    const regionButton = screen.getByRole('button', {
+      name: /North America \/ USA/i,
+    });
+    fireEvent.click(regionButton);
+    fireEvent.click(
+      screen.getByText(/Japan \/ NTSC-J \(Famicom, Mega Drive, PC Engine\)/i)
+    );
+    expect(mockSaveUiSettings).toHaveBeenCalledWith({ consoleRegion: 'JP' });
+
+    // Step 2 -> Step 3
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+
+    // Quick-action shortcut to Indexers / Internet Archive / Prowlarr Sync
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Configure Indexers \/ Internet Archive \/ Prowlarr Sync/i,
+      })
+    );
+    expect(mockSaveUiSettings).toHaveBeenCalledWith({
+      setupWizardCompleted: true,
+    });
+    expect(onModalClose).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('/settings/indexers');
   });
 });

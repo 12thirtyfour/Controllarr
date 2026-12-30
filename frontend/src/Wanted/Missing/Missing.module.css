@@ -1,0 +1,23 @@
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.searchWrapper {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.platformSelectWrapper {
+  flex: 0 1 240px;
+  min-width: 180px;
+}
+
+.filterMeta {
+  color: var(--dimTextColor);
+  font-size: 12px;
+  white-space: nowrap;
+}

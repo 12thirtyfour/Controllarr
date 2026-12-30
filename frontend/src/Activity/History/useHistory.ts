@@ -113,15 +113,34 @@ const MARK_AS_FAILED_QUERY_KEYS: Record<HistoryType, string> = {
   series: '/history/series',
 } as const;
 
-const useHistory = () => {
+const useHistory = (platformId?: number) => {
   const { page, goToPage } = usePage('history');
   const { pageSize, selectedFilterKey, sortKey, sortDirection } =
     useHistoryOptions();
   const customFilters = useCustomFiltersList('history');
 
   const filters = useMemo(() => {
-    return findSelectedFilters(selectedFilterKey, FILTERS, customFilters);
-  }, [selectedFilterKey, customFilters]);
+    const selected = findSelectedFilters(
+      selectedFilterKey,
+      FILTERS,
+      customFilters
+    );
+
+    if (!platformId) {
+      return selected;
+    }
+
+    const withoutPlatform = selected.filter((f) => f.key !== 'platformIds');
+
+    return [
+      ...withoutPlatform,
+      {
+        key: 'platformIds',
+        value: [platformId],
+        type: 'equal' as const,
+      },
+    ];
+  }, [selectedFilterKey, customFilters, platformId]);
 
   const { refetch, ...query } = usePagedApiQuery<History>({
     path: '/history',

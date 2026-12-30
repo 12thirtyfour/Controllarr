@@ -25,7 +25,10 @@ import {
   authenticationRequiredOptions,
 } from 'Settings/General/SecuritySettings';
 import { useManageGeneralSettings } from 'Settings/General/useGeneralSettings';
-import { useSaveUiSettings } from 'Settings/UI/useUiSettings';
+import {
+  useSaveUiSettings,
+  useUiSettingsValues,
+} from 'Settings/UI/useUiSettings';
 import { useSystemStatusData } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';
 import formatBytes from 'Utilities/Number/formatBytes';
@@ -65,6 +68,12 @@ const STEPS = [
   { id: 'smart-import', titleKey: 'SetupWizardStepSmartImport' },
 ] as const;
 
+const CONSOLE_REGION_OPTIONS = [
+  { key: 'US', value: 'North America / USA (NES, Genesis, TurboGrafx-16)' },
+  { key: 'EU', value: 'Europe / PAL (NES, Mega Drive, TurboGrafx)' },
+  { key: 'JP', value: 'Japan / NTSC-J (Famicom, Mega Drive, PC Engine)' },
+];
+
 function SetupWizardModalContent({
   isFirstRun = false,
   onModalClose,
@@ -72,7 +81,17 @@ function SetupWizardModalContent({
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const saveUiSettings = useSaveUiSettings();
+  const uiSettings = useUiSettingsValues();
   const systemStatus = useSystemStatusData();
+  const [consoleRegion, setConsoleRegion] = useState<string>(
+    () => uiSettings?.consoleRegion || 'US'
+  );
+
+  useEffect(() => {
+    if (uiSettings?.consoleRegion) {
+      setConsoleRegion(uiSettings.consoleRegion);
+    }
+  }, [uiSettings?.consoleRegion]);
 
   const {
     settings: generalSettings,
@@ -243,12 +262,23 @@ function SetupWizardModalContent({
     setStep((prev) => Math.max(prev - 1, 0));
   }, []);
 
+  const handleConsoleRegionChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      const nextRegion = String(value || 'US');
+      setConsoleRegion(nextRegion);
+      saveUiSettings({ consoleRegion: nextRegion });
+    },
+    [saveUiSettings]
+  );
+
   const handleFinish = useCallback(
-    (destination: 'add' | 'platforms') => {
+    (destination: 'add' | 'platforms' | 'indexers') => {
       saveUiSettings({ setupWizardCompleted: true });
       onModalClose();
       if (destination === 'add') {
         navigate('/add/new');
+      } else if (destination === 'indexers') {
+        navigate('/settings/indexers');
       } else {
         navigate('/');
       }
@@ -394,6 +424,20 @@ function SetupWizardModalContent({
                 {translate('SetupWizardAddRootFolderError')}
               </Alert>
             ) : null}
+
+            <div className={styles.fieldGroup}>
+              <FormRow>
+                <FormLabel>Console Region Naming</FormLabel>
+                <FormInputHelpText text="Choose regional console naming across Controllarr (e.g., NES vs. Famicom, Genesis vs. Mega Drive)." />
+                <FormInput
+                  type={inputTypes.SELECT}
+                  name="consoleRegion"
+                  value={consoleRegion}
+                  values={CONSOLE_REGION_OPTIONS}
+                  onChange={handleConsoleRegionChange}
+                />
+              </FormRow>
+            </div>
           </div>
         ) : null}
 
@@ -513,6 +557,24 @@ function SetupWizardModalContent({
               <Alert kind={kinds.INFO}>
                 {translate('SetupWizardOptionalSettingsNote')}
               </Alert>
+            </div>
+
+            <div className={styles.quickActionCard}>
+              <div className={styles.quickActionInfo}>
+                <div className={styles.quickActionTitle}>
+                  Indexers, Internet Archive &amp; Prowlarr Sync
+                </div>
+                <div className={styles.quickActionDescription}>
+                  Configure Usenet, BitTorrent, Internet Archive, or Prowlarr
+                  sources to start searching for ROMs right away.
+                </div>
+              </div>
+              <Button
+                kind={kinds.DEFAULT}
+                onPress={() => handleFinish('indexers')}
+              >
+                Configure Indexers / Internet Archive / Prowlarr Sync
+              </Button>
             </div>
           </div>
         ) : null}
