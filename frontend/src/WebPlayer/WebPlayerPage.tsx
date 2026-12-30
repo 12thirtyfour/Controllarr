@@ -69,6 +69,162 @@ const SHADER_CHOICES = [
 ];
 
 const DEFAULT_EMULATORJS_DATA_PATH = 'https://cdn.emulatorjs.org/stable/data/';
+const DEFAULT_EMULATORJS_NIGHTLY_DATA_PATH =
+  'https://cdn.emulatorjs.org/nightly/data/';
+
+const NIGHTLY_ONLY_CORES = new Set([
+  'bsnes',
+  'azahar',
+  'freeintv',
+  'genesis_plus_gx_wide',
+]);
+
+interface PlatformCoreGroup {
+  matchTokens: string[];
+  cores: { key: string; label: string }[];
+}
+
+const WASM_CORE_GROUPS: PlatformCoreGroup[] = [
+  {
+    matchTokens: ['snes', 'super nintendo', 'super famicom', 'sfc'],
+    cores: [
+      { key: 'snes9x', label: 'snes9x (Fast / Balanced)' },
+      { key: 'bsnes', label: 'bsnes (Cycle-Accurate)' },
+    ],
+  },
+  {
+    matchTokens: ['gba', 'game boy advance'],
+    cores: [
+      { key: 'mgba', label: 'mgba (Accurate)' },
+      { key: 'vba_next', label: 'vba_next (Fast)' },
+    ],
+  },
+  {
+    matchTokens: ['ps1', 'psx', 'playstation', 'sony playstation'],
+    cores: [
+      { key: 'pcsx_rearmed', label: 'pcsx_rearmed (Fast)' },
+      { key: 'mednafen_psx_hw', label: 'mednafen_psx_hw (Accurate)' },
+    ],
+  },
+  {
+    matchTokens: ['n64', 'nintendo 64'],
+    cores: [
+      { key: 'mupen64plus_next', label: 'mupen64plus_next (Default)' },
+      { key: 'parallel_n64', label: 'parallel_n64 (Alternate)' },
+    ],
+  },
+  {
+    matchTokens: ['nes', 'famicom', 'nintendo entertainment system'],
+    cores: [
+      { key: 'fceumm', label: 'fceumm (High Compatibility)' },
+      { key: 'nestopia', label: 'nestopia (Cycle-Accurate)' },
+    ],
+  },
+  {
+    matchTokens: [
+      'genesis',
+      'mega drive',
+      'megadrive',
+      'sega cd',
+      'master system',
+      'game gear',
+    ],
+    cores: [
+      { key: 'genesis_plus_gx', label: 'genesis_plus_gx (Accurate)' },
+      { key: 'picodrive', label: 'picodrive (Fast / 32X)' },
+    ],
+  },
+  {
+    matchTokens: ['game boy color', 'game boy', 'gbc', 'gb'],
+    cores: [
+      { key: 'gambatte', label: 'gambatte (Accurate)' },
+      { key: 'mgba', label: 'mgba (Unified GB/GBA)' },
+    ],
+  },
+  {
+    matchTokens: ['nintendo ds', 'nds', 'dsi'],
+    cores: [
+      { key: 'melonds', label: 'melonds (Accurate)' },
+      { key: 'desmume', label: 'desmume (Classic)' },
+      { key: 'desmume2015', label: 'desmume2015 (Fast)' },
+    ],
+  },
+];
+
+function getAvailableWasmCores(
+  descriptor: GameLaunchDescriptor | undefined,
+  activeCore: string
+): { key: string; label: string }[] {
+  if (!descriptor || !descriptor.supportsWebAssembly) {
+    return [];
+  }
+
+  const haystack = [
+    descriptor.platformFolder,
+    descriptor.platformTitle,
+    descriptor.emulatorJsCore,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  // Avoid matching PS2/PS3/PSP as PlayStation (PS1) or SNES as NES
+  const isPsOther =
+    haystack.includes('playstation 2') ||
+    haystack.includes('playstation 3') ||
+    haystack.includes('playstation portable') ||
+    haystack.includes('ps2') ||
+    haystack.includes('ps3') ||
+    haystack.includes('psp');
+
+  let matchedGroup: PlatformCoreGroup | undefined;
+
+  for (const group of WASM_CORE_GROUPS) {
+    if (
+      group.matchTokens.includes('ps1') &&
+      isPsOther
+    ) {
+      continue;
+    }
+
+    const tokenHit = group.matchTokens.some((token) => {
+      if (token === 'gb' || token === 'nes') {
+        const regex = new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`, 'i');
+        return regex.test(haystack);
+      }
+
+      return haystack.includes(token);
+    });
+
+    if (tokenHit) {
+      matchedGroup = group;
+      break;
+    }
+  }
+
+  if (!matchedGroup) {
+    const normalizedCore = (activeCore || descriptor.libretroCore || '').toLowerCase();
+    matchedGroup = WASM_CORE_GROUPS.find((group) =>
+      group.cores.some((c) => c.key === normalizedCore)
+    );
+  }
+
+  if (!matchedGroup) {
+    return [];
+  }
+
+  const options = [...matchedGroup.cores];
+  const currentKey = activeCore || descriptor.libretroCore;
+
+  if (
+    currentKey &&
+    !options.some((c) => c.key.toLowerCase() === currentKey.toLowerCase())
+  ) {
+    options.unshift({ key: currentKey, label: currentKey });
+  }
+
+  return options;
+}
 
 function safeJsonForScript(value: unknown): string {
   return JSON.stringify(value)
@@ -119,6 +275,7 @@ function WebPlayerPage() {
   const localConfig = useMemo(() => loadLocalLibretroConfig(), []);
 
   const [selectedCore, setSelectedCore] = useState<string>(coreQueryParam);
+  const [pendingCore, setPendingCore] = useState<string | null>(null);
   const [selectedShader, setSelectedShader] = useState<string>(
     localConfig.defaultShader || 'none'
   );
@@ -210,6 +367,53 @@ function WebPlayerPage() {
     ? `/platforms/${platform.titleSlug}`
     : '/platforms';
 
+  const needsThreads = Boolean(descriptor?.requiresWebAssemblyThreads);
+  const isCrossOriginIsolated =
+    typeof window !== 'undefined' &&
+    Boolean(window.crossOriginIsolated) &&
+    typeof SharedArrayBuffer !== 'undefined';
+
+  const isEmulatorRunning = Boolean(
+    descriptor?.hasRomFile &&
+      descriptor?.supportsWebAssembly &&
+      effectiveConfig.enableWebPlayer &&
+      (!needsThreads || isCrossOriginIsolated)
+  );
+
+  const activeCore = selectedCore || descriptor?.libretroCore || 'auto';
+  const availableWasmCores = useMemo(
+    () => getAvailableWasmCores(descriptor, activeCore),
+    [activeCore, descriptor]
+  );
+
+  const handleCoreSelectChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const nextCore = e.target.value;
+      if (nextCore === activeCore) {
+        return;
+      }
+
+      if (isEmulatorRunning) {
+        setPendingCore(nextCore);
+        return;
+      }
+
+      setSelectedCore(nextCore);
+    },
+    [activeCore, isEmulatorRunning]
+  );
+
+  const handleConfirmCoreChange = useCallback(() => {
+    if (pendingCore !== null) {
+      setSelectedCore(pendingCore);
+      setPendingCore(null);
+    }
+  }, [pendingCore]);
+
+  const handleCancelCoreChange = useCallback(() => {
+    setPendingCore(null);
+  }, []);
+
   const handleShaderSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       const nextShader = e.target.value;
@@ -217,14 +421,14 @@ function WebPlayerPage() {
         return;
       }
 
-      if (descriptor?.hasRomFile && descriptor?.supportsWebAssembly) {
+      if (isEmulatorRunning) {
         setPendingShader(nextShader);
         return;
       }
 
       setSelectedShader(nextShader);
     },
-    [descriptor?.hasRomFile, descriptor?.supportsWebAssembly, selectedShader]
+    [isEmulatorRunning, selectedShader]
   );
 
   const handleConfirmShaderChange = useCallback(() => {
@@ -289,16 +493,18 @@ function WebPlayerPage() {
     return `${origin}${relativeUrl.startsWith('/') ? '' : '/'}${relativeUrl}`;
   }, [apiKey, descriptor, urlBase]);
 
-  const needsThreads = Boolean(descriptor?.requiresWebAssemblyThreads);
-  const isCrossOriginIsolated =
-    typeof window !== 'undefined' &&
-    Boolean(window.crossOriginIsolated) &&
-    typeof SharedArrayBuffer !== 'undefined';
-
   const playerSrcDoc = useMemo(() => {
     if (!descriptor || !descriptor.hasRomFile) {
       return '';
     }
+
+    const isCoreOverridden =
+      Boolean(selectedCore) &&
+      selectedCore.toLowerCase() !==
+        (descriptor.libretroCore || '').toLowerCase();
+    const ejsCore = isCoreOverridden
+      ? selectedCore
+      : descriptor.emulatorJsCore || selectedCore || 'snes';
 
     const configuredDataPath = (effectiveConfig.emulatorJsDataPath || '')
       .trim()
@@ -307,14 +513,20 @@ function WebPlayerPage() {
       !configuredDataPath ||
       configuredDataPath.toLowerCase() ===
         DEFAULT_EMULATORJS_DATA_PATH.replace(/\/+$/, '').toLowerCase();
-    const rawDataPath =
+    let rawDataPath =
       isUsingDefaultStablePath && descriptor.emulatorJsDataPath
         ? descriptor.emulatorJsDataPath
         : effectiveConfig.emulatorJsDataPath ||
           descriptor.emulatorJsDataPath ||
           DEFAULT_EMULATORJS_DATA_PATH;
+    if (
+      NIGHTLY_ONLY_CORES.has(ejsCore.toLowerCase()) &&
+      rawDataPath.trim().replace(/\/+$/, '').toLowerCase() ===
+        DEFAULT_EMULATORJS_DATA_PATH.replace(/\/+$/, '').toLowerCase()
+    ) {
+      rawDataPath = DEFAULT_EMULATORJS_NIGHTLY_DATA_PATH;
+    }
     const dataPath = sanitizeDataPath(rawDataPath);
-    const ejsCore = descriptor.emulatorJsCore || selectedCore || 'snes';
     const safeTitle = (descriptor.gameTitle || 'ROM').replace(/["<>]/g, '');
     const shaderValue = selectedShader === 'none' ? '' : selectedShader;
     const shaderLine = shaderValue
@@ -542,21 +754,47 @@ function WebPlayerPage() {
                     {descriptor.platformTitle}
                   </Label>
                 ) : null}
-                <Label
-                  kind={
-                    descriptor?.supportsWebAssembly
-                      ? kinds.SUCCESS
-                      : kinds.WARNING
-                  }
-                  size={sizes.SMALL}
-                >
-                  Core: {selectedCore || descriptor?.libretroCore || 'auto'}
-                </Label>
+                {availableWasmCores.length > 1 ? (
+                  <div className={styles.controlItem}>
+                    <span className={styles.controlLabel}>Core:</span>
+                    <select
+                      className={styles.selectControl}
+                      aria-label="EmulatorJS Core"
+                      value={activeCore}
+                      onChange={handleCoreSelectChange}
+                    >
+                      {availableWasmCores.map((coreOption) => (
+                        <option key={coreOption.key} value={coreOption.key}>
+                          {coreOption.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <Label
+                    kind={
+                      descriptor?.supportsWebAssembly
+                        ? kinds.SUCCESS
+                        : kinds.WARNING
+                    }
+                    size={sizes.SMALL}
+                  >
+                    Core: {activeCore}
+                  </Label>
+                )}
               </div>
               <div className={styles.subInfo}>
                 {descriptor?.romFileName
                   ? `ROM File: ${descriptor.romFileName}`
                   : 'No local ROM file attached yet'}
+                {effectiveConfig.persistBatterySaves
+                  ? ` · Saves: ${
+                      effectiveConfig.saveLocationMode === 'centralized' &&
+                      effectiveConfig.savesDirectory
+                        ? effectiveConfig.savesDirectory
+                        : 'Alongside ROMs'
+                    }`
+                  : null}
               </div>
             </div>
 
@@ -600,6 +838,11 @@ function WebPlayerPage() {
                 </button>
               ) : null}
 
+              <Link className={styles.actionButton} to="/export-sd?tab=savesync">
+                <Icon name={icons.SAVE} size={13} />
+                <span>Save Sync / Export Saves</span>
+              </Link>
+
               <Link className={styles.actionButton} to="/settings/libretro">
                 <Icon name={icons.SETTINGS} size={13} />
                 <span>Libretro Settings</span>
@@ -619,6 +862,16 @@ function WebPlayerPage() {
           {bodyContent}
         </div>
       </PageContentBody>
+
+      <ConfirmModal
+        isOpen={pendingCore !== null}
+        kind={kinds.WARNING}
+        title="Switch Emulator Core & Reload?"
+        message={`Switching core from "${activeCore}" to "${pendingCore ?? ''}" reloads the in-browser emulator and will discard any unsaved in-game progress. Continue?`}
+        confirmLabel="Switch Core & Reload"
+        onConfirm={handleConfirmCoreChange}
+        onCancel={handleCancelCoreChange}
+      />
 
       <ConfirmModal
         isOpen={pendingShader !== null}

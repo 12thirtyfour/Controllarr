@@ -24,6 +24,8 @@ import getQueryString from 'Utilities/Fetch/getQueryString';
 import translate from 'Utilities/String/translate';
 import styles from './LibretroSettings.module.css';
 
+export type SaveLocationMode = 'alongside' | 'centralized';
+
 export interface LibretroLauncherConfig {
   enableWebPlayer: boolean;
   preferredLaunchMode: string;
@@ -34,6 +36,8 @@ export interface LibretroLauncherConfig {
   defaultShader: string;
   autoInjectBios: boolean;
   persistBatterySaves: boolean;
+  saveLocationMode: SaveLocationMode;
+  savesDirectory: string;
   enableRetroAchievementsInPlayer: boolean;
   fullScreenOnLaunch: boolean;
   coreOverrides: Record<string, string>;
@@ -61,6 +65,8 @@ const DEFAULT_CONFIG: LibretroLauncherConfig = {
   defaultShader: 'none',
   autoInjectBios: true,
   persistBatterySaves: true,
+  saveLocationMode: 'alongside',
+  savesDirectory: '',
   enableRetroAchievementsInPlayer: true,
   fullScreenOnLaunch: false,
   coreOverrides: {},
@@ -388,6 +394,17 @@ const shaderOptions: SelectInputOption[] = [
   { key: 'sabr', value: 'SABR v3.0 (Vectorized Pixel Smoothing)' },
 ];
 
+const saveLocationModeOptions: SelectInputOption[] = [
+  {
+    key: 'alongside',
+    value: 'Alongside ROMs (Recommended for Syncthing & Flash-Carts)',
+  },
+  {
+    key: 'centralized',
+    value: 'Centralized Saves Directory',
+  },
+];
+
 export function loadLocalLibretroConfig(): LibretroLauncherConfig {
   try {
     const raw = window.localStorage.getItem(LIBRETRO_STORAGE_KEY);
@@ -476,7 +493,8 @@ function PlatformCoreCard({
 export type DesktopPathKey =
   | 'retroArchExecutablePath'
   | 'libretroCoresDirectory'
-  | 'retroArchConfigPath';
+  | 'retroArchConfigPath'
+  | 'savesDirectory';
 
 export type PathVerificationStatus = 'found' | 'notFound' | 'notConfigured';
 
@@ -651,7 +669,8 @@ function LibretroSettings() {
       if (
         name === 'retroArchExecutablePath' ||
         name === 'libretroCoresDirectory' ||
-        name === 'retroArchConfigPath'
+        name === 'retroArchConfigPath' ||
+        name === 'savesDirectory'
       ) {
         setPathStatuses((prev) => {
           if (!(name in prev)) {
@@ -673,16 +692,21 @@ function LibretroSettings() {
     setIsVerifyingPaths(true);
 
     try {
-      const [executableStatus, coresStatus, configStatus] = await Promise.all([
-        verifyServerPath(config.retroArchExecutablePath, 'file'),
-        verifyServerPath(config.libretroCoresDirectory, 'folder'),
-        verifyServerPath(config.retroArchConfigPath, 'file'),
-      ]);
+      const [executableStatus, coresStatus, configStatus, savesStatus] =
+        await Promise.all([
+          verifyServerPath(config.retroArchExecutablePath, 'file'),
+          verifyServerPath(config.libretroCoresDirectory, 'folder'),
+          verifyServerPath(config.retroArchConfigPath, 'file'),
+          config.saveLocationMode === 'centralized'
+            ? verifyServerPath(config.savesDirectory, 'folder')
+            : Promise.resolve(undefined),
+        ]);
 
       setPathStatuses({
         retroArchExecutablePath: executableStatus,
         libretroCoresDirectory: coresStatus,
         retroArchConfigPath: configStatus,
+        ...(savesStatus ? { savesDirectory: savesStatus } : {}),
       });
     } finally {
       setIsVerifyingPaths(false);
@@ -691,6 +715,8 @@ function LibretroSettings() {
     config.libretroCoresDirectory,
     config.retroArchConfigPath,
     config.retroArchExecutablePath,
+    config.saveLocationMode,
+    config.savesDirectory,
   ]);
 
   const handleCoreOverrideChange = useCallback(
@@ -816,6 +842,35 @@ function LibretroSettings() {
                   onChange={handleCheckChange}
                 />
               </FormRow>
+
+              <FormRow size={sizes.MEDIUM}>
+                <FormLabel>Save &amp; State Location Mode</FormLabel>
+                <FormInputHelpText text="Choose whether battery saves (.srm/.sav) and save states are stored alongside each ROM (ideal for Syncthing and flash-carts) or in a single centralized saves directory" />
+                <SelectInput
+                  name="saveLocationMode"
+                  value={config.saveLocationMode || 'alongside'}
+                  values={saveLocationModeOptions}
+                  onChange={handleTextChange}
+                />
+              </FormRow>
+
+              {config.saveLocationMode === 'centralized' ? (
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>
+                    Saves &amp; States Directory{' '}
+                    {renderPathStatusBadge(pathStatuses.savesDirectory)}
+                  </FormLabel>
+                  <FormInputHelpText text="Centralized directory where Libretro battery saves (.srm/.sav) and save states are stored" />
+                  <FormInput
+                    type={inputTypes.PATH}
+                    includeFiles={false}
+                    name="savesDirectory"
+                    value={config.savesDirectory}
+                    placeholder="e.g. D:\Emulation\Saves or /data/saves"
+                    onChange={handleTextChange}
+                  />
+                </FormRow>
+              ) : null}
 
               <FormRow size={sizes.MEDIUM}>
                 <FormLabel>Pass RetroAchievements Session to Player</FormLabel>
