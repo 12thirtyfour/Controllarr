@@ -49,6 +49,7 @@ namespace Controllarr.Core.Games.RetroAchievements
     public interface IRetroAchievementsService
     {
         bool ValidateCredentials(string username, string webApiKey);
+        RetroAchievementsSavedCredentials GetSavedCredentials();
         RetroAchievementsGameProgress CalculateMasteryProgress(
             string username,
             string gameTitle,
@@ -1019,6 +1020,11 @@ namespace Controllarr.Core.Games.RetroAchievements
             }
 
             return results;
+        }
+
+        public RetroAchievementsSavedCredentials GetSavedCredentials()
+        {
+            return LoadCredentials();
         }
 
         private RetroAchievementsSavedCredentials ResolveCredentials(string username, string webApiKey)

@@ -363,6 +363,13 @@ namespace Controllarr.Core.Configuration
             set { SetValue("ConsoleRegion", value); }
         }
 
+        public bool MatchConsoleTheme
+        {
+            get { return GetValueBoolean("MatchConsoleTheme", true); }
+
+            set { SetValue("MatchConsoleTheme", value); }
+        }
+
         public bool AutoDownloadRequiredBios
         {
             get { return GetValueBoolean("AutoDownloadRequiredBios", false); }
@@ -583,6 +590,12 @@ namespace Controllarr.Core.Configuration
         {
             get { return GetValue("GitHubToken", string.Empty); }
             set { SetValue("GitHubToken", value); }
+        }
+
+        public string CollectionPreferencesJson
+        {
+            get { return GetValue("CollectionPreferencesJson", string.Empty); }
+            set { SetValue("CollectionPreferencesJson", value); }
         }
 
         public bool ProwlarrSyncUsenet

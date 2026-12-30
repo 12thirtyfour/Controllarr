@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from 'Components/Alert';
 import Form from 'Components/Form/Form';
 import FormInput from 'Components/Form/FormInput';
@@ -10,6 +10,7 @@ import SpinnerErrorButton from 'Components/Link/SpinnerErrorButton';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
+import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { inputTypes, kinds, sizes } from 'Helpers/Props';
 import { invalidateRetroAchievementsCache } from 'Platform/Details/gameAchievementsHelper';
 import settingsStyles from 'Settings/Settings.module.css';
@@ -40,6 +41,30 @@ function RetroAchievementsSettings() {
     const savedKey = window.localStorage.getItem(STORAGE_APIKEY_KEY);
     return savedUser && savedKey ? 'valid' : 'idle';
   });
+
+  const hydratedFromBackendRef = useRef(false);
+  const { data: savedCredentials } =
+    useApiQuery<RetroAchievementsCredentialsRequest>({
+      path: '/retroachievements/credentials',
+    });
+
+  useEffect(() => {
+    if (hydratedFromBackendRef.current || !savedCredentials) {
+      return;
+    }
+
+    hydratedFromBackendRef.current = true;
+    const savedUser = (savedCredentials.username ?? '').trim();
+    const savedKey = (savedCredentials.webApiKey ?? '').trim();
+
+    if (savedUser && savedKey) {
+      setUsername(savedUser);
+      setWebApiKey(savedKey);
+      window.localStorage.setItem(STORAGE_USERNAME_KEY, savedUser);
+      window.localStorage.setItem(STORAGE_APIKEY_KEY, savedKey);
+      setValidationStatus('valid');
+    }
+  }, [savedCredentials]);
 
   const {
     mutate: validateCredentials,

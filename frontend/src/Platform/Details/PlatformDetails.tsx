@@ -42,6 +42,7 @@ import {
   setActivePlatformTheme,
 } from 'Helpers/Hooks/useTheme';
 import {
+  align,
   icons,
   kinds,
   sizes,
@@ -724,47 +725,45 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
             onPress={handleRefreshPress}
           />
 
-          <ToolbarItem
-            id="verify-integrity"
-            priority={2}
-            groupId="left-a"
-            label="Verify Integrity"
-            iconName={icons.CHECK}
-            spinningName={icons.SPINNER}
-            title="Verify SHA-1 / CRC32 / container integrity for all ROM files on this platform"
-            isSpinning={isVerifyingIntegrity}
-            onPress={handleVerifyIntegrityPress}
-          />
-
-          <ToolbarItem
-            id="convert-compression"
-            priority={3}
-            groupId="left-a"
-            label={isCompressionEnabled ? 'Compress Library' : 'Decompress Library'}
-            iconName={icons.BACKUP}
-            spinningName={icons.SPINNER}
-            title={
-              isCompressionEnabled
-                ? 'Compress uncompressed ROMs/discs in this platform library'
-                : 'Decompress compressed ROMs/discs in this platform library'
-            }
-            isSpinning={isConvertingCompression}
-            onPress={handleConvertCompressionPress}
-          />
+          <ToolbarItem id="library-tools" priority={2} groupId="left-a">
+            <Menu alignMenu={align.LEFT}>
+              <ToolbarMenuButton
+                iconName={icons.SETTINGS}
+                text="Library Tools"
+              />
+              <MenuContent>
+                <MenuItem
+                  isDisabled={isVerifyingIntegrity}
+                  onPress={handleVerifyIntegrityPress}
+                >
+                  <Icon name={icons.CHECK} size={13} /> Verify Integrity
+                </MenuItem>
+                <MenuItem
+                  isDisabled={isConvertingCompression}
+                  onPress={handleConvertCompressionPress}
+                >
+                  <Icon name={icons.BACKUP} size={13} />{' '}
+                  {isCompressionEnabled
+                    ? 'Compress Library'
+                    : 'Decompress Library'}
+                </MenuItem>
+                <MenuItem
+                  isDisabled={!hasRomFiles}
+                  onPress={handleOrganizePress}
+                >
+                  <Icon name={icons.ORGANIZE} size={13} />{' '}
+                  {translate('PreviewRename')}
+                </MenuItem>
+                <MenuItem onPress={handleLibraryTriagePress}>
+                  <Icon name={icons.WARNING} size={13} /> Library Triage
+                </MenuItem>
+              </MenuContent>
+            </Menu>
+          </ToolbarItem>
 
           <OverflowDivider groupId="left-a">
             <PageToolbarSeparator />
           </OverflowDivider>
-
-          <ToolbarItem
-            id="preview-rename"
-            priority={1}
-            groupId="left-b"
-            label={translate('PreviewRename')}
-            iconName={icons.ORGANIZE}
-            isDisabled={!hasRomFiles}
-            onPress={handleOrganizePress}
-          />
 
           <ToolbarItem
             id="manage-games"
@@ -773,15 +772,6 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
             label={translate('ManageGames')}
             iconName={icons.EPISODE_FILE}
             onPress={handleManageGamesPress}
-          />
-
-          <ToolbarItem
-            id="library-triage"
-            priority={1}
-            groupId="left-b"
-            label="Library Triage"
-            iconName={icons.WARNING}
-            onPress={handleLibraryTriagePress}
           />
 
           <ToolbarItem

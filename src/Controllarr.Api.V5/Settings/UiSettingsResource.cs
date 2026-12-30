@@ -19,6 +19,7 @@ public class UiSettingsResource : RestResource
     public string? Theme { get; set; }
     public int UiLanguage { get; set; }
     public string? ConsoleRegion { get; set; }
+    public bool MatchConsoleTheme { get; set; }
     public bool SetupWizardCompleted { get; set; }
 }
 
@@ -40,6 +41,7 @@ public static class UiSettingsResourceMapper
             Theme = config.Theme,
             UiLanguage = model.UILanguage,
             ConsoleRegion = model.ConsoleRegion,
+            MatchConsoleTheme = model.MatchConsoleTheme,
             SetupWizardCompleted = model.SetupWizardCompleted
         };
     }

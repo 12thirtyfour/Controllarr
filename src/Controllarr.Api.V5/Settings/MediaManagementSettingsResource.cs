@@ -57,6 +57,10 @@ public class MediaManagementSettingsResource : RestResource
     public bool AutoDownloadRequiredBios { get; set; }
 
     public string? HiddenRegions { get; set; }
+
+    public string? CollectionPreferencesJson { get; set; }
+
+    public string? GitHubToken { get; set; }
 }
 
 public static class MediaManagementConfigResourceMapper
@@ -92,7 +96,9 @@ public static class MediaManagementConfigResourceMapper
             DeleteOriginalAfterConversion = model.DeleteOriginalAfterConversion,
             RequireUserConfirmationForBatchConversions = model.RequireUserConfirmationForBatchConversions,
             AutoDownloadRequiredBios = model.AutoDownloadRequiredBios,
-            HiddenRegions = model.HiddenRegions
+            HiddenRegions = model.HiddenRegions,
+            CollectionPreferencesJson = model.CollectionPreferencesJson,
+            GitHubToken = model.GitHubToken
         };
     }
 }

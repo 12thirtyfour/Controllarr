@@ -26,6 +26,7 @@ export interface MediaManagementSettingsModel {
   recycleBinCleanupDays: number;
   autoDownloadRequiredBios: boolean;
   hiddenRegions?: string;
+  collectionPreferencesJson?: string;
   gitHubToken?: string;
 }
 

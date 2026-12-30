@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import formatDate from 'Utilities/Date/formatDate';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
@@ -290,11 +290,28 @@ function UISettings() {
     [currentBaseMode, saveThemeSetting, updateSetting]
   );
 
+  const hydratedMatchThemeRef = useRef(false);
+  useEffect(() => {
+    if (
+      hydratedMatchThemeRef.current ||
+      !hasSettings ||
+      settings.matchConsoleTheme?.value === undefined
+    ) {
+      return;
+    }
+
+    hydratedMatchThemeRef.current = true;
+    setMatchConsoleTheme(Boolean(settings.matchConsoleTheme.value));
+  }, [hasSettings, setMatchConsoleTheme, settings.matchConsoleTheme?.value]);
+
   const handleMatchConsoleThemeChange = useCallback(
     (change: InputChanged) => {
-      setMatchConsoleTheme(Boolean(change.value));
+      const enabled = Boolean(change.value);
+      setMatchConsoleTheme(enabled);
+      updateSetting('matchConsoleTheme', enabled);
+      saveThemeSetting({ matchConsoleTheme: enabled });
     },
-    [setMatchConsoleTheme]
+    [saveThemeSetting, setMatchConsoleTheme, updateSetting]
   );
 
   const showAdvancedSettings = useShowAdvancedSettings();

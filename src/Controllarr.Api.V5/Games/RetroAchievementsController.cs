@@ -30,6 +30,18 @@ namespace Controllarr.Api.V5.Games
             _retroAchievementsService = retroAchievementsService;
         }
 
+        [HttpGet("credentials")]
+        [Produces("application/json")]
+        public ActionResult<RetroAchievementsCredentialsResource> GetSavedCredentials()
+        {
+            var saved = _retroAchievementsService.GetSavedCredentials();
+            return Ok(new RetroAchievementsCredentialsResource
+            {
+                Username = saved?.Username ?? string.Empty,
+                WebApiKey = saved?.WebApiKey ?? string.Empty
+            });
+        }
+
         [HttpPost("credentials")]
         [Consumes("application/json")]
         [Produces("application/json")]

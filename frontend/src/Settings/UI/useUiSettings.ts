@@ -123,6 +123,7 @@ export interface UiSettingsModel {
   enableColorImpairedMode: boolean;
   uiLanguage: number;
   consoleRegion: string;
+  matchConsoleTheme?: boolean;
   setupWizardCompleted?: boolean;
 }
 

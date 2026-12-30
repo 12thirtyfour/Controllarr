@@ -8,17 +8,10 @@
 
 *(Top-level `*arr` Settings categories stay intact; improvements focus on ROM alignment, removing video-media holdovers, fixing bugs/persistence gaps, and polishing gaming workflows.)*
 
-### 1. High-Priority Frontend Bugs, Persistence & UX Fixes *(Wave B2 — Remaining)*
-* Move `CollectionSettings.tsx` + `RegionOrderingSection.tsx` (1G1R strategy/scope, revision preference, compression default, hacks/translations/homebrew toggles, drag-and-drop region order), `RetroAchievementsSettings.tsx` (username & Web API key), and `UISettings.tsx` (`matchConsoleTheme`) from browser `localStorage` to backend persistence; unify save UX in `UISettings.tsx`.
-* `PlatformDetails.tsx`: group maintenance actions (`Verify Integrity`, `Compress/Decompress`, `Preview Rename`, `Library Triage`) into a "Library Tools" dropdown.
-* `InteractiveImportRow.tsx` / `SelectGameModalContent.tsx`: allow searching all games on the selected platform without requiring `Region` first (auto-filling `regionNumber`), and swap `ReleaseType` for ROM format/hash match status.
-* `Profiles.tsx` (Virtual Libraries): add **Edit** support for existing virtual libraries and standardize `autoSyncOnRefresh` / `autoSyncOnImport` copy.
-* `MetadataSettings.tsx`: style local DAT upload and add drag-and-drop scraper priority ordering.
+### 1. Remaining Minor Polish & Localization
 * `LibretroSettings.tsx`: add Test/Verify Path action for desktop RetroArch paths.
-* `Naming.tsx`: wire up `useNamingExamples` for live cartridge + disc path previews.
-* `SetupWizardModalContent.tsx`: replace raw `<select>` and hardcoded English strings with `FormInput` + `translate(...)`.
-* `PlatformIndex`: add bulk-edit support for `Collection Strategy` / `Revision Preference` / `Enable Compression`.
-* `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
+* `SetupWizardModalContent.tsx` & `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
+* `InteractiveImportRow.tsx`: optionally swap `ReleaseType` column for ROM format/hash match status.
 
 ### 3. Video/TV Holdovers & Dead Code Removal *(Remaining Deferred Items)*
 * Consolidate `frontend/src/Settings/MetadataSource/` into `Settings/Metadata/` (still actively imported for metadata language settings).

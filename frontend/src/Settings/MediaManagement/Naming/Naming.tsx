@@ -17,6 +17,7 @@ import NamingModal from './NamingModal';
 import {
   NamingSettingsModel,
   useManageNamingSettings,
+  useNamingExamples,
 } from './useNamingSettings';
 import styles from './Naming.module.css';
 
@@ -189,6 +190,8 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
     isSaving,
     saveSettings,
   } = useManageNamingSettings();
+
+  const { examples: namingExamples } = useNamingExamples(settings);
 
   const [isNamingModalOpen, setNamingModalOpen, setNamingModalClosed] =
     useModalOpenState(false);
@@ -491,7 +494,21 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
               Library Path &amp; ROM Naming Format (Cartridge &amp; Handheld)
             </FormLabel>
             <FormInputHelpText text="Unified path format under your Root Folder for cartridge and handheld games. Click '?' to browse Platform, Region, and Game variables." />
-            <FormInputHelpText text="Default Preview: {RootFolder}/Nintendo/Nintendo Entertainment System/USA/Super Mario Bros. (USA) (Rev 1).nes" />
+            <FormInputHelpText
+              text={
+                namingExamples?.singleGameExample
+                  ? `Preview: {RootFolder}/${
+                      namingExamples.platformFolderExample
+                        ? `${namingExamples.platformFolderExample}/`
+                        : ''
+                    }${
+                      namingExamples.regionFolderExample
+                        ? `${namingExamples.regionFolderExample}/`
+                        : ''
+                    }${namingExamples.singleGameExample}`
+                  : 'Default Preview: {RootFolder}/Nintendo/Nintendo Entertainment System/USA/Super Mario Bros. (USA) (Rev 1).nes'
+              }
+            />
             <FormInput
               inputClassName={styles.namingInput}
               type={inputTypes.TEXT}
@@ -511,7 +528,21 @@ function Naming({ setChildSave, onChildStateChange }: NamingProps) {
           <FormRow size={sizes.LARGE}>
             <FormLabel>Disc-Based Games Path &amp; Naming Format</FormLabel>
             <FormInputHelpText text="Path format for optical disc platforms (.chd, .rvz, .iso, .cue/.bin). Houses single-disc and multi-disc games inside their own game-titled subfolder alongside .m3u playlists." />
-            <FormInputHelpText text="Default Preview: {RootFolder}/Sony/PlayStation/USA/Castlevania - Symphony of the Night/Castlevania - Symphony of the Night (USA).chd" />
+            <FormInputHelpText
+              text={
+                namingExamples?.discGameExample
+                  ? `Preview: {RootFolder}/${
+                      namingExamples.platformFolderExample
+                        ? `${namingExamples.platformFolderExample}/`
+                        : ''
+                    }${
+                      namingExamples.regionFolderExample
+                        ? `${namingExamples.regionFolderExample}/`
+                        : ''
+                    }${namingExamples.discGameExample}`
+                  : 'Default Preview: {RootFolder}/Sony/PlayStation/USA/Castlevania - Symphony of the Night/Castlevania - Symphony of the Night (USA).chd'
+              }
+            />
             <FormInput
               inputClassName={styles.namingInput}
               type={inputTypes.TEXT}

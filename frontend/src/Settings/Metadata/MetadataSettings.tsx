@@ -419,8 +419,31 @@ function MetadataSettings() {
     return active.join(' · ') || 'None cached yet';
   }, [verificationMatrix]);
 
-  const sortedScrapers = [...settings.scrapers].sort(
-    (a, b) => a.priority - b.priority
+  const sortedScrapers = useMemo(
+    () => [...settings.scrapers].sort((a, b) => a.priority - b.priority),
+    [settings.scrapers]
+  );
+
+  const handleMoveScraperPriority = useCallback(
+    (scraperId: string, direction: -1 | 1) => {
+      const idx = sortedScrapers.findIndex((s) => s.id === scraperId);
+      const swapIdx = idx + direction;
+
+      if (idx < 0 || swapIdx < 0 || swapIdx >= sortedScrapers.length) {
+        return;
+      }
+
+      const reordered = [...sortedScrapers];
+      const [moved] = reordered.splice(idx, 1);
+      reordered.splice(swapIdx, 0, moved);
+
+      reordered.forEach((scraper, index) => {
+        if (scraper.priority !== index + 1) {
+          updateScraperField(scraper.id, 'priority', index + 1);
+        }
+      });
+    },
+    [sortedScrapers, updateScraperField]
   );
 
   const editingScraper =
@@ -452,12 +475,38 @@ function MetadataSettings() {
             caption="Click any scraper card below to configure credentials, priority order (1 = highest), API rate-limit fail-safes, and artwork types. Controllarr cascades through enabled scrapers in priority order without overwriting existing files."
           >
             <div className={settingsCardStyles.grid}>
-              {sortedScrapers.map((scraper) => (
-                <ScraperSettingsCard
+              {sortedScrapers.map((scraper, idx) => (
+                <div
                   key={scraper.id}
-                  scraper={scraper}
-                  onSelect={setEditingScraperId}
-                />
+                  style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
+                >
+                  <ScraperSettingsCard
+                    scraper={scraper}
+                    onSelect={setEditingScraperId}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: 4,
+                    }}
+                  >
+                    <Button
+                      size={sizes.SMALL}
+                      isDisabled={idx === 0}
+                      onPress={() => handleMoveScraperPriority(scraper.id, -1)}
+                    >
+                      ↑ Higher
+                    </Button>
+                    <Button
+                      size={sizes.SMALL}
+                      isDisabled={idx === sortedScrapers.length - 1}
+                      onPress={() => handleMoveScraperPriority(scraper.id, 1)}
+                    >
+                      ↓ Lower
+                    </Button>
+                  </div>
+                </div>
               ))}
             </div>
           </FieldSet>
@@ -508,12 +557,29 @@ function MetadataSettings() {
               <FormRow size={sizes.MEDIUM}>
                 <FormLabel>Upload Local DAT or HTGDB Update</FormLabel>
                 <FormInputHelpText text="Select a .dat, .xml, or .txt HTGDB/DAT file to add or update that specific catalog in the cross-referenced database" />
-                <input
-                  type="file"
-                  accept=".dat,.xml,.txt,.smdb"
-                  disabled={isImportingDat}
-                  onChange={handleLocalFileChange}
-                />
+                <label
+                  style={{
+                    display: 'block',
+                    padding: '14px 16px',
+                    border: '2px dashed var(--borderColor)',
+                    borderRadius: '6px',
+                    textAlign: 'center',
+                    cursor: isImportingDat ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  <input
+                    type="file"
+                    accept=".dat,.xml,.txt,.smdb"
+                    disabled={isImportingDat}
+                    onChange={handleLocalFileChange}
+                    style={{ display: 'none' }}
+                  />
+                  <span>
+                    {isImportingDat
+                      ? 'Importing DAT catalog...'
+                      : 'Click to browse for a local .dat, .xml, or .txt HTGDB file'}
+                  </span>
+                </label>
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>

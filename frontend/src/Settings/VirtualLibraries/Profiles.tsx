@@ -75,28 +75,42 @@ const PRESET_LAYOUT_EXAMPLES: Record<string, string> = {
 };
 
 interface VirtualLibraryActionButtonsProps {
-  libraryId: number;
+  library: VirtualLibraryProfile;
   isSyncing: boolean;
+  onEdit: (library: VirtualLibraryProfile) => void;
   onSyncNow: (id: number) => void;
   onDelete: (id: number) => void;
 }
 
 function VirtualLibraryActionButtons({
-  libraryId,
+  library,
   isSyncing,
+  onEdit,
   onSyncNow,
   onDelete,
 }: VirtualLibraryActionButtonsProps) {
+  const handleEditPress = useCallback(() => {
+    onEdit(library);
+  }, [library, onEdit]);
+
   const handleSyncPress = useCallback(() => {
-    onSyncNow(libraryId);
-  }, [libraryId, onSyncNow]);
+    onSyncNow(library.id);
+  }, [library.id, onSyncNow]);
 
   const handleDeletePress = useCallback(() => {
-    onDelete(libraryId);
-  }, [libraryId, onDelete]);
+    onDelete(library.id);
+  }, [library.id, onDelete]);
 
   return (
     <div className={styles.libraryActions}>
+      <Button
+        size={sizes.SMALL}
+        kind={kinds.DEFAULT}
+        onPress={handleEditPress}
+      >
+        Edit
+      </Button>
+
       <SpinnerButton
         size={sizes.SMALL}
         kind={kinds.PRIMARY}
@@ -120,6 +134,7 @@ function VirtualLibraryActionButtons({
 
 function Profiles() {
   const queryClient = useQueryClient();
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState('');
   const [targetPath, setTargetPath] = useState('');
   const [hardwarePreset, setHardwarePreset] = useState('mister');
@@ -127,6 +142,26 @@ function Profiles() {
   const [autoSyncOnRefresh, setAutoSyncOnRefresh] = useState(true);
   const [autoSyncOnImport, setAutoSyncOnImport] = useState(false);
   const [syncingId, setSyncingId] = useState<number | null>(null);
+
+  const resetForm = useCallback(() => {
+    setEditingId(null);
+    setName('');
+    setTargetPath('');
+    setHardwarePreset('mister');
+    setGroupMultiDiscFolders(true);
+    setAutoSyncOnRefresh(true);
+    setAutoSyncOnImport(false);
+  }, []);
+
+  const handleEditLibrary = useCallback((lib: VirtualLibraryProfile) => {
+    setEditingId(lib.id);
+    setName(lib.name);
+    setTargetPath(lib.targetPath);
+    setHardwarePreset(lib.hardwarePreset);
+    setGroupMultiDiscFolders(Boolean(lib.groupMultiDiscFolders));
+    setAutoSyncOnRefresh(Boolean(lib.autoSyncOnRefresh));
+    setAutoSyncOnImport(Boolean(lib.autoSyncOnImport));
+  }, []);
 
   const { data: virtualLibraries = [] } = useApiQuery<VirtualLibraryProfile[]>({
     path: '/virtuallibrary',
@@ -140,8 +175,7 @@ function Profiles() {
     method: 'POST',
     mutationOptions: {
       onSuccess: () => {
-        setName('');
-        setTargetPath('');
+        resetForm();
         queryClient.invalidateQueries({ queryKey: ['/virtuallibrary'] });
       },
     },
@@ -189,6 +223,7 @@ function Profiles() {
     }
 
     saveVirtualLibrary({
+      id: editingId ?? 0,
       name: name.trim(),
       targetPath: targetPath.trim(),
       hardwarePreset,
@@ -197,6 +232,7 @@ function Profiles() {
       autoSyncOnImport,
     });
   }, [
+    editingId,
     name,
     targetPath,
     hardwarePreset,
@@ -312,7 +348,7 @@ function Profiles() {
 
                 <FormRow size={sizes.MEDIUM}>
                   <FormLabel>Auto-Sync on Library Refresh</FormLabel>
-                  <FormInputHelpText text="Automatically update console symlinks whenever your library refreshes or imports new platforms" />
+                  <FormInputHelpText text="Automatically update console symlinks whenever platforms are refreshed" />
                   <CheckInput
                     name="autoSyncOnRefresh"
                     value={autoSyncOnRefresh}
@@ -321,8 +357,8 @@ function Profiles() {
                 </FormRow>
 
                 <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Auto-sync after ROM import</FormLabel>
-                  <FormInputHelpText text="Automatically refresh virtual library symlinks and .m3u playlists shortly after new ROMs are imported" />
+                  <FormLabel>Auto-Sync on ROM Import</FormLabel>
+                  <FormInputHelpText text="Automatically refresh virtual library symlinks and .m3u playlists after new ROMs are imported" />
                   <CheckInput
                     name="autoSyncOnImport"
                     value={autoSyncOnImport}
@@ -331,13 +367,21 @@ function Profiles() {
                 </FormRow>
 
                 <div className={styles.formActions}>
+                  {editingId !== null ? (
+                    <Button kind={kinds.DEFAULT} onPress={resetForm}>
+                      Cancel Edit
+                    </Button>
+                  ) : null}
+
                   <SpinnerButton
                     kind={kinds.PRIMARY}
                     isSpinning={isSaving}
                     isDisabled={!name.trim() || !targetPath.trim() || isSaving}
                     onPress={handleCreatePress}
                   >
-                    Create &amp; Sync Virtual Library
+                    {editingId !== null
+                      ? 'Save & Sync Virtual Library'
+                      : 'Create & Sync Virtual Library'}
                   </SpinnerButton>
                 </div>
               </Form>
@@ -372,8 +416,9 @@ function Profiles() {
                     </div>
 
                     <VirtualLibraryActionButtons
-                      libraryId={lib.id}
+                      library={lib}
                       isSyncing={syncingId === lib.id}
+                      onEdit={handleEditLibrary}
                       onSyncNow={handleSyncNow}
                       onDelete={handleDelete}
                     />

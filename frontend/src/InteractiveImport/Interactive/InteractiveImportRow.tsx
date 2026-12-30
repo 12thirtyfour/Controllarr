@@ -236,7 +236,16 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   const onGamesSelect = useCallback(
     (selectedGames: SelectedGame[]) => {
       const games = selectedGames[0].games;
-      updateInteractiveImportItem(id, { games });
+      const updates: {
+        games: typeof games;
+        regionNumber?: number;
+      } = { games };
+
+      if (regionNumber == null && games[0]?.regionNumber != null) {
+        updates.regionNumber = games[0].regionNumber;
+      }
+
+      updateInteractiveImportItem(id, updates);
       onReprocessItems([id]);
 
       setSelectModalOpen(null);
@@ -244,6 +253,7 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     },
     [
       id,
+      regionNumber,
       updateInteractiveImportItem,
       onReprocessItems,
       setSelectModalOpen,
@@ -377,12 +387,8 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
       </TableRowCellButton>
 
       <TableRowCellButton
-        isDisabled={!series || requiresSeasonNumber}
-        title={
-          series && !requiresSeasonNumber
-            ? translate('ClickToChangeGame')
-            : undefined
-        }
+        isDisabled={!series}
+        title={series ? translate('ClickToChangeGame') : undefined}
         onPress={onSelectGamePress}
       >
         {showGamesPlaceholder ? (

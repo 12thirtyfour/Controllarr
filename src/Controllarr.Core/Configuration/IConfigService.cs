@@ -67,8 +67,10 @@ namespace Controllarr.Core.Configuration
         bool ShowRelativeDates { get; set; }
         bool EnableColorImpairedMode { get; set; }
         string ConsoleRegion { get; set; }
+        bool MatchConsoleTheme { get; set; }
         bool AutoDownloadRequiredBios { get; set; }
         string HiddenRegions { get; set; }
+        string CollectionPreferencesJson { get; set; }
         string GitHubToken { get; set; }
         bool SetupWizardCompleted { get; set; }
         int UILanguage { get; set; }

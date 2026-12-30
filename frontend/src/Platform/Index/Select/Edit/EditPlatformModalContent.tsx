@@ -20,6 +20,8 @@ import styles from './EditPlatformModalContent.module.css';
 interface SavePayload {
   language?: Language;
   monitored?: boolean;
+  collectionStrategy?: string;
+  revisionPreference?: string;
   rootFolderPath?: string;
   moveFiles?: boolean;
 }
@@ -53,11 +55,38 @@ const monitoredOptions: EnhancedSelectInputValue<string>[] = [
   },
 ];
 
+const collectionStrategyOptions: EnhancedSelectInputValue<string>[] = [
+  {
+    key: NO_CHANGE,
+    get value() {
+      return translate('NoChange');
+    },
+    isDisabled: true,
+  },
+  { key: 'oneGameOneRom', value: '1G1R (Per Game)' },
+  { key: 'oneGamePerRegionPerConsole', value: '1G1R (Per Region)' },
+  { key: 'preservationist', value: 'Completionist (All Variants)' },
+];
+
+const revisionPreferenceOptions: EnhancedSelectInputValue<string>[] = [
+  {
+    key: NO_CHANGE,
+    get value() {
+      return translate('NoChange');
+    },
+    isDisabled: true,
+  },
+  { key: 'latestRevision', value: 'Newest / Latest Revision' },
+  { key: 'initialRelease', value: 'Original Retail Release (v1.0)' },
+];
+
 function EditPlatformModalContent(props: EditPlatformModalContentProps) {
   const { onSavePress, onModalClose } = props;
 
   const [language, setLanguage] = useState<Language | string>(NO_CHANGE);
   const [monitored, setMonitored] = useState(NO_CHANGE);
+  const [collectionStrategy, setCollectionStrategy] = useState(NO_CHANGE);
+  const [revisionPreference, setRevisionPreference] = useState(NO_CHANGE);
   const [rootFolderPath, setRootFolderPath] = useState(NO_CHANGE);
   const [isConfirmMoveModalOpen, setIsConfirmMoveModalOpen] = useState(false);
   const { selectedCount } = useSelect();
@@ -77,6 +106,16 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
         payload.monitored = monitored === 'monitored';
       }
 
+      if (collectionStrategy !== NO_CHANGE) {
+        hasChanges = true;
+        payload.collectionStrategy = collectionStrategy;
+      }
+
+      if (revisionPreference !== NO_CHANGE) {
+        hasChanges = true;
+        payload.revisionPreference = revisionPreference;
+      }
+
       if (rootFolderPath !== NO_CHANGE) {
         hasChanges = true;
         payload.rootFolderPath = rootFolderPath;
@@ -89,7 +128,15 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
 
       onModalClose();
     },
-    [language, monitored, rootFolderPath, onSavePress, onModalClose]
+    [
+      language,
+      monitored,
+      collectionStrategy,
+      revisionPreference,
+      rootFolderPath,
+      onSavePress,
+      onModalClose,
+    ]
   );
 
   const onInputChange = useCallback(
@@ -100,6 +147,12 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
           break;
         case 'monitored':
           setMonitored(value as string);
+          break;
+        case 'collectionStrategy':
+          setCollectionStrategy(value as string);
+          break;
+        case 'revisionPreference':
+          setRevisionPreference(value as string);
           break;
         case 'rootFolderPath':
           setRootFolderPath(value as string);
@@ -159,6 +212,30 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
             name="monitored"
             value={monitored}
             values={monitoredOptions}
+            onChange={onInputChange}
+          />
+        </FormRow>
+
+        <FormRow>
+          <FormLabel>Collection Strategy</FormLabel>
+
+          <FormInput
+            type={inputTypes.SELECT}
+            name="collectionStrategy"
+            value={collectionStrategy}
+            values={collectionStrategyOptions}
+            onChange={onInputChange}
+          />
+        </FormRow>
+
+        <FormRow>
+          <FormLabel>Revision Preference</FormLabel>
+
+          <FormInput
+            type={inputTypes.SELECT}
+            name="revisionPreference"
+            value={revisionPreference}
+            values={revisionPreferenceOptions}
             onChange={onInputChange}
           />
         </FormRow>

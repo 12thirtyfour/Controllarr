@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   parseHiddenRegions,
   serializeHiddenRegions,
@@ -92,17 +92,125 @@ function CollectionSettings() {
     String(addOptions.collectionStrategy) === 'preservationist' ||
     String(addOptions.collectionStrategy) === '1';
 
+  const hydratedPrefsRef = useRef(false);
+  useEffect(() => {
+    if (hydratedPrefsRef.current) {
+      return;
+    }
+
+    const raw = mediaSettings.collectionPreferencesJson?.value;
+    if (!raw) {
+      return;
+    }
+
+    hydratedPrefsRef.current = true;
+
+    try {
+      const parsed = JSON.parse(raw) as Partial<{
+        collectionStrategy: string;
+        revisionPreference: string;
+        enableCompression: boolean;
+        trackUnlicensed: boolean;
+        trackRomHacks: boolean;
+        trackTranslations: boolean;
+        trackHomebrew: boolean;
+        trackAftermarket: boolean;
+        regionOrder: number[];
+      }>;
+
+      if (parsed.collectionStrategy) {
+        setAddPlatformOption(
+          'collectionStrategy',
+          parsed.collectionStrategy as never
+        );
+        setOnePerRegion1g1r(
+          parsed.collectionStrategy === 'oneGamePerRegionPerConsole'
+        );
+      }
+
+      if (parsed.revisionPreference) {
+        setAddPlatformOption(
+          'revisionPreference',
+          parsed.revisionPreference as never
+        );
+      }
+
+      if (typeof parsed.enableCompression === 'boolean') {
+        setAddPlatformOption('enableCompression', parsed.enableCompression);
+      }
+
+      if (typeof parsed.trackUnlicensed === 'boolean') {
+        setAddPlatformOption('trackUnlicensed', parsed.trackUnlicensed);
+      }
+
+      if (typeof parsed.trackRomHacks === 'boolean') {
+        setAddPlatformOption('trackRomHacks', parsed.trackRomHacks);
+      }
+
+      if (typeof parsed.trackTranslations === 'boolean') {
+        setAddPlatformOption('trackTranslations', parsed.trackTranslations);
+      }
+
+      if (typeof parsed.trackHomebrew === 'boolean') {
+        setAddPlatformOption('trackHomebrew', parsed.trackHomebrew);
+      }
+
+      if (typeof parsed.trackAftermarket === 'boolean') {
+        setAddPlatformOption('trackAftermarket', parsed.trackAftermarket);
+      }
+
+      if (Array.isArray(parsed.regionOrder) && parsed.regionOrder.length > 0) {
+        setAddPlatformOption('regionOrder', parsed.regionOrder);
+      }
+    } catch {
+      // Ignore malformed legacy JSON
+    }
+  }, [mediaSettings.collectionPreferencesJson?.value]);
+
   const markDirty = useCallback(() => {
     setHasPendingChanges(true);
   }, []);
 
   const handleSavePress = useCallback(() => {
-    if (hasMediaPendingChanges) {
+    const serialized = JSON.stringify({
+      collectionStrategy: addOptions.collectionStrategy,
+      revisionPreference: addOptions.revisionPreference,
+      enableCompression: addOptions.enableCompression,
+      trackUnlicensed: addOptions.trackUnlicensed,
+      trackRomHacks: addOptions.trackRomHacks,
+      trackTranslations: addOptions.trackTranslations,
+      trackHomebrew: addOptions.trackHomebrew,
+      trackAftermarket: addOptions.trackAftermarket,
+      regionOrder: addOptions.regionOrder,
+    });
+
+    if (
+      hasPendingChanges ||
+      serialized !== (mediaSettings.collectionPreferencesJson?.value ?? '')
+    ) {
+      updateSetting('collectionPreferencesJson', serialized);
+      saveMediaManagementSettings();
+    } else if (hasMediaPendingChanges) {
       saveMediaManagementSettings();
     }
 
     setHasPendingChanges(false);
-  }, [hasMediaPendingChanges, saveMediaManagementSettings]);
+  }, [
+    addOptions.collectionStrategy,
+    addOptions.enableCompression,
+    addOptions.regionOrder,
+    addOptions.revisionPreference,
+    addOptions.trackAftermarket,
+    addOptions.trackHomebrew,
+    addOptions.trackRomHacks,
+    addOptions.trackTranslations,
+    addOptions.trackUnlicensed,
+    hasMediaPendingChanges,
+    hasPendingChanges,
+    mediaSettings.collectionPreferencesJson?.value,
+    saveMediaManagementSettings,
+    updateSetting,
+  ]);
 
   const handleAutoDownloadRequiredBiosChange = useCallback(
     ({ value }: InputChanged<boolean>) => {

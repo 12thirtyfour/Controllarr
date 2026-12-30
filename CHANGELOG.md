@@ -7,6 +7,13 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-30
 
 ### Changed & Reorganized
+- **Frontend Audit Wave B2 — Backend Settings Persistence & Workflow Polish (`IConfigService.cs`, `ConfigService.cs`, `UiSettingsResource.cs`, `MediaManagementSettingsResource.cs`, `RetroAchievementsService.cs`, `RetroAchievementsController.cs`, `PlatformEditorResource.cs`, `PlatformEditorController.cs`, `RetroAchievementsSettings.tsx`, `UISettings.tsx`, `CollectionSettings.tsx`, `Profiles.tsx`, `PlatformDetails.tsx`, `EditPlatformModalContent.tsx`, `InteractiveImportRow.tsx`, `Naming.tsx`, `SetupWizardModalContent.tsx`, `MetadataSettings.tsx`)**:
+  - Added backend persistence for `MatchConsoleTheme` (`UiSettings`), `CollectionPreferencesJson` and `GitHubToken` (`MediaManagementSettings`), and `GET /api/v5/retroachievements/credentials` so Collection Settings, RetroAchievements credentials, GitHub PAT, and Match Console Theme sync across devices/browsers.
+  - Added `CollectionStrategy` and `RevisionPreference` support to `PlatformEditorController` and `EditPlatformModalContent.tsx` for bulk editing platforms.
+  - Added **Edit** support (with Cancel Edit and standardized auto-sync copy) to Virtual Libraries (`Settings/VirtualLibraries/Profiles.tsx`).
+  - Grouped `Verify Integrity`, `Compress/Decompress Library`, `Preview Rename`, and `Library Triage` into a **"Library Tools"** dropdown in `PlatformDetails.tsx`.
+  - Allowed selecting a `Game` in `InteractiveImportRow.tsx` directly once a platform is chosen (auto-filling `regionNumber` from the selected game).
+  - Wired `useNamingExamples` into `Naming.tsx` for live cartridge and disc path previews, replaced the raw `<select>` in `SetupWizardModalContent.tsx` with `FormInput`, styled the local DAT upload zone, and added priority Up/Down buttons for metadata scrapers in `MetadataSettings.tsx`.
 - **Frontend Audit Wave B1 — UX & Workflow Polish (`UISettings.tsx`, `GameRow.tsx`, `ExportToSdPage.tsx`, `RomPatcherPage.tsx`, `LibretroSettings.tsx`, `MetadataSettings.tsx`, `IndexerOptions.tsx`, `en.json`, `Blocklist.tsx`, `useBlocklist.ts`, `queueOptionsStore.ts`, `platformOptionsStore.ts`, `PlatformIndexSortMenu.tsx`, `InteractiveSearch.tsx`)**:
   - Split the ~199-option flat `theme` dropdown in `UISettings.tsx` into **Theme Mode** (`Auto`/`Light`/`Dark`) + **Console Theme Override** (preserving exact backend `ThemeName` values).
   - Restored `<GameStatus>` (Owned/Queued/Downloading/Missing) alongside Play and ROM Patcher icons in `GameRow.tsx`.

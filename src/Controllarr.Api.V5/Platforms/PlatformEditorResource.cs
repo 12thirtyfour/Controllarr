@@ -11,6 +11,8 @@ public class PlatformEditorResource
     public int? QualityProfileId { get; set; }
     public Language? Language { get; set; }
     public SeriesTypes? SeriesType { get; set; }
+    public Controllarr.Core.Games.CollectionStrategy? CollectionStrategy { get; set; }
+    public Controllarr.Core.Games.RevisionPreference? RevisionPreference { get; set; }
     public bool? RegionFolder { get; set; }
     public string? RootFolderPath { get; set; }
     public List<int> Tags { get; set; } = [];

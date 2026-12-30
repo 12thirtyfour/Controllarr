@@ -49,6 +49,16 @@ public class PlatformEditorController : Controller
                 series.SeriesType = resource.SeriesType.Value;
             }
 
+            if (resource.CollectionStrategy.HasValue)
+            {
+                series.CollectionStrategy = resource.CollectionStrategy.Value;
+            }
+
+            if (resource.RevisionPreference.HasValue)
+            {
+                series.RevisionPreference = resource.RevisionPreference.Value;
+            }
+
             if (resource.RegionFolder.HasValue)
             {
                 series.RegionFolder = resource.RegionFolder.Value;

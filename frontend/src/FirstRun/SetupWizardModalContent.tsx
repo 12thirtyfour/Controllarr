@@ -446,19 +446,25 @@ function SetupWizardModalContent({
 
                 {scanResult.verifiedCount > 0 ? (
                   <div className={styles.inlineRow} style={{ marginTop: 10 }}>
-                    <select
-                      value={importMode}
-                      disabled={isImporting}
-                      onChange={(e) =>
-                        setImportMode(
-                          e.target.value as 'Move' | 'Copy' | 'AdoptInPlace'
-                        )
-                      }
-                    >
-                      <option value="Move">Move to Library</option>
-                      <option value="Copy">Copy to Library</option>
-                      <option value="AdoptInPlace">Adopt In-Place</option>
-                    </select>
+                    <div style={{ minWidth: 190 }}>
+                      <FormInput
+                        type={inputTypes.SELECT}
+                        name="importMode"
+                        value={importMode}
+                        isDisabled={isImporting}
+                        values={[
+                          { key: 'Move', value: 'Move to Library' },
+                          { key: 'Copy', value: 'Copy to Library' },
+                          { key: 'AdoptInPlace', value: 'Adopt In-Place' },
+                        ]}
+                        onChange={({ value }: InputChanged<string>) =>
+                          setImportMode(
+                            (value as 'Move' | 'Copy' | 'AdoptInPlace') ||
+                              'Move'
+                          )
+                        }
+                      />
+                    </div>
 
                     <SpinnerButton
                       kind={kinds.PRIMARY}
