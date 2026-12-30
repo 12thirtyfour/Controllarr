@@ -33,8 +33,8 @@ export default function PlatformIndexFooter() {
     <div className={styles.footer}>
       <div>
         <div className={styles.legendItem}>
-          <div className={styles.ended} />
-          <div>{translate('PlatformIndexFooterEnded')}</div>
+          <div className={styles.completed} />
+          <div>Completed (all monitored games downloaded)</div>
         </div>
 
         <div className={styles.legendItem}>

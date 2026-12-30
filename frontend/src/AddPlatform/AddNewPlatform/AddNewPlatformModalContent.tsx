@@ -27,7 +27,7 @@ import Language, { DEFAULT_LANGUAGE } from 'Language/Language';
 import { useLanguageById } from 'Language/useLanguages';
 import { SeriesType } from 'Platform/Platform';
 import PlatformPoster from 'Platform/PlatformPoster';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import { useMetadataSourceSettingsValues } from 'Settings/Metadata/useMetadataSourceSettings';
 import { useIsWindows } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';
 import selectSettings from 'Utilities/selectSettings';

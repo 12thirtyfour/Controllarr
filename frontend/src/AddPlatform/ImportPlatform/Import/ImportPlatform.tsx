@@ -16,7 +16,7 @@ import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { icons, kinds } from 'Helpers/Props';
 import useImportFolders, {
   useImportFolder,
-} from 'ImportFolder/useImportFolders';
+} from './useImportFolders';
 import useRootFolders, { useRootFolder } from 'RootFolder/useRootFolders';
 import { useIsWindows } from 'System/Status/useSystemStatus';
 import { InputChanged } from 'typings/inputs';

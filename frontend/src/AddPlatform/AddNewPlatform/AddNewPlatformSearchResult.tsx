@@ -11,7 +11,7 @@ import { Statistics } from 'Platform/Platform';
 import PlatformGenres from 'Platform/PlatformGenres';
 import PlatformPoster from 'Platform/PlatformPoster';
 import useExistingPlatform from 'Platform/useExistingPlatform';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import { useMetadataSourceSettingsValues } from 'Settings/Metadata/useMetadataSourceSettings';
 import translate from 'Utilities/String/translate';
 import AddNewPlatformModal from './AddNewPlatformModal';
 import styles from './AddNewPlatformSearchResult.module.css';

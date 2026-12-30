@@ -19,7 +19,7 @@ import useQueryParams from 'Helpers/Hooks/useQueryParams';
 import { icons, kinds } from 'Helpers/Props';
 import { usePreferredMetadataLanguage } from 'Language/useLanguages';
 import { useHasSeries } from 'Platform/usePlatform';
-import MetadataSettingsModal from 'Settings/MetadataSource/MetadataSettingsModal';
+import MetadataSettingsModal from 'Settings/Metadata/MetadataSettingsModal';
 import { InputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
@@ -235,7 +235,7 @@ function AddNewPlatform() {
               {translate('SearchByCatalogId')}
             </div>
             <div>
-              <Link className={styles.emptyLink} to="/settings/metadatasource">
+              <Link className={styles.emptyLink} to="/settings/metadata">
                 {translate('WhyCantIFindMyShow')}
               </Link>
             </div>

@@ -37,7 +37,7 @@ export default function MetadataAttribution({
 
   return (
     <div className={styles.container}>
-      <Link className={styles.attribution} to="/settings/metadatasource">
+      <Link className={styles.attribution} to="/settings/metadata">
         {attributionText}
       </Link>
     </div>

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import Language, { DEFAULT_LANGUAGE } from 'Language/Language';
-import { useMetadataSourceSettingsValues } from 'Settings/MetadataSource/useMetadataSourceSettings';
+import { useMetadataSourceSettingsValues } from 'Settings/Metadata/useMetadataSourceSettings';
 
 interface LanguageFilter {
   [key: string]: boolean | undefined;
