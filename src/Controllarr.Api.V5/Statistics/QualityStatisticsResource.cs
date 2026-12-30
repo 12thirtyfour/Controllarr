@@ -1,5 +1,5 @@
-using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Statistics;
+using Controllarr.Core.Qualities;
+using Controllarr.Core.Statistics;
 
 namespace Controllarr.Api.V5.Statistics;
 

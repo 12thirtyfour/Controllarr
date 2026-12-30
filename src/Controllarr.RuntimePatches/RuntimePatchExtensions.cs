@@ -6,7 +6,7 @@ using System.Reflection.Emit;
 using System.Text;
 using HarmonyLib;
 
-namespace NzbDrone.RuntimePatches
+namespace Controllarr.RuntimePatches
 {
     public static class RuntimePatchExtensions
     {

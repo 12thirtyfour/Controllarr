@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
+using Controllarr.Core.Download;
+using Controllarr.Core.Download.Pending;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Download.Pending;
 
 namespace Controllarr.Api.V3.Queue
 {

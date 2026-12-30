@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
-namespace NzbDrone.Common.Serializer
+namespace Controllarr.Common.Serializer
 {
     public static class STJson
     {

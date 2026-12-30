@@ -1,9 +1,9 @@
 using System.Linq;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Instrumentation.Sentry;
 using NLog;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Instrumentation.Sentry;
 
-namespace NzbDrone.Common.Instrumentation
+namespace Controllarr.Common.Instrumentation
 {
     public class InitializeLogger
     {

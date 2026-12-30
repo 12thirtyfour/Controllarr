@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Controllarr.Api.V3.Games;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Platforms;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Wanted
 {

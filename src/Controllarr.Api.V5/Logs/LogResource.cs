@@ -1,5 +1,5 @@
+using Controllarr.Core.Instrumentation;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Instrumentation;
 
 namespace Controllarr.Api.V5.Logs
 {

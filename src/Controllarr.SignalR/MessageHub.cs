@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Controllarr.Common.EnvironmentInfo;
 using Microsoft.AspNetCore.SignalR;
-using NzbDrone.Common.EnvironmentInfo;
 
-namespace NzbDrone.SignalR
+namespace Controllarr.SignalR
 {
     public class SignalRMessageBroadcaster : IBroadcastSignalRMessage
     {

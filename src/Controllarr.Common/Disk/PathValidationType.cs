@@ -1,4 +1,4 @@
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public enum PathValidationType
     {

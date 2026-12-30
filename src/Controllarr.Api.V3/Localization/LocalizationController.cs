@@ -1,7 +1,7 @@
+using Controllarr.Core.Localization;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Localization;
 
 namespace Controllarr.Api.V3.Localization
 {

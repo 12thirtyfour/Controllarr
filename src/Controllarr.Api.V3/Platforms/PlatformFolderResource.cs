@@ -1,4 +1,4 @@
-using NzbDrone.Core.Languages;
+using Controllarr.Core.Languages;
 
 namespace Controllarr.Api.V3.Platforms
 {

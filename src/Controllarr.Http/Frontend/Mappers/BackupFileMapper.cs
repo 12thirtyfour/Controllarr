@@ -1,7 +1,7 @@
 using System.IO;
+using Controllarr.Common.Disk;
+using Controllarr.Core.Backup;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Core.Backup;
 
 namespace Controllarr.Http.Frontend.Mappers
 {

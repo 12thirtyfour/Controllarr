@@ -1,9 +1,9 @@
 using System;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Datastore.Migration.Framework;
 using Npgsql;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Datastore.Migration.Framework;
 
-namespace NzbDrone.Test.Common.Datastore
+namespace Controllarr.Test.Common.Datastore
 {
     public static class PostgresDatabase
     {

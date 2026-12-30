@@ -1,8 +1,8 @@
 using System;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Update;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Update;
 
 namespace Controllarr.Api.V3.System
 {

@@ -1,3 +1,5 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Organizer;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
@@ -6,8 +8,6 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Organizer;
 
 namespace Controllarr.Api.V5.Settings;
 

@@ -1,7 +1,7 @@
+using Controllarr.Core.Configuration;
 using Controllarr.Http;
 using Controllarr.Http.Validation;
 using FluentValidation;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V3.Config
 {

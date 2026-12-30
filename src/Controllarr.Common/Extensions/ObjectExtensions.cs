@@ -1,6 +1,6 @@
-﻿using NzbDrone.Common.Serializer;
+﻿using Controllarr.Common.Serializer;
 
-namespace NzbDrone.Common.Extensions
+namespace Controllarr.Common.Extensions
 {
     public static class ObjectExtensions
     {

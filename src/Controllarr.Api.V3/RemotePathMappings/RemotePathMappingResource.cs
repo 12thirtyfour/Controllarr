@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.RemotePathMappings;
 using Controllarr.Http.REST;
-using NzbDrone.Core.RemotePathMappings;
 
 namespace Controllarr.Api.V3.RemotePathMappings
 {

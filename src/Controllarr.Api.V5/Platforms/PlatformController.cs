@@ -1,37 +1,37 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Common.TPL;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Dat;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Games;
+using Controllarr.Core.Languages;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.MediaFiles.Events;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.MetadataSource;
+using Controllarr.Core.MetadataSource.Game;
+using Controllarr.Core.Parser;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Platforms.Events;
+using Controllarr.Core.PlatformStats;
+using Controllarr.Core.RootFolders;
+using Controllarr.Core.Validation;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.TPL;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Dat;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Games;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.Events;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.MetadataSource;
-using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Parser;
-using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Platforms.Events;
-using NzbDrone.Core.PlatformStats;
-using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Validation;
-using NzbDrone.Core.Validation.Paths;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController]
-public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Platform>,
+public class PlatformController : RestControllerWithSignalR<SeriesResource, Controllarr.Core.Platforms.Platform>,
                             IHandle<GameImportedEvent>,
                             IHandle<RomFileDeletedEvent>,
                             IHandle<PlatformUpdatedEvent>,
@@ -93,7 +93,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         _addAllValidator.RuleFor(s => s.RootFolderPath).Cascade(CascadeMode.Stop)
             .NotEmpty()
             .IsValidPath()
-            .Must(path => _rootFolderService.All().Exists(r => r.Path.IsPathValid(NzbDrone.Common.Disk.PathValidationType.CurrentOs) && r.Path.PathEquals(path)))
+            .Must(path => _rootFolderService.All().Exists(r => r.Path.IsPathValid(Controllarr.Common.Disk.PathValidationType.CurrentOs) && r.Path.PathEquals(path)))
             .WithMessage("Root folder '{PropertyValue}' does not exist");
         _addAllValidator.RuleFor(s => s.QualityProfileId).Cascade(CascadeMode.Stop)
             .ValidId();
@@ -276,7 +276,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var isMonitorNone = resource.Monitor == MonitorTypes.None;
         var isCompletionist = resource.CollectionStrategy == CollectionStrategy.Preservationist;
 
-        var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Platforms.Platform>();
+        var existingSeries = _seriesService.GetAllSeries() ?? new List<Controllarr.Core.Platforms.Platform>();
         var existingCatalogIds = existingSeries.Select(s => s.CatalogId).ToHashSet();
         var existingSlugs = existingSeries
             .Where(s => !string.IsNullOrWhiteSpace(s.TitleSlug))
@@ -287,7 +287,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             .Select(s => s.Title)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var addedPlatforms = new List<NzbDrone.Core.Platforms.Platform>();
+        var addedPlatforms = new List<Controllarr.Core.Platforms.Platform>();
 
         foreach (var platform in allCatalogPlatforms)
         {
@@ -364,7 +364,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
             platform.UseSceneNumbering = preferEncrypted;
             platform.SeasonType = hasEncryptedCollections ? effectiveEncryption : defaultSeasonType;
             platform.Tags = resource.Tags ?? new HashSet<int>();
-            platform.AddOptions = new NzbDrone.Core.Platforms.AddPlatformOptions
+            platform.AddOptions = new Controllarr.Core.Platforms.AddPlatformOptions
             {
                 Monitor = resource.Monitor,
                 SearchForMissingEpisodes = resource.SearchForMissingGames,
@@ -474,7 +474,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         return TypedResults.NoContent();
     }
 
-    private SeriesResource? GetSeriesResource(NzbDrone.Core.Platforms.Platform? series, bool includeSeasonImages)
+    private SeriesResource? GetSeriesResource(Controllarr.Core.Platforms.Platform? series, bool includeSeasonImages)
     {
         if (series == null)
         {

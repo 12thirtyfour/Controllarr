@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
-using NzbDrone.Common.Disk;
+using Controllarr.Common.Disk;
 
-namespace NzbDrone.Common.Crypto
+namespace Controllarr.Common.Crypto
 {
     public interface IHashProvider
     {

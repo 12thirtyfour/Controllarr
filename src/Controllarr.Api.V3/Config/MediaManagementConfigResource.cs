@@ -1,6 +1,6 @@
+using Controllarr.Core.Configuration;
+using Controllarr.Core.MediaFiles;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.MediaFiles;
 
 namespace Controllarr.Api.V3.Config
 {

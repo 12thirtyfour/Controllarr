@@ -1,9 +1,9 @@
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Languages;
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V5.RomFiles
 {
@@ -31,7 +31,7 @@ namespace Controllarr.Api.V5.RomFiles
 
     public static class RomFileResourceMapper
     {
-        public static EpisodeFileResource ToResource(this RomFile model, NzbDrone.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification)
+        public static EpisodeFileResource ToResource(this RomFile model, Controllarr.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification)
         {
             model.Platform = series;
 

@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using System.Reflection;
+using Controllarr.Common.Instrumentation;
 using NLog;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Common.EnvironmentInfo
+namespace Controllarr.Common.EnvironmentInfo
 {
     public interface IAppFolderInfo
     {

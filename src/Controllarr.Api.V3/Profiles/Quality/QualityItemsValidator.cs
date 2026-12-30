@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
 using FluentValidation;
 using FluentValidation.Validators;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Api.V3.Profiles.Quality
 {
@@ -182,7 +182,7 @@ namespace Controllarr.Api.V3.Profiles.Quality
                 }
             }
 
-            var allQualityIds = NzbDrone.Core.Qualities.Quality.All;
+            var allQualityIds = Controllarr.Core.Qualities.Quality.All;
 
             foreach (var quality in allQualityIds)
             {

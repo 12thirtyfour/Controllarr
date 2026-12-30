@@ -1,6 +1,6 @@
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V3.Profiles.Quality
 {

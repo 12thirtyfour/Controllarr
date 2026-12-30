@@ -1,6 +1,6 @@
 using System;
 
-namespace NzbDrone.Common.Extensions
+namespace Controllarr.Common.Extensions
 {
     public static class LevenstheinExtensions
     {

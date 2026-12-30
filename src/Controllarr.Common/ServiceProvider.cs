@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
 using System.ServiceProcess;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Processes;
 using NLog;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Processes;
 
-namespace NzbDrone.Common
+namespace Controllarr.Common
 {
     public interface IServiceProvider
     {

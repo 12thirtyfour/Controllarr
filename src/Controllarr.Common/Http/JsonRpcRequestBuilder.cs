@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using Controllarr.Common.Serializer;
 using Newtonsoft.Json;
-using NzbDrone.Common.Serializer;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class JsonRpcRequestBuilder : HttpRequestBuilder
     {

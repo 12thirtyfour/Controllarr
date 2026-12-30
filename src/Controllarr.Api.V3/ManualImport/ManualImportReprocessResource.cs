@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Controllarr.Api.V3.Games;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.ManualImport
 {

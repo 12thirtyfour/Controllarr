@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Jobs;
+using Controllarr.Core.Messaging.Events;
 using Controllarr.Http;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Jobs;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.System.Tasks
 {

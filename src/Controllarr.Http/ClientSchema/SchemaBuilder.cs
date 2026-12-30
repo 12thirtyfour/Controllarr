@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using Controllarr.Common.EnsureThat;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Reflection;
+using Controllarr.Common.Serializer;
+using Controllarr.Core.Annotations;
+using Controllarr.Core.Localization;
 using DryIoc;
-using NzbDrone.Common.EnsureThat;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Reflection;
-using NzbDrone.Common.Serializer;
-using NzbDrone.Core.Annotations;
-using NzbDrone.Core.Localization;
 
 namespace Controllarr.Http.ClientSchema
 {

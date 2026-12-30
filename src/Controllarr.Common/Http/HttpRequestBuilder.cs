@@ -5,9 +5,9 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class HttpRequestBuilder
     {

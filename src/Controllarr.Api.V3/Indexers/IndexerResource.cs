@@ -1,4 +1,4 @@
-using NzbDrone.Core.Indexers;
+using Controllarr.Core.Indexers;
 
 namespace Controllarr.Api.V3.Indexers
 {

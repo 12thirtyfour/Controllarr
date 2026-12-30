@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace NzbDrone.Common.Cache
+namespace Controllarr.Common.Cache
 {
     public interface ICachedDictionary<TValue> : ICached
     {

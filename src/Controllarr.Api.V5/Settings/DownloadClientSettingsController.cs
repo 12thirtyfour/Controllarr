@@ -1,5 +1,5 @@
+using Controllarr.Core.Configuration;
 using Controllarr.Http;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V5.Settings;
 

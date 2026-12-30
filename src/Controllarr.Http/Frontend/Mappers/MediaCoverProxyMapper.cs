@@ -2,10 +2,10 @@ using System;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Controllarr.Core.MediaCover;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
-using NzbDrone.Core.MediaCover;
 
 namespace Controllarr.Http.Frontend.Mappers
 {

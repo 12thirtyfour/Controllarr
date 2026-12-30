@@ -1,4 +1,4 @@
-namespace NzbDrone.Common.Options;
+namespace Controllarr.Common.Options;
 
 public class LogOptions
 {

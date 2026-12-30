@@ -1,13 +1,13 @@
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.Release;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Download.Aggregation;
+using Controllarr.Core.Parser;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Download.Aggregation;
-using NzbDrone.Core.Parser;
 
 namespace Controllarr.Api.V5.Parse;
 

@@ -1,11 +1,11 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Organizer;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Organizer;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms;
 

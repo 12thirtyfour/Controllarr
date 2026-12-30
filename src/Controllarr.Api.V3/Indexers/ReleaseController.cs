@@ -1,23 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Controllarr.Common.Cache;
+using Controllarr.Common.EnsureThat;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.DecisionEngine;
+using Controllarr.Core.Download;
+using Controllarr.Core.Exceptions;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.IndexerSearch;
+using Controllarr.Core.Parser;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Profiles.Qualities;
+using Controllarr.Core.Validation;
 using Controllarr.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NLog;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.EnsureThat;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.DecisionEngine;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Exceptions;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.IndexerSearch;
-using NzbDrone.Core.Parser;
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Qualities;
-using NzbDrone.Core.Validation;
 using HttpStatusCode = System.Net.HttpStatusCode;
 
 namespace Controllarr.Api.V3.Indexers

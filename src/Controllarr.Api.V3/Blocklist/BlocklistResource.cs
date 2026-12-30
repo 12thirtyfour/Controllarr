@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Controllarr.Api.V3.Platforms;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.Blocklist
 {
@@ -25,7 +25,7 @@ namespace Controllarr.Api.V3.Blocklist
 
     public static class BlocklistResourceMapper
     {
-        public static BlocklistResource MapToResource(this NzbDrone.Core.Blocklisting.Blocklist model)
+        public static BlocklistResource MapToResource(this Controllarr.Core.Blocklisting.Blocklist model)
         {
             if (model == null)
             {

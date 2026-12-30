@@ -4,12 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Controllarr.Common.Composition;
+using Controllarr.Common.EnvironmentInfo;
 using DryIoc;
 using Moq;
-using NzbDrone.Common.Composition;
-using NzbDrone.Common.EnvironmentInfo;
 
-namespace NzbDrone.Test.Common.AutoMoq
+namespace Controllarr.Test.Common.AutoMoq
 {
     [DebuggerStepThrough]
     public class AutoMoqer

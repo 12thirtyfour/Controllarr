@@ -1,10 +1,10 @@
+using Controllarr.Core.CustomFilters;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFilters;
 
 namespace Controllarr.Api.V5.CustomFilters;
 

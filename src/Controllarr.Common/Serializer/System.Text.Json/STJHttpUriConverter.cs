@@ -1,9 +1,9 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NzbDrone.Common.Http;
+using Controllarr.Common.Http;
 
-namespace NzbDrone.Common.Serializer
+namespace Controllarr.Common.Serializer
 {
     public class STJHttpUriConverter : JsonConverter<HttpUri>
     {

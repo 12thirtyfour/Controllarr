@@ -1,10 +1,10 @@
 using System;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Controllarr.Common.Http;
+using Controllarr.Common.Instrumentation;
 using FluentValidation.Validators;
 using NLog;
-using NzbDrone.Common.Http;
-using NzbDrone.Common.Instrumentation;
 
 namespace Controllarr.Http.Validation;
 

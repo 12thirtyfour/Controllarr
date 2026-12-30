@@ -1,5 +1,5 @@
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Parser.Model;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Parser.Model;
 
 namespace Controllarr.Api.V5.Release;
 

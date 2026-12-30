@@ -1,11 +1,11 @@
 using System.Linq;
 using System.Reflection;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Languages;
 using Controllarr.Http;
 using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Languages;
 
 namespace Controllarr.Api.V3.Config
 {

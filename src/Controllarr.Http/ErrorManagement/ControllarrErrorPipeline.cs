@@ -2,15 +2,15 @@ using System;
 using System.Data.SQLite;
 using System.Net;
 using System.Threading.Tasks;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Serializer;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Exceptions;
 using Controllarr.Http.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using NLog;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Serializer;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Exceptions;
 
 namespace Controllarr.Http.ErrorManagement
 {

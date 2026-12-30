@@ -20,7 +20,7 @@ namespace Controllarr.Api.V3.Games
 
     public static class RenameGameResourceMapper
     {
-        public static RenameEpisodeResource ToResource(this NzbDrone.Core.MediaFiles.RenameRomFilePreview model)
+        public static RenameEpisodeResource ToResource(this Controllarr.Core.MediaFiles.RenameRomFilePreview model)
         {
             if (model == null)
             {
@@ -39,7 +39,7 @@ namespace Controllarr.Api.V3.Games
             };
         }
 
-        public static List<RenameEpisodeResource> ToResource(this IEnumerable<NzbDrone.Core.MediaFiles.RenameRomFilePreview> models)
+        public static List<RenameEpisodeResource> ToResource(this IEnumerable<Controllarr.Core.MediaFiles.RenameRomFilePreview> models)
         {
             return models.Select(ToResource).ToList();
         }

@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Configuration;
 using Controllarr.Http;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V3.Logs
 {

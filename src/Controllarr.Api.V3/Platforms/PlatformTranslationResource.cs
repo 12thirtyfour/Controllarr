@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Platforms;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms
 {

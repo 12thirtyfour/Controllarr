@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public interface IDiskProvider
     {

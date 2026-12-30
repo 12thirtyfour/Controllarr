@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
+using Controllarr.Core.Languages;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Languages;
 
 namespace Controllarr.Api.V3.Parse
 {

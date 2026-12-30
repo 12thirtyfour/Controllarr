@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Http.Frontend.Mappers
 {

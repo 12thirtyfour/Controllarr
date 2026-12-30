@@ -1,7 +1,7 @@
 using System;
-using NzbDrone.Common.TPL;
+using Controllarr.Common.TPL;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public class MockDebouncer : Debouncer
     {

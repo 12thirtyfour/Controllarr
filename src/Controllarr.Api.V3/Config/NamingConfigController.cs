@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Organizer;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Organizer;
 
 namespace Controllarr.Api.V3.Config
 {

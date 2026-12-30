@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
+using Controllarr.Core.History;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.History;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.History
 {

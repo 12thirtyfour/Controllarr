@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace NzbDrone.Common
+namespace Controllarr.Common
 {
     public static class SecretGenerator
     {

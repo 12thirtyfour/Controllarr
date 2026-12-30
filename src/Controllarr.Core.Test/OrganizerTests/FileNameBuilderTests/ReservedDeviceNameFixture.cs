@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+using System.Linq;
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.Organizer;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Qualities;
+using Controllarr.Core.Test.Framework;
+using FizzWare.NBuilder;
+using FluentAssertions;
+using NUnit.Framework;
+
+namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
+{
+    [TestFixture]
+
+    public class ReservedDeviceNameFixture : CoreTest<FileNameBuilder>
+    {
+        private Platform _series;
+        private Game _episode1;
+        private RomFile _episodeFile;
+        private NamingConfig _namingConfig;
+
+        [SetUp]
+        public void Setup()
+        {
+            _series = Builder<Platform>
+                    .CreateNew()
+                    .With(s => s.Title = "South Park")
+                    .Build();
+
+            _namingConfig = NamingConfig.Default;
+            _namingConfig.RenameEpisodes = true;
+
+            Mocker.GetMock<INamingConfigService>()
+                  .Setup(c => c.GetConfig()).Returns(_namingConfig);
+
+            _episode1 = Builder<Game>.CreateNew()
+                            .With(e => e.Title = "City Sushi")
+                            .With(e => e.RegionNumber = 15)
+                            .With(e => e.GameNumber = 6)
+                            .With(e => e.AbsoluteGameNumber = 100)
+                            .Build();
+
+            _episodeFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+
+            Mocker.GetMock<IQualityDefinitionService>()
+                .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
+                .Returns<Quality>(v => Quality.DefaultQualityDefinitions.First(c => c.Quality == v));
+        }
+
+        [TestCase("Con Game", "Con_Game")]
+        [TestCase("Com1 Sat", "Com1_Sat")]
+        public void should_replace_reserved_device_name_in_series_folder(string title, string expected)
+        {
+            _series.Title = title;
+            _namingConfig.SeriesFolderFormat = "{Series.Title}";
+
+            Subject.GetSeriesFolder(_series).Should().Be($"{expected}");
+        }
+
+        [TestCase("Con Game", "Con_Game")]
+        [TestCase("Com1 Sat", "Com1_Sat")]
+        public void should_replace_reserved_device_name_in_season_folder(string title, string expected)
+        {
+            _series.Title = title;
+            _namingConfig.RegionFolderFormat = "{Series.Title} - Season {Season:00}";
+
+            Subject.GetRegionFolder(_series, 1).Should().Be($"{expected} - Season 01");
+        }
+
+        [TestCase("Con Game", "Con_Game")]
+        [TestCase("Com1 Sat", "Com1_Sat")]
+        public void should_replace_reserved_device_name_in_file_name(string title, string expected)
+        {
+            _series.Title = title;
+            _namingConfig.StandardGameFormat = "{Series.Title} - S{Season:00}E{Episode:00}";
+
+            Subject.BuildFileName(new List<Game> { _episode1 }, _series, _episodeFile).Should().Be($"{expected} - S15E06");
+        }
+    }
+}

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.Parser.Model;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Parser.Model;
 
 namespace Controllarr.Api.V3.Indexers
 {

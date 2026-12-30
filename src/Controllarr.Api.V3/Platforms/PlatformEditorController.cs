@@ -1,9 +1,9 @@
 using System.Collections.Generic;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms
 {

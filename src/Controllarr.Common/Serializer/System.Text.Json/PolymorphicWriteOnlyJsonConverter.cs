@@ -2,7 +2,7 @@ using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace NzbDrone.Common.Serializer
+namespace Controllarr.Common.Serializer
 {
     public class PolymorphicWriteOnlyJsonConverter<T> : JsonConverter<T>
     {

@@ -1,7 +1,7 @@
 using DryIoc;
 using NLog;
 
-namespace NzbDrone.Common.Instrumentation.Extensions
+namespace Controllarr.Common.Instrumentation.Extensions
 {
     public static class CompositionExtensions
     {

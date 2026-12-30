@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NzbDrone.Core.Annotations;
+using Controllarr.Core.Annotations;
 
 namespace Controllarr.Http.ClientSchema
 {

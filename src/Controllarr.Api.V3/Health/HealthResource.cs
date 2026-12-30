@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.HealthCheck;
 using Controllarr.Http.REST;
-using NzbDrone.Core.HealthCheck;
 
 namespace Controllarr.Api.V3.Health
 {

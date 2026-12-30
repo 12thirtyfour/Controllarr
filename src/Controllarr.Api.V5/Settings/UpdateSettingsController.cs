@@ -1,8 +1,8 @@
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Update;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using FluentValidation;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Update;
-using NzbDrone.Core.Validation.Paths;
 
 namespace Controllarr.Api.V5.Settings;
 

@@ -1,4 +1,4 @@
-namespace NzbDrone.Common.EnvironmentInfo
+namespace Controllarr.Common.EnvironmentInfo
 {
     public interface IOsVersionAdapter
     {

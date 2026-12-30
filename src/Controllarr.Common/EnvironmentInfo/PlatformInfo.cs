@@ -1,6 +1,6 @@
 using System;
 
-namespace NzbDrone.Common.EnvironmentInfo
+namespace Controllarr.Common.EnvironmentInfo
 {
     public interface IPlatformInfo
     {

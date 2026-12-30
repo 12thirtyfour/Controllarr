@@ -8,7 +8,7 @@
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="10.3.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\NzbDrone.Core\Controllarr.Core.csproj" />
+    <ProjectReference Include="..\Controllarr.Core\Controllarr.Core.csproj" />
     <ProjectReference Include="..\Controllarr.Http\Controllarr.Http.csproj" />
   </ItemGroup>
 </Project>

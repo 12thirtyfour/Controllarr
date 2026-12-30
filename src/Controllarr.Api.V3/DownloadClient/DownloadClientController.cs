@@ -1,7 +1,7 @@
+using Controllarr.Core.Download;
 using Controllarr.Http;
+using Controllarr.SignalR;
 using FluentValidation;
-using NzbDrone.Core.Download;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.DownloadClient
 {

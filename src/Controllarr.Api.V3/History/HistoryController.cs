@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Download;
+using Controllarr.Core.History;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.History;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V3.History
 {

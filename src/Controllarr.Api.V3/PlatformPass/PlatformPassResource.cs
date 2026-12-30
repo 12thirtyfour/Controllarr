@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NzbDrone.Core.Platforms;
+using Controllarr.Core.Platforms;
 
 namespace Controllarr.Api.V3.PlatformPass
 {

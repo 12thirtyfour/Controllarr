@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Common.Crypto;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Crypto;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 
 namespace Controllarr.Http.Frontend.Mappers
 {

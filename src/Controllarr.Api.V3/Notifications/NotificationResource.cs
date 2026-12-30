@@ -1,4 +1,4 @@
-using NzbDrone.Core.Notifications;
+using Controllarr.Core.Notifications;
 
 namespace Controllarr.Api.V3.Notifications
 {

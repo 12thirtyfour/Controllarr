@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 
-namespace NzbDrone.SignalR
+namespace Controllarr.SignalR
 {
     public interface IBroadcastSignalRMessage
     {

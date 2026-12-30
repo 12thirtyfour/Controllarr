@@ -1,12 +1,12 @@
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.HealthCheck;
+using Controllarr.Core.Messaging.Events;
 using Controllarr.Http;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.HealthCheck;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Health;
 

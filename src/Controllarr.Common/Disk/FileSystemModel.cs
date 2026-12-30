@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public class FileSystemModel
     {

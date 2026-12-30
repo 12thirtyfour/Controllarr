@@ -1,6 +1,6 @@
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.Platforms;
 using FluentValidation.Validators;
-using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms;
 

@@ -1,3 +1,5 @@
+using Controllarr.Core.RemotePathMappings;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
@@ -5,8 +7,6 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.RemotePathMappings;
-using NzbDrone.Core.Validation.Paths;
 
 namespace Controllarr.Api.V5.RemotePathMappings;
 

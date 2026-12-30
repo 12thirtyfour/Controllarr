@@ -1,21 +1,21 @@
 using System;
 using System.Linq;
+using Controllarr.Common.TPL;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Download.Pending;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Queue;
 using Controllarr.Http;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.TPL;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Queue;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Queue
 {
     [V3ApiController("queue/status")]
-    public class QueueStatusController : RestControllerWithSignalR<QueueStatusResource, NzbDrone.Core.Queue.Queue>,
+    public class QueueStatusController : RestControllerWithSignalR<QueueStatusResource, Controllarr.Core.Queue.Queue>,
                                IHandle<ObsoleteQueueUpdatedEvent>, IHandle<PendingReleasesUpdatedEvent>
     {
         private readonly IObsoleteQueueService _queueService;

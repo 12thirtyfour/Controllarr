@@ -1,12 +1,12 @@
+using Controllarr.Core.Blocklisting;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Indexers;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Blocklisting;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Indexers;
 
 namespace Controllarr.Api.V5.Blocklist;
 
@@ -25,7 +25,7 @@ public class BlocklistController : Controller
     public Ok<PagingResource<BlocklistResource>> GetBlocklist([FromQuery] PagingRequestResource paging, [FromQuery] int[]? seriesIds = null, [FromQuery] DownloadProtocol[]? protocols = null)
     {
         var pagingResource = new PagingResource<BlocklistResource>(paging);
-        var pagingSpec = pagingResource.MapToPagingSpec<BlocklistResource, NzbDrone.Core.Blocklisting.Blocklist>(
+        var pagingSpec = pagingResource.MapToPagingSpec<BlocklistResource, Controllarr.Core.Blocklisting.Blocklist>(
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "date",

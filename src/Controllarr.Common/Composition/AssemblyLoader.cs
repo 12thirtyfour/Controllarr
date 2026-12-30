@@ -5,9 +5,9 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Composition
+namespace Controllarr.Common.Composition
 {
     public class AssemblyLoader
     {
@@ -70,7 +70,7 @@ namespace NzbDrone.Common.Composition
                 catch (InvalidOperationException)
                 {
                     // This can only be set once per assembly
-                    // Catch required for NzbDrone.Host tests
+                    // Catch required for Controllarr.Host tests
                 }
             }
         }

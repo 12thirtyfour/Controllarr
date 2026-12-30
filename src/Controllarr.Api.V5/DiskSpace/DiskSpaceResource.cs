@@ -12,7 +12,7 @@ public class DiskSpaceResource : RestResource
 
 public static class DiskSpaceResourceMapper
 {
-    public static DiskSpaceResource MapToResource(this NzbDrone.Core.DiskSpace.DiskSpace model)
+    public static DiskSpaceResource MapToResource(this Controllarr.Core.DiskSpace.DiskSpace model)
     {
         return new DiskSpaceResource
         {

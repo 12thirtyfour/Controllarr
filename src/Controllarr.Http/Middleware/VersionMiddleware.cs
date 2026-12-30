@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
+using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.EnvironmentInfo;
 
 namespace Controllarr.Http.Middleware
 {

@@ -1,6 +1,6 @@
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Update;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Update;
 
 namespace Controllarr.Api.V5.Settings;
 

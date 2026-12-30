@@ -1,9 +1,9 @@
 using System;
+using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Http.Frontend;
+using Controllarr.Test.Common;
 using FluentAssertions;
 using NUnit.Framework;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Test.Common;
 
 namespace Controllarr.Http.Test.Frontend
 {

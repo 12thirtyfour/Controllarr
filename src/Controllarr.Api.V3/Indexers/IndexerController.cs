@@ -1,8 +1,8 @@
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Validation;
 using Controllarr.Http;
+using Controllarr.SignalR;
 using FluentValidation;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Validation;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Indexers
 {

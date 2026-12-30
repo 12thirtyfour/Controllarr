@@ -1,9 +1,9 @@
 using System.Linq;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Http;
+namespace Controllarr.Common.Http;
 
 public static class SslCertificateLoader
 {

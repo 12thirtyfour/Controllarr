@@ -7,11 +7,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Model;
 using NLog;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Model;
 
-namespace NzbDrone.Common.Processes
+namespace Controllarr.Common.Processes
 {
     public interface IProcessProvider
     {

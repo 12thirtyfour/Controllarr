@@ -1,15 +1,15 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.Languages;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.MetadataSource;
+using Controllarr.Core.MetadataSource.Game;
+using Controllarr.Core.Organizer;
+using Controllarr.Core.Parser;
+using Controllarr.Core.PlatformStats;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.MetadataSource;
-using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Organizer;
-using NzbDrone.Core.Parser;
-using NzbDrone.Core.PlatformStats;
 
 namespace Controllarr.Api.V3.Platforms
 {
@@ -50,7 +50,7 @@ namespace Controllarr.Api.V3.Platforms
             return MapToResource(catalogResults);
         }
 
-        private IEnumerable<SeriesResource> MapToResource(IEnumerable<NzbDrone.Core.Platforms.Platform> series)
+        private IEnumerable<SeriesResource> MapToResource(IEnumerable<Controllarr.Core.Platforms.Platform> series)
         {
             foreach (var currentSeries in series)
             {
@@ -68,7 +68,7 @@ namespace Controllarr.Api.V3.Platforms
                 if (_gameCatalogService != null &&
                     _gameCatalogService.TryGetGameEntry(currentSeries.CatalogId, out var gameEntry))
                 {
-                    var platformSeries = new NzbDrone.Core.Platforms.Platform
+                    var platformSeries = new Controllarr.Core.Platforms.Platform
                     {
                         CatalogId = gameEntry.PlatformCatalogId,
                         Title = gameEntry.PlatformName,

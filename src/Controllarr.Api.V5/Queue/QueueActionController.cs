@@ -1,13 +1,13 @@
+using Controllarr.Core.Download;
+using Controllarr.Core.Download.Pending;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Queue;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Queue;
-using InternetArchiveClient = NzbDrone.Core.Download.Clients.InternetArchive.InternetArchive;
+using InternetArchiveClient = Controllarr.Core.Download.Clients.InternetArchive.InternetArchive;
 
 namespace Controllarr.Api.V5.Queue
 {

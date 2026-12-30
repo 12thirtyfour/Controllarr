@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
 
-namespace NzbDrone.Common.Serializer
+namespace Controllarr.Common.Serializer
 {
     public class JsonVisitor
     {

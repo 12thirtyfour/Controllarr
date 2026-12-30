@@ -1,12 +1,12 @@
 using System;
 using System.IO;
+using Controllarr.Common.Disk;
+using Controllarr.Common.Exceptions;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Instrumentation;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.Exceptions;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Common.EnvironmentInfo
+namespace Controllarr.Common.EnvironmentInfo
 {
     public interface IAppFolderFactory
     {

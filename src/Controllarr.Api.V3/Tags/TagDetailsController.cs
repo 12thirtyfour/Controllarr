@@ -1,8 +1,8 @@
 using System.Collections.Generic;
+using Controllarr.Core.Tags;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Tags;
 
 namespace Controllarr.Api.V3.Tags
 {

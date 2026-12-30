@@ -5,14 +5,14 @@ using System.Data.SQLite;
 using System.Linq;
 using System.Net;
 using System.Threading;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 using NLog;
 using NLog.Common;
 using NLog.Targets;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
 using Sentry;
 
-namespace NzbDrone.Common.Instrumentation.Sentry
+namespace Controllarr.Common.Instrumentation.Sentry
 {
     [Target("Sentry")]
     public class SentryTarget : TargetWithLayout

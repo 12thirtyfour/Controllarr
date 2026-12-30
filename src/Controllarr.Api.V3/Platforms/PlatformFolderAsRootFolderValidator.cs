@@ -1,8 +1,8 @@
 using System;
 using System.IO;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Organizer;
 using FluentValidation.Validators;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Organizer;
 
 namespace Controllarr.Api.V3.Platforms
 {

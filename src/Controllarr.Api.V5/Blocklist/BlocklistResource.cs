@@ -1,8 +1,8 @@
 using Controllarr.Api.V5.Platforms;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V5.Blocklist;
 
@@ -24,7 +24,7 @@ public class BlocklistResource : RestResource
 
 public static class BlocklistResourceMapper
 {
-    public static BlocklistResource MapToResource(this NzbDrone.Core.Blocklisting.Blocklist model)
+    public static BlocklistResource MapToResource(this Controllarr.Core.Blocklisting.Blocklist model)
     {
         return new BlocklistResource
         {

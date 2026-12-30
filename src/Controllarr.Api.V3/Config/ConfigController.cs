@@ -1,9 +1,9 @@
 using System.Linq;
 using System.Reflection;
+using Controllarr.Core.Configuration;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V3.Config
 {

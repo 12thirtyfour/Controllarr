@@ -1,6 +1,6 @@
-using NzbDrone.Common.Http;
+using Controllarr.Common.Http;
 
-namespace NzbDrone.Common.Cloud
+namespace Controllarr.Common.Cloud
 {
     public interface IControllarrCloudRequestBuilder
     {

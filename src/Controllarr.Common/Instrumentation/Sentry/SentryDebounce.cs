@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.Cache;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Instrumentation.Sentry
+namespace Controllarr.Common.Instrumentation.Sentry
 {
     public class SentryDebounce
     {

@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace NzbDrone.Common.Exceptions
+namespace Controllarr.Common.Exceptions
 {
     public abstract class NzbDroneException : ApplicationException
     {

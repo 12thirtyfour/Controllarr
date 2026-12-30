@@ -1,6 +1,6 @@
 using System;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     public class TypeParam : Param
     {

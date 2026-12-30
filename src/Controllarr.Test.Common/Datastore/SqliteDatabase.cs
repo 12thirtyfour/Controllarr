@@ -1,8 +1,8 @@
 using System.IO;
+using Controllarr.Core.Datastore.Migration.Framework;
 using NUnit.Framework;
-using NzbDrone.Core.Datastore.Migration.Framework;
 
-namespace NzbDrone.Test.Common.Datastore
+namespace Controllarr.Test.Common.Datastore
 {
     public static class SqliteDatabase
     {

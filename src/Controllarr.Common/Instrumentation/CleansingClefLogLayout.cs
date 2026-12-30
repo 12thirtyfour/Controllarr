@@ -1,9 +1,9 @@
 using System.Text;
+using Controllarr.Common.EnvironmentInfo;
 using NLog;
 using NLog.Layouts.ClefJsonLayout;
-using NzbDrone.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Instrumentation;
+namespace Controllarr.Common.Instrumentation;
 
 public class CleansingClefLogLayout : CompactJsonLayout
 {

@@ -1,15 +1,15 @@
 using System.Text.RegularExpressions;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Tags;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Tags;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Tags;
 

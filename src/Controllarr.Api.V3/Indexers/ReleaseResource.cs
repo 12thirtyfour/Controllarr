@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Controllarr.Core.DecisionEngine;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.DecisionEngine;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.Indexers
 {

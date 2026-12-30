@@ -1,15 +1,15 @@
 using System.IO;
 using System.Threading.Tasks;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Lifecycle;
 using Controllarr.Http;
 using Controllarr.Http.Validation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Internal;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Lifecycle;
 
 namespace Controllarr.Api.V3.System
 {

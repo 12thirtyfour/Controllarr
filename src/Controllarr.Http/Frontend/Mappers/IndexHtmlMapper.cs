@@ -2,12 +2,12 @@ using System;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Configuration;
 using Microsoft.AspNetCore.Http;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
 using StackExchange.Profiling;
 
 namespace Controllarr.Http.Frontend.Mappers

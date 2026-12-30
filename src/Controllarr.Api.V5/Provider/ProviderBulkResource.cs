@@ -1,4 +1,4 @@
-using NzbDrone.Core.ThingiProvider;
+using Controllarr.Core.ThingiProvider;
 
 namespace Controllarr.Api.V5.Provider
 {

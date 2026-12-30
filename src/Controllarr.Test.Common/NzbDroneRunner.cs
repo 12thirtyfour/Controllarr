@@ -4,17 +4,17 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Xml.Linq;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Processes;
+using Controllarr.Common.Serializer;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Datastore;
 using NLog;
 using NUnit.Framework;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Processes;
-using NzbDrone.Common.Serializer;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Datastore;
 using RestSharp;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public class NzbDroneRunner
     {

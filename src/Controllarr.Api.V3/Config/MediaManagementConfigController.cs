@@ -1,12 +1,12 @@
 using System;
 using System.Linq;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.Validation;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using FluentValidation;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Validation;
-using NzbDrone.Core.Validation.Paths;
 
 namespace Controllarr.Api.V3.Config
 {

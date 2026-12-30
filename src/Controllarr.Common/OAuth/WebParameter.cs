@@ -1,4 +1,4 @@
-﻿namespace NzbDrone.Common.OAuth
+﻿namespace Controllarr.Common.OAuth
 {
     public class WebParameter
     {

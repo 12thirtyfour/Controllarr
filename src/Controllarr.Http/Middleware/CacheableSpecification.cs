@@ -1,6 +1,6 @@
 using System;
+using Controllarr.Common.EnvironmentInfo;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.EnvironmentInfo;
 
 namespace Controllarr.Http.Middleware
 {

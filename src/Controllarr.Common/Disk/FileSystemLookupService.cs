@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public interface IFileSystemLookupService
     {

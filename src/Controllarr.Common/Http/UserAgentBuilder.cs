@@ -1,6 +1,6 @@
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public interface IUserAgentBuilder
     {

@@ -1,4 +1,4 @@
-﻿namespace NzbDrone.Http.Ping
+﻿namespace Controllarr.Http.Ping
 {
     public class PingResource
     {

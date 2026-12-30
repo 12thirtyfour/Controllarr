@@ -1,12 +1,12 @@
 using System.Text.RegularExpressions;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Api.V5.MediaCovers;
 

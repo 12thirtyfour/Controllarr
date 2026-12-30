@@ -3,7 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace NzbDrone.Test.Common;
+namespace Controllarr.Test.Common;
 
 public class SslTestCertificates
 {

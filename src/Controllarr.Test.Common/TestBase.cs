@@ -1,18 +1,18 @@
 ﻿using System;
 using System.IO;
 using System.Threading;
+using Controllarr.Common.Cache;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Messaging;
+using Controllarr.Common.Processes;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Test.Common.AutoMoq;
 using FluentAssertions;
 using Moq;
 using NLog;
 using NUnit.Framework;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Messaging;
-using NzbDrone.Common.Processes;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Test.Common.AutoMoq;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public abstract class TestBase<TSubject> : TestBase
         where TSubject : class

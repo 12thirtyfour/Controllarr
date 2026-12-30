@@ -1,5 +1,5 @@
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Indexers;
+using Controllarr.Core.Download;
+using Controllarr.Core.Indexers;
 
 namespace Controllarr.Api.V3.DownloadClient
 {

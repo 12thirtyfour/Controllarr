@@ -1,15 +1,15 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Controllarr.Common.Crypto;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Backup;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Crypto;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Backup;
 
 namespace Controllarr.Api.V3.System.Backup
 {
@@ -124,17 +124,17 @@ namespace Controllarr.Api.V3.System.Backup
             };
         }
 
-        private string GetBackupPath(NzbDrone.Core.Backup.Backup backup)
+        private string GetBackupPath(Controllarr.Core.Backup.Backup backup)
         {
             return Path.Combine(_backupService.GetBackupFolder(backup.Type), backup.Name);
         }
 
-        private int GetBackupId(NzbDrone.Core.Backup.Backup backup)
+        private int GetBackupId(Controllarr.Core.Backup.Backup backup)
         {
             return HashConverter.GetHashInt31($"backup-{backup.Type}-{backup.Name}");
         }
 
-        private NzbDrone.Core.Backup.Backup GetBackup(int id)
+        private Controllarr.Core.Backup.Backup GetBackup(int id)
         {
             return _backupService.GetBackups().SingleOrDefault(b => GetBackupId(b) == id);
         }

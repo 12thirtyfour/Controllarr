@@ -1,4 +1,4 @@
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public enum TestLogOutput
     {

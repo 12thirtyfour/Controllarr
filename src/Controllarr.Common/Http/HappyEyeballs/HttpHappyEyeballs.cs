@@ -5,10 +5,10 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Common.Extensions;
 using NLog;
-using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Common.Http.HappyEyeballs;
+namespace Controllarr.Common.Http.HappyEyeballs;
 
 public class HttpHappyEyeballs
 {

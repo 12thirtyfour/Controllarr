@@ -1,6 +1,6 @@
-﻿using NzbDrone.Common.Exceptions;
+﻿using Controllarr.Common.Exceptions;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public class NotParentException : NzbDroneException
     {

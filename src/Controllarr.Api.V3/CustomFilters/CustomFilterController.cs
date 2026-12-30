@@ -1,9 +1,9 @@
 using System.Collections.Generic;
+using Controllarr.Core.CustomFilters;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.CustomFilters;
 
 namespace Controllarr.Api.V3.CustomFilters
 {

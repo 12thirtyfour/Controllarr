@@ -1,19 +1,19 @@
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Download.Pending;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Queue;
 using Controllarr.Http;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Queue;
-using NzbDrone.SignalR;
-using Debouncer = NzbDrone.Common.TPL.Debouncer;
+using Debouncer = Controllarr.Common.TPL.Debouncer;
 
 namespace Controllarr.Api.V5.Queue
 {
     [V5ApiController("queue/status")]
-    public class QueueStatusController : RestControllerWithSignalR<QueueStatusResource, NzbDrone.Core.Queue.Queue>,
+    public class QueueStatusController : RestControllerWithSignalR<QueueStatusResource, Controllarr.Core.Queue.Queue>,
                                IHandle<QueueUpdatedEvent>, IHandle<PendingReleasesUpdatedEvent>
     {
         private readonly IQueueService _queueService;

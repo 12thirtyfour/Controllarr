@@ -2,7 +2,7 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace NzbDrone.Common.Http.Dispatchers
+namespace Controllarr.Common.Http.Dispatchers
 {
     public interface IHttpDispatcher
     {

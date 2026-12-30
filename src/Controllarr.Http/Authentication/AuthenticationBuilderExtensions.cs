@@ -8,16 +8,16 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Http.Dispatchers;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using NLog;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Http.Dispatchers;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Http.Authentication
 {

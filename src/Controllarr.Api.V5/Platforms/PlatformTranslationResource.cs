@@ -1,5 +1,5 @@
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Platforms;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms
 {

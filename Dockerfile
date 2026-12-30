@@ -12,7 +12,7 @@ COPY package.json yarn.lock .yarnrc tsconfig.json vite.config.ts index.html ./
 RUN yarn install --frozen-lockfile --network-timeout 300000
 
 COPY frontend ./frontend
-COPY src/NzbDrone.Core/Localization/Core ./src/NzbDrone.Core/Localization/Core
+COPY src/Controllarr.Core/Localization/Core ./src/Controllarr.Core/Localization/Core
 
 RUN yarn build && chmod -R a+rX /src/_output/UI
 
@@ -36,7 +36,7 @@ RUN if [ -n "$VERSION" ] && [ "$VERSION" != "5.0.0.0" ]; then \
     fi
 
 RUN RID=$([ "$TARGETARCH" = "arm64" ] && echo "linux-arm64" || echo "linux-x64") && \
-    dotnet publish src/NzbDrone.Console/Controllarr.Console.csproj \
+    dotnet publish src/Controllarr.Console/Controllarr.Console.csproj \
       --configuration Release \
       --framework net10.0 \
       --runtime "$RID" \

@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.RomFiles;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.Platforms;
 using Controllarr.Http.REST;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Platforms;
 using Swashbuckle.AspNetCore.Annotations;
 
 namespace Controllarr.Api.V5.Games

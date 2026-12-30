@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json.Linq;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class JsonRpcResponse<T>
     {

@@ -1,12 +1,12 @@
 using System.Threading;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Configuration.Events;
+using Controllarr.Core.Messaging.Events;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Configuration.Events;
-using NzbDrone.Core.Messaging.Events;
 
 namespace Controllarr.Http.Authentication
 {

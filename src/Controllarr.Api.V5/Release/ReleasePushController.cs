@@ -1,3 +1,9 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Core.DecisionEngine;
+using Controllarr.Core.Download;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using FluentValidation;
@@ -6,12 +12,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NLog;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.DecisionEngine;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V5.Release;
 

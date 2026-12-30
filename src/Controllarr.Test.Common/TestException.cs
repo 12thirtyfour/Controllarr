@@ -1,6 +1,6 @@
 using System;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public class TestException : Exception
     {

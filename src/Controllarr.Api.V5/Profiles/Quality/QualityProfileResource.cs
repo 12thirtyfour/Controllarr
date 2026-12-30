@@ -1,5 +1,5 @@
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V5.Profiles.Quality;
 
@@ -14,7 +14,7 @@ public class QualityProfileResource : RestResource
 public class QualityProfileQualityItemResource : RestResource
 {
     public string? Name { get; set; }
-    public NzbDrone.Core.Qualities.Quality? Quality { get; set; }
+    public Controllarr.Core.Qualities.Quality? Quality { get; set; }
     public List<QualityProfileQualityItemResource> Items { get; set; } = [];
     public bool Allowed { get; set; }
     public double? MinSize { get; set; }
@@ -69,7 +69,7 @@ public static class ProfileResourceMapper
         {
             Id = resource.Id,
             Name = resource.Name,
-            Quality = resource.Quality != null ? (NzbDrone.Core.Qualities.Quality)resource.Quality.Id : null,
+            Quality = resource.Quality != null ? (Controllarr.Core.Qualities.Quality)resource.Quality.Id : null,
             Items = resource.Items.ConvertAll(ToModel),
             Allowed = resource.Allowed,
             MinSize = resource.MinSize,

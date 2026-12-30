@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Xml.Linq;
+using Controllarr.Common.Instrumentation;
 using NLog;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class XmlRpcRequestBuilder : HttpRequestBuilder
     {

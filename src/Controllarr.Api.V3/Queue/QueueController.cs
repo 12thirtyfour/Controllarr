@@ -1,32 +1,32 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Blocklisting;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Download;
+using Controllarr.Core.Download.Pending;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Profiles.Qualities;
+using Controllarr.Core.Qualities;
+using Controllarr.Core.Queue;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Blocklisting;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Profiles.Qualities;
-using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Queue;
-using NzbDrone.SignalR;
 
 #pragma warning disable CS0612
 namespace Controllarr.Api.V3.Queue
 {
     [V3ApiController]
-    public class QueueController : RestControllerWithSignalR<QueueResource, NzbDrone.Core.Queue.Queue>,
+    public class QueueController : RestControllerWithSignalR<QueueResource, Controllarr.Core.Queue.Queue>,
                                IHandle<ObsoleteQueueUpdatedEvent>, IHandle<PendingReleasesUpdatedEvent>
     {
         private readonly IObsoleteQueueService _queueService;
@@ -99,7 +99,7 @@ namespace Controllarr.Api.V3.Queue
         public object RemoveMany([FromBody] QueueBulkResource resource, [FromQuery] bool removeFromClient = true, [FromQuery] bool blocklist = false, [FromQuery] bool skipRedownload = false, [FromQuery] bool changeCategory = false)
         {
             var trackedDownloadIds = new List<string>();
-            var pendingToRemove = new List<NzbDrone.Core.Queue.Queue>();
+            var pendingToRemove = new List<Controllarr.Core.Queue.Queue>();
             var trackedToRemove = new List<TrackedDownload>();
 
             foreach (var id in resource.Ids)
@@ -141,7 +141,7 @@ namespace Controllarr.Api.V3.Queue
         public PagingResource<QueueResource> GetQueue([FromQuery] PagingRequestResource paging, bool includeUnknownSeriesItems = false, bool includeSeries = false, bool includeEpisode = false, [FromQuery] int[] seriesIds = null, DownloadProtocol? protocol = null, [FromQuery] int[] languages = null, [FromQuery] int[] quality = null, [FromQuery] QueueStatus[] status = null, [FromQuery] bool? isInternetArchive = null)
         {
             var pagingResource = new PagingResource<QueueResource>(paging);
-            var pagingSpec = pagingResource.MapToPagingSpec<QueueResource, NzbDrone.Core.Queue.Queue>(
+            var pagingSpec = pagingResource.MapToPagingSpec<QueueResource, Controllarr.Core.Queue.Queue>(
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     "added",
@@ -171,7 +171,7 @@ namespace Controllarr.Api.V3.Queue
             return pagingSpec.ApplyToPage((spec) => GetQueue(spec, seriesIds?.ToHashSet(), protocol, languages?.ToHashSet(), quality?.ToHashSet(), status?.ToHashSet(), includeUnknownSeriesItems, isInternetArchive), (q) => MapToResource(q, includeSeries, includeEpisode));
         }
 
-        private PagingSpec<NzbDrone.Core.Queue.Queue> GetQueue(PagingSpec<NzbDrone.Core.Queue.Queue> pagingSpec, HashSet<int> seriesIds, DownloadProtocol? protocol, HashSet<int> languages, HashSet<int> quality, HashSet<QueueStatus> status, bool includeUnknownSeriesItems, bool? isInternetArchive)
+        private PagingSpec<Controllarr.Core.Queue.Queue> GetQueue(PagingSpec<Controllarr.Core.Queue.Queue> pagingSpec, HashSet<int> seriesIds, DownloadProtocol? protocol, HashSet<int> languages, HashSet<int> quality, HashSet<QueueStatus> status, bool includeUnknownSeriesItems, bool? isInternetArchive)
         {
             var ascending = pagingSpec.SortDirection == SortDirection.Ascending;
             var orderByFunc = GetOrderByFunc(pagingSpec);
@@ -223,7 +223,7 @@ namespace Controllarr.Api.V3.Queue
                 return include;
             }).ToList();
 
-            IOrderedEnumerable<NzbDrone.Core.Queue.Queue> ordered;
+            IOrderedEnumerable<Controllarr.Core.Queue.Queue> ordered;
 
             if (pagingSpec.SortKey == "timeleft")
             {
@@ -276,7 +276,7 @@ namespace Controllarr.Api.V3.Queue
             }
             else if (pagingSpec.SortKey == "queuePosition")
             {
-                static int GetQueueOrderRank(NzbDrone.Core.Queue.Queue q) =>
+                static int GetQueueOrderRank(Controllarr.Core.Queue.Queue q) =>
                     q.Status == QueueStatus.Downloading
                         ? 0
                         : (q.QueuePosition ?? int.MaxValue);
@@ -304,7 +304,7 @@ namespace Controllarr.Api.V3.Queue
             return pagingSpec;
         }
 
-        private Func<NzbDrone.Core.Queue.Queue, object> GetOrderByFunc(PagingSpec<NzbDrone.Core.Queue.Queue> pagingSpec)
+        private Func<Controllarr.Core.Queue.Queue, object> GetOrderByFunc(PagingSpec<Controllarr.Core.Queue.Queue> pagingSpec)
         {
             switch (pagingSpec.SortKey)
             {
@@ -337,7 +337,7 @@ namespace Controllarr.Api.V3.Queue
             }
         }
 
-        private void Remove(NzbDrone.Core.Queue.Queue pendingRelease, bool blocklist)
+        private void Remove(Controllarr.Core.Queue.Queue pendingRelease, bool blocklist)
         {
             if (blocklist)
             {
@@ -418,7 +418,7 @@ namespace Controllarr.Api.V3.Queue
             return trackedDownload;
         }
 
-        private QueueResource MapToResource(NzbDrone.Core.Queue.Queue queueItem, bool includeSeries, bool includeEpisode)
+        private QueueResource MapToResource(Controllarr.Core.Queue.Queue queueItem, bool includeSeries, bool includeEpisode)
         {
             return queueItem.ToResource(includeSeries, includeEpisode);
         }

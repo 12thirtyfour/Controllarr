@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
+using Controllarr.Common.Cache;
+using Controllarr.Core.Configuration;
+using Controllarr.Http.Ping;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Cache;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Http.Ping;
 
-namespace NzbDrone.Http
+namespace Controllarr.Http
 {
     public class PingController : Controller
     {

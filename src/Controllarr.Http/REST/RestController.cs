@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Controllarr.Common.Instrumentation;
+using Controllarr.Core.Datastore;
 using Controllarr.Http.REST.Attributes;
 using Controllarr.Http.Validation;
 using FluentValidation;
@@ -12,8 +14,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NLog;
-using NzbDrone.Common.Instrumentation;
-using NzbDrone.Core.Datastore;
 
 namespace Controllarr.Http.REST
 {

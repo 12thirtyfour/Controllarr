@@ -1,9 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common
+namespace Controllarr.Common
 {
     public interface IConsoleService
     {

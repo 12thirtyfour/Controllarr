@@ -1,8 +1,8 @@
 ﻿using System.Net;
 using System.Threading.Tasks;
+using Controllarr.Common.Serializer;
 using Controllarr.Http.Exceptions;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.Serializer;
 
 namespace Controllarr.Http.ErrorManagement
 {

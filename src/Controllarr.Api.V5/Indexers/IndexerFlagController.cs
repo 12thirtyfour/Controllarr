@@ -1,8 +1,8 @@
+using Controllarr.Core.Parser.Model;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Parser.Model;
 
 namespace Controllarr.Api.V5.Indexers;
 

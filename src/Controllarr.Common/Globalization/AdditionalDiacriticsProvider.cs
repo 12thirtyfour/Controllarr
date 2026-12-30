@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Diacritical;
 
-namespace NzbDrone.Common.Globalization;
+namespace Controllarr.Common.Globalization;
 
 public class AdditionalDiacriticsProvider : IDiacriticProvider
 {

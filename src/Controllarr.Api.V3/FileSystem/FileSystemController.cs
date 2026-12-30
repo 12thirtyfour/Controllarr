@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using Controllarr.Common.Disk;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.MediaFiles;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.MediaFiles;
 
 namespace Controllarr.Api.V3.FileSystem
 {

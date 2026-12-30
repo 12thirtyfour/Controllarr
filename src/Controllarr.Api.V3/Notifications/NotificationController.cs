@@ -1,8 +1,8 @@
 using System;
+using Controllarr.Core.Notifications;
 using Controllarr.Http;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Notifications;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Notifications
 {

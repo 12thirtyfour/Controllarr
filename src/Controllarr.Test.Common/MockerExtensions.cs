@@ -1,6 +1,6 @@
-﻿using NzbDrone.Test.Common.AutoMoq;
+﻿using Controllarr.Test.Common.AutoMoq;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public static class MockerExtensions
     {

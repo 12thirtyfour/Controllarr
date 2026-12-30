@@ -1,8 +1,8 @@
 ﻿using System;
+using Controllarr.Common.Http;
 using Newtonsoft.Json;
-using NzbDrone.Common.Http;
 
-namespace NzbDrone.Common.Serializer
+namespace Controllarr.Common.Serializer
 {
     public class HttpUriConverter : JsonConverter
     {

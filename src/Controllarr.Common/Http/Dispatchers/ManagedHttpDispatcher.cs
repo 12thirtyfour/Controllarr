@@ -6,13 +6,13 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Common.Cache;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Http.HappyEyeballs;
+using Controllarr.Common.Http.Proxy;
 using NLog;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Http.HappyEyeballs;
-using NzbDrone.Common.Http.Proxy;
 
-namespace NzbDrone.Common.Http.Dispatchers
+namespace Controllarr.Common.Http.Dispatchers
 {
     public class ManagedHttpDispatcher : IHttpDispatcher
     {

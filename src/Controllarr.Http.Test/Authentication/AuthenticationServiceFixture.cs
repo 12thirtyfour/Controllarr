@@ -1,15 +1,15 @@
 using System.Net;
+using Controllarr.Common.Cache;
+using Controllarr.Common.Options;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
 using Controllarr.Http.Authentication;
+using Controllarr.Test.Common;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.Options;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Test.Common;
 
 namespace Controllarr.Http.Test.Authentication
 {

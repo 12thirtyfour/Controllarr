@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnsureThat;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnsureThat;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Extensions
+namespace Controllarr.Common.Extensions
 {
     public static class PathExtensions
     {

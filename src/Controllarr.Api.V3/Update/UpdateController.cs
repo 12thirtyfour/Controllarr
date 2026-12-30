@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Update;
+using Controllarr.Core.Update.History;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Update;
-using NzbDrone.Core.Update.History;
 
 namespace Controllarr.Api.V3.Update
 {

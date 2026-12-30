@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Dynamic;
 using System.Linq;
+using Controllarr.Common.Serializer;
+using Controllarr.Core.CustomFilters;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Serializer;
-using NzbDrone.Core.CustomFilters;
 
 namespace Controllarr.Api.V3.CustomFilters
 {

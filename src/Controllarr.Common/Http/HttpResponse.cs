@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Text.RegularExpressions;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Serializer;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Serializer;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class HttpResponse
     {

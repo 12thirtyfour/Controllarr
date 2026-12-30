@@ -1,4 +1,4 @@
-using NzbDrone.Core.Platforms;
+using Controllarr.Core.Platforms;
 
 namespace Controllarr.Api.V5.Platforms
 {

@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace NzbDrone.Common.Extensions
+namespace Controllarr.Common.Extensions
 {
     public static class NumberExtensions
     {

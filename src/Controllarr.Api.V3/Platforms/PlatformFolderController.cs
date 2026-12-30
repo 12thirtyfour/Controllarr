@@ -1,7 +1,7 @@
+using Controllarr.Core.Organizer;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Organizer;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms;
 

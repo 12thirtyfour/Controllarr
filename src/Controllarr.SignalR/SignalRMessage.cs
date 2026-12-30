@@ -1,6 +1,6 @@
-using NzbDrone.Core.Datastore.Events;
+using Controllarr.Core.Datastore.Events;
 
-namespace NzbDrone.SignalR
+namespace Controllarr.SignalR
 {
     public class SignalRMessage
     {

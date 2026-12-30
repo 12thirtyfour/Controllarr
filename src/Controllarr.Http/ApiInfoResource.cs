@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace NzbDrone.Http
+namespace Controllarr.Http
 {
     public class ApiInfoResource
     {

@@ -1,6 +1,6 @@
+using Controllarr.Core.Bios;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Bios;
 
 namespace Controllarr.Api.V5.Games
 {

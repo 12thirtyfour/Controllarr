@@ -1,4 +1,4 @@
-﻿namespace NzbDrone.Common.Model
+﻿namespace Controllarr.Common.Model
 {
     public class ProcessInfo
     {

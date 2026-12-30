@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Controllarr.Common.Disk;
+using Controllarr.Core.Configuration;
 using Microsoft.AspNetCore.Mvc;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V3.Logs
 {

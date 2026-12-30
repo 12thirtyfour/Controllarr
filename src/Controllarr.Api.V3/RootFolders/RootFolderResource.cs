@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.RootFolders;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.RootFolders;
 
 namespace Controllarr.Api.V3.RootFolders
 {

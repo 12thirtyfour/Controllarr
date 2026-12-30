@@ -1,7 +1,7 @@
 using System;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Http.Proxy
+namespace Controllarr.Common.Http.Proxy
 {
     public class HttpProxySettings
     {

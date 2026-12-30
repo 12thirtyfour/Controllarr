@@ -1,13 +1,13 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 using NLog;
 using NLog.Config;
 using NLog.Targets;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Common.Instrumentation
+namespace Controllarr.Common.Instrumentation
 {
     public static class NzbDroneLogger
     {
@@ -186,7 +186,7 @@ namespace NzbDrone.Common.Instrumentation
 
         public static Logger GetLogger(Type obj)
         {
-            return LogManager.GetLogger(obj.Name.Replace("NzbDrone.", ""));
+            return LogManager.GetLogger(obj.Name.Replace("Controllarr.", ""));
         }
 
         public static Logger GetLogger(string name)

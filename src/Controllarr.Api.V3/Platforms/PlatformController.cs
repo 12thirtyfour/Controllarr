@@ -1,35 +1,35 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Dat;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.MediaFiles;
+using Controllarr.Core.MediaFiles.Events;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.MetadataSource.Game;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Platforms.Events;
+using Controllarr.Core.PlatformStats;
+using Controllarr.Core.RootFolders;
+using Controllarr.Core.Validation;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Dat;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.MediaFiles.Events;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.MetadataSource.Game;
-using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Platforms.Events;
-using NzbDrone.Core.PlatformStats;
-using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Validation;
-using NzbDrone.Core.Validation.Paths;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Platforms
 {
     [V3ApiController]
     [Route("api/v3/platform")]
     [Route("api/v3/series")]
-    public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbDrone.Core.Platforms.Platform>,
+    public class PlatformController : RestControllerWithSignalR<SeriesResource, Controllarr.Core.Platforms.Platform>,
                                 IHandle<GameImportedEvent>,
                                 IHandle<RomFileDeletedEvent>,
                                 IHandle<PlatformUpdatedEvent>,
@@ -230,7 +230,7 @@ namespace Controllarr.Api.V3.Platforms
             _seriesService.DeleteSeries(new List<int> { id }, deleteFiles);
         }
 
-        private SeriesResource GetSeriesResource(NzbDrone.Core.Platforms.Platform series, bool includeSeasonImages)
+        private SeriesResource GetSeriesResource(Controllarr.Core.Platforms.Platform series, bool includeSeasonImages)
         {
             if (series == null)
             {

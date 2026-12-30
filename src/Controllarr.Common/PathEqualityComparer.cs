@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common
+namespace Controllarr.Common
 {
     public class PathEqualityComparer : IEqualityComparer<string>
     {

@@ -1,13 +1,13 @@
 using System.Collections.Generic;
+using Controllarr.Core.RootFolders;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.RootFolders;
-using NzbDrone.Core.Validation.Paths;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.RootFolders
 {

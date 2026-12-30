@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+using Controllarr.Common.Cache;
+using Controllarr.Common.Extensions;
 using NLog;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Common.TPL
+namespace Controllarr.Common.TPL
 {
     public interface IRateLimitService
     {

@@ -1,9 +1,9 @@
 using System;
 using System.Diagnostics;
-using NzbDrone.Common.EnsureThat.Resources;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.EnsureThat.Resources;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     public static class EnsureDateTimeExtensions
     {

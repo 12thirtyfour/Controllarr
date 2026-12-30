@@ -1,6 +1,6 @@
 using System;
+using Controllarr.Core.Datastore.Events;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Datastore.Events;
 
 namespace Controllarr.Http
 {

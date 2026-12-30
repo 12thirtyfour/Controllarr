@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Controllarr.Core.DecisionEngine;
+using Controllarr.Core.Parser;
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.DecisionEngine;
-using NzbDrone.Core.Parser;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V3.Indexers
 {

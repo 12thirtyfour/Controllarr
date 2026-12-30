@@ -1,8 +1,8 @@
 ﻿using System;
 using System.IO;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public static class LongPathSupport
     {

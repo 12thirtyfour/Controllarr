@@ -2,20 +2,20 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Controllarr.Common.Disk;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Network;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Update;
+using Controllarr.Core.Validation;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Controllarr.Http.Validation;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Network;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Update;
-using NzbDrone.Core.Validation;
-using NzbDrone.Core.Validation.Paths;
 
 namespace Controllarr.Api.V3.Config
 {

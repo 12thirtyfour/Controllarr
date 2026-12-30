@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel;
-using NzbDrone.Core.Datastore;
+using Controllarr.Core.Datastore;
 
 namespace Controllarr.Http
 {

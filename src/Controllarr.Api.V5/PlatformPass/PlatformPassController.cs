@@ -1,9 +1,9 @@
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V5.PlatformPass;
 

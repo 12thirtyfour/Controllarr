@@ -1,5 +1,5 @@
 using Controllarr.Api.V5.Provider;
-using NzbDrone.Core.Notifications;
+using Controllarr.Core.Notifications;
 
 namespace Controllarr.Api.V5.Connections;
 

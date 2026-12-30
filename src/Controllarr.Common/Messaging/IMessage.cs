@@ -1,4 +1,4 @@
-namespace NzbDrone.Common.Messaging
+namespace Controllarr.Common.Messaging
 {
     public interface IMessage
     {

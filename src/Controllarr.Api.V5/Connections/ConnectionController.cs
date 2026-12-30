@@ -1,9 +1,9 @@
 using Controllarr.Api.V5.Provider;
+using Controllarr.Core.Notifications;
 using Controllarr.Http;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Notifications;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Connections;
 

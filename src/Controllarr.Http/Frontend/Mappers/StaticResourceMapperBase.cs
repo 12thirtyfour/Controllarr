@@ -2,13 +2,13 @@ using System;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Net.Http.Headers;
 using NLog;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
 
 namespace Controllarr.Http.Frontend.Mappers
 {

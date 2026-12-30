@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
+using Controllarr.Core.Dat;
+using Controllarr.Core.MediaFiles.Patching;
+using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Dat;
-using NzbDrone.Core.MediaFiles.Patching;
-using NzbDrone.Core.MetadataSource.Game;
 
 namespace Controllarr.Api.V5.Games
 {

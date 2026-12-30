@@ -6,10 +6,10 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using Controllarr.Common.Globalization;
 using Diacritical;
-using NzbDrone.Common.Globalization;
 
-namespace NzbDrone.Common.Extensions
+namespace Controllarr.Common.Extensions
 {
     public static class StringExtensions
     {

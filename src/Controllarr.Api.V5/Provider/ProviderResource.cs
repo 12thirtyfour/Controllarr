@@ -1,7 +1,7 @@
+using Controllarr.Common.Reflection;
+using Controllarr.Core.ThingiProvider;
 using Controllarr.Http.ClientSchema;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Reflection;
-using NzbDrone.Core.ThingiProvider;
 
 namespace Controllarr.Api.V5.Provider
 {

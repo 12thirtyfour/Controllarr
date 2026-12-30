@@ -1,5 +1,5 @@
+using Controllarr.Core.Statistics;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Statistics;
 
 namespace Controllarr.Api.V5.Statistics;
 

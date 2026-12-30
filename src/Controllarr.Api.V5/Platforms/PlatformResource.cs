@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Languages;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.Platforms;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Platforms;
 using Swashbuckle.AspNetCore.Annotations;
 
 namespace Controllarr.Api.V5.Platforms;
@@ -36,8 +36,8 @@ public class PlatformResource : RestResource
     public List<SeasonResource> Regions { get => Seasons; set => Seasons = value; }
     public bool Monitored { get; set; }
     public NewItemMonitorTypes MonitorNewItems { get; set; }
-    public NzbDrone.Core.Games.CollectionStrategy CollectionStrategy { get; set; }
-    public NzbDrone.Core.Games.RevisionPreference RevisionPreference { get; set; }
+    public Controllarr.Core.Games.CollectionStrategy CollectionStrategy { get; set; }
+    public Controllarr.Core.Games.RevisionPreference RevisionPreference { get; set; }
     public string? PinnedVersion { get; set; }
     public string? PreferredArchiveFormat { get; set; }
     public bool PreferEncryptedRoms { get; set; }
@@ -119,9 +119,9 @@ public static class AddPlatformOptionsResourceMapper
 
 public static class PlatformResourceMapper
 {
-    public static SeriesResource ToResource(this NzbDrone.Core.Platforms.Platform model, bool includeSeasonImages = false)
+    public static SeriesResource ToResource(this Controllarr.Core.Platforms.Platform model, bool includeSeasonImages = false)
     {
-        var verification = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
+        var verification = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
             model.CatalogId,
             model.TitleSlug,
             model.Title,
@@ -134,7 +134,7 @@ public static class PlatformResourceMapper
             SortTitle = model.SortTitle,
             Status = model.Status,
             Overview = string.IsNullOrWhiteSpace(model.Overview) || model.Overview.Contains(" hardware platform (", StringComparison.OrdinalIgnoreCase)
-                ? (NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.CatalogId) ?? model.Overview)
+                ? (Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.CatalogId) ?? model.Overview)
                 : model.Overview,
             Images = model.Images.JsonClone(),
             Language = model.Language ?? Language.English,
@@ -176,9 +176,9 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource)
+    public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource)
     {
-        return new NzbDrone.Core.Platforms.Platform
+        return new Controllarr.Core.Platforms.Platform
         {
             Id = resource.Id,
             Title = resource.Title,
@@ -219,7 +219,7 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource, NzbDrone.Core.Platforms.Platform series)
+    public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource, Controllarr.Core.Platforms.Platform series)
     {
         var updatedSeries = resource.ToModel();
 
@@ -228,13 +228,13 @@ public static class PlatformResourceMapper
         return series;
     }
 
-    public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Platforms.Platform> series,
+    public static List<SeriesResource> ToResource(this IEnumerable<Controllarr.Core.Platforms.Platform> series,
         bool includeSeasonImages = false)
     {
         return series.Select(s => ToResource(s, includeSeasonImages)).ToList();
     }
 
-    public static List<NzbDrone.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
+    public static List<Controllarr.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
     {
         return resources.Select(ToModel).ToList();
     }
@@ -246,8 +246,8 @@ public class AddAllPlatformsResource
     public int QualityProfileId { get; set; } = 1;
     public Language Language { get; set; } = Language.English;
     public MonitorTypes Monitor { get; set; } = MonitorTypes.All;
-    public NzbDrone.Core.Games.CollectionStrategy CollectionStrategy { get; set; } = NzbDrone.Core.Games.CollectionStrategy.OneGameOneRom;
-    public NzbDrone.Core.Games.RevisionPreference RevisionPreference { get; set; } = NzbDrone.Core.Games.RevisionPreference.LatestRevision;
+    public Controllarr.Core.Games.CollectionStrategy CollectionStrategy { get; set; } = Controllarr.Core.Games.CollectionStrategy.OneGameOneRom;
+    public Controllarr.Core.Games.RevisionPreference RevisionPreference { get; set; } = Controllarr.Core.Games.RevisionPreference.LatestRevision;
     public string? PinnedVersion { get; set; }
     public bool DiscCompression { get; set; } = true;
     public bool CartridgeCompression { get; set; } = true;

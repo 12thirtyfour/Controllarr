@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Platforms;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms
 {

@@ -1,4 +1,4 @@
-﻿namespace NzbDrone.Common.Http
+﻿namespace Controllarr.Common.Http
 {
     public sealed class HttpAccept
     {

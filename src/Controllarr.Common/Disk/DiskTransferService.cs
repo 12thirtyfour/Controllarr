@@ -2,11 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using Controllarr.Common.EnsureThat;
+using Controllarr.Common.Extensions;
 using NLog;
-using NzbDrone.Common.EnsureThat;
-using NzbDrone.Common.Extensions;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public interface IDiskTransferService
     {

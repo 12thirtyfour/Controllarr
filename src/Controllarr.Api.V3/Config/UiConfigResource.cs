@@ -1,5 +1,5 @@
+using Controllarr.Core.Configuration;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V3.Config
 {

@@ -1,11 +1,11 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Instrumentation;
 using Controllarr.Http;
 using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Instrumentation;
 
 namespace Controllarr.Api.V5.Logs
 {

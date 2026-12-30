@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
+using Controllarr.Common.Instrumentation;
 using NLog;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Common.TPL
+namespace Controllarr.Common.TPL
 {
     public static class TaskExtensions
     {

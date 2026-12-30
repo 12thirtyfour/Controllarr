@@ -1,7 +1,7 @@
 ﻿using System;
 using NLog;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     internal static class ExceptionFactory
     {

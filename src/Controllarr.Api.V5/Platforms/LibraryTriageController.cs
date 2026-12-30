@@ -1,6 +1,6 @@
+using Controllarr.Core.MediaFiles.Triage;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.MediaFiles.Triage;
 
 namespace Controllarr.Api.V5.Platforms
 {

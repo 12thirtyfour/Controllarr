@@ -1,7 +1,7 @@
-﻿using NLog;
-using NzbDrone.Common.Serializer;
+﻿using Controllarr.Common.Serializer;
+using NLog;
 
-namespace NzbDrone.Common.Instrumentation
+namespace Controllarr.Common.Instrumentation
 {
     public static class LogEventExtensions
     {

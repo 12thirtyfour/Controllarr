@@ -1,5 +1,5 @@
+using Controllarr.Core.RemotePathMappings;
 using Controllarr.Http.REST;
-using NzbDrone.Core.RemotePathMappings;
 
 namespace Controllarr.Api.V5.RemotePathMappings;
 

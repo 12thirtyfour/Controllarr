@@ -1,10 +1,10 @@
 using System;
 using System.IO;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Exceptions;
 using NLog;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Exceptions;
 
-namespace NzbDrone.Common.Processes
+namespace Controllarr.Common.Processes
 {
     public interface IProvidePidFile
     {

@@ -1,12 +1,12 @@
 using System;
 using System.Threading.Tasks;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
 
-namespace NzbDrone.Http.Authentication
+namespace Controllarr.Http.Authentication
 {
     public class UiAuthorizationPolicyProvider : IAuthorizationPolicyProvider
     {

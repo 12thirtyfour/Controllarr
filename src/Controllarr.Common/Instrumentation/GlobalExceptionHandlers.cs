@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using NLog;
 
-namespace NzbDrone.Common.Instrumentation
+namespace Controllarr.Common.Instrumentation
 {
     public static class GlobalExceptionHandlers
     {

@@ -1,8 +1,8 @@
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.Release;
+using Controllarr.Core.Languages;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Languages;
 
 namespace Controllarr.Api.V5.Parse;
 

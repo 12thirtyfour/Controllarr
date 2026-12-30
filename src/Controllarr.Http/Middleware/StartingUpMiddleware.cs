@@ -1,9 +1,9 @@
 using System.Text;
 using System.Threading.Tasks;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Serializer;
 using Controllarr.Http.Extensions;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Serializer;
 
 namespace Controllarr.Http.Middleware
 {

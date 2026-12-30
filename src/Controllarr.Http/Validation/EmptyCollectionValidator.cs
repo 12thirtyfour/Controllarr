@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
+using Controllarr.Common.Extensions;
 using FluentValidation.Validators;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Http.Validation
 {

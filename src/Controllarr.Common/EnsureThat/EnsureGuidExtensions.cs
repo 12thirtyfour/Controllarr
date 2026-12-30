@@ -1,8 +1,8 @@
 using System;
 using System.Diagnostics;
-using NzbDrone.Common.EnsureThat.Resources;
+using Controllarr.Common.EnsureThat.Resources;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     public static class EnsureGuidExtensions
     {

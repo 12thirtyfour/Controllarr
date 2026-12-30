@@ -1,7 +1,7 @@
+using Controllarr.Common.Serializer;
 using Newtonsoft.Json.Linq;
-using NzbDrone.Common.Serializer;
 
-namespace NzbDrone.Common.Instrumentation
+namespace Controllarr.Common.Instrumentation
 {
     public class CleansingJsonVisitor : JsonVisitor
     {

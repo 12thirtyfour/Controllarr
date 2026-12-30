@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
 
 namespace Controllarr.Api.V3.RomFiles
 {

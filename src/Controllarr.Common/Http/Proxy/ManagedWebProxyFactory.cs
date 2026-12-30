@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Net;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Cache;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Http.Proxy
+namespace Controllarr.Common.Http.Proxy
 {
     public interface ICreateManagedWebProxy
     {

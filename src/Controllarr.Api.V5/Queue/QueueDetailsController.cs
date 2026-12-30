@@ -1,19 +1,19 @@
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Download.Pending;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Queue;
 using Controllarr.Http;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Download.Pending;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Queue;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Queue
 {
     [V5ApiController("queue/details")]
-    public class QueueDetailsController : RestControllerWithSignalR<QueueResource, NzbDrone.Core.Queue.Queue>,
+    public class QueueDetailsController : RestControllerWithSignalR<QueueResource, Controllarr.Core.Queue.Queue>,
                                IHandle<QueueUpdatedEvent>, IHandle<PendingReleasesUpdatedEvent>
     {
         private readonly IQueueService _queueService;

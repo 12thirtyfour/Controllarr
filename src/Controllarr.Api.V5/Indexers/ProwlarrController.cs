@@ -1,6 +1,6 @@
+using Controllarr.Core.Indexers.Prowlarr;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Indexers.Prowlarr;
 
 namespace Controllarr.Api.V5.Indexers
 {

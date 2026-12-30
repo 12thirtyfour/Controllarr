@@ -1,13 +1,13 @@
+using Controllarr.Common.Crypto;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Backup;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Crypto;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Backup;
 
 namespace Controllarr.Api.V5.System.Backup;
 
@@ -127,17 +127,17 @@ public class BackupController : Controller
         });
     }
 
-    private string GetBackupPath(NzbDrone.Core.Backup.Backup backup)
+    private string GetBackupPath(Controllarr.Core.Backup.Backup backup)
     {
         return Path.Combine(_backupService.GetBackupFolder(backup.Type), backup.Name);
     }
 
-    private static int GetBackupId(NzbDrone.Core.Backup.Backup backup)
+    private static int GetBackupId(Controllarr.Core.Backup.Backup backup)
     {
         return HashConverter.GetHashInt31($"backup-{backup.Type}-{backup.Name}");
     }
 
-    private NzbDrone.Core.Backup.Backup? GetBackupById(int id)
+    private Controllarr.Core.Backup.Backup? GetBackupById(int id)
     {
         return _backupService.GetBackups().SingleOrDefault(b => GetBackupId(b) == id);
     }

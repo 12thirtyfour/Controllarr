@@ -3,7 +3,7 @@ using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 
-namespace NzbDrone.RuntimePatches
+namespace Controllarr.RuntimePatches
 {
     public static class RuntimePatcher
     {

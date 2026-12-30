@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
+using Controllarr.Common.Extensions;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Http.Middleware
 {

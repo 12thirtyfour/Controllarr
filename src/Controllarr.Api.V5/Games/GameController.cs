@@ -1,12 +1,12 @@
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Platforms;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Games;
 

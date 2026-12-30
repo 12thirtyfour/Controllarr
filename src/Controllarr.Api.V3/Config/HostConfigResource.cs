@@ -1,10 +1,10 @@
+using Controllarr.Common.Http.Proxy;
+using Controllarr.Core.Authentication;
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Security;
+using Controllarr.Core.Update;
 using Controllarr.Http.REST;
 using Controllarr.Http.Validation;
-using NzbDrone.Common.Http.Proxy;
-using NzbDrone.Core.Authentication;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Security;
-using NzbDrone.Core.Update;
 
 namespace Controllarr.Api.V3.Config
 {

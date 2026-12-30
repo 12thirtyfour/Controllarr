@@ -6,7 +6,7 @@ using NLog;
 using NLog.Targets;
 using NUnit.Framework;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public class ExceptionVerification : Target
     {

@@ -1,7 +1,7 @@
+using Controllarr.Core.Configuration;
+using Controllarr.Core.Languages;
 using Controllarr.Http;
 using FluentValidation;
-using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Languages;
 
 namespace Controllarr.Api.V5.Settings;
 

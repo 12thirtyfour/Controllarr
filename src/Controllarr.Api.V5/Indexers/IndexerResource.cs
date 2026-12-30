@@ -1,5 +1,5 @@
 using Controllarr.Api.V5.Provider;
-using NzbDrone.Core.Indexers;
+using Controllarr.Core.Indexers;
 
 namespace Controllarr.Api.V5.Indexers;
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace NzbDrone.Common
+namespace Controllarr.Common
 {
     public interface IServiceFactory
     {

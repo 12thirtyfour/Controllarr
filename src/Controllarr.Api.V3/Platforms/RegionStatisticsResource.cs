@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using NzbDrone.Core.PlatformStats;
+using Controllarr.Core.PlatformStats;
 
 namespace Controllarr.Api.V3.Platforms
 {

@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Http;
+using Controllarr.Core.Messaging.Commands;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Http;
-using NzbDrone.Core.Messaging.Commands;
 
 namespace Controllarr.Api.V5.Commands;
 

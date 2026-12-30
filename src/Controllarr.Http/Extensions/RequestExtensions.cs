@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Datastore;
 using Microsoft.AspNetCore.Http;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Datastore;
 
 namespace Controllarr.Http.Extensions
 {
@@ -104,7 +104,7 @@ namespace Controllarr.Http.Extensions
                 return controllarrSource;
             }
 
-            return NzbDrone.Common.Http.UserAgentParser.ParseSource(request.Headers["User-Agent"]);
+            return Controllarr.Common.Http.UserAgentParser.ParseSource(request.Headers["User-Agent"]);
         }
 
         public static void DisableCache(this IHeaderDictionary headers)

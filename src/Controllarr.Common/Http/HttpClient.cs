@@ -7,14 +7,14 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Controllarr.Common.Cache;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Http.Dispatchers;
+using Controllarr.Common.TPL;
 using NLog;
-using NzbDrone.Common.Cache;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Http.Dispatchers;
-using NzbDrone.Common.TPL;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public interface IHttpClient
     {

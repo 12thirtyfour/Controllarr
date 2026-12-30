@@ -2,9 +2,9 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Network
+namespace Controllarr.Common.Network
 {
     public static class IPNetworkParser
     {

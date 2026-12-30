@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using System.Linq;
+using Controllarr.Core.Games;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Test.Framework;
+using FizzWare.NBuilder;
+using FluentAssertions;
+using Moq;
+using NUnit.Framework;
+
+namespace Controllarr.Core.Test.PlatformTests.PlatformServiceTests
+{
+    [TestFixture]
+    public class UpdatePlatformFixture : CoreTest<PlatformService>
+    {
+        private Platform _fakeSeries;
+        private Platform _existingSeries;
+
+        [SetUp]
+        public void Setup()
+        {
+            _fakeSeries = Builder<Platform>.CreateNew().Build();
+            _existingSeries = Builder<Platform>.CreateNew().Build();
+
+            _fakeSeries.Seasons = new List<Region>
+            {
+                new Region { SeasonNumber = 1, Monitored = true },
+                new Region { SeasonNumber = 2, Monitored = true }
+            };
+
+            _existingSeries.Seasons = new List<Region>
+            {
+                new Region { SeasonNumber = 1, Monitored = true },
+                new Region { SeasonNumber = 2, Monitored = true }
+            };
+
+            Mocker.GetMock<ISeriesRepository>()
+                .Setup(s => s.Update(It.IsAny<Platform>()))
+                .Returns<Platform>(r => r);
+        }
+
+        private void GivenExistingSeries()
+        {
+            Mocker.GetMock<ISeriesRepository>()
+                  .Setup(s => s.Get(It.IsAny<int>()))
+                  .Returns(_existingSeries);
+        }
+
+        [Test]
+        public void should_not_update_episodes_if_season_hasnt_changed()
+        {
+            GivenExistingSeries();
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Never());
+        }
+
+        [Test]
+        public void should_update_series_when_it_changes()
+        {
+            GivenExistingSeries();
+            var seasonNumber = 1;
+            var monitored = false;
+
+            _fakeSeries.Seasons.Single(s => s.SeasonNumber == seasonNumber).Monitored = monitored;
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, seasonNumber, monitored), Times.Once());
+
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, It.IsAny<int>(), It.IsAny<bool>()), Times.Once());
+        }
+
+        [Test]
+        public void should_monitor_all_retail_seasons_and_episodes_when_series_monitored_becomes_true()
+        {
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 0, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 5, Monitored = false });
+            _fakeSeries.Seasons.Add(new Region { SeasonNumber = 6, Monitored = false });
+
+            _existingSeries.Monitored = false;
+            _fakeSeries.Monitored = true;
+            _fakeSeries.Seasons.ForEach(s => s.Monitored = false);
+
+            GivenExistingSeries();
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            _fakeSeries.Seasons.All(s => s.Monitored).Should().BeTrue();
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 0, true), Times.Once());
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 1, true), Times.Once());
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 2, true), Times.Once());
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 5, true), Times.Once());
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.SetEpisodeMonitoredBySeason(_fakeSeries.Id, 6, true), Times.Once());
+        }
+
+        [Test]
+        public void should_unmonitor_all_seasons_and_episodes_when_series_monitored_becomes_false()
+        {
+            _existingSeries.Monitored = true;
+            _fakeSeries.Monitored = false;
+
+            var fakeEpisodes = new List<Game>
+            {
+                new Game { Id = 10, PlatformId = _fakeSeries.Id, Monitored = true },
+                new Game { Id = 20, PlatformId = _fakeSeries.Id, Monitored = true }
+            };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
+                  .Returns(fakeEpisodes);
+
+            GivenExistingSeries();
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            _fakeSeries.Seasons.All(s => !s.Monitored).Should().BeTrue();
+            fakeEpisodes.All(e => !e.Monitored).Should().BeTrue();
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
+        }
+
+        [Test]
+        public void should_apply_1g1r_when_collection_strategy_changes_from_preservationist_to_1g1r()
+        {
+            _existingSeries.CollectionStrategy = CollectionStrategy.Preservationist;
+            _fakeSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
+
+            var usaEpV1 = new Game { Id = 1, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = true };
+            var usaEpV2 = new Game { Id = 2, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, PlatformId = _fakeSeries.Id, RegionNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = true };
+
+            var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
+                  .Returns(fakeEpisodes);
+
+            GivenExistingSeries();
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            usaEpV1.Monitored.Should().BeFalse();
+            usaEpV2.Monitored.Should().BeTrue();
+            eurEp.Monitored.Should().BeFalse();
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
+        }
+
+        [Test]
+        public void should_monitor_all_games_in_monitored_regions_when_collection_strategy_changes_from_1g1r_to_preservationist()
+        {
+            _existingSeries.CollectionStrategy = CollectionStrategy.OneGameOneRom;
+            _fakeSeries.CollectionStrategy = CollectionStrategy.Preservationist;
+
+            var usaEpV1 = new Game { Id = 1, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA)", FinaleType = "Retail (v1.0)", Monitored = false };
+            var usaEpV2 = new Game { Id = 2, PlatformId = _fakeSeries.Id, RegionNumber = 1, Title = "Super Mario World (USA) (Rev 1)", FinaleType = "Rev 1", Monitored = true };
+            var eurEp = new Game { Id = 3, PlatformId = _fakeSeries.Id, RegionNumber = 2, Title = "Super Mario World (Europe)", FinaleType = "Retail (v1.0)", Monitored = false };
+
+            var fakeEpisodes = new List<Game> { usaEpV1, usaEpV2, eurEp };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(_fakeSeries.Id))
+                  .Returns(fakeEpisodes);
+
+            GivenExistingSeries();
+
+            Subject.UpdateSeries(_fakeSeries);
+
+            usaEpV1.Monitored.Should().BeTrue();
+            usaEpV2.Monitored.Should().BeTrue();
+            eurEp.Monitored.Should().BeTrue();
+            Mocker.GetMock<IGameService>()
+                  .Verify(v => v.UpdateEpisodes(fakeEpisodes), Times.Once());
+        }
+    }
+}

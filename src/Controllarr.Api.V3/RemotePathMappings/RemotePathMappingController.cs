@@ -1,12 +1,12 @@
 using System.Collections.Generic;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.RemotePathMappings;
+using Controllarr.Core.Validation.Paths;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.RemotePathMappings;
-using NzbDrone.Core.Validation.Paths;
 
 namespace Controllarr.Api.V3.RemotePathMappings
 {

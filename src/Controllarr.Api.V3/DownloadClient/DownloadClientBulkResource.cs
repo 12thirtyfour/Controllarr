@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NzbDrone.Core.Download;
+using Controllarr.Core.Download;
 
 namespace Controllarr.Api.V3.DownloadClient
 {

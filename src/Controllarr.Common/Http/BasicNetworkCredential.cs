@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace NzbDrone.Common.Http
+namespace Controllarr.Common.Http
 {
     public class BasicNetworkCredential : NetworkCredential
     {

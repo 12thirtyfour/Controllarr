@@ -1,9 +1,9 @@
+using Controllarr.Core.Languages;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Languages;
 
 namespace Controllarr.Api.V5.Localization;
 

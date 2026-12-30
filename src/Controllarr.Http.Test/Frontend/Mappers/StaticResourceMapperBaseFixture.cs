@@ -1,10 +1,10 @@
 using System.IO;
+using Controllarr.Common.Disk;
 using Controllarr.Http.Frontend.Mappers;
+using Controllarr.Test.Common;
 using FluentAssertions;
 using NLog;
 using NUnit.Framework;
-using NzbDrone.Common.Disk;
-using NzbDrone.Test.Common;
 
 namespace Controllarr.Http.Test.Frontend.Mappers
 {

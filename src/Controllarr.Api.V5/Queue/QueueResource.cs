@@ -1,11 +1,11 @@
 using Controllarr.Api.V5.Games;
 using Controllarr.Api.V5.Platforms;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
+using Controllarr.Core.Queue;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Queue;
 
 namespace Controllarr.Api.V5.Queue
 {
@@ -17,7 +17,7 @@ namespace Controllarr.Api.V5.Queue
         public SeriesResource? Series { get; set; }
         public List<EpisodeResource>? Games { get; set; }
         public List<Language> Languages { get; set; } = [];
-        public QualityModel Quality { get; set; } = new(NzbDrone.Core.Qualities.Quality.Unknown);
+        public QualityModel Quality { get; set; } = new(Controllarr.Core.Qualities.Quality.Unknown);
         public decimal Size { get; set; }
         public string? Title { get; set; }
         public decimal SizeLeft { get; set; }
@@ -45,7 +45,7 @@ namespace Controllarr.Api.V5.Queue
 
     public static class QueueResourceMapper
     {
-        public static QueueResource ToResource(this NzbDrone.Core.Queue.Queue model, bool includeSeries, bool includeEpisodes)
+        public static QueueResource ToResource(this Controllarr.Core.Queue.Queue model, bool includeSeries, bool includeEpisodes)
         {
             var isFullSet = (model.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) || (model.Episodes?.Count ?? 0) > 50;
 
@@ -85,7 +85,7 @@ namespace Controllarr.Api.V5.Queue
             };
         }
 
-        public static List<QueueResource> ToResource(this IEnumerable<NzbDrone.Core.Queue.Queue> models, bool includeSeries, bool includeEpisode)
+        public static List<QueueResource> ToResource(this IEnumerable<Controllarr.Core.Queue.Queue> models, bool includeSeries, bool includeEpisode)
         {
             return models.Select((m) => ToResource(m, includeSeries, includeEpisode)).ToList();
         }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.Tags;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Tags;
 
 namespace Controllarr.Api.V3.Tags
 {

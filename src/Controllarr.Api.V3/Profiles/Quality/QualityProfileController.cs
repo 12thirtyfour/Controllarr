@@ -1,10 +1,10 @@
 using System.Collections.Generic;
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V3.Profiles.Quality
 {

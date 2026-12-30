@@ -1,4 +1,4 @@
-using NzbDrone.Core.Organizer;
+using Controllarr.Core.Organizer;
 
 namespace Controllarr.Api.V3.Config
 {

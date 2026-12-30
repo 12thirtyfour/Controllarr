@@ -1,8 +1,8 @@
+using Controllarr.Core.DecisionEngine;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Platforms;
+using Controllarr.Core.Profiles.Qualities;
 using Controllarr.Http.REST;
-using NzbDrone.Core.DecisionEngine;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Platforms;
-using NzbDrone.Core.Profiles.Qualities;
 
 namespace Controllarr.Api.V5.Release;
 

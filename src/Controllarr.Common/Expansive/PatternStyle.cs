@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace NzbDrone.Common.Expansive
+namespace Controllarr.Common.Expansive
 {
     internal class PatternStyle
     {

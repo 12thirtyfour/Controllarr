@@ -3,9 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.OAuth
+namespace Controllarr.Common.OAuth
 {
     public class WebParameterCollection : IList<WebParameter>
     {

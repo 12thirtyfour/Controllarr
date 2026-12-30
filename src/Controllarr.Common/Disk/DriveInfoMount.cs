@@ -1,7 +1,7 @@
 using System.IO;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public class DriveInfoMount : IMount
     {

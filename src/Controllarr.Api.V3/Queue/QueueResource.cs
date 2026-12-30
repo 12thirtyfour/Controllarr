@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Controllarr.Api.V3.Games;
 using Controllarr.Api.V3.Platforms;
+using Controllarr.Core.Download.TrackedDownloads;
+using Controllarr.Core.Indexers;
+using Controllarr.Core.Languages;
+using Controllarr.Core.Qualities;
+using Controllarr.Core.Queue;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Download.TrackedDownloads;
-using NzbDrone.Core.Indexers;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.Qualities;
-using NzbDrone.Core.Queue;
 
 #pragma warning disable CS0612
 namespace Controllarr.Api.V3.Queue
@@ -57,7 +57,7 @@ namespace Controllarr.Api.V3.Queue
 
     public static class QueueResourceMapper
     {
-        public static QueueResource ToResource(this NzbDrone.Core.Queue.Queue model, bool includeSeries, bool includeEpisode)
+        public static QueueResource ToResource(this Controllarr.Core.Queue.Queue model, bool includeSeries, bool includeEpisode)
         {
             if (model == null)
             {
@@ -107,7 +107,7 @@ namespace Controllarr.Api.V3.Queue
             };
         }
 
-        public static List<QueueResource> ToResource(this IEnumerable<NzbDrone.Core.Queue.Queue> models, bool includeSeries, bool includeEpisode)
+        public static List<QueueResource> ToResource(this IEnumerable<Controllarr.Core.Queue.Queue> models, bool includeSeries, bool includeEpisode)
         {
             return models.Select((m) => ToResource(m, includeSeries, includeEpisode)).ToList();
         }

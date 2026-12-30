@@ -1,5 +1,5 @@
 using Controllarr.Api.V5.Provider;
-using NzbDrone.Core.Download;
+using Controllarr.Core.Download;
 
 namespace Controllarr.Api.V5.DownloadClient;
 

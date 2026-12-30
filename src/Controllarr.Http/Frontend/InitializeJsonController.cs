@@ -1,11 +1,11 @@
 using System.Text;
+using Controllarr.Common;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Core.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Common;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Http.Frontend
 {

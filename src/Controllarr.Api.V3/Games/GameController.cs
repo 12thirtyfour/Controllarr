@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Platforms;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V3.Games
 {

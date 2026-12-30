@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using NzbDrone.Common.Disk;
-using NzbDrone.Common.EnsureThat.Resources;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.Disk;
+using Controllarr.Common.EnsureThat.Resources;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     [DebuggerStepThrough]
     public static class EnsureStringExtensions

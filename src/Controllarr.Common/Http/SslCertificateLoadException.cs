@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace NzbDrone.Common.Http;
+namespace Controllarr.Common.Http;
 
 public class SslCertificateLoadException : CryptographicException
 {

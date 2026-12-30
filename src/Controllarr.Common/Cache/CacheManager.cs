@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using NzbDrone.Common.EnsureThat;
+using Controllarr.Common.EnsureThat;
 
-namespace NzbDrone.Common.Cache
+namespace Controllarr.Common.Cache
 {
     public interface ICacheManager
     {

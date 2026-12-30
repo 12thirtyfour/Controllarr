@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using Controllarr.Common.EnsureThat;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Instrumentation;
 using NLog;
-using NzbDrone.Common.EnsureThat;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Common.Disk
+namespace Controllarr.Common.Disk
 {
     public abstract class DiskProviderBase : IDiskProvider
     {

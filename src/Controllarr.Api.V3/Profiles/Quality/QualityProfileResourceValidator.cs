@@ -1,5 +1,5 @@
+using Controllarr.Core.Qualities;
 using FluentValidation;
-using NzbDrone.Core.Qualities;
 
 namespace Controllarr.Api.V3.Profiles.Quality;
 

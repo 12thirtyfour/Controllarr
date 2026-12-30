@@ -1,6 +1,6 @@
-using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.PlatformStats;
-using NzbDrone.Core.Qualities;
+using Controllarr.Core.Parser.Model;
+using Controllarr.Core.PlatformStats;
+using Controllarr.Core.Qualities;
 
 namespace Controllarr.Api.V5.Platforms;
 

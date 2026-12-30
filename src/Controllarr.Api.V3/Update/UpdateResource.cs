@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Core.Update;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Update;
 
 namespace Controllarr.Api.V3.Update
 {

@@ -1,10 +1,10 @@
 using System.Reflection;
+using Controllarr.Core.Configuration;
 using Controllarr.Http.REST;
 using Controllarr.Http.REST.Attributes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Configuration;
 
 namespace Controllarr.Api.V5.Settings
 {

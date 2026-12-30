@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace NzbDrone.Common.TPL;
+namespace Controllarr.Common.TPL;
 
 public class LockByIdPool
 {

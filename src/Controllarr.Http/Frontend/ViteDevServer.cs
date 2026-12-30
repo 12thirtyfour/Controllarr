@@ -1,8 +1,8 @@
 using System;
 using System.Net.Http;
 using System.Threading.Tasks;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
 
 namespace Controllarr.Http.Frontend
 {

@@ -1,14 +1,14 @@
 using Controllarr.Api.V5.Platforms;
 using Controllarr.Api.V5.RomFiles;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.DecisionEngine.Specifications;
+using Controllarr.Core.Download;
+using Controllarr.Core.MediaFiles.Events;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.Platforms;
 using Controllarr.Http.REST;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.DecisionEngine.Specifications;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.MediaFiles.Events;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.Core.Platforms;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Api.V5.Games;
 
@@ -84,7 +84,7 @@ public abstract class GameControllerWithSignalR : RestControllerWithSignalR<Epis
 
         if (includeSeries || includeEpisodeFile || includeImages)
         {
-            var seriesDict = new Dictionary<int, NzbDrone.Core.Platforms.Platform>();
+            var seriesDict = new Dictionary<int, Controllarr.Core.Platforms.Platform>();
             for (var i = 0; i < episodes.Count; i++)
             {
                 var episode = episodes[i];

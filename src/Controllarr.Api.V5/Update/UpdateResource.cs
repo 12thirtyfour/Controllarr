@@ -1,5 +1,5 @@
+using Controllarr.Core.Update;
 using Controllarr.Http.REST;
-using NzbDrone.Core.Update;
 
 namespace Controllarr.Api.V5.Update
 {

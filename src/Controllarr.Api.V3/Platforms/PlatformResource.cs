@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.Extensions;
+using Controllarr.Core.Languages;
+using Controllarr.Core.MediaCover;
+using Controllarr.Core.Platforms;
 using Controllarr.Http.REST;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Core.Languages;
-using NzbDrone.Core.MediaCover;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms
 {
@@ -51,12 +51,12 @@ namespace Controllarr.Api.V3.Platforms
         public bool Monitored { get; set; }
         public NewItemMonitorTypes MonitorNewItems { get; set; }
 
-        public NzbDrone.Core.Games.CollectionStrategy CollectionStrategy { get; set; }
-        public NzbDrone.Core.Games.RevisionPreference RevisionPreference { get; set; }
+        public Controllarr.Core.Games.CollectionStrategy CollectionStrategy { get; set; }
+        public Controllarr.Core.Games.RevisionPreference RevisionPreference { get; set; }
         public string PinnedVersion { get; set; }
         public string PreferredArchiveFormat { get; set; }
         public bool PreferEncryptedRoms { get; set; }
-        public NzbDrone.Core.Games.EncryptionPreference EncryptionPreference { get; set; }
+        public Controllarr.Core.Games.EncryptionPreference EncryptionPreference { get; set; }
 
         public bool UseSceneNumbering { get; set; }
         public int Runtime { get; set; }
@@ -96,14 +96,14 @@ namespace Controllarr.Api.V3.Platforms
 
     public static class PlatformResourceMapper
     {
-        public static SeriesResource ToResource(this NzbDrone.Core.Platforms.Platform model, bool includeSeasonImages = false)
+        public static SeriesResource ToResource(this Controllarr.Core.Platforms.Platform model, bool includeSeasonImages = false)
         {
             if (model == null)
             {
                 return null;
             }
 
-            var verification = NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
+            var verification = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
                 model.CatalogId,
                 model.TitleSlug,
                 model.Title,
@@ -124,7 +124,7 @@ namespace Controllarr.Api.V3.Platforms
                        // SizeOnDisk
                        Status = model.Status,
                        Overview = string.IsNullOrWhiteSpace(model.Overview) || model.Overview.Contains(" hardware platform (", StringComparison.OrdinalIgnoreCase)
-                           ? (NzbDrone.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.CatalogId) ?? model.Overview)
+                           ? (Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformOverview(model.TitleSlug, model.CatalogId) ?? model.Overview)
                            : model.Overview,
 
                        // JsonClone
@@ -176,14 +176,14 @@ namespace Controllarr.Api.V3.Platforms
                    };
         }
 
-        public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource)
+        public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource)
         {
             if (resource == null)
             {
                 return null;
             }
 
-            return new NzbDrone.Core.Platforms.Platform
+            return new Controllarr.Core.Platforms.Platform
                    {
                        Id = resource.Id,
 
@@ -219,11 +219,11 @@ namespace Controllarr.Api.V3.Platforms
                        PreferredArchiveFormat = resource.PreferredArchiveFormat ?? resource.Certification,
                        UseSceneNumbering = resource.UseSceneNumbering,
                        PreferEncryptedRoms = resource.PreferEncryptedRoms || resource.UseSceneNumbering,
-                       EncryptionPreference = resource.EncryptionPreference != NzbDrone.Core.Games.EncryptionPreference.NotEncrypted
+                       EncryptionPreference = resource.EncryptionPreference != Controllarr.Core.Games.EncryptionPreference.NotEncrypted
                            ? resource.EncryptionPreference
                            : (resource.PreferEncryptedRoms || resource.UseSceneNumbering
-                               ? NzbDrone.Core.Games.EncryptionPreference.Encrypted
-                               : NzbDrone.Core.Games.EncryptionPreference.NotEncrypted),
+                               ? Controllarr.Core.Games.EncryptionPreference.Encrypted
+                               : Controllarr.Core.Games.EncryptionPreference.NotEncrypted),
 
                        CatalogId = resource.CatalogId,
                        FirstReleased = resource.FirstReleased,
@@ -243,7 +243,7 @@ namespace Controllarr.Api.V3.Platforms
                    };
         }
 
-        public static NzbDrone.Core.Platforms.Platform ToModel(this SeriesResource resource, NzbDrone.Core.Platforms.Platform series)
+        public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource, Controllarr.Core.Platforms.Platform series)
         {
             var updatedSeries = resource.ToModel();
 
@@ -252,12 +252,12 @@ namespace Controllarr.Api.V3.Platforms
             return series;
         }
 
-        public static List<SeriesResource> ToResource(this IEnumerable<NzbDrone.Core.Platforms.Platform> series, bool includeSeasonImages = false)
+        public static List<SeriesResource> ToResource(this IEnumerable<Controllarr.Core.Platforms.Platform> series, bool includeSeasonImages = false)
         {
             return series.Select(s => ToResource(s, includeSeasonImages)).ToList();
         }
 
-        public static List<NzbDrone.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
+        public static List<Controllarr.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
         {
             return resources.Select(ToModel).ToList();
         }

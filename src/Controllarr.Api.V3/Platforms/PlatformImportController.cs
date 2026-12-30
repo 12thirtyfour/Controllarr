@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using Controllarr.Core.Platforms;
 using Controllarr.Http;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Platforms;
 
 namespace Controllarr.Api.V3.Platforms
 {

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Controllarr.Common.EnvironmentInfo;
 using DryIoc;
-using NzbDrone.Common.EnvironmentInfo;
 
-namespace NzbDrone.Common.Composition.Extensions
+namespace Controllarr.Common.Composition.Extensions
 {
     public static class ServiceCollectionExtensions
     {

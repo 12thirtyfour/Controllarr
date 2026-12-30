@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using NzbDrone.Core.ThingiProvider;
+using Controllarr.Core.ThingiProvider;
 
 namespace Controllarr.Api.V3
 {

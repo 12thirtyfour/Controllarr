@@ -1,6 +1,6 @@
 using Controllarr.Api.V5.Provider;
-using NzbDrone.Core.Download;
-using NzbDrone.Core.Indexers;
+using Controllarr.Core.Download;
+using Controllarr.Core.Indexers;
 
 namespace Controllarr.Api.V5.DownloadClient;
 

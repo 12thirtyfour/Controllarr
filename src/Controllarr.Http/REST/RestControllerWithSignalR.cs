@@ -1,9 +1,9 @@
 using System.Reflection;
+using Controllarr.Core.Datastore;
+using Controllarr.Core.Datastore.Events;
+using Controllarr.Core.Messaging.Events;
+using Controllarr.SignalR;
 using Microsoft.AspNetCore.Mvc;
-using NzbDrone.Core.Datastore;
-using NzbDrone.Core.Datastore.Events;
-using NzbDrone.Core.Messaging.Events;
-using NzbDrone.SignalR;
 
 namespace Controllarr.Http.REST
 {

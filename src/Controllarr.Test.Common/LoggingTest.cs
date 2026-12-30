@@ -1,15 +1,15 @@
 using System;
 using System.IO;
+using Controllarr.Common.EnvironmentInfo;
+using Controllarr.Common.Extensions;
+using Controllarr.Common.Instrumentation;
 using NLog;
 using NLog.Config;
 using NLog.Targets;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
-using NzbDrone.Common.EnvironmentInfo;
-using NzbDrone.Common.Extensions;
-using NzbDrone.Common.Instrumentation;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public abstract class LoggingTest
     {

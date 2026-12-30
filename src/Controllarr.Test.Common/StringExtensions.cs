@@ -1,7 +1,7 @@
 ﻿using System.IO;
-using NzbDrone.Common.EnvironmentInfo;
+using Controllarr.Common.EnvironmentInfo;
 
-namespace NzbDrone.Test.Common
+namespace Controllarr.Test.Common
 {
     public static class StringExtensions
     {

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using NzbDrone.Common.EnsureThat.Resources;
+using Controllarr.Common.EnsureThat.Resources;
 
-namespace NzbDrone.Common.EnsureThat
+namespace Controllarr.Common.EnsureThat
 {
     public static class EnsureCollectionExtensions
     {

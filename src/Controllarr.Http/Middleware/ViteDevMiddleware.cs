@@ -2,10 +2,10 @@ using System;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Controllarr.Common.Extensions;
 using Controllarr.Http.Frontend;
 using Microsoft.AspNetCore.Http;
 using NLog;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Http.Middleware
 {

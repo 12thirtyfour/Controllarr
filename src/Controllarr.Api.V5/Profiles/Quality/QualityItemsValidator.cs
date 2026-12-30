@@ -1,6 +1,6 @@
+using Controllarr.Common.Extensions;
 using FluentValidation;
 using FluentValidation.Validators;
-using NzbDrone.Common.Extensions;
 
 namespace Controllarr.Api.V5.Profiles.Quality;
 
@@ -180,7 +180,7 @@ public class AllQualitiesValidator<T> : PropertyValidator
             }
         }
 
-        var allQualityIds = NzbDrone.Core.Qualities.Quality.All;
+        var allQualityIds = Controllarr.Core.Qualities.Quality.All;
 
         foreach (var quality in allQualityIds)
         {
