@@ -558,8 +558,6 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     path,
     pendingPath,
     statistics = {} as Statistics,
-    language,
-    originalLanguage,
     overview,
     images,
     seasons,
@@ -1060,30 +1058,6 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                         {revisionPreferenceLabel}
                       </span>
                     </Label>
-
-                    <Label
-                      className={styles.detailsLabel}
-                      title={translate('Language')}
-                      size={sizes.LARGE}
-                      icon={icons.LANGUAGE}
-                    >
-                      <span className={styles.languageName}>
-                        {language.name}
-                      </span>
-                    </Label>
-
-                    {originalLanguage?.name ? (
-                      <Label
-                        className={styles.detailsLabel}
-                        title={translate('OriginalLanguage')}
-                        size={sizes.LARGE}
-                        icon={icons.LANGUAGE}
-                      >
-                        <span className={styles.originalLanguageName}>
-                          {originalLanguage.name}
-                        </span>
-                      </Label>
-                    ) : null}
                   </div>
                 </div>
 

@@ -34,17 +34,6 @@ export const FILTERS: Filter[] = [
       },
     ],
   },
-  {
-    key: 'excludeSpecials',
-    label: () => translate('ExcludeSpecials'),
-    filters: [
-      {
-        key: 'includeSpecials',
-        value: [false],
-        type: 'equal',
-      },
-    ],
-  },
 ];
 
 export const FILTER_BUILDER: FilterBuilderProp<Game>[] = [
@@ -55,22 +44,10 @@ export const FILTER_BUILDER: FilterBuilderProp<Game>[] = [
     valueType: filterBuilderValueTypes.BOOL,
   },
   {
-    name: 'includeSpecials',
-    label: () => translate('IncludeSpecials'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.BOOL,
-  },
-  {
     name: 'platformIds',
     label: () => translate('Platform'),
     type: 'equal',
     valueType: filterBuilderValueTypes.SERIES,
-  },
-  {
-    name: 'seriesType',
-    label: () => translate('PlatformType'),
-    type: 'equal',
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
   },
   {
     name: 'seriesTags',

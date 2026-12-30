@@ -1,25 +1,19 @@
 import classNames from 'classnames';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Icon from 'Components/Icon';
 import IconButton from 'Components/Link/IconButton';
 import MonitorToggleButton from 'Components/MonitorToggleButton';
 import RelativeDateCell from 'Components/Table/Cells/RelativeDateCell';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
-import Popover from 'Components/Tooltip/Popover';
 import GameSearchCell from 'Game/GameSearchCell';
 import GameTitleLink from 'Game/GameTitleLink';
-import IndexerFlags from 'Game/IndexerFlags';
 import { icons } from 'Helpers/Props';
 import { useSingleSeries } from 'Platform/usePlatform';
-import RomFileLanguages from 'RomFile/RomFileLanguages';
 import { useRomFile } from 'RomFile/RomFileProvider';
 import { loadLocalLibretroConfig } from 'Settings/Libretro/LibretroSettings';
 import formatBytes from 'Utilities/Number/formatBytes';
-import formatRuntime from 'Utilities/Number/formatRuntime';
-import translate from 'Utilities/String/translate';
 import {
   getGameAchievementSummary,
   useRetroAchievementsLibraryVersion,
@@ -33,14 +27,8 @@ interface GameRowProps {
   romFileId?: number;
   monitored: boolean;
   regionNumber: number;
-  gameNumber: number;
-  absoluteGameNumber?: number;
-  sceneSeasonNumber?: number;
-  sceneGameNumber?: number;
-  sceneAbsoluteGameNumber?: number;
   releaseDate?: string;
   releaseDateUtc?: string;
-  runtime?: number;
   finaleType?: string;
   title: string;
   isSaving?: boolean;
@@ -67,7 +55,6 @@ function GameRow({
   regionNumber,
   releaseDate,
   releaseDateUtc,
-  runtime,
   finaleType,
   title,
   isSaving,
@@ -184,10 +171,6 @@ function GameRow({
               />
             </TableRowCell>
           );
-        }
-
-        if (name === 'gameNumber') {
-          return null;
         }
 
         if (name === 'title') {
@@ -337,49 +320,10 @@ function GameRow({
           );
         }
 
-        if (name === 'runtime') {
-          return (
-            <TableRowCell key={name} className={styles.runtime}>
-              {formatRuntime(runtime)}
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'languages') {
-          return (
-            <TableRowCell key={name} className={styles.languages}>
-              <RomFileLanguages romFileId={romFileId} />
-            </TableRowCell>
-          );
-        }
-
         if (name === 'size') {
           return (
             <TableRowCell key={name} className={styles.size}>
               {!!romFile?.size && formatBytes(romFile?.size)}
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'releaseGroup') {
-          return (
-            <TableRowCell key={name} className={styles.releaseGroup}>
-              {romFile?.releaseGroup}
-            </TableRowCell>
-          );
-        }
-
-        if (name === 'indexerFlags') {
-          return (
-            <TableRowCell key={name} className={styles.indexerFlags}>
-              {romFile?.indexerFlags ? (
-                <Popover
-                  anchor={<Icon name={icons.FLAG} kind="default" size={14} />}
-                  title={translate('IndexerFlags')}
-                  body={<IndexerFlags indexerFlags={romFile?.indexerFlags} />}
-                  position="left"
-                />
-              ) : null}
             </TableRowCell>
           );
         }

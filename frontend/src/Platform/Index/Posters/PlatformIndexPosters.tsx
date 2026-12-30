@@ -95,7 +95,6 @@ export default function PlatformIndexPosters({
     detailedProgressBar,
     showTitle,
     showMonitored,
-    showQualityProfile,
     showTags,
     size: posterSize,
   } = usePlatformPosterOptions();
@@ -142,7 +141,7 @@ export default function PlatformIndexPosters({
       heights.push(6 + 20 + gap);
     }
 
-    if (showMonitored || showQualityProfile) {
+    if (showMonitored) {
       heights.push(lineHeight);
     }
 
@@ -158,9 +157,7 @@ export default function PlatformIndexPosters({
         heights.push(lineHeight);
         break;
       case 'qualityProfileId':
-        if (!showQualityProfile) {
-          heights.push(lineHeight);
-        }
+        heights.push(lineHeight);
 
         break;
       case 'tags':
@@ -179,7 +176,6 @@ export default function PlatformIndexPosters({
     detailedProgressBar,
     showTitle,
     showMonitored,
-    showQualityProfile,
     showTags,
     sortKey,
     posterHeight,

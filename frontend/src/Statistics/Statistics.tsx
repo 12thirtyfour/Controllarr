@@ -10,6 +10,7 @@ import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
 import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import { align, kinds } from 'Helpers/Props';
+import usePlatform from 'Platform/usePlatform';
 import formatBytes from 'Utilities/Number/formatBytes';
 import roundNumber from 'Utilities/Number/roundNumber';
 import translate from 'Utilities/String/translate';
@@ -31,6 +32,7 @@ function Statistics() {
   const colors = useChartColors();
 
   const { data, isLoading, error } = useStatistics();
+  const { data: platforms } = usePlatform();
 
   const handleFilterSelect = useCallback((key: string | number) => {
     setStatisticsOption('selectedFilterKey', key);
@@ -98,57 +100,37 @@ function Statistics() {
     ];
   }, [data]);
 
-  const statusItems = useMemo<DoughnutChartItem[]>(() => {
+  const platformCompletionItems = useMemo<DoughnutChartItem[]>(() => {
     if (!data) {
       return [];
     }
+
+    const inProgress = Math.max(
+      0,
+      data.monitoredPlatformCount - data.completedPlatformCount
+    );
+    const unmonitored = Math.max(
+      0,
+      data.platformCount - data.monitoredPlatformCount
+    );
 
     return [
       {
-        label: translate('Continuing'),
-        value: data.continuingPlatformCount,
+        label: translate('Completed'),
+        value: data.completedPlatformCount,
         color: colors.successColor,
       },
       {
-        label: translate('Ended'),
-        value: data.endedPlatformCount,
+        label: translate('InProgress'),
+        value: inProgress,
         color: colors.bar,
       },
       {
-        label: translate('Upcoming'),
-        value: data.upcomingPlatformCount,
-        color: colors.warningColor,
-      },
-      {
-        label: translate('Deleted'),
-        value: data.deletedPlatformCount,
-        color: colors.dangerColor,
+        label: translate('Unmonitored'),
+        value: unmonitored,
+        color: colors.grayColor,
       },
     ];
-  }, [colors, data]);
-
-  const typeItems = useMemo<DoughnutChartItem[]>(() => {
-    if (!data) {
-      return [];
-    }
-
-    const items: DoughnutChartItem[] = [
-      {
-        label: translate('Standard'),
-        value: data.standardPlatformCount,
-        color: colors.bar,
-      },
-    ];
-
-    if (data.animePlatformCount > 0) {
-      items.push({
-        label: translate('Anime'),
-        value: data.animePlatformCount,
-        color: colors.palette[4],
-      });
-    }
-
-    return items;
   }, [colors, data]);
 
   const gameItems = useMemo<DoughnutChartItem[]>(() => {
@@ -158,10 +140,7 @@ function Statistics() {
 
     const otherCount = Math.max(
       0,
-      data.totalGameCount -
-        data.downloadedGameCount -
-        data.missingGameCount -
-        data.unreleasedGameCount
+      data.totalGameCount - data.downloadedGameCount - data.missingGameCount
     );
 
     return [
@@ -176,11 +155,6 @@ function Statistics() {
         color: colors.dangerColor,
       },
       {
-        label: translate('Unreleased'),
-        value: data.unreleasedGameCount,
-        color: colors.palette[6],
-      },
-      {
         label: translate('Unmonitored'),
         value: otherCount,
         color: colors.grayColor,
@@ -188,21 +162,52 @@ function Statistics() {
     ];
   }, [colors, data]);
 
-  const qualityItems = useMemo<BarChartItem[]>(() => {
-    if (!data) {
-      return [];
-    }
-
-    return data.qualityStatistics.map((quality) => {
-      return {
-        label: quality.quality.name,
-        value: quality.romFileCount ?? 0,
+  const topPlatformsBySize = useMemo<BarChartItem[]>(() => {
+    return [...platforms]
+      .filter((p) => (p.statistics?.sizeOnDisk ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (b.statistics?.sizeOnDisk ?? 0) - (a.statistics?.sizeOnDisk ?? 0)
+      )
+      .slice(0, 10)
+      .map((p) => ({
+        label: p.title,
+        value: p.statistics?.sizeOnDisk ?? 0,
         tooltipLines: [
-          `${translate('SizeOnDisk')}: ${formatBytes(quality.sizeOnDisk ?? 0)}`,
+          `${translate('SizeOnDisk')}: ${formatBytes(
+            p.statistics?.sizeOnDisk ?? 0
+          )}`,
+          `${translate('RomFiles')}: ${(
+            p.statistics?.romFileCount ?? 0
+          ).toLocaleString()}`,
+          `${translate('Completed')}: ${roundNumber(
+            p.statistics?.percentOfGames ?? 0
+          )}%`,
         ],
-      };
-    });
-  }, [data]);
+      }));
+  }, [platforms]);
+
+  const topPlatformsByRoms = useMemo<BarChartItem[]>(() => {
+    return [...platforms]
+      .filter((p) => (p.statistics?.romFileCount ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (b.statistics?.romFileCount ?? 0) - (a.statistics?.romFileCount ?? 0)
+      )
+      .slice(0, 10)
+      .map((p) => ({
+        label: p.title,
+        value: p.statistics?.romFileCount ?? 0,
+        tooltipLines: [
+          `${translate('RomFiles')}: ${(
+            p.statistics?.romFileCount ?? 0
+          ).toLocaleString()}`,
+          `${translate('SizeOnDisk')}: ${formatBytes(
+            p.statistics?.sizeOnDisk ?? 0
+          )}`,
+        ],
+      }));
+  }, [platforms]);
 
   const tagItems = useMemo<BarChartItem[]>(() => {
     if (!data) {
@@ -258,23 +263,27 @@ function Statistics() {
 
             <div className={styles.charts}>
               <DoughnutChart
-                title={translate('PlatformsByStatus')}
-                items={statusItems}
-              />
-
-              <DoughnutChart
-                title={translate('PlatformType')}
-                items={typeItems}
+                title={translate('Platforms')}
+                items={platformCompletionItems}
               />
 
               <DoughnutChart title={translate('Games')} items={gameItems} />
             </div>
 
             <div className={styles.charts}>
-              <BarChart
-                title={translate('GameQualities')}
-                items={qualityItems}
-              />
+              {topPlatformsBySize.length ? (
+                <BarChart
+                  title="Top Platforms by Size"
+                  items={topPlatformsBySize}
+                />
+              ) : null}
+
+              {topPlatformsByRoms.length ? (
+                <BarChart
+                  title="Top Platforms by ROM Files"
+                  items={topPlatformsByRoms}
+                />
+              ) : null}
 
               {tagItems.length ? (
                 <BarChart title={translate('PlatformTags')} items={tagItems} />

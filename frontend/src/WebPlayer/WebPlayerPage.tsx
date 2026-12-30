@@ -448,7 +448,7 @@ function WebPlayerPage() {
             )}
             onClick={handleLaunchDesktopPress}
           >
-            <Icon name={icons.SERIES_CONTINUING} size={13} />
+            <Icon name={icons.PLAY} size={13} />
             <span>Launch in Desktop RetroArch</span>
           </button>
           <button
@@ -502,7 +502,7 @@ function WebPlayerPage() {
             )}
             onClick={handleLaunchDesktopPress}
           >
-            <Icon name={icons.SERIES_CONTINUING} size={13} />
+            <Icon name={icons.PLAY} size={13} />
             <span>Launch in Desktop RetroArch</span>
           </button>
           <button
@@ -533,7 +533,7 @@ function WebPlayerPage() {
           <div className={styles.headerBar}>
             <div className={styles.titleGroup}>
               <div className={styles.titleRow}>
-                <Icon name={icons.SERIES_CONTINUING} size={18} />
+                <Icon name={icons.PLAY} size={18} />
                 <h1 className={styles.gameTitle}>
                   {descriptor?.gameTitle || `Game #${gameIdParam}`}
                 </h1>

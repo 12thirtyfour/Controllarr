@@ -159,18 +159,6 @@ const FILTER_PREDICATES = {
     return predicate(languageName, filterValue);
   },
 
-  releaseGroups: (item: Series, filterValue: string[], type: FilterType) => {
-    const releaseGroups = item.statistics?.releaseGroups ?? [];
-    const predicate = getFilterTypePredicate(type);
-    return predicate(releaseGroups, filterValue);
-  },
-
-  releaseTypes: (item: Series, filterValue: string[], type: FilterType) => {
-    const releaseTypes = item.statistics?.releaseTypes ?? [];
-    const predicate = getFilterTypePredicate(type);
-    return predicate(releaseTypes, filterValue);
-  },
-
   romFileQualities: (item: Series, filterValue: number[], type: FilterType) => {
     const romFileQualities = (item.statistics?.romFileQualities ?? []).map(
       (q) => q.id
@@ -241,12 +229,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
     label: () => translate('Monitored'),
     type: filterBuilderTypes.EXACT,
     valueType: filterBuilderValueTypes.BOOL,
-  },
-  {
-    name: 'seriesType',
-    label: () => translate('Type'),
-    type: filterBuilderTypes.EXACT,
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
   },
   {
     name: 'title',
@@ -330,17 +312,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Series>[] = [
 
       return languageList.sort(sortByProp('name'));
     },
-  },
-  {
-    name: 'releaseGroups',
-    label: () => translate('ReleaseGroups'),
-    type: filterBuilderTypes.ARRAY,
-  },
-  {
-    name: 'releaseTypes',
-    label: () => translate('ReleaseTypes'),
-    type: filterBuilderTypes.ARRAY,
-    valueType: filterBuilderValueTypes.RELEASE_TYPES,
   },
   {
     name: 'ratings',

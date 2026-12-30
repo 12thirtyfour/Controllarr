@@ -50,7 +50,6 @@ function PlatformIndexPosterOptionsModalContent({
     size,
     showTitle,
     showMonitored,
-    showQualityProfile,
     showTags,
     showSearchAction,
   } = usePlatformPosterOptions();
@@ -110,17 +109,6 @@ function PlatformIndexPosterOptionsModalContent({
               type={inputTypes.CHECK}
               name="showMonitored"
               value={showMonitored}
-              onChange={onPosterOptionChange}
-            />
-          </FormRow>
-
-          <FormRow>
-            <FormLabel>{translate('ShowQualityProfile')}</FormLabel>
-            <FormInputHelpText text={translate('ShowQualityProfileHelpText')} />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="showQualityProfile"
-              value={showQualityProfile}
               onChange={onPosterOptionChange}
             />
           </FormRow>

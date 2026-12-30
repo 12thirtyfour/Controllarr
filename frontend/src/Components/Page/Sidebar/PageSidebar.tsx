@@ -6,7 +6,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import ReactDOM from 'react-dom';
 import { useLocation } from 'react-router';
 import QueueStatus from 'Activity/Queue/Status/QueueStatus';
 import {
@@ -59,13 +58,7 @@ const GROUPS: SidebarGroup[] = [
     label: () => translate('Platforms'),
     items: [
       {
-        iconName: icons.HOME,
-        title: () => translate('Home'),
-        to: '/',
-        isHidden: true,
-      },
-      {
-        iconName: icons.SERIES_CONTINUING,
+        iconName: icons.FOLDER,
         title: () => 'Library',
         to: '/platforms',
         children: [
@@ -92,12 +85,6 @@ const GROUPS: SidebarGroup[] = [
         iconName: icons.WARNING,
         title: () => translate('Wanted'),
         to: '/wanted/missing',
-        children: [
-          {
-            title: () => translate('Missing'),
-            to: '/wanted/missing',
-          },
-        ],
       },
     ],
   },
@@ -218,7 +205,7 @@ function PageSidebar() {
   const isSidebarVisible = useAppValue('isSidebarVisible');
   const isSmallScreen = useAppDimension('isSmallScreen');
   const location = useLocation();
-  const sidebarRef = useRef(null);
+  const sidebarRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>();
   const wasSidebarVisible = usePrevious(isSidebarVisible);
@@ -266,7 +253,7 @@ function PageSidebar() {
 
   const handleWindowClick = useCallback(
     (event: MouseEvent) => {
-      const sidebar = ReactDOM.findDOMNode(sidebarRef.current);
+      const sidebar = sidebarRef.current;
       const toggleButton = document.getElementById('sidebar-toggle-button');
       const target = event.target;
 

@@ -15,7 +15,6 @@ export interface SeriesOptions {
     size: 'small' | 'medium' | 'large';
     showTitle: boolean;
     showMonitored: boolean;
-    showQualityProfile: boolean;
     showTags: boolean;
     showSearchAction: boolean;
     showStatuses: ShowStatusMode[];
@@ -24,7 +23,6 @@ export interface SeriesOptions {
     detailedProgressBar: boolean;
     size: 'small' | 'medium' | 'large';
     showMonitored: boolean;
-    showQualityProfile: boolean;
     showAdded: boolean;
     showSeasonCount: boolean;
     showPath: boolean;
@@ -52,7 +50,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         size: 'large',
         showTitle: false,
         showMonitored: true,
-        showQualityProfile: false,
         showTags: false,
         showSearchAction: false,
         showStatuses: ['deleted'],
@@ -61,7 +58,6 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
         detailedProgressBar: false,
         size: 'medium',
         showMonitored: true,
-        showQualityProfile: false,
         showAdded: false,
         showSeasonCount: false,
         showPath: false,

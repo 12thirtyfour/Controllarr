@@ -20,11 +20,6 @@ interface MissingRowProps {
   platformId: number;
   romFileId?: number;
   regionNumber: number;
-  gameNumber: number;
-  absoluteGameNumber?: number;
-  sceneSeasonNumber?: number;
-  sceneGameNumber?: number;
-  sceneAbsoluteGameNumber?: number;
   releaseDate?: string;
   releaseDateUtc?: string;
   lastSearchTime?: string;
@@ -94,10 +89,6 @@ function MissingRow({
               {formatRegion(regionNumber, true)}
             </TableRowCell>
           );
-        }
-
-        if (name === 'game') {
-          return null;
         }
 
         if (name === 'games.title') {

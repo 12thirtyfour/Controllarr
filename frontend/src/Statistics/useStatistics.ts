@@ -79,12 +79,6 @@ export const FILTER_BUILDER: FilterBuilderProp<Statistics>[] = [
     valueType: filterBuilderValueTypes.BOOL,
   },
   {
-    name: 'seriesType',
-    label: () => translate('PlatformType'),
-    type: 'exact',
-    valueType: filterBuilderValueTypes.SERIES_TYPES,
-  },
-  {
     name: 'tags',
     label: () => translate('Tags'),
     type: 'array',

@@ -39,15 +39,11 @@
   * `InteractiveSearch`: expose `TableOptionsModal` trigger so users can hide irrelevant columns (`Peers` for IA/Usenet, `IndexerFlags`).
   * `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
 
-### 3. Video/TV Holdovers & Dead Code Removal
-* Remove orphaned `frontend/src/Settings/MetadataSource/` (redirects to `/settings/metadata`) and `frontend/src/ImportFolder/` (0 imports).
-* Remove `seasonSearchMaximumSingleGameAge` ("Maximum Single Game Age") from Indexer modals, bulk editor, and DTOs.
-* Replace TV-lifecycle `Statistics` charts (`PlatformsByStatus`, `PlatformType`, `Unreleased`, `GameQualities`) with ROM-centric metrics (Verified vs Triage, Cartridge vs Optical Disc, Top Platforms by Size/Completion %, BIOS readiness).
-* Replace TV-episode `ParseResult.tsx` fields (`GameNumbers`, `AbsoluteGameNumbers`, `Special`, `FullRegion`/`fullSeason`, `MultiRegion`, `PartialRegion`, `ReleaseGroup`) with ROM parser fields (region tags, revision, disc number, format, CRC32, dump flags).
-* Flatten the redundant 1-item `Wanted → Missing` sidebar submenu, remove dead hidden `Home` (`/`) sidebar item, and remove `Wanted/Missing` TV filters (`excludeSpecials`/`includeSpecials`, `seriesType`) and scene props (`sceneSeasonNumber`, `sceneGameNumber`, `sceneAbsoluteGameNumber`, `absoluteGameNumber`).
-* Clean TV columns/fields across Library views: `Network` in `GameSummary.tsx`; `Language`/`OriginalLanguage` hero chips on `PlatformDetails.tsx`; unused `gameNumber`/`runtime`/`releaseGroup`/`indexerFlags` columns in `GameRow.tsx`; dead `ShowQualityProfile` toggle and `showStatuses` in `PlatformIndex`; `seriesType`/`releaseGroups`/`releaseTypes` in `Platform/usePlatform.ts`; `PlatformIndexFooterEnded` legend.
-* Remove dead TV types/fields and icons: `Quality.resolution`/`minSize`/`maxSize`/`preferredSize` & `Revision.isRepack`/`real` in `Quality/Quality.ts`; `allowFingerprinting`/`seasonPackUpgrade*` in `useMediaManagementSettings.ts`; `animeGameFormat`/`multiGameStyle`/`unlicensedFolderFormat` in `useNamingSettings.ts`; `firstDayOfWeek` in `useUiSettings.ts`; `onSeriesAdd`/`onSeriesDelete`/`supportsOnSeries*` notification props; `isDaily`/`isAbsoluteNumbering`/`isPossibleSpecialGame`/`seasonPack` in `InteractiveSearch`/`InteractiveImport`; `filterBuilderValueTypes.SERIES`/`excludeUnknownSeriesItems` in Activity stores; `icons.SERIES_CONTINUING` usages; video holdover copy in `en.json` (`"(ex. for transcoding)"`, `"(.nfo will be imported as .nfo-orig)"`, `WhyCantIFindMyShow`).
-* Clean up `PageSidebar.tsx` mobile `ReactDOM.findDOMNode` usage and `InteractiveImportModalContent.tsx` duplicate `!isFetching && !isFetching`.
+### 3. Video/TV Holdovers & Dead Code Removal *(Remaining Deferred Items)*
+* Consolidate `frontend/src/Settings/MetadataSource/` into `Settings/Metadata/` (still actively imported for metadata language settings).
+* Consolidate/remove `frontend/src/ImportFolder/useImportFolders.ts` (still actively imported by `ImportPlatform.tsx`).
+* Clean remaining internal TV identifiers (`onSeriesAdd`/`onSeriesDelete`/`supportsOnSeries*` notification props, `isDaily`/`isAbsoluteNumbering`/`isPossibleSpecialGame`/`seasonPack` in `InteractiveSearch`/`InteractiveImport`, `filterBuilderValueTypes.SERIES`/`excludeUnknownSeriesItems` in Activity stores, backend `seasonSearchMaximumSingleGameAge` DTO field).
+* Clean `PlatformIndexFooterEnded` legend text and `PlatformIndex` `showStatuses`.
 
 ### 4. High-Value ROM/Gaming UX Additions
 * In-platform quick search/filter bar (title, Owned/Missing/Queued, Verified, RetroAchievements, Retail-only) and optional box-art grid view in `PlatformDetails.tsx`.

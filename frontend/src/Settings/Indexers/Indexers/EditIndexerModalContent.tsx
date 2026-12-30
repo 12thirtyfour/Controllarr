@@ -65,7 +65,6 @@ function EditIndexerModalContent({
     tags,
     fields,
     priority,
-    seasonSearchMaximumSingleGameAge,
   } = item;
   const providerName = name?.value || implementationName;
 
@@ -219,23 +218,6 @@ function EditIndexerModalContent({
               min={1}
               max={50}
               {...priority}
-              onChange={handleInputChange}
-            />
-          </FormRow>
-
-          <FormRow advancedSettings={showAdvancedSettings} isAdvanced={true}>
-            <FormLabel>{translate('MaximumSingleGameAge')}</FormLabel>
-
-            <FormInputHelpText
-              text={translate('MaximumSingleGameAgeHelpText')}
-            />
-
-            <FormInput
-              type={inputTypes.NUMBER}
-              name="seasonSearchMaximumSingleGameAge"
-              min={0}
-              unit="days"
-              {...seasonSearchMaximumSingleGameAge}
               onChange={handleInputChange}
             />
           </FormRow>

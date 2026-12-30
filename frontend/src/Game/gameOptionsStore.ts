@@ -1,8 +1,5 @@
-import { createElement } from 'react';
-import Icon from 'Components/Icon';
 import Column from 'Components/Table/Column';
 import { createOptionsStore } from 'Helpers/Hooks/useOptionsStore';
-import { icons } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import translate from 'Utilities/String/translate';
 
@@ -13,7 +10,7 @@ interface GameSelectOptions {
 }
 
 const { useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<GameSelectOptions>('rom_game_options_v4', () => {
+  createOptionsStore<GameSelectOptions>('rom_game_options_v5', () => {
     return {
       sortKey: 'title',
       sortDirection: 'ascending',
@@ -73,20 +70,6 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           label: () => translate('Size'),
           isVisible: true,
           isSortable: true,
-        },
-        {
-          name: 'releaseGroup',
-          label: () => translate('ReleaseGroup'),
-          isVisible: false,
-        },
-        {
-          name: 'indexerFlags',
-          columnLabel: () => translate('IndexerFlags'),
-          label: createElement(Icon, {
-            name: icons.FLAG,
-            title: () => translate('IndexerFlags'),
-          }),
-          isVisible: false,
         },
         {
           name: 'status',

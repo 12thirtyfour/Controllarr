@@ -37,7 +37,7 @@ function buildSections(): SectionEntry[] {
     },
     {
       to: '/settings/collection',
-      iconName: icons.SERIES_CONTINUING,
+      iconName: icons.FOLDER,
       title: 'Collection Settings',
       summary:
         'Configure collection strategy (1G1R vs. Completionist), revision priority, unofficial content defaults, and region ordering',
@@ -88,7 +88,7 @@ function buildSections(): SectionEntry[] {
     },
     {
       to: '/settings/libretro',
-      iconName: icons.SERIES_CONTINUING,
+      iconName: icons.PLAY,
       title: translate('Libretro'),
       summary: translate('LibretroSettingsSummary'),
     },

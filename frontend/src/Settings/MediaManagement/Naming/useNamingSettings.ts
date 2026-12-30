@@ -13,24 +13,18 @@ export interface NamingSettingsModel {
   replaceIllegalCharacters: boolean;
   colonReplacementFormat: number;
   customColonReplacementFormat: string;
-  multiGameStyle: number;
   standardGameFormat: string;
   discGameFormat: string;
-  animeGameFormat: string;
   platformFolderFormat: string;
   regionFolderFormat: string;
-  unlicensedFolderFormat: string;
 }
 
 export interface NamingExamples {
   singleGameExample: string;
   multiGameExample: string;
   discGameExample: string;
-  animeGameExample: string;
-  animeMultiGameExample: string;
   platformFolderExample: string;
   regionFolderExample: string;
-  unlicensedFolderExample: string;
 }
 
 export const useNamingSettings = () => {

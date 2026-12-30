@@ -6,6 +6,15 @@ All notable changes to **Controllarr** are documented in this file.
 
 ## 2026-12-30
 
+### Removed & Cleaned Up
+- **Frontend Audit Category 3 — Video/TV Holdovers & Dead Code Removal (`Statistics.tsx`, `useStatistics.ts`, `ParseResult.tsx`, `PageSidebar.tsx`, `useMissing.tsx`, `MissingRow.tsx`, `GameSummary.tsx`, `PlatformDetails.tsx`, `GameRow.tsx`, `gameOptionsStore.ts`, `platformOptionsStore.ts`, `PlatformIndex*`, `usePlatform.ts`, `EditIndexerModalContent.tsx`, `ManageIndexers*`, `Quality.ts`, `useMediaManagementSettings.ts`, `useNamingSettings.ts`, `NamingModal.tsx`, `useUiSettings.ts`, `icons.ts`, `Settings.tsx`, `WebPlayerPage.tsx`, `en.json`)**:
+  - Replaced TV-lifecycle `Statistics` charts (`Continuing`/`Ended`/`Upcoming`/`Deleted`, `Standard`/`Anime`, `Unreleased`, `GameQualities`) with ROM-centric charts (Platform Completion, Games, Top Platforms by Size, and Top Platforms by ROM Files).
+  - Removed TV-episode parser fields (`ReleaseGroup`, `GameNumbers`, `AbsoluteGameNumbers`, `Special`, `FullRegion`, `MultiRegion`, `PartialRegion`) from `ParseResult.tsx`.
+  - Removed `seasonSearchMaximumSingleGameAge` ("Maximum Single Game Age") from Indexer edit and bulk-manage modals/tables.
+  - Flattened the redundant 1-item `Wanted → Missing` sidebar submenu, removed the hidden dead `Home` item, replaced `ReactDOM.findDOMNode` with a typed `HTMLDivElement` ref in `PageSidebar.tsx`, and removed `excludeSpecials`/`includeSpecials`/`seriesType` filters and scene props from `Wanted/Missing`.
+  - Removed `Network` from `GameSummary`, `Language`/`OriginalLanguage` hero chips from `PlatformDetails`, `gameNumber`/`runtime`/`releaseGroup`/`indexerFlags` from `GameRow`/`gameOptionsStore` (`rom_game_options_v5`), dead `showQualityProfile` poster/overview toggles, and `seriesType`/`releaseGroups`/`releaseTypes` from `usePlatform.ts`.
+  - Removed dead TV fields (`Quality.resolution`/`minSize`/`maxSize`/`preferredSize`, `Revision.isRepack`/`real`, `allowFingerprinting`, `seasonPackUpgrade*`, `animeGameFormat`/`multiGameStyle`/`unlicensedFolderFormat`, `firstDayOfWeek`), replaced `icons.SERIES_CONTINUING` with `icons.FOLDER`/`icons.PLAY`, deleted orphaned `ImportFolder/*.module.css.d.ts` files, and updated video holdover help text in `en.json`.
+
 ### Fixed
 - **Frontend Audit Category 2 — Wave A Bugfixes & Quick Wins (`InteractiveImportModalContent.tsx`, `InteractiveImportRow.tsx`, `OverrideMatchModalContent.tsx`, `UISettings.tsx`, `BlocklistDetailsModal.tsx`, `AppUpdatedModalContent.tsx`, `InteractiveSearchRow.tsx`, `QueueRow.tsx`, `ProtocolLabel.tsx`, `ProtocolLabel.module.css`, `Naming.tsx`, `WebPlayerPage.tsx`, `PageHeaderActionsMenu.tsx`, `SetupWizardModalContent.tsx`, `useRootFolders.ts`, `ProwlarrSyncModalContent.tsx`, `Tag.tsx`, `HealthItemLink.tsx`, `missingOptionsStore.ts`, `MissingRow.tsx`, localization JSONs)**:
   - Removed the hidden `quality` validation trap that blocked Interactive Import and Override Match submissions after the Quality selector was removed.

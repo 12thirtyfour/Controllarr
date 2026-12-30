@@ -120,7 +120,6 @@ export interface UiSettingsModel {
   longDateFormat: string;
   timeFormat: string;
   timeZone: string;
-  firstDayOfWeek: number;
   enableColorImpairedMode: boolean;
   uiLanguage: number;
   consoleRegion: string;

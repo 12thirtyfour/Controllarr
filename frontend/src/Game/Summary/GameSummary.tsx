@@ -90,7 +90,6 @@ function GameSummary({
   const queryClient = useQueryClient();
   const series = useSingleSeries(platformId) as Series;
   const platformTitle = series?.title;
-  const { network } = series;
 
   const {
     title = '',
@@ -314,16 +313,6 @@ function GameSummary({
                 {finaleType || 'Retail (v1.0)'}
               </Label>
             </div>
-
-            {network ? (
-              <div className={styles.metaItem}>
-                <span className={styles.metaLabel}>{translate('Network')}</span>
-
-                <Label outline={true} size={sizes.MEDIUM}>
-                  {network}
-                </Label>
-              </div>
-            ) : null}
 
             {isSameDevAndPub ? (
               <div className={styles.metaItem}>

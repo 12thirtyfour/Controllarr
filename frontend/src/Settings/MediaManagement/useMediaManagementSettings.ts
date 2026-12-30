@@ -24,9 +24,6 @@ export interface MediaManagementSettingsModel {
   chownGroup: string;
   recycleBin: string;
   recycleBinCleanupDays: number;
-  allowFingerprinting: string;
-  seasonPackUpgrade: string;
-  seasonPackUpgradeThreshold: number;
   autoDownloadRequiredBios: boolean;
   hiddenRegions?: string;
   gitHubToken?: string;

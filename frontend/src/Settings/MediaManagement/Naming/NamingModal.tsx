@@ -243,10 +243,8 @@ export interface NamingModalOptions {
         NamingSettingsModel,
         | 'standardGameFormat'
         | 'discGameFormat'
-        | 'animeGameFormat'
         | 'platformFolderFormat'
         | 'regionFolderFormat'
-        | 'unlicensedFolderFormat'
       >
     | 'unifiedPathFormat'
     | 'discPathFormat';

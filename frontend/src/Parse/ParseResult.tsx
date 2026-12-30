@@ -24,15 +24,8 @@ function ParseResult(props: ParseResultProps) {
     releaseTitle,
     platformTitle,
     platformTitleInfo,
-    releaseGroup,
     releaseHash,
     regionNumber,
-    gameNumbers,
-    absoluteGameNumbers,
-    special,
-    fullSeason,
-    isMultiSeason,
-    isPartialSeason,
     releaseDate,
   } = parsedGameInfo;
 
@@ -66,11 +59,6 @@ function ParseResult(props: ParseResultProps) {
         />
 
         <ParseResultItem
-          title={translate('ReleaseGroup')}
-          data={releaseGroup ?? '-'}
-        />
-
-        <ParseResultItem
           title={translate('ReleaseHash')}
           data={releaseHash ? releaseHash : '-'}
         />
@@ -82,52 +70,17 @@ function ParseResult(props: ParseResultProps) {
             <ParseResultItem
               title={translate('Region')}
               data={
-                regionNumber == null ||
-                (regionNumber === 0 && absoluteGameNumbers.length)
+                regionNumber == null
                   ? '-'
                   : formatSeason(regionNumber) ?? regionNumber
               }
-            />
-
-            <ParseResultItem
-              title={translate('GameNumbers')}
-              data={gameNumbers.join(', ') || '-'}
-            />
-
-            <ParseResultItem
-              title={translate('AbsoluteGameNumbers')}
-              data={
-                absoluteGameNumbers.length
-                  ? absoluteGameNumbers.join(', ')
-                  : '-'
-              }
-            />
-
-            <ParseResultItem
-              title={translate('ReleaseDate')}
-              data={releaseDate ?? '-'}
             />
           </div>
 
           <div className={styles.column}>
             <ParseResultItem
-              title={translate('Special')}
-              data={special ? translate('True') : translate('False')}
-            />
-
-            <ParseResultItem
-              title={translate('FullRegion')}
-              data={fullSeason ? translate('True') : translate('False')}
-            />
-
-            <ParseResultItem
-              title={translate('MultiRegion')}
-              data={isMultiSeason ? translate('True') : translate('False')}
-            />
-
-            <ParseResultItem
-              title={translate('PartialRegion')}
-              data={isPartialSeason ? translate('True') : translate('False')}
+              title={translate('ReleaseDate')}
+              data={releaseDate ?? '-'}
             />
           </div>
         </div>

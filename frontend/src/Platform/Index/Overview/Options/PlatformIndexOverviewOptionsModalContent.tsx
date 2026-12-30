@@ -49,7 +49,6 @@ function PlatformIndexOverviewOptionsModalContent({
     detailedProgressBar,
     size,
     showMonitored,
-    showQualityProfile,
     showAdded,
     showSeasonCount,
     showPath,
@@ -102,17 +101,6 @@ function PlatformIndexOverviewOptionsModalContent({
               type={inputTypes.CHECK}
               name="showMonitored"
               value={showMonitored}
-              onChange={onOverviewOptionChange}
-            />
-          </FormRow>
-
-          <FormRow>
-            <FormLabel>{translate('ShowQualityProfile')}</FormLabel>
-            <FormInputHelpText text={translate('ShowQualityProfileHelpText')} />
-            <FormInput
-              type={inputTypes.CHECK}
-              name="showQualityProfile"
-              value={showQualityProfile}
               onChange={onOverviewOptionChange}
             />
           </FormRow>
