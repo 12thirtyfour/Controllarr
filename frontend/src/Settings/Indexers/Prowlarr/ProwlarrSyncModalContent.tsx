@@ -14,6 +14,7 @@ import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { inputTypes, kinds } from 'Helpers/Props';
 import { CheckInputChanged, InputChanged } from 'typings/inputs';
+import translate from 'Utilities/String/translate';
 import styles from './ProwlarrSyncModal.module.css';
 
 interface ProwlarrSettingsModel {
@@ -194,17 +195,15 @@ export default function ProwlarrSyncModalContent({
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>Prowlarr Indexer Sync</ModalHeader>
+      <ModalHeader>{translate('ProwlarrIndexerSync')}</ModalHeader>
 
       <ModalBody>
         <p className={styles.intro}>
-          Connect Controllarr to Prowlarr to import and sync Usenet (Newznab)
-          and Torrent (Torznab) indexers automatically with console game
-          categories (`1000`–`1180`) enabled.
+          {translate('ProwlarrIndexerSyncIntro')}
         </p>
 
         <FormRow>
-          <FormLabel>Prowlarr URL</FormLabel>
+          <FormLabel>{translate('ProwlarrUrl')}</FormLabel>
           <FormInput
             type={inputTypes.TEXT}
             name="prowlarrUrl"
@@ -217,12 +216,12 @@ export default function ProwlarrSyncModalContent({
         </FormRow>
 
         <FormRow>
-          <FormLabel>Prowlarr API Key</FormLabel>
+          <FormLabel>{translate('ProwlarrApiKey')}</FormLabel>
           <FormInput
             type={inputTypes.PASSWORD}
             name="prowlarrApiKey"
             value={apiKey}
-            placeholder="Paste Prowlarr Settings → General API Key"
+            placeholder={translate('ProwlarrApiKeyPlaceholder')}
             onChange={(change: InputChanged<string>) =>
               setApiKey(change.value ?? '')
             }
@@ -230,7 +229,7 @@ export default function ProwlarrSyncModalContent({
         </FormRow>
 
         <FormRow>
-          <FormLabel>Sync Usenet Indexers (Newznab)</FormLabel>
+          <FormLabel>{translate('ProwlarrSyncUsenet')}</FormLabel>
           <FormInput
             type={inputTypes.CHECK}
             name="syncUsenet"
@@ -242,7 +241,7 @@ export default function ProwlarrSyncModalContent({
         </FormRow>
 
         <FormRow>
-          <FormLabel>Sync Torrent Indexers (Torznab)</FormLabel>
+          <FormLabel>{translate('ProwlarrSyncTorrent')}</FormLabel>
           <FormInput
             type={inputTypes.CHECK}
             name="syncTorrent"
@@ -254,7 +253,7 @@ export default function ProwlarrSyncModalContent({
         </FormRow>
 
         <FormRow>
-          <FormLabel>Only Console/Game Category Indexers</FormLabel>
+          <FormLabel>{translate('ProwlarrOnlyGameCategories')}</FormLabel>
           <FormInput
             type={inputTypes.CHECK}
             name="onlyGameCategories"
@@ -266,7 +265,7 @@ export default function ProwlarrSyncModalContent({
         </FormRow>
 
         <FormRow>
-          <FormLabel>Remove Stale Prowlarr Indexers</FormLabel>
+          <FormLabel>{translate('ProwlarrRemoveStaleIndexers')}</FormLabel>
           <FormInput
             type={inputTypes.CHECK}
             name="removeStaleIndexers"
@@ -293,7 +292,9 @@ export default function ProwlarrSyncModalContent({
           <div>
             <div className={styles.indexerListHeader}>
               <span>
-                Discovered Prowlarr Indexers ({remoteIndexers.length})
+                {translate('ProwlarrDiscoveredIndexers', {
+                  count: remoteIndexers.length,
+                })}
               </span>
             </div>
             <div className={styles.indexerList}>
@@ -314,11 +315,15 @@ export default function ProwlarrSyncModalContent({
                       <span className={styles.badge}>{indexer.protocol}</span>
                       <span>
                         {indexer.hasConsoleCategories
-                          ? `${indexer.consoleCategories.length} console cats`
-                          : 'Default console cats'}
+                          ? translate('ProwlarrConsoleCategoriesCount', {
+                              count: indexer.consoleCategories.length,
+                            })
+                          : translate('ProwlarrDefaultConsoleCategories')}
                       </span>
                       {indexer.alreadySynced ? (
-                        <span className={styles.badgeSynced}>Synced</span>
+                        <span className={styles.badgeSynced}>
+                          {translate('Synced')}
+                        </span>
                       ) : null}
                     </span>
                   </label>
@@ -332,7 +337,7 @@ export default function ProwlarrSyncModalContent({
       <ModalFooter>
         <div className={styles.footer}>
           <Button kind={kinds.DEFAULT} onPress={onModalClose}>
-            Close
+            {translate('Close')}
           </Button>
 
           <div className={styles.footerActions}>
@@ -342,7 +347,7 @@ export default function ProwlarrSyncModalContent({
               isDisabled={!url.trim() || !apiKey.trim()}
               onPress={handleTestAndLoad}
             >
-              Test &amp; Load Indexers
+              {translate('ProwlarrTestAndLoadIndexers')}
             </SpinnerButton>
 
             <SpinnerButton
@@ -351,7 +356,7 @@ export default function ProwlarrSyncModalContent({
               isDisabled={!url.trim() || !apiKey.trim()}
               onPress={handleSync}
             >
-              Sync Indexers
+              {translate('ProwlarrSyncIndexers')}
             </SpinnerButton>
           </div>
         </div>

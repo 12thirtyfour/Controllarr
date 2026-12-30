@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelect } from 'App/Select/SelectContext';
 import Icon from 'Components/Icon';
+import Label from 'Components/Label';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableRowCellButton from 'Components/Table/Cells/TableRowCellButton';
@@ -12,7 +13,7 @@ import Game from 'Game/Game';
 import GameLanguages from 'Game/GameLanguages';
 import getReleaseTypeName from 'Game/getReleaseTypeName';
 import IndexerFlags from 'Game/IndexerFlags';
-import { icons, kinds, tooltipPositions } from 'Helpers/Props';
+import { icons, kinds, sizes, tooltipPositions } from 'Helpers/Props';
 import SelectGameModal from 'InteractiveImport/Game/SelectGameModal';
 import { SelectedGame } from 'InteractiveImport/Game/SelectGameModalContent';
 import SelectIndexerFlagsModal from 'InteractiveImport/IndexerFlags/SelectIndexerFlagsModal';
@@ -67,6 +68,21 @@ interface InteractiveImportRowProps {
   onReprocessItems: (ids: number[]) => void;
   onSelectedChange(result: SelectedChangeProps): void;
   onValidRowChange(id: number, isValid: boolean): void;
+}
+
+function getRomExtension(relativePath: string): string | null {
+  if (!relativePath) {
+    return null;
+  }
+
+  const fileName = relativePath.split(/[\\/]/).pop() ?? '';
+  const lastDotIndex = fileName.lastIndexOf('.');
+
+  if (lastDotIndex <= 0 || lastDotIndex === fileName.length - 1) {
+    return null;
+  }
+
+  return fileName.slice(lastDotIndex).toUpperCase();
 }
 
 function InteractiveImportRow(props: InteractiveImportRowProps) {
@@ -338,6 +354,11 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     isSelected && Number.isInteger(regionNumber) && !games.length;
   const showLanguagePlaceholder = isSelected && !languages;
   const showIndexerFlagsPlaceholder = isSelected && !indexerFlags;
+  const romExtension = useMemo(
+    () => getRomExtension(relativePath),
+    [relativePath]
+  );
+  const isUnknownReleaseType = !releaseType || releaseType === 'unknown';
 
   return (
     <TableRow>
@@ -416,7 +437,23 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
         title={translate('ClickToChangeReleaseType')}
         onPress={onSelectReleaseTypePress}
       >
-        {getReleaseTypeName(releaseType)}
+        {isUnknownReleaseType && romExtension ? (
+          <Label kind={kinds.INFO} size={sizes.SMALL}>
+            {romExtension}
+          </Label>
+        ) : (
+          <>
+            {getReleaseTypeName(releaseType)}
+            {romExtension ? (
+              <>
+                {' '}
+                <Label kind={kinds.DEFAULT} size={sizes.SMALL}>
+                  {romExtension}
+                </Label>
+              </>
+            ) : null}
+          </>
+        )}
       </TableRowCellButton>
 
       {isIndexerFlagsColumnVisible ? (

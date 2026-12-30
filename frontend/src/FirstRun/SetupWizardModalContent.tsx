@@ -60,9 +60,9 @@ interface SmartImportExecuteResult {
 }
 
 const STEPS = [
-  { id: 'security', title: 'Security & Access' },
-  { id: 'library', title: 'Base Library Path' },
-  { id: 'smart-import', title: 'Smart ROM Import (Optional)' },
+  { id: 'security', titleKey: 'SetupWizardStepSecurity' },
+  { id: 'library', titleKey: 'SetupWizardStepLibrary' },
+  { id: 'smart-import', titleKey: 'SetupWizardStepSmartImport' },
 ] as const;
 
 function SetupWizardModalContent({
@@ -259,12 +259,15 @@ function SetupWizardModalContent({
   return (
     <ModalContent showCloseButton={!isFirstRun || serverAuthEnabled} onModalClose={onModalClose}>
       <ModalHeader>
-        Controllarr Setup Wizard — Step {step + 1} of {STEPS.length}:{' '}
-        {STEPS[step].title}
+        {translate('SetupWizardHeader', {
+          step: step + 1,
+          totalSteps: STEPS.length,
+          title: translate(STEPS[step].titleKey),
+        })}
       </ModalHeader>
 
       <ModalBody>
-        <div className={styles.stepper} aria-label="Setup wizard steps">
+        <div className={styles.stepper} aria-label={translate('SetupWizardSteps')}>
           {STEPS.map((item, index) => (
             <div
               key={item.id}
@@ -277,7 +280,7 @@ function SetupWizardModalContent({
               <span className={styles.stepNumber}>
                 {index < step ? <Icon name={icons.CHECK} size={11} /> : index + 1}
               </span>
-              <span>{item.title}</span>
+              <span>{translate(item.titleKey)}</span>
             </div>
           ))}
         </div>
@@ -286,8 +289,8 @@ function SetupWizardModalContent({
           <div>
             <Alert kind={authenticationEnabled ? kinds.INFO : kinds.WARNING}>
               {isFirstRun && !serverAuthEnabled
-                ? 'Choose an authentication method to protect your Controllarr instance before continuing.'
-                : 'Review your authentication settings before continuing.'}
+                ? translate('SetupWizardAuthChooseHelp')
+                : translate('SetupWizardAuthReviewHelp')}
             </Alert>
 
             {!isGeneralFetched || generalError ? (
@@ -343,8 +346,7 @@ function SetupWizardModalContent({
         {step === 1 ? (
           <div>
             <p className={styles.stepIntro}>
-              Choose the base root folder where Controllarr will organize your
-              verified console ROM library (for example, <code>/roms</code>).
+              {translate('SetupWizardLibraryIntro')}
             </p>
 
             {rootFolders.length > 0 ? (
@@ -354,7 +356,9 @@ function SetupWizardModalContent({
                     <span>{rf.path}</span>
                     {typeof rf.freeSpace === 'number' ? (
                       <span className={styles.listItemMeta}>
-                        {formatBytes(rf.freeSpace)} free
+                        {translate('SetupWizardFreeSpace', {
+                          freeSpace: formatBytes(rf.freeSpace),
+                        })}
                       </span>
                     ) : null}
                   </div>
@@ -363,7 +367,7 @@ function SetupWizardModalContent({
             ) : null}
 
             <div className={styles.fieldGroup}>
-              <FormLabel>Root Folder Path</FormLabel>
+              <FormLabel>{translate('RootFolderPath')}</FormLabel>
               <div className={styles.inlineRow}>
                 <div className={styles.inlineGrow}>
                   <PathInput
@@ -380,13 +384,15 @@ function SetupWizardModalContent({
                   isDisabled={!newRootFolderPath.trim()}
                   onPress={handleAddRootFolder}
                 >
-                  Add Folder
+                  {translate('AddFolder')}
                 </SpinnerButton>
               </div>
             </div>
 
             {addRootFolderError ? (
-              <Alert kind={kinds.DANGER}>Failed to add root folder.</Alert>
+              <Alert kind={kinds.DANGER}>
+                {translate('SetupWizardAddRootFolderError')}
+              </Alert>
             ) : null}
           </div>
         ) : null}
@@ -394,14 +400,11 @@ function SetupWizardModalContent({
         {step === 2 ? (
           <div>
             <p className={styles.stepIntro}>
-              Optional: Point Controllarr at an existing ROM folder to scan
-              hashes against the built-in DAT index and auto-import verified
-              games across platforms. You can also do this anytime from{' '}
-              <strong>Add Platform → Import</strong>.
+              {translate('SetupWizardSmartImportIntro')}
             </p>
 
             <div className={styles.fieldGroup}>
-              <FormLabel>Existing ROM Folder (Optional)</FormLabel>
+              <FormLabel>{translate('SetupWizardExistingRomFolder')}</FormLabel>
               <div className={styles.inlineRow}>
                 <div className={styles.inlineGrow}>
                   <PathInput
@@ -418,30 +421,34 @@ function SetupWizardModalContent({
                   isDisabled={!importFolderPath.trim() || isImporting}
                   onPress={() => runSmartScan({ folderPath: importFolderPath.trim() })}
                 >
-                  {isScanning ? 'Scanning...' : 'Scan Hashes'}
+                  {isScanning
+                    ? translate('Scanning')
+                    : translate('SetupWizardScanHashes')}
                 </SpinnerButton>
               </div>
             </div>
 
             {scanError ? (
               <Alert kind={kinds.DANGER}>
-                Unable to scan folder with the DAT hash index.
+                {translate('SetupWizardScanError')}
               </Alert>
             ) : null}
 
             {importError ? (
               <Alert kind={kinds.DANGER}>
-                Unable to import scanned ROMs.
+                {translate('SetupWizardImportError')}
               </Alert>
             ) : null}
 
             {scanResult ? (
               <div style={{ marginTop: 12 }}>
                 <Alert kind={kinds.INFO}>
-                  Found <strong>{scanResult.verifiedCount}</strong> verified
-                  ROM(s) across <strong>{scanResult.platforms.length}</strong>{' '}
-                  platform(s) ({scanResult.duplicateCount} duplicate(s),{' '}
-                  {scanResult.unverifiedCount} unverified skipped).
+                  {translate('SetupWizardScanSummary', {
+                    verifiedCount: scanResult.verifiedCount,
+                    platformCount: scanResult.platforms.length,
+                    duplicateCount: scanResult.duplicateCount,
+                    unverifiedCount: scanResult.unverifiedCount,
+                  })}
                 </Alert>
 
                 {scanResult.verifiedCount > 0 ? (
@@ -453,9 +460,12 @@ function SetupWizardModalContent({
                         value={importMode}
                         isDisabled={isImporting}
                         values={[
-                          { key: 'Move', value: 'Move to Library' },
-                          { key: 'Copy', value: 'Copy to Library' },
-                          { key: 'AdoptInPlace', value: 'Adopt In-Place' },
+                          { key: 'Move', value: translate('MoveToLibrary') },
+                          { key: 'Copy', value: translate('CopyToLibrary') },
+                          {
+                            key: 'AdoptInPlace',
+                            value: translate('AdoptInPlace'),
+                          },
                         ]}
                         onChange={({ value }: InputChanged<string>) =>
                           setImportMode(
@@ -479,7 +489,9 @@ function SetupWizardModalContent({
                         })
                       }
                     >
-                      Import {scanResult.verifiedCount} Verified ROM(s)
+                      {translate('SetupWizardImportVerifiedRoms', {
+                        count: scanResult.verifiedCount,
+                      })}
                     </SpinnerButton>
                   </div>
                 ) : null}
@@ -489,17 +501,17 @@ function SetupWizardModalContent({
             {importResult ? (
               <div style={{ marginTop: 12 }}>
                 <Alert kind={kinds.SUCCESS}>
-                  Imported <strong>{importResult.importedCount}</strong> ROM(s)
-                  into {importResult.platformsProvisionedCount} new platform(s).
+                  {translate('SetupWizardImportSummary', {
+                    importedCount: importResult.importedCount,
+                    platformCount: importResult.platformsProvisionedCount,
+                  })}
                 </Alert>
               </div>
             ) : null}
 
             <div style={{ marginTop: 14 }}>
               <Alert kind={kinds.INFO}>
-                Optional indexers, Internet Archive keys, Usenet/BitTorrent
-                clients, and metadata scrapers can be configured anytime under{' '}
-                <strong>Settings</strong>.
+                {translate('SetupWizardOptionalSettingsNote')}
               </Alert>
             </div>
           </div>
@@ -511,7 +523,7 @@ function SetupWizardModalContent({
           <div>
             {step > 0 ? (
               <Button kind={kinds.DEFAULT} onPress={handleBack}>
-                Back
+                {translate('Back')}
               </Button>
             ) : null}
           </div>
@@ -519,7 +531,7 @@ function SetupWizardModalContent({
           <div className={styles.footerActions}>
             {step > 0 && step < STEPS.length - 1 ? (
               <Button kind={kinds.DEFAULT} onPress={handleSkip}>
-                Skip
+                {translate('Skip')}
               </Button>
             ) : null}
 
@@ -532,8 +544,8 @@ function SetupWizardModalContent({
                 onPress={handleNext}
               >
                 {step === 0 && !hasGeneralPendingChanges && serverAuthEnabled
-                  ? 'Next'
-                  : 'Save & Next'}
+                  ? translate('Next')
+                  : translate('SaveAndNext')}
               </SpinnerErrorButton>
             ) : (
               <>
@@ -541,13 +553,13 @@ function SetupWizardModalContent({
                   kind={kinds.DEFAULT}
                   onPress={() => handleFinish('platforms')}
                 >
-                  Finish &amp; Go to Dashboard
+                  {translate('SetupWizardFinishDashboard')}
                 </Button>
                 <Button
                   kind={kinds.PRIMARY}
                   onPress={() => handleFinish('add')}
                 >
-                  Finish &amp; Add Your First Platform
+                  {translate('SetupWizardFinishAddPlatform')}
                 </Button>
               </>
             )}

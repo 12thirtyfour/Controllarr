@@ -54,3 +54,10 @@
   border-color: var(--colorPrimary);
   color: var(--textColor);
 }
+
+.verifyPathsRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
