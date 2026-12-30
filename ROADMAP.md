@@ -8,18 +8,7 @@
 
 *(Top-level `*arr` Settings categories stay intact; improvements focus on ROM alignment, removing video-media holdovers, fixing bugs/persistence gaps, and polishing gaming workflows.)*
 
-### 1. Remaining Minor Polish & Localization
-* `LibretroSettings.tsx`: add Test/Verify Path action for desktop RetroArch paths.
-* `SetupWizardModalContent.tsx` & `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
-* `InteractiveImportRow.tsx`: optionally swap `ReleaseType` column for ROM format/hash match status.
-
-### 3. Video/TV Holdovers & Dead Code Removal *(Remaining Deferred Items)*
-* Consolidate `frontend/src/Settings/MetadataSource/` into `Settings/Metadata/` (still actively imported for metadata language settings).
-* Consolidate/remove `frontend/src/ImportFolder/useImportFolders.ts` (still actively imported by `ImportPlatform.tsx`).
-* Clean remaining internal TV identifiers (`onSeriesAdd`/`onSeriesDelete`/`supportsOnSeries*` notification props, `isDaily`/`isAbsoluteNumbering`/`isPossibleSpecialGame`/`seasonPack` in `InteractiveSearch`/`InteractiveImport`, `filterBuilderValueTypes.SERIES`/`excludeUnknownSeriesItems` in Activity stores, backend `seasonSearchMaximumSingleGameAge` DTO field).
-* Clean `PlatformIndexFooterEnded` legend text and `PlatformIndex` `showStatuses`.
-
-### 4. High-Value ROM/Gaming UX Additions
+### High-Value ROM/Gaming UX Additions
 * In-platform quick search/filter bar (title, Owned/Missing/Queued, Verified, RetroAchievements, Retail-only) and optional box-art grid view in `PlatformDetails.tsx`.
 * Platform-level triage count badge on the `Library Triage` toolbar button in `PlatformDetails.tsx`.
 * Inline search + Platform filter in `Wanted/Missing`, `Activity/History`, and `InteractiveImport` (plus "Rejected / Unmatched Only" toggle in `InteractiveImport`).
