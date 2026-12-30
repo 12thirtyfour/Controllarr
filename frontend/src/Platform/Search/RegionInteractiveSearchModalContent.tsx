@@ -34,7 +34,7 @@ function RegionInteractiveSearchModalContent({
       <ModalHeader>
         {seasonNumber == null
           ? translate('InteractiveSearchModalHeader')
-          : translate('InteractiveSearchModalHeaderSeason', {
+          : translate('InteractiveSearchModalHeaderRegion', {
               season: formatSeason(seasonNumber) as string,
             })}
       </ModalHeader>
@@ -53,7 +53,7 @@ function RegionInteractiveSearchModalContent({
         <div>
           {seasonNumber == null
             ? `${gameCount} ${translate('Games')}`
-            : translate('GamesInSeason', {
+            : translate('GamesInRegion', {
                 gameCount,
               })}
         </div>

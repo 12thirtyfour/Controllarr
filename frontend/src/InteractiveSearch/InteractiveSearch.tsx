@@ -377,7 +377,7 @@ function InteractiveSearch({
         <div>
           {errorMessage ? (
             <>
-              {translate('InteractiveSearchResultsSeriesFailedErrorMessage', {
+              {translate('InteractiveSearchResultsPlatformFailedErrorMessage', {
                 message:
                   errorMessage.charAt(0).toLowerCase() + errorMessage.slice(1),
               })}

@@ -142,7 +142,7 @@ function ParseResult(props: ParseResultProps) {
 
       <FieldSet legend={translate('Details')}>
         <ParseResultItem
-          title={translate('MatchedToSeries')}
+          title={translate('MatchedToPlatform')}
           data={
             series ? (
               <PlatformTitleLink

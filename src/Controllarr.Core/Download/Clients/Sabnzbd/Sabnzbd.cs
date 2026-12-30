@@ -483,19 +483,19 @@ namespace Controllarr.Core.Download.Clients.Sabnzbd
             // New in SABnzbd 4.1, but on older versions this will be empty and not apply
             if (config.Sorters.Any(s => s.is_active && ContainsCategory(s.sort_cats, Settings.RomCategory)))
             {
-                return new NzbDroneValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableTvSorting"))
+                return new NzbDroneValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableRomSorting"))
                 {
                     InfoLink = _proxy.GetBaseUrl(Settings, "config/sorting/"),
-                    DetailedDescription = _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableTvSortingDetail")
+                    DetailedDescription = _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableRomSortingDetail")
                 };
             }
 
             if (config.Misc.enable_tv_sorting && ContainsCategory(config.Misc.tv_categories, Settings.RomCategory))
             {
-                return new NzbDroneValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableTvSorting"))
+                return new NzbDroneValidationFailure("RomCategory", _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableRomSorting"))
                 {
                     InfoLink = _proxy.GetBaseUrl(Settings, "config/sorting/"),
-                    DetailedDescription = _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableTvSortingDetail")
+                    DetailedDescription = _localizationService.GetLocalizedString("DownloadClientSabnzbdValidationEnableDisableRomSortingDetail")
                 };
             }
 

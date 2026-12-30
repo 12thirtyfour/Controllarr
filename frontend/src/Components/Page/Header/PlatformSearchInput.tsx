@@ -160,7 +160,7 @@ function PlatformSearchInput() {
 
     if (suggestions.length || isLoading.current) {
       result.push({
-        title: translate('ExistingSeries'),
+        title: translate('ExistingPlatform'),
         loading: isLoading.current,
         suggestions,
       });

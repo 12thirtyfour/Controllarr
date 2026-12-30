@@ -25,7 +25,7 @@ function NoPlatform(props: NoPlatformProps) {
     return (
       <div>
         <div className={styles.message}>
-          {translate('AllSeriesAreHiddenByTheAppliedFilter')}
+          {translate('AllPlatformAreHiddenByTheAppliedFilter')}
         </div>
       </div>
     );
@@ -34,12 +34,12 @@ function NoPlatform(props: NoPlatformProps) {
   return (
     <div>
       <div className={styles.message}>
-        {translate('NoSeriesFoundImportOrAdd')}
+        {translate('NoPlatformFoundImportOrAdd')}
       </div>
 
       <div className={styles.buttonContainer}>
         <Button to="/add/import" kind={kinds.PRIMARY}>
-          {translate('ImportExistingSeries')}
+          {translate('ImportExistingPlatform')}
         </Button>
       </div>
 

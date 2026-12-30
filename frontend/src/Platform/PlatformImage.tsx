@@ -74,7 +74,7 @@ function PlatformImage({
         type = translate('ImageFanart');
         break;
       case 'season':
-        type = translate('ImageSeason');
+        type = translate('ImageRegion');
         break;
       default:
         break;

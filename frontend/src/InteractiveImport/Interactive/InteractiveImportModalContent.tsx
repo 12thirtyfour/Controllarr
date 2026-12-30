@@ -376,14 +376,14 @@ function InteractiveImportModalContentInner(
 
         if (!series) {
           setInteractiveImportErrorMessage(
-            translate('InteractiveImportNoSeries')
+            translate('InteractiveImportNoPlatform')
           );
           return;
         }
 
         if (isNaN(seasonNumber)) {
           setInteractiveImportErrorMessage(
-            translate('InteractiveImportNoSeason')
+            translate('InteractiveImportNoRegion')
           );
           return;
         }

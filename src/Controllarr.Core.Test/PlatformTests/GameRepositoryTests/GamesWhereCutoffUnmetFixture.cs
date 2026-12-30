@@ -60,7 +60,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
                               {
                                   Page = 1,
                                   PageSize = 10,
-                                  SortKey = "AirDate",
+                                  SortKey = "ReleaseDate",
                                   SortDirection = SortDirection.Ascending
                               };
 
@@ -224,7 +224,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
             {
                 Page = 1,
                 PageSize = 10,
-                SortKey = "AirDate",
+                SortKey = "ReleaseDate",
                 SortDirection = SortDirection.Ascending
             };
             freshSpec.FilterExpressions.Add(e => e.Monitored == true && e.Platform.Monitored == true);

@@ -221,7 +221,7 @@ function PlatformIndexSelectFooter() {
       </div>
 
       <div className={styles.selected}>
-        {translate('CountSeriesSelected', { count: selectedCount })}
+        {translate('CountPlatformSelected', { count: selectedCount })}
       </div>
 
       <EditPlatformModal

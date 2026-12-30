@@ -255,10 +255,10 @@ function AddNewPlatform() {
               <>
                 <div className={styles.emptyDivider} />
                 <div className={styles.emptyNoLibrary}>
-                  {translate('NoSeriesHaveBeenAdded')}
+                  {translate('NoPlatformHaveBeenAdded')}
                 </div>
                 <Button to="/add/import" kind={kinds.PRIMARY}>
-                  {translate('ImportExistingSeries')}
+                  {translate('ImportExistingPlatform')}
                 </Button>
               </>
             )}

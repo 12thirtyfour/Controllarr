@@ -109,12 +109,12 @@ const PlatformIndexOverviewInfo = forwardRef<
   }
 
   if (showSeasonCount || sortKey === 'seasonCount') {
-    let seasons = translate('OneSeason');
+    let seasons = translate('OneRegion');
 
     if (seasonCount === 0) {
-      seasons = translate('NoSeasons');
+      seasons = translate('NoRegions');
     } else if (seasonCount > 1) {
-      seasons = translate('CountSeasons', { count: seasonCount });
+      seasons = translate('CountRegions', { count: seasonCount });
     }
 
     chips.push(

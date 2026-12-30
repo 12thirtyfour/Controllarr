@@ -153,9 +153,9 @@ namespace Controllarr.Core.Test.NotificationTests
 
             foreach (var msg in new[] { capturedGrab.Message, capturedDownload.Message, capturedImportComplete.Message, capturedDelete.Message, capturedManual.Message })
             {
-                msg.Should().NotContain("Season");
+                msg.Should().NotContain("Region");
                 msg.Should().NotContain("1x01");
-                msg.Should().NotContain("Episode");
+                msg.Should().NotContain("Game");
                 msg.Should().NotContain("Proper");
                 msg.Should().NotContain("Sonarr");
             }

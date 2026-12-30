@@ -180,7 +180,7 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
       >
         <TextInput
           className={styles.filterInput}
-          placeholder={translate('FilterSeriesPlaceholder')}
+          placeholder={translate('FilterPlatformPlaceholder')}
           name="filter"
           value={filter}
           autoFocus={true}

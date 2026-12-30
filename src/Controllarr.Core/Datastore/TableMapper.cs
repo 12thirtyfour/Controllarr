@@ -10,10 +10,10 @@ namespace Controllarr.Core.Datastore
     {
         private static readonly Dictionary<string, string> LegacyTableAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "Series", "Platforms" },
+            { "Platform", "Platforms" },
             { "PlatformTranslations", "PlatformTranslations" },
-            { "Episodes", "Games" },
-            { "EpisodeFiles", "RomFiles" },
+            { "Games", "Games" },
+            { "GameFiles", "RomFiles" },
         };
 
         private static readonly Dictionary<string, string> LegacyColumnAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -22,12 +22,12 @@ namespace Controllarr.Core.Datastore
             { "EpisodeId", "GameId" },
             { "EpisodeIds", "GameIds" },
             { "EpisodeFileId", "RomFileId" },
-            { "SeasonNumber", "RegionNumber" },
+            { "RegionNumber", "RegionNumber" },
             { "EpisodeNumber", "GameNumber" },
-            { "AbsoluteEpisodeNumber", "AbsoluteGameNumber" },
-            { "SeasonFolder", "RegionFolder" },
+            { "AbsoluteGameNumber", "AbsoluteGameNumber" },
+            { "RegionFolder", "RegionFolder" },
             { "TvdbId", "CatalogId" },
-            { "AirDate", "ReleaseDate" },
+            { "ReleaseDate", "ReleaseDate" },
             { "AirDateUtc", "ReleaseDateUtc" },
             { "FirstAired", "FirstReleased" },
             { "LastAired", "LastReleased" },

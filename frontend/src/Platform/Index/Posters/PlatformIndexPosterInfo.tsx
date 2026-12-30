@@ -70,12 +70,12 @@ function PlatformIndexPosterInfo(props: PlatformIndexPosterInfoProps) {
   }
 
   if (sortKey === 'seasonCount') {
-    let seasons = translate('OneSeason');
+    let seasons = translate('OneRegion');
 
     if (seasonCount === 0) {
-      seasons = translate('NoSeasons');
+      seasons = translate('NoRegions');
     } else if (seasonCount > 1) {
-      seasons = translate('CountSeasons', { count: seasonCount });
+      seasons = translate('CountRegions', { count: seasonCount });
     }
 
     return <div className={styles.info}>{seasons}</div>;

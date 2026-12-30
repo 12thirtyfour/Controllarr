@@ -116,7 +116,7 @@ namespace Controllarr.Core.Test.PlatformTests
         [Test]
         public void should_build_new_path_when_root_folder_is_provided()
         {
-            var seriesFolder = "Series";
+            var seriesFolder = "Platform";
             var expectedPath = Path.Combine(_bulkCommand.DestinationRootFolder, seriesFolder);
 
             Mocker.GetMock<IBuildFileNames>()

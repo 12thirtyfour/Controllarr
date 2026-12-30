@@ -337,7 +337,7 @@ function PlatformIndexBody({
           label={
             isSelectMode
               ? translate('StopSelecting')
-              : translate('SelectMultipleSeries')
+              : translate('SelectMultiplePlatform')
           }
           iconName={isSelectMode ? icons.SERIES_ENDED : icons.CHECK}
           renderButton={renderSelectButton}

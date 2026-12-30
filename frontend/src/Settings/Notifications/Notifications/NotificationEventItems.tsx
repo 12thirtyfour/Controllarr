@@ -112,7 +112,7 @@ function NotificationEventItems({
           <div>
             <CheckInput
               name="onSeriesAdd"
-              helpText={translate('OnSeriesAdd')}
+              helpText={translate('OnPlatformAdd')}
               isDisabled={!supportsOnSeriesAdd.value}
               {...onSeriesAdd}
               onChange={onInputChange}
@@ -122,7 +122,7 @@ function NotificationEventItems({
           <div>
             <CheckInput
               name="onSeriesDelete"
-              helpText={translate('OnSeriesDelete')}
+              helpText={translate('OnPlatformDelete')}
               isDisabled={!supportsOnSeriesDelete.value}
               {...onSeriesDelete}
               onChange={onInputChange}

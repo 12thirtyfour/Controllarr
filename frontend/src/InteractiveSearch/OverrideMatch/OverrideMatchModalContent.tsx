@@ -162,7 +162,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
     }
 
     if (!seriesId) {
-      setError(translate('OverrideGrabNoSeries'));
+      setError(translate('OverrideGrabNoPlatform'));
       return;
     } else if (!games.length) {
       setError(translate('OverrideGrabNoGame'));

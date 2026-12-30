@@ -54,7 +54,7 @@ function DeletePlatformModalContent({
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{translate('DeleteSelectedSeries')}</ModalHeader>
+      <ModalHeader>{translate('DeleteSelectedPlatform')}</ModalHeader>
       <ModalBody>
         <div>
           <FormRow>

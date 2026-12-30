@@ -42,7 +42,7 @@ namespace Controllarr.Core.Test.PlatformTests.GameRepositoryTests
                               {
                                   Page = 1,
                                   PageSize = 10,
-                                  SortKey = "AirDate",
+                                  SortKey = "ReleaseDate",
                                   SortDirection = SortDirection.Ascending
                               };
 

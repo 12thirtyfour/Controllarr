@@ -451,7 +451,7 @@ function InteractiveSearchRow(props: InteractiveSearchRowProps) {
         isOpen={isConfirmGrabModalOpen}
         kind={kinds.WARNING}
         title={translate('GrabRelease')}
-        message={translate('GrabReleaseUnknownSeriesOrGameMessageText', {
+        message={translate('GrabReleaseUnknownPlatformOrGameMessageText', {
           title,
         })}
         confirmLabel={translate('Grab')}

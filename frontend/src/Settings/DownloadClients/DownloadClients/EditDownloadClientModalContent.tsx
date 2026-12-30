@@ -180,7 +180,7 @@ function EditDownloadClientModalContent({
             <FormLabel>{translate('Tags')}</FormLabel>
 
             <FormInputHelpText
-              text={translate('DownloadClientSeriesTagHelpText')}
+              text={translate('DownloadClientPlatformTagHelpText')}
             />
 
             <FormInput

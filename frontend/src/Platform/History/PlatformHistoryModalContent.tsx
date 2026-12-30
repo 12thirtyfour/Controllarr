@@ -71,7 +71,7 @@ function PlatformHistoryModalContent({
       <ModalHeader>
         {seasonNumber == null
           ? translate('History')
-          : translate('HistoryModalHeaderSeason', {
+          : translate('HistoryModalHeaderRegion', {
               season: formatSeason(seasonNumber)!,
             })}
       </ModalHeader>

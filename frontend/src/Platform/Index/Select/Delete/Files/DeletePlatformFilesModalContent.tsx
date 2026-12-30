@@ -34,7 +34,7 @@ function DeletePlatformFilesModalContent({
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{translate('DeleteSelectedSeriesFiles')}</ModalHeader>
+      <ModalHeader>{translate('DeleteSelectedPlatformFiles')}</ModalHeader>
 
       <ModalBody>
         <div className={styles.message}>

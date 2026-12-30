@@ -146,13 +146,13 @@ function Notification({
 
         {supportsOnSeriesAdd && onSeriesAdd ? (
           <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
-            {translate('OnSeriesAdd')}
+            {translate('OnPlatformAdd')}
           </Label>
         ) : null}
 
         {supportsOnSeriesDelete && onSeriesDelete ? (
           <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
-            {translate('OnSeriesDelete')}
+            {translate('OnPlatformDelete')}
           </Label>
         ) : null}
 

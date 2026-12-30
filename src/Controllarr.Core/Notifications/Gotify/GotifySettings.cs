@@ -61,7 +61,7 @@ namespace Controllarr.Core.Notifications.Gotify
         [FieldDefinition(2, Label = "Priority", Type = FieldType.Select, SelectOptions = typeof(GotifyPriority), HelpText = "NotificationsGotifySettingsPriorityHelpText")]
         public int Priority { get; set; }
 
-        [FieldDefinition(3, Label = "NotificationsGotifySettingIncludeSeriesPoster", Type = FieldType.Checkbox, HelpText = "NotificationsGotifySettingIncludeSeriesPosterHelpText")]
+        [FieldDefinition(3, Label = "NotificationsGotifySettingIncludePlatformPoster", Type = FieldType.Checkbox, HelpText = "NotificationsGotifySettingIncludePlatformPosterHelpText")]
         public bool IncludeSeriesPoster { get; set; }
 
         [FieldDefinition(4, Label = "NotificationsGotifySettingsMetadataLinks", Type = FieldType.Select, SelectOptions = typeof(MetadataLinkType), HelpText = "NotificationsGotifySettingsMetadataLinksHelpText")]

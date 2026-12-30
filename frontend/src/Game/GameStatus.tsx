@@ -116,7 +116,7 @@ function GameStatus({
     );
   }
 
-  const label = translate('GameHasNotAired');
+  const label = translate('GameHasNotReleased');
 
   return (
     <StatusIndicator className={styles.center} label={label} title={label}>

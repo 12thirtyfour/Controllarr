@@ -202,7 +202,7 @@ namespace Controllarr.Core.HealthCheck.Checks
                             HealthCheckResult.Error,
                             HealthCheckReason.RemotePathMappingDownloadPermissionsEpisode,
                             _localizationService.GetLocalizedString(
-                                "RemotePathMappingDownloadPermissionsEpisodeHealthCheckMessage",
+                                "RemotePathMappingDownloadPermissionsGameHealthCheckMessage",
                                 new Dictionary<string, object>
                                 {
                                     { "path", episodePath }
@@ -247,7 +247,7 @@ namespace Controllarr.Core.HealthCheck.Checks
                             GetType(),
                             HealthCheckResult.Error,
                             HealthCheckReason.RemotePathMappingImportEpisodeFailed,
-                            _localizationService.GetLocalizedString("RemotePathMappingImportEpisodeFailedHealthCheckMessage"),
+                            _localizationService.GetLocalizedString("RemotePathMappingImportGameFailedHealthCheckMessage"),
                             "#remote-path-import-failed");
                     }
 

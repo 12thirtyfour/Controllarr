@@ -36,7 +36,7 @@ namespace Controllarr.Core.HealthCheck.Checks
                 return new HealthCheck(GetType(),
                     HealthCheckResult.Error,
                     HealthCheckReason.RemovedSeriesSingle,
-                    _localizationService.GetLocalizedString("RemovedSeriesSingleRemovedHealthCheckMessage", new Dictionary<string, object>
+                    _localizationService.GetLocalizedString("RemovedPlatformSingleRemovedHealthCheckMessage", new Dictionary<string, object>
                     {
                         { "series", seriesText }
                     }),
@@ -46,7 +46,7 @@ namespace Controllarr.Core.HealthCheck.Checks
             return new HealthCheck(GetType(),
                 HealthCheckResult.Error,
                 HealthCheckReason.RemovedSeriesMultiple,
-                _localizationService.GetLocalizedString("RemovedSeriesMultipleRemovedHealthCheckMessage", new Dictionary<string, object>
+                _localizationService.GetLocalizedString("RemovedPlatformMultipleRemovedHealthCheckMessage", new Dictionary<string, object>
                 {
                     { "series", seriesText }
                 }),

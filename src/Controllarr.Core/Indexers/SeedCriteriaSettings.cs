@@ -67,10 +67,10 @@ namespace Controllarr.Core.Indexers
         [FieldDefinition(2, Type = FieldType.Select, Label = "IndexerSettingsPlatformPackSeedGoal", SelectOptions = typeof(PlatformPackSeedGoal), HelpText = "IndexerSettingsPlatformPackSeedGoalHelpText", Advanced = true)]
         public int PlatformPackSeedGoal { get; set; }
 
-        [FieldDefinition(3, Type = FieldType.Number, Label = "IndexerSettingsSeasonPackSeedRatio", HelpText = "IndexerSettingsSeasonPackSeedRatioHelpText", Advanced = true)]
+        [FieldDefinition(3, Type = FieldType.Number, Label = "IndexerSettingsRegionPackSeedRatio", HelpText = "IndexerSettingsRegionPackSeedRatioHelpText", Advanced = true)]
         public double? SeasonPackSeedRatio { get; set; }
 
-        [FieldDefinition(4, Type = FieldType.Number, Label = "IndexerSettingsSeasonPackSeedTime", Unit = "minutes", HelpText = "IndexerSettingsSeasonPackSeedTimeHelpText", Advanced = true)]
+        [FieldDefinition(4, Type = FieldType.Number, Label = "IndexerSettingsRegionPackSeedTime", Unit = "minutes", HelpText = "IndexerSettingsRegionPackSeedTimeHelpText", Advanced = true)]
         public int? SeasonPackSeedTime { get; set; }
     }
 }

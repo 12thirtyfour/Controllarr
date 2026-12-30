@@ -69,10 +69,10 @@ function AddNewPlatformSearchResult({
   const linkProps = isExistingSeries
     ? { to: `/platforms/${titleSlug}` }
     : { onPress: handlePress };
-  let seasons = translate('OneSeason');
+  let seasons = translate('OneRegion');
 
   if (seasonCount > 1) {
-    seasons = translate('CountSeasons', { count: seasonCount });
+    seasons = translate('CountRegions', { count: seasonCount });
   }
 
   return (

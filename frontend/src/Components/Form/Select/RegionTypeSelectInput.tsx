@@ -21,19 +21,19 @@ export interface RegionTypeSelectInputProps {
 function getSeasonTypeHint(seasonCount: number, gameCount: number) {
   if (!gameCount) {
     return seasonCount === 1
-      ? translate('OneSeason')
-      : translate('CountSeasons', { count: seasonCount });
+      ? translate('OneRegion')
+      : translate('CountRegions', { count: seasonCount });
   }
 
   if (seasonCount === 1) {
     return gameCount === 1
-      ? translate('OneSeasonOneGame')
-      : translate('OneSeasonCountGames', { gameCount });
+      ? translate('OneRegionOneGame')
+      : translate('OneRegionCountGames', { gameCount });
   }
 
   return gameCount === 1
-    ? translate('CountSeasonsOneGame', { seasonCount })
-    : translate('CountSeasonsCountGames', { seasonCount, gameCount });
+    ? translate('CountRegionsOneGame', { seasonCount })
+    : translate('CountRegionsCountGames', { seasonCount, gameCount });
 }
 
 export default function RegionTypeSelectInput(

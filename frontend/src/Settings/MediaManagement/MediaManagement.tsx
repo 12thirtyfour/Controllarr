@@ -146,10 +146,10 @@ function MediaManagement() {
                     size={sizes.MEDIUM}
                   >
                     <FormLabel>
-                      {translate('CreateEmptySeriesFolders')}
+                      {translate('CreateEmptyPlatformFolders')}
                     </FormLabel>
                     <FormInputHelpText
-                      text={translate('CreateEmptySeriesFoldersHelpText')}
+                      text={translate('CreateEmptyPlatformFoldersHelpText')}
                     />
                     <FormInput
                       type={inputTypes.CHECK}
@@ -166,7 +166,7 @@ function MediaManagement() {
                   >
                     <FormLabel>{translate('DeleteEmptyFolders')}</FormLabel>
                     <FormInputHelpText
-                      text={translate('DeleteEmptySeriesFoldersHelpText')}
+                      text={translate('DeleteEmptyPlatformFoldersHelpText')}
                     />
                     <FormInput
                       type={inputTypes.CHECK}
@@ -250,7 +250,7 @@ function MediaManagement() {
                       {translate('UseHardlinksInsteadOfCopy')}
                     </FormLabel>
                     <FormInputHelpText
-                      text={translate('CopyUsingHardlinksSeriesHelpText')}
+                      text={translate('CopyUsingHardlinksPlatformHelpText')}
                     />
                     <FormInputHelpText
                       text={translate('CopyUsingHardlinksHelpTextWarning')}
@@ -377,7 +377,7 @@ function MediaManagement() {
                   isAdvanced={true}
                 >
                   <FormLabel>
-                    {translate('RescanSeriesFolderAfterRefresh')}
+                    {translate('RescanPlatformFolderAfterRefresh')}
                   </FormLabel>
                   <FormInputHelpText
                     text={translate('RescanAfterRefreshPlatformHelpText')}

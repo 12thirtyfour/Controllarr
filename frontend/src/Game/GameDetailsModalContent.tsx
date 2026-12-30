@@ -180,7 +180,7 @@ function GameDetailsModalContent({
             to={seriesLink}
             onPress={onModalClose}
           >
-            {translate('OpenSeries')}
+            {translate('OpenPlatform')}
           </Button>
         )}
 

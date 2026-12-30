@@ -55,17 +55,17 @@ function OrganizePlatformModalContent({
   return (
     <ModalContent onModalClose={onModalClose}>
       <ModalHeader>
-        {translate('OrganizeSelectedSeriesModalHeader')}
+        {translate('OrganizeSelectedPlatformModalHeader')}
       </ModalHeader>
 
       <ModalBody>
         <p className={styles.intro}>
-          {translate('OrganizeSelectedSeriesModalAlert')}
+          {translate('OrganizeSelectedPlatformModalAlert')}
           <Icon className={styles.renameIcon} name={icons.ORGANIZE} />
         </p>
 
         <div className={styles.message}>
-          {translate('OrganizeSelectedSeriesModalConfirmation', {
+          {translate('OrganizeSelectedPlatformModalConfirmation', {
             count: platformTitles.length,
           })}
         </div>

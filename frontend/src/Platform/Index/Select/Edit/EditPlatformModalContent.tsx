@@ -135,7 +135,7 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{translate('EditSelectedSeries')}</ModalHeader>
+      <ModalHeader>{translate('EditSelectedPlatform')}</ModalHeader>
       <ModalBody>
         <FormRow>
           <FormLabel>{translate('Language')}</FormLabel>
@@ -181,7 +181,7 @@ function EditPlatformModalContent(props: EditPlatformModalContentProps) {
       </ModalBody>
       <ModalFooter className={styles.modalFooter}>
         <div className={styles.selected}>
-          {translate('CountSeriesSelected', { count: selectedCount })}
+          {translate('CountPlatformSelected', { count: selectedCount })}
         </div>
 
         <div className={styles.buttons}>

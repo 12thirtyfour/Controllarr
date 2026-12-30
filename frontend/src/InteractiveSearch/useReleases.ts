@@ -125,7 +125,7 @@ export const FILTERS: Filter[] = [
   },
   {
     key: 'not-season-pack',
-    label: () => translate('NotSeasonPack'),
+    label: () => translate('NotRegionPack'),
     filters: [
       {
         key: 'fullSeason',

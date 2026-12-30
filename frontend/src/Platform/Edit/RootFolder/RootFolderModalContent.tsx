@@ -59,7 +59,7 @@ function RootFolderModalContent(props: RootFolderModalContentProps) {
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{translate('UpdateSeriesPath')}</ModalHeader>
+      <ModalHeader>{translate('UpdatePlatformPath')}</ModalHeader>
 
       <ModalBody>
         <FormRow>

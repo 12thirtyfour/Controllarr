@@ -98,9 +98,9 @@ namespace Controllarr.Core.Notifications
         public bool SupportsOnDownload => HasConcreteImplementation("OnDownload");
         public bool SupportsOnUpgrade => SupportsOnDownload;
         public bool SupportsOnImportComplete => HasConcreteImplementation("OnImportComplete");
-        public bool SupportsOnSeriesAdd => HasConcreteImplementation("OnSeriesAdd");
-        public bool SupportsOnSeriesDelete => HasConcreteImplementation("OnSeriesDelete");
-        public bool SupportsOnEpisodeFileDelete => HasConcreteImplementation("OnEpisodeFileDelete");
+        public bool SupportsOnSeriesAdd => HasConcreteImplementation("OnPlatformAdd");
+        public bool SupportsOnSeriesDelete => HasConcreteImplementation("OnPlatformDelete");
+        public bool SupportsOnEpisodeFileDelete => HasConcreteImplementation("OnGameFileDelete");
         public bool SupportsOnEpisodeFileDeleteForUpgrade => SupportsOnEpisodeFileDelete;
         public bool SupportsOnHealthIssue => HasConcreteImplementation("OnHealthIssue");
         public bool SupportsOnHealthRestored => HasConcreteImplementation("OnHealthRestored");

@@ -156,9 +156,9 @@ namespace Controllarr.Core.Configuration
 
         public bool CreateEmptySeriesFolders
         {
-            get { return GetValueBoolean("CreateEmptySeriesFolders", false); }
+            get { return GetValueBoolean("CreateEmptyPlatformFolders", false); }
 
-            set { SetValue("CreateEmptySeriesFolders", value); }
+            set { SetValue("CreateEmptyPlatformFolders", value); }
         }
 
         public bool DeleteEmptyFolders
@@ -351,9 +351,9 @@ namespace Controllarr.Core.Configuration
 
         public bool EnableColorImpairedMode
         {
-            get { return GetValueBoolean("EnableColorImpairedMode", false); }
+            get { return GetValueBoolean("EnableColorImpreleasedMode", false); }
 
-            set { SetValue("EnableColorImpairedMode", value); }
+            set { SetValue("EnableColorImpreleasedMode", value); }
         }
 
         public string ConsoleRegion

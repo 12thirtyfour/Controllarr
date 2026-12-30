@@ -27,7 +27,7 @@ function MonitorToggleButton(props: MonitorToggleButtonProps) {
 
   const title = useMemo(() => {
     if (isDisabled) {
-      return translate('ToggleMonitoredSeriesUnmonitored');
+      return translate('ToggleMonitoredPlatformUnmonitored');
     }
 
     if (monitored) {

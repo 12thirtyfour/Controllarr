@@ -129,8 +129,8 @@ function PlatformIndexOverviewOptionsModalContent({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('ShowSeasonCount')}</FormLabel>
-            <FormInputHelpText text={translate('ShowSeasonCountHelpText')} />
+            <FormLabel>{translate('ShowRegionCount')}</FormLabel>
+            <FormInputHelpText text={translate('ShowRegionCountHelpText')} />
             <FormInput
               type={inputTypes.CHECK}
               name="showSeasonCount"

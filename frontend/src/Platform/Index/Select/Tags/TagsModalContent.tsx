@@ -100,7 +100,7 @@ function TagsModalContent({
           <FormRow>
             <FormLabel>{translate('ApplyTags')}</FormLabel>
             <FormInputHelpText
-              text={translate('ApplyTagsHelpTextHowToApplySeries')}
+              text={translate('ApplyTagsHelpTextHowToApplyPlatform')}
             />
             <FormInputHelpText text={translate('ApplyTagsHelpTextAdd')} />
             <FormInputHelpText text={translate('ApplyTagsHelpTextRemove')} />

@@ -74,7 +74,7 @@ function ChangeMonitoringModalContent({
       </ModalBody>
       <ModalFooter className={styles.modalFooter}>
         <div className={styles.selected}>
-          {translate('CountSeriesSelected', { count: selectedCount })}
+          {translate('CountPlatformSelected', { count: selectedCount })}
         </div>
 
         <div className={styles.buttons}>
