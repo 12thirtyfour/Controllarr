@@ -7,6 +7,6 @@ namespace NzbDrone.Core.MetadataSource
 {
     public interface IProvidePlatformInfo
     {
-        Tuple<Platform, List<Platforms.Game>> GetSeriesInfo(int tvdbSeriesId, Language language, string seasonType);
+        Tuple<Platform, List<Platforms.Game>> GetSeriesInfo(int catalogId, Language language, string seasonType);
     }
 }

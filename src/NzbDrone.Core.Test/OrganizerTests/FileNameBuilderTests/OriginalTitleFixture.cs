@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _series.SeriesType = SeriesTypes.Daily;
             _episode.ReleaseDate = "2022-04-28";
             _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
-            _namingConfig.DailyGameFormat = "{Series Title} - {Air-Date} {[Original Title]}";
+            _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} {[Original Title]}";
 
             Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 2022-04-28");
@@ -154,7 +154,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
             _episode.ReleaseDate = "2022-04-28";
             _episodeFile.Id = 0;
             _episodeFile.RelativePath = "My Series - 2022-04-28 - City Sushi";
-            _namingConfig.DailyGameFormat = "{Series Title} - {Air-Date} {[Original Title]}";
+            _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} {[Original Title]}";
 
             Subject.BuildFileName(new List<Game> { _episode }, _series, _episodeFile)
                    .Should().Be("My Series - 2022-04-28 [My Series - 2022-04-28 - City Sushi]");

@@ -34,7 +34,7 @@ namespace Controllarr.Api.V3.Config
             SharedValidator.RuleFor(c => c.DiscGameFormat).ValidDailyGameFormat();
             SharedValidator.RuleFor(c => c.AnimeGameFormat).ValidAnimeGameFormat();
             SharedValidator.RuleFor(c => c.PlatformFolderFormat).ValidSeriesFolderFormat();
-            SharedValidator.RuleFor(c => c.RegionFolderFormat).ValidSeasonFolderFormat();
+            SharedValidator.RuleFor(c => c.RegionFolderFormat).ValidRegionFolderFormat();
             SharedValidator.RuleFor(c => c.UnlicensedFolderFormat).ValidSpecialsFolderFormat();
             SharedValidator.RuleFor(c => c.CustomColonReplacementFormat).ValidCustomColonReplacement().When(c => c.ColonReplacementFormat == (int)ColonReplacementFormat.Custom);
         }
@@ -114,7 +114,7 @@ namespace Controllarr.Api.V3.Config
 
             sampleResource.RegionFolderExample = nameSpec.RegionFolderFormat.IsNullOrWhiteSpace()
                 ? null
-                : _filenameSampleService.GetSeasonFolderSample(nameSpec);
+                : _filenameSampleService.GetRegionFolderSample(nameSpec);
 
             sampleResource.UnlicensedFolderExample = nameSpec.UnlicensedFolderFormat.IsNullOrWhiteSpace()
                 ? null

@@ -32,11 +32,7 @@ public class NamingSettingsResource : RestResource
         set => SeriesFolderFormat = value;
     }
 
-    public string? RegionFolderFormat
-    {
-        get => SeasonFolderFormat;
-        set => SeasonFolderFormat = value;
-    }
+    public string? RegionFolderFormat { get; set; }
 
     public string? UnlicensedFolderFormat
     {
@@ -45,8 +41,6 @@ public class NamingSettingsResource : RestResource
     }
 
     public string? SeriesFolderFormat { get; set; }
-
-    public string? SeasonFolderFormat { get; set; }
 
     public string? SpecialsFolderFormat { get; set; }
 }

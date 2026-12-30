@@ -1338,12 +1338,12 @@ namespace NzbDrone.Core.MediaFiles.LibraryImport
                         .DefaultIfEmpty(0)
                         .Max() + 1;
 
-                    var deterministicTvdbId = ComputeStablePositiveInt32(series.CatalogId + ":" + seasonNum + ":" + bestTitle + ":" + targetVersion);
+                    var deterministicCatalogId = ComputeStablePositiveInt32(series.CatalogId + ":" + seasonNum + ":" + bestTitle + ":" + targetVersion);
 
                     var newEpisode = new Game
                     {
                         PlatformId = series.Id,
-                        CatalogId = deterministicTvdbId,
+                        CatalogId = deterministicCatalogId,
                         RegionNumber = seasonNum,
                         GameNumber = nextEpNum,
                         AbsoluteGameNumber = nextEpNum,

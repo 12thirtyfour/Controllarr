@@ -107,7 +107,7 @@ namespace NzbDrone.Core.Test.MediaFiles.RomFileMovingServiceTests
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(s => s.PublishEvent<GameFolderCreatedEvent>(It.Is<GameFolderCreatedEvent>(p =>
-                      p.SeasonFolder.IsNotNullOrWhiteSpace())),
+                      p.RegionFolder.IsNotNullOrWhiteSpace())),
                       Times.Once());
         }
 

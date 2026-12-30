@@ -291,7 +291,7 @@ namespace NzbDrone.Core.Platforms
                 .Join<Game, Platform>((l, r) => l.PlatformId == r.Id)
                 .Where<Game>(f => f.RomFileId == 0)
                 .Where<Game>(f => f.RegionNumber >= startingSeasonNumber)
-                .Where(BuildAirDateUtcCutoffWhereClause(currentTime));
+                .Where(BuildReleaseDateUtcCutoffWhereClause(currentTime));
 
             if (seriesTags is { Count: > 0 })
             {
@@ -301,7 +301,7 @@ namespace NzbDrone.Core.Platforms
             return builder;
         }
 
-        private string BuildAirDateUtcCutoffWhereClause(DateTime currentTime)
+        private string BuildReleaseDateUtcCutoffWhereClause(DateTime currentTime)
         {
             return string.Format("\"Games\".\"ReleaseDateUtc\" <= '{0}'",
                                  currentTime.ToString("yyyy-MM-dd HH:mm:ss"));
@@ -414,7 +414,7 @@ namespace NzbDrone.Core.Platforms
             conn.Execute($"UPDATE \"Games\" SET \"Monitored\" = @monitored WHERE {whereClause} AND \"Monitored\" <> @monitored", p, tran);
         }
 
-        private Game FindOneByAirDate(int seriesId, string date)
+        private Game FindOneByReleaseDate(int seriesId, string date)
         {
             var episodes = Query(s => s.PlatformId == seriesId && s.ReleaseDate == date).ToList();
 

@@ -36,11 +36,11 @@ namespace NzbDrone.Core.Platforms
 
         public void Search(Platform series)
         {
-            var previouslyAired = _searchCache.Find(series.Id.ToString());
+            var previouslyReleased = _searchCache.Find(series.Id.ToString());
 
-            if (previouslyAired != null && previouslyAired.Any())
+            if (previouslyReleased != null && previouslyReleased.Any())
             {
-                var missing = previouslyAired.Select(e => _episodeService.GetEpisode(e)).Where(e => !e.HasFile).ToList();
+                var missing = previouslyReleased.Select(e => _episodeService.GetEpisode(e)).Where(e => !e.HasFile).ToList();
 
                 if (missing.Any())
                 {
@@ -64,19 +64,19 @@ namespace NzbDrone.Core.Platforms
                     return;
                 }
 
-                var previouslyAired = message.Added.Where(a =>
+                var previouslyReleased = message.Added.Where(a =>
                         a.ReleaseDateUtc.HasValue &&
                         a.ReleaseDateUtc.Value.Between(DateTime.UtcNow.AddDays(-14), DateTime.UtcNow.AddDays(1)) &&
                         a.Monitored)
                     .Select(e => e.Id)
                     .ToList();
 
-                if (previouslyAired.Empty())
+                if (previouslyReleased.Empty())
                 {
-                    _logger.Debug("Newly added episodes all air in the future");
+                    _logger.Debug("Newly added games all release in the future");
                 }
 
-                toSearch.AddRange(previouslyAired);
+                toSearch.AddRange(previouslyReleased);
 
                 if (toSearch.Any())
                 {

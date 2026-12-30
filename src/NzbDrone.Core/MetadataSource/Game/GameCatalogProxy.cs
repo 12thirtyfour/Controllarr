@@ -334,25 +334,25 @@ namespace NzbDrone.Core.MetadataSource.Game
             _retroAchievementsService = retroAchievementsService;
         }
 
-        public bool IsGameTvdbId(int tvdbId)
+        public bool IsGameCatalogId(int catalogId)
         {
-            return tvdbId >= 100000;
+            return catalogId >= 100000;
         }
 
-        public bool TryGetGameEntry(int tvdbId, out GameCatalogEntry entry)
+        public bool TryGetGameEntry(int catalogId, out GameCatalogEntry entry)
         {
-            entry = BuiltInGames.FirstOrDefault(g => g.CatalogId == tvdbId);
+            entry = BuiltInGames.FirstOrDefault(g => g.CatalogId == catalogId);
             if (entry != null)
             {
                 return true;
             }
 
-            return DynamicGames.TryGetValue(tvdbId, out entry);
+            return DynamicGames.TryGetValue(catalogId, out entry);
         }
 
-        public bool TryGetPlatformEntry(int tvdbId, out PlatformCatalogEntry entry)
+        public bool TryGetPlatformEntry(int catalogId, out PlatformCatalogEntry entry)
         {
-            entry = BuiltInPlatforms.FirstOrDefault(p => p.CatalogId == tvdbId);
+            entry = BuiltInPlatforms.FirstOrDefault(p => p.CatalogId == catalogId);
             return entry != null;
         }
 
@@ -381,11 +381,11 @@ namespace NzbDrone.Core.MetadataSource.Game
             return $"/Content/Images/Consoles/{platform.Slug.ToLowerInvariant()}.png";
         }
 
-        public static bool TryResolveBuiltInPlatform(int tvdbId, string titleSlug, string title, out PlatformCatalogEntry entry)
+        public static bool TryResolveBuiltInPlatform(int catalogId, string titleSlug, string title, out PlatformCatalogEntry entry)
         {
-            if (tvdbId > 0)
+            if (catalogId > 0)
             {
-                entry = BuiltInPlatforms.FirstOrDefault(p => p.CatalogId == tvdbId);
+                entry = BuiltInPlatforms.FirstOrDefault(p => p.CatalogId == catalogId);
                 if (entry != null)
                 {
                     return true;
@@ -439,9 +439,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             return false;
         }
 
-        public static bool EnsureCanonicalPlatformImages(int tvdbId, string titleSlug, string title, List<MediaCover.MediaCover> images)
+        public static bool EnsureCanonicalPlatformImages(int catalogId, string titleSlug, string title, List<MediaCover.MediaCover> images)
         {
-            if (images == null || !TryResolveBuiltInPlatform(tvdbId, titleSlug, title, out var platform))
+            if (images == null || !TryResolveBuiltInPlatform(catalogId, titleSlug, title, out var platform))
             {
                 return false;
             }
@@ -489,9 +489,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             return changed;
         }
 
-        public void RegisterGameSelection(int gameTvdbId)
+        public void RegisterGameSelection(int gameCatalogId)
         {
-            if (!TryGetGameEntry(gameTvdbId, out var game))
+            if (!TryGetGameEntry(gameCatalogId, out var game))
             {
                 return;
             }
@@ -503,9 +503,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public bool HasPendingGameSelections(int platformTvdbId)
+        public bool HasPendingGameSelections(int platformCatalogId)
         {
-            if (!PendingPlatformGameSelections.TryGetValue(platformTvdbId, out var set))
+            if (!PendingPlatformGameSelections.TryGetValue(platformCatalogId, out var set))
             {
                 return false;
             }
@@ -516,9 +516,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public HashSet<int> GetSelectedGameIdsForPlatform(int platformTvdbId)
+        public HashSet<int> GetSelectedGameIdsForPlatform(int platformCatalogId)
         {
-            if (!PendingPlatformGameSelections.TryGetValue(platformTvdbId, out var set))
+            if (!PendingPlatformGameSelections.TryGetValue(platformCatalogId, out var set))
             {
                 return new HashSet<int>();
             }
@@ -529,27 +529,27 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public void ClearPendingPlatformSelections(int platformTvdbId)
+        public void ClearPendingPlatformSelections(int platformCatalogId)
         {
-            PendingPlatformGameSelections.TryRemove(platformTvdbId, out _);
+            PendingPlatformGameSelections.TryRemove(platformCatalogId, out _);
         }
 
-        public void InvalidatePlatformCache(int? platformTvdbId = null)
+        public void InvalidatePlatformCache(int? platformCatalogId = null)
         {
-            if (platformTvdbId.HasValue)
+            if (platformCatalogId.HasValue)
             {
-                var prefix = $"{platformTvdbId.Value}:";
+                var prefix = $"{platformCatalogId.Value}:";
                 foreach (var key in SyncedPlatformGamesCache.Keys.Where(k => k.StartsWith(prefix)).ToList())
                 {
                     SyncedPlatformGamesCache.TryRemove(key, out _);
                 }
 
-                foreach (var kvp in DynamicGames.Where(kv => kv.Value.PlatformCatalogId == platformTvdbId.Value).ToList())
+                foreach (var kvp in DynamicGames.Where(kv => kv.Value.PlatformCatalogId == platformCatalogId.Value).ToList())
                 {
                     DynamicGames.TryRemove(kvp.Key, out _);
                 }
 
-                InvalidatePlatformHashIndex(platformTvdbId.Value);
+                InvalidatePlatformHashIndex(platformCatalogId.Value);
             }
             else
             {
@@ -567,16 +567,16 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        public int SyncPlatformDatCatalogs(int platformTvdbId, bool forceRefresh = false, string seasonType = null)
+        public int SyncPlatformDatCatalogs(int platformCatalogId, bool forceRefresh = false, string seasonType = null)
         {
-            if (!TryGetPlatformEntry(platformTvdbId, out var platform))
+            if (!TryGetPlatformEntry(platformCatalogId, out var platform))
             {
                 return 0;
             }
 
             if (forceRefresh)
             {
-                InvalidatePlatformCache(platformTvdbId);
+                InvalidatePlatformCache(platformCatalogId);
             }
 
             var encryptionPref = ParseEncryptionPreference(seasonType);
@@ -621,7 +621,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
         public Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored)
         {
-            var hasValidYear = game.ReleaseYear >= 1970 && game.ReleaseYear <= 2035 && game.FirstAired.Year >= 1970;
+            var hasValidYear = game.ReleaseYear >= 1970 && game.ReleaseYear <= 2035 && game.ReleaseDate.Year >= 1970;
             var releaseDateString = !string.IsNullOrWhiteSpace(game.ReleaseDateString)
                 ? game.ReleaseDateString
                 : (hasValidYear ? game.ReleaseYear.ToString() : null);
@@ -637,34 +637,34 @@ namespace NzbDrone.Core.MetadataSource.Game
                 FinaleType = !string.IsNullOrWhiteSpace(game.RevisionTag) ? game.RevisionTag : "Retail (v1.0)",
                 Overview = game.Overview,
                 ReleaseDate = releaseDateString,
-                ReleaseDateUtc = hasValidYear ? game.FirstAired : null,
+                ReleaseDateUtc = hasValidYear ? game.ReleaseDate : null,
                 Monitored = monitored,
                 Ratings = new Ratings { Votes = 100, Value = 9.0m }
             };
         }
 
-        public Tuple<Platform, List<Platforms.Game>> GetSeriesInfo(int tvdbSeriesId, Language language, string seasonType)
+        public Tuple<Platform, List<Platforms.Game>> GetSeriesInfo(int catalogId, Language language, string seasonType)
         {
             var encryptionPreference = ParseEncryptionPreference(seasonType);
 
-            if (TryGetGameEntry(tvdbSeriesId, out var gameEntry) &&
+            if (TryGetGameEntry(catalogId, out var gameEntry) &&
                 TryGetPlatformEntry(gameEntry.PlatformCatalogId, out var parentPlatform))
             {
                 RegisterGameSelection(gameEntry.CatalogId);
                 return BuildPlatformAndGames(parentPlatform, encryptionPreference);
             }
 
-            if (TryGetPlatformEntry(tvdbSeriesId, out var platformEntry))
+            if (TryGetPlatformEntry(catalogId, out var platformEntry))
             {
                 return BuildPlatformAndGames(platformEntry, encryptionPreference);
             }
 
-            if (TryCreateLegacyTestFallbackPlatformEntry(tvdbSeriesId, out var fallbackPlatform))
+            if (TryCreateLegacyTestFallbackPlatformEntry(catalogId, out var fallbackPlatform))
             {
                 return BuildPlatformAndGames(fallbackPlatform, encryptionPreference);
             }
 
-            throw new SeriesNotFoundException(tvdbSeriesId);
+            throw new SeriesNotFoundException(catalogId);
         }
 
         public static Games.EncryptionPreference ParseEncryptionPreference(string seasonType)
@@ -690,10 +690,10 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
 
             var rawQuery = title.Trim();
-            if (rawQuery.StartsWith("tvdb:", StringComparison.OrdinalIgnoreCase) ||
+            if (rawQuery.StartsWith("catalog:", StringComparison.OrdinalIgnoreCase) ||
                 rawQuery.StartsWith("igdb:", StringComparison.OrdinalIgnoreCase))
             {
-                var idPart = rawQuery.Substring(5).Trim();
+                var idPart = rawQuery.Substring(rawQuery.IndexOf(':') + 1).Trim();
                 if (int.TryParse(idPart, out var lookupId))
                 {
                     if (TryGetPlatformEntry(lookupId, out var pEntry))
@@ -719,7 +719,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             var queryTokens = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
             var results = new List<Platform>();
-            var seenTvdbIds = new HashSet<int>();
+            var seenCatalogIds = new HashSet<int>();
 
             var matchingPlatforms = BuiltInPlatforms
                 .Select(p => new { Platform = p, Score = ScorePlatformMatch(p, rawQuery, normalizedQuery, queryTokens) })
@@ -734,7 +734,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 foreach (var match in matchingPlatforms)
                 {
-                    if (seenTvdbIds.Add(match.Platform.CatalogId))
+                    if (seenCatalogIds.Add(match.Platform.CatalogId))
                     {
                         results.Add(MapPlatformToSeries(match.Platform));
                     }
@@ -745,7 +745,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             foreach (var game in matchingGames)
             {
-                if (seenTvdbIds.Add(game.CatalogId))
+                if (seenCatalogIds.Add(game.CatalogId))
                 {
                     results.Add(MapGameToLookupSeries(game));
                 }
@@ -755,7 +755,7 @@ namespace NzbDrone.Core.MetadataSource.Game
             {
                 foreach (var match in matchingPlatforms)
                 {
-                    if (seenTvdbIds.Add(match.Platform.CatalogId))
+                    if (seenCatalogIds.Add(match.Platform.CatalogId))
                     {
                         results.Add(MapPlatformToSeries(match.Platform));
                     }
@@ -767,7 +767,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 var platformId = matchingPlatforms[0].Platform.CatalogId;
                 foreach (var platformGame in BuiltInGames.Where(g => g.PlatformCatalogId == platformId && g.IsLatestRevision).Take(20))
                 {
-                    if (seenTvdbIds.Add(platformGame.CatalogId))
+                    if (seenCatalogIds.Add(platformGame.CatalogId))
                     {
                         results.Add(MapGameToLookupSeries(platformGame));
                     }
@@ -794,14 +794,14 @@ namespace NzbDrone.Core.MetadataSource.Game
         }
 
         private static bool TryCreateLegacyTestFallbackPlatformEntry(
-            int tvdbSeriesId,
+            int catalogId,
             out PlatformCatalogEntry entry,
             string explicitName = null)
         {
             var resolvedName = explicitName;
             if (string.IsNullOrWhiteSpace(resolvedName))
             {
-                resolvedName = tvdbSeriesId switch
+                resolvedName = catalogId switch
                 {
                     266189 => "The Blacklist",
                     73065 => "Archer",
@@ -820,7 +820,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             entry = new PlatformCatalogEntry
             {
-                CatalogId = tvdbSeriesId,
+                CatalogId = catalogId,
                 Name = resolvedName,
                 ShortName = resolvedName,
                 Slug = Parser.Parser.CleanSeriesTitle(resolvedName),
@@ -1597,7 +1597,7 @@ namespace NzbDrone.Core.MetadataSource.Game
         private Platform MapPlatformToSeries(PlatformCatalogEntry platform)
         {
             var seasons = BuildDefaultRegions();
-            var firstAired = new DateTime(platform.ReleaseYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var firstReleased = new DateTime(platform.ReleaseYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var consoleImageUrl = GetConsoleImageUrl(platform);
             var images = new List<MediaCover.MediaCover>
             {
@@ -1622,7 +1622,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 TitleSlug = platform.Slug,
                 Overview = platform.Overview,
                 Year = platform.ReleaseYear,
-                FirstReleased = firstAired,
+                FirstReleased = firstReleased,
                 Status = SeriesStatusType.Continuing,
                 SeriesType = SeriesTypes.Standard,
                 Monitored = true,
@@ -1664,7 +1664,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 TitleSlug = $"{game.PlatformSlug}-{Parser.Parser.CleanSeriesTitle(game.Title)}-{game.CatalogId}",
                 Overview = $"{game.Overview} — Adding this game will automatically configure the {game.PlatformName} platform (if not already in your library) and monitor '{game.Title}' under {game.RegionName}.",
                 Year = game.ReleaseYear,
-                FirstReleased = game.FirstAired,
+                FirstReleased = game.ReleaseDate,
                 Status = SeriesStatusType.Ended,
                 SeriesType = SeriesTypes.Standard,
                 Monitored = true,

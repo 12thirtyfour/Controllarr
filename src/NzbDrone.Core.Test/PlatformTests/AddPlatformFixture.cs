@@ -311,7 +311,7 @@ namespace NzbDrone.Core.Test.PlatformTests
                   .Returns("Nintendo/Nintendo Entertainment System");
 
             Mocker.GetMock<IBuildFileNames>()
-                  .Setup(s => s.GetSeasonFolder(It.IsAny<Platform>(), 1, null))
+                  .Setup(s => s.GetRegionFolder(It.IsAny<Platform>(), 1, null))
                   .Returns("USA");
 
             Mocker.GetMock<IAddPlatformValidator>()

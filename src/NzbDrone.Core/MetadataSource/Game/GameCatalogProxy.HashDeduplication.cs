@@ -331,11 +331,11 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        private static void InvalidatePlatformHashIndex(int? platformTvdbId = null)
+        private static void InvalidatePlatformHashIndex(int? platformCatalogId = null)
         {
-            if (platformTvdbId.HasValue)
+            if (platformCatalogId.HasValue)
             {
-                PlatformHashIndexCache.TryRemove(platformTvdbId.Value, out _);
+                PlatformHashIndexCache.TryRemove(platformCatalogId.Value, out _);
             }
             else
             {
@@ -343,9 +343,9 @@ namespace NzbDrone.Core.MetadataSource.Game
             }
         }
 
-        private static PlatformHashIndex GetOrBuildPlatformHashIndex(int platformTvdbId)
+        private static PlatformHashIndex GetOrBuildPlatformHashIndex(int platformCatalogId)
         {
-            if (PlatformHashIndexCache.TryGetValue(platformTvdbId, out var cached))
+            if (PlatformHashIndexCache.TryGetValue(platformCatalogId, out var cached))
             {
                 return cached;
             }
@@ -355,7 +355,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             foreach (var candidate in DynamicGames.Values)
             {
-                if (candidate != null && candidate.PlatformCatalogId == platformTvdbId && seen.Add(candidate))
+                if (candidate != null && candidate.PlatformCatalogId == platformCatalogId && seen.Add(candidate))
                 {
                     index.Add(candidate);
                 }
@@ -363,7 +363,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             lock (SyncedCacheLock)
             {
-                var prefix = $"{platformTvdbId}:";
+                var prefix = $"{platformCatalogId}:";
                 foreach (var kvp in SyncedPlatformGamesCache)
                 {
                     if (kvp.Key != null && kvp.Key.StartsWith(prefix, StringComparison.Ordinal) && kvp.Value != null)
@@ -379,11 +379,11 @@ namespace NzbDrone.Core.MetadataSource.Game
                 }
             }
 
-            PlatformHashIndexCache[platformTvdbId] = index;
+            PlatformHashIndexCache[platformCatalogId] = index;
             return index;
         }
 
-        public bool TryFindGameByHash(int platformTvdbId, string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry)
+        public bool TryFindGameByHash(int platformCatalogId, string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry)
         {
             entry = null;
             if (string.IsNullOrWhiteSpace(sha256) &&
@@ -394,7 +394,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 return false;
             }
 
-            return GetOrBuildPlatformHashIndex(platformTvdbId).TryFind(sha256, sha1, md5, crc32, out entry);
+            return GetOrBuildPlatformHashIndex(platformCatalogId).TryFind(sha256, sha1, md5, crc32, out entry);
         }
 
         internal static void RegisterHashes(HashSet<string> seenHashes, string sha256, string sha1, string md5, string crc32)
@@ -728,7 +728,7 @@ namespace NzbDrone.Core.MetadataSource.Game
 
             var revisionTag = ExtractRevisionTag(noIntroName, parsed, regionNumber, verificationSource);
 
-            var tvdbId = ComputeDeterministicGameId(platform.Slug, noIntroName);
+            var catalogId = ComputeDeterministicGameId(platform.Slug, noIntroName);
             var regionName = GetRegionDisplayName(regionNumber);
             var isPreRelease = regionNumber != RegionBooksMagazinesAndSamplers &&
                                (IsPreReleaseVersion(revisionTag, noIntroName) || BadDumpTagRegex.IsMatch(noIntroName));
@@ -739,27 +739,27 @@ namespace NzbDrone.Core.MetadataSource.Game
                 ? customReleaseDate
                 : (isValidYear ? year.ToString() : (platform.ReleaseYear >= 1970 ? platform.ReleaseYear.ToString() : null));
 
-            DateTime firstAired;
+            DateTime firstReleased;
             if (!string.IsNullOrWhiteSpace(releaseDateString) && DateTime.TryParse(releaseDateString, out var parsedDate))
             {
-                firstAired = new DateTime(parsedDate.Year, parsedDate.Month, parsedDate.Day, 12, 0, 0, DateTimeKind.Utc);
+                firstReleased = new DateTime(parsedDate.Year, parsedDate.Month, parsedDate.Day, 12, 0, 0, DateTimeKind.Utc);
             }
             else if (isValidYear)
             {
-                firstAired = new DateTime(year, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+                firstReleased = new DateTime(year, 1, 1, 12, 0, 0, DateTimeKind.Utc);
             }
             else if (platform.ReleaseYear >= 1970)
             {
-                firstAired = new DateTime(platform.ReleaseYear, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+                firstReleased = new DateTime(platform.ReleaseYear, 1, 1, 12, 0, 0, DateTimeKind.Utc);
             }
             else
             {
-                firstAired = DateTime.MinValue;
+                firstReleased = DateTime.MinValue;
             }
 
             return new GameCatalogEntry
             {
-                CatalogId = tvdbId,
+                CatalogId = catalogId,
                 Title = baseTitle,
                 BaseTitle = baseTitle,
                 RevisionTag = revisionTag,
@@ -777,7 +777,7 @@ namespace NzbDrone.Core.MetadataSource.Game
                 GameNumber = 1,
                 ReleaseYear = effectiveYear,
                 ReleaseDateString = releaseDateString,
-                FirstAired = firstAired,
+                ReleaseDate = firstReleased,
                 Overview = !string.IsNullOrWhiteSpace(customSummary)
                     ? $"{customSummary} ({verificationSource}: {noIntroName})"
                     : $"Verified {platform.Name} release ({noIntroName}) [{regionName} • {revisionTag}].",

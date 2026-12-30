@@ -41,8 +41,8 @@ public static class RegionStatisticsResourceMapper
     {
         return new SeasonStatisticsResource
         {
-            NextRelease = model.NextAiring,
-            PreviousRelease = model.PreviousAiring,
+            NextRelease = model.NextRelease,
+            PreviousRelease = model.PreviousRelease,
             RomFileCount = model.EpisodeFileCount,
             GameCount = model.EpisodeCount,
             TotalGameCount = model.TotalEpisodeCount,

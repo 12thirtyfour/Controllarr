@@ -13,7 +13,7 @@ namespace NzbDrone.Core.Organizer
         SampleResult GetAnimeSample(NamingConfig nameSpec);
         SampleResult GetAnimeMultiEpisodeSample(NamingConfig nameSpec);
         string GetSeriesFolderSample(NamingConfig nameSpec);
-        string GetSeasonFolderSample(NamingConfig nameSpec);
+        string GetRegionFolderSample(NamingConfig nameSpec);
         string GetSpecialsFolderSample(NamingConfig nameSpec);
     }
 
@@ -225,14 +225,14 @@ namespace NzbDrone.Core.Organizer
             return _buildFileNames.GetSeriesFolder(_standardSeries, nameSpec);
         }
 
-        public string GetSeasonFolderSample(NamingConfig nameSpec)
+        public string GetRegionFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_standardSeries, _episode1.RegionNumber, nameSpec);
+            return _buildFileNames.GetRegionFolder(_standardSeries, _episode1.RegionNumber, nameSpec);
         }
 
         public string GetSpecialsFolderSample(NamingConfig nameSpec)
         {
-            return _buildFileNames.GetSeasonFolder(_standardSeries, 0, nameSpec);
+            return _buildFileNames.GetRegionFolder(_standardSeries, 0, nameSpec);
         }
 
         private string BuildSample(List<Game> episodes, Platform series, RomFile episodeFile, NamingConfig nameSpec)

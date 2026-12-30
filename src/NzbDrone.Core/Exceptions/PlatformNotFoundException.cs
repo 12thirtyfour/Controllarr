@@ -4,41 +4,41 @@ namespace NzbDrone.Core.Exceptions
 {
     public class PlatformNotFoundException : NzbDroneException
     {
-        public int TvdbSeriesId { get; set; }
+        public int CatalogId { get; set; }
 
-        public PlatformNotFoundException(int tvdbSeriesId)
-            : base(string.Format("Platform or game with catalog ID {0} was not found in the metadata catalog.", tvdbSeriesId))
+        public PlatformNotFoundException(int catalogId)
+            : base(string.Format("Platform or game with catalog ID {0} was not found in the metadata catalog.", catalogId))
         {
-            TvdbSeriesId = tvdbSeriesId;
+            CatalogId = catalogId;
         }
 
-        public PlatformNotFoundException(int tvdbSeriesId, string message, params object[] args)
+        public PlatformNotFoundException(int catalogId, string message, params object[] args)
             : base(message, args)
         {
-            TvdbSeriesId = tvdbSeriesId;
+            CatalogId = catalogId;
         }
 
-        public PlatformNotFoundException(int tvdbSeriesId, string message)
+        public PlatformNotFoundException(int catalogId, string message)
             : base(message)
         {
-            TvdbSeriesId = tvdbSeriesId;
+            CatalogId = catalogId;
         }
     }
 
     public class SeriesNotFoundException : PlatformNotFoundException
     {
-        public SeriesNotFoundException(int tvdbSeriesId)
-            : base(tvdbSeriesId)
+        public SeriesNotFoundException(int catalogId)
+            : base(catalogId)
         {
         }
 
-        public SeriesNotFoundException(int tvdbSeriesId, string message, params object[] args)
-            : base(tvdbSeriesId, message, args)
+        public SeriesNotFoundException(int catalogId, string message, params object[] args)
+            : base(catalogId, message, args)
         {
         }
 
-        public SeriesNotFoundException(int tvdbSeriesId, string message)
-            : base(tvdbSeriesId, message)
+        public SeriesNotFoundException(int catalogId, string message)
+            : base(catalogId, message)
         {
         }
     }

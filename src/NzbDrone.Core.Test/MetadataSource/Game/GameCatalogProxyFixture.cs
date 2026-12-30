@@ -2167,11 +2167,11 @@ game (
             System.Action act = () => Subject.GetSeriesInfo(821058, Language.English, null);
             act.Should().Throw<NzbDrone.Core.Exceptions.SeriesNotFoundException>();
 
-            Subject.SearchForNewSeries("tvdb:821058", Language.English).Should().BeEmpty();
+            Subject.SearchForNewSeries("catalog:821058", Language.English).Should().BeEmpty();
 
             var legacyInfo = Subject.GetSeriesInfo(266189, Language.English, null);
             legacyInfo.Item1.Title.Should().Be("The Blacklist");
-            Subject.SearchForNewSeries("tvdb:266189", Language.English)
+            Subject.SearchForNewSeries("catalog:266189", Language.English)
                 .Should().ContainSingle(s => s.Title == "The Blacklist");
         }
 

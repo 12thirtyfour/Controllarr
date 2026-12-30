@@ -31,7 +31,7 @@ namespace NzbDrone.Core.Organizer
                     {
                         var defaultConfig = NamingConfig.Default;
                         defaultConfig.SeriesFolderFormat = "{Manufacturer}/{Platform}";
-                        defaultConfig.SeasonFolderFormat = "{Region}";
+                        defaultConfig.RegionFolderFormat = "{Region}";
                         defaultConfig.SpecialsFolderFormat = "Unlicensed";
                         defaultConfig.StandardGameFormat = "{Game Title}";
                         defaultConfig.DailyGameFormat = "{Game Title}/{Game Title}";
@@ -60,12 +60,12 @@ namespace NzbDrone.Core.Organizer
         {
             var modified = false;
 
-            if (string.IsNullOrWhiteSpace(config.SeasonFolderFormat) ||
-                config.SeasonFolderFormat.Equals("Season {season}", StringComparison.OrdinalIgnoreCase) ||
-                config.SeasonFolderFormat.Equals("Season {season:00}", StringComparison.OrdinalIgnoreCase) ||
-                config.SeasonFolderFormat.Equals("Season {season:0}", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(config.RegionFolderFormat) ||
+                config.RegionFolderFormat.Equals("Season {season}", StringComparison.OrdinalIgnoreCase) ||
+                config.RegionFolderFormat.Equals("Season {season:00}", StringComparison.OrdinalIgnoreCase) ||
+                config.RegionFolderFormat.Equals("Season {season:0}", StringComparison.OrdinalIgnoreCase))
             {
-                config.SeasonFolderFormat = "{Region}";
+                config.RegionFolderFormat = "{Region}";
                 config.SpecialsFolderFormat = "Unlicensed";
                 modified = true;
             }

@@ -9,9 +9,9 @@ namespace NzbDrone.Core.PlatformStats
     public class PlatformStatistics : ResultSet
     {
         public int SeriesId { get; set; }
-        public DateTime? NextAiring { get; set; }
-        public DateTime? PreviousAiring { get; set; }
-        public DateTime? LastAired { get; set; }
+        public DateTime? NextRelease { get; set; }
+        public DateTime? PreviousRelease { get; set; }
+        public DateTime? LastReleased { get; set; }
         public int EpisodeFileCount { get; set; }
         public int EpisodeCount { get; set; }
         public int TotalEpisodeCount { get; set; }

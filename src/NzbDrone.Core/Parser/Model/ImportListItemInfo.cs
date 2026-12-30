@@ -16,7 +16,7 @@ namespace NzbDrone.Core.Parser.Model
         public string ImportList { get; set; }
         public string Title { get; set; }
         public int Year { get; set; }
-        public int TvdbId { get; set; }
+        public int CatalogId { get; set; }
         public int TmdbId { get; set; }
         public int MalId { get; set; }
         public int AniListId { get; set; }

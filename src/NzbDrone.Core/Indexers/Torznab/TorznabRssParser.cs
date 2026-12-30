@@ -129,7 +129,7 @@ namespace NzbDrone.Core.Indexers.Torznab
 
             if (torrentInfo != null)
             {
-                torrentInfo.CatalogId = GetTvdbId(item);
+                torrentInfo.CatalogId = GetCatalogId(item);
                 torrentInfo.IndexerFlags = GetFlags(item);
             }
 
@@ -200,13 +200,13 @@ namespace NzbDrone.Core.Indexers.Torznab
             return url;
         }
 
-        protected virtual int GetTvdbId(XElement item)
+        protected virtual int GetCatalogId(XElement item)
         {
-            var tvdbIdString = TryGetTorznabAttribute(item, "tvdbid");
+            var catalogIdString = TryGetTorznabAttribute(item, "catalogid");
 
-            if (!tvdbIdString.IsNullOrWhiteSpace() && int.TryParse(tvdbIdString, out var tvdbId))
+            if (!catalogIdString.IsNullOrWhiteSpace() && int.TryParse(catalogIdString, out var catalogId))
             {
-                return tvdbId;
+                return catalogId;
             }
 
             return 0;

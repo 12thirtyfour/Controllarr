@@ -81,13 +81,13 @@ namespace NzbDrone.Core.PlatformStats
                 EpisodeFileQualities = SortQualities(seasonStatistics.SelectMany(s => s.EpisodeFileQualities).Distinct().ToList(), profile)
             };
 
-            var nextAiring = seasonStatistics.Where(s => s.NextAiring != null).MinBy(s => s.NextAiring);
-            var previousAiring = seasonStatistics.Where(s => s.PreviousAiring != null).MaxBy(s => s.PreviousAiring);
-            var lastAired = seasonStatistics.Where(s => s.RegionNumber > 0 && s.LastAired != null).MaxBy(s => s.LastAired);
+            var nextRelease = seasonStatistics.Where(s => s.NextRelease != null).MinBy(s => s.NextRelease);
+            var previousRelease = seasonStatistics.Where(s => s.PreviousRelease != null).MaxBy(s => s.PreviousRelease);
+            var lastReleased = seasonStatistics.Where(s => s.RegionNumber > 0 && s.LastReleased != null).MaxBy(s => s.LastReleased);
 
-            seriesStatistics.NextAiring = nextAiring?.NextAiring;
-            seriesStatistics.PreviousAiring = previousAiring?.PreviousAiring;
-            seriesStatistics.LastAired = lastAired?.LastAired;
+            seriesStatistics.NextRelease = nextRelease?.NextRelease;
+            seriesStatistics.PreviousRelease = previousRelease?.PreviousRelease;
+            seriesStatistics.LastReleased = lastReleased?.LastReleased;
 
             return seriesStatistics;
         }

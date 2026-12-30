@@ -28,7 +28,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [TestCase("Series Title?", 1, "Season {season:00} - {Season CleanTitle}", "Season 01 - Part 1")]
         public void should_use_seriesFolderFormat_to_build_folder_name(string seriesTitle, int seasonNumber, string format, string expected)
         {
-            _namingConfig.SeasonFolderFormat = format;
+            _namingConfig.RegionFolderFormat = format;
 
             var series = new Platform
             {
@@ -42,13 +42,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 }
             };
 
-            Subject.GetSeasonFolder(series, seasonNumber, _namingConfig).Should().Be(expected);
+            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be(expected);
         }
 
         [Test]
         public void should_conditionally_add_title()
         {
-            _namingConfig.SeasonFolderFormat = "Season {season:00}{ - SeasonTitle}";
+            _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle}";
 
             var seasonNumber = 1;
 
@@ -65,14 +65,14 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 }
             };
 
-            Subject.GetSeasonFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
+            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
         }
 
         [TestCase("Season {season:00} - {Season Title}")]
         [TestCase("Season {season:00} - {Season CleanTitle}")]
         public void should_not_throw_when_season_has_no_title(string format)
         {
-            _namingConfig.SeasonFolderFormat = format;
+            _namingConfig.RegionFolderFormat = format;
 
             var seasonNumber = 1;
 
@@ -89,13 +89,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 }
             };
 
-            Subject.GetSeasonFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
+            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01");
         }
 
         [Test]
         public void should_truncate_from_beginning()
         {
-            _namingConfig.SeasonFolderFormat = "Season {season:00}{ - SeasonTitle:10}";
+            _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle:10}";
 
             var seasonNumber = 1;
 
@@ -112,13 +112,13 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 }
             };
 
-            Subject.GetSeasonFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - Partial...");
+            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - Partial...");
         }
 
         [Test]
         public void should_truncate_from_from_end()
         {
-            _namingConfig.SeasonFolderFormat = "Season {season:00}{ - SeasonTitle:-8}";
+            _namingConfig.RegionFolderFormat = "Season {season:00}{ - SeasonTitle:-8}";
 
             var seasonNumber = 1;
 
@@ -135,7 +135,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 }
             };
 
-            Subject.GetSeasonFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - ...Title");
+            Subject.GetRegionFolder(series, seasonNumber, _namingConfig).Should().Be("Season 01 - ...Title");
         }
     }
 }

@@ -1378,7 +1378,7 @@ namespace NzbDrone.Core.MediaFiles
             if (platformFolder != regionFolder && !_diskProvider.FolderExists(regionFolder))
             {
                 CreateFolder(regionFolder);
-                newEvent.SeasonFolder = regionFolder;
+                newEvent.RegionFolder = regionFolder;
                 changed = true;
             }
 

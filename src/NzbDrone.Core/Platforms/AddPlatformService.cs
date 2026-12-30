@@ -343,7 +343,7 @@ namespace NzbDrone.Core.Platforms
 
                     foreach (var season in series.Seasons.Where(s => s.Monitored))
                     {
-                        var regionFolder = _fileNameBuilder?.GetSeasonFolder(series, season.SeasonNumber);
+                        var regionFolder = _fileNameBuilder?.GetRegionFolder(series, season.SeasonNumber);
                         if (string.IsNullOrWhiteSpace(regionFolder))
                         {
                             regionFolder = ResolveCanonicalRegionFolderName(season.SeasonNumber, season.Title);
@@ -452,7 +452,7 @@ namespace NzbDrone.Core.Platforms
 
                 throw new ValidationException(new List<ValidationFailure>
                                               {
-                                                  new ValidationFailure("TvdbId", $"A platform or game with this ID was not found. Path: {newSeries.Path}", newSeries.CatalogId)
+                                                  new ValidationFailure("CatalogId", $"A platform or game with this ID was not found. Path: {newSeries.Path}", newSeries.CatalogId)
                                               });
             }
 

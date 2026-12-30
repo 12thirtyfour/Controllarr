@@ -59,7 +59,7 @@ namespace NzbDrone.Core.Extras.Others
             return Enumerable.Empty<ExtraFile>();
         }
 
-        public override IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string seasonFolder)
+        public override IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string regionFolder)
         {
             return Enumerable.Empty<ExtraFile>();
         }

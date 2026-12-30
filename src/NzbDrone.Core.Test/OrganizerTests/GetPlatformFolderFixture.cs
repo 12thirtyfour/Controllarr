@@ -127,7 +127,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             _namingConfig.RenameEpisodes = true;
             _namingConfig.SeriesFolderFormat = "{Platform Short}";
-            _namingConfig.SeasonFolderFormat = "{Region Code}";
+            _namingConfig.RegionFolderFormat = "{Region Code}";
             _namingConfig.StandardGameFormat = "{Game CleanTitle} ({Release Year}) ({Version}) ({Disc})";
             _namingConfig.DailyGameFormat = "{Game CleanTitle} ({Release Year}) ({Version}) ({Disc})";
 
@@ -157,7 +157,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
             };
 
             Subject.GetSeriesFolder(series, _namingConfig).Should().Be("PS1");
-            Subject.GetSeasonFolder(series, 1, _namingConfig).Should().Be("US");
+            Subject.GetRegionFolder(series, 1, _namingConfig).Should().Be("US");
             Subject.BuildFileName(new List<Game> { episode }, series, episodeFile, ".chd", _namingConfig)
                    .Should().Be("Final Fantasy VII USA Rev 1 Disc 1 (1997) (Rev 1) (Disc 1).chd");
         }
@@ -175,7 +175,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
 
             _namingConfig.RenameEpisodes = true;
             _namingConfig.SeriesFolderFormat = "{Publisher} {Platform}";
-            _namingConfig.SeasonFolderFormat = "{Region}";
+            _namingConfig.RegionFolderFormat = "{Region}";
             _namingConfig.StandardGameFormat = "{Game FirstLetter} - {Game Title} ({Release Year}) ({Language}) {Dump Tags}";
             _namingConfig.DailyGameFormat = "{Game FirstLetter} - {Game Title} ({Release Year}) ({Language}) {Dump Tags}";
 

@@ -25,12 +25,12 @@ namespace NzbDrone.Core.Parser
 //                new Regex(@"^(?:(?<absoluteepisode>\d{2,3})(?:_|-|\s|\.)+)+(?<title>.+?)(?:\W|_)+(?:S?(?<season>(?<!\d+)\d{1,2}(?!\d+))(?:(?:\-|[ex]|\W[ex]){1,2}(?<episode>\d{2}(?!\d+)))+)",
 //                          RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Daily episode with year in series title and air time after date (Plex DVR format)
-                new Regex(@"^^(?<title>.+?\((?<titleyear>\d{4})\))[-_. ]+(?<airyear>19[4-9]\d|20\d\d)(?<sep>[-_]?)(?<airmonth>0\d|1[0-2])\k<sep>(?<airday>[0-2]\d|3[01])[-_. ]\d{2}[-_. ]\d{2}[-_. ]\d{2}",
+                // Daily episode with year in series title and release time after date (Plex DVR format)
+                new Regex(@"^^(?<title>.+?\((?<titleyear>\d{4})\))[-_. ]+(?<releaseyear>19[4-9]\d|20\d\d)(?<sep>[-_]?)(?<releasemonth>0\d|1[0-2])\k<sep>(?<releaseday>[0-2]\d|3[01])[-_. ]\d{2}[-_. ]\d{2}[-_. ]\d{2}",
                 RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Daily episodes without title (2018-10-12, 20181012) (Strict pattern to avoid false matches)
-                new Regex(@"^(?<airyear>19[6-9]\d|20\d\d)(?<sep>[-_]?)(?<airmonth>0\d|1[0-2])\k<sep>(?<airday>[0-2]\d|3[01])(?!\d)",
+                new Regex(@"^(?<releaseyear>19[6-9]\d|20\d\d)(?<sep>[-_]?)(?<releasemonth>0\d|1[0-2])\k<sep>(?<releaseday>[0-2]\d|3[01])(?!\d)",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Multi-Part episodes without a title (S01E05.S01E06)
@@ -173,16 +173,16 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^(?<title>.+?)(?:(?:_|-|\s|\.)+(?<absoluteepisode>\d{2,3}(\.\d{1,2})?(?!\d+)))+(?:[-_. ]+(?<special>special|ova|ovd))?[-_. ]+.*?(?<hash>[(\[][0-9A-F]{8}[)\]])$",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate AND season/episode number, capture season/episode only
-                new Regex(@"^(?<title>.+?)?\W*(?<airdate>\d{4}\W+[0-1][0-9]\W+[0-3][0-9])(?!\W+[0-3][0-9])[-_. ](?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
+                // Episodes with release date AND season/episode number, capture season/episode only
+                new Regex(@"^(?<title>.+?)?\W*(?<releasedate>\d{4}\W+[0-1][0-9]\W+[0-3][0-9])(?!\W+[0-3][0-9])[-_. ](?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate AND season/episode number
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})\W+(?<airmonth>[0-1][0-9])\W+(?<airday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
+                // Episodes with release date AND season/episode number
+                new Regex(@"^(?<title>.+?)?\W*(?<releaseyear>\d{4})\W+(?<releasemonth>[0-1][0-9])\W+(?<releaseday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:s?(?<season>(?<!\d+)(?:\d{1,2})(?!\d+)))(?:[ex](?<episode>(?<!\d+)(?:\d{1,3})(?!\d+)))",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with absolute episode number AND airdate (TJET Wrestling)
-                new Regex(@"^(?<title>.+?)?[-_. ](?:e\d{2,3}(?!\d+))[-_. ](?<airyear>\d{4})\W+(?<airmonth>[0-1][0-9])\W+(?<airday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:\[[a-z]+\])",
+                // Episodes with absolute episode number AND release date (TJET Wrestling)
+                new Regex(@"^(?<title>.+?)?[-_. ](?:e\d{2,3}(?!\d+))[-_. ](?<releaseyear>\d{4})\W+(?<releasemonth>[0-1][0-9])\W+(?<releaseday>[0-3][0-9])(?!\W+[0-3][0-9]).+?(?:\[[a-z]+\])",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Single or multi episode releases with multiple titles, then season and episode numbers after the last title. (Title1 / Title2 / ... / S1E1-2 of 6)
@@ -245,12 +245,12 @@ namespace NzbDrone.Core.Parser
                 new Regex(@"^(?:(?<title>.+?)(?:_|-|\s|\.)+)(?:S?(?<season>(?<!\d+)\d{1,2}(?!\d+)))(?:(?:[-_. ]{1,3}ep){1,2}(?<episode>(?<!\d+)\d{5}(?!\d+)))+",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate and part (2018.04.28.Part.2)
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})[-_. ]+(?<airmonth>[0-1][0-9])[-_. ]+(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ]+Part[-_. ]?(?<part>[1-9])",
+                // Episodes with release date and part (2018.04.28.Part.2)
+                new Regex(@"^(?<title>.+?)?\W*(?<releaseyear>\d{4})[-_. ]+(?<releasemonth>[0-1][0-9])[-_. ]+(?<releaseday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ]+Part[-_. ]?(?<part>[1-9])",
                           RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate (2018.04.28)
-                new Regex(@"^(?<title>.+?)?\W*(?<airyear>\d{4})[-_. ]+(?<airmonth>[0-1][0-9])[-_. ]+(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])",
+                // Episodes with release date (2018.04.28)
+                new Regex(@"^(?<title>.+?)?\W*(?<releaseyear>\d{4})[-_. ]+(?<releasemonth>[0-1][0-9])[-_. ]+(?<releaseday>[0-3][0-9])(?![-_. ]+[0-3][0-9])",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Anime - Title 4-digit Absolute Episode Number [SubGroup]
@@ -330,7 +330,7 @@ namespace NzbDrone.Core.Parser
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Japanese variety shows with leading date
-                new Regex(@"^(?<airyear>\d{2})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ](?<title>.+?)[-_. ](?:Season[-_. ]?(?<season>\d{1,2})[-_. ])?(?:ep|#)(?<episode>\d{2,3})",
+                new Regex(@"^(?<releaseyear>\d{2})(?<releasemonth>[0-1][0-9])(?<releaseday>[0-3][0-9])(?![-_. ]+[0-3][0-9])[-_. ](?<title>.+?)[-_. ](?:Season[-_. ]?(?<season>\d{1,2})[-_. ])?(?:ep|#)(?<episode>\d{2,3})",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Season only releases followed by year
@@ -362,16 +362,16 @@ namespace NzbDrone.Core.Parser
                 // Turkish tracker releases (01 BLM, 3. Blm, 04.Bolum, etc)
                 new Regex(@"^(?<title>.+?)[_. ](?<absoluteepisode>\d{1,4})(?:[_. ]+)(?:BLM|B[oö]l[uü]m)", RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate (04.28.2018)
-                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousairmonth>[0-1][0-9])[-_. ]+(?<ambiguousairday>[0-3][0-9])[-_. ]+(?<airyear>\d{4})(?!\d+)",
+                // Episodes with release date (04.28.2018)
+                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousreleasemonth>[0-1][0-9])[-_. ]+(?<ambiguousreleaseday>[0-3][0-9])[-_. ]+(?<releaseyear>\d{4})(?!\d+)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate (28.04.2018)
-                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousairday>[0-3][0-9])[-_. ]+(?<ambiguousairmonth>[0-1][0-9])[-_. ]+(?<airyear>\d{4})(?!\d+)",
+                // Episodes with release date (28.04.2018)
+                new Regex(@"^(?<title>.+?)?\W*(?<ambiguousreleaseday>[0-3][0-9])[-_. ]+(?<ambiguousreleasemonth>[0-1][0-9])[-_. ]+(?<releaseyear>\d{4})(?!\d+)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
-                // Episodes with airdate (20180428)
-                new Regex(@"^(?<title>.+?)?\W*(?<![A-Za-z0-9])(?<airyear>\d{4})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9])(?![A-Za-z0-9])",
+                // Episodes with release date (20180428)
+                new Regex(@"^(?<title>.+?)?\W*(?<![A-Za-z0-9])(?<releaseyear>\d{4})(?<releasemonth>[0-1][0-9])(?<releaseday>[0-3][0-9])(?![A-Za-z0-9])",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Anime - Title Absolute Episode Number (E195 or E1206)
@@ -379,7 +379,7 @@ namespace NzbDrone.Core.Parser
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Daily episodes that use short month format instead of number
-                new Regex(@"^(?<title>.+?)[-_. ]+(?<airday>[1-2]\d|3[01]|[1-9])(?:th|st|rd)[-_. ](?<shortairmonth>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[-_. ](?<airyear>19[4-9]\d|20\d\d)",
+                new Regex(@"^(?<title>.+?)[-_. ]+(?<releaseday>[1-2]\d|3[01]|[1-9])(?:th|st|rd)[-_. ](?<shortreleasemonth>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[-_. ](?<releaseyear>19[4-9]\d|20\d\d)",
                     RegexOptions.IgnoreCase | RegexOptions.Compiled),
 
                 // Dutch/Flemish release titles
@@ -537,7 +537,7 @@ namespace NzbDrone.Core.Parser
 
         // Valid TLDs http://data.iana.org/TLD/tlds-alpha-by-domain.txt
 
-        private static readonly Regex SixDigitReleaseDateRegex = new Regex(@"(?<=[_.-])(?<airdate>(?<!\d)(?<airyear>[1-9]\d{1})(?<airmonth>[0-1][0-9])(?<airday>[0-3][0-9]))(?=[_.-])",
+        private static readonly Regex SixDigitReleaseDateRegex = new Regex(@"(?<=[_.-])(?<releasedate>(?<!\d)(?<releaseyear>[1-9]\d{1})(?<releasemonth>[0-1][0-9])(?<releaseday>[0-3][0-9]))(?=[_.-])",
                                                                         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly Regex CleanQualityBracketsRegex = new Regex(@"\[[a-z0-9 ._-]+\]$",
@@ -750,15 +750,15 @@ namespace NzbDrone.Core.Parser
                 var sixDigitReleaseDateMatch = SixDigitReleaseDateRegex.Match(simpleTitle);
                 if (sixDigitReleaseDateMatch.Success)
                 {
-                    var releaseYear = sixDigitReleaseDateMatch.Groups["airyear"].Value;
-                    var releaseMonth = sixDigitReleaseDateMatch.Groups["airmonth"].Value;
-                    var releaseDay = sixDigitReleaseDateMatch.Groups["airday"].Value;
+                    var releaseYear = sixDigitReleaseDateMatch.Groups["releaseyear"].Value;
+                    var releaseMonth = sixDigitReleaseDateMatch.Groups["releasemonth"].Value;
+                    var releaseDay = sixDigitReleaseDateMatch.Groups["releaseday"].Value;
 
                     if (releaseMonth != "00" || releaseDay != "00")
                     {
                         var fixedDate = string.Format("20{0}.{1}.{2}", releaseYear, releaseMonth, releaseDay);
 
-                        simpleTitle = simpleTitle.Replace(sixDigitReleaseDateMatch.Groups["airdate"].Value, fixedDate);
+                        simpleTitle = simpleTitle.Replace(sixDigitReleaseDateMatch.Groups["releasedate"].Value, fixedDate);
                     }
                 }
 
@@ -991,13 +991,13 @@ namespace NzbDrone.Core.Parser
             var seriesName = matchCollection[0].Groups["title"].Value.Replace('.', ' ').Replace('_', ' ');
             seriesName = RequestInfoRegex.Replace(seriesName, "").Trim(' ');
 
-            int.TryParse(matchCollection[0].Groups["airyear"].Value, out var airYear);
+            int.TryParse(matchCollection[0].Groups["releaseyear"].Value, out var releaseYear);
 
             var lastSeasonEpisodeStringIndex = matchCollection[0].Groups["title"].EndIndex();
 
             ParsedGameInfo result;
 
-            if (airYear < 1900)
+            if (releaseYear < 1900)
             {
                 result = new ParsedGameInfo
                 {
@@ -1143,58 +1143,58 @@ namespace NzbDrone.Core.Parser
             {
                 // Try to Parse as a daily show
 
-                var airmonth = 0;
-                var airday = 0;
+                var releaseMonth = 0;
+                var releaseDay = 0;
 
-                if (matchCollection[0].Groups["ambiguousairmonth"].Success &&
-                    matchCollection[0].Groups["ambiguousairday"].Success)
+                if (matchCollection[0].Groups["ambiguousreleasemonth"].Success &&
+                    matchCollection[0].Groups["ambiguousreleaseday"].Success)
                 {
-                    var ambiguousAirMonth = Convert.ToInt32(matchCollection[0].Groups["ambiguousairmonth"].Value);
-                    var ambiguousAirDay = Convert.ToInt32(matchCollection[0].Groups["ambiguousairday"].Value);
+                    var ambiguousReleaseMonth = Convert.ToInt32(matchCollection[0].Groups["ambiguousreleasemonth"].Value);
+                    var ambiguousReleaseDay = Convert.ToInt32(matchCollection[0].Groups["ambiguousreleaseday"].Value);
 
-                    if (ambiguousAirDay <= 12 && ambiguousAirMonth <= 12)
+                    if (ambiguousReleaseDay <= 12 && ambiguousReleaseMonth <= 12)
                     {
-                        throw new InvalidDateException("Ambiguous Date, cannot validate month and day with {0} and {1}", ambiguousAirMonth, ambiguousAirDay);
+                        throw new InvalidDateException("Ambiguous Date, cannot validate month and day with {0} and {1}", ambiguousReleaseMonth, ambiguousReleaseDay);
                     }
 
-                    airmonth = ambiguousAirMonth;
-                    airday = ambiguousAirDay;
+                    releaseMonth = ambiguousReleaseMonth;
+                    releaseDay = ambiguousReleaseDay;
                 }
-                else if (matchCollection[0].Groups["shortairmonth"].Success)
+                else if (matchCollection[0].Groups["shortreleasemonth"].Success)
                 {
-                    var shortMonthValue = matchCollection[0].Groups["shortairmonth"].Value;
+                    var shortMonthValue = matchCollection[0].Groups["shortreleasemonth"].Value;
 
                     if (ShortMonths.TryGetValue(shortMonthValue.ToLowerInvariant(), out var shortMonth))
                     {
-                        airmonth = shortMonth;
-                        airday = Convert.ToInt32(matchCollection[0].Groups["airday"].Value);
+                        releaseMonth = shortMonth;
+                        releaseDay = Convert.ToInt32(matchCollection[0].Groups["releaseday"].Value);
                     }
                     else
                     {
-                        throw new InvalidDateException("Unable to determine air month from month: {0}", shortMonthValue);
+                        throw new InvalidDateException("Unable to determine release month from month: {0}", shortMonthValue);
                     }
                 }
                 else
                 {
-                    airmonth = Convert.ToInt32(matchCollection[0].Groups["airmonth"].Value);
-                    airday = Convert.ToInt32(matchCollection[0].Groups["airday"].Value);
+                    releaseMonth = Convert.ToInt32(matchCollection[0].Groups["releasemonth"].Value);
+                    releaseDay = Convert.ToInt32(matchCollection[0].Groups["releaseday"].Value);
                 }
 
                 // Swap day and month if month is bigger than 12 (scene fail)
-                if (airmonth > 12)
+                if (releaseMonth > 12)
                 {
-                    (airday, airmonth) = (airmonth, airday);
+                    (releaseDay, releaseMonth) = (releaseMonth, releaseDay);
                 }
 
                 DateTime releaseDate;
 
                 try
                 {
-                    releaseDate = new DateTime(airYear, airmonth, airday);
+                    releaseDate = new DateTime(releaseYear, releaseMonth, releaseDay);
                 }
                 catch (Exception)
                 {
-                    throw new InvalidDateException("Invalid date found: {0}-{1}-{2}", airYear, airmonth, airday);
+                    throw new InvalidDateException("Invalid date found: {0}-{1}-{2}", releaseYear, releaseMonth, releaseDay);
                 }
 
                 // Allow early releases, but reject dates too far in the future (most likely a parse error)
@@ -1209,9 +1209,9 @@ namespace NzbDrone.Core.Parser
                     throw new InvalidDateException("Invalid date found: {0}", releaseDate);
                 }
 
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airyear"].EndIndex());
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airmonth"].EndIndex());
-                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["airday"].EndIndex());
+                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["releaseyear"].EndIndex());
+                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["releasemonth"].EndIndex());
+                lastSeasonEpisodeStringIndex = Math.Max(lastSeasonEpisodeStringIndex, matchCollection[0].Groups["releaseday"].EndIndex());
 
                 result = new ParsedGameInfo
                 {

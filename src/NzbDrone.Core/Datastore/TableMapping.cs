@@ -137,7 +137,6 @@ namespace NzbDrone.Core.Datastore
                   .Ignore(c => c.DailyGameFormat)
                   .Ignore(c => c.AnimeGameFormat)
                   .Ignore(c => c.PlatformFolderFormat)
-                  .Ignore(c => c.RegionFolderFormat)
                   .Ignore(c => c.UnlicensedFolderFormat);
             Mapper.Entity<Blocklist>("Blocklist").RegisterModel();
             Mapper.Entity<OtherExtraFile>("ExtraFiles").RegisterModel();

@@ -11,7 +11,7 @@ namespace NzbDrone.Core.Organizer
 {
     public static class FileNameValidation
     {
-        private static readonly Regex SeasonFolderRegex = new Regex(@"(\{(?:season(?:\:\d+|[- ._](?:Clean)?Title)?|Region(?:[- ._]Code)?|Game[- ._](?:Clean)?Title|Episode[- ._](?:Clean)?Title)\})",
+        private static readonly Regex RegionFolderRegex = new Regex(@"(\{(?:season(?:\:\d+|[- ._](?:Clean)?Title)?|Region(?:[- ._]Code)?|Game[- ._](?:Clean)?Title|Episode[- ._](?:Clean)?Title)\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static readonly Regex OriginalTokenRegex = new Regex(@"(\{(?:original[- ._](?:title|filename)|game[- ._](?:clean)?title)\})",
@@ -49,12 +49,12 @@ namespace NzbDrone.Core.Organizer
             return ruleBuilder.SetValidator(new RegularExpressionValidator(FileNameBuilder.SeriesTitleRegex)).WithMessage("Must contain series title");
         }
 
-        public static IRuleBuilderOptions<T, string> ValidSeasonFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
+        public static IRuleBuilderOptions<T, string> ValidRegionFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
         {
             ruleBuilder.SetValidator(new NotEmptyValidator(null));
             ruleBuilder.SetValidator(new IllegalCharactersValidator());
 
-            return ruleBuilder.SetValidator(new RegularExpressionValidator(SeasonFolderRegex)).WithMessage("Must contain season number");
+            return ruleBuilder.SetValidator(new RegularExpressionValidator(RegionFolderRegex)).WithMessage("Must contain region or season number");
         }
 
         public static IRuleBuilderOptions<T, string> ValidSpecialsFolderFormat<T>(this IRuleBuilder<T, string> ruleBuilder)
@@ -92,7 +92,7 @@ namespace NzbDrone.Core.Organizer
 
     public class ValidDailyGameFormatValidator : PropertyValidator
     {
-        protected override string GetDefaultMessageTemplate() => "Must contain Air Date OR Season and Episode OR Original Title";
+        protected override string GetDefaultMessageTemplate() => "Must contain Release Date OR Season and Episode OR Original Title";
 
         protected override bool IsValid(PropertyValidatorContext context)
         {
@@ -103,7 +103,7 @@ namespace NzbDrone.Core.Organizer
 
             return FileNameBuilder.SeasonEpisodePatternRegex.IsMatch(value) ||
                    (FileNameBuilder.SeasonRegex.IsMatch(value) && FileNameBuilder.EpisodeRegex.IsMatch(value)) ||
-                   FileNameBuilder.AirDateRegex.IsMatch(value) ||
+                   FileNameBuilder.ReleaseDateRegex.IsMatch(value) ||
                    FileNameValidation.OriginalTokenRegex.IsMatch(value);
         }
     }

@@ -127,18 +127,6 @@ namespace Controllarr.Api.V3.Config
             }
         }
 
-        public string SeasonFolderFormat
-        {
-            get => _regionFolderFormat;
-            set
-            {
-                if (!string.IsNullOrEmpty(value) || _regionFolderFormat == null)
-                {
-                    _regionFolderFormat = value;
-                }
-            }
-        }
-
         public string UnlicensedFolderFormat
         {
             get => _unlicensedFolderFormat;

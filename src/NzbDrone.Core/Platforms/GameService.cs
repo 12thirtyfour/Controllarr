@@ -131,7 +131,7 @@ namespace NzbDrone.Core.Platforms
 
         public Game FindEpisode(int seriesId, string date, int? part)
         {
-            return FindOneByAirDate(seriesId, date, part);
+            return FindOneByReleaseDate(seriesId, date, part);
         }
 
         public List<Game> GetEpisodeBySeries(int seriesId)
@@ -318,7 +318,7 @@ namespace NzbDrone.Core.Platforms
             _episodeRepository.DeleteMany(episodes);
         }
 
-        private Game FindOneByAirDate(int seriesId, string date, int? part)
+        private Game FindOneByReleaseDate(int seriesId, string date, int? part)
         {
             var episodes = _episodeRepository.Find(seriesId, date);
 

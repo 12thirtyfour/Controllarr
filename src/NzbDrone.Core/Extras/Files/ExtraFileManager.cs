@@ -19,7 +19,7 @@ namespace NzbDrone.Core.Extras.Files
         IEnumerable<ExtraFile> CreateAfterSeriesScan(Platform series, List<RomFile> episodeFiles);
         IEnumerable<ExtraFile> CreateAfterEpisodesImported(Platform series);
         IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile episodeFile);
-        IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string seasonFolder);
+        IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string regionFolder);
         IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles);
         bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
         IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);
@@ -49,7 +49,7 @@ namespace NzbDrone.Core.Extras.Files
         public abstract IEnumerable<ExtraFile> CreateAfterSeriesScan(Platform series, List<RomFile> episodeFiles);
         public abstract IEnumerable<ExtraFile> CreateAfterEpisodesImported(Platform series);
         public abstract IEnumerable<ExtraFile> CreateAfterEpisodeImport(Platform series, RomFile episodeFile);
-        public abstract IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string seasonFolder);
+        public abstract IEnumerable<ExtraFile> CreateAfterEpisodeFolder(Platform series, string seriesFolder, string regionFolder);
         public abstract IEnumerable<ExtraFile> MoveFilesAfterRename(Platform series, List<RomFile> episodeFiles);
         public abstract bool CanImportFile(LocalGame localEpisode, RomFile episodeFile, string path, string extension, bool readOnly);
         public abstract IEnumerable<ExtraFile> ImportFiles(LocalGame localEpisode, RomFile episodeFile, List<string> files, bool isReadOnly);

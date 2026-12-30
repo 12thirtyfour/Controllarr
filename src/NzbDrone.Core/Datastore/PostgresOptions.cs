@@ -21,10 +21,6 @@ namespace NzbDrone.Core.Datastore
 
             var postgresOptions = new PostgresOptions();
             var section = config.GetSection("Controllarr:Postgres");
-            if (!section.Exists() || string.IsNullOrEmpty(section["Host"]))
-            {
-                section = config.GetSection("Sonarr:Postgres");
-            }
 
             section.Bind(postgresOptions);
 

@@ -70,7 +70,6 @@ namespace NzbDrone.Core.MetadataSource.Game
         public int ReleaseYear { get; set; }
         public string ReleaseDateString { get; set; }
         public DateTime ReleaseDate { get; set; }
-        public DateTime FirstAired { get => ReleaseDate; set => ReleaseDate = value; }
         public string Overview { get; set; }
         public string PosterUrl { get; set; }
         public string VerificationSource { get; set; }
@@ -83,17 +82,17 @@ namespace NzbDrone.Core.MetadataSource.Game
 
     public interface IGameCatalogService
     {
-        bool IsGameTvdbId(int tvdbId);
-        bool TryGetGameEntry(int tvdbId, out GameCatalogEntry entry);
-        bool TryFindGameByHash(int platformTvdbId, string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry);
-        bool TryGetPlatformEntry(int tvdbId, out PlatformCatalogEntry entry);
+        bool IsGameCatalogId(int catalogId);
+        bool TryGetGameEntry(int catalogId, out GameCatalogEntry entry);
+        bool TryFindGameByHash(int platformCatalogId, string sha256, string sha1, string md5, string crc32, out GameCatalogEntry entry);
+        bool TryGetPlatformEntry(int catalogId, out PlatformCatalogEntry entry);
         bool TryGetPlatformEntryBySlug(string slug, out PlatformCatalogEntry entry);
-        void RegisterGameSelection(int gameTvdbId);
-        bool HasPendingGameSelections(int platformTvdbId);
-        HashSet<int> GetSelectedGameIdsForPlatform(int platformTvdbId);
-        void ClearPendingPlatformSelections(int platformTvdbId);
-        void InvalidatePlatformCache(int? platformTvdbId = null);
-        int SyncPlatformDatCatalogs(int platformTvdbId, bool forceRefresh = false, string seasonType = null);
+        void RegisterGameSelection(int gameCatalogId);
+        bool HasPendingGameSelections(int platformCatalogId);
+        HashSet<int> GetSelectedGameIdsForPlatform(int platformCatalogId);
+        void ClearPendingPlatformSelections(int platformCatalogId);
+        void InvalidatePlatformCache(int? platformCatalogId = null);
+        int SyncPlatformDatCatalogs(int platformCatalogId, bool forceRefresh = false, string seasonType = null);
         PlatformCatalogEntry InferPlatformForText(string text);
         Platforms.Game CreateEpisodeForGame(GameCatalogEntry game, int seriesId, bool monitored);
     }

@@ -27,7 +27,7 @@ namespace NzbDrone.Core.Organizer
         string BuildPlatformRegionPath(string rootFolder, string platformNameOrSlug, string region = "US");
         string BuildRomFileName(ParsedRomInfo romInfo, string platformNameOrSlug = null, RomNamingPreset preset = RomNamingPreset.NoIntroStandard, string customFormat = null);
         string GetAlphabeticalBucket(string title);
-        string GetSeasonFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null);
+        string GetRegionFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null);
         bool RequiresEpisodeTitle(Platform series, List<Game> episodes);
         bool RequiresAbsoluteEpisodeNumber();
     }
@@ -62,7 +62,7 @@ namespace NzbDrone.Core.Organizer
         public static readonly Regex AbsoluteEpisodePatternRegex = new Regex(@"(?<separator>(?<=})[- ._]+?)?(?<absolute>{absolute(?:\:0+)?})(?<separator>[- ._]+?(?={))?",
                                                                     RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public static readonly Regex AirDateRegex = new Regex(@"\{Air(\s|\W|_)Date\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        public static readonly Regex ReleaseDateRegex = new Regex(@"\{Release(\s|\W|_)Date\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         public static readonly Regex SeriesTitleRegex = new Regex(@"(?<token>\{(?:(?:Series)(?<separator>[- ._])(Clean)?Title(The)?(Without)?(Year)?|Platform(?:[- ._]Short)?|Manufacturer)(?::(?<customFormat>[0-9-]+))?\})",
                                                                             RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -189,7 +189,7 @@ namespace NzbDrone.Core.Organizer
             else if (series.SeriesType == SeriesTypes.Standard &&
                      IsDiscBasedGame(series, extension, episodes.FirstOrDefault()?.Title) &&
                      !namingConfig.DailyGameFormat.IsNullOrWhiteSpace() &&
-                     !AirDateRegex.IsMatch(namingConfig.DailyGameFormat))
+                     !ReleaseDateRegex.IsMatch(namingConfig.DailyGameFormat))
             {
                 pattern = namingConfig.DailyGameFormat;
             }
@@ -305,11 +305,11 @@ namespace NzbDrone.Core.Organizer
 
             if (series.RegionFolder)
             {
-                var seasonFolder = GetSeasonFolder(series, seasonNumber);
+                var regionFolder = GetRegionFolder(series, seasonNumber);
 
-                seasonFolder = CleanFileName(seasonFolder);
+                regionFolder = CleanFileName(regionFolder);
 
-                path = Path.Combine(path, seasonFolder);
+                path = Path.Combine(path, regionFolder);
             }
 
             return path;
@@ -505,7 +505,7 @@ namespace NzbDrone.Core.Organizer
             return platform?.Name ?? string.Empty;
         }
 
-        public string GetSeasonFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null)
+        public string GetRegionFolder(Platform series, int seasonNumber, NamingConfig namingConfig = null)
         {
             if (namingConfig == null)
             {
@@ -520,7 +520,7 @@ namespace NzbDrone.Core.Organizer
             AddSeasonNumberToken(tokenHandlers, seasonNumber);
             AddSeasonTitleToken(tokenHandlers, title, seasonNumber);
 
-            var format = seasonNumber == 0 ? namingConfig.SpecialsFolderFormat : namingConfig.SeasonFolderFormat;
+            var format = seasonNumber == 0 ? namingConfig.SpecialsFolderFormat : namingConfig.RegionFolderFormat;
             var folderName = ReplaceTokens(format, tokenHandlers, namingConfig);
 
             folderName = CleanFolderName(folderName).Trim(' ', '.', '-', '_');
@@ -882,13 +882,13 @@ namespace NzbDrone.Core.Organizer
             var firstEpisode = episodes.First();
             if (!firstEpisode.ReleaseDate.IsNullOrWhiteSpace())
             {
-                tokenHandlers["{Air Date}"] = m => firstEpisode.ReleaseDate.Replace('-', ' ');
+                tokenHandlers["{Release Date}"] = m => firstEpisode.ReleaseDate.Replace('-', ' ');
                 var releaseYear = firstEpisode.ReleaseDate.Length >= 4 ? firstEpisode.ReleaseDate.Substring(0, 4) : firstEpisode.ReleaseDate;
                 tokenHandlers["{Release Year}"] = m => releaseYear;
             }
             else
             {
-                tokenHandlers["{Air Date}"] = m => "Unknown";
+                tokenHandlers["{Release Date}"] = m => "Unknown";
                 tokenHandlers["{Release Year}"] = m => (series?.Year ?? 0) > 0 ? series.Year.ToString() : "Unknown";
             }
 
@@ -1059,7 +1059,7 @@ namespace NzbDrone.Core.Organizer
 
         private void AddIdTokens(Dictionary<string, Func<TokenMatch, string>> tokenHandlers, Platform series)
         {
-            tokenHandlers["{TvdbId}"] = m => series.CatalogId.ToString();
+            tokenHandlers["{CatalogId}"] = m => series.CatalogId.ToString();
             tokenHandlers["{TmdbId}"] = m => string.Empty;
         }
 
@@ -1234,7 +1234,7 @@ namespace NzbDrone.Core.Organizer
                     return true;
                 }
 
-                if (AirDateRegex.IsMatch(pattern))
+                if (ReleaseDateRegex.IsMatch(pattern))
                 {
                     return true;
                 }

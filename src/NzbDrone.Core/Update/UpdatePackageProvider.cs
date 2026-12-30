@@ -221,8 +221,7 @@ namespace NzbDrone.Core.Update
             {
                 var parts = assetName.Split('.');
                 if (parts.Length >= 3 &&
-                    (parts[0].Equals("Controllarr", StringComparison.OrdinalIgnoreCase) ||
-                     parts[0].Equals("Sonarr", StringComparison.OrdinalIgnoreCase)))
+                    parts[0].Equals("Controllarr", StringComparison.OrdinalIgnoreCase))
                 {
                     return parts[1].ToLowerInvariant();
                 }

@@ -277,10 +277,10 @@ namespace Controllarr.Api.V3.Platforms
         private void LinkSeriesStatistics(SeriesResource resource, SeriesStatistics seriesStatistics)
         {
             // Only set last released from statistics if it's missing from the series itself
-            resource.LastReleased ??= seriesStatistics.LastAired;
+            resource.LastReleased ??= seriesStatistics.LastReleased;
 
-            resource.PreviousRelease = seriesStatistics.PreviousAiring;
-            resource.NextRelease = seriesStatistics.NextAiring;
+            resource.PreviousRelease = seriesStatistics.PreviousRelease;
+            resource.NextRelease = seriesStatistics.NextRelease;
             resource.Statistics = seriesStatistics.ToResource(resource.Seasons);
 
             if (seriesStatistics.SeasonStatistics != null)

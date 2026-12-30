@@ -14,7 +14,7 @@ namespace Controllarr.Http.Extensions
         {
             "series.sortname", // Workaround authors table properties not being added on isValidSortKey call
             "episode.title", // Deprecated
-            "episode.airDateUtc", // Deprecated
+            "episode.releaseDateUtc", // Deprecated
             "episode.language", // Deprecated
             "timeleft",
             "estimatedCompletionTime",

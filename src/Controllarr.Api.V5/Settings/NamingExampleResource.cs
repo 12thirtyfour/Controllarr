@@ -32,12 +32,6 @@ public class NamingExampleResource
         set => PlatformFolderExample = value;
     }
 
-    public string? SeasonFolderExample
-    {
-        get => RegionFolderExample;
-        set => RegionFolderExample = value;
-    }
-
     public string? SpecialsFolderExample
     {
         get => UnlicensedFolderExample;

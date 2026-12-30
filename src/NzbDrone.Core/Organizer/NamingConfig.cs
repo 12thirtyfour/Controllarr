@@ -55,12 +55,6 @@ namespace NzbDrone.Core.Organizer
             set => SeriesFolderFormat = value;
         }
 
-        public string RegionFolderFormat
-        {
-            get => SeasonFolderFormat;
-            set => SeasonFolderFormat = value;
-        }
-
         public string UnlicensedFolderFormat
         {
             get => SpecialsFolderFormat;
@@ -72,7 +66,7 @@ namespace NzbDrone.Core.Organizer
         public string AnimeEpisodeFormat { get; set; }
 
         public string SeriesFolderFormat { get; set; }
-        public string SeasonFolderFormat { get; set; }
+        public string RegionFolderFormat { get; set; }
         public string SpecialsFolderFormat { get; set; }
     }
 }

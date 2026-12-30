@@ -7,23 +7,23 @@ namespace NzbDrone.Core.MetadataSource.Game
 {
     public partial class GameCatalogProxy
     {
-        public static string GetPlatformOverview(string slug, int tvdbId = 0)
+        public static string GetPlatformOverview(string slug, int catalogId = 0)
         {
             var entry = BuiltInPlatforms.FirstOrDefault(p =>
-                (tvdbId > 0 && p.CatalogId == tvdbId) ||
+                (catalogId > 0 && p.CatalogId == catalogId) ||
                 (!string.IsNullOrWhiteSpace(slug) && string.Equals(p.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase)));
 
             return entry?.Overview;
         }
 
         public static PlatformVerificationInfo GetPlatformVerificationInfo(
-            int tvdbId,
+            int catalogId,
             string titleSlug,
             string title,
             Games.EncryptionPreference encryptionPreference = Games.EncryptionPreference.NotEncrypted,
             IEnumerable<DatFile> cachedDatFiles = null)
         {
-            TryResolveBuiltInPlatform(tvdbId, titleSlug, title, out var platform);
+            TryResolveBuiltInPlatform(catalogId, titleSlug, title, out var platform);
             var slug = (platform?.Slug ?? titleSlug ?? string.Empty).Trim().ToLowerInvariant();
             var platformName = platform?.Name ?? title;
 

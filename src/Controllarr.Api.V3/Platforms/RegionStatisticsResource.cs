@@ -43,8 +43,8 @@ namespace Controllarr.Api.V3.Platforms
 
             return new SeasonStatisticsResource
             {
-                NextRelease = model.NextAiring,
-                PreviousRelease = model.PreviousAiring,
+                NextRelease = model.NextRelease,
+                PreviousRelease = model.PreviousRelease,
                 EpisodeFileCount = model.EpisodeFileCount,
                 EpisodeCount = model.EpisodeCount,
                 TotalEpisodeCount = model.TotalEpisodeCount,

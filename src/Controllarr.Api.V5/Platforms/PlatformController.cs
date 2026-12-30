@@ -277,7 +277,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         var isCompletionist = resource.CollectionStrategy == CollectionStrategy.Preservationist;
 
         var existingSeries = _seriesService.GetAllSeries() ?? new List<NzbDrone.Core.Platforms.Platform>();
-        var existingTvdbIds = existingSeries.Select(s => s.CatalogId).ToHashSet();
+        var existingCatalogIds = existingSeries.Select(s => s.CatalogId).ToHashSet();
         var existingSlugs = existingSeries
             .Where(s => !string.IsNullOrWhiteSpace(s.TitleSlug))
             .Select(s => s.TitleSlug)
@@ -292,7 +292,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
         foreach (var platform in allCatalogPlatforms)
         {
             var slug = platform.TitleSlug ?? string.Empty;
-            if (existingTvdbIds.Contains(platform.CatalogId) ||
+            if (existingCatalogIds.Contains(platform.CatalogId) ||
                 (!string.IsNullOrWhiteSpace(slug) && existingSlugs.Contains(slug)) ||
                 (!string.IsNullOrWhiteSpace(platform.Title) && existingTitles.Contains(platform.Title)))
             {
@@ -377,7 +377,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
                 if (added != null)
                 {
                     addedPlatforms.Add(added);
-                    existingTvdbIds.Add(added.CatalogId);
+                    existingCatalogIds.Add(added.CatalogId);
                     if (!string.IsNullOrWhiteSpace(added.TitleSlug))
                     {
                         existingSlugs.Add(added.TitleSlug);
@@ -521,10 +521,10 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, NzbD
     private void LinkSeriesStatistics(SeriesResource resource, SeriesStatistics seriesStatistics)
     {
         // Only set last released from statistics if it's missing from the series itself
-        resource.LastReleased ??= seriesStatistics.LastAired;
+        resource.LastReleased ??= seriesStatistics.LastReleased;
 
-        resource.PreviousRelease = seriesStatistics.PreviousAiring;
-        resource.NextRelease = seriesStatistics.NextAiring;
+        resource.PreviousRelease = seriesStatistics.PreviousRelease;
+        resource.NextRelease = seriesStatistics.NextRelease;
         resource.Statistics = seriesStatistics.ToResource(resource.Seasons);
 
         if (seriesStatistics.SeasonStatistics != null)

@@ -302,7 +302,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_use_airDate_if_series_isDaily_and_not_a_special()
         {
-            _namingConfig.DailyGameFormat = "{Series Title} - {air-date} - {Episode Title}";
+            _namingConfig.DailyGameFormat = "{Series Title} - {release-date} - {Episode Title}";
 
             _series.Title = "The Daily Show with Jon Stewart";
             _series.SeriesType = SeriesTypes.Daily;
@@ -340,7 +340,7 @@ namespace NzbDrone.Core.Test.OrganizerTests.FileNameBuilderTests
         [Test]
         public void should_set_airdate_to_unknown_if_not_available()
         {
-            _namingConfig.DailyGameFormat = "{Series Title} - {Air-Date} - {Episode Title}";
+            _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} - {Episode Title}";
 
             _series.Title = "The Daily Show with Jon Stewart";
             _series.SeriesType = SeriesTypes.Daily;

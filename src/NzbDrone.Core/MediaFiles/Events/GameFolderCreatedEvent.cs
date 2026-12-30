@@ -8,7 +8,7 @@ namespace NzbDrone.Core.MediaFiles.Events
         public Platform Series { get; private set; }
         public RomFile EpisodeFile { get; private set; }
         public string SeriesFolder { get; set; }
-        public string SeasonFolder { get; set; }
+        public string RegionFolder { get; set; }
         public string EpisodeFolder { get; set; }
 
         public GameFolderCreatedEvent(Platform series, RomFile episodeFile)

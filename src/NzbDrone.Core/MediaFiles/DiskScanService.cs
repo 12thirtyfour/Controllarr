@@ -239,7 +239,7 @@ namespace NzbDrone.Core.MediaFiles
                 }
             }
 
-            MigrateLegacySeasonFolders(series, seriesFiles);
+            MigrateLegacyRegionFolders(series, seriesFiles);
 
             if (seriesFiles != null && seriesFiles.Count > 0)
             {
@@ -783,7 +783,7 @@ namespace NzbDrone.Core.MediaFiles
             }
         }
 
-        private void MigrateLegacySeasonFolders(Platform series, List<RomFile> preloadedMappedFiles = null)
+        private void MigrateLegacyRegionFolders(Platform series, List<RomFile> preloadedMappedFiles = null)
         {
             if (series == null || string.IsNullOrWhiteSpace(series.Path) || !_diskProvider.FolderExists(series.Path))
             {

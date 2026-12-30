@@ -82,9 +82,9 @@ namespace NzbDrone.Core.PlatformStats
                              SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
                              SUM(CASE WHEN ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
                              SUM(CASE WHEN ""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredEpisodeCount,
-                             MIN(CASE WHEN ""ReleaseDateUtc"" < @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS NextAiringString,
-                             MAX(CASE WHEN ""ReleaseDateUtc"" >= @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS PreviousAiringString,
-                             MAX(""ReleaseDate"") AS LastAiredString",
+                             MIN(CASE WHEN ""ReleaseDateUtc"" < @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS NextReleaseString,
+                             MAX(CASE WHEN ""ReleaseDateUtc"" >= @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS PreviousReleaseString,
+                             MAX(""ReleaseDate"") AS LastReleasedString",
                 parameters)
             .GroupBy<Game>(x => x.PlatformId)
             .GroupBy<Game>(x => x.RegionNumber);

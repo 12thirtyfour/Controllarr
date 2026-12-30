@@ -139,11 +139,11 @@ namespace NzbDrone.Core.Update
             _archiveService.Extract(packageDestination, updateSandboxFolder);
             _logger.Info("Update package extracted successfully");
 
-            var extractedSonarrFolder = Path.Combine(updateSandboxFolder, "Sonarr");
+            var extractedPackageFolder = Path.Combine(updateSandboxFolder, "Controllarr");
             var expectedPackageFolder = _appFolderInfo.GetUpdatePackageFolder().TrimEnd(Path.DirectorySeparatorChar);
-            if (!_diskProvider.FolderExists(expectedPackageFolder) && _diskProvider.FolderExists(extractedSonarrFolder))
+            if (!_diskProvider.FolderExists(expectedPackageFolder) && _diskProvider.FolderExists(extractedPackageFolder))
             {
-                _diskProvider.MoveFolder(extractedSonarrFolder, expectedPackageFolder);
+                _diskProvider.MoveFolder(extractedPackageFolder, expectedPackageFolder);
             }
 
             EnsureValidBranch(updatePackage);
@@ -234,7 +234,7 @@ namespace NzbDrone.Core.Update
             if (_appFolderInfo.StartUpFolder.IsParentPath(_appFolderInfo.AppDataFolder) ||
                 _appFolderInfo.StartUpFolder.PathEquals(_appFolderInfo.AppDataFolder))
             {
-                throw new UpdateFailedException("Your Sonarr configuration '{0}' is being stored in application folder '{1}' which will cause data lost during the upgrade. Please remove any symlinks or redirects before trying again.", _appFolderInfo.AppDataFolder, _appFolderInfo.StartUpFolder);
+                throw new UpdateFailedException("Your Controllarr configuration '{0}' is being stored in application folder '{1}' which will cause data lost during the upgrade. Please remove any symlinks or redirects before trying again.", _appFolderInfo.AppDataFolder, _appFolderInfo.StartUpFolder);
             }
         }
 

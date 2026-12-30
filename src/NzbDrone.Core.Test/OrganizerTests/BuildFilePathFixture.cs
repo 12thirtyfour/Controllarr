@@ -30,9 +30,9 @@ namespace NzbDrone.Core.Test.OrganizerTests
         [TestCase("30 Rock - S01E05 - Episode Title", 1, true, "Season {season}", @"C:\Test\30 Rock\Season 1\30 Rock - S01E05 - Episode Title.mkv")]
         [TestCase("30 Rock - S01E05 - Episode Title", 1, false, "Season {season:00}", @"C:\Test\30 Rock\30 Rock - S01E05 - Episode Title.mkv")]
         [TestCase("30 Rock - S01E05 - Episode Title", 1, false, "Season {season}", @"C:\Test\30 Rock\30 Rock - S01E05 - Episode Title.mkv")]
-        [TestCase("30 Rock - S01E05 - Episode Title", 1, true, "ReallyUglySeasonFolder {season}", @"C:\Test\30 Rock\ReallyUglySeasonFolder 1\30 Rock - S01E05 - Episode Title.mkv")]
+        [TestCase("30 Rock - S01E05 - Episode Title", 1, true, "ReallyUglyRegionFolder {season}", @"C:\Test\30 Rock\ReallyUglyRegionFolder 1\30 Rock - S01E05 - Episode Title.mkv")]
         [TestCase("30 Rock - S00E05 - Episode Title", 0, true, "Season {season}", @"C:\Test\30 Rock\MySpecials\30 Rock - S00E05 - Episode Title.mkv")]
-        public void CalculateFilePath_SeasonFolder_SingleNumber(string filename, int seasonNumber, bool useSeasonFolder, string seasonFolderFormat, string expectedPath)
+        public void CalculateFilePath_RegionFolder_SingleNumber(string filename, int seasonNumber, bool useRegionFolder, string regionFolderFormat, string expectedPath)
         {
             var fakeEpisodes = Builder<Game>.CreateListOfSize(1)
                 .All()
@@ -43,14 +43,14 @@ namespace NzbDrone.Core.Test.OrganizerTests
             var fakeSeries = Builder<Platform>.CreateNew()
                 .With(s => s.Title = "30 Rock")
                 .With(s => s.Path = @"C:\Test\30 Rock".AsOsAgnostic())
-                .With(s => s.RegionFolder = useSeasonFolder)
+                .With(s => s.RegionFolder = useRegionFolder)
                 .With(s => s.SeriesType = SeriesTypes.Standard)
                 .Build();
             var fakeEpisodeFile = Builder<RomFile>.CreateNew()
                 .With(s => s.SceneName = filename)
                 .Build();
 
-            _namingConfig.SeasonFolderFormat = seasonFolderFormat;
+            _namingConfig.RegionFolderFormat = regionFolderFormat;
             _namingConfig.SpecialsFolderFormat = "MySpecials";
 
             Subject.BuildFilePath(fakeEpisodes, fakeSeries, fakeEpisodeFile, ".mkv").Should().Be(expectedPath.AsOsAgnostic());
@@ -79,7 +79,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 .With(s => s.SceneName = filename)
                 .Build();
 
-            _namingConfig.SeasonFolderFormat = "{Series Title} Season {season:0}";
+            _namingConfig.RegionFolderFormat = "{Series Title} Season {season:0}";
 
             Subject.BuildFilePath(fakeEpisodes, fakeSeries, fakeEpisodeFile, ".mkv").Should().Be(expectedPath.AsOsAgnostic());
         }
@@ -96,7 +96,7 @@ namespace NzbDrone.Core.Test.OrganizerTests
                 .Build();
 
             _namingConfig.RenameEpisodes = true;
-            _namingConfig.SeasonFolderFormat = "USA";
+            _namingConfig.RegionFolderFormat = "USA";
             _namingConfig.StandardGameFormat = "{Game Title}";
             _namingConfig.DailyGameFormat = "{Game Title}/{Game Title}";
 
