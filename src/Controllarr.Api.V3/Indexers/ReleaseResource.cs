@@ -94,12 +94,12 @@ namespace Controllarr.Api.V3.Indexers
     {
         public static ReleaseResource ToResource(this DownloadDecision model)
         {
-            var releaseInfo = model.RemoteEpisode?.Release ?? new ReleaseInfo();
-            var parsedEpisodeInfo = model.RemoteEpisode?.ParsedEpisodeInfo ?? new ParsedGameInfo();
-            var remoteEpisode = model.RemoteEpisode ?? new RemoteGame();
+            var releaseInfo = model.RemoteGame?.Release ?? new ReleaseInfo();
+            var parsedGameInfo = model.RemoteGame?.ParsedGameInfo ?? new ParsedGameInfo();
+            var remoteGame = model.RemoteGame ?? new RemoteGame();
             var torrentInfo = (releaseInfo as TorrentInfo) ?? new TorrentInfo();
             var indexerFlags = torrentInfo.IndexerFlags;
-            var episodes = remoteEpisode.Episodes ?? new List<Game>();
+            var episodes = remoteGame.Episodes ?? new List<Game>();
 
             var format = releaseInfo.ParsedRomInfo?.Format ??
                          releaseInfo.Container ??
@@ -108,7 +108,7 @@ namespace Controllarr.Api.V3.Indexers
             return new ReleaseResource
             {
                 Guid = releaseInfo.Guid,
-                Quality = parsedEpisodeInfo.Quality,
+                Quality = parsedGameInfo.Quality,
                 Format = format?.ToUpperInvariant(),
 
                 // QualityWeight
@@ -118,18 +118,18 @@ namespace Controllarr.Api.V3.Indexers
                 Size = releaseInfo.Size,
                 IndexerId = releaseInfo.IndexerId,
                 Indexer = releaseInfo.Indexer,
-                ReleaseGroup = parsedEpisodeInfo.ReleaseGroup,
-                ReleaseHash = parsedEpisodeInfo.ReleaseHash,
+                ReleaseGroup = parsedGameInfo.ReleaseGroup,
+                ReleaseHash = parsedGameInfo.ReleaseHash,
                 Title = releaseInfo.Title,
-                FullSeason = parsedEpisodeInfo.FullSeason,
-                SeasonNumber = parsedEpisodeInfo.SeasonNumber ?? -1,
-                SeasonNumbers = parsedEpisodeInfo.SeasonNumbers ?? new List<int>(),
-                Languages = remoteEpisode.Languages ?? new List<Language>(),
-                ReleaseDate = parsedEpisodeInfo.ReleaseDate,
-                SeriesTitle = parsedEpisodeInfo.SeriesTitle,
-                EpisodeNumbers = parsedEpisodeInfo.EpisodeNumbers ?? Array.Empty<int>(),
-                AbsoluteEpisodeNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers ?? Array.Empty<int>(),
-                MappedSeriesId = remoteEpisode.Series?.Id,
+                FullSeason = parsedGameInfo.FullSeason,
+                SeasonNumber = parsedGameInfo.SeasonNumber ?? -1,
+                SeasonNumbers = parsedGameInfo.SeasonNumbers ?? new List<int>(),
+                Languages = remoteGame.Languages ?? new List<Language>(),
+                ReleaseDate = parsedGameInfo.ReleaseDate,
+                SeriesTitle = parsedGameInfo.SeriesTitle,
+                EpisodeNumbers = parsedGameInfo.EpisodeNumbers ?? Array.Empty<int>(),
+                AbsoluteEpisodeNumbers = parsedGameInfo.AbsoluteEpisodeNumbers ?? Array.Empty<int>(),
+                MappedSeriesId = remoteGame.Series?.Id,
                 MappedSeasonNumber = episodes.FirstOrDefault()?.RegionNumber,
                 MappedEpisodeNumbers = episodes.Select(v => v.GameNumber).ToArray(),
                 MappedAbsoluteEpisodeNumbers = episodes.Where(v => v.AbsoluteGameNumber.HasValue).Select(v => v.AbsoluteGameNumber.Value).ToArray(),
@@ -143,8 +143,8 @@ namespace Controllarr.Api.V3.Indexers
                 CommentUrl = releaseInfo.CommentUrl,
                 DownloadUrl = releaseInfo.DownloadUrl,
                 InfoUrl = releaseInfo.InfoUrl,
-                EpisodeRequested = remoteEpisode.EpisodeRequested,
-                DownloadAllowed = remoteEpisode.DownloadAllowed,
+                EpisodeRequested = remoteGame.EpisodeRequested,
+                DownloadAllowed = remoteGame.DownloadAllowed,
 
                 // ReleaseWeight
 
@@ -155,10 +155,10 @@ namespace Controllarr.Api.V3.Indexers
                 Protocol = releaseInfo.DownloadProtocol,
                 IndexerFlags = (int)indexerFlags,
 
-                IsDaily = parsedEpisodeInfo.IsDaily,
-                IsAbsoluteNumbering = parsedEpisodeInfo.IsAbsoluteNumbering,
-                IsPossibleSpecialEpisode = parsedEpisodeInfo.IsPossibleSpecialEpisode,
-                Special = parsedEpisodeInfo.Special,
+                IsDaily = parsedGameInfo.IsDaily,
+                IsAbsoluteNumbering = parsedGameInfo.IsAbsoluteNumbering,
+                IsPossibleSpecialEpisode = parsedGameInfo.IsPossibleSpecialEpisode,
+                Special = parsedGameInfo.Special,
             };
         }
 

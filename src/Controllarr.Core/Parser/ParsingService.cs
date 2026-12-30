@@ -12,12 +12,12 @@ namespace Controllarr.Core.Parser
     public interface IParsingService
     {
         Platform GetSeries(string title);
-        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
-        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, Platform series);
-        RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds);
-        List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null);
-        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
-        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, Platform series);
+        RemoteGame Map(ParsedGameInfo parsedGameInfo, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
+        RemoteGame Map(ParsedGameInfo parsedGameInfo, Platform series);
+        RemoteGame Map(ParsedGameInfo parsedGameInfo, int seriesId, IEnumerable<int> episodeIds);
+        List<Game> GetEpisodes(ParsedGameInfo parsedGameInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null);
+        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null);
+        ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, Platform series);
     }
 
     public class ParsingService : IParsingService
@@ -37,37 +37,37 @@ namespace Controllarr.Core.Parser
 
         public Platform GetSeries(string title)
         {
-            var parsedEpisodeInfo = Parser.ParseTitle(title);
+            var parsedGameInfo = Parser.ParseTitle(title);
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 return _seriesService.FindByTitle(title);
             }
 
-            var series = _seriesService.FindByTitle(parsedEpisodeInfo.SeriesTitle);
+            var series = _seriesService.FindByTitle(parsedGameInfo.SeriesTitle);
 
-            if (series == null && parsedEpisodeInfo.SeriesTitleInfo.AllTitles != null)
+            if (series == null && parsedGameInfo.SeriesTitleInfo.AllTitles != null)
             {
-                series = GetSeriesByAllTitles(parsedEpisodeInfo);
+                series = GetSeriesByAllTitles(parsedGameInfo);
             }
 
             if (series == null)
             {
-                series = _seriesService.FindByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear,
-                                                    parsedEpisodeInfo.SeriesTitleInfo.Year);
+                series = _seriesService.FindByTitle(parsedGameInfo.SeriesTitleInfo.TitleWithoutYear,
+                                                    parsedGameInfo.SeriesTitleInfo.Year);
             }
 
             return series;
         }
 
-        private Platform GetSeriesByAllTitles(ParsedGameInfo parsedEpisodeInfo)
+        private Platform GetSeriesByAllTitles(ParsedGameInfo parsedGameInfo)
         {
-            var year = parsedEpisodeInfo.SeriesTitleInfo.Year;
+            var year = parsedGameInfo.SeriesTitleInfo.Year;
             Platform foundSeries = null;
             int? foundCatalogId = null;
 
             // Match each title individually, they must all resolve to the same catalog ID
-            foreach (var title in parsedEpisodeInfo.SeriesTitleInfo.AllTitles)
+            foreach (var title in parsedGameInfo.SeriesTitleInfo.AllTitles)
             {
                 Platform series = null;
 
@@ -97,7 +97,7 @@ namespace Controllarr.Core.Parser
 
                 if (foundCatalogId.HasValue && catalogId != foundCatalogId)
                 {
-                    _logger.Trace("Title {0} both matches catalog ID {1} and {2}, no platform selected.", parsedEpisodeInfo.SeriesTitle, foundCatalogId, catalogId);
+                    _logger.Trace("Title {0} both matches catalog ID {1} and {2}, no platform selected.", parsedGameInfo.SeriesTitle, foundCatalogId, catalogId);
                     return null;
                 }
 
@@ -117,118 +117,118 @@ namespace Controllarr.Core.Parser
             return foundSeries;
         }
 
-        private Platform GetSeriesAliasTitleAndYear(ParsedGameInfo parsedEpisodeInfo)
+        private Platform GetSeriesAliasTitleAndYear(ParsedGameInfo parsedGameInfo)
         {
             return null;
         }
 
-        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null)
+        public RemoteGame Map(ParsedGameInfo parsedGameInfo, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null)
         {
-            return Map(parsedEpisodeInfo, catalogId, externalId, legacyId, null, searchCriteria);
+            return Map(parsedGameInfo, catalogId, externalId, legacyId, null, searchCriteria);
         }
 
-        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, Platform series)
+        public RemoteGame Map(ParsedGameInfo parsedGameInfo, Platform series)
         {
-            return Map(parsedEpisodeInfo, 0, 0, null, series, null);
+            return Map(parsedGameInfo, 0, 0, null, series, null);
         }
 
-        public RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int seriesId, IEnumerable<int> episodeIds)
+        public RemoteGame Map(ParsedGameInfo parsedGameInfo, int seriesId, IEnumerable<int> episodeIds)
         {
             return new RemoteGame
                    {
-                       ParsedEpisodeInfo = parsedEpisodeInfo,
+                       ParsedGameInfo = parsedGameInfo,
                        Series = _seriesService.GetSeries(seriesId),
                        Episodes = _episodeService.GetEpisodes(episodeIds)
                    };
         }
 
-        private RemoteGame Map(ParsedGameInfo parsedEpisodeInfo, int catalogId, int externalId, string legacyId, Platform series, SearchCriteriaBase searchCriteria)
+        private RemoteGame Map(ParsedGameInfo parsedGameInfo, int catalogId, int externalId, string legacyId, Platform series, SearchCriteriaBase searchCriteria)
         {
-            var remoteEpisode = new RemoteGame
+            var remoteGame = new RemoteGame
             {
-                ParsedEpisodeInfo = parsedEpisodeInfo,
-                MappedSeasonNumber = parsedEpisodeInfo.SeasonNumber
+                ParsedGameInfo = parsedGameInfo,
+                MappedSeasonNumber = parsedGameInfo.SeasonNumber
             };
 
             var sceneSource = true;
 
             if (series == null)
             {
-                var seriesMatch = FindSeries(parsedEpisodeInfo, catalogId, searchCriteria);
+                var seriesMatch = FindSeries(parsedGameInfo, catalogId, searchCriteria);
 
                 if (seriesMatch != null)
                 {
                     series = seriesMatch.Series;
-                    remoteEpisode.PlatformMatchType = seriesMatch.MatchType;
+                    remoteGame.PlatformMatchType = seriesMatch.MatchType;
                 }
             }
 
             if (series != null)
             {
-                remoteEpisode.Series = series;
+                remoteGame.Series = series;
 
                 // Non-official order doesn't support remapped season numbers, clearing it out
                 if (series.SeasonType != SeasonType.Official)
                 {
-                    if (parsedEpisodeInfo.SeasonNumber.HasValue)
+                    if (parsedGameInfo.SeasonNumber.HasValue)
                     {
-                        remoteEpisode.MappedSeasonNumber = parsedEpisodeInfo.SeasonNumber;
+                        remoteGame.MappedSeasonNumber = parsedGameInfo.SeasonNumber;
                     }
 
                     sceneSource = false;
                 }
 
-                if (remoteEpisode.MappedSeasonNumber.HasValue &&
-                    ValidateParsedGameInfo.ValidateForPlatformType(parsedEpisodeInfo, series))
+                if (remoteGame.MappedSeasonNumber.HasValue &&
+                    ValidateParsedGameInfo.ValidateForPlatformType(parsedGameInfo, series))
                 {
-                    remoteEpisode.Episodes = GetEpisodes(parsedEpisodeInfo, series, remoteEpisode.MappedSeasonNumber.Value, sceneSource, searchCriteria);
+                    remoteGame.Episodes = GetEpisodes(parsedGameInfo, series, remoteGame.MappedSeasonNumber.Value, sceneSource, searchCriteria);
                 }
             }
 
-            remoteEpisode.Languages = parsedEpisodeInfo.Languages;
+            remoteGame.Languages = parsedGameInfo.Languages;
 
-            if (remoteEpisode.Episodes == null)
+            if (remoteGame.Episodes == null)
             {
-                remoteEpisode.Episodes = new List<Game>();
+                remoteGame.Episodes = new List<Game>();
             }
 
             if (searchCriteria != null)
             {
                 var requestedEpisodes = searchCriteria.Episodes.ToDictionaryIgnoreDuplicates(v => v.Id);
-                remoteEpisode.EpisodeRequested = remoteEpisode.Episodes.Any(v => requestedEpisodes.ContainsKey(v.Id));
+                remoteGame.EpisodeRequested = remoteGame.Episodes.Any(v => requestedEpisodes.ContainsKey(v.Id));
             }
 
-            return remoteEpisode;
+            return remoteGame;
         }
 
-        public List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null)
+        public List<Game> GetEpisodes(ParsedGameInfo parsedGameInfo, Platform series, bool sceneSource, SearchCriteriaBase searchCriteria = null)
         {
             if (sceneSource)
             {
-                var remoteEpisode = Map(parsedEpisodeInfo, 0, 0, null, series, searchCriteria);
+                var remoteGame = Map(parsedGameInfo, 0, 0, null, series, searchCriteria);
 
-                return remoteEpisode.Episodes;
+                return remoteGame.Episodes;
             }
 
-            if (!parsedEpisodeInfo.SeasonNumber.HasValue)
+            if (!parsedGameInfo.SeasonNumber.HasValue)
             {
                 return new List<Game>();
             }
 
-            return GetEpisodes(parsedEpisodeInfo, series, parsedEpisodeInfo.SeasonNumber.Value, sceneSource, searchCriteria);
+            return GetEpisodes(parsedGameInfo, series, parsedGameInfo.SeasonNumber.Value, sceneSource, searchCriteria);
         }
 
-        private List<Game> GetEpisodes(ParsedGameInfo parsedEpisodeInfo, Platform series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetEpisodes(ParsedGameInfo parsedGameInfo, Platform series, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
-            if (parsedEpisodeInfo.FullSeason)
+            if (parsedGameInfo.FullSeason)
             {
-                if (parsedEpisodeInfo.IsMultiSeason)
+                if (parsedGameInfo.IsMultiSeason)
                 {
                     // Scene numbering is per-season, so it isn't meaningful for a pack spanning
                     // multiple seasons; apply the scene-mapping offset (if any) to every season instead.
-                    var offset = mappedSeasonNumber - parsedEpisodeInfo.SeasonNumbers.FirstOrDefault();
+                    var offset = mappedSeasonNumber - parsedGameInfo.SeasonNumbers.FirstOrDefault();
 
-                    return parsedEpisodeInfo.SeasonNumbers
+                    return parsedGameInfo.SeasonNumbers
                         .SelectMany(seasonNumber => _episodeService.GetEpisodesBySeason(series.Id, seasonNumber + offset))
                         .ToList();
                 }
@@ -247,9 +247,9 @@ namespace Controllarr.Core.Parser
                 return _episodeService.GetEpisodesBySeason(series.Id, mappedSeasonNumber);
             }
 
-            if (parsedEpisodeInfo.IsDaily)
+            if (parsedGameInfo.IsDaily)
             {
-                var episodeInfo = GetDailyGame(series, parsedEpisodeInfo.ReleaseDate, parsedEpisodeInfo.DailyPart, searchCriteria);
+                var episodeInfo = GetDailyGame(series, parsedGameInfo.ReleaseDate, parsedGameInfo.DailyPart, searchCriteria);
 
                 if (episodeInfo != null)
                 {
@@ -259,14 +259,14 @@ namespace Controllarr.Core.Parser
                 return new List<Game>();
             }
 
-            if (parsedEpisodeInfo.IsAbsoluteNumbering)
+            if (parsedGameInfo.IsAbsoluteNumbering)
             {
-                return GetAbsoluteNumberedGames(series, parsedEpisodeInfo, mappedSeasonNumber, sceneSource, searchCriteria);
+                return GetAbsoluteNumberedGames(series, parsedGameInfo, mappedSeasonNumber, sceneSource, searchCriteria);
             }
 
-            if (parsedEpisodeInfo.IsPossibleSceneSeasonSpecial)
+            if (parsedGameInfo.IsPossibleSceneSeasonSpecial)
             {
-                var parsedSpecialEpisodeInfo = ParseSpecialEpisodeTitle(parsedEpisodeInfo, parsedEpisodeInfo.ReleaseTitle, series);
+                var parsedSpecialEpisodeInfo = ParseSpecialEpisodeTitle(parsedGameInfo, parsedGameInfo.ReleaseTitle, series);
 
                 if (parsedSpecialEpisodeInfo != null)
                 {
@@ -275,26 +275,26 @@ namespace Controllarr.Core.Parser
                 }
             }
 
-            if (parsedEpisodeInfo.Special && mappedSeasonNumber != 0)
+            if (parsedGameInfo.Special && mappedSeasonNumber != 0)
             {
                 return new List<Game>();
             }
 
-            return GetStandardEpisodes(series, parsedEpisodeInfo, mappedSeasonNumber, sceneSource, searchCriteria);
+            return GetStandardEpisodes(series, parsedGameInfo, mappedSeasonNumber, sceneSource, searchCriteria);
         }
 
-        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null)
+        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, int catalogId, int externalId, string legacyId, SearchCriteriaBase searchCriteria = null)
         {
             if (searchCriteria?.Series != null)
             {
                 if (catalogId != 0 && catalogId == searchCriteria.Series.CatalogId)
                 {
-                    return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, searchCriteria.Series);
+                    return ParseSpecialEpisodeTitle(parsedGameInfo, releaseTitle, searchCriteria.Series);
                 }
 
                 if (catalogId == 0 && externalId == 0 && legacyId.IsNullOrWhiteSpace())
                 {
-                    return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, searchCriteria.Series);
+                    return ParseSpecialEpisodeTitle(parsedGameInfo, releaseTitle, searchCriteria.Series);
                 }
             }
 
@@ -316,17 +316,17 @@ namespace Controllarr.Core.Parser
                 return null;
             }
 
-            return ParseSpecialEpisodeTitle(parsedEpisodeInfo, releaseTitle, series);
+            return ParseSpecialEpisodeTitle(parsedGameInfo, releaseTitle, series);
         }
 
-        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedEpisodeInfo, string releaseTitle, Platform series)
+        public ParsedGameInfo ParseSpecialEpisodeTitle(ParsedGameInfo parsedGameInfo, string releaseTitle, Platform series)
         {
             // SxxE00 episodes are sometimes mapped via TheXEM, don't use episode title parsing in that case.
-            if (parsedEpisodeInfo != null && parsedEpisodeInfo.IsPossibleSceneSeasonSpecial && series.UseSceneNumbering)
+            if (parsedGameInfo != null && parsedGameInfo.IsPossibleSceneSeasonSpecial && series.UseSceneNumbering)
             {
-                if (_episodeService.FindEpisodesBySceneNumbering(series.Id, parsedEpisodeInfo.SeasonNumber.Value, 0).Any())
+                if (_episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.SeasonNumber.Value, 0).Any())
                 {
-                    return parsedEpisodeInfo;
+                    return parsedGameInfo;
                 }
             }
 
@@ -360,19 +360,19 @@ namespace Controllarr.Core.Parser
             return null;
         }
 
-        private FindPlatformResult FindSeries(ParsedGameInfo parsedEpisodeInfo, int catalogId, SearchCriteriaBase searchCriteria)
+        private FindPlatformResult FindSeries(ParsedGameInfo parsedGameInfo, int catalogId, SearchCriteriaBase searchCriteria)
         {
             Platform series = null;
 
             if (searchCriteria != null)
             {
                 if (searchCriteria.Series.CleanOriginalTitle.IsNotNullOrWhiteSpace() &&
-                    searchCriteria.Series.CleanOriginalTitle == parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle())
+                    searchCriteria.Series.CleanOriginalTitle == parsedGameInfo.SeriesTitle.CleanSeriesTitle())
                 {
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Title);
                 }
 
-                if (searchCriteria.Series.CleanTitle == parsedEpisodeInfo.SeriesTitle.CleanSeriesTitle())
+                if (searchCriteria.Series.CleanTitle == parsedGameInfo.SeriesTitle.CleanSeriesTitle())
                 {
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Title);
                 }
@@ -380,10 +380,10 @@ namespace Controllarr.Core.Parser
                 if (catalogId > 0 && catalogId == searchCriteria.Series.CatalogId)
                 {
                     _logger.ForDebugEvent()
-                           .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedEpisodeInfo.SeriesTitle)
+                           .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedGameInfo.SeriesTitle)
                            .Property("CatalogId", catalogId)
-                           .Property("ParsedGameInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedEpisodeInfo.SeriesTitle)
+                           .Property("ParsedGameInfo", parsedGameInfo)
+                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedGameInfo.SeriesTitle)
                            .Log();
 
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Id);
@@ -391,27 +391,27 @@ namespace Controllarr.Core.Parser
             }
 
             var matchType = PlatformMatchType.Unknown;
-            series = _seriesService.FindByTitle(parsedEpisodeInfo.SeriesTitle);
+            series = _seriesService.FindByTitle(parsedGameInfo.SeriesTitle);
 
             if (series != null)
             {
                 matchType = PlatformMatchType.Title;
             }
 
-            if (series == null && parsedEpisodeInfo.SeriesTitleInfo.AllTitles != null)
+            if (series == null && parsedGameInfo.SeriesTitleInfo.AllTitles != null)
             {
-                series = GetSeriesByAllTitles(parsedEpisodeInfo);
+                series = GetSeriesByAllTitles(parsedGameInfo);
                 matchType = PlatformMatchType.Title;
             }
 
-            if (series == null && parsedEpisodeInfo.SeriesTitleInfo.Year > 0)
+            if (series == null && parsedGameInfo.SeriesTitleInfo.Year > 0)
             {
-                series = _seriesService.FindByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, parsedEpisodeInfo.SeriesTitleInfo.Year);
+                series = _seriesService.FindByTitle(parsedGameInfo.SeriesTitleInfo.TitleWithoutYear, parsedGameInfo.SeriesTitleInfo.Year);
                 matchType = PlatformMatchType.Title;
 
                 if (series == null)
                 {
-                    series = GetSeriesAliasTitleAndYear(parsedEpisodeInfo);
+                    series = GetSeriesAliasTitleAndYear(parsedGameInfo);
                     matchType = PlatformMatchType.Alias;
                 }
             }
@@ -423,10 +423,10 @@ namespace Controllarr.Core.Parser
                 if (series != null)
                 {
                     _logger.ForDebugEvent()
-                           .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedEpisodeInfo.SeriesTitle)
+                           .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedGameInfo.SeriesTitle)
                            .Property("CatalogId", catalogId)
-                           .Property("ParsedGameInfo", parsedEpisodeInfo)
-                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedEpisodeInfo.SeriesTitle)
+                           .Property("ParsedGameInfo", parsedGameInfo)
+                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedGameInfo.SeriesTitle)
                            .Log();
 
                     matchType = PlatformMatchType.Id;
@@ -435,7 +435,7 @@ namespace Controllarr.Core.Parser
 
             if (series == null)
             {
-                _logger.Debug("No matching platform {0}", parsedEpisodeInfo.SeriesTitle);
+                _logger.Debug("No matching platform {0}", parsedGameInfo.SeriesTitle);
                 return null;
             }
 
@@ -460,11 +460,11 @@ namespace Controllarr.Core.Parser
             return episodeInfo;
         }
 
-        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedGameInfo parsedEpisodeInfo, int seasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetAbsoluteNumberedGames(Platform series, ParsedGameInfo parsedGameInfo, int seasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             var result = new List<Game>();
 
-            foreach (var absoluteEpisodeNumber in parsedEpisodeInfo.AbsoluteEpisodeNumbers)
+            foreach (var absoluteEpisodeNumber in parsedGameInfo.AbsoluteEpisodeNumbers)
             {
                 var episodes = new List<Game>();
 
@@ -482,20 +482,20 @@ namespace Controllarr.Core.Parser
 
                 if (episodes.Empty())
                 {
-                    if (parsedEpisodeInfo.Special)
+                    if (parsedGameInfo.Special)
                     {
                         var episode = _episodeService.FindEpisode(series.Id, 0, absoluteEpisodeNumber);
                         episodes.AddIfNotNull(episode);
                     }
                     else if (sceneSource)
                     {
-                        if (parsedEpisodeInfo.SeasonNumber > 1 && parsedEpisodeInfo.EpisodeNumbers.Empty())
+                        if (parsedGameInfo.SeasonNumber > 1 && parsedGameInfo.EpisodeNumbers.Empty())
                         {
-                            episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, parsedEpisodeInfo.SeasonNumber.Value, absoluteEpisodeNumber) ?? new List<Game>();
+                            episodes = _episodeService.FindEpisodesBySceneNumbering(series.Id, parsedGameInfo.SeasonNumber.Value, absoluteEpisodeNumber) ?? new List<Game>();
 
                             if (episodes.Empty())
                             {
-                                var episode = _episodeService.FindEpisode(series.Id, parsedEpisodeInfo.SeasonNumber.Value, absoluteEpisodeNumber);
+                                var episode = _episodeService.FindEpisode(series.Id, parsedGameInfo.SeasonNumber.Value, absoluteEpisodeNumber);
                                 episodes.AddIfNotNull(episode);
                             }
                         }
@@ -532,16 +532,16 @@ namespace Controllarr.Core.Parser
             return result;
         }
 
-        private List<Game> GetStandardEpisodes(Platform series, ParsedGameInfo parsedEpisodeInfo, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
+        private List<Game> GetStandardEpisodes(Platform series, ParsedGameInfo parsedGameInfo, int mappedSeasonNumber, bool sceneSource, SearchCriteriaBase searchCriteria)
         {
             var result = new List<Game>();
 
-            if (parsedEpisodeInfo.EpisodeNumbers == null)
+            if (parsedGameInfo.EpisodeNumbers == null)
             {
                 return new List<Game>();
             }
 
-            foreach (var episodeNumber in parsedEpisodeInfo.EpisodeNumbers)
+            foreach (var episodeNumber in parsedGameInfo.EpisodeNumbers)
             {
                 if (series.UseSceneNumbering && sceneSource)
                 {
@@ -577,7 +577,7 @@ namespace Controllarr.Core.Parser
                 }
                 else
                 {
-                    _logger.Debug("Unable to find {0}", parsedEpisodeInfo);
+                    _logger.Debug("Unable to find {0}", parsedGameInfo);
                 }
             }
 

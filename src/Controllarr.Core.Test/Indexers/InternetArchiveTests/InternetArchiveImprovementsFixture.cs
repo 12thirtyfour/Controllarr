@@ -250,7 +250,7 @@ namespace Controllarr.Core.Test.Indexers.InternetArchiveTests
             {
                 Series = new Platform { Id = 1, Title = "Super Nintendo", TitleSlug = "snes", Tags = new HashSet<int>() },
                 Episodes = new List<Game> { new Game { Id = 10, GameNumber = 1, Title = title } },
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.VerifiedGoodDump),
                     EpisodeNumbers = new[] { 1 }

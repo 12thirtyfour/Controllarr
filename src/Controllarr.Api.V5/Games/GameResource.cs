@@ -27,7 +27,7 @@ namespace Controllarr.Api.V5.Games
         public int Runtime { get; set; }
         public string? FinaleType { get; set; }
         public string? Overview { get; set; }
-        public EpisodeFileResource? RomFile { get; set; }
+        public RomFileResource? RomFile { get; set; }
         public bool HasFile { get; set; }
         public bool Monitored { get; set; }
         public int? AbsoluteGameNumber { get; set; }
@@ -36,7 +36,7 @@ namespace Controllarr.Api.V5.Games
         public int? SceneSeasonNumber { get; set; }
         public DateTime? EndTime { get; set; }
         public DateTime? GrabDate { get; set; }
-        public SeriesResource? Series { get; set; }
+        public PlatformResource? Series { get; set; }
         public List<MediaCover>? Images { get; set; }
 
         // Hiding this so people don't think its usable (only used to set the initial state)
@@ -45,15 +45,11 @@ namespace Controllarr.Api.V5.Games
         public bool Grabbed { get; set; }
     }
 
-    public class EpisodeResource : GameResource
-    {
-    }
-
     public static class GameResourceMapper
     {
-        public static EpisodeResource ToResource(this Game model)
+        public static GameResource ToResource(this Game model)
         {
-            return new EpisodeResource
+            return new GameResource
             {
                 Id = model.Id,
 
@@ -79,7 +75,7 @@ namespace Controllarr.Api.V5.Games
             };
         }
 
-        public static List<EpisodeResource> ToResource(this IEnumerable<Game> models)
+        public static List<GameResource> ToResource(this IEnumerable<Game> models)
         {
             return models.Select(ToResource).ToList();
         }

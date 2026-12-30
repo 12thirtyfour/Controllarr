@@ -24,7 +24,7 @@ namespace Controllarr.Api.V3.RomFiles
     [V3ApiController]
     [Route("api/v3/romfile")]
     [Route("api/v3/episodefile")]
-    public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, RomFile>,
+    public class RomFileController : RestControllerWithSignalR<RomFileResource, RomFile>,
                                  IHandle<RomFileAddedEvent>,
                                  IHandle<RomFileDeletedEvent>
     {
@@ -46,7 +46,7 @@ namespace Controllarr.Api.V3.RomFiles
             _upgradableSpecification = upgradableSpecification;
         }
 
-        protected override EpisodeFileResource GetResourceById(int id)
+        protected override RomFileResource GetResourceById(int id)
         {
             var episodeFile = _mediaFileService.Get(id);
             var series = _seriesService.GetSeries(episodeFile.PlatformId);
@@ -58,7 +58,7 @@ namespace Controllarr.Api.V3.RomFiles
 
         [HttpGet]
         [Produces("application/json")]
-        public List<EpisodeFileResource> GetEpisodeFiles(int? seriesId, [FromQuery] List<int> episodeFileIds)
+        public List<RomFileResource> GetEpisodeFiles(int? seriesId, [FromQuery] List<int> episodeFileIds)
         {
             if (!seriesId.HasValue && (episodeFileIds == null || !episodeFileIds.Any()))
             {
@@ -72,7 +72,7 @@ namespace Controllarr.Api.V3.RomFiles
 
                 if (files == null)
                 {
-                    return new List<EpisodeFileResource>();
+                    return new List<RomFileResource>();
                 }
 
                 return files.ConvertAll(e => e.ToResource(series, _upgradableSpecification))
@@ -94,7 +94,7 @@ namespace Controllarr.Api.V3.RomFiles
 
         [RestPutById]
         [Consumes("application/json")]
-        public ActionResult<EpisodeFileResource> SetQuality([FromBody] EpisodeFileResource episodeFileResource)
+        public ActionResult<RomFileResource> SetQuality([FromBody] RomFileResource episodeFileResource)
         {
             var episodeFile = _mediaFileService.Get(episodeFileResource.Id);
             episodeFile.Quality = episodeFileResource.Quality;
@@ -120,13 +120,13 @@ namespace Controllarr.Api.V3.RomFiles
         {
             if (resource?.EpisodeFileIds == null || !resource.EpisodeFileIds.Any())
             {
-                return Accepted(new List<EpisodeFileResource>());
+                return Accepted(new List<RomFileResource>());
             }
 
             var episodeFiles = _mediaFileService.GetFiles(resource.EpisodeFileIds);
             if (episodeFiles == null || episodeFiles.Count == 0)
             {
-                return Accepted(new List<EpisodeFileResource>());
+                return Accepted(new List<RomFileResource>());
             }
 
             foreach (var episodeFile in episodeFiles)
@@ -210,17 +210,17 @@ namespace Controllarr.Api.V3.RomFiles
 
         [HttpPut("bulk")]
         [Consumes("application/json")]
-        public object SetPropertiesBulk([FromBody] List<EpisodeFileResource> resources)
+        public object SetPropertiesBulk([FromBody] List<RomFileResource> resources)
         {
             if (resources == null || resources.Count == 0)
             {
-                return Accepted(new List<EpisodeFileResource>());
+                return Accepted(new List<RomFileResource>());
             }
 
             var episodeFiles = _mediaFileService.GetFiles(resources.Select(r => r.Id));
             if (episodeFiles == null || episodeFiles.Count == 0)
             {
-                return Accepted(new List<EpisodeFileResource>());
+                return Accepted(new List<RomFileResource>());
             }
 
             var resourceById = resources.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());

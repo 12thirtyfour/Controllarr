@@ -48,20 +48,20 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests
 
         protected virtual RemoteGame CreateRemoteEpisode()
         {
-            var remoteEpisode = new RemoteGame();
-            remoteEpisode.Release = new ReleaseInfo();
-            remoteEpisode.Release.Title = _title;
-            remoteEpisode.Release.DownloadUrl = _downloadUrl;
-            remoteEpisode.Release.DownloadProtocol = Subject.Protocol;
+            var remoteGame = new RemoteGame();
+            remoteGame.Release = new ReleaseInfo();
+            remoteGame.Release.Title = _title;
+            remoteGame.Release.DownloadUrl = _downloadUrl;
+            remoteGame.Release.DownloadProtocol = Subject.Protocol;
 
-            remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo();
-            remoteEpisode.ParsedEpisodeInfo.FullSeason = false;
+            remoteGame.ParsedGameInfo = new ParsedGameInfo();
+            remoteGame.ParsedGameInfo.FullSeason = false;
 
-            remoteEpisode.Episodes = new List<Game>();
+            remoteGame.Episodes = new List<Game>();
 
-            remoteEpisode.Series = new Platform();
+            remoteGame.Series = new Platform();
 
-            return remoteEpisode;
+            return remoteGame;
         }
 
         protected virtual IIndexer CreateIndexer()

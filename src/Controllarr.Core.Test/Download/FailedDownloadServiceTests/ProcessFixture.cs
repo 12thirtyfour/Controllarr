@@ -32,7 +32,7 @@ namespace Controllarr.Core.Test.Download.FailedDownloadServiceTests
 
             _grabHistory = Builder<GameHistory>.CreateListOfSize(2).BuildList();
 
-            var remoteEpisode = new RemoteGame
+            var remoteGame = new RemoteGame
             {
                 Series = new Platform(),
                 Episodes = new List<Game> { new Game { Id = 1 } }
@@ -41,7 +41,7 @@ namespace Controllarr.Core.Test.Download.FailedDownloadServiceTests
             _trackedDownload = Builder<TrackedDownload>.CreateNew()
                     .With(c => c.State = TrackedDownloadState.Downloading)
                     .With(c => c.DownloadItem = completed)
-                    .With(c => c.RemoteEpisode = remoteEpisode)
+                    .With(c => c.RemoteGame = remoteGame)
                     .Build();
 
             Mocker.GetMock<IHistoryService>()

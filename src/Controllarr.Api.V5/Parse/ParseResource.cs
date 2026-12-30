@@ -10,7 +10,7 @@ public class ParseResource : RestResource
 {
     public string? Title { get; set; }
     public ParsedEpisodeInfoResource? ParsedGameInfo { get; set; }
-    public SeriesResource? Series { get; set; }
-    public List<EpisodeResource>? Games { get; set; }
+    public PlatformResource? Series { get; set; }
+    public List<GameResource>? Games { get; set; }
     public List<Language>? Languages { get; set; }
 }

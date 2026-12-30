@@ -50,19 +50,19 @@ namespace Controllarr.Core.DecisionEngine
                 return 0;
             }
 
-            var series = x.RemoteEpisode?.Series ?? y.RemoteEpisode?.Series;
+            var series = x.RemoteGame?.Series ?? y.RemoteGame?.Series;
             var strategy = series?.CollectionStrategy ?? Games.CollectionStrategy.OneGameOneRom;
 
-            var xScore = GetCollectionPreservationScore(x.RemoteEpisode?.Release?.Title, x.RemoteEpisode?.Release?.DownloadUrl, strategy);
-            var yScore = GetCollectionPreservationScore(y.RemoteEpisode?.Release?.Title, y.RemoteEpisode?.Release?.DownloadUrl, strategy);
+            var xScore = GetCollectionPreservationScore(x.RemoteGame?.Release?.Title, x.RemoteGame?.Release?.DownloadUrl, strategy);
+            var yScore = GetCollectionPreservationScore(y.RemoteGame?.Release?.Title, y.RemoteGame?.Release?.DownloadUrl, strategy);
 
             return xScore.CompareTo(yScore);
         }
 
         private static bool IsCollectionPackage(DownloadDecision decision)
         {
-            return decision?.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason == true ||
-                   decision?.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive == true;
+            return decision?.RemoteGame?.ParsedGameInfo?.FullSeason == true ||
+                   decision?.RemoteGame?.ParsedRomInfo?.IsFullSetArchive == true;
         }
 
         private static int GetCollectionPreservationScore(string title, string downloadUrl, Games.CollectionStrategy strategy)
@@ -142,14 +142,14 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareCollectionStrategy(DownloadDecision x, DownloadDecision y)
         {
-            var series = x.RemoteEpisode.Series ?? y.RemoteEpisode.Series;
+            var series = x.RemoteGame.Series ?? y.RemoteGame.Series;
             if (series == null)
             {
                 return 0;
             }
 
-            var xRomInfo = x.RemoteEpisode.ParsedRomInfo;
-            var yRomInfo = y.RemoteEpisode.ParsedRomInfo;
+            var xRomInfo = x.RemoteGame.ParsedRomInfo;
+            var yRomInfo = y.RemoteGame.ParsedRomInfo;
 
             if (xRomInfo == null && yRomInfo == null)
             {
@@ -279,24 +279,24 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareIndexerPriority(DownloadDecision x, DownloadDecision y)
         {
-            return CompareByReverse(x.RemoteEpisode.Release, y.RemoteEpisode.Release, release => release.IndexerPriority);
+            return CompareByReverse(x.RemoteGame.Release, y.RemoteGame.Release, release => release.IndexerPriority);
         }
 
         private int CompareQuality(DownloadDecision x, DownloadDecision y)
         {
-            var xProfile = x.RemoteEpisode?.Series?.QualityProfile?.Value;
-            var yProfile = y.RemoteEpisode?.Series?.QualityProfile?.Value;
+            var xProfile = x.RemoteGame?.Series?.QualityProfile?.Value;
+            var yProfile = y.RemoteGame?.Series?.QualityProfile?.Value;
 
             if (xProfile?.Items != null && xProfile.Items.Count > 0 &&
                 yProfile?.Items != null && yProfile.Items.Count > 0)
             {
                 return CompareAll(
-                    CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Series.QualityProfile.Value.GetIndex(remoteEpisode.ParsedEpisodeInfo.Quality.Quality)),
-                    CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.ParsedEpisodeInfo.Quality.Revision));
+                    CompareBy(x.RemoteGame, y.RemoteGame, remoteGame => remoteGame.Series.QualityProfile.Value.GetIndex(remoteGame.ParsedGameInfo.Quality.Quality)),
+                    CompareBy(x.RemoteGame, y.RemoteGame, remoteGame => remoteGame.ParsedGameInfo.Quality.Revision));
             }
 
-            var xQuality = x.RemoteEpisode?.ParsedEpisodeInfo?.Quality;
-            var yQuality = y.RemoteEpisode?.ParsedEpisodeInfo?.Quality;
+            var xQuality = x.RemoteGame?.ParsedGameInfo?.Quality;
+            var yQuality = y.RemoteGame?.ParsedGameInfo?.Quality;
 
             if (xQuality == null && yQuality == null)
             {
@@ -326,9 +326,9 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareProtocol(DownloadDecision x, DownloadDecision y)
         {
-            var result = CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+            var result = CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
             {
-                var downloadProtocol = remoteEpisode.Release.DownloadProtocol;
+                var downloadProtocol = remoteGame.Release.DownloadProtocol;
 
                 return downloadProtocol switch
                 {
@@ -349,23 +349,23 @@ namespace Controllarr.Core.DecisionEngine
                 return 0;
             }
 
-            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
-                remoteEpisode.Release?.IsDatVerifiedHash == true ? 1 : 0);
+            return CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
+                remoteGame.Release?.IsDatVerifiedHash == true ? 1 : 0);
         }
 
         private int ComparePrimaryArchiveRank(DownloadDecision x, DownloadDecision y)
         {
-            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+            return CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
             {
-                var rank = remoteEpisode.Release?.PrimaryArchiveRank ?? 0;
+                var rank = remoteGame.Release?.PrimaryArchiveRank ?? 0;
                 return rank > 0 ? int.MaxValue - rank : 0;
             });
         }
 
         private int CompareNkitScrubbed(DownloadDecision x, DownloadDecision y)
         {
-            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
-                IsNkitRelease(remoteEpisode?.Release) ? 0 : 1);
+            return CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
+                IsNkitRelease(remoteGame?.Release) ? 0 : 1);
         }
 
         internal static bool IsNkitRelease(ReleaseInfo release)
@@ -381,49 +381,49 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareEpisodeCount(DownloadDecision x, DownloadDecision y)
         {
-            var seasonPackCompare = CompareBy(x.RemoteEpisode,
-                y.RemoteEpisode,
-                remoteEpisode => remoteEpisode.ParsedEpisodeInfo.FullSeason);
+            var seasonPackCompare = CompareBy(x.RemoteGame,
+                y.RemoteGame,
+                remoteGame => remoteGame.ParsedGameInfo.FullSeason);
 
             if (seasonPackCompare != 0)
             {
                 return seasonPackCompare;
             }
 
-            if (x.RemoteEpisode.Series.SeriesType == SeriesTypes.Anime &
-                y.RemoteEpisode.Series.SeriesType == SeriesTypes.Anime)
+            if (x.RemoteGame.Series.SeriesType == SeriesTypes.Anime &
+                y.RemoteGame.Series.SeriesType == SeriesTypes.Anime)
             {
-                return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Episodes.Count);
+                return CompareBy(x.RemoteGame, y.RemoteGame, remoteGame => remoteGame.Episodes.Count);
             }
 
-            return CompareByReverse(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Episodes.Count);
+            return CompareByReverse(x.RemoteGame, y.RemoteGame, remoteGame => remoteGame.Episodes.Count);
         }
 
         private int CompareEpisodeNumber(DownloadDecision x, DownloadDecision y)
         {
-            return CompareByReverse(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode => remoteEpisode.Episodes.Select(e => e.GameNumber).MinOrDefault());
+            return CompareByReverse(x.RemoteGame, y.RemoteGame, remoteGame => remoteGame.Episodes.Select(e => e.GameNumber).MinOrDefault());
         }
 
         private int ComparePeersIfTorrent(DownloadDecision x, DownloadDecision y)
         {
             // Different protocols should get caught when checking the preferred protocol,
             // since we're dealing with the same series in our comparisons
-            if (x.RemoteEpisode.Release.DownloadProtocol != DownloadProtocol.Torrent ||
-                y.RemoteEpisode.Release.DownloadProtocol != DownloadProtocol.Torrent)
+            if (x.RemoteGame.Release.DownloadProtocol != DownloadProtocol.Torrent ||
+                y.RemoteGame.Release.DownloadProtocol != DownloadProtocol.Torrent)
             {
                 return 0;
             }
 
             return CompareAll(
-                CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+                CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
                 {
-                    var seeders = TorrentInfo.GetSeeders(remoteEpisode.Release);
+                    var seeders = TorrentInfo.GetSeeders(remoteGame.Release);
 
                     return seeders.HasValue && seeders.Value > 0 ? Math.Round(Math.Log10(seeders.Value)) : 0;
                 }),
-                CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+                CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
                 {
-                    var peers = TorrentInfo.GetPeers(remoteEpisode.Release);
+                    var peers = TorrentInfo.GetPeers(remoteGame.Release);
 
                     return peers.HasValue && peers.Value > 0 ? Math.Round(Math.Log10(peers.Value)) : 0;
                 }));
@@ -431,16 +431,16 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareAgeIfUsenet(DownloadDecision x, DownloadDecision y)
         {
-            if (x.RemoteEpisode.Release.DownloadProtocol != DownloadProtocol.Usenet ||
-                y.RemoteEpisode.Release.DownloadProtocol != DownloadProtocol.Usenet)
+            if (x.RemoteGame.Release.DownloadProtocol != DownloadProtocol.Usenet ||
+                y.RemoteGame.Release.DownloadProtocol != DownloadProtocol.Usenet)
             {
                 return 0;
             }
 
-            return CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+            return CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
             {
-                var ageHours = remoteEpisode.Release.AgeHours;
-                var age = remoteEpisode.Release.Age;
+                var ageHours = remoteGame.Release.AgeHours;
+                var age = remoteGame.Release.Age;
 
                 if (ageHours < 1)
                 {
@@ -463,16 +463,16 @@ namespace Controllarr.Core.DecisionEngine
 
         private int CompareSize(DownloadDecision x, DownloadDecision y)
         {
-            var sizeCompare = CompareBy(x.RemoteEpisode, y.RemoteEpisode, remoteEpisode =>
+            var sizeCompare = CompareBy(x.RemoteGame, y.RemoteGame, remoteGame =>
             {
-                var qualityProfile = remoteEpisode?.Series?.QualityProfile?.Value;
-                var releaseSize = remoteEpisode?.Release?.Size ?? 0;
+                var qualityProfile = remoteGame?.Series?.QualityProfile?.Value;
+                var releaseSize = remoteGame?.Release?.Size ?? 0;
 
                 if (qualityProfile?.Items != null &&
                     qualityProfile.Items.Count > 0 &&
-                    remoteEpisode?.ParsedEpisodeInfo?.Quality?.Quality != null)
+                    remoteGame?.ParsedGameInfo?.Quality?.Quality != null)
                 {
-                    var qualityIndex = qualityProfile.GetIndex(remoteEpisode.ParsedEpisodeInfo.Quality.Quality, true);
+                    var qualityIndex = qualityProfile.GetIndex(remoteGame.ParsedGameInfo.Quality.Quality, true);
                     if (qualityIndex.Index >= 0 && qualityIndex.Index < qualityProfile.Items.Count)
                     {
                         var qualityOrGroup = qualityProfile.Items[qualityIndex.Index];
@@ -484,7 +484,7 @@ namespace Controllarr.Core.DecisionEngine
                             : qualityOrGroup;
 
                         var preferredSize = item?.PreferredSize;
-                        var runtime = GetRuntime(remoteEpisode);
+                        var runtime = GetRuntime(remoteGame);
 
                         // If no value for preferred it means unlimited so fallback to sort largest is best
                         if (preferredSize.HasValue && runtime > 0)
@@ -503,7 +503,7 @@ namespace Controllarr.Core.DecisionEngine
             return sizeCompare;
         }
 
-        private static int GetRuntime(RemoteGame remoteEpisode)
+        private static int GetRuntime(RemoteGame remoteGame)
         {
             return 0;
         }

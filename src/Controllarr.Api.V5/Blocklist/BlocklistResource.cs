@@ -19,7 +19,7 @@ public class BlocklistResource : RestResource
     public string? Message { get; set; }
     public string? Source { get; set; }
 
-    public required SeriesResource Series { get; set; }
+    public required PlatformResource Series { get; set; }
 }
 
 public static class BlocklistResourceMapper

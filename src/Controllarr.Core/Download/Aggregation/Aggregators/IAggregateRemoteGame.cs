@@ -4,6 +4,6 @@ namespace Controllarr.Core.Download.Aggregation.Aggregators
 {
     public interface IAggregateRemoteGame
     {
-        RemoteGame Aggregate(RemoteGame remoteEpisode);
+        RemoteGame Aggregate(RemoteGame remoteGame);
     }
 }

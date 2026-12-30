@@ -63,14 +63,14 @@ namespace Controllarr.Core.Test.MediaFiles
                 .With(v => v.Status = DownloadItemStatus.Downloading)
                 .Build();
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(v => v.Series = new Platform())
                 .Build();
 
             _trackedDownload = new TrackedDownload
             {
                 DownloadItem = downloadItem,
-                RemoteEpisode = remoteEpisode,
+                RemoteGame = remoteGame,
                 State = TrackedDownloadState.Downloading
             };
         }
@@ -407,7 +407,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             _trackedDownload.DownloadItem.CanMoveFiles = false;
 
-            Subject.ProcessPath(_droneFactory, ImportMode.Auto, _trackedDownload.RemoteEpisode.Series, _trackedDownload.DownloadItem);
+            Subject.ProcessPath(_droneFactory, ImportMode.Auto, _trackedDownload.RemoteGame.Series, _trackedDownload.DownloadItem);
 
             Mocker.GetMock<IDiskProvider>()
                   .Verify(v => v.DeleteFolder(It.IsAny<string>(), true), Times.Never());
@@ -436,7 +436,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             _trackedDownload.DownloadItem.CanMoveFiles = false;
 
-            Subject.ProcessPath(_droneFactory, ImportMode.Move, _trackedDownload.RemoteEpisode.Series, _trackedDownload.DownloadItem);
+            Subject.ProcessPath(_droneFactory, ImportMode.Move, _trackedDownload.RemoteGame.Series, _trackedDownload.DownloadItem);
 
             Mocker.GetMock<IDiskProvider>()
                   .Verify(v => v.DeleteFolder(It.IsAny<string>(), true), Times.Once());
@@ -451,7 +451,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             _trackedDownload.DownloadItem.CanMoveFiles = true;
 
-            Subject.ProcessPath(_droneFactory, ImportMode.Copy, _trackedDownload.RemoteEpisode.Series, _trackedDownload.DownloadItem);
+            Subject.ProcessPath(_droneFactory, ImportMode.Copy, _trackedDownload.RemoteGame.Series, _trackedDownload.DownloadItem);
 
             Mocker.GetMock<IDiskProvider>()
                   .Verify(v => v.DeleteFolder(It.IsAny<string>(), true), Times.Never());
@@ -521,7 +521,7 @@ namespace Controllarr.Core.Test.MediaFiles
             Mocker.GetMock<IDiskProvider>().Setup(c => c.FolderExists(folderName))
                 .Returns(true);
 
-            var result = Subject.ProcessPath(folderName, ImportMode.Auto, _trackedDownload.RemoteEpisode.Series, _trackedDownload.DownloadItem);
+            var result = Subject.ProcessPath(folderName, ImportMode.Auto, _trackedDownload.RemoteGame.Series, _trackedDownload.DownloadItem);
 
             result.Count.Should().Be(1);
             result.First().Result.Should().Be(ImportResultType.Rejected);
@@ -546,7 +546,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             try
             {
-                var platform = _trackedDownload.RemoteEpisode.Series;
+                var platform = _trackedDownload.RemoteGame.Series;
                 Mocker.GetMock<IPlatformService>()
                     .Setup(s => s.GetAllSeries())
                     .Returns(new List<Platform> { platform });
@@ -1379,7 +1379,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             try
             {
-                var platform = _trackedDownload.RemoteEpisode.Series;
+                var platform = _trackedDownload.RemoteGame.Series;
                 platform.Path = Path.Combine(Path.GetTempPath(), "nes_lib");
 
                 Mocker.GetMock<IPlatformService>()

@@ -36,7 +36,7 @@ namespace Controllarr.Api.V3.Platforms
         }
 
         [HttpGet]
-        public IEnumerable<SeriesResource> Search([FromQuery] string term, [FromQuery] int? language = null)
+        public IEnumerable<PlatformResource> Search([FromQuery] string term, [FromQuery] int? language = null)
         {
             var languageId = language ?? Language.English.Id;
             var searchLanguage = Language.All.FirstOrDefault(l => l.Id == languageId);
@@ -50,7 +50,7 @@ namespace Controllarr.Api.V3.Platforms
             return MapToResource(catalogResults);
         }
 
-        private IEnumerable<SeriesResource> MapToResource(IEnumerable<Controllarr.Core.Platforms.Platform> series)
+        private IEnumerable<PlatformResource> MapToResource(IEnumerable<Controllarr.Core.Platforms.Platform> series)
         {
             foreach (var currentSeries in series)
             {

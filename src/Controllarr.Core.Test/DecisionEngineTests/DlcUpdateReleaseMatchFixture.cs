@@ -49,7 +49,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = _psp,
                     Episodes = new List<Game> { _dlcEntry },
-                    ParsedEpisodeInfo = info
+                    ParsedGameInfo = info
                 });
 
             Mocker.GetMock<IRemoteGameAggregationService>()
@@ -95,7 +95,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var decisions = Subject.GetSearchDecision(new List<ReleaseInfo> { dlcRelease }, criteria);
             decisions.Should().ContainSingle();
-            decisions[0].RemoteEpisode.Episodes.Should().Contain(e => e.Id == _dlcEntry.Id);
+            decisions[0].RemoteGame.Episodes.Should().Contain(e => e.Id == _dlcEntry.Id);
         }
 
         [Test]

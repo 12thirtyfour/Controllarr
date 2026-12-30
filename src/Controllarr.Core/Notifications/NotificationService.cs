@@ -130,9 +130,9 @@ namespace Controllarr.Core.Notifications
         {
             var grabMessage = new GrabMessage
             {
-                Message = GetMessage(message.Episode.Series, message.Episode.Episodes, message.Episode.ParsedEpisodeInfo.Quality),
+                Message = GetMessage(message.Episode.Series, message.Episode.Episodes, message.Episode.ParsedGameInfo.Quality),
                 Series = message.Episode.Series,
-                Quality = message.Episode.ParsedEpisodeInfo.Quality,
+                Quality = message.Episode.ParsedGameInfo.Quality,
                 Episode = message.Episode,
                 DownloadClientType = message.DownloadClient,
                 DownloadClientName = message.DownloadClientName,
@@ -202,9 +202,9 @@ namespace Controllarr.Core.Notifications
 
         public void Handle(DownloadCompletedEvent message)
         {
-            var series = message.TrackedDownload.RemoteEpisode.Series;
-            var episodes = message.TrackedDownload.RemoteEpisode.Episodes;
-            var parsedEpisodeInfo = message.TrackedDownload.RemoteEpisode.ParsedEpisodeInfo;
+            var series = message.TrackedDownload.RemoteGame.Series;
+            var episodes = message.TrackedDownload.RemoteGame.Episodes;
+            var parsedGameInfo = message.TrackedDownload.RemoteGame.ParsedGameInfo;
             var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
             if (episodeFiles.Count == 0)
             {
@@ -227,9 +227,9 @@ namespace Controllarr.Core.Notifications
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
-                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, effectiveEpisodes, parsedEpisodeInfo?.Quality),
+                Message = parsedGameInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
+                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedGameInfo.Quality)
+                    : GetMessage(series, effectiveEpisodes, parsedGameInfo?.Quality),
                 Series = series,
                 Episodes = effectiveEpisodes,
                 EpisodeFiles = episodeFiles,
@@ -238,8 +238,8 @@ namespace Controllarr.Core.Notifications
                 Release = message.Release,
                 SourcePath = message.TrackedDownload.DownloadItem.OutputPath.FullPath,
                 DestinationPath = destinationPaths.Any() ? destinationPaths.GetLongestCommonPath() : series?.Path,
-                ReleaseGroup = parsedEpisodeInfo?.ReleaseGroup,
-                ReleaseQuality = parsedEpisodeInfo?.Quality
+                ReleaseGroup = parsedGameInfo?.ReleaseGroup,
+                ReleaseQuality = parsedGameInfo?.Quality
             };
 
             foreach (var notification in _notificationFactory.OnImportCompleteEnabled())
@@ -267,7 +267,7 @@ namespace Controllarr.Core.Notifications
         {
             var series = message.Series;
             var episodes = message.Episodes;
-            var parsedEpisodeInfo = message.ParsedEpisodeInfo;
+            var parsedGameInfo = message.ParsedGameInfo;
             var episodeFiles = message.EpisodeFiles?.Where(e => e != null).ToList() ?? new List<RomFile>();
             if (episodeFiles.Count == 0)
             {
@@ -290,17 +290,17 @@ namespace Controllarr.Core.Notifications
 
             var downloadMessage = new ImportCompleteMessage
             {
-                Message = parsedEpisodeInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
-                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedEpisodeInfo.Quality)
-                    : GetMessage(series, effectiveEpisodes, parsedEpisodeInfo?.Quality),
+                Message = parsedGameInfo?.FullSeason == true && effectiveEpisodes?.Any() == true
+                    ? GetFullRegionMessage(series, effectiveEpisodes.First().RegionNumber, parsedGameInfo.Quality)
+                    : GetMessage(series, effectiveEpisodes, parsedGameInfo?.Quality),
                 Series = series,
                 Episodes = effectiveEpisodes,
                 EpisodeFiles = episodeFiles,
                 SourcePath = message.SourcePath,
-                SourceTitle = parsedEpisodeInfo?.ReleaseTitle,
+                SourceTitle = parsedGameInfo?.ReleaseTitle,
                 DestinationPath = destinationPaths.Any() ? destinationPaths.GetLongestCommonPath() : series?.Path,
-                ReleaseGroup = parsedEpisodeInfo?.ReleaseGroup,
-                ReleaseQuality = parsedEpisodeInfo?.Quality
+                ReleaseGroup = parsedGameInfo?.ReleaseGroup,
+                ReleaseQuality = parsedGameInfo?.Quality
             };
 
             foreach (var notification in _notificationFactory.OnImportCompleteEnabled())
@@ -373,7 +373,7 @@ namespace Controllarr.Core.Notifications
 
             if (series != null)
             {
-                mess = GetMessage(series, message.Episode.Episodes, message.Episode.ParsedEpisodeInfo.Quality);
+                mess = GetMessage(series, message.Episode.Episodes, message.Episode.ParsedGameInfo.Quality);
             }
 
             if (mess.IsNullOrWhiteSpace() && message.TrackedDownload.DownloadItem != null)
@@ -390,7 +390,7 @@ namespace Controllarr.Core.Notifications
             {
                 Message = mess,
                 Series = series,
-                Quality = message.Episode?.ParsedEpisodeInfo?.Quality,
+                Quality = message.Episode?.ParsedGameInfo?.Quality,
                 Episode = message.Episode,
                 TrackedDownload = message.TrackedDownload,
                 DownloadClientInfo = message.TrackedDownload.DownloadItem?.DownloadClientInfo,

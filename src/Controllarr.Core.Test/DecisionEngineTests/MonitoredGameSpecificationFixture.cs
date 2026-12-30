@@ -142,7 +142,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         public void should_return_false_if_all_episodes_are_not_monitored_for_season_pack_release()
         {
             WithSecondEpisodeUnmonitored();
-            _parseResultMulti.ParsedEpisodeInfo = new ParsedGameInfo
+            _parseResultMulti.ParsedGameInfo = new ParsedGameInfo
                                                   {
                                                     FullSeason = true
                                                   };

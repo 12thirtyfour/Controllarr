@@ -261,7 +261,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                           Series = _series,
                           Title = "SNES Full Set",
                           TrackedDownloadState = Controllarr.Core.Download.TrackedDownloads.TrackedDownloadState.Downloading,
-                          RemoteEpisode = new Controllarr.Core.Parser.Model.RemoteGame
+                          RemoteGame = new Controllarr.Core.Parser.Model.RemoteGame
                           {
                               Series = _series,
                               ParsedRomInfo = new Controllarr.Core.Parser.Model.ParsedRomInfo { IsFullSetArchive = true }

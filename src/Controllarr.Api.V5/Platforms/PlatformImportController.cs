@@ -19,7 +19,7 @@ namespace Controllarr.Api.V5.Platforms
         [HttpPost]
         [Consumes("application/json")]
         [Produces("application/json")]
-        public Ok<List<SeriesResource>> Import([FromBody] List<SeriesResource> resource)
+        public Ok<List<PlatformResource>> Import([FromBody] List<PlatformResource> resource)
         {
             var newSeries = resource.ToModel();
 

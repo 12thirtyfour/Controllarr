@@ -27,8 +27,8 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         private Game _episode;
         private QualityProfile _profile;
         private ReleaseInfo _release;
-        private ParsedGameInfo _parsedEpisodeInfo;
-        private RemoteGame _remoteEpisode;
+        private ParsedGameInfo _parsedGameInfo;
+        private RemoteGame _remoteGame;
 
         [SetUp]
         public void Setup()
@@ -55,16 +55,16 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _release = Builder<ReleaseInfo>.CreateNew().Build();
 
-            _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew().Build();
-            _parsedEpisodeInfo.Quality = new QualityModel(Quality.UnverifiedRaw);
+            _parsedGameInfo = Builder<ParsedGameInfo>.CreateNew().Build();
+            _parsedGameInfo.Quality = new QualityModel(Quality.UnverifiedRaw);
 
-            _remoteEpisode = new RemoteGame();
-            _remoteEpisode.Episodes = new List<Game> { _episode };
-            _remoteEpisode.Series = _series;
-            _remoteEpisode.ParsedEpisodeInfo = _parsedEpisodeInfo;
-            _remoteEpisode.Release = _release;
+            _remoteGame = new RemoteGame();
+            _remoteGame.Episodes = new List<Game> { _episode };
+            _remoteGame.Series = _series;
+            _remoteGame.ParsedGameInfo = _parsedGameInfo;
+            _remoteGame.Release = _release;
 
-            _temporarilyRejected = new DownloadDecision(_remoteEpisode, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
+            _temporarilyRejected = new DownloadDecision(_remoteGame, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
 
             Mocker.GetMock<IPendingReleaseRepository>()
                   .Setup(s => s.All())
@@ -102,7 +102,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
                                                    .With(h => h.PlatformId = _series.Id)
                                                    .With(h => h.Title = title)
                                                    .With(h => h.Release = release)
-                                                   .With(h => h.ParsedEpisodeInfo = new ParsedGameInfo())
+                                                   .With(h => h.ParsedGameInfo = new ParsedGameInfo())
                                                    .Build();
 
             Mocker.GetMock<IPendingReleaseRepository>()

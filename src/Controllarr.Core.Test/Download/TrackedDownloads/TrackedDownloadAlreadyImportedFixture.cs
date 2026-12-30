@@ -23,7 +23,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
         {
             _episodes = new List<Game>();
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Episodes = _episodes)
                                                       .Build();
 
@@ -31,7 +31,7 @@ namespace Controllarr.Core.Test.Download.TrackedDownloads
                                                          .Build();
 
             _trackedDownload = Builder<TrackedDownload>.CreateNew()
-                                                       .With(t => t.RemoteEpisode = remoteEpisode)
+                                                       .With(t => t.RemoteGame = remoteGame)
                                                        .With(t => t.DownloadItem = downloadItem)
                                                        .Build();
 

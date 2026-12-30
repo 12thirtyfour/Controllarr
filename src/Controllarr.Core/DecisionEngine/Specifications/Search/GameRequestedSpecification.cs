@@ -22,7 +22,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Default;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
             if (information.SearchCriteria == null)
             {
@@ -32,11 +32,11 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
             var requestedEpisodes = information.SearchCriteria.Episodes;
             var criteriaEpisodes = requestedEpisodes.Select(v => v.Id).ToHashSet();
 
-            if (!remoteEpisode.Episodes.Any(e => criteriaEpisodes.Contains(e.Id)))
+            if (!remoteGame.Episodes.Any(e => criteriaEpisodes.Contains(e.Id)))
             {
-                _logger.Debug("Release rejected since the game wasn't requested: {0}", remoteEpisode.ParsedEpisodeInfo);
+                _logger.Debug("Release rejected since the game wasn't requested: {0}", remoteGame.ParsedGameInfo);
 
-                var firstMismatch = remoteEpisode.Episodes
+                var firstMismatch = remoteGame.Episodes
                     .OrderBy(v => v.RegionNumber)
                     .ThenBy(v => v.GameNumber)
                     .FirstOrDefault();
@@ -49,9 +49,9 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongGame, "Game wasn't requested");
             }
 
-            if (requestedEpisodes.Any() && remoteEpisode.Release != null)
+            if (requestedEpisodes.Any() && remoteGame.Release != null)
             {
-                var releaseTitle = remoteEpisode.Release.Title ?? string.Empty;
+                var releaseTitle = remoteGame.Release.Title ?? string.Empty;
 
                 if (requestedEpisodes.All(e => ProtoBetaRegex.IsMatch($"{e.FinaleType} {e.Title}")))
                 {

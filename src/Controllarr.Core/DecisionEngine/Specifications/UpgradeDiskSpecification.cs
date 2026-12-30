@@ -25,7 +25,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteGame subject, ReleaseDecisionInformation information)
         {
-            if (subject.ParsedEpisodeInfo.FullSeason)
+            if (subject.ParsedGameInfo.FullSeason)
             {
                 var totalEpisodesInPack = subject.Episodes.Count;
 

@@ -25,7 +25,7 @@ namespace Controllarr.Api.V3.Games
 
         [HttpGet]
         [Produces("application/json")]
-        public List<EpisodeResource> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> episodeIds, int? episodeFileId, bool includeSeries = false, bool includeEpisodeFile = false, bool includeImages = false)
+        public List<GameResource> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> episodeIds, int? episodeFileId, bool includeSeries = false, bool includeEpisodeFile = false, bool includeImages = false)
         {
             if (seriesId.HasValue)
             {
@@ -50,7 +50,7 @@ namespace Controllarr.Api.V3.Games
 
         [RestPutById]
         [Consumes("application/json")]
-        public ActionResult<EpisodeResource> SetEpisodeMonitored([FromRoute] int id, [FromBody] EpisodeResource resource)
+        public ActionResult<GameResource> SetEpisodeMonitored([FromRoute] int id, [FromBody] GameResource resource)
         {
             var monitored = resource.Monitored;
             _episodeService.SetEpisodeMonitored(id, monitored);

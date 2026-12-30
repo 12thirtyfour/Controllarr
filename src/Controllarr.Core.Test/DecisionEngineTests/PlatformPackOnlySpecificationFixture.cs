@@ -14,7 +14,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     [TestFixture]
     public class PlatformPackOnlySpecificationFixture : CoreTest<PlatformPackOnlySpecification>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         [SetUp]
         public void Setup()
@@ -25,11 +25,11 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var episode = Builder<Game>.CreateNew().Build();
 
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
                 Series = series,
                 Episodes = new List<Game> { episode },
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = false },
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = false },
                 Release = new ReleaseInfo { Title = "Super Mario 64 (USA).zip" }
             };
         }
@@ -42,7 +42,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 IsPlatformCollectionSearch = true
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation(false, criteria));
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation(false, criteria));
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be(DownloadRejectionReason.NotRegionPack);
@@ -51,13 +51,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         [Test]
         public void should_accept_full_set_collection_during_platform_collection_search()
         {
-            _remoteEpisode.ParsedEpisodeInfo.FullSeason = true;
+            _remoteGame.ParsedGameInfo.FullSeason = true;
             var criteria = new SeasonSearchCriteria
             {
                 IsPlatformCollectionSearch = true
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation(false, criteria));
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation(false, criteria));
 
             decision.Accepted.Should().BeTrue();
         }
@@ -65,13 +65,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         [Test]
         public void should_reject_collection_package_during_single_game_search()
         {
-            _remoteEpisode.ParsedEpisodeInfo.FullSeason = true;
+            _remoteGame.ParsedGameInfo.FullSeason = true;
             var criteria = new SingleEpisodeSearchCriteria
             {
-                Episodes = _remoteEpisode.Episodes
+                Episodes = _remoteGame.Episodes
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation(false, criteria));
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation(false, criteria));
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be(DownloadRejectionReason.FullRegion);
@@ -82,10 +82,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var criteria = new SingleEpisodeSearchCriteria
             {
-                Episodes = _remoteEpisode.Episodes
+                Episodes = _remoteGame.Episodes
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation(false, criteria));
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation(false, criteria));
 
             decision.Accepted.Should().BeTrue();
         }

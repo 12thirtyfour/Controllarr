@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
     {
         private Platform _series;
         private List<Game> _episodes;
-        private ParsedGameInfo _parsedEpisodeInfo;
+        private ParsedGameInfo _parsedGameInfo;
         private SingleEpisodeSearchCriteria _singleEpisodeSearchCriteria;
 
         [SetUp]
@@ -37,7 +37,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
                                         .Build()
                                         .ToList();
 
-            _parsedEpisodeInfo = new ParsedGameInfo
+            _parsedGameInfo = new ParsedGameInfo
             {
                 SeriesTitle = _series.Title,
                 SeriesTitleInfo = new SeriesTitleInfo(),
@@ -71,7 +71,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenParseResultSeriesDoesntMatchSearchCriteria()
         {
-            _parsedEpisodeInfo.SeriesTitle = "Another Name";
+            _parsedGameInfo.SeriesTitle = "Another Name";
         }
 
         [Test]
@@ -79,7 +79,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchBySeriesTitle();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByTitle(It.IsAny<string>()), Times.Once());
@@ -90,7 +90,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchByCatalogId();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByCatalogId(It.IsAny<int>()), Times.Once());
@@ -101,7 +101,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenMatchBySeriesTitle();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByTitle(It.IsAny<string>()), Times.Never());
@@ -112,7 +112,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, 10, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByTitle(It.IsAny<string>()), Times.Once());
@@ -123,7 +123,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            _parsedEpisodeInfo.SeriesTitleInfo = new SeriesTitleInfo
+            _parsedGameInfo.SeriesTitleInfo = new SeriesTitleInfo
             {
                 Title = "Series Title 2017",
                 TitleWithoutYear = "Series Title",
@@ -131,10 +131,10 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             };
 
             Mocker.GetMock<IPlatformService>()
-                  .Setup(s => s.FindByTitle(_parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear, _parsedEpisodeInfo.SeriesTitleInfo.Year))
+                  .Setup(s => s.FindByTitle(_parsedGameInfo.SeriesTitleInfo.TitleWithoutYear, _parsedGameInfo.SeriesTitleInfo.Year))
                   .Returns(_series);
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, 10, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByTitle(It.IsAny<string>(), It.IsAny<int>()), Times.Once());
@@ -145,7 +145,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenParseResultSeriesDoesntMatchSearchCriteria();
 
-            Subject.Map(_parsedEpisodeInfo, 10, 10, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, 10, 10, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IPlatformService>()
                   .Verify(v => v.FindByCatalogId(It.IsAny<int>()), Times.Once());
@@ -157,18 +157,18 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             var alias = "Series Alias";
             var title = "Series Title";
 
-            _parsedEpisodeInfo.SeriesTitle = $"Series Title AKA Series Alias {_series.Year}";
-            _parsedEpisodeInfo.SeriesTitleInfo.AllTitles = [
+            _parsedGameInfo.SeriesTitle = $"Series Title AKA Series Alias {_series.Year}";
+            _parsedGameInfo.SeriesTitleInfo.AllTitles = [
                 title,
                 alias
             ];
-            _parsedEpisodeInfo.SeriesTitleInfo.Year = _series.Year;
+            _parsedGameInfo.SeriesTitleInfo.Year = _series.Year;
 
             Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.FindByTitle(title, _series.Year))
                 .Returns(_series);
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "", null);
+            var result = Subject.Map(_parsedGameInfo, 0, 0, "", null);
 
             result.Series.Should().Be(_series);
         }
@@ -179,18 +179,18 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             var alias = "Series Alias";
             var title = "Series Title";
 
-            _parsedEpisodeInfo.SeriesTitle = $"Series Title AKA Series Alias {_series.Year}";
-            _parsedEpisodeInfo.SeriesTitleInfo.AllTitles = [
+            _parsedGameInfo.SeriesTitle = $"Series Title AKA Series Alias {_series.Year}";
+            _parsedGameInfo.SeriesTitleInfo.AllTitles = [
                 title,
                 alias
             ];
-            _parsedEpisodeInfo.SeriesTitleInfo.Year = _series.Year;
+            _parsedGameInfo.SeriesTitleInfo.Year = _series.Year;
 
             Mocker.GetMock<IPlatformService>()
                 .Setup(s => s.FindByTitle($"{title} {_series.Year}"))
                 .Returns(_series);
 
-            var result = Subject.Map(_parsedEpisodeInfo, 0, 0, "", null);
+            var result = Subject.Map(_parsedGameInfo, 0, 0, "", null);
 
             result.Series.Should().Be(_series);
         }

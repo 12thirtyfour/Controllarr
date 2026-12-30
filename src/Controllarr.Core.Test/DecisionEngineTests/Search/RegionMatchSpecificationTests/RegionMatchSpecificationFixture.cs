@@ -11,14 +11,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
     [TestFixture]
     public class RegionMatchSpecificationFixture : TestBase<RegionMatchSpecification>
     {
-        private readonly RemoteGame _remoteEpisode = new();
+        private readonly RemoteGame _remoteGame = new();
         private readonly SeasonSearchCriteria _searchCriteria = new();
         private ReleaseDecisionInformation _information;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo
+            _remoteGame.ParsedGameInfo = new ParsedGameInfo
             {
                 SeasonNumbers = [5]
             };
@@ -30,7 +30,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         [Test]
         public void should_return_true_if_season_matches()
         {
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -38,35 +38,35 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.RegionMatchSpecificat
         {
             _searchCriteria.SeasonNumber = 10;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_true_if_searched_season_is_within_multi_season_pack_range()
         {
-            _remoteEpisode.ParsedEpisodeInfo.SeasonNumbers = [1, 2, 3, 4, 5];
+            _remoteGame.ParsedGameInfo.SeasonNumbers = [1, 2, 3, 4, 5];
             _searchCriteria.SeasonNumber = 3;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_false_if_searched_season_is_outside_multi_season_pack_range()
         {
-            _remoteEpisode.ParsedEpisodeInfo.SeasonNumbers = [1, 2, 3, 4, 5];
+            _remoteGame.ParsedGameInfo.SeasonNumbers = [1, 2, 3, 4, 5];
             _searchCriteria.SeasonNumber = 7;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_true_if_is_a_platform_collection_search()
         {
-            _remoteEpisode.ParsedEpisodeInfo.SeasonNumbers = [3];
+            _remoteGame.ParsedGameInfo.SeasonNumbers = [3];
             _searchCriteria.SeasonNumber = 0;
             _searchCriteria.IsPlatformCollectionSearch = true;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
     }
 }

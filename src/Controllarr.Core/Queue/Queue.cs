@@ -34,7 +34,7 @@ namespace Controllarr.Core.Queue
         public string ImportingActivity { get; set; }
         public List<TrackedDownloadStatusMessage> StatusMessages { get; set; }
         public string DownloadId { get; set; }
-        public RemoteGame RemoteEpisode { get; set; }
+        public RemoteGame RemoteGame { get; set; }
         public DownloadProtocol Protocol { get; set; }
         public string DownloadClient { get; set; }
         public string DownloadClientType { get; set; }

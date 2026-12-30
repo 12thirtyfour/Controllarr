@@ -30,7 +30,7 @@ namespace Controllarr.Core.Download.TrackedDownloads
                 return false;
             }
 
-            var allEpisodesImportedInHistory = trackedDownload.RemoteEpisode.Episodes.All(e =>
+            var allEpisodesImportedInHistory = trackedDownload.RemoteGame.Episodes.All(e =>
             {
                 var lastHistoryItem = historyItems.FirstOrDefault(h => h.GameId == e.Id);
 

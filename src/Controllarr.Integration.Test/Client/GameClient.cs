@@ -4,24 +4,24 @@ using RestSharp;
 
 namespace Controllarr.Integration.Test.Client
 {
-    public class GameClient : ClientBase<EpisodeResource>
+    public class GameClient : ClientBase<GameResource>
     {
         public GameClient(IRestClient restClient, string apiKey)
             : base(restClient, apiKey, "episode")
         {
         }
 
-        public List<EpisodeResource> GetEpisodesInSeries(int seriesId)
+        public List<GameResource> GetEpisodesInSeries(int seriesId)
         {
             var request = BuildRequest("?seriesId=" + seriesId.ToString());
-            return Get<List<EpisodeResource>>(request);
+            return Get<List<GameResource>>(request);
         }
 
-        public EpisodeResource SetMonitored(EpisodeResource episode)
+        public GameResource SetMonitored(GameResource episode)
         {
             var request = BuildRequest(episode.Id.ToString());
             request.AddJsonBody(episode);
-            return Put<EpisodeResource>(request);
+            return Put<GameResource>(request);
         }
     }
 }

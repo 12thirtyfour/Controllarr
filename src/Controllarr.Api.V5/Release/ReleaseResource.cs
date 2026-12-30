@@ -29,31 +29,31 @@ public static class ReleaseResourceMapper
 {
     public static ReleaseResource ToResource(this DownloadDecision model)
     {
-        var releaseInfo = model.RemoteEpisode?.Release;
-        var parsedEpisodeInfo = model.RemoteEpisode?.ParsedEpisodeInfo;
-        var remoteEpisode = model.RemoteEpisode;
+        var releaseInfo = model.RemoteGame?.Release;
+        var parsedGameInfo = model.RemoteGame?.ParsedGameInfo;
+        var remoteGame = model.RemoteGame;
 
         var format = releaseInfo?.ParsedRomInfo?.Format ??
                      releaseInfo?.Container ??
                      (!string.IsNullOrWhiteSpace(releaseInfo?.Title) ? Path.GetExtension(releaseInfo.Title)?.TrimStart('.').ToUpperInvariant() : null);
 
-        var episodes = remoteEpisode?.Episodes ?? new List<Game>();
+        var episodes = remoteGame?.Episodes ?? new List<Game>();
 
         return new ReleaseResource
         {
             Format = format?.ToUpperInvariant(),
-            ParsedInfo = parsedEpisodeInfo?.ToResource(),
+            ParsedInfo = parsedGameInfo?.ToResource(),
             Release = releaseInfo?.ToResource(),
             Decision = new ReleaseDecisionResource(model),
 
-            Languages = remoteEpisode?.Languages ?? new List<Language>(),
-            MappedSeriesId = remoteEpisode?.Series?.Id,
+            Languages = remoteGame?.Languages ?? new List<Language>(),
+            MappedSeriesId = remoteGame?.Series?.Id,
             MappedSeasonNumber = episodes.FirstOrDefault()?.RegionNumber,
             MappedGameNumbers = episodes.Select(v => v.GameNumber).ToArray(),
             MappedAbsoluteGameNumbers = episodes.Where(v => v.AbsoluteGameNumber.HasValue).Select(v => v.AbsoluteGameNumber!.Value).ToArray(),
             MappedGameInfo = episodes.Select(v => new ReleaseEpisodeResource(v)),
-            GameRequested = remoteEpisode?.EpisodeRequested ?? false,
-            DownloadAllowed = (remoteEpisode?.DownloadAllowed ?? false) && (releaseInfo != null && !releaseInfo.MissingCredentials),
+            GameRequested = remoteGame?.EpisodeRequested ?? false,
+            DownloadAllowed = (remoteGame?.DownloadAllowed ?? false) && (releaseInfo != null && !releaseInfo.MissingCredentials),
         };
     }
 

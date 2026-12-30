@@ -15,12 +15,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 {
     public class FreeSpaceSpecificationFixture : CoreTest<FreeSpaceSpecification>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteGame() { Release = new ReleaseInfo(), Series = new Platform { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
+            _remoteGame = new RemoteGame() { Release = new ReleaseInfo(), Series = new Platform { Path = @"C:\Test\TV\Series".AsOsAgnostic() } };
         }
 
         private void WithMinimumFreeSpace(int size)
@@ -35,7 +35,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
         private void WithSize(int size)
         {
-            _remoteEpisode.Release.Size = size.Megabytes();
+            _remoteGame.Release.Size = size.Megabytes();
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             WithAvailableSpace(200);
             WithSize(100);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             WithAvailableSpace(200);
             WithSize(100);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -65,7 +65,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             WithAvailableSpace(200);
             WithSize(1000);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -75,7 +75,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             WithAvailableSpace(200);
             WithSize(100);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             WithAvailableSpace(200);
             WithSize(100);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -100,7 +100,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Mocker.GetMock<IDiskProvider>().Setup(s => s.GetAvailableSpace(It.IsAny<string>())).Throws<DirectoryNotFoundException>();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
     }
 }

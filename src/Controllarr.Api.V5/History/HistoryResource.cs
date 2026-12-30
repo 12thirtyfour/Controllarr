@@ -19,8 +19,8 @@ public class HistoryResource : RestResource
     public string? DownloadId { get; set; }
     public GameHistoryEventType EventType { get; set; }
     public required Dictionary<string, string> Data { get; set; }
-    public EpisodeResource? Game { get; set; }
-    public SeriesResource? Series { get; set; }
+    public GameResource? Game { get; set; }
+    public PlatformResource? Series { get; set; }
 }
 
 public static class HistoryResourceMapper

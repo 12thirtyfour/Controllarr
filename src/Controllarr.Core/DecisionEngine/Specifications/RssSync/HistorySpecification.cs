@@ -89,12 +89,12 @@ namespace Controllarr.Core.DecisionEngine.Specifications.RssSync
                     var cutoffUnmet = _upgradableSpecification.CutoffNotMet(
                         subject.Series.QualityProfile,
                         mostRecent.Quality,
-                        subject.ParsedEpisodeInfo.Quality);
+                        subject.ParsedGameInfo.Quality);
 
                     var upgradeableRejectReason = _upgradableSpecification.IsUpgradable(
                         subject.Series.QualityProfile,
                         mostRecent.Quality,
-                        subject.ParsedEpisodeInfo.Quality);
+                        subject.ParsedGameInfo.Quality);
 
                     if (!cutoffUnmet)
                     {

@@ -1127,9 +1127,9 @@ namespace Controllarr.Core.MediaFiles
                         !string.Equals(t.DownloadItem.DownloadId, currentDownloadId, StringComparison.OrdinalIgnoreCase) &&
                         t.State != TrackedDownloadState.Imported &&
                         t.State != TrackedDownloadState.Failed &&
-                        t.RemoteEpisode?.Episodes != null &&
-                        t.RemoteEpisode.Episodes.Count == 1 &&
-                        t.RemoteEpisode.Episodes[0].Id == importedGameId)
+                        t.RemoteGame?.Episodes != null &&
+                        t.RemoteGame.Episodes.Count == 1 &&
+                        t.RemoteGame.Episodes[0].Id == importedGameId)
                     .ToList();
 
                 foreach (var other in pending)

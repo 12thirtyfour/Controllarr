@@ -147,9 +147,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenDestinationDirectory();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), $"{_destinationDirectory}/Droned.S01E01.Pilot.1080p.WEB-DL-DRONE".EncodeBase64(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<double?>(), It.IsAny<FreeboxDownloadSettings>()), Times.Once());
@@ -162,9 +162,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenCategory();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), $"{_defaultDestination}/{_category}/Droned.S01E01.Pilot.1080p.WEB-DL-DRONE".EncodeBase64(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<double?>(), It.IsAny<FreeboxDownloadSettings>()), Times.Once());
@@ -176,9 +176,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenDownloadConfiguration();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), $"{_defaultDestination}/Droned.S01E01.Pilot.1080p.WEB-DL-DRONE".EncodeBase64(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<double?>(), It.IsAny<FreeboxDownloadSettings>()), Times.Once());
@@ -193,9 +193,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenDownloadConfiguration();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), It.IsAny<string>(), toBePausedFlag, It.IsAny<bool>(), It.IsAny<double?>(), It.IsAny<FreeboxDownloadSettings>()), Times.Once());
@@ -217,16 +217,16 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenDownloadConfiguration();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
             var episode = new Controllarr.Core.Platforms.Game()
             {
                 ReleaseDateUtc = DateTime.UtcNow.Date.AddDays(-ageDay)
             };
 
-            remoteEpisode.Episodes.Add(episode);
+            remoteGame.Episodes.Add(episode);
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), toBeQueuedFirstFlag, It.IsAny<double?>(), It.IsAny<FreeboxDownloadSettings>()), Times.Once());
@@ -239,12 +239,12 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.FreeboxDownloadTest
             GivenDownloadConfiguration();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            remoteEpisode.SeedConfiguration = new TorrentSeedConfiguration();
-            remoteEpisode.SeedConfiguration.Ratio = providerSeedRatio;
+            remoteGame.SeedConfiguration = new TorrentSeedConfiguration();
+            remoteGame.SeedConfiguration.Ratio = providerSeedRatio;
 
-            await Subject.Download(remoteEpisode, CreateIndexer());
+            await Subject.Download(remoteGame, CreateIndexer());
 
             Mocker.GetMock<IFreeboxDownloadProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), expectedSeedRatio, It.IsAny<FreeboxDownloadSettings>()), Times.Once());

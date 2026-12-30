@@ -51,10 +51,10 @@ namespace Controllarr.Core.IndexerSearch
             var queueItems = _queueService?.GetQueue() ?? new List<Queue.Queue>();
             var activeCollection = queueItems.FirstOrDefault(q =>
                 q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
-                (q.RemoteEpisode?.Series?.Id ?? q.Series?.Id) == series.Id &&
-                ((q.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
-                 (q.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
-                 (q.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                (q.RemoteGame?.Series?.Id ?? q.Series?.Id) == series.Id &&
+                ((q.RemoteGame?.ParsedGameInfo?.FullSeason ?? false) ||
+                 (q.RemoteGame?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.RemoteGame?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
                  (q.Episodes?.Count ?? 0) > 50));
 
             if (activeCollection != null)

@@ -41,32 +41,32 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
 
         private RemoteGame GetRemoteEpisode(List<Game> episodes, QualityModel quality, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet)
         {
-            var remoteEpisode = new RemoteGame();
-            remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo();
-            remoteEpisode.ParsedEpisodeInfo.Quality = quality;
+            var remoteGame = new RemoteGame();
+            remoteGame.ParsedGameInfo = new ParsedGameInfo();
+            remoteGame.ParsedGameInfo.Quality = quality;
 
-            remoteEpisode.Episodes = new List<Game>();
-            remoteEpisode.Episodes.AddRange(episodes);
+            remoteGame.Episodes = new List<Game>();
+            remoteGame.Episodes.AddRange(episodes);
 
-            remoteEpisode.Release = new ReleaseInfo();
-            remoteEpisode.Release.DownloadProtocol = downloadProtocol;
-            remoteEpisode.Release.PublishDate = DateTime.UtcNow;
+            remoteGame.Release = new ReleaseInfo();
+            remoteGame.Release.DownloadProtocol = downloadProtocol;
+            remoteGame.Release.PublishDate = DateTime.UtcNow;
 
-            remoteEpisode.Series = Builder<Platform>.CreateNew()
+            remoteGame.Series = Builder<Platform>.CreateNew()
                 .With(e => e.QualityProfile = new QualityProfile { Items = Qualities.QualityFixture.GetDefaultQualities() })
                 .Build();
 
-            return remoteEpisode;
+            return remoteGame;
         }
 
         [Test]
         public async Task should_download_report_if_episode_was_not_already_downloaded()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             await Subject.ProcessDecisions(decisions);
             Mocker.GetMock<IDownloadService>().Verify(v => v.DownloadReport(It.IsAny<RemoteGame>(), null), Times.Once());
@@ -76,11 +76,11 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_only_download_episode_once()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             await Subject.ProcessDecisions(decisions);
             Mocker.GetMock<IDownloadService>().Verify(v => v.DownloadReport(It.IsAny<RemoteGame>(), null), Times.Once());
@@ -109,10 +109,10 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_return_downloaded_reports()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             var result = await Subject.ProcessDecisions(decisions);
 
@@ -168,10 +168,10 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_not_add_to_downloaded_list_when_download_fails()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             Mocker.GetMock<IDownloadService>().Setup(s => s.DownloadReport(It.IsAny<RemoteGame>(), null)).Throws(new Exception());
 
@@ -196,10 +196,10 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_not_grab_if_pending()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
+            decisions.Add(new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
 
             await Subject.ProcessDecisions(decisions);
             Mocker.GetMock<IDownloadService>().Verify(v => v.DownloadReport(It.IsAny<RemoteGame>(), null), Times.Never());
@@ -209,11 +209,11 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_not_add_to_pending_if_episode_was_grabbed()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
-            decisions.Add(new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
+            decisions.Add(new DownloadDecision(remoteGame));
+            decisions.Add(new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
 
             await Subject.ProcessDecisions(decisions);
             Mocker.GetMock<IPendingReleaseService>().Verify(v => v.AddMany(It.IsAny<List<Tuple<DownloadDecision, PendingReleaseReason>>>()), Times.Never());
@@ -223,11 +223,11 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_add_to_pending_even_if_already_added_to_pending()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
-            decisions.Add(new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
+            decisions.Add(new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
+            decisions.Add(new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.Unknown, "Failure!", RejectionType.Temporary)));
 
             await Subject.ProcessDecisions(decisions);
             Mocker.GetMock<IPendingReleaseService>().Verify(v => v.AddMany(It.IsAny<List<Tuple<DownloadDecision, PendingReleaseReason>>>()), Times.Once());
@@ -237,11 +237,11 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_add_to_failed_if_already_failed_for_that_protocol()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             Mocker.GetMock<IDownloadService>().Setup(s => s.DownloadReport(It.IsAny<RemoteGame>(), null))
                   .Throws(new DownloadClientUnavailableException("Download client failed"));
@@ -254,11 +254,11 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_not_add_to_failed_if_failed_for_a_different_protocol()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Usenet);
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Usenet);
             var remoteEpisode2 = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Torrent);
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             Mocker.GetMock<IDownloadService>().Setup(s => s.DownloadReport(It.Is<RemoteGame>(r => r.Release.DownloadProtocol == DownloadProtocol.Usenet), null))
@@ -273,14 +273,14 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_add_to_rejected_if_release_unavailable_on_indexer()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw));
 
             var decisions = new List<DownloadDecision>();
-            decisions.Add(new DownloadDecision(remoteEpisode));
+            decisions.Add(new DownloadDecision(remoteGame));
 
             Mocker.GetMock<IDownloadService>()
                   .Setup(s => s.DownloadReport(It.IsAny<RemoteGame>(), null))
-                  .Throws(new ReleaseUnavailableException(remoteEpisode.Release, "That 404 Error is not just a Quirk"));
+                  .Throws(new ReleaseUnavailableException(remoteGame.Release, "That 404 Error is not just a Quirk"));
 
             var result = await Subject.ProcessDecisions(decisions);
 
@@ -294,12 +294,12 @@ namespace Controllarr.Core.Test.Download.DownloadApprovedReportsTests
         public async Task should_skip_release_when_download_client_rejects_duplicate()
         {
             var episodes = new List<Game> { GetEpisode(1) };
-            var remoteEpisode = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Http);
-            var decision = new DownloadDecision(remoteEpisode);
+            var remoteGame = GetRemoteEpisode(episodes, new QualityModel(Quality.UnverifiedRaw), DownloadProtocol.Http);
+            var decision = new DownloadDecision(remoteGame);
 
             Mocker.GetMock<IDownloadService>()
                   .Setup(s => s.DownloadReport(It.IsAny<RemoteGame>(), null))
-                  .Throws(new DownloadClientRejectedReleaseException(remoteEpisode.Release, "Already tracked in queue"));
+                  .Throws(new DownloadClientRejectedReleaseException(remoteGame.Release, "Already tracked in queue"));
 
             var singleResult = await Subject.ProcessDecision(decision, null);
             singleResult.Should().Be(ProcessedDecisionResult.Skipped);

@@ -33,14 +33,14 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
         protected string _defaultDestination = "somepath";
         protected OsPath _physicalPath = new OsPath("/mnt/sdb1/mydata");
 
-        protected RemoteGame _remoteEpisode;
+        protected RemoteGame _remoteGame;
 
         protected Dictionary<string, object> _downloadStationConfigItems;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = CreateRemoteEpisode();
+            _remoteGame = CreateRemoteEpisode();
 
             _settings = new DownloadStationSettings()
             {
@@ -66,7 +66,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
                     Detail = new Dictionary<string, string>
                     {
                         { "destination", "shared/folder" },
-                        { "uri", FileNameBuilder.CleanFileName(_remoteEpisode.Release.Title) + ".nzb" }
+                        { "uri", FileNameBuilder.CleanFileName(_remoteGame.Release.Title) + ".nzb" }
                     },
                     Transfer = new Dictionary<string, string>
                     {
@@ -89,7 +89,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
                     Detail = new Dictionary<string, string>
                     {
                         { "destination", "shared/folder" },
-                        { "uri", FileNameBuilder.CleanFileName(_remoteEpisode.Release.Title) + ".nzb" }
+                        { "uri", FileNameBuilder.CleanFileName(_remoteGame.Release.Title) + ".nzb" }
                     },
                     Transfer = new Dictionary<string, string>
                     {
@@ -112,7 +112,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
                     Detail = new Dictionary<string, string>
                     {
                         { "destination", "shared/folder" },
-                        { "uri", FileNameBuilder.CleanFileName(_remoteEpisode.Release.Title) + ".nzb" }
+                        { "uri", FileNameBuilder.CleanFileName(_remoteGame.Release.Title) + ".nzb" }
                     },
                     Transfer = new Dictionary<string, string>
                     {
@@ -135,7 +135,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
                     Detail = new Dictionary<string, string>
                     {
                         { "destination", "shared/folder" },
-                        { "uri", FileNameBuilder.CleanFileName(_remoteEpisode.Release.Title) + ".nzb" }
+                        { "uri", FileNameBuilder.CleanFileName(_remoteGame.Release.Title) + ".nzb" }
                     },
                     Transfer = new Dictionary<string, string>
                     {
@@ -158,7 +158,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
                     Detail = new Dictionary<string, string>
                     {
                         { "destination", "shared/folder" },
-                        { "uri", FileNameBuilder.CleanFileName(_remoteEpisode.Release.Title) + ".nzb" }
+                        { "uri", FileNameBuilder.CleanFileName(_remoteGame.Release.Title) + ".nzb" }
                     },
                     Transfer = new Dictionary<string, string>
                     {
@@ -257,9 +257,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
             GivenTvDirectory();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            var id = await Subject.Download(remoteEpisode, CreateIndexer());
+            var id = await Subject.Download(remoteGame, CreateIndexer());
 
             id.Should().NotBeNullOrEmpty();
 
@@ -274,9 +274,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
             GivenTvCategory();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            var id = await Subject.Download(remoteEpisode, CreateIndexer());
+            var id = await Subject.Download(remoteGame, CreateIndexer());
 
             id.Should().NotBeNullOrEmpty();
 
@@ -290,9 +290,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
             GivenSerialNumber();
             GivenSuccessfulDownload();
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
-            var id = await Subject.Download(remoteEpisode, CreateIndexer());
+            var id = await Subject.Download(remoteGame, CreateIndexer());
 
             id.Should().NotBeNullOrEmpty();
 
@@ -365,13 +365,13 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.DownloadStationTest
         [Test]
         public void Download_should_throw_and_not_add_task_if_cannot_get_serial_number()
         {
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
             Mocker.GetMock<ISerialNumberProvider>()
                   .Setup(s => s.GetSerialNumber(_settings))
                   .Throws(new ApplicationException("Some unknown exception, HttpException or DownloadClientException"));
 
-            Assert.ThrowsAsync(Is.InstanceOf<Exception>(), async () => await Subject.Download(remoteEpisode, CreateIndexer()));
+            Assert.ThrowsAsync(Is.InstanceOf<Exception>(), async () => await Subject.Download(remoteGame, CreateIndexer()));
 
             Mocker.GetMock<IDownloadStationTaskProxy>()
                   .Verify(v => v.AddTaskFromUrl(It.IsAny<string>(), null, _settings), Times.Never());

@@ -55,14 +55,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             _parseResultMulti = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = doubleEpisodeList
             };
 
             _parseResultSingle = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = singleEpisodeList
             };
         }
@@ -83,8 +83,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
         private void GivenNewQuality(QualityModel quality)
         {
-            _parseResultMulti.ParsedEpisodeInfo.Quality = quality;
-            _parseResultSingle.ParsedEpisodeInfo.Quality = quality;
+            _parseResultMulti.ParsedGameInfo.Quality = quality;
+            _parseResultSingle.ParsedGameInfo.Quality = quality;
         }
 
         private void WithFirstFileUpgradable()
@@ -151,7 +151,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         public void should_not_be_upgradable_if_qualities_are_the_same()
         {
             _firstFile.Quality = new QualityModel(Quality.VerifiedGoodDump);
-            _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.VerifiedGoodDump);
+            _parseResultSingle.ParsedGameInfo.Quality = new QualityModel(Quality.VerifiedGoodDump);
             _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
@@ -159,7 +159,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         public void should_not_be_upgradable_if_revision_downgrade()
         {
             _firstFile.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(2));
-            _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.VerifiedGoodDump);
+            _parseResultSingle.ParsedGameInfo.Quality = new QualityModel(Quality.VerifiedGoodDump);
             _upgradeDisk.IsSatisfiedBy(_parseResultSingle, new()).Accepted.Should().BeFalse();
         }
 
@@ -326,14 +326,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .SetupGet(s => s.SeasonPackUpgrade)
                   .Returns(PlatformPackUpgradeType.All);
 
-            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedGameInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 2 }
                                          };
 
-            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
+            _parseResultMulti.ParsedGameInfo.Quality = new QualityModel(Quality.NoIntroVerified);
 
             var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
 
@@ -358,7 +358,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .SetupGet(s => s.SeasonPackUpgradeThreshold)
                 .Returns(90);
 
-            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedGameInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
@@ -373,7 +373,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                              new Game { RomFile = null, RomFileId = 0 }
                                          };
 
-            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
+            _parseResultMulti.ParsedGameInfo.Quality = new QualityModel(Quality.NoIntroVerified);
 
             var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
 
@@ -388,7 +388,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .SetupGet(s => s.SeasonPackUpgrade)
                   .Returns(PlatformPackUpgradeType.Any);
 
-            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedGameInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.NoIntroVerified) }, RomFileId = 1 },
@@ -407,7 +407,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .SetupGet(s => s.SeasonPackUpgrade)
                   .Returns(PlatformPackUpgradeType.Any);
 
-            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedGameInfo.FullSeason = true;
             _parseResultMulti.Episodes = new List<Game>
                                          {
                                              new Game { RomFile = new RomFile { Quality = new QualityModel(Quality.BetaProto) }, RomFileId = 1 },
@@ -434,7 +434,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .SetupGet(s => s.SeasonPackUpgrade)
                   .Returns(PlatformPackUpgradeType.All);
 
-            _parseResultMulti.ParsedEpisodeInfo.FullSeason = true;
+            _parseResultMulti.ParsedGameInfo.FullSeason = true;
             _parseResultMulti.ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true };
             _parseResultMulti.Episodes = new List<Game>
             {
@@ -442,7 +442,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 new Game { RomFile = null, RomFileId = 0 }
             };
 
-            _parseResultMulti.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
+            _parseResultMulti.ParsedGameInfo.Quality = new QualityModel(Quality.NoIntroVerified);
 
             var result = Subject.IsSatisfiedBy(_parseResultMulti, new());
 

@@ -18,8 +18,8 @@ namespace Controllarr.Api.V3.Queue
         public int? SeriesId { get; set; }
         public int? EpisodeId { get; set; }
         public int? SeasonNumber { get; set; }
-        public SeriesResource Series { get; set; }
-        public EpisodeResource Episode { get; set; }
+        public PlatformResource Series { get; set; }
+        public GameResource Episode { get; set; }
         public List<Language> Languages { get; set; }
         public QualityModel Quality { get; set; }
         public decimal Size { get; set; }

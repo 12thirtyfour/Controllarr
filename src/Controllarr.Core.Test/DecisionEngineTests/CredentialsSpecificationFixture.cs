@@ -17,7 +17,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     [TestFixture]
     public class CredentialsSpecificationFixture : CoreTest<CredentialsSpecification>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
         private ReleaseInfo _release;
 
         [SetUp]
@@ -30,7 +30,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 DownloadProtocol = DownloadProtocol.Http
             };
 
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
                 Release = _release,
                 Series = new Platform()
@@ -46,7 +46,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _release.RequiresCredentials = false;
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation());
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation());
 
             decision.Accepted.Should().BeTrue();
             _release.MissingCredentials.Should().BeFalse();
@@ -71,7 +71,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .Setup(s => s.Get(1))
                   .Returns(indexerDef);
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation());
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation());
 
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be(DownloadRejectionReason.RequiresCredentials);
@@ -97,7 +97,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .Setup(s => s.Get(1))
                   .Returns(indexerDef);
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation());
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation());
 
             decision.Accepted.Should().BeTrue();
             _release.MissingCredentials.Should().BeFalse();
@@ -123,7 +123,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .Setup(s => s.GetDownloadClients(DownloadProtocol.Http, 1, false, It.IsAny<HashSet<int>>()))
                   .Returns(new List<IDownloadClient> { mockClient.Object });
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, new ReleaseDecisionInformation());
+            var decision = Subject.IsSatisfiedBy(_remoteGame, new ReleaseDecisionInformation());
 
             decision.Accepted.Should().BeTrue();
             _release.MissingCredentials.Should().BeFalse();

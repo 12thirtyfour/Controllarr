@@ -58,7 +58,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
              {
                  Id = id,
                  Title = "Series.Title.S01E05.abc-Sonarr",
-                 ParsedEpisodeInfo = new ParsedGameInfo { SeasonNumbers = [seasonNumber], EpisodeNumbers = episodes },
+                 ParsedGameInfo = new ParsedGameInfo { SeasonNumbers = [seasonNumber], EpisodeNumbers = episodes },
                  Release = Builder<ReleaseInfo>.CreateNew().Build()
              });
         }

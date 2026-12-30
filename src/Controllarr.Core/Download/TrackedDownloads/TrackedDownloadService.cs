@@ -107,9 +107,9 @@ namespace Controllarr.Core.Download.TrackedDownloads
 
             if (existingItem != null &&
                 existingItem.State == TrackedDownloadState.Downloading &&
-                existingItem.RemoteEpisode?.Series != null &&
-                existingItem.RemoteEpisode.Episodes != null &&
-                existingItem.RemoteEpisode.Episodes.Any() &&
+                existingItem.RemoteGame?.Series != null &&
+                existingItem.RemoteGame.Episodes != null &&
+                existingItem.RemoteGame.Episodes.Any() &&
                 string.Equals(existingItem.DownloadItem?.Title, downloadItem.Title, StringComparison.Ordinal))
             {
                 var existingDownloadHistory = _downloadHistoryService.GetLatestDownloadHistoryItem(downloadItem.DownloadId);
@@ -143,13 +143,13 @@ namespace Controllarr.Core.Download.TrackedDownloads
                     trackedDownload.State = state;
                 }
 
-                var parsedEpisodeInfo = Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
+                var parsedGameInfo = Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
 
-                if (parsedEpisodeInfo != null)
+                if (parsedGameInfo != null)
                 {
-                    trackedDownload.RemoteEpisode = downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported }
-                        ? _parsingService.Map(parsedEpisodeInfo, _seriesService.GetSeries(downloadHistory.PlatformId))
-                        : _parsingService.Map(parsedEpisodeInfo, 0, 0, null);
+                    trackedDownload.RemoteGame = downloadHistory is { EventType: DownloadHistoryEventType.DownloadImported }
+                        ? _parsingService.Map(parsedGameInfo, _seriesService.GetSeries(downloadHistory.PlatformId))
+                        : _parsingService.Map(parsedGameInfo, 0, 0, null);
                 }
 
                 var historyItems = _historyService.FindByDownloadId(downloadItem.DownloadId)
@@ -164,14 +164,14 @@ namespace Controllarr.Core.Download.TrackedDownloads
                     trackedDownload.Indexer = grabbedEvent?.Data?.GetValueOrDefault("indexer");
                     trackedDownload.Added = grabbedEvent?.Date;
 
-                    if (parsedEpisodeInfo == null ||
-                        trackedDownload.RemoteEpisode?.Series == null ||
-                        trackedDownload.RemoteEpisode.Episodes.Empty())
+                    if (parsedGameInfo == null ||
+                        trackedDownload.RemoteGame?.Series == null ||
+                        trackedDownload.RemoteGame.Episodes.Empty())
                     {
                         // Try parsing the original source title and if that fails, try parsing it as a special
                         // TODO: Pass the catalog ID in as well so we have a better chance for finding the item
-                        parsedEpisodeInfo = Parser.Parser.ParseTitle(firstHistoryItem.SourceTitle) ??
-                                            _parsingService.ParseSpecialEpisodeTitle(parsedEpisodeInfo, firstHistoryItem.SourceTitle, 0, 0, null) ??
+                        parsedGameInfo = Parser.Parser.ParseTitle(firstHistoryItem.SourceTitle) ??
+                                            _parsingService.ParseSpecialEpisodeTitle(parsedGameInfo, firstHistoryItem.SourceTitle, 0, 0, null) ??
                                             new ParsedGameInfo
                                             {
                                                 ReleaseTitle = firstHistoryItem.SourceTitle,
@@ -179,47 +179,47 @@ namespace Controllarr.Core.Download.TrackedDownloads
                                                 Languages = firstHistoryItem.Languages
                                             };
 
-                        if (parsedEpisodeInfo != null)
+                        if (parsedGameInfo != null)
                         {
-                            trackedDownload.RemoteEpisode = _parsingService.Map(parsedEpisodeInfo,
+                            trackedDownload.RemoteGame = _parsingService.Map(parsedGameInfo,
                                 firstHistoryItem.PlatformId,
                                 historyItems.Where(v => v.EventType == GameHistoryEventType.Grabbed)
                                     .Select(h => h.GameId).Distinct());
 
-                            if (trackedDownload.RemoteEpisode?.Series != null &&
-                                trackedDownload.RemoteEpisode.ParsedEpisodeInfo != null &&
-                                trackedDownload.RemoteEpisode.ParsedEpisodeInfo.SeriesTitle.IsNullOrWhiteSpace())
+                            if (trackedDownload.RemoteGame?.Series != null &&
+                                trackedDownload.RemoteGame.ParsedGameInfo != null &&
+                                trackedDownload.RemoteGame.ParsedGameInfo.SeriesTitle.IsNullOrWhiteSpace())
                             {
-                                trackedDownload.RemoteEpisode.ParsedEpisodeInfo.SeriesTitle = trackedDownload.RemoteEpisode.Series.Title;
+                                trackedDownload.RemoteGame.ParsedGameInfo.SeriesTitle = trackedDownload.RemoteGame.Series.Title;
                             }
                         }
                     }
 
-                    if (trackedDownload.RemoteEpisode != null)
+                    if (trackedDownload.RemoteGame != null)
                     {
-                        trackedDownload.RemoteEpisode.Release ??= new ReleaseInfo();
-                        trackedDownload.RemoteEpisode.Release.Indexer = trackedDownload.Indexer;
-                        trackedDownload.RemoteEpisode.Release.Title = trackedDownload.RemoteEpisode.ParsedEpisodeInfo?.ReleaseTitle;
+                        trackedDownload.RemoteGame.Release ??= new ReleaseInfo();
+                        trackedDownload.RemoteGame.Release.Indexer = trackedDownload.Indexer;
+                        trackedDownload.RemoteGame.Release.Title = trackedDownload.RemoteGame.ParsedGameInfo?.ReleaseTitle;
 
                         if (Enum.TryParse(grabbedEvent?.Data?.GetValueOrDefault("indexerFlags"), true, out IndexerFlags flags))
                         {
-                            trackedDownload.RemoteEpisode.Release.IndexerFlags = flags;
+                            trackedDownload.RemoteGame.Release.IndexerFlags = flags;
                         }
 
                         if (downloadHistory != null)
                         {
-                            trackedDownload.RemoteEpisode.Release.IndexerId = downloadHistory.IndexerId;
+                            trackedDownload.RemoteGame.Release.IndexerId = downloadHistory.IndexerId;
                         }
                     }
                 }
 
-                if (trackedDownload.RemoteEpisode != null)
+                if (trackedDownload.RemoteGame != null)
                 {
-                    _aggregationService.Augment(trackedDownload.RemoteEpisode);
+                    _aggregationService.Augment(trackedDownload.RemoteGame);
                 }
 
                 // Track it so it can be displayed in the queue even though we can't determine which series it is for
-                if (trackedDownload.RemoteEpisode == null)
+                if (trackedDownload.RemoteGame == null)
                 {
                     _logger.Trace("No Game found for download '{0}'", trackedDownload.DownloadItem.Title);
                 }
@@ -276,11 +276,11 @@ namespace Controllarr.Core.Download.TrackedDownloads
                 existingItem.CanBeRemoved != downloadItem.CanBeRemoved ||
                 existingItem.CanMoveFiles != downloadItem.CanMoveFiles)
             {
-                var gameDisplay = trackedDownload.RemoteEpisode?.Series != null &&
-                                  trackedDownload.RemoteEpisode.Episodes != null &&
-                                  trackedDownload.RemoteEpisode.Episodes.Any()
-                    ? $"{trackedDownload.RemoteEpisode.Series.Title} - {string.Join(", ", trackedDownload.RemoteEpisode.Episodes.Select(e => e.Title))}"
-                    : trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.ToString();
+                var gameDisplay = trackedDownload.RemoteGame?.Series != null &&
+                                  trackedDownload.RemoteGame.Episodes != null &&
+                                  trackedDownload.RemoteGame.Episodes.Any()
+                    ? $"{trackedDownload.RemoteGame.Series.Title} - {string.Join(", ", trackedDownload.RemoteGame.Episodes.Select(e => e.Title))}"
+                    : trackedDownload.RemoteGame?.ParsedGameInfo?.ToString();
 
                 _logger.Debug("Tracking '{0}:{1}': ClientState={2}{3} ControllarrStage={4} Game='{5}' OutputPath={6}.",
                     downloadItem.DownloadClientInfo.Name,
@@ -295,11 +295,11 @@ namespace Controllarr.Core.Download.TrackedDownloads
 
         private void UpdateCachedItem(TrackedDownload trackedDownload)
         {
-            var parsedEpisodeInfo = Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
+            var parsedGameInfo = Parser.Parser.ParseTitle(trackedDownload.DownloadItem.Title);
 
-            trackedDownload.RemoteEpisode = parsedEpisodeInfo == null ? null : _parsingService.Map(parsedEpisodeInfo, 0, 0, null);
+            trackedDownload.RemoteGame = parsedGameInfo == null ? null : _parsingService.Map(parsedGameInfo, 0, 0, null);
 
-            _aggregationService.Augment(trackedDownload.RemoteEpisode);
+            _aggregationService.Augment(trackedDownload.RemoteGame);
         }
 
         private static TrackedDownloadState GetStateFromHistory(DownloadHistoryEventType eventType)
@@ -341,8 +341,8 @@ namespace Controllarr.Core.Download.TrackedDownloads
             foreach (var episode in message.Removed)
             {
                 var cachedItems = _cache.Values.Where(t =>
-                                            t.RemoteEpisode?.Episodes != null &&
-                                            t.RemoteEpisode.Episodes.Any(e => e.Id == episode.Id))
+                                            t.RemoteGame?.Episodes != null &&
+                                            t.RemoteGame.Episodes.Any(e => e.Id == episode.Id))
                                         .ToList();
 
                 if (cachedItems.Any())
@@ -363,8 +363,8 @@ namespace Controllarr.Core.Download.TrackedDownloads
         {
             var cachedItems = _cache.Values
                 .Where(t =>
-                    t.RemoteEpisode?.Series == null ||
-                    (message.Series != null && (t.RemoteEpisode.Series.Id == message.Series.Id || (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteEpisode.Series.TitleSlug == message.Series.TitleSlug) || (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteEpisode.Series.CatalogId))))
+                    t.RemoteGame?.Series == null ||
+                    (message.Series != null && (t.RemoteGame.Series.Id == message.Series.Id || (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteGame.Series.TitleSlug == message.Series.TitleSlug) || (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteGame.Series.CatalogId))))
                 .ToList();
 
             if (cachedItems.Any())
@@ -379,11 +379,11 @@ namespace Controllarr.Core.Download.TrackedDownloads
         {
             var cachedItems = _cache.Values
                 .Where(t =>
-                    t.RemoteEpisode?.Series != null &&
+                    t.RemoteGame?.Series != null &&
                     message.Series != null &&
-                    (t.RemoteEpisode.Series.Id == message.Series.Id ||
-                     (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteEpisode.Series.TitleSlug == message.Series.TitleSlug) ||
-                     (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteEpisode.Series.CatalogId)))
+                    (t.RemoteGame.Series.Id == message.Series.Id ||
+                     (!string.IsNullOrEmpty(message.Series.TitleSlug) && t.RemoteGame.Series.TitleSlug == message.Series.TitleSlug) ||
+                     (message.Series.CatalogId > 0 && message.Series.CatalogId == t.RemoteGame.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())
@@ -398,10 +398,10 @@ namespace Controllarr.Core.Download.TrackedDownloads
         {
             var cachedItems = _cache.Values
                 .Where(t =>
-                    t.RemoteEpisode?.Series != null &&
-                    message.Series.Any(s => s.Id == t.RemoteEpisode.Series.Id ||
-                                            (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteEpisode.Series.TitleSlug) ||
-                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteEpisode.Series.CatalogId)))
+                    t.RemoteGame?.Series != null &&
+                    message.Series.Any(s => s.Id == t.RemoteGame.Series.Id ||
+                                            (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteGame.Series.TitleSlug) ||
+                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteGame.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())
@@ -416,10 +416,10 @@ namespace Controllarr.Core.Download.TrackedDownloads
         {
             var cachedItems = _cache.Values
                 .Where(t =>
-                    t.RemoteEpisode?.Series != null &&
-                    message.Series.Any(s => s.Id == t.RemoteEpisode.Series.Id ||
-                                            (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteEpisode.Series.TitleSlug) ||
-                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteEpisode.Series.CatalogId)))
+                    t.RemoteGame?.Series != null &&
+                    message.Series.Any(s => s.Id == t.RemoteGame.Series.Id ||
+                                            (!string.IsNullOrEmpty(s.TitleSlug) && s.TitleSlug == t.RemoteGame.Series.TitleSlug) ||
+                                            (s.CatalogId > 0 && s.CatalogId == t.RemoteGame.Series.CatalogId)))
                 .ToList();
 
             if (cachedItems.Any())

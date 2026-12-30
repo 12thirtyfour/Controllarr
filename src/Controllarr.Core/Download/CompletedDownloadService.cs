@@ -176,12 +176,12 @@ namespace Controllarr.Core.Download
                     if (series != null)
                     {
                         _logger.Info("Resolved completed download '{0}' to platform '{1}' via DAT hash match", trackedDownload.DownloadItem.Title, series.Title);
-                        trackedDownload.RemoteEpisode ??= new RemoteGame
+                        trackedDownload.RemoteGame ??= new RemoteGame
                         {
                             Series = series,
                             Episodes = new List<Game>()
                         };
-                        trackedDownload.RemoteEpisode.Series ??= series;
+                        trackedDownload.RemoteGame.Series ??= series;
                     }
                 }
 
@@ -224,7 +224,7 @@ namespace Controllarr.Core.Download
                 return;
             }
 
-            if (trackedDownload.RemoteEpisode == null)
+            if (trackedDownload.RemoteGame == null)
             {
                 trackedDownload.Warn("Unable to parse download, automatic import is not possible.");
                 SetStateToImportBlocked(trackedDownload);
@@ -244,7 +244,7 @@ namespace Controllarr.Core.Download
                 {
                     importResults = _downloadedGamesImportService.ProcessPath(outputPath,
                         ImportMode.Auto,
-                        trackedDownload.RemoteEpisode.Series,
+                        trackedDownload.RemoteGame.Series,
                         trackedDownload.ImportItem);
                 }
                 finally
@@ -379,13 +379,13 @@ namespace Controllarr.Core.Download
 
         public bool VerifyImport(TrackedDownload trackedDownload, List<ImportResult> importResults)
         {
-            var isCollectionDownload = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason == true ||
-                                       trackedDownload.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive == true;
+            var isCollectionDownload = trackedDownload.RemoteGame?.ParsedGameInfo?.FullSeason == true ||
+                                       trackedDownload.RemoteGame?.ParsedRomInfo?.IsFullSetArchive == true;
 
             var allEpisodesImported = importResults.Where(c => c.Result == ImportResultType.Imported)
                                                    .SelectMany(c => c.ImportDecision.LocalEpisode.Episodes)
                                                    .Count() >= Math.Max(1,
-                                          trackedDownload.RemoteEpisode.Episodes.Count);
+                                          trackedDownload.RemoteGame.Episodes.Count);
 
             if (!allEpisodesImported &&
                 isCollectionDownload &&
@@ -439,19 +439,19 @@ namespace Controllarr.Core.Download
                 trackedDownload.State = TrackedDownloadState.Imported;
 
                 _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload,
-                    trackedDownload.RemoteEpisode.Series.Id,
+                    trackedDownload.RemoteGame.Series.Id,
                     importResults.Where(c => c.Result == ImportResultType.Imported && c.EpisodeFile != null).Select(c => c.EpisodeFile).ToList(),
                     releaseInfo));
 
-                if (isCollectionDownload && _commandQueueManager != null && trackedDownload.RemoteEpisode?.Series != null)
+                if (isCollectionDownload && _commandQueueManager != null && trackedDownload.RemoteGame?.Series != null)
                 {
-                    var platformId = trackedDownload.RemoteEpisode.Series.Id;
+                    var platformId = trackedDownload.RemoteGame.Series.Id;
                     var hasRemainingMissing = (_episodeService.GetEpisodeBySeries(platformId) ?? new List<Game>())
                         .Any(e => e.Monitored && !e.HasFile);
 
                     if (hasRemainingMissing)
                     {
-                        _logger.Info("Collection import finished for {0} with remaining missing monitored games; queuing targeted gap-fill search.", trackedDownload.RemoteEpisode.Series.Title);
+                        _logger.Info("Collection import finished for {0} with remaining missing monitored games; queuing targeted gap-fill search.", trackedDownload.RemoteGame.Series.Title);
                         _commandQueueManager.Push(new PlatformSearchCommand(platformId) { SearchCollectionFirst = false });
                     }
                 }
@@ -484,7 +484,7 @@ namespace Controllarr.Core.Download
                 {
                     _logger.ForDebugEvent()
                            .Message("No games were just imported, but all games were previously imported, possible issue with download history.")
-                           .Property("SeriesId", trackedDownload.RemoteEpisode.Series.Id)
+                           .Property("SeriesId", trackedDownload.RemoteGame.Series.Id)
                            .Property("DownloadId", trackedDownload.DownloadItem.DownloadId)
                            .Property("Title", trackedDownload.DownloadItem.Title)
                            .Property("Path", trackedDownload.ImportItem.OutputPath.ToString())
@@ -492,11 +492,11 @@ namespace Controllarr.Core.Download
                            .Log();
                 }
 
-                var episodes = _episodeService.GetEpisodes(trackedDownload.RemoteEpisode.Episodes.Select(e => e.Id));
+                var episodes = _episodeService.GetEpisodes(trackedDownload.RemoteGame.Episodes.Select(e => e.Id));
                 var files = _mediaFileService.GetFiles(episodes.Select(e => e.RomFileId).Where(i => i > 0).Distinct());
 
                 trackedDownload.State = TrackedDownloadState.Imported;
-                _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, trackedDownload.RemoteEpisode.Series.Id, files, releaseInfo));
+                _eventAggregator.PublishEvent(new DownloadCompletedEvent(trackedDownload, trackedDownload.RemoteGame.Series.Id, files, releaseInfo));
 
                 return true;
             }

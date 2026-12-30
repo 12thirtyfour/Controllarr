@@ -38,17 +38,17 @@ namespace Controllarr.Core.Test.QueueTests
                                           .With(e => e.PlatformId = series.Id)
                                           .Build();
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                    .With(r => r.Series = series)
                                                    .With(r => r.Episodes = new List<Game>(episodes))
-                                                   .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo())
+                                                   .With(r => r.ParsedGameInfo = new ParsedGameInfo())
                                                    .Build();
 
             _trackedDownloads = Builder<TrackedDownload>.CreateListOfSize(1)
                 .All()
                 .With(v => v.IsTrackable = true)
                 .With(v => v.DownloadItem = downloadItem)
-                .With(v => v.RemoteEpisode = remoteEpisode)
+                .With(v => v.RemoteGame = remoteGame)
                 .Build()
                 .ToList();
         }

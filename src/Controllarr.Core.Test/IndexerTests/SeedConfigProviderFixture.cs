@@ -46,7 +46,7 @@ namespace Controllarr.Core.Test.IndexerTests
                     DownloadProtocol = DownloadProtocol.Torrent,
                     IndexerId = 1
                 },
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true
                 }
@@ -77,7 +77,7 @@ namespace Controllarr.Core.Test.IndexerTests
                     DownloadProtocol = DownloadProtocol.Torrent,
                     IndexerId = 1
                 },
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true
                 }
@@ -110,7 +110,7 @@ namespace Controllarr.Core.Test.IndexerTests
                     DownloadProtocol = DownloadProtocol.Torrent,
                     IndexerId = 1
                 },
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true
                 }
@@ -143,7 +143,7 @@ namespace Controllarr.Core.Test.IndexerTests
                     DownloadProtocol = DownloadProtocol.Torrent,
                     IndexerId = 1
                 },
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true
                 }

@@ -352,7 +352,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
                 if (platform == null)
                 {
-                    platform = trackedDownload.RemoteEpisode?.Series;
+                    platform = trackedDownload.RemoteGame?.Series;
                 }
             }
 
@@ -401,7 +401,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
                 if (trackedDownload != null && platform == null)
                 {
-                    platform = trackedDownload?.RemoteEpisode?.Series;
+                    platform = trackedDownload?.RemoteGame?.Series;
                 }
 
                 if (platform == null)
@@ -894,7 +894,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                 if (file.DownloadId.IsNotNullOrWhiteSpace())
                 {
                     trackedDownload = _trackedDownloadService.Find(file.DownloadId);
-                    localGame.DownloadClientEpisodeInfo = trackedDownload?.RemoteEpisode?.ParsedEpisodeInfo;
+                    localGame.DownloadClientEpisodeInfo = trackedDownload?.RemoteGame?.ParsedGameInfo;
                     localGame.DownloadItem = trackedDownload?.DownloadItem;
                 }
 
@@ -1168,7 +1168,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
                 if (importedResults.Any())
                 {
                     var romFiles = importedResults.Where(i => i.EpisodeFile != null).Select(i => i.EpisodeFile).ToList();
-                    var platformId = importedPlatform?.Id ?? trackedDownload.RemoteEpisode?.Series?.Id ?? 0;
+                    var platformId = importedPlatform?.Id ?? trackedDownload.RemoteGame?.Series?.Id ?? 0;
 
                     trackedDownload.State = TrackedDownloadState.Imported;
                     _eventAggregator.PublishEvent(new DownloadCompletedEvent(

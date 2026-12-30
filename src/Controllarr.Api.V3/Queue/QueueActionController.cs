@@ -30,12 +30,12 @@ namespace Controllarr.Api.V3.Queue
                 throw new NotFoundException();
             }
 
-            if (pendingRelease.RemoteEpisode?.Release != null)
+            if (pendingRelease.RemoteGame?.Release != null)
             {
-                pendingRelease.RemoteEpisode.Release.PendingReleaseReason = null;
+                pendingRelease.RemoteGame.Release.PendingReleaseReason = null;
             }
 
-            await _downloadService.DownloadReport(pendingRelease.RemoteEpisode, null);
+            await _downloadService.DownloadReport(pendingRelease.RemoteGame, null);
 
             return new { };
         }
@@ -53,12 +53,12 @@ namespace Controllarr.Api.V3.Queue
                     throw new NotFoundException();
                 }
 
-                if (pendingRelease.RemoteEpisode?.Release != null)
+                if (pendingRelease.RemoteGame?.Release != null)
                 {
-                    pendingRelease.RemoteEpisode.Release.PendingReleaseReason = null;
+                    pendingRelease.RemoteGame.Release.PendingReleaseReason = null;
                 }
 
-                await _downloadService.DownloadReport(pendingRelease.RemoteEpisode, null);
+                await _downloadService.DownloadReport(pendingRelease.RemoteGame, null);
             }
 
             return new { };

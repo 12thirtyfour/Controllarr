@@ -17,7 +17,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteGame subject, ReleaseDecisionInformation information)
         {
-            if (subject.ParsedEpisodeInfo.IsMultiSeason)
+            if (subject.ParsedGameInfo.IsMultiSeason)
             {
                 if (information.SearchCriteria is IndexerSearch.Definitions.RegionSearchCriteria { IsPlatformCollectionSearch: true })
                 {

@@ -20,7 +20,7 @@ namespace Controllarr.Api.V3.Blocklist
         public string Indexer { get; set; }
         public string Message { get; set; }
 
-        public SeriesResource Series { get; set; }
+        public PlatformResource Series { get; set; }
     }
 
     public static class BlocklistResourceMapper

@@ -105,9 +105,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), Array.Empty<byte>()));
 
             var release = new ReleaseInfo { DownloadUrl = "Chrono Trigger (USA).zip", Title = "Chrono Trigger" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            await Subject.Download(remoteEpisode, null);
+            await Subject.Download(remoteGame, null);
 
             capturedRequest.Should().NotBeNull();
             capturedRequest.Url.FullUri.Should().Be("https://archive.org/download/nointro.snes/Chrono Trigger (USA).zip");
@@ -127,9 +127,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            await Subject.Download(remoteEpisode, null);
+            await Subject.Download(remoteGame, null);
 
             capturedRequest.Should().NotBeNull();
             capturedRequest.Headers.GetValues("Authorization").Should().ContainSingle();
@@ -149,9 +149,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            await Subject.Download(remoteEpisode, null);
+            await Subject.Download(remoteGame, null);
 
             capturedRequest.Should().NotBeNull();
             capturedRequest.Headers.ContainsKey("Authorization").Should().BeFalse();
@@ -198,9 +198,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   });
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            await Subject.Download(remoteEpisode, null);
+            await Subject.Download(remoteGame, null);
 
             requests.Should().HaveCount(2);
             requests[0].Headers.ContainsKey("Authorization").Should().BeTrue();
@@ -224,9 +224,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .Callback<HttpRequest, CancellationToken>((req, token) => requests.Add(req));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Test Game" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            Func<Task> act = async () => await Subject.Download(remoteEpisode, null);
+            Func<Task> act = async () => await Subject.Download(remoteGame, null);
 
             await act.Should().ThrowAsync<DownloadClientException>().WithMessage("*403*");
             requests.Should().HaveCount(1);
@@ -241,9 +241,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
 
             // Inject a malicious title that will result in path traversal
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "../../../Malicious" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            Func<Task> act = async () => await Subject.Download(remoteEpisode, null);
+            Func<Task> act = async () => await Subject.Download(remoteGame, null);
 
             act.Should().ThrowAsync<SecurityException>().WithMessage("*Path Traversal*");
         }
@@ -257,9 +257,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org/download/test.zip"), new HttpHeader(), payload));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test.zip", Title = "Super Mario Bros. (USA)", Size = payload.Length };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            var downloadId = await Subject.Download(remoteEpisode, null);
+            var downloadId = await Subject.Download(remoteGame, null);
 
             var items = Subject.GetItems().ToList();
             items.Should().ContainSingle();
@@ -306,9 +306,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "Super Mario World.sfc", Title = "Super Mario World" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            await Subject.Download(remoteEpisode, null);
+            await Subject.Download(remoteGame, null);
 
             capturedRequest.Should().NotBeNull();
             capturedRequest.Url.FullUri.Should().Be("https://archive.org/download/htgdb-gamepacks/Super Mario World.sfc");
@@ -341,9 +341,9 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.InternetArchiveTest
                   .ReturnsAsync(new HttpResponse(new HttpRequest("https://archive.org"), new HttpHeader(), new byte[0]));
 
             var release = new ReleaseInfo { DownloadUrl = "https://archive.org/download/test/___", Title = "!!!" };
-            var remoteEpisode = new RemoteGame { Release = release };
+            var remoteGame = new RemoteGame { Release = release };
 
-            var downloadId = await Subject.Download(remoteEpisode, null);
+            var downloadId = await Subject.Download(remoteGame, null);
 
             downloadId.Should().StartWith("ia_");
             var item = Subject.GetItems().Should().ContainSingle(i => i.DownloadId == downloadId).Subject;

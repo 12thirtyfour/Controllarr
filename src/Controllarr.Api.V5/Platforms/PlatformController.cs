@@ -31,7 +31,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Controllarr.Api.V5.Platforms;
 
 [V5ApiController]
-public class PlatformController : RestControllerWithSignalR<SeriesResource, Controllarr.Core.Platforms.Platform>,
+public class PlatformController : RestControllerWithSignalR<PlatformResource, Controllarr.Core.Platforms.Platform>,
                             IHandle<GameImportedEvent>,
                             IHandle<RomFileDeletedEvent>,
                             IHandle<PlatformUpdatedEvent>,
@@ -55,7 +55,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
     private readonly LockByIdPool _seriesLockPool = new();
     private static readonly object AllSeriesCacheLock = new();
     private static readonly TimeSpan AllSeriesCacheTtl = TimeSpan.FromSeconds(5);
-    private static readonly Dictionary<bool, (DateTime ExpiresUtc, List<SeriesResource> Resources)> AllSeriesCache = new();
+    private static readonly Dictionary<bool, (DateTime ExpiresUtc, List<PlatformResource> Resources)> AllSeriesCache = new();
 
     public PlatformController(IBroadcastSignalRMessage signalRBroadcaster,
                         IPlatformService seriesService,
@@ -140,7 +140,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<List<SeriesResource>> AllSeries(int? catalogId, [FromQuery] SeriesSubresource[]? includeSubresources = null)
+    public Ok<List<PlatformResource>> AllSeries(int? catalogId, [FromQuery] SeriesSubresource[]? includeSubresources = null)
     {
         var includeSeasonImages = includeSubresources.Contains(SeriesSubresource.SeasonImages);
 
@@ -157,7 +157,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
 
         var seriesStats = _seriesStatisticsService.SeriesStatistics();
-        var seriesResources = new List<SeriesResource>();
+        var seriesResources = new List<PlatformResource>();
 
         if (catalogId.HasValue)
         {
@@ -195,14 +195,14 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
     }
 
     [NonAction]
-    public override Results<Ok<SeriesResource>, NotFound> GetResourceByIdWithErrorHandler(int id)
+    public override Results<Ok<PlatformResource>, NotFound> GetResourceByIdWithErrorHandler(int id)
     {
         return base.GetResourceByIdWithErrorHandler(id);
     }
 
     [RestGetById]
     [Produces("application/json")]
-    public Results<Ok<SeriesResource>, NotFound> GetResourceByIdWithErrorHandler(int id, [FromQuery] SeriesSubresource[]? includeSubresources = null)
+    public Results<Ok<PlatformResource>, NotFound> GetResourceByIdWithErrorHandler(int id, [FromQuery] SeriesSubresource[]? includeSubresources = null)
     {
         var includeSeasonImages = includeSubresources.Contains(SeriesSubresource.SeasonImages);
 
@@ -218,7 +218,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    protected override SeriesResource? GetResourceById(int id)
+    protected override PlatformResource? GetResourceById(int id)
     {
         var includeSubresources = Request?.Query["includeSubresources"].Select(v =>
         {
@@ -235,7 +235,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         return GetSeriesResourceById(id, includeSeasonImages);
     }
 
-    private SeriesResource? GetSeriesResourceById(int id, bool includeSeasonImages)
+    private PlatformResource? GetSeriesResourceById(int id, bool includeSeasonImages)
     {
         var series = _seriesService.GetSeries(id);
 
@@ -245,7 +245,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
     [RestPostById]
     [Consumes("application/json")]
     [Produces("application/json")]
-    public Results<Created<SeriesResource>, NotFound> AddSeries([FromBody] SeriesResource seriesResource)
+    public Results<Created<PlatformResource>, NotFound> AddSeries([FromBody] PlatformResource seriesResource)
     {
         var series = _addSeriesService.AddSeries(seriesResource.ToModel());
         InvalidateAllSeriesCache();
@@ -263,7 +263,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
     [HttpPost("addall")]
     [Consumes("application/json")]
     [Produces("application/json")]
-    public Ok<List<SeriesResource>> AddAllPlatforms([FromBody] AddAllPlatformsResource resource)
+    public Ok<List<PlatformResource>> AddAllPlatforms([FromBody] AddAllPlatformsResource resource)
     {
         var validationResult = _addAllValidator.Validate(resource);
         if (!validationResult.IsValid)
@@ -406,7 +406,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
     [RestPutById]
     [Consumes("application/json")]
     [Produces("application/json")]
-    public Results<Accepted<SeriesResource>, NotFound> UpdateSeries([FromBody] SeriesResource seriesResource, [FromQuery] bool moveFiles = false)
+    public Results<Accepted<PlatformResource>, NotFound> UpdateSeries([FromBody] PlatformResource seriesResource, [FromQuery] bool moveFiles = false)
     {
         var series = _seriesService.GetSeries(seriesResource.Id);
         var sourcePath = series.Path;
@@ -474,7 +474,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         return TypedResults.NoContent();
     }
 
-    private SeriesResource? GetSeriesResource(Controllarr.Core.Platforms.Platform? series, bool includeSeasonImages)
+    private PlatformResource? GetSeriesResource(Controllarr.Core.Platforms.Platform? series, bool includeSeasonImages)
     {
         if (series == null)
         {
@@ -492,7 +492,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         return resource;
     }
 
-    private void MapCoversToLocal(params SeriesResource[] series)
+    private void MapCoversToLocal(params PlatformResource[] series)
     {
         foreach (var seriesResource in series)
         {
@@ -502,12 +502,12 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void FetchAndLinkSeriesStatistics(SeriesResource resource)
+    private void FetchAndLinkSeriesStatistics(PlatformResource resource)
     {
         LinkSeriesStatistics(resource, _seriesStatisticsService.SeriesStatistics(resource.Id, resource.QualityProfileId));
     }
 
-    private void LinkSeriesStatistics(List<SeriesResource> resources, Dictionary<int, SeriesStatistics> seriesStatistics)
+    private void LinkSeriesStatistics(List<PlatformResource> resources, Dictionary<int, SeriesStatistics> seriesStatistics)
     {
         foreach (var series in resources)
         {
@@ -518,7 +518,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void LinkSeriesStatistics(SeriesResource resource, SeriesStatistics seriesStatistics)
+    private void LinkSeriesStatistics(PlatformResource resource, SeriesStatistics seriesStatistics)
     {
         // Only set last released from statistics if it's missing from the series itself
         resource.LastReleased ??= seriesStatistics.LastReleased;
@@ -540,7 +540,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void PopulateTranslations(List<SeriesResource> resources)
+    private void PopulateTranslations(List<PlatformResource> resources)
     {
         var translations = _seriesTranslationService.GetTranslations()
             .GroupBy(t => t.PlatformId)
@@ -561,12 +561,12 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void PopulateTranslations(SeriesResource resource)
+    private void PopulateTranslations(PlatformResource resource)
     {
         resource.Translations = _seriesTranslationService.GetTranslations(resource.Id).ToResource();
     }
 
-    private void PopulateAlternateTitles(List<SeriesResource> resources)
+    private void PopulateAlternateTitles(List<PlatformResource> resources)
     {
         foreach (var resource in resources)
         {
@@ -574,17 +574,17 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void PopulateAlternateTitles(SeriesResource resource)
+    private void PopulateAlternateTitles(PlatformResource resource)
     {
         resource.AlternateTitles = new List<AlternateTitleResource>();
     }
 
-    private void LinkRootFolderPath(SeriesResource resource)
+    private void LinkRootFolderPath(PlatformResource resource)
     {
         resource.RootFolderPath = _rootFolderService.GetBestRootFolderPath(resource.Path);
     }
 
-    private static EncryptionPreference ResolveEncryptionPreference(SeriesResource resource)
+    private static EncryptionPreference ResolveEncryptionPreference(PlatformResource resource)
     {
         if (string.Equals(resource.SeasonType, "both", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(resource.SeasonType, "encrypted", StringComparison.OrdinalIgnoreCase))
@@ -597,7 +597,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
             : EncryptionPreference.NotEncrypted;
     }
 
-    private void PopulateVerificationInfo(List<SeriesResource> resources)
+    private void PopulateVerificationInfo(List<PlatformResource> resources)
     {
         var allDatFiles = _datCacheService?.GetAllDatFiles();
         if (allDatFiles == null || allDatFiles.Count == 0)
@@ -619,7 +619,7 @@ public class PlatformController : RestControllerWithSignalR<SeriesResource, Cont
         }
     }
 
-    private void PopulateVerificationInfo(SeriesResource resource)
+    private void PopulateVerificationInfo(PlatformResource resource)
     {
         var allDatFiles = _datCacheService?.GetAllDatFiles();
         if (allDatFiles == null || allDatFiles.Count == 0)

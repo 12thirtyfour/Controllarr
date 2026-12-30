@@ -11,12 +11,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     [TestFixture]
     public class ProtocolSpecificationFixture : CoreTest<ProtocolSpecification>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         [SetUp]
         public void Setup()
         {
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
                 Release = new ReleaseInfo(),
                 Series = new Platform()
@@ -25,35 +25,35 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
         private void GivenProtocol(DownloadProtocol downloadProtocol)
         {
-            _remoteEpisode.Release.DownloadProtocol = downloadProtocol;
+            _remoteGame.Release.DownloadProtocol = downloadProtocol;
         }
 
         [Test]
         public void should_be_true_if_usenet()
         {
             GivenProtocol(DownloadProtocol.Usenet);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_be_true_if_torrent()
         {
             GivenProtocol(DownloadProtocol.Torrent);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_be_true_if_http()
         {
             GivenProtocol(DownloadProtocol.Http);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_be_false_if_protocol_is_unknown()
         {
             GivenProtocol(DownloadProtocol.Unknown);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
     }
 }

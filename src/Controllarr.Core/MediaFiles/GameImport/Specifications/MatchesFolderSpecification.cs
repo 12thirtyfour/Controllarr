@@ -42,13 +42,13 @@ namespace Controllarr.Core.MediaFiles.GameImport.Specifications
 
             if (folderInfo == null)
             {
-                _logger.Debug("No folder ParsedEpisodeInfo, skipping check");
+                _logger.Debug("No folder ParsedGameInfo, skipping check");
                 return ImportSpecDecision.Accept();
             }
 
             if (fileInfo == null)
             {
-                _logger.Debug("No file ParsedEpisodeInfo, skipping check");
+                _logger.Debug("No file ParsedGameInfo, skipping check");
                 return ImportSpecDecision.Accept();
             }
 
@@ -57,7 +57,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Specifications
 
             if (folderEpisodes.Empty())
             {
-                _logger.Debug("No episode numbers in folder ParsedEpisodeInfo, skipping check");
+                _logger.Debug("No episode numbers in folder ParsedGameInfo, skipping check");
                 return ImportSpecDecision.Accept();
             }
 

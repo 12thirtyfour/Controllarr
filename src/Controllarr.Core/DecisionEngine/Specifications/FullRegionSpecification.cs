@@ -20,7 +20,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteGame subject, ReleaseDecisionInformation information)
         {
-            if (subject.ParsedEpisodeInfo.FullSeason)
+            if (subject.ParsedGameInfo.FullSeason)
             {
                 _logger.Debug("Checking if all games in full region release have released. {0}", subject.Release.Title);
 

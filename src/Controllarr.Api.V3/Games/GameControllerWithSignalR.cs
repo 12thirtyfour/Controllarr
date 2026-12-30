@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Controllarr.Api.V3.Games
 {
-    public abstract class GameControllerWithSignalR : RestControllerWithSignalR<EpisodeResource, Game>,
+    public abstract class GameControllerWithSignalR : RestControllerWithSignalR<GameResource, Game>,
                                                          IHandle<GameGrabbedEvent>,
                                                          IHandle<GameImportedEvent>,
                                                          IHandle<RomFileDeletedEvent>
@@ -45,14 +45,14 @@ namespace Controllarr.Api.V3.Games
             _upgradableSpecification = upgradableSpecification;
         }
 
-        protected override EpisodeResource GetResourceById(int id)
+        protected override GameResource GetResourceById(int id)
         {
             var episode = _episodeService.GetEpisode(id);
             var resource = MapToResource(episode, true, true, true);
             return resource;
         }
 
-        protected EpisodeResource MapToResource(Game episode, bool includeSeries, bool includeEpisodeFile, bool includeImages)
+        protected GameResource MapToResource(Game episode, bool includeSeries, bool includeEpisodeFile, bool includeImages)
         {
             var resource = episode.ToResource();
 
@@ -79,7 +79,7 @@ namespace Controllarr.Api.V3.Games
             return resource;
         }
 
-        protected List<EpisodeResource> MapToResource(List<Game> episodes, bool includeSeries, bool includeEpisodeFile, bool includeImages)
+        protected List<GameResource> MapToResource(List<Game> episodes, bool includeSeries, bool includeEpisodeFile, bool includeImages)
         {
             var result = episodes.ToResource();
 

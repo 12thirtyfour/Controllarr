@@ -21,7 +21,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     public class DownloadDecisionMakerFixture : CoreTest<DownloadDecisionMaker>
     {
         private List<ReleaseInfo> _reports;
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         private Mock<IDownloadDecisionEngineSpecification> _pass1;
         private Mock<IDownloadDecisionEngineSpecification> _pass2;
@@ -58,7 +58,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             _failDelayed1.SetupGet(c => c.Priority).Returns(SpecificationPriority.Disk);
 
             _reports = new List<ReleaseInfo> { new ReleaseInfo { Title = "Super.Mario.64.USA.N64-DUMP" } };
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
                 Series = new Platform(),
                 Episodes = new List<Game> { new Game() }
@@ -66,7 +66,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Mocker.GetMock<IParsingService>()
                   .Setup(c => c.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
-                  .Returns(_remoteEpisode);
+                  .Returns(_remoteGame);
         }
 
         private void GivenSpecifications(params Mock<IDownloadDecisionEngineSpecification>[] mocks)
@@ -81,12 +81,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Subject.GetRssDecision(_reports).ToList();
 
-            _fail1.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
-            _fail2.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
-            _fail3.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
-            _pass1.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
-            _pass2.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
-            _pass3.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _fail1.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _fail2.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _fail3.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _pass1.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _pass2.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _pass3.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenSpecifications(_pass1, _failDelayed1);
 
             Subject.GetRssDecision(_reports).ToList();
-            _failDelayed1.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
+            _failDelayed1.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Once());
         }
 
         [Test]
@@ -105,7 +105,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Subject.GetRssDecision(_reports).ToList();
 
-            _failDelayed1.Verify(c => c.IsSatisfiedBy(_remoteEpisode, It.IsAny<ReleaseDecisionInformation>()), Times.Never());
+            _failDelayed1.Verify(c => c.IsSatisfiedBy(_remoteGame, It.IsAny<ReleaseDecisionInformation>()), Times.Never());
         }
 
         [Test]
@@ -213,7 +213,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Series = null;
+            _remoteGame.Series = null;
 
             Subject.GetRssDecision(_reports);
 
@@ -251,7 +251,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Series = null;
+            _remoteGame.Series = null;
 
             var result = Subject.GetRssDecision(_reports);
 
@@ -286,7 +286,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     new RemoteGame
                     {
                         DownloadAllowed = true,
-                        ParsedEpisodeInfo = p,
+                        ParsedGameInfo = p,
                         Series = series,
                         Episodes = p.EpisodeNumbers?.Any() == true ? episodes.Where(v => v.GameNumber == p.EpisodeNumbers.First()).ToList() : new List<Game>()
                     });
@@ -308,13 +308,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Series = null;
+            _remoteGame.Series = null;
 
             var result = Subject.GetRssDecision(_reports);
 
             result.Should().HaveCount(1);
 
-            result.First().RemoteEpisode.DownloadAllowed.Should().BeFalse();
+            result.First().RemoteGame.DownloadAllowed.Should().BeFalse();
         }
 
         [Test]
@@ -322,13 +322,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Episodes = new List<Game>();
+            _remoteGame.Episodes = new List<Game>();
 
             var result = Subject.GetRssDecision(_reports);
 
             result.Should().HaveCount(1);
 
-            result.First().RemoteEpisode.DownloadAllowed.Should().BeFalse();
+            result.First().RemoteGame.DownloadAllowed.Should().BeFalse();
         }
 
         [Test]
@@ -356,7 +356,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenSpecifications(_pass1, _pass2, _pass3);
 
-            _remoteEpisode.Series = null;
+            _remoteGame.Series = null;
 
             var result = Subject.GetRssDecision(_reports);
 
@@ -430,7 +430,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     new RemoteGame
                     {
                         DownloadAllowed = true,
-                        ParsedEpisodeInfo = p,
+                        ParsedGameInfo = p,
                         Series = series,
                         Episodes = p.EpisodeNumbers?.Select(n => episodeByNumber[n]).ToList() ?? new List<Game>()
                     });
@@ -443,9 +443,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             decisions.Should().HaveCount(199);
             decisions.Count(d => d.Approved).Should().Be(199);
-            decisions.Should().ContainSingle(d => d.Approved && d.RemoteEpisode.Episodes.Any(e => e.Id == 2500) && d.RemoteEpisode.Release.Title == "Super.Mario.64.(USA).N64.z64");
-            decisions.Should().ContainSingle(d => d.Approved && d.RemoteEpisode.Episodes.Any(e => e.Id == 4200) && d.RemoteEpisode.Release.Title == "Ys.(Japan).N64.z64");
-            decisions.Should().NotContain(d => d.RemoteEpisode.Release.Title == "Super.Mario.64.(USA).PS2.iso");
+            decisions.Should().ContainSingle(d => d.Approved && d.RemoteGame.Episodes.Any(e => e.Id == 2500) && d.RemoteGame.Release.Title == "Super.Mario.64.(USA).N64.z64");
+            decisions.Should().ContainSingle(d => d.Approved && d.RemoteGame.Episodes.Any(e => e.Id == 4200) && d.RemoteGame.Release.Title == "Ys.(Japan).N64.z64");
+            decisions.Should().NotContain(d => d.RemoteGame.Release.Title == "Super.Mario.64.(USA).PS2.iso");
             sw.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
         }
 
@@ -498,7 +498,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     new RemoteGame
                     {
                         DownloadAllowed = true,
-                        ParsedEpisodeInfo = p,
+                        ParsedGameInfo = p,
                         Series = series,
                         Episodes = p.SeasonNumber == 1 ? new List<Game> { pokemonWhite } : new List<Game>()
                     });
@@ -512,10 +512,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var decisions = Subject.GetSearchDecision(reports, criteria).ToList();
 
-            decisions.Where(d => d.Approved).Select(d => d.RemoteEpisode.Release.Title)
+            decisions.Where(d => d.Approved).Select(d => d.RemoteGame.Release.Title)
                 .Should().BeEquivalentTo(new[] { "Pokemon.White.Version.(USA).NDS-DUMP" });
-            decisions.Should().NotContain(d => d.RemoteEpisode.Release.Title.Contains("Cartoon Network TVRips"));
-            decisions.Should().NotContain(d => d.RemoteEpisode.Release.Title.Contains("Save."));
+            decisions.Should().NotContain(d => d.RemoteGame.Release.Title.Contains("Cartoon Network TVRips"));
+            decisions.Should().NotContain(d => d.RemoteGame.Release.Title.Contains("Save."));
         }
 
         [Test]
@@ -549,7 +549,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Mocker.GetMock<IParsingService>()
                 .Setup(v => v.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<SearchCriteriaBase>()))
-                .Returns(_remoteEpisode);
+                .Returns(_remoteGame);
 
             GivenSpecifications(parsingRejectSpec, databaseUpgradeSpec);
 
@@ -600,7 +600,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     new RemoteGame
                     {
                         DownloadAllowed = true,
-                        ParsedEpisodeInfo = p,
+                        ParsedGameInfo = p,
                         Series = series,
                         Episodes = episodes
                     });
@@ -614,11 +614,11 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             decisions.Should().HaveCount(3);
             decisions[0].Approved.Should().BeTrue();
-            decisions[0].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeFalse();
+            decisions[0].RemoteGame.ParsedGameInfo.IsMultiSeason.Should().BeFalse();
             decisions[1].Approved.Should().BeTrue();
-            decisions[1].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeFalse();
+            decisions[1].RemoteGame.ParsedGameInfo.IsMultiSeason.Should().BeFalse();
             decisions[2].Approved.Should().BeFalse();
-            decisions[2].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeTrue();
+            decisions[2].RemoteGame.ParsedGameInfo.IsMultiSeason.Should().BeTrue();
         }
 
         [Test]
@@ -658,7 +658,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, tvdb, rage, imdb, sc) => new RemoteGame
                 {
                     Series = sc.Series,
-                    ParsedEpisodeInfo = p,
+                    ParsedGameInfo = p,
                     Episodes = p.EpisodeNumbers?.Contains(1) == true
                         ? new List<Game> { game1 }
                         : new List<Game> { game2 }
@@ -670,7 +670,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             decisions.Should().HaveCount(2);
             decisions.Should().OnlyContain(d => d.Approved);
-            decisions.Select(d => d.RemoteEpisode.Episodes.Single().Title)
+            decisions.Select(d => d.RemoteGame.Episodes.Single().Title)
                 .Should().BeEquivalentTo(new[] { "Escape From Cyber City", "How The Rhinoceros Got His Skin" });
         }
 
@@ -710,7 +710,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, _, _, _, _) => new RemoteGame
                 {
                     Series = p.SeriesTitle?.Contains("Wii", StringComparison.OrdinalIgnoreCase) == true ? wiiPlatform : ps2Platform,
-                    ParsedEpisodeInfo = p,
+                    ParsedGameInfo = p,
                     Episodes = new List<Game>()
                 });
 
@@ -729,9 +729,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             decisions.Should().HaveCount(2);
             decisions.Should().OnlyContain(d => d.Approved);
-            decisions[0].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 601);
-            decisions[1].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 602);
-            decisions[1].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeFalse();
+            decisions[0].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 601);
+            decisions[1].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 602);
+            decisions[1].RemoteGame.ParsedGameInfo.IsMultiSeason.Should().BeFalse();
         }
 
         [Test]
@@ -798,7 +798,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     return new RemoteGame
                     {
                         Series = matchedSeries,
-                        ParsedEpisodeInfo = p,
+                        ParsedGameInfo = p,
                         Episodes = new List<Game>()
                     };
                 });
@@ -825,11 +825,11 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             decisions.Should().HaveCount(4);
             decisions.Should().OnlyContain(d => d.Approved);
-            decisions[0].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 701);
-            decisions[1].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 702);
-            decisions[2].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 703);
-            decisions[2].RemoteEpisode.ParsedEpisodeInfo.IsMultiSeason.Should().BeFalse();
-            decisions[3].RemoteEpisode.Episodes.Should().ContainSingle(e => e.Id == 704);
+            decisions[0].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 701);
+            decisions[1].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 702);
+            decisions[2].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 703);
+            decisions[2].RemoteGame.ParsedGameInfo.IsMultiSeason.Should().BeFalse();
+            decisions[3].RemoteGame.Episodes.Should().ContainSingle(e => e.Id == 704);
         }
 
         [Test]
@@ -866,7 +866,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = segaCdSeries,
                     Episodes = new List<Game> { hackGame },
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
@@ -905,7 +905,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = segaCdSeries,
                     Episodes = new List<Game> { translationGame },
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
@@ -960,7 +960,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = series,
                     Episodes = new List<Game> { targetGame },
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
@@ -1016,7 +1016,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = ps3Series,
                     Episodes = new List<Game> { falloutNv },
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
@@ -1072,7 +1072,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 {
                     Series = n64ddSeries,
                     Episodes = new List<Game> { game },
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());
@@ -1148,7 +1148,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                     Episodes = p?.EpisodeNumbers != null && p.EpisodeNumbers.Length > 0
                         ? new List<Game> { game }
                         : new List<Game>(),
-                    ParsedEpisodeInfo = p
+                    ParsedGameInfo = p
                 });
 
             Mocker.SetConstant<IEnumerable<IDownloadDecisionEngineSpecification>>(new List<IDownloadDecisionEngineSpecification>());

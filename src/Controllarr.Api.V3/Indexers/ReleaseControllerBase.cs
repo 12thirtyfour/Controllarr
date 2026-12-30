@@ -35,14 +35,14 @@ namespace Controllarr.Api.V3.Indexers
 
             foreach (var downloadDecision in decisions)
             {
-                if (PlatformCompatibilityValidator.IsTvOrVideoRelease(downloadDecision.RemoteEpisode?.Release?.Title))
+                if (PlatformCompatibilityValidator.IsTvOrVideoRelease(downloadDecision.RemoteGame?.Release?.Title))
                 {
                     continue;
                 }
 
-                if (downloadDecision.RemoteEpisode?.Series != null &&
-                    !string.IsNullOrWhiteSpace(downloadDecision.RemoteEpisode.Release?.Title) &&
-                    !PlatformCompatibilityValidator.IsCompatible(downloadDecision.RemoteEpisode.Release.Title, downloadDecision.RemoteEpisode.Series.TitleSlug, downloadDecision.RemoteEpisode.Series.Title))
+                if (downloadDecision.RemoteGame?.Series != null &&
+                    !string.IsNullOrWhiteSpace(downloadDecision.RemoteGame.Release?.Title) &&
+                    !PlatformCompatibilityValidator.IsCompatible(downloadDecision.RemoteGame.Release.Title, downloadDecision.RemoteGame.Series.TitleSlug, downloadDecision.RemoteGame.Series.Title))
                 {
                     continue;
                 }

@@ -14,15 +14,15 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     [TestFixture]
     public class MultiRegionSpecificationFixture : CoreTest<MultiRegionSpecification>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         [SetUp]
         public void Setup()
         {
             var series = Builder<Platform>.CreateNew().With(s => s.Id = 1234).Build();
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
-                ParsedEpisodeInfo = new ParsedGameInfo
+                ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
                     SeasonNumbers = [1, 2, 3, 4, 5]
@@ -42,15 +42,15 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         [Test]
         public void should_return_true_if_is_not_a_multi_season_release()
         {
-            _remoteEpisode.ParsedEpisodeInfo.SeasonNumbers = [1];
-            _remoteEpisode.Episodes.Last().ReleaseDateUtc = DateTime.UtcNow.AddDays(+2);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            _remoteGame.ParsedGameInfo.SeasonNumbers = [1];
+            _remoteGame.Episodes.Last().ReleaseDateUtc = DateTime.UtcNow.AddDays(+2);
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_false_if_is_a_multi_season_release()
         {
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 IsPlatformCollectionSearch = true
             });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, info).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, info).Accepted.Should().BeTrue();
         }
     }
 }

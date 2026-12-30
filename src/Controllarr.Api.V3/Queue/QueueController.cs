@@ -341,7 +341,7 @@ namespace Controllarr.Api.V3.Queue
         {
             if (blocklist)
             {
-                _blocklistService.Block(pendingRelease.RemoteEpisode, "Pending release manually blocklisted", null);
+                _blocklistService.Block(pendingRelease.RemoteGame, "Pending release manually blocklisted", null);
             }
 
             _pendingReleaseService.RemovePendingQueueItemsObsolete(pendingRelease.Id);

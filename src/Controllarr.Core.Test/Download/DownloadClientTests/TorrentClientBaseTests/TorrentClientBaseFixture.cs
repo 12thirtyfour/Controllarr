@@ -57,15 +57,15 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         [Test]
         public void should_blocklist_and_throw_when_torrent_contains_dangerous_file()
         {
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexerWithFailDownloads(FailDownloads.Executables, FailDownloads.PotentiallyDangerous);
 
             GivenTorrentFiles("Droned.S01E01.Pilot.1080p.WEB-DL-DRONE.exe");
 
-            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteEpisode, indexer));
+            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteGame, indexer));
 
             Mocker.GetMock<IBlocklistService>()
-                  .Verify(s => s.Block(remoteEpisode, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.Block(remoteGame, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -75,15 +75,15 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         {
             Subject.SetPreferTorrentFile(true);
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexerWithFailDownloads(FailDownloads.Executables);
 
             GivenTorrentFiles("Droned.S01E01.Pilot.1080p.WEB-DL-DRONE.exe");
 
-            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteEpisode, indexer));
+            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteGame, indexer));
 
             Mocker.GetMock<IBlocklistService>()
-                  .Verify(s => s.Block(remoteEpisode, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.Block(remoteGame, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -91,10 +91,10 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         [Test]
         public async Task should_not_check_torrent_files_when_downloading_magnet_link()
         {
-            var remoteEpisode = CreateRemoteEpisode();
-            remoteEpisode.Release.DownloadUrl = "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a";
+            var remoteGame = CreateRemoteEpisode();
+            remoteGame.Release.DownloadUrl = "magnet:?xt=urn:btih:c12fe1c06bba254a9dc9f519b335aa7c1367a88a";
 
-            await Subject.Download(remoteEpisode, CreateIndexerWithFailDownloads(FailDownloads.Executables));
+            await Subject.Download(remoteGame, CreateIndexerWithFailDownloads(FailDownloads.Executables));
 
             Mocker.GetMock<ITorrentFileInfoReader>()
                   .Verify(s => s.GetFileNamesFromTorrentFile(It.IsAny<byte[]>()), Times.Never());
@@ -105,7 +105,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         [Test]
         public async Task should_not_check_torrent_files_when_fail_downloads_is_empty()
         {
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexer();
 
             indexer.Definition = new IndexerDefinition
@@ -117,7 +117,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                 }
             };
 
-            await Subject.Download(remoteEpisode, indexer);
+            await Subject.Download(remoteGame, indexer);
 
             Mocker.GetMock<ITorrentFileInfoReader>()
                   .Verify(s => s.GetFileNamesFromTorrentFile(It.IsAny<byte[]>()), Times.Never());
@@ -126,7 +126,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         [Test]
         public async Task should_not_check_torrent_files_when_reject_setting_is_disabled()
         {
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexer();
 
             indexer.Definition = new IndexerDefinition
@@ -138,7 +138,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                 }
             };
 
-            await Subject.Download(remoteEpisode, indexer);
+            await Subject.Download(remoteGame, indexer);
 
             Mocker.GetMock<ITorrentFileInfoReader>()
                   .Verify(s => s.GetFileNamesFromTorrentFile(It.IsAny<byte[]>()), Times.Never());
@@ -151,15 +151,15 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                   .SetupGet(s => s.UserRejectedExtensions)
                   .Returns("nfo");
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexerWithFailDownloads(FailDownloads.UserDefinedExtensions);
 
             GivenTorrentFiles("Droned.S01E01.Pilot.1080p.WEB-DL-DRONE.NFO");
 
-            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteEpisode, indexer));
+            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteGame, indexer));
 
             Mocker.GetMock<IBlocklistService>()
-                  .Verify(s => s.Block(remoteEpisode, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
+                  .Verify(s => s.Block(remoteGame, It.IsAny<string>(), It.IsAny<string>()), Times.Once());
 
             ExceptionVerification.ExpectedWarns(1);
         }
@@ -171,7 +171,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                   .SetupGet(s => s.UserRejectedExtensions)
                   .Returns("nfo");
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexerWithFailDownloads(FailDownloads.Executables, FailDownloads.PotentiallyDangerous, FailDownloads.UserDefinedExtensions);
 
             GivenTorrentFiles(
@@ -180,12 +180,12 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                 "payload.lnk",
                 "info.nfo");
 
-            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteEpisode, indexer));
+            Assert.ThrowsAsync<ReleaseBlockedException>(async () => await Subject.Download(remoteGame, indexer));
 
             Mocker.GetMock<IBlocklistService>()
                   .Verify(
                       s => s.Block(
-                          remoteEpisode,
+                          remoteGame,
                           It.Is<string>(msg =>
                               msg.Contains("potentially dangerous") &&
                               msg.Contains("executables") &&
@@ -199,12 +199,12 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         [Test]
         public async Task should_not_blocklist_when_torrent_contains_only_safe_files()
         {
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
             var indexer = CreateIndexerWithFailDownloads(FailDownloads.Executables, FailDownloads.PotentiallyDangerous);
 
             GivenTorrentFiles("Droned.S01E01.Pilot.1080p.WEB-DL-DRONE.mkv", "Sample/sample.mkv");
 
-            await Subject.Download(remoteEpisode, indexer);
+            await Subject.Download(remoteGame, indexer);
 
             Mocker.GetMock<IBlocklistService>()
                   .Verify(s => s.Block(It.IsAny<RemoteGame>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
@@ -216,8 +216,8 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
             Subject.Definition = new DownloadClientDefinition { Name = "Test Torrent Client" };
             Subject.SetPreferTorrentFile(true);
 
-            var remoteEpisode = CreateRemoteEpisode();
-            remoteEpisode.Release = new TorrentInfo
+            var remoteGame = CreateRemoteEpisode();
+            remoteGame.Release = new TorrentInfo
             {
                 Title = _title,
                 DownloadUrl = _downloadUrl,
@@ -229,7 +229,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
                   .Setup(s => s.GetAsync(It.IsAny<HttpRequest>(), It.IsAny<CancellationToken>()))
                   .ThrowsAsync(new HttpException(new HttpRequest(_downloadUrl), new HttpResponse(new HttpRequest(_downloadUrl), new HttpHeader(), System.Array.Empty<byte>(), HttpStatusCode.BadRequest)));
 
-            var hash = await Subject.Download(remoteEpisode, CreateIndexer());
+            var hash = await Subject.Download(remoteGame, CreateIndexer());
 
             hash.Should().Be("C12FE1C06BBA254A9DC9F519B335AA7C1367A88A");
             ExceptionVerification.ExpectedErrors(1);
@@ -241,13 +241,13 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
             Subject.Definition = new DownloadClientDefinition { Name = "Test Torrent Client" };
             Subject.SetPreferTorrentFile(true);
 
-            var remoteEpisode = CreateRemoteEpisode();
+            var remoteGame = CreateRemoteEpisode();
 
             Mocker.GetMock<IHttpClient>()
                   .Setup(s => s.GetAsync(It.IsAny<HttpRequest>(), It.IsAny<CancellationToken>()))
                   .ThrowsAsync(new HttpException(new HttpRequest(_downloadUrl), new HttpResponse(new HttpRequest(_downloadUrl), new HttpHeader(), System.Array.Empty<byte>(), HttpStatusCode.BadRequest)));
 
-            Assert.ThrowsAsync<ReleaseDownloadException>(async () => await Subject.Download(remoteEpisode, CreateIndexer()));
+            Assert.ThrowsAsync<ReleaseDownloadException>(async () => await Subject.Download(remoteGame, CreateIndexer()));
             ExceptionVerification.ExpectedErrors(1);
         }
     }

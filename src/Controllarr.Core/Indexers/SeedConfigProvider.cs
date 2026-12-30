@@ -19,19 +19,19 @@ namespace Controllarr.Core.Indexers
             _cachedIndexerSettingsProvider = cachedIndexerSettingsProvider;
         }
 
-        public TorrentSeedConfiguration GetSeedConfiguration(RemoteGame remoteEpisode)
+        public TorrentSeedConfiguration GetSeedConfiguration(RemoteGame remoteGame)
         {
-            if (remoteEpisode.Release.DownloadProtocol != DownloadProtocol.Torrent)
+            if (remoteGame.Release.DownloadProtocol != DownloadProtocol.Torrent)
             {
                 return null;
             }
 
-            if (remoteEpisode.Release.IndexerId == 0)
+            if (remoteGame.Release.IndexerId == 0)
             {
                 return null;
             }
 
-            return GetSeedConfiguration(remoteEpisode.Release.IndexerId, remoteEpisode.ParsedEpisodeInfo.FullSeason);
+            return GetSeedConfiguration(remoteGame.Release.IndexerId, remoteGame.ParsedGameInfo.FullSeason);
         }
 
         public TorrentSeedConfiguration GetSeedConfiguration(int indexerId, bool fullSeason)

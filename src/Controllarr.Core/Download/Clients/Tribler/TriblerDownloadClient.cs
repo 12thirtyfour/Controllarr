@@ -217,7 +217,7 @@ namespace Controllarr.Core.Download.Clients.Tribler
             }
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
             var addDownloadRequestObject = new AddDownloadRequest
             {
@@ -230,7 +230,7 @@ namespace Controllarr.Core.Download.Clients.Tribler
             return _proxy.AddFromMagnetLink(Settings, addDownloadRequestObject);
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
             // TODO: Tribler 8.x does support adding from a torrent file, but it's not a simple put command.
             throw new NotSupportedException("Tribler does not support torrent files, only magnet links");

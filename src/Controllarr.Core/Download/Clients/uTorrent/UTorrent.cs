@@ -57,17 +57,17 @@ namespace Controllarr.Core.Download.Clients.UTorrent
             }
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
             _proxy.AddTorrentFromUrl(magnetLink, Settings);
-            _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(hash, remoteGame.SeedConfiguration, Settings);
 
             if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
                 _proxy.SetTorrentLabel(hash, Settings.RomCategory, Settings);
             }
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)UTorrentPriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)UTorrentPriority.First))
@@ -80,17 +80,17 @@ namespace Controllarr.Core.Download.Clients.UTorrent
             return hash;
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
             _proxy.AddTorrentFromFile(filename, fileContent, Settings);
-            _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(hash, remoteGame.SeedConfiguration, Settings);
 
             if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
                 _proxy.SetTorrentLabel(hash, Settings.RomCategory, Settings);
             }
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)UTorrentPriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)UTorrentPriority.First))

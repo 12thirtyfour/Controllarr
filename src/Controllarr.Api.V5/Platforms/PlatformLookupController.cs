@@ -39,7 +39,7 @@ public class PlatformLookupController : Controller
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<IEnumerable<SeriesResource>> Search([FromQuery] string term, [FromQuery] int? language = null)
+    public Ok<IEnumerable<PlatformResource>> Search([FromQuery] string term, [FromQuery] int? language = null)
     {
         var languageId = language ?? _configService.PreferredMetadataLanguage;
         var searchLanguage = Language.All.FirstOrDefault(l => l.Id == languageId);
@@ -53,7 +53,7 @@ public class PlatformLookupController : Controller
         return TypedResults.Ok(MapToResource(catalogResults));
     }
 
-    private IEnumerable<SeriesResource> MapToResource(IEnumerable<Controllarr.Core.Platforms.Platform> series)
+    private IEnumerable<PlatformResource> MapToResource(IEnumerable<Controllarr.Core.Platforms.Platform> series)
     {
         foreach (var currentSeries in series)
         {

@@ -13,16 +13,16 @@ namespace Controllarr.Core.Notifications.Webhook
         {
         }
 
-        public WebhookRelease(QualityModel quality, RemoteGame remoteEpisode)
+        public WebhookRelease(QualityModel quality, RemoteGame remoteGame)
         {
             Quality = quality.Quality.Name;
             QualityVersion = quality.Revision.Version;
-            ReleaseGroup = remoteEpisode.ParsedEpisodeInfo.ReleaseGroup;
-            ReleaseTitle = remoteEpisode.Release.Title;
-            Indexer = remoteEpisode.Release.Indexer;
-            Size = remoteEpisode.Release.Size;
-            Languages = remoteEpisode.Languages;
-            IndexerFlags = Enum.GetValues(typeof(IndexerFlags)).Cast<IndexerFlags>().Where(r => (remoteEpisode.Release.IndexerFlags & r) == r).Select(r => r.ToString()).ToList();
+            ReleaseGroup = remoteGame.ParsedGameInfo.ReleaseGroup;
+            ReleaseTitle = remoteGame.Release.Title;
+            Indexer = remoteGame.Release.Indexer;
+            Size = remoteGame.Release.Size;
+            Languages = remoteGame.Languages;
+            IndexerFlags = Enum.GetValues(typeof(IndexerFlags)).Cast<IndexerFlags>().Where(r => (remoteGame.Release.IndexerFlags & r) == r).Select(r => r.ToString()).ToList();
         }
 
         public string Quality { get; set; }

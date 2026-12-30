@@ -148,16 +148,16 @@ namespace Controllarr.Core.MediaFiles.GameImport
                 var isRom = MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(localEpisode.Path));
                 var fileEpisodeInfo = isRom ? null : Parser.Parser.ParsePath(localEpisode.Path);
 
-                if (!otherFiles && fileEpisodeInfo == null && trackedDownload?.RemoteEpisode?.Episodes?.Any() == true)
+                if (!otherFiles && fileEpisodeInfo == null && trackedDownload?.RemoteGame?.Episodes?.Any() == true)
                 {
-                    fileEpisodeInfo = trackedDownload.RemoteEpisode.ParsedEpisodeInfo ?? new ParsedGameInfo
+                    fileEpisodeInfo = trackedDownload.RemoteGame.ParsedGameInfo ?? new ParsedGameInfo
                     {
                         ReleaseTitle = downloadClientItem.Title,
-                        SeriesTitle = trackedDownload.RemoteEpisode.Series?.Title,
-                        SeasonNumber = trackedDownload.RemoteEpisode.Episodes.First().RegionNumber,
-                        EpisodeNumbers = trackedDownload.RemoteEpisode.Episodes.Select(e => e.GameNumber).ToArray(),
-                        Quality = trackedDownload.RemoteEpisode.ParsedEpisodeInfo?.Quality ?? new Qualities.QualityModel(Qualities.Quality.Unknown),
-                        Languages = trackedDownload.RemoteEpisode.Languages
+                        SeriesTitle = trackedDownload.RemoteGame.Series?.Title,
+                        SeasonNumber = trackedDownload.RemoteGame.Episodes.First().RegionNumber,
+                        EpisodeNumbers = trackedDownload.RemoteGame.Episodes.Select(e => e.GameNumber).ToArray(),
+                        Quality = trackedDownload.RemoteGame.ParsedGameInfo?.Quality ?? new Qualities.QualityModel(Qualities.Quality.Unknown),
+                        Languages = trackedDownload.RemoteGame.Languages
                     };
                 }
 
@@ -187,9 +187,9 @@ namespace Controllarr.Core.MediaFiles.GameImport
                 _aggregationService.Augment(localEpisode, downloadClientItem);
                 _romIntakePipeline.EnrichLocalGame(localEpisode, batchContext);
 
-                if (!otherFiles && localEpisode.Episodes.Empty() && trackedDownload?.RemoteEpisode?.Episodes?.Any() == true)
+                if (!otherFiles && localEpisode.Episodes.Empty() && trackedDownload?.RemoteGame?.Episodes?.Any() == true)
                 {
-                    localEpisode.Episodes = trackedDownload.RemoteEpisode.Episodes;
+                    localEpisode.Episodes = trackedDownload.RemoteGame.Episodes;
                 }
 
                 if (localEpisode.Episodes != null && localEpisode.Episodes.Count > 1)
@@ -222,9 +222,9 @@ namespace Controllarr.Core.MediaFiles.GameImport
                 }
                 else
                 {
-                    if (trackedDownload?.RemoteEpisode?.Release?.IndexerFlags != null)
+                    if (trackedDownload?.RemoteGame?.Release?.IndexerFlags != null)
                     {
-                        localEpisode.IndexerFlags = trackedDownload.RemoteEpisode.Release.IndexerFlags;
+                        localEpisode.IndexerFlags = trackedDownload.RemoteGame.Release.IndexerFlags;
                     }
 
                     decision = GetDecision(localEpisode, downloadClientItem);

@@ -24,7 +24,7 @@ public class PlatformRegionTypeValidator : PropertyValidator
             return true;
         }
 
-        if (context.InstanceToValidate is not SeriesResource seriesResource || seriesResource.Id == 0)
+        if (context.InstanceToValidate is not PlatformResource seriesResource || seriesResource.Id == 0)
         {
             return true;
         }

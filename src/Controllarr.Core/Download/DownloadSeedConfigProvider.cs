@@ -68,13 +68,13 @@ namespace Controllarr.Core.Download
                 return null;
             }
 
-            ParsedGameInfo parsedEpisodeInfo = null;
+            ParsedGameInfo parsedGameInfo = null;
             if (historyItem.Release != null)
             {
-                parsedEpisodeInfo = Parser.Parser.ParseTitle(historyItem.Release.Title);
+                parsedGameInfo = Parser.Parser.ParseTitle(historyItem.Release.Title);
             }
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 _logger.Debug("No parsed title in download history item for infohash {0}, unable to provide seed configuration", infoHash);
                 return null;
@@ -83,7 +83,7 @@ namespace Controllarr.Core.Download
             return new CachedSeedConfiguration
             {
                 IndexerId = historyItem.IndexerId,
-                FullSeason = parsedEpisodeInfo.FullSeason
+                FullSeason = parsedGameInfo.FullSeason
             };
         }
     }

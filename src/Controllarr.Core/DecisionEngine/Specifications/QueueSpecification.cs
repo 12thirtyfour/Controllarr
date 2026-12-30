@@ -35,11 +35,11 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
             var activeFullCollection = queue.FirstOrDefault(q =>
                 q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
-                q.RemoteEpisode?.Series != null &&
-                q.RemoteEpisode.Series.Id == subject.Series.Id &&
-                ((q.RemoteEpisode.ParsedEpisodeInfo?.FullSeason ?? false) ||
-                 (q.RemoteEpisode.ParsedRomInfo?.IsFullSetArchive ?? false) ||
-                 (q.RemoteEpisode.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                q.RemoteGame?.Series != null &&
+                q.RemoteGame.Series.Id == subject.Series.Id &&
+                ((q.RemoteGame.ParsedGameInfo?.FullSeason ?? false) ||
+                 (q.RemoteGame.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                 (q.RemoteGame.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
                  (q.Episodes?.Count ?? 0) > 50));
 
             if (activeFullCollection != null)
@@ -55,22 +55,22 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
                 var duplicateReleaseInQueue = queue.FirstOrDefault(q =>
                     q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
-                    q.RemoteEpisode?.Series != null &&
-                    q.RemoteEpisode.Series.Id == subject.Series.Id &&
-                    ((q.RemoteEpisode.Release != null &&
+                    q.RemoteGame?.Series != null &&
+                    q.RemoteGame.Series.Id == subject.Series.Id &&
+                    ((q.RemoteGame.Release != null &&
                       ((!string.IsNullOrWhiteSpace(subject.Release.DownloadUrl) &&
-                        !string.IsNullOrWhiteSpace(q.RemoteEpisode.Release.DownloadUrl) &&
-                        string.Equals(q.RemoteEpisode.Release.DownloadUrl, subject.Release.DownloadUrl, System.StringComparison.OrdinalIgnoreCase)) ||
+                        !string.IsNullOrWhiteSpace(q.RemoteGame.Release.DownloadUrl) &&
+                        string.Equals(q.RemoteGame.Release.DownloadUrl, subject.Release.DownloadUrl, System.StringComparison.OrdinalIgnoreCase)) ||
                        (!string.IsNullOrWhiteSpace(subject.Release.Guid) &&
-                        !string.IsNullOrWhiteSpace(q.RemoteEpisode.Release.Guid) &&
-                        string.Equals(q.RemoteEpisode.Release.Guid, subject.Release.Guid, System.StringComparison.OrdinalIgnoreCase)) ||
+                        !string.IsNullOrWhiteSpace(q.RemoteGame.Release.Guid) &&
+                        string.Equals(q.RemoteGame.Release.Guid, subject.Release.Guid, System.StringComparison.OrdinalIgnoreCase)) ||
                        (!string.IsNullOrWhiteSpace(subjectInfoHash) &&
-                        q.RemoteEpisode.Release is TorrentInfo queuedTorrent &&
+                        q.RemoteGame.Release is TorrentInfo queuedTorrent &&
                         !string.IsNullOrWhiteSpace(queuedTorrent.InfoHash) &&
                         string.Equals(queuedTorrent.InfoHash, subjectInfoHash, System.StringComparison.OrdinalIgnoreCase)) ||
                        (!string.IsNullOrWhiteSpace(subjectTitle) &&
-                        !string.IsNullOrWhiteSpace(q.RemoteEpisode.Release.Title) &&
-                        string.Equals(q.RemoteEpisode.Release.Title.Trim(), subjectTitle, System.StringComparison.OrdinalIgnoreCase)))) ||
+                        !string.IsNullOrWhiteSpace(q.RemoteGame.Release.Title) &&
+                        string.Equals(q.RemoteGame.Release.Title.Trim(), subjectTitle, System.StringComparison.OrdinalIgnoreCase)))) ||
                      (!string.IsNullOrWhiteSpace(subjectTitle) &&
                       !string.IsNullOrWhiteSpace(q.Title) &&
                       string.Equals(q.Title.Trim(), subjectTitle, System.StringComparison.OrdinalIgnoreCase))));
@@ -84,14 +84,14 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
             var subjectEpisodeIds = subject.Episodes.Select(e => e.Id).ToHashSet();
 
-            var matchingEpisode = queue.Where(q => q.RemoteEpisode?.Series != null &&
-                                                   q.RemoteEpisode.Series.Id == subject.Series.Id &&
-                                                   q.RemoteEpisode.Episodes.Any(e => subjectEpisodeIds.Contains(e.Id)))
+            var matchingEpisode = queue.Where(q => q.RemoteGame?.Series != null &&
+                                                   q.RemoteGame.Series.Id == subject.Series.Id &&
+                                                   q.RemoteGame.Episodes.Any(e => subjectEpisodeIds.Contains(e.Id)))
                                        .ToList();
 
             foreach (var queueItem in matchingEpisode)
             {
-                var remoteEpisode = queueItem.RemoteEpisode;
+                var remoteGame = queueItem.RemoteGame;
                 var qualityProfile = subject.Series.QualityProfile.Value;
 
                 // To avoid a race make sure it's not FailedPending (failed awaiting removal/search).
@@ -109,28 +109,28 @@ namespace Controllarr.Core.DecisionEngine.Specifications
                     return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Release is already queued or downloading for this game");
                 }
 
-                _logger.Debug("Checking if existing release in queue meets cutoff. Queued: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
+                _logger.Debug("Checking if existing release in queue meets cutoff. Queued: {0}", remoteGame.ParsedGameInfo.Quality);
 
                 if (!_upgradableSpecification.CutoffNotMet(qualityProfile,
-                    remoteEpisode.ParsedEpisodeInfo.Quality,
-                    subject.ParsedEpisodeInfo.Quality))
+                    remoteGame.ParsedGameInfo.Quality,
+                    subject.ParsedGameInfo.Quality))
                 {
-                    return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCutoffMet, "Release in queue already meets cutoff: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
+                    return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCutoffMet, "Release in queue already meets cutoff: {0}", remoteGame.ParsedGameInfo.Quality);
                 }
 
-                _logger.Debug("Checking if release is higher quality than queued release. Queued: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
+                _logger.Debug("Checking if release is higher quality than queued release. Queued: {0}", remoteGame.ParsedGameInfo.Quality);
 
                 var upgradeableRejectReason = _upgradableSpecification.IsUpgradable(qualityProfile,
-                    remoteEpisode.ParsedEpisodeInfo.Quality,
-                    subject.ParsedEpisodeInfo.Quality);
+                    remoteGame.ParsedGameInfo.Quality,
+                    subject.ParsedGameInfo.Quality);
 
                 switch (upgradeableRejectReason)
                 {
                     case UpgradeableRejectReason.BetterQuality:
-                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Release in queue is of equal or higher preference: {0}", remoteEpisode.ParsedEpisodeInfo.Quality);
+                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherPreference, "Release in queue is of equal or higher preference: {0}", remoteGame.ParsedGameInfo.Quality);
 
                     case UpgradeableRejectReason.BetterRevision:
-                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherRevision, "Release in queue is of equal or higher revision: {0}", remoteEpisode.ParsedEpisodeInfo.Quality.Revision);
+                        return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueHigherRevision, "Release in queue is of equal or higher revision: {0}", remoteGame.ParsedGameInfo.Quality.Revision);
 
                     case UpgradeableRejectReason.QualityCutoff:
                         return DownloadSpecDecision.Reject(DownloadRejectionReason.QueueCutoffMet, "Release in queue meets quality cutoff: {0}", qualityProfile.Items[qualityProfile.GetIndex(qualityProfile.Cutoff).Index]);

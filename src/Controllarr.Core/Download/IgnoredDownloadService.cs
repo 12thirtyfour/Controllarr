@@ -24,7 +24,7 @@ namespace Controllarr.Core.Download
 
         public bool IgnoreDownload(TrackedDownload trackedDownload)
         {
-            var series = trackedDownload.RemoteEpisode.Series;
+            var series = trackedDownload.RemoteGame.Series;
 
             if (series == null)
             {
@@ -32,14 +32,14 @@ namespace Controllarr.Core.Download
                 return false;
             }
 
-            var episodes = trackedDownload.RemoteEpisode.Episodes;
+            var episodes = trackedDownload.RemoteGame.Episodes;
 
             var downloadIgnoredEvent = new DownloadIgnoredEvent
                                       {
                                           SeriesId = series.Id,
                                           EpisodeIds = episodes.Select(e => e.Id).ToList(),
-                                          Languages = trackedDownload.RemoteEpisode.Languages,
-                                          Quality = trackedDownload.RemoteEpisode.ParsedEpisodeInfo.Quality,
+                                          Languages = trackedDownload.RemoteGame.Languages,
+                                          Quality = trackedDownload.RemoteGame.ParsedGameInfo.Quality,
                                           SourceTitle = trackedDownload.DownloadItem.Title,
                                           DownloadClientInfo = trackedDownload.DownloadItem.DownloadClientInfo,
                                           DownloadId = trackedDownload.DownloadItem.DownloadId,

@@ -28,13 +28,9 @@ namespace Controllarr.Api.V3.RomFiles
         public bool QualityCutoffNotMet { get; set; }
     }
 
-    public class EpisodeFileResource : RomFileResource
-    {
-    }
-
     public static class RomFileResourceMapper
     {
-        public static EpisodeFileResource ToResource(this RomFile model, Controllarr.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification)
+        public static RomFileResource ToResource(this RomFile model, Controllarr.Core.Platforms.Platform series, IUpgradableSpecification upgradableSpecification)
         {
             if (model == null)
             {
@@ -43,7 +39,7 @@ namespace Controllarr.Api.V3.RomFiles
 
             model.Platform = series;
 
-            return new EpisodeFileResource
+            return new RomFileResource
             {
                 Id = model.Id,
 

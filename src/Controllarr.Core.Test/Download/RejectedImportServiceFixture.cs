@@ -22,7 +22,7 @@ namespace Controllarr.Core.Test.Download
                     Title = "Duplicate.Game.ROM",
                     DownloadId = "dl-123"
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {
@@ -58,7 +58,7 @@ namespace Controllarr.Core.Test.Download
                     Title = "Corrupt.Game.Archive",
                     DownloadId = "dl-archive-1"
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {
@@ -91,7 +91,7 @@ namespace Controllarr.Core.Test.Download
                     Title = "Hidden.Region.ROM",
                     DownloadId = "dl-hidden-1"
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Release = null
                 }
@@ -120,7 +120,7 @@ namespace Controllarr.Core.Test.Download
                     Title = "Unverified.Game.ROM",
                     DownloadId = "dl-unverified-1"
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Release = null
                 }
@@ -149,7 +149,7 @@ namespace Controllarr.Core.Test.Download
                     Title = "Mixed.Rejection.ROM",
                     DownloadId = "dl-unverified-2"
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Release = new ReleaseInfo
                     {

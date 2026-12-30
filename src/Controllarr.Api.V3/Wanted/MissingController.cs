@@ -24,10 +24,10 @@ namespace Controllarr.Api.V3.Wanted
 
         [HttpGet]
         [Produces("application/json")]
-        public PagingResource<EpisodeResource> GetMissingEpisodes([FromQuery] PagingRequestResource paging, bool includeSeries = false, bool includeImages = false, bool monitored = true)
+        public PagingResource<GameResource> GetMissingEpisodes([FromQuery] PagingRequestResource paging, bool includeSeries = false, bool includeImages = false, bool monitored = true)
         {
-            var pagingResource = new PagingResource<EpisodeResource>(paging);
-            var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
+            var pagingResource = new PagingResource<GameResource>(paging);
+            var pagingSpec = pagingResource.MapToPagingSpec<GameResource, Game>(
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     "games.releaseDateUtc",

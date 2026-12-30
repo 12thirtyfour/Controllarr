@@ -71,10 +71,6 @@ public class PlatformResource : RestResource
     public bool? IsExcluded { get; set; }
 }
 
-public class SeriesResource : PlatformResource
-{
-}
-
 public class AddPlatformOptionsResource : MonitoringOptions
 {
     public bool SearchForMissingGames { get; set; }
@@ -119,7 +115,7 @@ public static class AddPlatformOptionsResourceMapper
 
 public static class PlatformResourceMapper
 {
-    public static SeriesResource ToResource(this Controllarr.Core.Platforms.Platform model, bool includeSeasonImages = false)
+    public static PlatformResource ToResource(this Controllarr.Core.Platforms.Platform model, bool includeSeasonImages = false)
     {
         var verification = Controllarr.Core.MetadataSource.Game.GameCatalogProxy.GetPlatformVerificationInfo(
             model.CatalogId,
@@ -127,7 +123,7 @@ public static class PlatformResourceMapper
             model.Title,
             model.EncryptionPreference);
 
-        return new SeriesResource
+        return new PlatformResource
         {
             Id = model.Id,
             Title = model.Title,
@@ -176,7 +172,7 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource)
+    public static Controllarr.Core.Platforms.Platform ToModel(this PlatformResource resource)
     {
         return new Controllarr.Core.Platforms.Platform
         {
@@ -219,7 +215,7 @@ public static class PlatformResourceMapper
         };
     }
 
-    public static Controllarr.Core.Platforms.Platform ToModel(this SeriesResource resource, Controllarr.Core.Platforms.Platform series)
+    public static Controllarr.Core.Platforms.Platform ToModel(this PlatformResource resource, Controllarr.Core.Platforms.Platform series)
     {
         var updatedSeries = resource.ToModel();
 
@@ -228,13 +224,13 @@ public static class PlatformResourceMapper
         return series;
     }
 
-    public static List<SeriesResource> ToResource(this IEnumerable<Controllarr.Core.Platforms.Platform> series,
+    public static List<PlatformResource> ToResource(this IEnumerable<Controllarr.Core.Platforms.Platform> series,
         bool includeSeasonImages = false)
     {
         return series.Select(s => ToResource(s, includeSeasonImages)).ToList();
     }
 
-    public static List<Controllarr.Core.Platforms.Platform> ToModel(this IEnumerable<SeriesResource> resources)
+    public static List<Controllarr.Core.Platforms.Platform> ToModel(this IEnumerable<PlatformResource> resources)
     {
         return resources.Select(ToModel).ToList();
     }

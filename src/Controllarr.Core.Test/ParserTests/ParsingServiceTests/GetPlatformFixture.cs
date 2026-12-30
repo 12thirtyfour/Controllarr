@@ -36,13 +36,13 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_fallback_to_title_without_year_and_year_when_title_lookup_fails()
         {
             const string title = "Show.2004.S01E01.720p.hdtv";
-            var parsedEpisodeInfo = Parser.Parser.ParseTitle(title);
+            var parsedGameInfo = Parser.Parser.ParseTitle(title);
 
             Subject.GetSeries(title);
 
             Mocker.GetMock<IPlatformService>()
-                  .Verify(s => s.FindByTitle(parsedEpisodeInfo.SeriesTitleInfo.TitleWithoutYear,
-                                             parsedEpisodeInfo.SeriesTitleInfo.Year),
+                  .Verify(s => s.FindByTitle(parsedGameInfo.SeriesTitleInfo.TitleWithoutYear,
+                                             parsedGameInfo.SeriesTitleInfo.Year),
                       Times.Once());
         }
 

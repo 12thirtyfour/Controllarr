@@ -95,15 +95,15 @@ namespace Controllarr.Core.Download.Clients.Mega
             return Path.Combine(Path.GetTempPath(), "Controllarr", "downloads");
         }
 
-        public override async Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer)
+        public override async Task<string> Download(RemoteGame remoteGame, IIndexer indexer)
         {
-            var url = remoteEpisode?.Release?.DownloadUrl;
+            var url = remoteGame?.Release?.DownloadUrl;
             if (!IsMegaUrl(url))
             {
                 throw new DownloadClientException("URL is not a Mega.nz link");
             }
 
-            var rawTitle = remoteEpisode?.Release?.Title ?? "mega_download";
+            var rawTitle = remoteGame?.Release?.Title ?? "mega_download";
             var cleanTitle = Parser.Parser.CleanSeriesTitle(Path.GetFileNameWithoutExtension(rawTitle));
             if (string.IsNullOrWhiteSpace(cleanTitle))
             {
@@ -119,7 +119,7 @@ namespace Controllarr.Core.Download.Clients.Mega
                 DownloadId = initialPath,
                 Title = rawTitle,
                 OutputPath = initialPath,
-                TotalSize = Math.Max(0L, remoteEpisode?.Release?.Size ?? 0L),
+                TotalSize = Math.Max(0L, remoteGame?.Release?.Size ?? 0L),
                 DownloadedBytes = 0,
                 SpeedBytesPerSec = 0,
                 Status = ConcurrencySemaphore.CurrentCount > 0 ? DownloadItemStatus.Downloading : DownloadItemStatus.Queued

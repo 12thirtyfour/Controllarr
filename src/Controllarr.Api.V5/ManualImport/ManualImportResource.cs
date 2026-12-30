@@ -18,9 +18,9 @@ public class ManualImportResource : RestResource
     public string? FolderName { get; set; }
     public string? Name { get; set; }
     public long Size { get; set; }
-    public SeriesResource? Series { get; set; }
+    public PlatformResource? Series { get; set; }
     public int? SeasonNumber { get; set; }
-    public List<EpisodeResource> Games { get; set; } = [];
+    public List<GameResource> Games { get; set; } = [];
     public int? RomFileId { get; set; }
     public string? ReleaseGroup { get; set; }
     public QualityModel? Quality { get; set; }

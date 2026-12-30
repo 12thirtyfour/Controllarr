@@ -21,16 +21,16 @@ namespace Controllarr.Core.Organizer
         public ValidationFailure ValidateStandardFilename(SampleResult sampleResult)
         {
             var validationFailure = new ValidationFailure("StandardGameFormat", ERROR_MESSAGE);
-            var parsedEpisodeInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
+            var parsedGameInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
                 ? Parser.Parser.ParsePath(sampleResult.FileName)
                 : Parser.Parser.ParseTitle(sampleResult.FileName);
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 return validationFailure;
             }
 
-            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedEpisodeInfo))
+            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedGameInfo))
             {
                 return validationFailure;
             }
@@ -41,18 +41,18 @@ namespace Controllarr.Core.Organizer
         public ValidationFailure ValidateDailyFilename(SampleResult sampleResult)
         {
             var validationFailure = new ValidationFailure("DailyGameFormat", ERROR_MESSAGE);
-            var parsedEpisodeInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
+            var parsedGameInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
                 ? Parser.Parser.ParsePath(sampleResult.FileName)
                 : Parser.Parser.ParseTitle(sampleResult.FileName);
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 return validationFailure;
             }
 
-            if (parsedEpisodeInfo.IsDaily)
+            if (parsedGameInfo.IsDaily)
             {
-                if (!parsedEpisodeInfo.ReleaseDate.Equals(sampleResult.Episodes.Single().ReleaseDate))
+                if (!parsedGameInfo.ReleaseDate.Equals(sampleResult.Episodes.Single().ReleaseDate))
                 {
                     return validationFailure;
                 }
@@ -60,7 +60,7 @@ namespace Controllarr.Core.Organizer
                 return null;
             }
 
-            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedEpisodeInfo))
+            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedGameInfo))
             {
                 return validationFailure;
             }
@@ -71,18 +71,18 @@ namespace Controllarr.Core.Organizer
         public ValidationFailure ValidateAnimeFilename(SampleResult sampleResult)
         {
             var validationFailure = new ValidationFailure("AnimeGameFormat", ERROR_MESSAGE);
-            var parsedEpisodeInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
+            var parsedGameInfo = sampleResult.FileName.Contains(Path.DirectorySeparatorChar)
                 ? Parser.Parser.ParsePath(sampleResult.FileName)
                 : Parser.Parser.ParseTitle(sampleResult.FileName);
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 return validationFailure;
             }
 
-            if (parsedEpisodeInfo.AbsoluteEpisodeNumbers.Any())
+            if (parsedGameInfo.AbsoluteEpisodeNumbers.Any())
             {
-                if (!parsedEpisodeInfo.AbsoluteEpisodeNumbers.First().Equals(sampleResult.Episodes.First().AbsoluteGameNumber))
+                if (!parsedGameInfo.AbsoluteEpisodeNumbers.First().Equals(sampleResult.Episodes.First().AbsoluteGameNumber))
                 {
                     return validationFailure;
                 }
@@ -90,7 +90,7 @@ namespace Controllarr.Core.Organizer
                 return null;
             }
 
-            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedEpisodeInfo))
+            if (!ValidateSeasonAndEpisodeNumbers(sampleResult.Episodes, parsedGameInfo))
             {
                 return validationFailure;
             }
@@ -98,10 +98,10 @@ namespace Controllarr.Core.Organizer
             return null;
         }
 
-        private bool ValidateSeasonAndEpisodeNumbers(List<Game> episodes, ParsedGameInfo parsedEpisodeInfo)
+        private bool ValidateSeasonAndEpisodeNumbers(List<Game> episodes, ParsedGameInfo parsedGameInfo)
         {
-            if (!parsedEpisodeInfo.SeasonNumbers.Contains(episodes.First().RegionNumber) ||
-                !parsedEpisodeInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.GameNumber).OrderBy(e => e)))
+            if (!parsedGameInfo.SeasonNumbers.Contains(episodes.First().RegionNumber) ||
+                !parsedGameInfo.EpisodeNumbers.OrderBy(e => e).SequenceEqual(episodes.Select(e => e.GameNumber).OrderBy(e => e)))
             {
                 return false;
             }

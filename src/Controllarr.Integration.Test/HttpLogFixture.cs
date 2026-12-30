@@ -21,7 +21,7 @@ namespace Controllarr.Integration.Test
             var logFile = "controllarr.trace.txt";
             var logLines = Logs.GetLogFileLines(logFile);
 
-            var resultPost = Series.InvalidPost(new SeriesResource());
+            var resultPost = Series.InvalidPost(new PlatformResource());
 
             // Skip 2 and 1 to ignore the logs endpoint
             logLines = Logs.GetLogFileLines(logFile).Skip(logLines.Length + 2).ToArray();

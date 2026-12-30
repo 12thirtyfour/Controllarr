@@ -18,7 +18,7 @@ namespace Controllarr.Api.V3.Platforms
         }
 
         [HttpPost]
-        public object Import([FromBody] List<SeriesResource> resource)
+        public object Import([FromBody] List<PlatformResource> resource)
         {
             var newSeries = resource.ToModel();
 

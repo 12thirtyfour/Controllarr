@@ -51,7 +51,7 @@ namespace Controllarr.Core.Download
 
             foreach (var report in prioritizedDecisions)
             {
-                var downloadProtocol = report.RemoteEpisode.Release.DownloadProtocol;
+                var downloadProtocol = report.RemoteGame.Release.DownloadProtocol;
 
                 // Skip if already grabbed
                 if (IsEpisodeProcessed(grabbed, report))
@@ -167,20 +167,20 @@ namespace Controllarr.Core.Download
         internal bool IsQualifiedReport(DownloadDecision decision)
         {
             // Process both approved and temporarily rejected
-            return (decision.Approved || decision.TemporarilyRejected) && decision.RemoteEpisode.Episodes.Any();
+            return (decision.Approved || decision.TemporarilyRejected) && decision.RemoteGame.Episodes.Any();
         }
 
         private bool IsEpisodeProcessed(List<DownloadDecision> decisions, DownloadDecision report)
         {
-            if (report?.RemoteEpisode?.Series != null &&
-                decisions.Any(d => d?.RemoteEpisode?.Series?.Id == report.RemoteEpisode.Series.Id && IsFullCollectionDecision(d)))
+            if (report?.RemoteGame?.Series != null &&
+                decisions.Any(d => d?.RemoteGame?.Series?.Id == report.RemoteGame.Series.Id && IsFullCollectionDecision(d)))
             {
                 return true;
             }
 
-            var episodeIds = report.RemoteEpisode.Episodes.Select(e => e.Id).ToList();
+            var episodeIds = report.RemoteGame.Episodes.Select(e => e.Id).ToList();
 
-            return decisions.SelectMany(r => r.RemoteEpisode.Episodes)
+            return decisions.SelectMany(r => r.RemoteGame.Episodes)
                             .Select(e => e.Id)
                             .ToList()
                             .Intersect(episodeIds)
@@ -189,9 +189,9 @@ namespace Controllarr.Core.Download
 
         private static bool IsFullCollectionDecision(DownloadDecision decision)
         {
-            return (decision?.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
-                   (decision?.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
-                   (decision?.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false);
+            return (decision?.RemoteGame?.ParsedGameInfo?.FullSeason ?? false) ||
+                   (decision?.RemoteGame?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                   (decision?.RemoteGame?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false);
         }
 
         private void PreparePending(List<Tuple<DownloadDecision, PendingReleaseReason>> queue, List<DownloadDecision> grabbed, List<DownloadDecision> pending, DownloadDecision report, PendingReleaseReason reason)
@@ -214,36 +214,36 @@ namespace Controllarr.Core.Download
 
         private async Task<ProcessedDecisionResult> ProcessDecisionInternal(DownloadDecision decision, int? downloadClientId = null)
         {
-            var remoteEpisode = decision.RemoteEpisode;
-            var remoteIndexer = remoteEpisode.Release.Indexer;
+            var remoteGame = decision.RemoteGame;
+            var remoteIndexer = remoteGame.Release.Indexer;
 
             try
             {
-                _logger.Trace("Grabbing release '{0}' from Indexer {1} at priority {2}.", remoteEpisode, remoteIndexer, remoteEpisode.Release.IndexerPriority);
-                await _downloadService.DownloadReport(remoteEpisode, downloadClientId);
+                _logger.Trace("Grabbing release '{0}' from Indexer {1} at priority {2}.", remoteGame, remoteIndexer, remoteGame.Release.IndexerPriority);
+                await _downloadService.DownloadReport(remoteGame, downloadClientId);
 
                 return ProcessedDecisionResult.Grabbed;
             }
             catch (ReleaseUnavailableException)
             {
-                _logger.Warn("Failed to download release '{0}' from Indexer {1}. Release not available", remoteEpisode, remoteIndexer);
+                _logger.Warn("Failed to download release '{0}' from Indexer {1}. Release not available", remoteGame, remoteIndexer);
                 return ProcessedDecisionResult.Rejected;
             }
             catch (DownloadClientRejectedReleaseException ex)
             {
-                _logger.Debug("Release '{0}' from Indexer {1} rejected by download client: {2}", remoteEpisode, remoteIndexer, ex.Message);
+                _logger.Debug("Release '{0}' from Indexer {1} rejected by download client: {2}", remoteGame, remoteIndexer, ex.Message);
                 return ProcessedDecisionResult.Skipped;
             }
             catch (Exception ex)
             {
                 if (ex is DownloadClientUnavailableException || ex is DownloadClientAuthenticationException)
                 {
-                    _logger.Debug(ex, "Failed to send release '{0}' from Indexer {1} to download client, storing until later.", remoteEpisode, remoteIndexer);
+                    _logger.Debug(ex, "Failed to send release '{0}' from Indexer {1} to download client, storing until later.", remoteGame, remoteIndexer);
                     return ProcessedDecisionResult.Failed;
                 }
                 else
                 {
-                    _logger.Warn(ex, "Couldn't add release '{0}' from Indexer {1} to download queue.", remoteEpisode, remoteIndexer);
+                    _logger.Warn(ex, "Couldn't add release '{0}' from Indexer {1} to download queue.", remoteGame, remoteIndexer);
                     return ProcessedDecisionResult.Skipped;
                 }
             }

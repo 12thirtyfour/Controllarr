@@ -17,7 +17,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Parsing;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
             var searchCriteria = information.SearchCriteria;
 
@@ -28,24 +28,24 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
 
             if (searchCriteria is SingleEpisodeSearchCriteria singleEpisodeSpec)
             {
-                return IsSatisfiedBy(remoteEpisode, singleEpisodeSpec);
+                return IsSatisfiedBy(remoteGame, singleEpisodeSpec);
             }
 
             if (searchCriteria is AnimeEpisodeSearchCriteria animeEpisodeSpec)
             {
-                return IsSatisfiedBy(remoteEpisode, animeEpisodeSpec);
+                return IsSatisfiedBy(remoteGame, animeEpisodeSpec);
             }
 
             return DownloadSpecDecision.Accept();
         }
 
-        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, SingleEpisodeSearchCriteria singleEpisodeSpec)
+        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, SingleEpisodeSearchCriteria singleEpisodeSpec)
         {
-            var seasonNumbers = remoteEpisode.ParsedEpisodeInfo.SeasonNumbers;
+            var seasonNumbers = remoteGame.ParsedGameInfo.SeasonNumbers;
 
             var seasonMatches = seasonNumbers.Count > 0
                 ? seasonNumbers.Contains(singleEpisodeSpec.SeasonNumber)
-                : singleEpisodeSpec.SeasonNumber == remoteEpisode.MappedSeasonNumber;
+                : singleEpisodeSpec.SeasonNumber == remoteGame.MappedSeasonNumber;
 
             if (!seasonMatches)
             {
@@ -53,13 +53,13 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongRegion, "Wrong region");
             }
 
-            if (!remoteEpisode.ParsedEpisodeInfo.EpisodeNumbers.Any())
+            if (!remoteGame.ParsedGameInfo.EpisodeNumbers.Any())
             {
                 _logger.Debug("Full region result during single game search, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.FullRegion, "Full region pack");
             }
 
-            if (!remoteEpisode.ParsedEpisodeInfo.EpisodeNumbers.Contains(singleEpisodeSpec.EpisodeNumber))
+            if (!remoteGame.ParsedGameInfo.EpisodeNumbers.Contains(singleEpisodeSpec.EpisodeNumber))
             {
                 _logger.Debug("Game number does not match searched game number, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongGame, "Wrong game");
@@ -68,9 +68,9 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
             return DownloadSpecDecision.Accept();
         }
 
-        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, AnimeEpisodeSearchCriteria animeEpisodeSpec)
+        private DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, AnimeEpisodeSearchCriteria animeEpisodeSpec)
         {
-            if (remoteEpisode.ParsedEpisodeInfo.FullSeason && !animeEpisodeSpec.IsSeasonSearch)
+            if (remoteGame.ParsedGameInfo.FullSeason && !animeEpisodeSpec.IsSeasonSearch)
             {
                 _logger.Debug("Full region result during single game search, skipping.");
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.FullRegion, "Full region pack");

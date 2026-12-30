@@ -6,7 +6,7 @@ namespace Controllarr.Core.DecisionEngine
 {
     public class DownloadDecision
     {
-        public RemoteGame RemoteEpisode { get; private set; }
+        public RemoteGame RemoteGame { get; private set; }
         public IEnumerable<DownloadRejection> Rejections { get; private set; }
 
         public bool Approved => !Rejections.Any();
@@ -29,7 +29,7 @@ namespace Controllarr.Core.DecisionEngine
 
         public DownloadDecision(RemoteGame episode, params DownloadRejection[] rejections)
         {
-            RemoteEpisode = episode;
+            RemoteGame = episode;
             Rejections = rejections.ToList();
         }
 
@@ -37,10 +37,10 @@ namespace Controllarr.Core.DecisionEngine
         {
             if (Approved)
             {
-                return "[OK] " + RemoteEpisode;
+                return "[OK] " + RemoteGame;
             }
 
-            return "[Rejected " + Rejections.Count() + "]" + RemoteEpisode;
+            return "[Rejected " + Rejections.Count() + "]" + RemoteGame;
         }
     }
 }

@@ -53,7 +53,7 @@ namespace Controllarr.Core.MediaFiles
                 {
                     _logger.Debug("External directory scan request for known download {0}. [{1}]", message.DownloadClientId, message.Path);
 
-                    var importResults = _downloadedGamesImportService.ProcessPath(message.Path, message.ImportMode, trackedDownload.RemoteEpisode.Series, trackedDownload.DownloadItem);
+                    var importResults = _downloadedGamesImportService.ProcessPath(message.Path, message.ImportMode, trackedDownload.RemoteGame.Series, trackedDownload.DownloadItem);
 
                     _completedDownloadService.VerifyImport(trackedDownload, importResults);
 

@@ -39,9 +39,9 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
                                                  .Build();
         }
 
-        private void GivenEpisodes(ParsedGameInfo parsedEpisodeInfo, int[] episodeNumbers)
+        private void GivenEpisodes(ParsedGameInfo parsedGameInfo, int[] episodeNumbers)
         {
-            var seasonNumber = parsedEpisodeInfo.SeasonNumber.Value;
+            var seasonNumber = parsedGameInfo.SeasonNumber.Value;
 
             var episodes = episodeNumbers.Select(n =>
                 Builder<Game>.CreateNew()
@@ -52,7 +52,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             .ToList();
 
             Mocker.GetMock<IParsingService>()
-                  .Setup(s => s.GetEpisodes(parsedEpisodeInfo, It.IsAny<Platform>(), true, null))
+                  .Setup(s => s.GetEpisodes(parsedGameInfo, It.IsAny<Platform>(), true, null))
                   .Returns(episodes);
         }
 

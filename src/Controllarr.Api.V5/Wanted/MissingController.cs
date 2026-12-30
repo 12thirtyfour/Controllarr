@@ -24,7 +24,7 @@ public class MissingController : GameControllerWithSignalR
 
     [HttpGet]
     [Produces("application/json")]
-    public Ok<PagingResource<EpisodeResource>> GetMissingEpisodes(
+    public Ok<PagingResource<GameResource>> GetMissingEpisodes(
         [FromQuery] PagingRequestResource paging,
         [FromQuery] bool monitored = true,
         [FromQuery] bool includeSpecials = true,
@@ -34,8 +34,8 @@ public class MissingController : GameControllerWithSignalR
         [FromQuery] HashSet<int>? seriesTags = null,
         [FromQuery] MissingSubresource[]? includeSubresources = null)
     {
-        var pagingResource = new PagingResource<EpisodeResource>(paging);
-        var pagingSpec = pagingResource.MapToPagingSpec<EpisodeResource, Game>(
+        var pagingResource = new PagingResource<GameResource>(paging);
+        var pagingSpec = pagingResource.MapToPagingSpec<GameResource, Game>(
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "games.releaseDateUtc",

@@ -17,7 +17,7 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
     [TestFixture]
     public class AggregateLanguagesFixture : CoreTest<AggregateLanguages>
     {
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
         private Platform _series;
         private string _simpleReleaseTitle = "Series.Title.S01E01.xyz-RlsGroup";
 
@@ -31,8 +31,8 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                        .With(m => m.OriginalLanguage = Language.English)
                        .Build();
 
-            _remoteEpisode = Builder<RemoteGame>.CreateNew()
-                                                 .With(l => l.ParsedEpisodeInfo = null)
+            _remoteGame = Builder<RemoteGame>.CreateNew()
+                                                 .With(l => l.ParsedGameInfo = null)
                                                  .With(l => l.Episodes = episodes)
                                                  .With(l => l.Series = _series)
                                                  .With(l => l.Release = new ReleaseInfo())
@@ -52,17 +52,17 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
         [Test]
         public void should_return_existing_language_if_episode_title_does_not_have_language()
         {
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Original }, _simpleReleaseTitle);
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Original }, _simpleReleaseTitle);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Contain(_series.OriginalLanguage);
+            Subject.Aggregate(_remoteGame).Languages.Should().Contain(_series.OriginalLanguage);
         }
 
         [Test]
         public void should_return_parsed_language()
         {
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.French }, _simpleReleaseTitle);
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.French }, _simpleReleaseTitle);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Equal(_remoteEpisode.ParsedEpisodeInfo.Languages);
+            Subject.Aggregate(_remoteGame).Languages.Should().Equal(_remoteGame.ParsedGameInfo.Languages);
         }
 
         [TestCase("Series.Title.S01E01.MULTi.1080p.WEB.H265-RlsGroup")]
@@ -80,11 +80,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.Find(1))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -116,12 +116,12 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.All())
                 .Returns(new List<IndexerDefinition>() { indexerDefinition1, indexerDefinition2 });
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Indexer = "MyIndexer2";
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Indexer = "MyIndexer2";
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -143,11 +143,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.FindByName("MyIndexer (Prowlarr)"))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.Indexer = "MyIndexer (Prowlarr)";
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.Indexer = "MyIndexer (Prowlarr)";
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.FindByName("MyIndexer (Prowlarr)"), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -167,11 +167,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.Find(1))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Unknown }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Unknown }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -191,11 +191,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.Find(1))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.French }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.French }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -215,11 +215,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.Find(1))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.German }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.German }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French, Language.German });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French, Language.German });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -239,11 +239,11 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.Find(1))
                 .Returns(indexerDefinition);
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 1;
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.IndexerId = 1;
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(1), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
@@ -254,10 +254,10 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
         [TestCase("Series Title (2007) S01E01 [Multilang AC3 Sub Spa Eng Rus]")]
         public void should_return_original_when_no_indexer_value(string releaseTitle)
         {
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage });
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
         }
 
@@ -267,10 +267,10 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
             var releaseTitle = "Series.Title.S01E01.Jimmy.The.Greek.xyz-RlsGroup";
             var releaseTokens = ".Jimmy.The.Greek.xyz-RlsGroup";
 
-            _remoteEpisode.Episodes.First().Title = "Jimmy The Greek";
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
+            _remoteGame.Episodes.First().Title = "Jimmy The Greek";
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Equal(_series.OriginalLanguage);
+            Subject.Aggregate(_remoteGame).Languages.Should().Equal(_series.OriginalLanguage);
         }
 
         [Test]
@@ -279,10 +279,10 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
             var releaseTitle = "Series.Title.S01E01.Jimmy.The.Greek.French.xyz-RlsGroup";
             var releaseTokens = ".Jimmy.The.Greek.French.xyz-RlsGroup";
 
-            _remoteEpisode.Episodes.First().Title = "Jimmy The Greek";
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek, Language.French }, releaseTitle, releaseTokens);
+            _remoteGame.Episodes.First().Title = "Jimmy The Greek";
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek, Language.French }, releaseTitle, releaseTokens);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Equal(Language.French);
+            Subject.Aggregate(_remoteGame).Languages.Should().Equal(Language.French);
         }
 
         [Test]
@@ -291,10 +291,10 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
             var releaseTitle = "Series.Title.S01E01.xyz-RlsGroup";
             var releaseTokens = ".xyz-RlsGroup";
 
-            _remoteEpisode.Episodes.First().Title = "Jimmy The Greek";
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
+            _remoteGame.Episodes.First().Title = "Jimmy The Greek";
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Equal(Language.Greek);
+            Subject.Aggregate(_remoteGame).Languages.Should().Equal(Language.Greek);
         }
 
         [Test]
@@ -303,10 +303,10 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
             var releaseTitle = "Series.Title.S01E01.Jimmy.The.Greek.Greek.xyz-RlsGroup";
             var releaseTokens = ".Jimmy.The.Greek.Greek.xyz-RlsGroup";
 
-            _remoteEpisode.Episodes.First().Title = "Jimmy The Greek";
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
+            _remoteGame.Episodes.First().Title = "Jimmy The Greek";
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { Language.Greek }, releaseTitle, releaseTokens);
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().Equal(Language.Greek);
+            Subject.Aggregate(_remoteGame).Languages.Should().Equal(Language.Greek);
         }
 
         [Test]
@@ -338,12 +338,12 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.All())
                 .Returns(new List<IndexerDefinition>() { indexerDefinition1, indexerDefinition2 });
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 10;
-            _remoteEpisode.Release.Indexer = "MyIndexer1";
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.IndexerId = 10;
+            _remoteGame.Release.Indexer = "MyIndexer1";
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(10), Times.Once());
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.FindByName("MyIndexer1"), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();
@@ -378,12 +378,12 @@ namespace Controllarr.Core.Test.Download.Aggregation.Aggregators
                 .Setup(v => v.All())
                 .Returns(new List<IndexerDefinition>() { indexerDefinition1, indexerDefinition2 });
 
-            _remoteEpisode.ParsedEpisodeInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
-            _remoteEpisode.Release.IndexerId = 0;
-            _remoteEpisode.Release.Indexer = "MyIndexer1";
-            _remoteEpisode.Release.Title = releaseTitle;
+            _remoteGame.ParsedGameInfo = GetParsedEpisodeInfo(new List<Language> { }, releaseTitle);
+            _remoteGame.Release.IndexerId = 0;
+            _remoteGame.Release.Indexer = "MyIndexer1";
+            _remoteGame.Release.Title = releaseTitle;
 
-            Subject.Aggregate(_remoteEpisode).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
+            Subject.Aggregate(_remoteGame).Languages.Should().BeEquivalentTo(new List<Language> { _series.OriginalLanguage, Language.French });
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.Find(10), Times.Never());
             Mocker.GetMock<IIndexerFactory>().Verify(c => c.FindByName("MyIndexer1"), Times.Once());
             Mocker.GetMock<IIndexerFactory>().VerifyNoOtherCalls();

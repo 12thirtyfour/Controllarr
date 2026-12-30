@@ -73,7 +73,7 @@ namespace Controllarr.Api.V3.Indexers
                 _downloadDecisionProcessor.ProcessDecision(decision, downloadClientId).GetAwaiter().GetResult();
             }
 
-            if (decision?.RemoteEpisode.ParsedEpisodeInfo == null)
+            if (decision?.RemoteGame.ParsedGameInfo == null)
             {
                 throw new ValidationException(new List<ValidationFailure> { new("Title", "Unable to parse", release.Title) });
             }

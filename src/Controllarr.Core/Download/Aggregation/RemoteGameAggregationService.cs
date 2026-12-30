@@ -8,7 +8,7 @@ namespace Controllarr.Core.Download.Aggregation
 {
     public interface IRemoteGameAggregationService
     {
-        RemoteGame Augment(RemoteGame remoteEpisode);
+        RemoteGame Augment(RemoteGame remoteGame);
     }
 
     public class RemoteGameAggregationService : IRemoteGameAggregationService
@@ -23,9 +23,9 @@ namespace Controllarr.Core.Download.Aggregation
             _logger = logger;
         }
 
-        public RemoteGame Augment(RemoteGame remoteEpisode)
+        public RemoteGame Augment(RemoteGame remoteGame)
         {
-            if (remoteEpisode == null)
+            if (remoteGame == null)
             {
                 return null;
             }
@@ -34,7 +34,7 @@ namespace Controllarr.Core.Download.Aggregation
             {
                 try
                 {
-                    augmenter.Aggregate(remoteEpisode);
+                    augmenter.Aggregate(remoteGame);
                 }
                 catch (Exception ex)
                 {
@@ -42,7 +42,7 @@ namespace Controllarr.Core.Download.Aggregation
                 }
             }
 
-            return remoteEpisode;
+            return remoteGame;
         }
     }
 }

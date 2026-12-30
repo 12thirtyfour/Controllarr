@@ -59,23 +59,23 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
         private RemoteGame GivenRemoteEpisode(List<Game> episodes, QualityModel quality, Language language, int age = 0, long size = 0, DownloadProtocol downloadProtocol = DownloadProtocol.Usenet, int indexerPriority = 25)
         {
-            var remoteEpisode = new RemoteGame();
-            remoteEpisode.ParsedEpisodeInfo = new ParsedGameInfo();
-            remoteEpisode.ParsedEpisodeInfo.Quality = quality;
-            remoteEpisode.ParsedEpisodeInfo.Languages = new List<Language> { language };
+            var remoteGame = new RemoteGame();
+            remoteGame.ParsedGameInfo = new ParsedGameInfo();
+            remoteGame.ParsedGameInfo.Quality = quality;
+            remoteGame.ParsedGameInfo.Languages = new List<Language> { language };
 
-            remoteEpisode.Episodes = new List<Game>();
-            remoteEpisode.Episodes.AddRange(episodes);
+            remoteGame.Episodes = new List<Game>();
+            remoteGame.Episodes.AddRange(episodes);
 
-            remoteEpisode.Release = new ReleaseInfo();
-            remoteEpisode.Release.PublishDate = DateTime.Now.AddDays(-age);
-            remoteEpisode.Release.Size = size;
-            remoteEpisode.Release.DownloadProtocol = downloadProtocol;
-            remoteEpisode.Release.IndexerPriority = indexerPriority;
+            remoteGame.Release = new ReleaseInfo();
+            remoteGame.Release.PublishDate = DateTime.Now.AddDays(-age);
+            remoteGame.Release.Size = size;
+            remoteGame.Release.DownloadProtocol = downloadProtocol;
+            remoteGame.Release.IndexerPriority = indexerPriority;
 
-            remoteEpisode.Series = _series;
+            remoteGame.Series = _series;
 
-            return remoteEpisode;
+            return remoteGame;
         }
 
         [Test]
@@ -89,7 +89,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Real.Should().Be(1);
+            qualifiedReports.First().RemoteGame.ParsedGameInfo.Quality.Revision.Real.Should().Be(1);
         }
 
         [Test]
@@ -103,7 +103,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Revision.Version.Should().Be(2);
+            qualifiedReports.First().RemoteGame.ParsedGameInfo.Quality.Revision.Version.Should().Be(2);
         }
 
         [Test]
@@ -117,7 +117,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Quality.Should().Be(Quality.UnverifiedRaw);
+            qualifiedReports.First().RemoteGame.ParsedGameInfo.Quality.Quality.Should().Be(Quality.UnverifiedRaw);
         }
 
         [Test]
@@ -131,7 +131,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Episodes.First().GameNumber.Should().Be(1);
+            qualifiedReports.First().RemoteGame.Episodes.First().GameNumber.Should().Be(1);
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Episodes.First().GameNumber.Should().Be(1);
+            qualifiedReports.First().RemoteGame.Episodes.First().GameNumber.Should().Be(1);
         }
 
         [Test]
@@ -163,7 +163,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisodeHdLargeYoung));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisodeHdLargeYoung);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisodeHdLargeYoung);
         }
 
         [Test]
@@ -179,7 +179,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisodeLarge));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisodeLarge);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisodeLarge);
         }
 
         [Test]
@@ -201,7 +201,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisodeLarge));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisodeLarge);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisodeLarge);
         }
 
         [Test]
@@ -215,7 +215,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisode2);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisode2);
         }
 
         [Test]
@@ -246,7 +246,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode3));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.Select(r => r.RemoteEpisode.Release.DownloadProtocol).Should().ContainInOrder(
+            qualifiedReports.Select(r => r.RemoteGame.Release.DownloadProtocol).Should().ContainInOrder(
                 DownloadProtocol.Http,
                 DownloadProtocol.Torrent,
                 DownloadProtocol.Usenet);
@@ -258,14 +258,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var remoteEpisode1 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1), GivenEpisode(2) }, new QualityModel(Quality.UnverifiedRaw), Language.English);
             var remoteEpisode2 = GivenRemoteEpisode(new List<Game> { GivenEpisode(1) }, new QualityModel(Quality.UnverifiedRaw), Language.English);
 
-            remoteEpisode1.ParsedEpisodeInfo.FullSeason = true;
+            remoteEpisode1.ParsedGameInfo.FullSeason = true;
 
             var decisions = new List<DownloadDecision>();
             decisions.Add(new DownloadDecision(remoteEpisode1));
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.FullSeason.Should().BeTrue();
+            qualifiedReports.First().RemoteGame.ParsedGameInfo.FullSeason.Should().BeTrue();
         }
 
         [Test]
@@ -282,7 +282,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Episodes.Count.Should().Be(remoteEpisode1.Episodes.Count);
+            qualifiedReports.First().RemoteGame.Episodes.Count.Should().Be(remoteEpisode1.Episodes.Count);
         }
 
         [Test]
@@ -296,7 +296,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Episodes.Count.Should().Be(remoteEpisode2.Episodes.Count);
+            qualifiedReports.First().RemoteGame.Episodes.Count.Should().Be(remoteEpisode2.Episodes.Count);
         }
 
         [Test]
@@ -322,7 +322,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            ((TorrentInfo)qualifiedReports.First().RemoteEpisode.Release).Seeders.Should().Be(torrentInfo2.Seeders);
+            ((TorrentInfo)qualifiedReports.First().RemoteGame.Release).Seeders.Should().Be(torrentInfo2.Seeders);
         }
 
         [Test]
@@ -349,7 +349,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            ((TorrentInfo)qualifiedReports.First().RemoteEpisode.Release).Peers.Should().Be(torrentInfo2.Peers);
+            ((TorrentInfo)qualifiedReports.First().RemoteGame.Release).Peers.Should().Be(torrentInfo2.Peers);
         }
 
         [Test]
@@ -377,7 +377,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            ((TorrentInfo)qualifiedReports.First().RemoteEpisode.Release).Peers.Should().Be(torrentInfo2.Peers);
+            ((TorrentInfo)qualifiedReports.First().RemoteGame.Release).Peers.Should().Be(torrentInfo2.Peers);
         }
 
         [Test]
@@ -406,7 +406,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            ((TorrentInfo)qualifiedReports.First().RemoteEpisode.Release).Should().Be(torrentInfo1);
+            ((TorrentInfo)qualifiedReports.First().RemoteGame.Release).Should().Be(torrentInfo1);
         }
 
         [Test]
@@ -426,7 +426,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Release.Should().Be(remoteEpisode1.Release);
+            qualifiedReports.First().RemoteGame.Release.Should().Be(remoteEpisode1.Release);
         }
 
         [Test]
@@ -455,7 +455,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            ((TorrentInfo)qualifiedReports.First().RemoteEpisode.Release).Should().Be(torrentInfo1);
+            ((TorrentInfo)qualifiedReports.First().RemoteGame.Release).Should().Be(torrentInfo1);
         }
 
         [Test]
@@ -469,7 +469,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.Add(new DownloadDecision(remoteEpisode2));
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.ParsedEpisodeInfo.Quality.Quality.Should().Be(Quality.UnverifiedRaw);
+            qualifiedReports.First().RemoteGame.ParsedGameInfo.Quality.Quality.Should().Be(Quality.UnverifiedRaw);
         }
 
         [Test]
@@ -483,9 +483,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.AddRange(new[] { new DownloadDecision(remoteEpisode1), new DownloadDecision(remoteEpisode2), new DownloadDecision(remoteEpisode3) });
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisode3);
-            qualifiedReports.Skip(1).First().RemoteEpisode.Should().Be(remoteEpisode1);
-            qualifiedReports.Last().RemoteEpisode.Should().Be(remoteEpisode2);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisode3);
+            qualifiedReports.Skip(1).First().RemoteGame.Should().Be(remoteEpisode1);
+            qualifiedReports.Last().RemoteGame.Should().Be(remoteEpisode2);
         }
 
         [Test]
@@ -500,10 +500,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             decisions.AddRange(new[] { new DownloadDecision(remoteEpisode1), new DownloadDecision(remoteEpisode2), new DownloadDecision(remoteEpisode3), new DownloadDecision(remoteEpisode4) });
 
             var qualifiedReports = Subject.PrioritizeDecisions(decisions);
-            qualifiedReports.First().RemoteEpisode.Should().Be(remoteEpisode4);
-            qualifiedReports.Skip(1).First().RemoteEpisode.Should().Be(remoteEpisode2);
-            qualifiedReports.Skip(2).First().RemoteEpisode.Should().Be(remoteEpisode1);
-            qualifiedReports.Last().RemoteEpisode.Should().Be(remoteEpisode3);
+            qualifiedReports.First().RemoteGame.Should().Be(remoteEpisode4);
+            qualifiedReports.Skip(1).First().RemoteGame.Should().Be(remoteEpisode2);
+            qualifiedReports.Skip(2).First().RemoteGame.Should().Be(remoteEpisode1);
+            qualifiedReports.Last().RemoteGame.Should().Be(remoteEpisode3);
         }
     }
 }

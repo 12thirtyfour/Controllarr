@@ -23,7 +23,7 @@ public class GameController : GameControllerWithSignalR
 
     [HttpGet]
     [Produces("application/json")]
-    public Results<Ok<List<EpisodeResource>>, BadRequest> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> gameIds, int? romFileId, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
+    public Results<Ok<List<GameResource>>, BadRequest> GetEpisodes(int? seriesId, int? seasonNumber, [FromQuery]List<int> gameIds, int? romFileId, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
     {
         var includeSeries = includeSubresources.Contains(EpisodeSubresource.Series);
         var includeRomFile = includeSubresources.Contains(EpisodeSubresource.RomFile);
@@ -101,7 +101,7 @@ public class GameController : GameControllerWithSignalR
 
     [RestPutById]
     [Consumes("application/json")]
-    public Ok<EpisodeResource> SetEpisodeMonitored([FromRoute] int id, [FromBody] EpisodeResource resource)
+    public Ok<GameResource> SetEpisodeMonitored([FromRoute] int id, [FromBody] GameResource resource)
     {
         var monitored = resource.Monitored;
         _episodeService.SetEpisodeMonitored(id, monitored);
@@ -119,7 +119,7 @@ public class GameController : GameControllerWithSignalR
 
     [HttpPut("monitor")]
     [Consumes("application/json")]
-    public Ok<List<EpisodeResource>> SetEpisodesMonitored([FromBody] EpisodesMonitoredResource resource, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
+    public Ok<List<GameResource>> SetEpisodesMonitored([FromBody] EpisodesMonitoredResource resource, [FromQuery] EpisodeSubresource[]? includeSubresources = null)
     {
         var includeImages = includeSubresources.Contains(EpisodeSubresource.Images);
 

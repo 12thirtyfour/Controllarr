@@ -25,8 +25,8 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         private Game _episode;
         private QualityProfile _profile;
         private ReleaseInfo _release;
-        private ParsedGameInfo _parsedEpisodeInfo;
-        private RemoteGame _remoteEpisode;
+        private ParsedGameInfo _parsedGameInfo;
+        private RemoteGame _remoteGame;
         private List<PendingRelease> _heldReleases;
 
         [SetUp]
@@ -54,18 +54,18 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _release = Builder<ReleaseInfo>.CreateNew().Build();
 
-            _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew()
+            _parsedGameInfo = Builder<ParsedGameInfo>.CreateNew()
                                                            .With(h => h.Quality = new QualityModel(Quality.UnverifiedRaw))
                                                            .With(h => h.ReleaseDate = null)
                                                            .Build();
 
-            _remoteEpisode = new RemoteGame();
-            _remoteEpisode.Episodes = new List<Game> { _episode };
-            _remoteEpisode.Series = _series;
-            _remoteEpisode.ParsedEpisodeInfo = _parsedEpisodeInfo;
-            _remoteEpisode.Release = _release;
+            _remoteGame = new RemoteGame();
+            _remoteGame.Episodes = new List<Game> { _episode };
+            _remoteGame.Series = _series;
+            _remoteGame.ParsedGameInfo = _parsedGameInfo;
+            _remoteGame.Release = _release;
 
-            _temporarilyRejected = new DownloadDecision(_remoteEpisode, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
+            _temporarilyRejected = new DownloadDecision(_remoteGame, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
 
             _heldReleases = new List<PendingRelease>();
 
@@ -100,14 +100,14 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
 
         private void GivenHeldRelease(QualityModel quality)
         {
-            var parsedEpisodeInfo = _parsedEpisodeInfo.JsonClone();
-            parsedEpisodeInfo.Quality = quality;
+            var parsedGameInfo = _parsedGameInfo.JsonClone();
+            parsedGameInfo.Quality = quality;
 
             var heldReleases = Builder<PendingRelease>.CreateListOfSize(1)
                                                    .All()
                                                    .With(h => h.PlatformId = _series.Id)
                                                    .With(h => h.Release = _release.JsonClone())
-                                                   .With(h => h.ParsedEpisodeInfo = parsedEpisodeInfo)
+                                                   .With(h => h.ParsedGameInfo = parsedGameInfo)
                                                    .Build();
 
             _heldReleases.AddRange(heldReleases);
@@ -121,10 +121,10 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         [Test]
         public void should_delete_if_the_grabbed_quality_is_the_same()
         {
-            GivenHeldRelease(_parsedEpisodeInfo.Quality);
+            GivenHeldRelease(_parsedGameInfo.Quality);
 
             InitializeReleases();
-            Subject.Handle(new GameGrabbedEvent(_remoteEpisode));
+            Subject.Handle(new GameGrabbedEvent(_remoteGame));
 
             VerifyDelete();
         }
@@ -135,7 +135,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
             GivenHeldRelease(new QualityModel(Quality.BetaProto));
 
             InitializeReleases();
-            Subject.Handle(new GameGrabbedEvent(_remoteEpisode));
+            Subject.Handle(new GameGrabbedEvent(_remoteGame));
 
             VerifyDelete();
         }
@@ -146,7 +146,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
             GivenHeldRelease(new QualityModel(Quality.NoIntroVerified));
 
             InitializeReleases();
-            Subject.Handle(new GameGrabbedEvent(_remoteEpisode));
+            Subject.Handle(new GameGrabbedEvent(_remoteGame));
 
             VerifyNoDelete();
         }

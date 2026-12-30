@@ -128,24 +128,24 @@ namespace Controllarr.Core.Download.Clients.FreeboxDownload
             return queueItems;
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
             return _proxy.AddTaskFromUrl(magnetLink,
-                                         GetDownloadDirectory(remoteEpisode).EncodeBase64(),
+                                         GetDownloadDirectory(remoteGame).EncodeBase64(),
                                          ToBePaused(),
-                                         ToBeQueuedFirst(remoteEpisode),
-                                         GetSeedRatio(remoteEpisode),
+                                         ToBeQueuedFirst(remoteGame),
+                                         GetSeedRatio(remoteGame),
                                          Settings);
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
             return _proxy.AddTaskFromFile(filename,
                                           fileContent,
-                                          GetDownloadDirectory(remoteEpisode).EncodeBase64(),
+                                          GetDownloadDirectory(remoteGame).EncodeBase64(),
                                           ToBePaused(),
-                                          ToBeQueuedFirst(remoteEpisode),
-                                          GetSeedRatio(remoteEpisode),
+                                          ToBeQueuedFirst(remoteGame),
+                                          GetSeedRatio(remoteGame),
                                           Settings);
         }
 
@@ -187,7 +187,7 @@ namespace Controllarr.Core.Download.Clients.FreeboxDownload
             }
         }
 
-        private string GetDownloadDirectory(RemoteGame remoteEpisode = null)
+        private string GetDownloadDirectory(RemoteGame remoteGame = null)
         {
             string destDir;
 
@@ -205,9 +205,9 @@ namespace Controllarr.Core.Download.Clients.FreeboxDownload
                 }
             }
 
-            if (remoteEpisode?.Release?.Title.IsNotNullOrWhiteSpace() ?? false)
+            if (remoteGame?.Release?.Title.IsNotNullOrWhiteSpace() ?? false)
             {
-                var folderName = FileNameBuilder.CleanFileName(remoteEpisode.Release.Title);
+                var folderName = FileNameBuilder.CleanFileName(remoteGame.Release.Title);
                 destDir = $"{destDir}/{folderName}";
             }
 
@@ -219,10 +219,10 @@ namespace Controllarr.Core.Download.Clients.FreeboxDownload
             return Settings.AddPaused;
         }
 
-        private bool ToBeQueuedFirst(RemoteGame remoteEpisode)
+        private bool ToBeQueuedFirst(RemoteGame remoteGame)
         {
-            if ((remoteEpisode.IsRecentEpisode() && Settings.RecentPriority == (int)FreeboxDownloadPriority.First) ||
-                (!remoteEpisode.IsRecentEpisode() && Settings.OlderPriority == (int)FreeboxDownloadPriority.First))
+            if ((remoteGame.IsRecentEpisode() && Settings.RecentPriority == (int)FreeboxDownloadPriority.First) ||
+                (!remoteGame.IsRecentEpisode() && Settings.OlderPriority == (int)FreeboxDownloadPriority.First))
             {
                 return true;
             }
@@ -230,14 +230,14 @@ namespace Controllarr.Core.Download.Clients.FreeboxDownload
             return false;
         }
 
-        private double? GetSeedRatio(RemoteGame remoteEpisode)
+        private double? GetSeedRatio(RemoteGame remoteGame)
         {
-            if (remoteEpisode.SeedConfiguration == null || remoteEpisode.SeedConfiguration.Ratio == null)
+            if (remoteGame.SeedConfiguration == null || remoteGame.SeedConfiguration.Ratio == null)
             {
                 return null;
             }
 
-            return remoteEpisode.SeedConfiguration.Ratio.Value * 100;
+            return remoteGame.SeedConfiguration.Ratio.Value * 100;
         }
     }
 }

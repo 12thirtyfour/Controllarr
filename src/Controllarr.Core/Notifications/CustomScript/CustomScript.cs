@@ -57,7 +57,7 @@ namespace Controllarr.Core.Notifications.CustomScript
         {
             var platform = message.Series;
             var remoteGame = message.Episode;
-            var releaseGroup = remoteGame.ParsedEpisodeInfo.ReleaseGroup;
+            var releaseGroup = remoteGame.ParsedGameInfo.ReleaseGroup;
             var regionNumber = remoteGame.Episodes.FirstOrDefault()?.RegionNumber ?? 0;
             var environmentVariables = new StringDictionary();
 
@@ -73,14 +73,14 @@ namespace Controllarr.Core.Notifications.CustomScript
             environmentVariables.Add("Controllarr_Release_Title", remoteGame.Release.Title);
             environmentVariables.Add("Controllarr_Release_Indexer", remoteGame.Release.Indexer ?? string.Empty);
             environmentVariables.Add("Controllarr_Release_Size", remoteGame.Release.Size.ToString());
-            environmentVariables.Add("Controllarr_Release_Quality", remoteGame.ParsedEpisodeInfo.Quality.Quality.Name);
-            environmentVariables.Add("Controllarr_Release_QualityVersion", remoteGame.ParsedEpisodeInfo.Quality.Revision.Version.ToString());
+            environmentVariables.Add("Controllarr_Release_Quality", remoteGame.ParsedGameInfo.Quality.Quality.Name);
+            environmentVariables.Add("Controllarr_Release_QualityVersion", remoteGame.ParsedGameInfo.Quality.Revision.Version.ToString());
             environmentVariables.Add("Controllarr_Release_ReleaseGroup", releaseGroup ?? string.Empty);
             environmentVariables.Add("Controllarr_Release_IndexerFlags", remoteGame.Release.IndexerFlags.ToString());
             environmentVariables.Add("Controllarr_Download_Client", message.DownloadClientName ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Client_Type", message.DownloadClientType ?? string.Empty);
             environmentVariables.Add("Controllarr_Download_Id", message.DownloadId ?? string.Empty);
-            environmentVariables.Add("Controllarr_Release_ReleaseType", remoteGame.ParsedEpisodeInfo.ReleaseType.ToString());
+            environmentVariables.Add("Controllarr_Release_ReleaseType", remoteGame.ParsedGameInfo.ReleaseType.ToString());
 
             ExecuteScript(environmentVariables);
         }

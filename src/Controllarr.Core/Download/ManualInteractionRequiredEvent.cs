@@ -13,7 +13,7 @@ namespace Controllarr.Core.Download
         public ManualInteractionRequiredEvent(TrackedDownload trackedDownload, GrabbedReleaseInfo release)
         {
             TrackedDownload = trackedDownload;
-            Episode = trackedDownload.RemoteEpisode;
+            Episode = trackedDownload.RemoteGame;
             Release = release;
         }
     }

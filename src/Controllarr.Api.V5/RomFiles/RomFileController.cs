@@ -21,7 +21,7 @@ using BadRequestException = Controllarr.Http.REST.BadRequestException;
 namespace Controllarr.Api.V5.RomFiles;
 
 [V5ApiController]
-public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, RomFile>,
+public class RomFileController : RestControllerWithSignalR<RomFileResource, RomFile>,
                              IHandle<RomFileAddedEvent>,
                              IHandle<RomFileDeletedEvent>
 {
@@ -43,7 +43,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
         _upgradableSpecification = upgradableSpecification;
     }
 
-    protected override EpisodeFileResource GetResourceById(int id)
+    protected override RomFileResource GetResourceById(int id)
     {
         var episodeFile = _mediaFileService.Get(id);
         var series = _seriesService.GetSeries(episodeFile.PlatformId);
@@ -55,7 +55,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 
     [HttpGet]
     [Produces("application/json")]
-    public Results<Ok<List<EpisodeFileResource>>, BadRequest> GetEpisodeFiles(int? seriesId, [FromQuery] List<int>? romFileIds)
+    public Results<Ok<List<RomFileResource>>, BadRequest> GetEpisodeFiles(int? seriesId, [FromQuery] List<int>? romFileIds)
     {
         if (!seriesId.HasValue && (romFileIds == null || !romFileIds.Any()))
         {
@@ -69,7 +69,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 
             if (files == null)
             {
-                return TypedResults.Ok(new List<EpisodeFileResource>());
+                return TypedResults.Ok(new List<RomFileResource>());
             }
 
             return TypedResults.Ok(files.ConvertAll(e => e.ToResource(series, _upgradableSpecification)));
@@ -90,7 +90,7 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 
     [RestPutById]
     [Consumes("application/json")]
-    public Results<Accepted<EpisodeFileResource>, NotFound> SetQuality([FromBody] EpisodeFileResource episodeFileResource)
+    public Results<Accepted<RomFileResource>, NotFound> SetQuality([FromBody] RomFileResource episodeFileResource)
     {
         var episodeFile = _mediaFileService.Get(episodeFileResource.Id);
         episodeFile.Quality = episodeFileResource.Quality;
@@ -156,17 +156,17 @@ public class RomFileController : RestControllerWithSignalR<EpisodeFileResource, 
 
     [HttpPut("bulk")]
     [Consumes("application/json")]
-    public Ok<List<EpisodeFileResource>> SetPropertiesBulk([FromBody] List<EpisodeFileResource> resources)
+    public Ok<List<RomFileResource>> SetPropertiesBulk([FromBody] List<RomFileResource> resources)
     {
         if (resources == null || resources.Count == 0)
         {
-            return TypedResults.Ok(new List<EpisodeFileResource>());
+            return TypedResults.Ok(new List<RomFileResource>());
         }
 
         var episodeFiles = _mediaFileService.GetFiles(resources.Select(r => r.Id));
         if (episodeFiles == null || episodeFiles.Count == 0)
         {
-            return TypedResults.Ok(new List<EpisodeFileResource>());
+            return TypedResults.Ok(new List<RomFileResource>());
         }
 
         var resourceById = resources.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());

@@ -87,7 +87,7 @@ namespace Controllarr.Core.DecisionEngine
             foreach (var report in reports)
             {
                 DownloadDecision decision = null;
-                ParsedGameInfo parsedEpisodeInfo = null;
+                ParsedGameInfo parsedGameInfo = null;
                 _logger.ProgressTrace("Processing release {0}/{1}", reportNumber, reports.Count);
                 _logger.Debug("Processing release '{0}' from '{1}'", report.Title, report.Indexer);
 
@@ -150,131 +150,131 @@ namespace Controllarr.Core.DecisionEngine
                         searchSeriesCompatible = true;
                     }
 
-                    parsedEpisodeInfo = TryParseRomRelease(report, searchCriteria, episodeLookup, searchSeriesCompatible, archiveId, pathOrTitle);
+                    parsedGameInfo = TryParseRomRelease(report, searchCriteria, episodeLookup, searchSeriesCompatible, archiveId, pathOrTitle);
 
-                    if (parsedEpisodeInfo == null)
+                    if (parsedGameInfo == null)
                     {
-                        parsedEpisodeInfo = Parser.Parser.ParseTitle(report.Title);
+                        parsedGameInfo = Parser.Parser.ParseTitle(report.Title);
 
-                        if (parsedEpisodeInfo == null || parsedEpisodeInfo.IsPossibleSpecialEpisode)
+                        if (parsedGameInfo == null || parsedGameInfo.IsPossibleSpecialEpisode)
                         {
-                            var specialEpisodeInfo = _parsingService.ParseSpecialEpisodeTitle(parsedEpisodeInfo, report.Title, report.CatalogId, 0, null, searchCriteria);
+                            var specialEpisodeInfo = _parsingService.ParseSpecialEpisodeTitle(parsedGameInfo, report.Title, report.CatalogId, 0, null, searchCriteria);
 
                             if (specialEpisodeInfo != null)
                             {
-                                parsedEpisodeInfo = specialEpisodeInfo;
+                                parsedGameInfo = specialEpisodeInfo;
                             }
                         }
 
-                        parsedEpisodeInfo ??= Parser.Parser.ParseSeasonTitle(report.Title);
+                        parsedGameInfo ??= Parser.Parser.ParseSeasonTitle(report.Title);
                     }
 
-                    if (parsedEpisodeInfo != null && !parsedEpisodeInfo.SeriesTitle.IsNullOrWhiteSpace())
+                    if (parsedGameInfo != null && !parsedGameInfo.SeriesTitle.IsNullOrWhiteSpace())
                     {
-                        var remoteEpisode = _parsingService.Map(parsedEpisodeInfo, report.CatalogId, 0, null, searchCriteria);
-                        remoteEpisode.Release = report;
-                        remoteEpisode.ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria);
-                        remoteEpisode.ParsedRomInfo = report.ParsedRomInfo;
+                        var remoteGame = _parsingService.Map(parsedGameInfo, report.CatalogId, 0, null, searchCriteria);
+                        remoteGame.Release = report;
+                        remoteGame.ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria);
+                        remoteGame.ParsedRomInfo = report.ParsedRomInfo;
 
-                        if (remoteEpisode.Series == null &&
+                        if (remoteGame.Series == null &&
                             searchCriteria?.Series != null &&
                             PlatformCompatibilityValidator.DetectPlatforms(report.Title)
                                 .Any(p => PlatformCompatibilityValidator.IsPlatformMatch(
                                     p,
                                     PlatformCompatibilityValidator.NormalizePlatformSlug(searchCriteria.Series.TitleSlug, searchCriteria.Series.Title))))
                         {
-                            remoteEpisode.Series = searchCriteria.Series;
+                            remoteGame.Series = searchCriteria.Series;
                         }
 
                         if (searchCriteria == null &&
-                            remoteEpisode.Series != null &&
-                            remoteEpisode.Episodes.Empty() &&
+                            remoteGame.Series != null &&
+                            remoteGame.Episodes.Empty() &&
                             _episodeService != null &&
-                            !parsedEpisodeInfo.FullSeason)
+                            !parsedGameInfo.FullSeason)
                         {
                             rssEpisodeLookups ??= new Dictionary<int, SearchEpisodeTitleLookup>();
-                            if (!rssEpisodeLookups.TryGetValue(remoteEpisode.Series.Id, out var rssLookup))
+                            if (!rssEpisodeLookups.TryGetValue(remoteGame.Series.Id, out var rssLookup))
                             {
-                                var platformEpisodes = _episodeService.GetEpisodeBySeries(remoteEpisode.Series.Id) ?? new List<Game>();
+                                var platformEpisodes = _episodeService.GetEpisodeBySeries(remoteGame.Series.Id) ?? new List<Game>();
                                 rssLookup = new SearchEpisodeTitleLookup(platformEpisodes);
-                                rssEpisodeLookups[remoteEpisode.Series.Id] = rssLookup;
+                                rssEpisodeLookups[remoteGame.Series.Id] = rssLookup;
                             }
 
                             var cleanRssTitle = CleanRomTitleForComparison(RomParser.ParseRomName(report.Title)?.GameTitle ?? report.Title);
-                            var matchedEp = rssLookup.FindMatch(cleanRssTitle, parsedEpisodeInfo.SeasonNumber);
+                            var matchedEp = rssLookup.FindMatch(cleanRssTitle, parsedGameInfo.SeasonNumber);
                             if (matchedEp == null)
                             {
                                 var cleanRawTitle = CleanRomTitleForComparison(report.Title);
                                 if (!string.Equals(cleanRawTitle, cleanRssTitle, StringComparison.Ordinal))
                                 {
-                                    matchedEp = rssLookup.FindMatch(cleanRawTitle, parsedEpisodeInfo.SeasonNumber);
+                                    matchedEp = rssLookup.FindMatch(cleanRawTitle, parsedGameInfo.SeasonNumber);
                                 }
                             }
 
                             if (matchedEp != null)
                             {
-                                remoteEpisode.Episodes = new List<Game> { matchedEp };
-                                parsedEpisodeInfo.SeasonNumber = matchedEp.RegionNumber;
-                                parsedEpisodeInfo.SeasonNumbers = new List<int> { matchedEp.RegionNumber };
-                                parsedEpisodeInfo.EpisodeNumbers = new[] { matchedEp.GameNumber };
-                                parsedEpisodeInfo.AbsoluteEpisodeNumbers = new[] { matchedEp.AbsoluteGameNumber ?? matchedEp.GameNumber };
+                                remoteGame.Episodes = new List<Game> { matchedEp };
+                                parsedGameInfo.SeasonNumber = matchedEp.RegionNumber;
+                                parsedGameInfo.SeasonNumbers = new List<int> { matchedEp.RegionNumber };
+                                parsedGameInfo.EpisodeNumbers = new[] { matchedEp.GameNumber };
+                                parsedGameInfo.AbsoluteEpisodeNumbers = new[] { matchedEp.AbsoluteGameNumber ?? matchedEp.GameNumber };
                             }
                         }
 
-                        if (remoteEpisode.Series == null)
+                        if (remoteGame.Series == null)
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownPlatform, "Unknown Platform"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnknownPlatform, "Unknown Platform"));
                         }
                         else if (IsPcInstallerOrNonRomAssetPack(report))
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release appears to be a PC installer or non-ROM asset pack"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release appears to be a PC installer or non-ROM asset pack"));
                         }
-                        else if (remoteEpisode.Episodes.Empty())
+                        else if (remoteGame.Episodes.Empty())
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Unable to identify correct game(s) using release name"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Unable to identify correct game(s) using release name"));
                         }
-                        else if ((!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
-                                 IsMismatchedRetailForHackOrTranslationSearch(report.Title, remoteEpisode.Episodes))
+                        else if ((!parsedGameInfo.FullSeason || remoteGame.Episodes.Count == 1) &&
+                                 IsMismatchedRetailForHackOrTranslationSearch(report.Title, remoteGame.Episodes))
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations slot"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Retail ROM release does not match ROM Hacks / Translations slot"));
                         }
                         else if (searchCriteria is not SeasonSearchCriteria &&
-                                 (!parsedEpisodeInfo.FullSeason || remoteEpisode.Episodes.Count == 1) &&
-                                 IsMismatchedExplicitRegion(report.Title, remoteEpisode.Episodes))
+                                 (!parsedGameInfo.FullSeason || remoteGame.Episodes.Count == 1) &&
+                                 IsMismatchedExplicitRegion(report.Title, remoteGame.Episodes))
                         {
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release region does not match target game region"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnknownGame, "Release region does not match target game region"));
                         }
                         else
                         {
-                            _aggregationService.Augment(remoteEpisode);
+                            _aggregationService.Augment(remoteGame);
 
-                            remoteEpisode.DownloadAllowed = remoteEpisode.Episodes.Any();
-                            decision = GetDecisionForReport(remoteEpisode, new ReleaseDecisionInformation(pushedRelease, searchCriteria));
+                            remoteGame.DownloadAllowed = remoteGame.Episodes.Any();
+                            decision = GetDecisionForReport(remoteGame, new ReleaseDecisionInformation(pushedRelease, searchCriteria));
                         }
                     }
 
                     if (searchCriteria != null)
                     {
-                        if (parsedEpisodeInfo == null)
+                        if (parsedGameInfo == null)
                         {
-                            parsedEpisodeInfo = new ParsedGameInfo
+                            parsedGameInfo = new ParsedGameInfo
                             {
                                 Languages = LanguageParser.ParseLanguages(report.Title),
                                 Quality = QualityParser.ParseQuality(report.Title)
                             };
                         }
 
-                        if (parsedEpisodeInfo.SeriesTitle.IsNullOrWhiteSpace())
+                        if (parsedGameInfo.SeriesTitle.IsNullOrWhiteSpace())
                         {
-                            var remoteEpisode = new RemoteGame
+                            var remoteGame = new RemoteGame
                             {
                                 Release = report,
                                 ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria),
-                                ParsedEpisodeInfo = parsedEpisodeInfo,
-                                Languages = parsedEpisodeInfo.Languages,
+                                ParsedGameInfo = parsedGameInfo,
+                                Languages = parsedGameInfo.Languages,
                             };
 
-                            decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.UnableToParse, "Unable to parse release"));
+                            decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.UnableToParse, "Unable to parse release"));
                         }
                     }
                 }
@@ -282,7 +282,7 @@ namespace Controllarr.Core.DecisionEngine
                 {
                     _logger.Error(e, "Couldn't process release.");
 
-                    var fallbackParsedInfo = parsedEpisodeInfo ?? new ParsedGameInfo
+                    var fallbackParsedInfo = parsedGameInfo ?? new ParsedGameInfo
                     {
                         ReleaseTitle = report.Title,
                         SeriesTitle = searchCriteria?.Series?.Title ?? report.Title,
@@ -290,16 +290,16 @@ namespace Controllarr.Core.DecisionEngine
                         Quality = QualityParser.ParseQuality(report.Title)
                     };
 
-                    var remoteEpisode = new RemoteGame
+                    var remoteGame = new RemoteGame
                     {
                         Release = report,
                         ReleaseSource = GetReleaseSource(pushedRelease, searchCriteria),
-                        ParsedEpisodeInfo = fallbackParsedInfo,
+                        ParsedGameInfo = fallbackParsedInfo,
                         Languages = fallbackParsedInfo.Languages,
                         Series = searchCriteria?.Series
                     };
 
-                    decision = new DownloadDecision(remoteEpisode, new DownloadRejection(DownloadRejectionReason.Error, "Unexpected error processing release"));
+                    decision = new DownloadDecision(remoteGame, new DownloadRejection(DownloadRejectionReason.Error, "Unexpected error processing release"));
                 }
 
                 reportNumber++;
@@ -1132,7 +1132,7 @@ namespace Controllarr.Core.DecisionEngine
             return false;
         }
 
-        private DownloadDecision GetDecisionForReport(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        private DownloadDecision GetDecisionForReport(RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
             List<DownloadRejection> reasons = null;
 
@@ -1140,7 +1140,7 @@ namespace Controllarr.Core.DecisionEngine
             {
                 foreach (var specification in specifications)
                 {
-                    var rejection = EvaluateSpec(specification, remoteEpisode, information);
+                    var rejection = EvaluateSpec(specification, remoteGame, information);
                     if (rejection != null)
                     {
                         reasons ??= new List<DownloadRejection>();
@@ -1154,14 +1154,14 @@ namespace Controllarr.Core.DecisionEngine
                 }
             }
 
-            return new DownloadDecision(remoteEpisode, reasons?.ToArray() ?? Array.Empty<DownloadRejection>());
+            return new DownloadDecision(remoteGame, reasons?.ToArray() ?? Array.Empty<DownloadRejection>());
         }
 
-        private DownloadRejection EvaluateSpec(IDownloadDecisionEngineSpecification spec, RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        private DownloadRejection EvaluateSpec(IDownloadDecisionEngineSpecification spec, RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
             try
             {
-                var result = spec.IsSatisfiedBy(remoteEpisode, information);
+                var result = spec.IsSatisfiedBy(remoteGame, information);
 
                 if (!result.Accepted)
                 {
@@ -1170,9 +1170,9 @@ namespace Controllarr.Core.DecisionEngine
             }
             catch (Exception e)
             {
-                e.Data.Add("report", remoteEpisode.Release.ToJson());
-                e.Data.Add("parsed", remoteEpisode.ParsedEpisodeInfo.ToJson());
-                _logger.Error(e, "Couldn't evaluate decision on {0}", remoteEpisode.Release.Title);
+                e.Data.Add("report", remoteGame.Release.ToJson());
+                e.Data.Add("parsed", remoteGame.ParsedGameInfo.ToJson());
+                _logger.Error(e, "Couldn't evaluate decision on {0}", remoteGame.Release.Title);
                 return new DownloadRejection(DownloadRejectionReason.DecisionError, $"{spec.GetType().Name}: {e.Message}");
             }
 

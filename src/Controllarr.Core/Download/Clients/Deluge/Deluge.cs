@@ -55,7 +55,7 @@ namespace Controllarr.Core.Download.Clients.Deluge
             }
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
             var actualHash = _proxy.AddTorrentFromMagnet(magnetLink, Settings);
 
@@ -64,14 +64,14 @@ namespace Controllarr.Core.Download.Clients.Deluge
                 throw new DownloadClientException("Deluge failed to add magnet " + magnetLink);
             }
 
-            _proxy.SetTorrentSeedingConfiguration(actualHash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(actualHash, remoteGame.SeedConfiguration, Settings);
 
             if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
                 _proxy.SetTorrentLabel(actualHash, Settings.RomCategory, Settings);
             }
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)DelugePriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)DelugePriority.First))
@@ -82,7 +82,7 @@ namespace Controllarr.Core.Download.Clients.Deluge
             return actualHash.ToUpper();
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
             var actualHash = _proxy.AddTorrentFromFile(filename, fileContent, Settings);
 
@@ -91,14 +91,14 @@ namespace Controllarr.Core.Download.Clients.Deluge
                 throw new DownloadClientException("Deluge failed to add torrent " + filename);
             }
 
-            _proxy.SetTorrentSeedingConfiguration(actualHash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(actualHash, remoteGame.SeedConfiguration, Settings);
 
             if (Settings.RomCategory.IsNotNullOrWhiteSpace())
             {
                 _proxy.SetTorrentLabel(actualHash, Settings.RomCategory, Settings);
             }
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)DelugePriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)DelugePriority.First))

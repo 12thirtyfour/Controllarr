@@ -21,7 +21,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
     {
         private Platform _series;
         private Game _episode;
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         private Platform _otherSeries;
         private Game _otherEpisode;
@@ -58,10 +58,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
             _releaseInfo = Builder<ReleaseInfo>.CreateNew()
                                                .Build();
 
-            _remoteEpisode = Builder<RemoteGame>.CreateNew()
+            _remoteGame = Builder<RemoteGame>.CreateNew()
                                                    .With(r => r.Series = _series)
                                                    .With(r => r.Episodes = new List<Game> { _episode })
-                                                   .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
+                                                   .With(r => r.ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
                                                    .Build();
         }
 
@@ -74,9 +74,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
 
         private void GivenPendingQueue(IEnumerable<RemoteGame> remoteEpisodes)
         {
-            var queue = remoteEpisodes.Select(remoteEpisode => new Queue.Queue
+            var queue = remoteEpisodes.Select(remoteGame => new Queue.Queue
             {
-                RemoteEpisode = remoteEpisode
+                RemoteGame = remoteGame
             });
 
             Mocker.GetMock<IPendingReleaseService>()
@@ -89,7 +89,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
         {
             GivenEmptyPendingQueue();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
 
             Mocker.GetMock<IPendingReleaseService>()
                 .Verify(s => s.GetPendingQueue(), Times.Once);
@@ -98,11 +98,11 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
         [Test]
         public void should_return_true_when_not_pushed_release()
         {
-            _remoteEpisode.ReleaseSource = ReleaseSourceType.Rss;
+            _remoteGame.ReleaseSource = ReleaseSourceType.Rss;
 
             GivenEmptyPendingQueue();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
 
             Mocker.GetMock<IPendingReleaseService>()
                 .Verify(s => s.GetPendingQueue(), Times.Never);
@@ -119,7 +119,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteGame
+                        RemoteGame = new RemoteGame
                         {
                             Series = _otherSeries,
                             Episodes = new List<Game> { _otherEpisode }
@@ -127,7 +127,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                     }
                 });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
 
             Mocker.GetMock<IPendingReleaseService>()
                 .Verify(s => s.GetPendingQueue(), Times.Once);
@@ -146,7 +146,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteGame
+                        RemoteGame = new RemoteGame
                         {
                             Series = _series,
                             Episodes = new List<Game> { _otherEpisode }
@@ -154,7 +154,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                     }
                 });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
 
             Mocker.GetMock<IPendingReleaseService>()
                 .Verify(s => s.GetPendingQueue(), Times.Once);
@@ -171,7 +171,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                 {
                     new()
                     {
-                        RemoteEpisode = new RemoteGame
+                        RemoteGame = new RemoteGame
                         {
                             Series = _series,
                             Episodes = new List<Game> { _episode }
@@ -179,7 +179,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
                     }
                 });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
 
             Mocker.GetMock<IPendingReleaseService>()
                 .Verify(s => s.GetPendingQueue(), Times.Once);

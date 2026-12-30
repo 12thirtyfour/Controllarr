@@ -26,8 +26,8 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
         private Game _episode;
         private QualityProfile _profile;
         private ReleaseInfo _release;
-        private ParsedGameInfo _parsedEpisodeInfo;
-        private RemoteGame _remoteEpisode;
+        private ParsedGameInfo _parsedGameInfo;
+        private RemoteGame _remoteGame;
         private List<PendingRelease> _heldReleases;
 
         [SetUp]
@@ -55,18 +55,18 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             _release = Builder<ReleaseInfo>.CreateNew().Build();
 
-            _parsedEpisodeInfo = Builder<ParsedGameInfo>.CreateNew()
+            _parsedGameInfo = Builder<ParsedGameInfo>.CreateNew()
                 .With(p => p.Quality = new QualityModel(Quality.UnverifiedRaw))
                 .With(p => p.ReleaseDate = null)
                 .Build();
 
-            _remoteEpisode = new RemoteGame();
-            _remoteEpisode.Episodes = new List<Game> { _episode };
-            _remoteEpisode.Series = _series;
-            _remoteEpisode.ParsedEpisodeInfo = _parsedEpisodeInfo;
-            _remoteEpisode.Release = _release;
+            _remoteGame = new RemoteGame();
+            _remoteGame.Episodes = new List<Game> { _episode };
+            _remoteGame.Series = _series;
+            _remoteGame.ParsedGameInfo = _parsedGameInfo;
+            _remoteGame.Release = _release;
 
-            _temporarilyRejected = new DownloadDecision(_remoteEpisode, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
+            _temporarilyRejected = new DownloadDecision(_remoteGame, new DownloadRejection(DownloadRejectionReason.MinimumAgeDelay, "Temp Rejected", RejectionType.Temporary));
 
             _heldReleases = new List<PendingRelease>();
 
@@ -92,7 +92,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
 
             Mocker.GetMock<IParsingService>()
                 .Setup(s => s.Map(It.IsAny<ParsedGameInfo>(), _series))
-                .Returns(_remoteEpisode);
+                .Returns(_remoteGame);
 
             Mocker.GetMock<IPrioritizeDownloadDecision>()
                   .Setup(s => s.PrioritizeDecisions(It.IsAny<List<DownloadDecision>>()))
@@ -111,7 +111,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
                                                    .With(h => h.Title = title)
                                                    .With(h => h.Release = release)
                                                    .With(h => h.Reason = reason)
-                                                   .With(h => h.ParsedEpisodeInfo = _parsedEpisodeInfo)
+                                                   .With(h => h.ParsedGameInfo = _parsedGameInfo)
                                                    .Build();
 
             _heldReleases.AddRange(heldReleases);

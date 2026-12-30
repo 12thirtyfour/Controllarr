@@ -22,7 +22,7 @@ public class PlatformFolderAsRootFolderValidator : PropertyValidator
             return true;
         }
 
-        if (context.InstanceToValidate is not SeriesResource seriesResource)
+        if (context.InstanceToValidate is not PlatformResource seriesResource)
         {
             return true;
         }

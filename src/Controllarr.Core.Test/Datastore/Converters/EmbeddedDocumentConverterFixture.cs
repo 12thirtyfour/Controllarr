@@ -11,13 +11,13 @@ namespace Controllarr.Core.Test.Datastore.Converters
     [TestFixture]
     public class EmbeddedDocumentConverterFixture : CoreTest
     {
-        private static string Serialize(ParsedGameInfo parsedEpisodeInfo)
+        private static string Serialize(ParsedGameInfo parsedGameInfo)
         {
             var converter = new EmbeddedDocumentConverter<ParsedGameInfo>();
             var parameter = new Mock<IDbDataParameter>();
             parameter.SetupProperty(p => p.Value);
 
-            converter.SetValue(parameter.Object, parsedEpisodeInfo);
+            converter.SetValue(parameter.Object, parsedGameInfo);
 
             return (string)parameter.Object.Value;
         }
@@ -30,14 +30,14 @@ namespace Controllarr.Core.Test.Datastore.Converters
         [Test]
         public void should_round_trip_season_numbers_for_a_multi_season_pack()
         {
-            var parsedEpisodeInfo = new ParsedGameInfo
+            var parsedGameInfo = new ParsedGameInfo
             {
                 SeriesTitle = "Series Title",
                 SeasonNumbers = [1, 2, 3],
                 FullSeason = true
             };
 
-            var json = Serialize(parsedEpisodeInfo);
+            var json = Serialize(parsedGameInfo);
             var result = Deserialize(json);
 
             result.SeasonNumbers.Should().Equal(1, 2, 3);

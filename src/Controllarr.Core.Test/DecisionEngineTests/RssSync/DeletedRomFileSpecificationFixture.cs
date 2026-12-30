@@ -60,14 +60,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
             _parseResultMulti = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = doubleEpisodeList
             };
 
             _parseResultSingle = new RemoteGame
             {
                 Series = fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)) },
                 Episodes = singleEpisodeList
             };
 

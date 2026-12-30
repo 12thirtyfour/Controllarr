@@ -46,7 +46,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = seriesPinned,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "PinnedRev", Version = "1.0" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -54,7 +54,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = seriesLatest,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevB" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -62,7 +62,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = seriesInitial,
                 ParsedRomInfo = new ParsedRomInfo { Revision = null }, // no revision means initial release
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
         }
@@ -72,9 +72,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var otherDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionPinned.RemoteEpisode.Series,
+                Series = _decisionPinned.RemoteGame.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "OtherRev" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -87,9 +87,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var olderDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
+                Series = _decisionLatestRev.RemoteGame.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevA" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -101,9 +101,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var laterDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionInitialRelease.RemoteEpisode.Series,
+                Series = _decisionInitialRelease.RemoteGame.Series,
                 ParsedRomInfo = new ParsedRomInfo { Revision = "RevA" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -121,14 +121,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 CollectionStrategy = CollectionStrategy.OneGameOneRom,
                 RevisionPreference = RevisionPreference.LatestRevision,
                 PinnedVersion = "1.1",
-                QualityProfile = _decisionLatestRev.RemoteEpisode.Series.QualityProfile
+                QualityProfile = _decisionLatestRev.RemoteGame.Series.QualityProfile
             };
 
             var betaDecision = new DownloadDecision(new RemoteGame
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { DumpTags = new List<string> { "Beta" }, ReleaseTitle = "Game (USA) (Beta).sfc" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -136,7 +136,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { ReleaseTitle = "Game (USA).sfc" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -144,7 +144,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             {
                 Series = series,
                 ParsedRomInfo = new ParsedRomInfo { Version = "1.1", ReleaseTitle = "Game (USA) (v1.1).sfc" },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
@@ -165,22 +165,22 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var httpDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Http }
             });
 
             var usenetDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Usenet }
             });
 
             var torrentDecision = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.Unknown) },
                 Release = new ReleaseInfo { DownloadProtocol = DownloadProtocol.Torrent }
             });
 
@@ -194,8 +194,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var noIntro1G1R = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -206,8 +206,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var goodSnes = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -218,8 +218,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var allInOne = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -237,8 +237,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             var directDownload = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {
@@ -250,8 +250,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             var dynamicCompress = new DownloadDecision(new RemoteGame
             {
-                Series = _decisionLatestRev.RemoteEpisode.Series,
-                ParsedEpisodeInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
+                Series = _decisionLatestRev.RemoteGame.Series,
+                ParsedGameInfo = new ParsedGameInfo { FullSeason = true, Quality = new QualityModel(Quality.Unknown) },
                 ParsedRomInfo = new ParsedRomInfo { IsFullSetArchive = true },
                 Release = new ReleaseInfo
                 {

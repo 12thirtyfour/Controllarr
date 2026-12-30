@@ -22,13 +22,13 @@ namespace Controllarr.Core.Download.Aggregation.Aggregators
             _logger = logger;
         }
 
-        public RemoteGame Aggregate(RemoteGame remoteEpisode)
+        public RemoteGame Aggregate(RemoteGame remoteGame)
         {
-            var parsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo;
-            var releaseInfo = remoteEpisode.Release;
-            var languages = parsedEpisodeInfo.Languages;
-            var series = remoteEpisode.Series;
-            var releaseTokens = parsedEpisodeInfo.ReleaseTokens ?? parsedEpisodeInfo.ReleaseTitle;
+            var parsedGameInfo = remoteGame.ParsedGameInfo;
+            var releaseInfo = remoteGame.Release;
+            var languages = parsedGameInfo.Languages;
+            var series = remoteGame.Series;
+            var releaseTokens = parsedGameInfo.ReleaseTokens ?? parsedGameInfo.ReleaseTitle;
             var normalizedReleaseTokens = Parser.Parser.NormalizeEpisodeTitle(releaseTokens);
             var languagesToRemove = new List<Language>();
 
@@ -36,9 +36,9 @@ namespace Controllarr.Core.Download.Aggregation.Aggregators
             {
                 _logger.Debug("Unable to aggregate languages, using parsed values: {0}", string.Join(", ", languages.ToList()));
 
-                remoteEpisode.Languages = releaseInfo != null && releaseInfo.Languages.Any() ? releaseInfo.Languages : languages;
+                remoteGame.Languages = releaseInfo != null && releaseInfo.Languages.Any() ? releaseInfo.Languages : languages;
 
-                return remoteEpisode;
+                return remoteGame;
             }
 
             if (releaseInfo != null && releaseInfo.Languages.Any())
@@ -48,10 +48,10 @@ namespace Controllarr.Core.Download.Aggregation.Aggregators
                 // Use languages from release (given by indexer or user) if available
                 languages = releaseInfo.Languages;
             }
-            else if (parsedEpisodeInfo?.FullSeason != true && remoteEpisode.Episodes.Count <= 25)
+            else if (parsedGameInfo?.FullSeason != true && remoteGame.Episodes.Count <= 25)
             {
                 // Exclude any languages that are part of the episode title, if the episode title is in the release tokens (falls back to release title)
-                foreach (var episode in remoteEpisode.Episodes)
+                foreach (var episode in remoteGame.Episodes)
                 {
                     var episodeTitleLanguage = LanguageParser.ParseLanguages(episode.Title);
 
@@ -132,9 +132,9 @@ namespace Controllarr.Core.Download.Aggregation.Aggregators
 
             _logger.Debug("Selected languages: {0}", string.Join(", ", languages.ToList()));
 
-            remoteEpisode.Languages = languages;
+            remoteGame.Languages = languages;
 
-            return remoteEpisode;
+            return remoteGame;
         }
     }
 }

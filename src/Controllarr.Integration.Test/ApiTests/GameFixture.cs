@@ -10,7 +10,7 @@ namespace Controllarr.Integration.Test.ApiTests
     [TestFixture]
     public class GameFixture : IntegrationTest
     {
-        private SeriesResource _series;
+        private PlatformResource _series;
 
         [SetUp]
         public void Setup()
@@ -18,7 +18,7 @@ namespace Controllarr.Integration.Test.ApiTests
             _series = GivenSeriesWithEpisodes();
         }
 
-        private SeriesResource GivenSeriesWithEpisodes()
+        private PlatformResource GivenSeriesWithEpisodes()
         {
             var newSeries = Series.Lookup("archer").Single(c => c.CatalogId == 110381);
 

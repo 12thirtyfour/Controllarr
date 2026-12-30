@@ -32,12 +32,12 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
                                                     .With(h => h.Title = "Drone.S01E01.HDTV")
                                                     .Build();
 
-            var remoteEpisode = BuildRemoteEpisode();
+            var remoteGame = BuildRemoteEpisode();
 
             _trackedDownload = Builder<TrackedDownload>.CreateNew()
                     .With(c => c.State = TrackedDownloadState.Downloading)
                     .With(c => c.DownloadItem = completed)
-                    .With(c => c.RemoteEpisode = remoteEpisode)
+                    .With(c => c.RemoteGame = remoteGame)
                     .Build();
 
             Mocker.GetMock<IDownloadClient>()
@@ -58,7 +58,7 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
 
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.GetSeries("Drone.S01E01.HDTV"))
-                  .Returns(remoteEpisode.Series);
+                  .Returns(remoteGame.Series);
         }
 
         private RemoteGame BuildRemoteEpisode()
@@ -81,7 +81,7 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
         {
             Mocker.GetMock<IParsingService>()
                   .Setup(s => s.GetSeries(It.IsAny<string>()))
-                  .Returns(_trackedDownload.RemoteEpisode.Series);
+                  .Returns(_trackedDownload.RemoteGame.Series);
         }
 
         private void GivenABadlyNamedDownload()
@@ -204,7 +204,7 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
             var resolvedPlatform = new Platform { Id = 12, Title = "Super Nintendo Entertainment System", TitleSlug = "snes" };
 
             _trackedDownload.DownloadItem.Category = "roms";
-            _trackedDownload.RemoteEpisode = null;
+            _trackedDownload.RemoteGame = null;
             GivenNoGrabbedHistory();
 
             Mocker.GetMock<IParsingService>()
@@ -218,8 +218,8 @@ namespace Controllarr.Core.Test.Download.CompletedDownloadServiceTests
             Subject.Check(_trackedDownload);
 
             AssertReadyToImport();
-            _trackedDownload.RemoteEpisode.Should().NotBeNull();
-            _trackedDownload.RemoteEpisode.Series.Should().Be(resolvedPlatform);
+            _trackedDownload.RemoteGame.Should().NotBeNull();
+            _trackedDownload.RemoteGame.Series.Should().Be(resolvedPlatform);
         }
 
         private void AssertNotReadyToImport()

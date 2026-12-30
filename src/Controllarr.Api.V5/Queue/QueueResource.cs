@@ -14,8 +14,8 @@ namespace Controllarr.Api.V5.Queue
         public int? SeriesId { get; set; }
         public IEnumerable<int> GameIds { get; set; } = [];
         public List<int> SeasonNumbers { get; set; } = [];
-        public SeriesResource? Series { get; set; }
-        public List<EpisodeResource>? Games { get; set; }
+        public PlatformResource? Series { get; set; }
+        public List<GameResource>? Games { get; set; }
         public List<Language> Languages { get; set; } = [];
         public QualityModel Quality { get; set; } = new(Controllarr.Core.Qualities.Quality.Unknown);
         public decimal Size { get; set; }
@@ -47,7 +47,7 @@ namespace Controllarr.Api.V5.Queue
     {
         public static QueueResource ToResource(this Controllarr.Core.Queue.Queue model, bool includeSeries, bool includeEpisodes)
         {
-            var isFullSet = (model.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) || (model.Episodes?.Count ?? 0) > 50;
+            var isFullSet = (model.RemoteGame?.ParsedGameInfo?.FullSeason ?? false) || (model.Episodes?.Count ?? 0) > 50;
 
             return new QueueResource
             {

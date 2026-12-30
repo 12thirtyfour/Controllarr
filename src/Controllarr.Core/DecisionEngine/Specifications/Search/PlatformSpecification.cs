@@ -16,10 +16,10 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Default;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
-            var title = remoteEpisode.Release?.Title;
-            var candidatePath = remoteEpisode.Release?.Origin ?? remoteEpisode.Release?.DownloadUrl;
+            var title = remoteGame.Release?.Title;
+            var candidatePath = remoteGame.Release?.Origin ?? remoteGame.Release?.DownloadUrl;
 
             if (PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(title) ||
                 PlatformCompatibilityValidator.IsPcOrNonConsoleRelease(candidatePath))
@@ -37,16 +37,16 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
 
             _logger.Debug("Checking if platform matches searched platform");
 
-            if (remoteEpisode.Series.Id != searchCriteria.Series.Id)
+            if (remoteGame.Series.Id != searchCriteria.Series.Id)
             {
-                _logger.Debug("Platform {0} does not match {1}", remoteEpisode.Series, searchCriteria.Series);
+                _logger.Debug("Platform {0} does not match {1}", remoteGame.Series, searchCriteria.Series);
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.WrongPlatform, "Wrong platform");
             }
 
-            var platformSlug = searchCriteria.Series?.TitleSlug ?? remoteEpisode.Series?.TitleSlug;
-            var platformName = searchCriteria.Series?.Title ?? remoteEpisode.Series?.Title;
-            var format = remoteEpisode.Release?.Container;
-            var archiveId = PlatformCompatibilityValidator.ExtractArchiveId(remoteEpisode.Release?.InfoUrl);
+            var platformSlug = searchCriteria.Series?.TitleSlug ?? remoteGame.Series?.TitleSlug;
+            var platformName = searchCriteria.Series?.Title ?? remoteGame.Series?.Title;
+            var format = remoteGame.Release?.Container;
+            var archiveId = PlatformCompatibilityValidator.ExtractArchiveId(remoteGame.Release?.InfoUrl);
 
             if (!string.IsNullOrWhiteSpace(platformSlug))
             {

@@ -55,8 +55,8 @@ namespace Controllarr.Integration.Test
         public ClientBase<RootFolderResource> RootFolders;
         public PlatformClient Series;
         public ClientBase<TagResource> Tags;
-        public ClientBase<EpisodeResource> WantedMissing;
-        public ClientBase<EpisodeResource> WantedCutoffUnmet;
+        public ClientBase<GameResource> WantedMissing;
+        public ClientBase<GameResource> WantedCutoffUnmet;
         public QueueClient Queue;
 
         private List<SignalRMessage> _signalRReceived;
@@ -120,8 +120,8 @@ namespace Controllarr.Integration.Test
             RootFolders = new ClientBase<RootFolderResource>(RestClient, ApiKey);
             Series = new PlatformClient(RestClient, ApiKey);
             Tags = new ClientBase<TagResource>(RestClient, ApiKey);
-            WantedMissing = new ClientBase<EpisodeResource>(RestClient, ApiKey, "wanted/missing");
-            WantedCutoffUnmet = new ClientBase<EpisodeResource>(RestClient, ApiKey, "wanted/cutoff");
+            WantedMissing = new ClientBase<GameResource>(RestClient, ApiKey, "wanted/missing");
+            WantedCutoffUnmet = new ClientBase<GameResource>(RestClient, ApiKey, "wanted/cutoff");
             Queue = new QueueClient(RestClient, ApiKey);
         }
 
@@ -236,7 +236,7 @@ namespace Controllarr.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        public SeriesResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
+        public PlatformResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
         {
             var result = Series.All().FirstOrDefault(v => v.CatalogId == tvdbId);
 
@@ -295,7 +295,7 @@ namespace Controllarr.Integration.Test
             }
         }
 
-        public EpisodeFileResource EnsureEpisodeFile(SeriesResource series, int season, int episode, Quality quality)
+        public RomFileResource EnsureEpisodeFile(PlatformResource series, int season, int episode, Quality quality)
         {
             var result = Episodes.GetEpisodesInSeries(series.Id).Single(v => v.SeasonNumber == season && v.EpisodeNumber == episode);
 

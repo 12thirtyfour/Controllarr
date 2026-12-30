@@ -195,12 +195,12 @@ namespace Controllarr.Core.Download.Clients.Transmission
             };
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
             _proxy.AddTorrentFromUrl(magnetLink, GetDownloadDirectory(), Settings);
-            _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(hash, remoteGame.SeedConfiguration, Settings);
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)TransmissionPriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)TransmissionPriority.First))
@@ -211,12 +211,12 @@ namespace Controllarr.Core.Download.Clients.Transmission
             return hash;
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
             _proxy.AddTorrentFromData(fileContent, GetDownloadDirectory(), Settings);
-            _proxy.SetTorrentSeedingConfiguration(hash, remoteEpisode.SeedConfiguration, Settings);
+            _proxy.SetTorrentSeedingConfiguration(hash, remoteGame.SeedConfiguration, Settings);
 
-            var isRecentEpisode = remoteEpisode.IsRecentEpisode();
+            var isRecentEpisode = remoteGame.IsRecentEpisode();
 
             if ((isRecentEpisode && Settings.RecentRomPriority == (int)TransmissionPriority.First) ||
                 (!isRecentEpisode && Settings.OlderRomPriority == (int)TransmissionPriority.First))

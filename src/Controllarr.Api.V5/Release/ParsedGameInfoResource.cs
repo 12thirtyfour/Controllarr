@@ -38,39 +38,39 @@ public class ParsedEpisodeInfoResource : ParsedGameInfoResource
 
 public static class ParsedGameInfoResourceMapper
 {
-    public static ParsedEpisodeInfoResource? ToResource(this ParsedGameInfo? parsedEpisodeInfo)
+    public static ParsedEpisodeInfoResource? ToResource(this ParsedGameInfo? parsedGameInfo)
     {
-        if (parsedEpisodeInfo == null)
+        if (parsedGameInfo == null)
         {
             return null;
         }
 
         return new ParsedEpisodeInfoResource
         {
-            ReleaseTitle = parsedEpisodeInfo.ReleaseTitle,
-            PlatformTitle = parsedEpisodeInfo.SeriesTitle,
-            PlatformTitleInfo = parsedEpisodeInfo.SeriesTitleInfo,
-            Quality = parsedEpisodeInfo.Quality,
-            ReleaseGroup = parsedEpisodeInfo.ReleaseGroup,
-            ReleaseHash = parsedEpisodeInfo.ReleaseHash,
-            FullSeason = parsedEpisodeInfo.FullSeason,
-            IsPartialSeason = parsedEpisodeInfo.IsPartialSeason,
-            IsMultiSeason = parsedEpisodeInfo.IsMultiSeason,
-            IsSeasonExtra = parsedEpisodeInfo.IsSeasonExtra,
-            SeasonNumber = parsedEpisodeInfo.SeasonNumber,
-            SeasonNumbers = parsedEpisodeInfo.SeasonNumbers,
-            SeasonPart = parsedEpisodeInfo.SeasonPart,
-            ReleaseDate = parsedEpisodeInfo.ReleaseDate,
-            GameNumbers = parsedEpisodeInfo.EpisodeNumbers,
-            AbsoluteGameNumbers = parsedEpisodeInfo.AbsoluteEpisodeNumbers,
-            SpecialAbsoluteGameNumbers = parsedEpisodeInfo.SpecialAbsoluteEpisodeNumbers,
-            Languages = parsedEpisodeInfo.Languages,
-            ReleaseTokens = parsedEpisodeInfo.ReleaseTokens,
-            IsDaily = parsedEpisodeInfo.IsDaily,
-            IsAbsoluteNumbering = parsedEpisodeInfo.IsAbsoluteNumbering,
-            IsPossibleSpecialGame = parsedEpisodeInfo.IsPossibleSpecialEpisode,
-            IsPossibleSceneSeasonSpecial = parsedEpisodeInfo.IsPossibleSceneSeasonSpecial,
-            Special = parsedEpisodeInfo.Special,
+            ReleaseTitle = parsedGameInfo.ReleaseTitle,
+            PlatformTitle = parsedGameInfo.SeriesTitle,
+            PlatformTitleInfo = parsedGameInfo.SeriesTitleInfo,
+            Quality = parsedGameInfo.Quality,
+            ReleaseGroup = parsedGameInfo.ReleaseGroup,
+            ReleaseHash = parsedGameInfo.ReleaseHash,
+            FullSeason = parsedGameInfo.FullSeason,
+            IsPartialSeason = parsedGameInfo.IsPartialSeason,
+            IsMultiSeason = parsedGameInfo.IsMultiSeason,
+            IsSeasonExtra = parsedGameInfo.IsSeasonExtra,
+            SeasonNumber = parsedGameInfo.SeasonNumber,
+            SeasonNumbers = parsedGameInfo.SeasonNumbers,
+            SeasonPart = parsedGameInfo.SeasonPart,
+            ReleaseDate = parsedGameInfo.ReleaseDate,
+            GameNumbers = parsedGameInfo.EpisodeNumbers,
+            AbsoluteGameNumbers = parsedGameInfo.AbsoluteEpisodeNumbers,
+            SpecialAbsoluteGameNumbers = parsedGameInfo.SpecialAbsoluteEpisodeNumbers,
+            Languages = parsedGameInfo.Languages,
+            ReleaseTokens = parsedGameInfo.ReleaseTokens,
+            IsDaily = parsedGameInfo.IsDaily,
+            IsAbsoluteNumbering = parsedGameInfo.IsAbsoluteNumbering,
+            IsPossibleSpecialGame = parsedGameInfo.IsPossibleSpecialEpisode,
+            IsPossibleSceneSeasonSpecial = parsedGameInfo.IsPossibleSceneSeasonSpecial,
+            Special = parsedGameInfo.Special,
         };
     }
 }

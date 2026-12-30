@@ -30,15 +30,15 @@ namespace Controllarr.Api.V3.Parse
                 return null;
             }
 
-            var parsedEpisodeInfo = path.IsNotNullOrWhiteSpace() ? Parser.ParsePath(path) : Parser.ParseTitle(title);
+            var parsedGameInfo = path.IsNotNullOrWhiteSpace() ? Parser.ParsePath(path) : Parser.ParseTitle(title);
 
             // Try to parse a season title if previous parsing failed and we're not dealing with a path.
-            if (parsedEpisodeInfo == null && path.IsNullOrWhiteSpace())
+            if (parsedGameInfo == null && path.IsNullOrWhiteSpace())
             {
-                parsedEpisodeInfo = Parser.ParseSeasonTitle(title);
+                parsedGameInfo = Parser.ParseSeasonTitle(title);
             }
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
                 return new ParseResource
                 {
@@ -46,19 +46,19 @@ namespace Controllarr.Api.V3.Parse
                 };
             }
 
-            var remoteEpisode = _parsingService.Map(parsedEpisodeInfo, 0, 0, null);
+            var remoteGame = _parsingService.Map(parsedGameInfo, 0, 0, null);
 
-            if (remoteEpisode != null)
+            if (remoteGame != null)
             {
-                _aggregationService.Augment(remoteEpisode);
+                _aggregationService.Augment(remoteGame);
 
                 return new ParseResource
                 {
                     Title = title,
-                    ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.ToResource(),
-                    Series = remoteEpisode.Series.ToResource(),
-                    Episodes = remoteEpisode.Episodes.ToResource(),
-                    Languages = remoteEpisode.Languages
+                    ParsedGameInfo = remoteGame.ParsedGameInfo.ToResource(),
+                    Series = remoteGame.Series.ToResource(),
+                    Episodes = remoteGame.Episodes.ToResource(),
+                    Languages = remoteGame.Languages
                 };
             }
             else
@@ -66,7 +66,7 @@ namespace Controllarr.Api.V3.Parse
                 return new ParseResource
                 {
                     Title = title,
-                    ParsedEpisodeInfo = parsedEpisodeInfo.ToResource()
+                    ParsedGameInfo = parsedGameInfo.ToResource()
                 };
             }
         }

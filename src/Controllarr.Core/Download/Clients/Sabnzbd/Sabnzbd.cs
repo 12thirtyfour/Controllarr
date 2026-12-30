@@ -37,16 +37,16 @@ namespace Controllarr.Core.Download.Clients.Sabnzbd
         // patch can be a number (releases) or 'x' (git)
         private static readonly Regex VersionRegex = new Regex(@"(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+|x)", RegexOptions.Compiled);
 
-        protected override string AddFromNzbFile(RemoteGame remoteEpisode, string filename, byte[] fileContent)
+        protected override string AddFromNzbFile(RemoteGame remoteGame, string filename, byte[] fileContent)
         {
             var category = Settings.RomCategory;
-            var priority = remoteEpisode.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority;
+            var priority = remoteGame.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority;
 
             var response = _proxy.DownloadNzb(fileContent, filename, category, priority, Settings);
 
             if (response == null || response.Ids.Empty())
             {
-                throw new DownloadClientRejectedReleaseException(remoteEpisode.Release, "SABnzbd rejected the NZB for an unknown reason");
+                throw new DownloadClientRejectedReleaseException(remoteGame.Release, "SABnzbd rejected the NZB for an unknown reason");
             }
 
             return response.Ids.First();

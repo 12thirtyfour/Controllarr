@@ -151,7 +151,7 @@ namespace Controllarr.Core.History
                 {
                     EventType = GameHistoryEventType.Grabbed,
                     Date = DateTime.UtcNow,
-                    Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
+                    Quality = message.Episode.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
                     PlatformId = message.Episode.Series?.Id ?? 0,
                     GameId = 0,
@@ -161,7 +161,7 @@ namespace Controllarr.Core.History
 
                 history.Data.Add("Indexer", message.Episode.Release.Indexer);
                 history.Data.Add("NzbInfoUrl", message.Episode.Release.InfoUrl);
-                history.Data.Add("ReleaseGroup", message.Episode.ParsedEpisodeInfo.ReleaseGroup);
+                history.Data.Add("ReleaseGroup", message.Episode.ParsedGameInfo.ReleaseGroup);
                 history.Data.Add("Age", message.Episode.Release.Age.ToString());
                 history.Data.Add("AgeHours", message.Episode.Release.AgeHours.ToString());
                 history.Data.Add("AgeMinutes", message.Episode.Release.AgeMinutes.ToString());
@@ -176,11 +176,11 @@ namespace Controllarr.Core.History
                 history.Data.Add("PlatformMatchType", message.Episode.PlatformMatchType.ToString());
                 history.Data.Add("ReleaseSource", message.Episode.ReleaseSource.ToString());
                 history.Data.Add("IndexerFlags", message.Episode.Release.IndexerFlags.ToString());
-                history.Data.Add("ReleaseType", message.Episode.ParsedEpisodeInfo.ReleaseType.ToString());
+                history.Data.Add("ReleaseType", message.Episode.ParsedGameInfo.ReleaseType.ToString());
 
-                if (!message.Episode.ParsedEpisodeInfo.ReleaseHash.IsNullOrWhiteSpace())
+                if (!message.Episode.ParsedGameInfo.ReleaseHash.IsNullOrWhiteSpace())
                 {
-                    history.Data.Add("ReleaseHash", message.Episode.ParsedEpisodeInfo.ReleaseHash);
+                    history.Data.Add("ReleaseHash", message.Episode.ParsedGameInfo.ReleaseHash);
                 }
 
                 if (message.Episode.Release is TorrentInfo torrentRelease)
@@ -198,7 +198,7 @@ namespace Controllarr.Core.History
                 {
                     EventType = GameHistoryEventType.Grabbed,
                     Date = DateTime.UtcNow,
-                    Quality = message.Episode.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
+                    Quality = message.Episode.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = message.Episode.Release.Title,
                     PlatformId = episode.PlatformId,
                     GameId = episode.Id,
@@ -208,7 +208,7 @@ namespace Controllarr.Core.History
 
                 history.Data.Add("Indexer", message.Episode.Release.Indexer);
                 history.Data.Add("NzbInfoUrl", message.Episode.Release.InfoUrl);
-                history.Data.Add("ReleaseGroup", message.Episode.ParsedEpisodeInfo.ReleaseGroup);
+                history.Data.Add("ReleaseGroup", message.Episode.ParsedGameInfo.ReleaseGroup);
                 history.Data.Add("Age", message.Episode.Release.Age.ToString());
                 history.Data.Add("AgeHours", message.Episode.Release.AgeHours.ToString());
                 history.Data.Add("AgeMinutes", message.Episode.Release.AgeMinutes.ToString());
@@ -223,11 +223,11 @@ namespace Controllarr.Core.History
                 history.Data.Add("PlatformMatchType", message.Episode.PlatformMatchType.ToString());
                 history.Data.Add("ReleaseSource", message.Episode.ReleaseSource.ToString());
                 history.Data.Add("IndexerFlags", message.Episode.Release.IndexerFlags.ToString());
-                history.Data.Add("ReleaseType", message.Episode.ParsedEpisodeInfo.ReleaseType.ToString());
+                history.Data.Add("ReleaseType", message.Episode.ParsedGameInfo.ReleaseType.ToString());
 
-                if (!message.Episode.ParsedEpisodeInfo.ReleaseHash.IsNullOrWhiteSpace())
+                if (!message.Episode.ParsedGameInfo.ReleaseHash.IsNullOrWhiteSpace())
                 {
-                    history.Data.Add("ReleaseHash", message.Episode.ParsedEpisodeInfo.ReleaseHash);
+                    history.Data.Add("ReleaseHash", message.Episode.ParsedGameInfo.ReleaseHash);
                 }
 
                 if (message.Episode.Release is TorrentInfo torrentRelease)
@@ -301,9 +301,9 @@ namespace Controllarr.Core.History
                 history.Data.Add("DownloadClientName", message.TrackedDownload?.DownloadItem?.DownloadClientInfo?.Name);
                 history.Data.Add("Message", message.Message);
                 history.Data.Add("Source", message.Source);
-                history.Data.Add("ReleaseGroup", message.TrackedDownload?.RemoteEpisode?.ParsedEpisodeInfo?.ReleaseGroup ?? message.Data.GetValueOrDefault(GameHistory.RELEASE_GROUP));
+                history.Data.Add("ReleaseGroup", message.TrackedDownload?.RemoteGame?.ParsedGameInfo?.ReleaseGroup ?? message.Data.GetValueOrDefault(GameHistory.RELEASE_GROUP));
                 history.Data.Add("Size", message.TrackedDownload?.DownloadItem.TotalSize.ToString() ?? message.Data.GetValueOrDefault(GameHistory.SIZE));
-                history.Data.Add("Indexer", message.TrackedDownload?.RemoteEpisode?.Release?.Indexer ?? message.Data.GetValueOrDefault(GameHistory.INDEXER));
+                history.Data.Add("Indexer", message.TrackedDownload?.RemoteGame?.Release?.Indexer ?? message.Data.GetValueOrDefault(GameHistory.INDEXER));
 
                 _historyRepository.Insert(history);
             }
@@ -399,10 +399,10 @@ namespace Controllarr.Core.History
                 history.Data.Add("DownloadClient", message.DownloadClientInfo.Type);
                 history.Data.Add("DownloadClientName", message.DownloadClientInfo.Name);
                 history.Data.Add("Message", message.Message);
-                history.Data.Add("ReleaseGroup", message.TrackedDownload?.RemoteEpisode?.ParsedEpisodeInfo?.ReleaseGroup);
+                history.Data.Add("ReleaseGroup", message.TrackedDownload?.RemoteGame?.ParsedGameInfo?.ReleaseGroup);
                 history.Data.Add("Size", message.TrackedDownload?.DownloadItem.TotalSize.ToString());
-                history.Data.Add("Indexer", message.TrackedDownload?.RemoteEpisode?.Release?.Indexer);
-                history.Data.Add("ReleaseType", message.TrackedDownload?.RemoteEpisode?.ParsedEpisodeInfo?.ReleaseType.ToString());
+                history.Data.Add("Indexer", message.TrackedDownload?.RemoteGame?.Release?.Indexer);
+                history.Data.Add("ReleaseType", message.TrackedDownload?.RemoteGame?.ParsedGameInfo?.ReleaseType.ToString());
 
                 historyToAdd.Add(history);
             }

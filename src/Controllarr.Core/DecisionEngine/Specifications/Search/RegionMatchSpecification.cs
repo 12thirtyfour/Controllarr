@@ -16,7 +16,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
         public SpecificationPriority Priority => SpecificationPriority.Parsing;
         public RejectionType Type => RejectionType.Permanent;
 
-        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteEpisode, ReleaseDecisionInformation information)
+        public DownloadSpecDecision IsSatisfiedBy(RemoteGame remoteGame, ReleaseDecisionInformation information)
         {
             if (information.SearchCriteria == null)
             {
@@ -35,11 +35,11 @@ namespace Controllarr.Core.DecisionEngine.Specifications.Search
                 return DownloadSpecDecision.Accept();
             }
 
-            var seasonNumbers = remoteEpisode.ParsedEpisodeInfo.SeasonNumbers;
+            var seasonNumbers = remoteGame.ParsedGameInfo.SeasonNumbers;
 
             var matches = seasonNumbers.Count > 0
                 ? seasonNumbers.Contains(singleEpisodeSpec.SeasonNumber)
-                : singleEpisodeSpec.SeasonNumber == remoteEpisode.MappedSeasonNumber;
+                : singleEpisodeSpec.SeasonNumber == remoteGame.MappedSeasonNumber;
 
             if (!matches)
             {

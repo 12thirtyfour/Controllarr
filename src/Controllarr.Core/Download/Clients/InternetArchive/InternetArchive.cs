@@ -474,15 +474,15 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
         private static readonly System.Text.RegularExpressions.Regex ValidDownloadExtensionRegex =
             new System.Text.RegularExpressions.Regex(@"^\.(?:p8\.png|(?!(?:php|html?|aspx?)$)(?=.*[A-Za-z])[A-Za-z0-9]{2,5})$", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-        public override async Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer)
+        public override async Task<string> Download(RemoteGame remoteGame, IIndexer indexer)
         {
-            var url = ResolveDownloadUrl(remoteEpisode?.Release?.DownloadUrl);
+            var url = ResolveDownloadUrl(remoteGame?.Release?.DownloadUrl);
             if (Mega.Mega.IsMegaUrl(url))
             {
                 throw new DownloadClientException("URL is a Mega.nz link; delegating to Mega.nz download client");
             }
 
-            var rawTitle = remoteEpisode?.Release?.Title ?? "rom_download";
+            var rawTitle = remoteGame?.Release?.Title ?? "rom_download";
             string urlExt = null;
             if (!string.IsNullOrWhiteSpace(url))
             {
@@ -509,9 +509,9 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                 extension = rawTitleExt;
             }
 
-            if (string.IsNullOrWhiteSpace(extension) && !string.IsNullOrWhiteSpace(remoteEpisode?.Release?.Container))
+            if (string.IsNullOrWhiteSpace(extension) && !string.IsNullOrWhiteSpace(remoteGame?.Release?.Container))
             {
-                var containerExt = "." + remoteEpisode.Release.Container.TrimStart('.').ToLowerInvariant();
+                var containerExt = "." + remoteGame.Release.Container.TrimStart('.').ToLowerInvariant();
                 if (ValidDownloadExtensionRegex.IsMatch(containerExt))
                 {
                     extension = containerExt;
@@ -549,7 +549,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                 throw new System.Security.SecurityException("Zip Slip / Path Traversal detected in download destination.");
             }
 
-            var initialSize = Math.Max(0L, remoteEpisode?.Release?.Size ?? 0L);
+            var initialSize = Math.Max(0L, remoteGame?.Release?.Size ?? 0L);
             InternetArchiveDownloadState state;
 
             lock (EnqueueDuplicateLock)
@@ -569,7 +569,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                 if (existingActiveDuplicate != null)
                 {
                     _logger.Info("Skipping duplicate Internet Archive download for '{0}'; already tracked ({1}) in queue as '{2}'.", rawTitle, existingActiveDuplicate.Status, existingActiveDuplicate.DownloadId);
-                    throw new DownloadClientRejectedReleaseException(remoteEpisode?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
+                    throw new DownloadClientRejectedReleaseException(remoteGame?.Release, $"Release '{rawTitle}' is already tracked ({existingActiveDuplicate.Status}) in Internet Archive queue.");
                 }
 
                 var downloadId = $"ia_{Guid.NewGuid():N}";
@@ -588,7 +588,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                 TrackedItems[downloadId] = state;
             }
 
-            var isBackgroundRun = remoteEpisode?.Series != null &&
+            var isBackgroundRun = remoteGame?.Series != null &&
                                   _httpClient.GetType().FullName?.Contains("Castle.Proxies", StringComparison.Ordinal) != true;
 
             if (isBackgroundRun)
@@ -601,7 +601,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
             }
 
             PersistTrackedItems();
-            return await ExecuteDownloadInternalAsync(remoteEpisode, indexer, url, filename, downloadPath, state).ConfigureAwait(false);
+            return await ExecuteDownloadInternalAsync(remoteGame, indexer, url, filename, downloadPath, state).ConfigureAwait(false);
         }
 
         private static System.Net.Http.HttpClient CreateSharedHttpClient()
@@ -1322,7 +1322,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
         }
 
         private async Task<string> ExecuteDownloadInternalAsync(
-            RemoteGame remoteEpisode,
+            RemoteGame remoteGame,
             IIndexer indexer,
             string url,
             string filename,
@@ -1357,7 +1357,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                             _diskProvider.EnsureFolder(targetParent);
                         }
 
-                        var targetResponse = await ExecuteSingleHttpGetAsync(remoteEpisode, indexer, target.Url, downloadPath, state, s3AccessKey, s3SecretKey, hasS3Auth).ConfigureAwait(false);
+                        var targetResponse = await ExecuteSingleHttpGetAsync(remoteGame, indexer, target.Url, downloadPath, state, s3AccessKey, s3SecretKey, hasS3Auth).ConfigureAwait(false);
                         if (targetResponse?.ResponseData == null)
                         {
                             state.Status = DownloadItemStatus.Failed;
@@ -1385,7 +1385,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
                     return state.DownloadId ?? downloadPath;
                 }
 
-                var response = await ExecuteSingleHttpGetAsync(remoteEpisode, indexer, url, downloadPath, state, s3AccessKey, s3SecretKey, hasS3Auth).ConfigureAwait(false);
+                var response = await ExecuteSingleHttpGetAsync(remoteGame, indexer, url, downloadPath, state, s3AccessKey, s3SecretKey, hasS3Auth).ConfigureAwait(false);
 
                 if (response?.ResponseData != null)
                 {
@@ -1486,7 +1486,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
         }
 
         private async Task<HttpResponse> ExecuteSingleHttpGetAsync(
-            RemoteGame remoteEpisode,
+            RemoteGame remoteGame,
             IIndexer indexer,
             string url,
             string downloadPath,
@@ -1496,7 +1496,7 @@ namespace Controllarr.Core.Download.Clients.InternetArchive
             bool hasS3Auth)
         {
             var request = indexer?.GetDownloadRequest(url) ?? new HttpRequest(url);
-            request.RateLimitKey = remoteEpisode?.Release?.IndexerId.ToString();
+            request.RateLimitKey = remoteGame?.Release?.IndexerId.ToString();
             request.AllowAutoRedirect = true;
             request.SuppressHttpErrorStatusCodes = new[] { System.Net.HttpStatusCode.Unauthorized, System.Net.HttpStatusCode.Forbidden };
 

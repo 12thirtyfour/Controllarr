@@ -27,7 +27,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.MegaTests
         [Test]
         public void should_reject_non_mega_urls_so_download_service_can_fall_back()
         {
-            var remoteEpisode = new RemoteGame
+            var remoteGame = new RemoteGame
             {
                 Release = new ReleaseInfo
                 {
@@ -37,7 +37,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.MegaTests
             };
 
             Assert.ThrowsAsync<DownloadClientException>(async () =>
-                await Subject.Download(remoteEpisode, null));
+                await Subject.Download(remoteGame, null));
         }
 
         [Test]

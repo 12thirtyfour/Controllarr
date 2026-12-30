@@ -203,7 +203,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
             {
                 DownloadItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
                 ImportItem = new DownloadClientItem { DownloadId = "ia-dl-1", Title = "Game (USA)", OutputPath = new OsPath(Path.Combine(_tempDir, "GameRelease.zip")) },
-                RemoteEpisode = new RemoteGame { Series = platform, Episodes = new List<Game> { game1, game2 } },
+                RemoteGame = new RemoteGame { Series = platform, Episodes = new List<Game> { game1, game2 } },
                 State = TrackedDownloadState.ImportPending
             };
 
@@ -483,7 +483,7 @@ namespace Controllarr.Core.Test.MediaFiles.GameImport.Manual
             {
                 DownloadItem = downloadItem,
                 State = Controllarr.Core.Download.TrackedDownloads.TrackedDownloadState.ImportBlocked,
-                RemoteEpisode = new Controllarr.Core.Parser.Model.RemoteGame
+                RemoteGame = new Controllarr.Core.Parser.Model.RemoteGame
                 {
                     Series = platform,
                     Episodes = new List<Game> { game }

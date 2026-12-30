@@ -29,7 +29,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
                 return DownloadSpecDecision.Accept();
             }
 
-            var isCollectionPackage = subject.ParsedEpisodeInfo?.FullSeason == true ||
+            var isCollectionPackage = subject.ParsedGameInfo?.FullSeason == true ||
                                       subject.ParsedRomInfo?.IsFullSetArchive == true;
 
             if (searchCriteria is SeasonSearchCriteria { IsPlatformCollectionSearch: true })
@@ -61,7 +61,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
             if (subject.Release.SeasonSearchMaximumSingleEpisodeAge > 0)
             {
-                if (subject.Series.SeriesType == SeriesTypes.Standard && !subject.ParsedEpisodeInfo.FullSeason && subject.Episodes.Count >= 1)
+                if (subject.Series.SeriesType == SeriesTypes.Standard && !subject.ParsedGameInfo.FullSeason && subject.Episodes.Count >= 1)
                 {
                     // test against episodes of the same season in the current search, and make sure they have an air date
                     var subset = searchCriteria.Episodes.Where(e => e.ReleaseDateUtc.HasValue && e.RegionNumber == subject.Episodes.First().RegionNumber).ToList();

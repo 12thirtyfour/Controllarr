@@ -9,7 +9,7 @@ namespace Controllarr.Core.Download
     public interface IDownloadClient : IProvider
     {
         DownloadProtocol Protocol { get; }
-        Task<string> Download(RemoteGame remoteEpisode, IIndexer indexer);
+        Task<string> Download(RemoteGame remoteGame, IIndexer indexer);
         IEnumerable<DownloadClientItem> GetItems();
         IEnumerable<DownloadClientFile> GetFiles(DownloadClientItem item);
         DownloadClientItem GetImportItem(DownloadClientItem item, DownloadClientItem previousImportAttempt);

@@ -17,7 +17,7 @@ namespace Controllarr.Core.DecisionEngine.Specifications
 
         public virtual DownloadSpecDecision IsSatisfiedBy(RemoteGame subject, ReleaseDecisionInformation information)
         {
-            if (subject.ParsedEpisodeInfo.IsSplitEpisode)
+            if (subject.ParsedGameInfo.IsSplitEpisode)
             {
                 _logger.Debug("Split game release {0} rejected. Not supported", subject.Release.Title);
                 return DownloadSpecDecision.Reject(DownloadRejectionReason.SplitGame, "Split game releases are not supported");

@@ -343,11 +343,11 @@ namespace Controllarr.Core.IndexerSearch
             return _queueService.GetQueue()
                 .Where(q =>
                     q.TrackedDownloadState != TrackedDownloadState.FailedPending &&
-                    ((q.RemoteEpisode?.ParsedEpisodeInfo?.FullSeason ?? false) ||
-                     (q.RemoteEpisode?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
-                     (q.RemoteEpisode?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                    ((q.RemoteGame?.ParsedGameInfo?.FullSeason ?? false) ||
+                     (q.RemoteGame?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
+                     (q.RemoteGame?.Release?.ParsedRomInfo?.IsFullSetArchive ?? false) ||
                      (q.Episodes?.Count ?? 0) > 50))
-                .Select(q => q.RemoteEpisode?.Series?.Id ?? q.Series?.Id ?? 0)
+                .Select(q => q.RemoteGame?.Series?.Id ?? q.Series?.Id ?? 0)
                 .Where(id => id > 0)
                 .ToHashSet();
         }

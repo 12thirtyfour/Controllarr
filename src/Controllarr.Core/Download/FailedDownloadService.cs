@@ -96,17 +96,17 @@ namespace Controllarr.Core.Download
                 return;
             }
 
-            var episodeIds = trackedDownload.RemoteEpisode?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
+            var episodeIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
             var fallback = new GameHistory
             {
                 EventType = GameHistoryEventType.Grabbed,
                 Date = DateTime.UtcNow,
-                Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
+                Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                 SourceTitle = trackedDownload.DownloadItem.Title,
-                PlatformId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
+                PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
                 GameId = episodeIds.FirstOrDefault(),
                 DownloadId = trackedDownload.DownloadItem.DownloadId,
-                Languages = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Languages ?? new List<Language> { Language.Unknown },
+                Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
                 Data = new Dictionary<string, string>
                 {
                     { GameHistory.DOWNLOAD_CLIENT, trackedDownload.DownloadItem.DownloadClientInfo?.Type },
@@ -160,17 +160,17 @@ namespace Controllarr.Core.Download
             }
             else
             {
-                episodeIds = trackedDownload.RemoteEpisode?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
+                episodeIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).ToList() ?? new List<int>();
                 historyItem = new GameHistory
                 {
                     EventType = GameHistoryEventType.Grabbed,
                     Date = DateTime.UtcNow,
-                    Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Quality ?? new QualityModel(Quality.Unknown),
+                    Quality = trackedDownload.RemoteGame?.ParsedGameInfo?.Quality ?? new QualityModel(Quality.Unknown),
                     SourceTitle = trackedDownload.DownloadItem.Title,
-                    PlatformId = trackedDownload.RemoteEpisode?.Series?.Id ?? 0,
+                    PlatformId = trackedDownload.RemoteGame?.Series?.Id ?? 0,
                     GameId = episodeIds.FirstOrDefault(),
                     DownloadId = trackedDownload.DownloadItem.DownloadId,
-                    Languages = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo?.Languages ?? new List<Language> { Language.Unknown },
+                    Languages = trackedDownload.RemoteGame?.ParsedGameInfo?.Languages ?? new List<Language> { Language.Unknown },
                     Data = new Dictionary<string, string>
                     {
                         { GameHistory.DOWNLOAD_CLIENT, trackedDownload.DownloadItem.DownloadClientInfo?.Type },

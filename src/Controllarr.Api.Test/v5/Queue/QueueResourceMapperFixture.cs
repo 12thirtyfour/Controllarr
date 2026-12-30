@@ -24,9 +24,9 @@ namespace Controllarr.Api.Test.v5.Queue
                     new Game { Id = 102, Title = "Game 2" },
                     new Game { Id = 103, Title = "Game 3" }
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
-                    ParsedEpisodeInfo = new ParsedGameInfo
+                    ParsedGameInfo = new ParsedGameInfo
                     {
                         FullSeason = true
                     }
@@ -50,9 +50,9 @@ namespace Controllarr.Api.Test.v5.Queue
                 {
                     new Game { Id = 201, Title = "Pokemon Emerald" }
                 },
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
-                    ParsedEpisodeInfo = new ParsedGameInfo
+                    ParsedGameInfo = new ParsedGameInfo
                     {
                         FullSeason = false
                     }

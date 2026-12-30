@@ -23,7 +23,7 @@ public class PlatformEditorController : Controller
     [HttpPut]
     [Consumes("application/json")]
     [Produces("application/json")]
-    public Results<Ok<List<SeriesResource>>, BadRequest> SaveAll([FromBody] SeriesEditorResource resource)
+    public Results<Ok<List<PlatformResource>>, BadRequest> SaveAll([FromBody] SeriesEditorResource resource)
     {
         var seriesToUpdate = _seriesService.GetSeries(resource.SeriesIds);
 

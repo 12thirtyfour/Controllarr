@@ -21,7 +21,7 @@ namespace Controllarr.Core.IndexerSearch
             }
 
             return decisions
-                .Where(d => !d.Approved || !IsAlreadyGrabbed(d.RemoteEpisode?.Release))
+                .Where(d => !d.Approved || !IsAlreadyGrabbed(d.RemoteGame?.Release))
                 .ToList();
         }
 
@@ -34,7 +34,7 @@ namespace Controllarr.Core.IndexerSearch
 
             foreach (var decision in grabbed)
             {
-                var release = decision?.RemoteEpisode?.Release;
+                var release = decision?.RemoteGame?.Release;
                 if (release == null)
                 {
                     continue;

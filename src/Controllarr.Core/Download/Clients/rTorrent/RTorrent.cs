@@ -79,9 +79,9 @@ namespace Controllarr.Core.Download.Clients.RTorrent
             }
         }
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink)
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink)
         {
-            var priority = (RTorrentPriority)(remoteEpisode.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority);
+            var priority = (RTorrentPriority)(remoteGame.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority);
 
             _proxy.AddTorrentFromUrl(magnetLink, Settings.RomCategory, priority, Settings.RomDirectory, Settings);
 
@@ -99,9 +99,9 @@ namespace Controllarr.Core.Download.Clients.RTorrent
             return hash;
         }
 
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent)
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent)
         {
-            var priority = (RTorrentPriority)(remoteEpisode.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority);
+            var priority = (RTorrentPriority)(remoteGame.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority);
 
             _proxy.AddTorrentFromFile(filename, fileContent, Settings.RomCategory, priority, Settings.RomDirectory, Settings);
 
@@ -111,7 +111,7 @@ namespace Controllarr.Core.Download.Clients.RTorrent
             {
                 _logger.Debug("rTorrent didn't add the torrent within {0} seconds: {1}.", tries * retryDelay / 1000, filename);
 
-                throw new ReleaseDownloadException(remoteEpisode.Release, "Downloading torrent failed");
+                throw new ReleaseDownloadException(remoteGame.Release, "Downloading torrent failed");
             }
 
             return hash;

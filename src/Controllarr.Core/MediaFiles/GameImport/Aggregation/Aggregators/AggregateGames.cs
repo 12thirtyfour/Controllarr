@@ -28,7 +28,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Aggregation.Aggregators
 
         private ParsedGameInfo GetBestEpisodeInfo(LocalGame localEpisode)
         {
-            var parsedEpisodeInfo = localEpisode.FileEpisodeInfo;
+            var parsedGameInfo = localEpisode.FileEpisodeInfo;
             var downloadClientEpisodeInfo = localEpisode.DownloadClientEpisodeInfo;
             var folderEpisodeInfo = localEpisode.FolderEpisodeInfo;
 
@@ -36,30 +36,30 @@ namespace Controllarr.Core.MediaFiles.GameImport.Aggregation.Aggregators
             {
                 if (downloadClientEpisodeInfo != null &&
                     !downloadClientEpisodeInfo.FullSeason &&
-                    PreferOtherEpisodeInfo(parsedEpisodeInfo, downloadClientEpisodeInfo))
+                    PreferOtherEpisodeInfo(parsedGameInfo, downloadClientEpisodeInfo))
                 {
-                    parsedEpisodeInfo = localEpisode.DownloadClientEpisodeInfo;
+                    parsedGameInfo = localEpisode.DownloadClientEpisodeInfo;
                 }
                 else if (folderEpisodeInfo != null &&
                          !folderEpisodeInfo.FullSeason &&
-                         PreferOtherEpisodeInfo(parsedEpisodeInfo, folderEpisodeInfo))
+                         PreferOtherEpisodeInfo(parsedGameInfo, folderEpisodeInfo))
                 {
-                    parsedEpisodeInfo = localEpisode.FolderEpisodeInfo;
+                    parsedGameInfo = localEpisode.FolderEpisodeInfo;
                 }
             }
 
-            if (parsedEpisodeInfo == null)
+            if (parsedGameInfo == null)
             {
-                parsedEpisodeInfo = GetSpecialEpisodeInfo(localEpisode, parsedEpisodeInfo);
+                parsedGameInfo = GetSpecialEpisodeInfo(localEpisode, parsedGameInfo);
             }
 
-            return parsedEpisodeInfo;
+            return parsedGameInfo;
         }
 
-        private ParsedGameInfo GetSpecialEpisodeInfo(LocalGame localEpisode, ParsedGameInfo parsedEpisodeInfo)
+        private ParsedGameInfo GetSpecialEpisodeInfo(LocalGame localEpisode, ParsedGameInfo parsedGameInfo)
         {
             var title = Path.GetFileNameWithoutExtension(localEpisode.Path);
-            var specialEpisodeInfo = _parsingService.ParseSpecialEpisodeTitle(parsedEpisodeInfo, title, localEpisode.Series);
+            var specialEpisodeInfo = _parsingService.ParseSpecialEpisodeTitle(parsedGameInfo, title, localEpisode.Series);
 
             return specialEpisodeInfo;
         }

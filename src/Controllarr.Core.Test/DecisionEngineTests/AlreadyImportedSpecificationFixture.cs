@@ -25,7 +25,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         private Platform _series;
         private QualityModel _hdtv720p;
         private QualityModel _hdtv1080p;
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
         private List<GameHistory> _history;
 
         [SetUp]
@@ -48,10 +48,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             _hdtv720p = new QualityModel(Quality.UnverifiedRaw, new Revision(version: 1));
             _hdtv1080p = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
 
-            _remoteEpisode = new RemoteGame
+            _remoteGame = new RemoteGame
             {
                 Series = _series,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = _hdtv720p },
+                ParsedGameInfo = new ParsedGameInfo { Quality = _hdtv720p },
                 Episodes = singleEpisodeList,
                 Release = Builder<ReleaseInfo>.CreateNew()
                                               .Build()
@@ -92,21 +92,21 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenCdhDisabled();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_be_accepted_if_episode_does_not_have_a_file()
         {
-            _remoteEpisode.Episodes.First().RomFileId = 0;
+            _remoteGame.Episodes.First().RomFileId = 0;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_be_accepted_if_episode_does_not_have_grabbed_event()
         {
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -114,7 +114,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             GivenHistoryItem(Guid.NewGuid().ToString().ToUpper(), TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenHistoryItem(downloadId, TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
             GivenHistoryItem(downloadId, TITLE, _hdtv720p, GameHistoryEventType.DownloadFolderImported);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -136,12 +136,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenHistoryItem(downloadId, TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
             GivenHistoryItem(downloadId, TITLE, _hdtv1080p, GameHistoryEventType.DownloadFolderImported);
 
-            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+            _remoteGame.Release = Builder<TorrentInfo>.CreateNew()
                                                          .With(t => t.DownloadProtocol = DownloadProtocol.Torrent)
                                                          .With(t => t.InfoHash = null)
                                                          .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -152,12 +152,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenHistoryItem(null, TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
             GivenHistoryItem(downloadId, TITLE, _hdtv1080p, GameHistoryEventType.DownloadFolderImported);
 
-            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+            _remoteGame.Release = Builder<TorrentInfo>.CreateNew()
                                                          .With(t => t.DownloadProtocol = DownloadProtocol.Torrent)
                                                          .With(t => t.InfoHash = downloadId)
                                                          .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -168,12 +168,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenHistoryItem(downloadId, TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
             GivenHistoryItem(downloadId, TITLE, _hdtv1080p, GameHistoryEventType.DownloadFolderImported);
 
-            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+            _remoteGame.Release = Builder<TorrentInfo>.CreateNew()
                                                          .With(t => t.DownloadProtocol = DownloadProtocol.Torrent)
                                                          .With(t => t.InfoHash = downloadId)
                                                          .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -184,18 +184,18 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             GivenHistoryItem(downloadId, TITLE, _hdtv720p, GameHistoryEventType.Grabbed);
             GivenHistoryItem(downloadId, TITLE, _hdtv1080p, GameHistoryEventType.DownloadFolderImported);
 
-            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+            _remoteGame.Release = Builder<TorrentInfo>.CreateNew()
                                                          .With(t => t.DownloadProtocol = DownloadProtocol.Torrent)
                                                          .With(t => t.InfoHash = downloadId)
                                                          .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_batch_history_lookup_when_release_has_more_than_one_game()
         {
-            _remoteEpisode.Episodes = new List<Game>
+            _remoteGame.Episodes = new List<Game>
             {
                 new Game { Id = 1, RegionNumber = 1, GameNumber = 1, RomFileId = 10 },
                 new Game { Id = 2, RegionNumber = 1, GameNumber = 2, RomFileId = 11 }
@@ -205,7 +205,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                   .Setup(s => s.GetBySeries(_series.Id, null))
                   .Returns(new List<GameHistory>());
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
 
             Mocker.GetMock<IHistoryService>()
                   .Verify(s => s.GetBySeries(_series.Id, null), Times.Once);

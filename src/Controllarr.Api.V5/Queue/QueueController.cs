@@ -369,7 +369,7 @@ namespace Controllarr.Api.V5.Queue
         {
             if (blocklistMethod != QueueBlocklistMethod.DoNotBlocklist)
             {
-                _blocklistService.Block(pendingRelease.RemoteEpisode, message ?? "Pending release manually blocklisted", Request.GetSource());
+                _blocklistService.Block(pendingRelease.RemoteGame, message ?? "Pending release manually blocklisted", Request.GetSource());
             }
 
             _pendingReleaseService.RemovePendingQueueItems(pendingRelease.Id);

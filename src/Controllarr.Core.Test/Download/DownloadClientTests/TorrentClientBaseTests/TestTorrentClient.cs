@@ -36,8 +36,8 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TorrentClientBaseTe
         public override bool PreferTorrentFile => _preferTorrentFile;
         public void SetPreferTorrentFile(bool value) => _preferTorrentFile = value;
 
-        protected override string AddFromMagnetLink(RemoteGame remoteEpisode, string hash, string magnetLink) => hash;
-        protected override string AddFromTorrentFile(RemoteGame remoteEpisode, string hash, string filename, byte[] fileContent) => hash;
+        protected override string AddFromMagnetLink(RemoteGame remoteGame, string hash, string magnetLink) => hash;
+        protected override string AddFromTorrentFile(RemoteGame remoteGame, string hash, string filename, byte[] fileContent) => hash;
 
         public override IEnumerable<DownloadClientItem> GetItems() => Enumerable.Empty<DownloadClientItem>();
         public override void RemoveItem(DownloadClientItem item, bool deleteData)

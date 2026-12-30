@@ -96,7 +96,7 @@ namespace Controllarr.Core.Test.NotificationTests
             {
                 Series = _platform,
                 Episodes = new List<Game> { _game },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = quality, ReleaseGroup = "No-Intro" },
+                ParsedGameInfo = new ParsedGameInfo { Quality = quality, ReleaseGroup = "No-Intro" },
                 Release = new ReleaseInfo { Title = "Super Mario World (USA)" }
             };
 
@@ -125,11 +125,11 @@ namespace Controllarr.Core.Test.NotificationTests
             {
                 Series = _platform,
                 Episodes = new List<Game> { _game },
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = quality, FullSeason = true }
+                ParsedGameInfo = new ParsedGameInfo { Quality = quality, FullSeason = true }
             };
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = fullRegionRemote,
+                RemoteGame = fullRegionRemote,
                 DownloadItem = new DownloadClientItem
                 {
                     DownloadId = "dl-1",
@@ -245,7 +245,7 @@ namespace Controllarr.Core.Test.NotificationTests
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },
-                    ParsedEpisodeInfo = new ParsedGameInfo { ReleaseGroup = "No-Intro" },
+                    ParsedGameInfo = new ParsedGameInfo { ReleaseGroup = "No-Intro" },
                     Release = new ReleaseInfo { Title = "Super Mario World (USA)", Size = 524288, Indexer = "Archive" }
                 }
             });
@@ -304,11 +304,11 @@ namespace Controllarr.Core.Test.NotificationTests
 
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },
-                    ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
+                    ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified), FullSeason = false }
                 },
                 DownloadItem = new DownloadClientItem
                 {
@@ -334,11 +334,11 @@ namespace Controllarr.Core.Test.NotificationTests
 
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { _game },
-                    ParsedEpisodeInfo = null
+                    ParsedGameInfo = null
                 },
                 DownloadItem = new DownloadClientItem
                 {
@@ -376,11 +376,11 @@ namespace Controllarr.Core.Test.NotificationTests
 
             var trackedDownload = new TrackedDownload
             {
-                RemoteEpisode = new RemoteGame
+                RemoteGame = new RemoteGame
                 {
                     Series = _platform,
                     Episodes = new List<Game> { proto1, proto2 },
-                    ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified) }
+                    ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.NoIntroVerified) }
                 },
                 DownloadItem = new DownloadClientItem
                 {

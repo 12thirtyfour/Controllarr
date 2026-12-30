@@ -36,16 +36,16 @@ namespace Controllarr.Core.Download.Clients.Nzbget
             _proxy = proxy;
         }
 
-        protected override string AddFromNzbFile(RemoteGame remoteEpisode, string filename, byte[] fileContent)
+        protected override string AddFromNzbFile(RemoteGame remoteGame, string filename, byte[] fileContent)
         {
             var category = Settings.RomCategory;
-            var priority = remoteEpisode.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority;
+            var priority = remoteGame.IsRecentEpisode() ? Settings.RecentRomPriority : Settings.OlderRomPriority;
             var addpaused = Settings.AddPaused;
             var response = _proxy.DownloadNzb(fileContent, filename, category, priority, addpaused, Settings);
 
             if (response == null)
             {
-                throw new DownloadClientRejectedReleaseException(remoteEpisode.Release, "NZBGet rejected the NZB for an unknown reason");
+                throw new DownloadClientRejectedReleaseException(remoteGame.Release, "NZBGet rejected the NZB for an unknown reason");
             }
 
             return response;

@@ -15,7 +15,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
     {
         private Platform _series1;
         private Platform _series2;
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
         private SearchCriteriaBase _searchCriteria = new SingleEpisodeSearchCriteria();
         private ReleaseDecisionInformation _information;
 
@@ -25,7 +25,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
             _series1 = Builder<Platform>.CreateNew().With(s => s.Id = 1).Build();
             _series2 = Builder<Platform>.CreateNew().With(s => s.Id = 2).Build();
 
-            _remoteEpisode = new RemoteGame { Series = _series1 };
+            _remoteGame = new RemoteGame { Series = _series1 };
             _information = new ReleaseDecisionInformation(false, _searchCriteria);
         }
 
@@ -34,7 +34,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
         {
             _searchCriteria.Series = _series2;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -42,7 +42,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
         {
             _searchCriteria.Series = _series1;
 
-            Subject.IsSatisfiedBy(_remoteEpisode, _information).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -52,12 +52,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
             _series1.TitleSlug = "switch";
             _searchCriteria.Series = _series1;
 
-            _remoteEpisode.Release = new ReleaseInfo
+            _remoteGame.Release = new ReleaseInfo
             {
                 Title = "Super Mario Galaxy (Wii).iso"
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, _information);
+            var decision = Subject.IsSatisfiedBy(_remoteGame, _information);
             decision.Accepted.Should().BeFalse();
             decision.Reason.Should().Be(DownloadRejectionReason.WrongPlatform);
         }
@@ -69,12 +69,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
             _series1.TitleSlug = "switch";
             _searchCriteria.Series = _series1;
 
-            _remoteEpisode.Release = new ReleaseInfo
+            _remoteGame.Release = new ReleaseInfo
             {
                 Title = "Super Mario Galaxy (USA).zip"
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, _information);
+            var decision = Subject.IsSatisfiedBy(_remoteGame, _information);
             decision.Accepted.Should().BeTrue();
         }
 
@@ -85,12 +85,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search
             _series1.TitleSlug = "switch";
             _searchCriteria.Series = _series1;
 
-            _remoteEpisode.Release = new ReleaseInfo
+            _remoteGame.Release = new ReleaseInfo
             {
                 Title = "Super Mario Galaxy [Nintendo Switch].nsp"
             };
 
-            var decision = Subject.IsSatisfiedBy(_remoteEpisode, _information);
+            var decision = Subject.IsSatisfiedBy(_remoteGame, _information);
             decision.Accepted.Should().BeTrue();
         }
     }

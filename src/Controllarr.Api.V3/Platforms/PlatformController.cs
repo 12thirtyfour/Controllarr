@@ -29,7 +29,7 @@ namespace Controllarr.Api.V3.Platforms
     [V3ApiController]
     [Route("api/v3/platform")]
     [Route("api/v3/series")]
-    public class PlatformController : RestControllerWithSignalR<SeriesResource, Controllarr.Core.Platforms.Platform>,
+    public class PlatformController : RestControllerWithSignalR<PlatformResource, Controllarr.Core.Platforms.Platform>,
                                 IHandle<GameImportedEvent>,
                                 IHandle<RomFileDeletedEvent>,
                                 IHandle<PlatformUpdatedEvent>,
@@ -109,10 +109,10 @@ namespace Controllarr.Api.V3.Platforms
 
         [HttpGet]
         [Produces("application/json")]
-        public List<SeriesResource> AllSeries(int? catalogId, bool includeSeasonImages = false)
+        public List<PlatformResource> AllSeries(int? catalogId, bool includeSeasonImages = false)
         {
             var seriesStats = _seriesStatisticsService.SeriesStatistics();
-            var seriesResources = new List<SeriesResource>();
+            var seriesResources = new List<PlatformResource>();
             var translations = new List<PlatformTranslation>();
 
             if (catalogId.HasValue)
@@ -144,14 +144,14 @@ namespace Controllarr.Api.V3.Platforms
         }
 
         [NonAction]
-        public override Results<Ok<SeriesResource>, NotFound> GetResourceByIdWithErrorHandler(int id)
+        public override Results<Ok<PlatformResource>, NotFound> GetResourceByIdWithErrorHandler(int id)
         {
             return base.GetResourceByIdWithErrorHandler(id);
         }
 
         [RestGetById]
         [Produces("application/json")]
-        public ActionResult<SeriesResource> GetResourceByIdWithErrorHandler(int id, [FromQuery] bool includeSeasonImages = false)
+        public ActionResult<PlatformResource> GetResourceByIdWithErrorHandler(int id, [FromQuery] bool includeSeasonImages = false)
         {
             try
             {
@@ -163,7 +163,7 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        protected override SeriesResource GetResourceById(int id)
+        protected override PlatformResource GetResourceById(int id)
         {
             var includeSeasonImages = Request?.GetBooleanQueryParameter("includeSeasonImages", false) ?? false;
 
@@ -171,7 +171,7 @@ namespace Controllarr.Api.V3.Platforms
             return GetSeriesResourceById(id, includeSeasonImages);
         }
 
-        private SeriesResource GetSeriesResourceById(int id, bool includeSeasonImages = false)
+        private PlatformResource GetSeriesResourceById(int id, bool includeSeasonImages = false)
         {
             var series = _seriesService.GetSeries(id);
 
@@ -182,7 +182,7 @@ namespace Controllarr.Api.V3.Platforms
         [RestPostById]
         [Consumes("application/json")]
         [Produces("application/json")]
-        public ActionResult<SeriesResource> AddSeries([FromBody] SeriesResource seriesResource)
+        public ActionResult<PlatformResource> AddSeries([FromBody] PlatformResource seriesResource)
         {
             var series = _addSeriesService.AddSeries(seriesResource.ToModel());
 
@@ -192,7 +192,7 @@ namespace Controllarr.Api.V3.Platforms
         [RestPutById]
         [Consumes("application/json")]
         [Produces("application/json")]
-        public ActionResult<SeriesResource> UpdateSeries([FromBody] SeriesResource seriesResource, [FromQuery] bool moveFiles = false)
+        public ActionResult<PlatformResource> UpdateSeries([FromBody] PlatformResource seriesResource, [FromQuery] bool moveFiles = false)
         {
             var series = _seriesService.GetSeries(seriesResource.Id);
             var sourcePath = series.Path;
@@ -230,7 +230,7 @@ namespace Controllarr.Api.V3.Platforms
             _seriesService.DeleteSeries(new List<int> { id }, deleteFiles);
         }
 
-        private SeriesResource GetSeriesResource(Controllarr.Core.Platforms.Platform series, bool includeSeasonImages)
+        private PlatformResource GetSeriesResource(Controllarr.Core.Platforms.Platform series, bool includeSeasonImages)
         {
             if (series == null)
             {
@@ -248,7 +248,7 @@ namespace Controllarr.Api.V3.Platforms
             return resource;
         }
 
-        private void MapCoversToLocal(params IEnumerable<SeriesResource> series)
+        private void MapCoversToLocal(params IEnumerable<PlatformResource> series)
         {
             foreach (var seriesResource in series)
             {
@@ -258,12 +258,12 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void FetchAndLinkSeriesStatistics(SeriesResource resource)
+        private void FetchAndLinkSeriesStatistics(PlatformResource resource)
         {
             LinkSeriesStatistics(resource, _seriesStatisticsService.SeriesStatistics(resource.Id, resource.QualityProfileId));
         }
 
-        private void LinkSeriesStatistics(List<SeriesResource> resources, Dictionary<int, SeriesStatistics> seriesStatistics)
+        private void LinkSeriesStatistics(List<PlatformResource> resources, Dictionary<int, SeriesStatistics> seriesStatistics)
         {
             foreach (var series in resources)
             {
@@ -274,7 +274,7 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void LinkSeriesStatistics(SeriesResource resource, SeriesStatistics seriesStatistics)
+        private void LinkSeriesStatistics(PlatformResource resource, SeriesStatistics seriesStatistics)
         {
             // Only set last released from statistics if it's missing from the series itself
             resource.LastReleased ??= seriesStatistics.LastReleased;
@@ -296,7 +296,7 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void PopulateAlternateTitles(List<SeriesResource> resources)
+        private void PopulateAlternateTitles(List<PlatformResource> resources)
         {
             foreach (var resource in resources)
             {
@@ -304,19 +304,19 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void PopulateAlternateTitles(SeriesResource resource)
+        private void PopulateAlternateTitles(PlatformResource resource)
         {
             resource.AlternateTitles = new List<AlternateTitleResource>();
         }
 
-        private void FetchAndPopulateTranslations(SeriesResource resource)
+        private void FetchAndPopulateTranslations(PlatformResource resource)
         {
             var translations = _seriesTranslationService.GetTranslations(resource.Id);
 
             PopulateTranslations(resource, translations);
         }
 
-        private void PopulateTranslations(List<SeriesResource> resources, Dictionary<int, List<PlatformTranslation>> translations)
+        private void PopulateTranslations(List<PlatformResource> resources, Dictionary<int, List<PlatformTranslation>> translations)
         {
             foreach (var resource in resources)
             {
@@ -327,17 +327,17 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void PopulateTranslations(SeriesResource resource, List<PlatformTranslation> translations)
+        private void PopulateTranslations(PlatformResource resource, List<PlatformTranslation> translations)
         {
             resource.Translations = translations.ToResource();
         }
 
-        private void LinkRootFolderPath(SeriesResource resource)
+        private void LinkRootFolderPath(PlatformResource resource)
         {
             resource.RootFolderPath = _rootFolderService.GetBestRootFolderPath(resource.Path);
         }
 
-        private void PopulateVerificationInfo(List<SeriesResource> resources)
+        private void PopulateVerificationInfo(List<PlatformResource> resources)
         {
             var allDatFiles = _datCacheService?.GetAllDatFiles();
             if (allDatFiles == null || allDatFiles.Count == 0)
@@ -359,7 +359,7 @@ namespace Controllarr.Api.V3.Platforms
             }
         }
 
-        private void PopulateVerificationInfo(SeriesResource resource)
+        private void PopulateVerificationInfo(PlatformResource resource)
         {
             var allDatFiles = _datCacheService?.GetAllDatFiles();
             if (allDatFiles == null || allDatFiles.Count == 0)

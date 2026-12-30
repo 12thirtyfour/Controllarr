@@ -10,7 +10,7 @@ namespace Controllarr.Core.Parser.Model
     public class RemoteGame
     {
         public ReleaseInfo Release { get; set; }
-        public ParsedGameInfo ParsedEpisodeInfo { get; set; }
+        public ParsedGameInfo ParsedGameInfo { get; set; }
         public int? MappedSeasonNumber { get; set; }
         public Platform Series { get; set; }
         public List<Game> Episodes { get; set; }

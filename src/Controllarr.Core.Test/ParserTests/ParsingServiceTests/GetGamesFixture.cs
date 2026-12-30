@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
     {
         private Platform _series;
         private List<Game> _episodes;
-        private ParsedGameInfo _parsedEpisodeInfo;
+        private ParsedGameInfo _parsedGameInfo;
         private SingleEpisodeSearchCriteria _singleEpisodeSearchCriteria;
 
         [SetUp]
@@ -37,7 +37,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
                                         .Build()
                                         .ToList();
 
-            _parsedEpisodeInfo = new ParsedGameInfo
+            _parsedGameInfo = new ParsedGameInfo
             {
                 SeriesTitle = _series.Title,
                 SeasonNumbers = [1],
@@ -95,7 +95,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenDailyParseResult()
         {
-            _parsedEpisodeInfo.ReleaseDate = DateTime.Today.ToString(Game.RELEASE_DATE_FORMAT);
+            _parsedGameInfo.ReleaseDate = DateTime.Today.ToString(Game.RELEASE_DATE_FORMAT);
         }
 
         private void GivenSceneNumberingSeries()
@@ -105,13 +105,13 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
 
         private void GivenAbsoluteNumberingSeries()
         {
-            _parsedEpisodeInfo.AbsoluteEpisodeNumbers = [1];
+            _parsedGameInfo.AbsoluteEpisodeNumbers = [1];
         }
 
         private void GivenFullSeason()
         {
-            _parsedEpisodeInfo.FullSeason = true;
-            _parsedEpisodeInfo.EpisodeNumbers = Array.Empty<int>();
+            _parsedGameInfo.FullSeason = true;
+            _parsedGameInfo.EpisodeNumbers = Array.Empty<int>();
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             GivenDailySeries();
             GivenDailyParseResult();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<string>(), null), Times.Once());
@@ -132,7 +132,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             GivenDailySeries();
             GivenDailyParseResult();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<string>(), null), Times.Never());
@@ -142,9 +142,9 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_fallback_to_daily_episode_lookup_when_search_criteria_episode_doesnt_match()
         {
             GivenDailySeries();
-            _parsedEpisodeInfo.ReleaseDate = DateTime.Today.AddDays(-5).ToString(Game.RELEASE_DATE_FORMAT);
+            _parsedGameInfo.ReleaseDate = DateTime.Today.AddDays(-5).ToString(Game.RELEASE_DATE_FORMAT);
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<string>(), null), Times.Once());
@@ -155,9 +155,9 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenDailySeries();
             GivenDailyParseResult();
-            _parsedEpisodeInfo.DailyPart = 1;
+            _parsedGameInfo.DailyPart = 1;
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<string>(), 1), Times.Once());
@@ -172,7 +172,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindEpisodesBySceneNumbering(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns([]);
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<string>(), null), Times.Never());
@@ -183,7 +183,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenSceneNumberingSeries();
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisodesBySceneNumbering(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Once());
@@ -192,7 +192,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_find_episode()
         {
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Once());
@@ -201,7 +201,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         [Test]
         public void should_match_episode_with_search_criteria()
         {
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Never());
@@ -212,7 +212,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             _episodes.First().GameNumber = 10;
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null, _singleEpisodeSearchCriteria);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.FindEpisode(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>()), Times.Once());
@@ -223,9 +223,9 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         {
             GivenAbsoluteNumberingSeries();
 
-            _parsedEpisodeInfo.Special = true;
+            _parsedGameInfo.Special = true;
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisodesBySceneNumbering(It.IsAny<int>(), 0, It.IsAny<int>()), Times.Never());
@@ -239,14 +239,14 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_find_episode_by_parsed_season_and_absolute_episode_number_when_season_number_is_2_or_higher(int seasonNumber)
         {
             GivenAbsoluteNumberingSeries();
-            _parsedEpisodeInfo.SeasonNumbers = [seasonNumber];
-            _parsedEpisodeInfo.EpisodeNumbers = Array.Empty<int>();
+            _parsedGameInfo.SeasonNumbers = [seasonNumber];
+            _parsedGameInfo.EpisodeNumbers = Array.Empty<int>();
 
             Mocker.GetMock<IGameService>()
                   .Setup(s => s.FindEpisodesBySceneNumbering(It.IsAny<int>(), seasonNumber, It.IsAny<int>()))
                   .Returns([_episodes.First()]);
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisodesBySceneNumbering(It.IsAny<int>(), seasonNumber, It.IsAny<int>()), Times.Once());
@@ -260,8 +260,8 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_find_episode_by_parsed_season_and_absolute_episode_number_when_season_number_is_2_or_higher_and_scene_season_number_lookup_failed(int seasonNumber)
         {
             GivenAbsoluteNumberingSeries();
-            _parsedEpisodeInfo.SeasonNumbers = [seasonNumber];
-            _parsedEpisodeInfo.EpisodeNumbers = Array.Empty<int>();
+            _parsedGameInfo.SeasonNumbers = [seasonNumber];
+            _parsedGameInfo.EpisodeNumbers = Array.Empty<int>();
 
             Mocker.GetMock<IGameService>()
                   .Setup(s => s.FindEpisodesBySceneNumbering(It.IsAny<int>(), seasonNumber, It.IsAny<int>()))
@@ -271,7 +271,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
                   .Setup(s => s.FindEpisode(It.IsAny<int>(), seasonNumber, It.IsAny<int>()))
                   .Returns(_episodes.First());
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisodesBySceneNumbering(It.IsAny<int>(), seasonNumber, It.IsAny<int>()), Times.Once());
@@ -285,14 +285,14 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_not_find_episode_by_parsed_season_and_absolute_episode_number_when_season_number_is_2_or_higher_and_a_episode_number_was_parsed(int seasonNumber)
         {
             GivenAbsoluteNumberingSeries();
-            _parsedEpisodeInfo.SeasonNumbers = [seasonNumber];
-            _parsedEpisodeInfo.EpisodeNumbers = [1];
+            _parsedGameInfo.SeasonNumbers = [seasonNumber];
+            _parsedGameInfo.EpisodeNumbers = [1];
 
             Mocker.GetMock<IGameService>()
                   .Setup(s => s.FindEpisodesBySceneNumbering(It.IsAny<int>(), It.IsAny<int>()))
                   .Returns([_episodes.First()]);
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisodesBySceneNumbering(It.IsAny<int>(), seasonNumber, It.IsAny<int>()), Times.Never());
@@ -307,10 +307,10 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             GivenFullSeason();
 
             Mocker.GetMock<IGameService>()
-                .Setup(s => s.GetEpisodesBySeason(_series.Id, _parsedEpisodeInfo.SeasonNumber.Value))
+                .Setup(s => s.GetEpisodesBySeason(_series.Id, _parsedGameInfo.SeasonNumber.Value))
                 .Returns(_episodes);
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()), Times.Once);
@@ -326,10 +326,10 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             GivenFullSeason();
 
             Mocker.GetMock<IGameService>()
-                .Setup(s => s.GetEpisodesBySceneSeason(_series.Id, _parsedEpisodeInfo.SeasonNumber.Value))
+                .Setup(s => s.GetEpisodesBySceneSeason(_series.Id, _parsedGameInfo.SeasonNumber.Value))
                 .Returns(_episodes);
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
@@ -345,14 +345,14 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
             GivenFullSeason();
 
             Mocker.GetMock<IGameService>()
-                .Setup(s => s.GetEpisodesBySceneSeason(_series.Id, _parsedEpisodeInfo.SeasonNumber.Value))
+                .Setup(s => s.GetEpisodesBySceneSeason(_series.Id, _parsedGameInfo.SeasonNumber.Value))
                 .Returns([]);
 
             Mocker.GetMock<IGameService>()
-                .Setup(s => s.GetEpisodesBySeason(_series.Id, _parsedEpisodeInfo.SeasonNumber.Value))
+                .Setup(s => s.GetEpisodesBySeason(_series.Id, _parsedGameInfo.SeasonNumber.Value))
                 .Returns(_episodes);
 
-            Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             Mocker.GetMock<IGameService>()
                 .Verify(v => v.GetEpisodesBySeason(It.IsAny<int>(), It.IsAny<int>()), Times.Once);
@@ -365,7 +365,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_lookup_every_season_in_a_multi_season_pack()
         {
             GivenFullSeason();
-            _parsedEpisodeInfo.SeasonNumbers = [1, 2, 3];
+            _parsedGameInfo.SeasonNumbers = [1, 2, 3];
 
             var seasonOneEpisodes = Builder<Game>.CreateListOfSize(2).Build().ToList();
             var seasonTwoEpisodes = Builder<Game>.CreateListOfSize(3).Build().ToList();
@@ -383,7 +383,7 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
                 .Setup(s => s.GetEpisodesBySeason(_series.Id, 3))
                 .Returns(seasonThreeEpisodes);
 
-            var result = Subject.GetEpisodes(_parsedEpisodeInfo, _series, true, null);
+            var result = Subject.GetEpisodes(_parsedGameInfo, _series, true, null);
 
             result.Should().HaveCount(6);
 
@@ -395,19 +395,19 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_use_season_zero_when_looking_up_is_partial_special_episode_found_by_title()
         {
             _series.UseSceneNumbering = false;
-            _parsedEpisodeInfo.SeasonNumbers = [1];
-            _parsedEpisodeInfo.EpisodeNumbers = new int[] { 0 };
-            _parsedEpisodeInfo.ReleaseTitle = "Series.Title.S01E00.My.Special.Episode.1080p.AMZN.WEB-DL.DDP5.1.H264-TEPES";
+            _parsedGameInfo.SeasonNumbers = [1];
+            _parsedGameInfo.EpisodeNumbers = new int[] { 0 };
+            _parsedGameInfo.ReleaseTitle = "Series.Title.S01E00.My.Special.Episode.1080p.AMZN.WEB-DL.DDP5.1.H264-TEPES";
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.FindEpisodeByTitle(_series.CatalogId, 0, _parsedEpisodeInfo.ReleaseTitle))
+                  .Setup(s => s.FindEpisodeByTitle(_series.CatalogId, 0, _parsedGameInfo.ReleaseTitle))
                   .Returns(
                       Builder<Game>.CreateNew()
                                       .With(e => e.RegionNumber = 0)
                                       .With(e => e.GameNumber = 1)
                                       .Build());
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
                   .Verify(v => v.FindEpisode(_series.CatalogId, 0, 1), Times.Once());
@@ -417,18 +417,18 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_use_original_parse_result_when_special_episode_lookup_by_title_fails()
         {
             _series.UseSceneNumbering = false;
-            _parsedEpisodeInfo.SeasonNumbers = [1];
-            _parsedEpisodeInfo.EpisodeNumbers = new int[] { 0 };
-            _parsedEpisodeInfo.ReleaseTitle = "Series.Title.S01E00.My.Special.Episode.1080p.AMZN.WEB-DL.DDP5.1.H264-TEPES";
+            _parsedGameInfo.SeasonNumbers = [1];
+            _parsedGameInfo.EpisodeNumbers = new int[] { 0 };
+            _parsedGameInfo.ReleaseTitle = "Series.Title.S01E00.My.Special.Episode.1080p.AMZN.WEB-DL.DDP5.1.H264-TEPES";
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.FindEpisodeByTitle(_series.CatalogId, 0, _parsedEpisodeInfo.ReleaseTitle))
+                  .Setup(s => s.FindEpisodeByTitle(_series.CatalogId, 0, _parsedGameInfo.ReleaseTitle))
                   .Returns((Game)null);
 
-            Subject.Map(_parsedEpisodeInfo, _series.CatalogId, 0, null);
+            Subject.Map(_parsedGameInfo, _series.CatalogId, 0, null);
 
             Mocker.GetMock<IGameService>()
-                  .Verify(v => v.FindEpisode(_series.CatalogId, _parsedEpisodeInfo.SeasonNumber.Value, _parsedEpisodeInfo.EpisodeNumbers.First()), Times.Once());
+                  .Verify(v => v.FindEpisode(_series.CatalogId, _parsedGameInfo.SeasonNumber.Value, _parsedGameInfo.EpisodeNumbers.First()), Times.Once());
         }
     }
 }

@@ -41,14 +41,14 @@ namespace Controllarr.Core.Test.MediaFiles
                 .With(v => v.Status = DownloadItemStatus.Downloading)
                 .Build();
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(v => v.Series = new Platform())
                 .Build();
 
             _trackedDownload = new TrackedDownload
                     {
                         DownloadItem = downloadItem,
-                        RemoteEpisode = remoteEpisode,
+                        RemoteGame = remoteGame,
                         State = TrackedDownloadState.Downloading
                     };
         }
@@ -108,7 +108,7 @@ namespace Controllarr.Core.Test.MediaFiles
 
             Subject.Execute(new DownloadedGamesScanCommand() { Path = _downloadFolder, DownloadClientId = "sab1" });
 
-            Mocker.GetMock<IDownloadedGamesImportService>().Verify(c => c.ProcessPath(_downloadFolder, ImportMode.Auto, _trackedDownload.RemoteEpisode.Series, _trackedDownload.DownloadItem), Times.Once());
+            Mocker.GetMock<IDownloadedGamesImportService>().Verify(c => c.ProcessPath(_downloadFolder, ImportMode.Auto, _trackedDownload.RemoteGame.Series, _trackedDownload.DownloadItem), Times.Once());
         }
 
         [Test]

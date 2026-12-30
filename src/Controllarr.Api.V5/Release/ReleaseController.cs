@@ -87,16 +87,16 @@ public class ReleaseController : RestController<ReleaseResource>
     [Consumes("application/json")]
     public async Task<Results<Ok<ReleaseGrabResource>, NotFound>> DownloadRelease([FromBody] ReleaseGrabResource release)
     {
-        var remoteEpisode = _remoteEpisodeCache.Find(GetCacheKey(release));
+        var remoteGame = _remoteEpisodeCache.Find(GetCacheKey(release));
 
-        if (remoteEpisode == null)
+        if (remoteGame == null)
         {
             _logger.Debug("Couldn't find requested release in cache, cache timeout probably expired.");
 
             throw new NzbDroneClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
         }
 
-        if (remoteEpisode.Release.RequiresCredentials && remoteEpisode.Release.MissingCredentials)
+        if (remoteGame.Release.RequiresCredentials && remoteGame.Release.MissingCredentials)
         {
             throw new NzbDroneClientException(HttpStatusCode.BadRequest, "Download requires credentials (S3 Access/Secret Key) which are not configured");
         }
@@ -114,54 +114,54 @@ public class ReleaseController : RestController<ReleaseResource>
                 Ensure.That(overrideInfo.Languages, () => overrideInfo.Languages).IsNotNull();
 
                 // Clone the remote episode so we don't overwrite anything on the original
-                remoteEpisode = new RemoteGame
+                remoteGame = new RemoteGame
                 {
-                    Release = remoteEpisode.Release,
-                    ParsedEpisodeInfo = remoteEpisode.ParsedEpisodeInfo.JsonClone(),
-                    MappedSeasonNumber = remoteEpisode.MappedSeasonNumber,
-                    EpisodeRequested = remoteEpisode.EpisodeRequested,
-                    DownloadAllowed = remoteEpisode.DownloadAllowed,
-                    SeedConfiguration = remoteEpisode.SeedConfiguration,
-                    PlatformMatchType = remoteEpisode.PlatformMatchType,
-                    ReleaseSource = remoteEpisode.ReleaseSource
+                    Release = remoteGame.Release,
+                    ParsedGameInfo = remoteGame.ParsedGameInfo.JsonClone(),
+                    MappedSeasonNumber = remoteGame.MappedSeasonNumber,
+                    EpisodeRequested = remoteGame.EpisodeRequested,
+                    DownloadAllowed = remoteGame.DownloadAllowed,
+                    SeedConfiguration = remoteGame.SeedConfiguration,
+                    PlatformMatchType = remoteGame.PlatformMatchType,
+                    ReleaseSource = remoteGame.ReleaseSource
                 };
 
-                remoteEpisode.Series = _seriesService.GetSeries(overrideInfo.SeriesId!.Value);
-                remoteEpisode.Episodes = _episodeService.GetEpisodes(overrideInfo.GameIds);
-                remoteEpisode.ParsedEpisodeInfo.Quality = overrideInfo.Quality;
-                remoteEpisode.Languages = overrideInfo.Languages;
+                remoteGame.Series = _seriesService.GetSeries(overrideInfo.SeriesId!.Value);
+                remoteGame.Episodes = _episodeService.GetEpisodes(overrideInfo.GameIds);
+                remoteGame.ParsedGameInfo.Quality = overrideInfo.Quality;
+                remoteGame.Languages = overrideInfo.Languages;
             }
 
-            if (remoteEpisode.Series == null)
+            if (remoteGame.Series == null)
             {
                 if (release.SearchInfo?.GameId.HasValue == true)
                 {
                     var episode = _episodeService.GetEpisode(release.SearchInfo.GameId.Value);
 
-                    remoteEpisode.Series = _seriesService.GetSeries(episode.PlatformId);
-                    remoteEpisode.Episodes = new List<Game> { episode };
+                    remoteGame.Series = _seriesService.GetSeries(episode.PlatformId);
+                    remoteGame.Episodes = new List<Game> { episode };
                 }
                 else if (release.SearchInfo?.SeriesId.HasValue == true)
                 {
                     var series = _seriesService.GetSeries(release.SearchInfo.SeriesId.Value);
-                    var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, series, true);
+                    var episodes = _parsingService.GetEpisodes(remoteGame.ParsedGameInfo, series, true);
 
                     if (episodes.Empty())
                     {
                         throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
                     }
 
-                    remoteEpisode.Series = series;
-                    remoteEpisode.Episodes = episodes;
+                    remoteGame.Series = series;
+                    remoteGame.Episodes = episodes;
                 }
                 else
                 {
                     throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to find matching series and episodes, will need to be manually provided");
                 }
             }
-            else if (remoteEpisode.Episodes.Empty())
+            else if (remoteGame.Episodes.Empty())
             {
-                var episodes = _parsingService.GetEpisodes(remoteEpisode.ParsedEpisodeInfo, remoteEpisode.Series, true);
+                var episodes = _parsingService.GetEpisodes(remoteGame.ParsedGameInfo, remoteGame.Series, true);
 
                 if (episodes.Empty() && release.SearchInfo?.GameId.HasValue == true)
                 {
@@ -170,15 +170,15 @@ public class ReleaseController : RestController<ReleaseResource>
                     episodes = new List<Game> { episode };
                 }
 
-                remoteEpisode.Episodes = episodes;
+                remoteGame.Episodes = episodes;
             }
 
-            if (remoteEpisode.Episodes.Empty())
+            if (remoteGame.Episodes.Empty())
             {
                 throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
             }
 
-            await _downloadService.DownloadReport(remoteEpisode, release.Override?.DownloadClientId);
+            await _downloadService.DownloadReport(remoteGame, release.Override?.DownloadClientId);
         }
         catch (ReleaseDownloadException ex)
         {
@@ -308,27 +308,27 @@ public class ReleaseController : RestController<ReleaseResource>
 
         foreach (var downloadDecision in decisions)
         {
-            if (downloadDecision.RemoteEpisode?.Release == null)
+            if (downloadDecision.RemoteGame?.Release == null)
             {
                 continue;
             }
 
-            if (PlatformCompatibilityValidator.IsTvOrVideoRelease(downloadDecision.RemoteEpisode.Release.Title))
+            if (PlatformCompatibilityValidator.IsTvOrVideoRelease(downloadDecision.RemoteGame.Release.Title))
             {
                 continue;
             }
 
-            if (downloadDecision.RemoteEpisode.Series != null &&
-                !string.IsNullOrWhiteSpace(downloadDecision.RemoteEpisode.Release.Title) &&
-                !PlatformCompatibilityValidator.IsCompatible(downloadDecision.RemoteEpisode.Release.Title, downloadDecision.RemoteEpisode.Series.TitleSlug, downloadDecision.RemoteEpisode.Series.Title))
+            if (downloadDecision.RemoteGame.Series != null &&
+                !string.IsNullOrWhiteSpace(downloadDecision.RemoteGame.Release.Title) &&
+                !PlatformCompatibilityValidator.IsCompatible(downloadDecision.RemoteGame.Release.Title, downloadDecision.RemoteGame.Series.TitleSlug, downloadDecision.RemoteGame.Series.Title))
             {
                 continue;
             }
 
             var release = downloadDecision.MapDecision(result.Count, _qualityProfile);
 
-            release.History = AddHistory(downloadDecision.RemoteEpisode.Release, history);
-            _remoteEpisodeCache.Set(GetCacheKey(release), downloadDecision.RemoteEpisode, TimeSpan.FromMinutes(30));
+            release.History = AddHistory(downloadDecision.RemoteGame.Release, history);
+            _remoteEpisodeCache.Set(GetCacheKey(release), downloadDecision.RemoteGame, TimeSpan.FromMinutes(30));
 
             result.Add(release);
         }

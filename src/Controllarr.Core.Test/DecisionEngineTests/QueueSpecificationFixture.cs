@@ -23,7 +23,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
     {
         private Platform _series;
         private Game _episode;
-        private RemoteGame _remoteEpisode;
+        private RemoteGame _remoteGame;
 
         private Platform _otherSeries;
         private Game _otherEpisode;
@@ -61,10 +61,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             _releaseInfo = Builder<ReleaseInfo>.CreateNew()
                                                .Build();
 
-            _remoteEpisode = Builder<RemoteGame>.CreateNew()
+            _remoteGame = Builder<RemoteGame>.CreateNew()
                                                    .With(r => r.Series = _series)
                                                    .With(r => r.Episodes = new List<Game> { _episode })
-                                                   .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
+                                                   .With(r => r.ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch), Languages = new List<Language> { Language.Spanish } })
                                                    .Build();
         }
 
@@ -77,9 +77,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
         private void GivenQueue(IEnumerable<RemoteGame> remoteEpisodes, TrackedDownloadState trackedDownloadState = TrackedDownloadState.Downloading)
         {
-            var queue = remoteEpisodes.Select(remoteEpisode => new Queue.Queue
+            var queue = remoteEpisodes.Select(remoteGame => new Queue.Queue
             {
-                RemoteEpisode = remoteEpisode,
+                RemoteGame = remoteGame,
                 TrackedDownloadState = trackedDownloadState
             });
 
@@ -92,20 +92,20 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         public void should_return_true_when_queue_is_empty()
         {
             GivenEmptyQueue();
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_true_when_series_doesnt_match()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _otherSeries)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -113,10 +113,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
                     Languages = new List<Language> { Language.Spanish }
@@ -124,9 +124,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
+            GivenQueue(new List<RemoteGame> { remoteGame });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -134,10 +134,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.BetaProto),
                                                                                            Languages = new List<Language> { Language.Spanish }
@@ -145,8 +145,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -154,10 +154,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                       {
                                                           Quality = new QualityModel(Quality.BetaProto),
                                                           Languages = new List<Language> { Language.English }
@@ -165,34 +165,34 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_true_when_episode_doesnt_match()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _otherEpisode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.TranslationPatch)
                                                                                        })
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_false_when_qualities_are_the_same_and_languages_are_the_same()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.TranslationPatch),
                                                                                            Languages = new List<Language> { Language.Spanish },
@@ -200,8 +200,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -209,10 +209,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                                                        {
                                                                                            Quality = new QualityModel(Quality.UnverifiedRaw),
                                                                                            Languages = new List<Language> { Language.English }
@@ -220,17 +220,17 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_false_if_matching_multi_episode_is_in_queue()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode, _otherEpisode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
                                                           Languages = new List<Language> { Language.English }
@@ -238,17 +238,17 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_false_if_multi_episode_has_one_episode_in_queue()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
                                                           Languages = new List<Language> { Language.English }
@@ -256,19 +256,19 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            _remoteEpisode.Episodes.Add(_otherEpisode);
+            _remoteGame.Episodes.Add(_otherEpisode);
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_false_if_multi_part_episode_is_already_in_queue()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode, _otherEpisode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
                                                           Languages = new List<Language> { Language.English }
@@ -276,10 +276,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            _remoteEpisode.Episodes.Add(_otherEpisode);
+            _remoteGame.Episodes.Add(_otherEpisode);
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -288,7 +288,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var remoteEpisodes = Builder<RemoteGame>.CreateListOfSize(2)
                                                        .All()
                                                        .With(r => r.Series = _series)
-                                                       .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                       .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                                                         {
                                                                                             Quality =
                                                                                                 new QualityModel(
@@ -302,20 +302,20 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                        .With(r => r.Episodes = new List<Game> { _otherEpisode })
                                                        .Build();
 
-            _remoteEpisode.Episodes.Add(_otherEpisode);
+            _remoteGame.Episodes.Add(_otherEpisode);
             GivenQueue(remoteEpisodes);
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_false_if_quality_in_queue_meets_cutoff()
         {
-            _series.QualityProfile.Value.Cutoff = _remoteEpisode.ParsedEpisodeInfo.Quality.Quality.Id;
+            _series.QualityProfile.Value.Cutoff = _remoteGame.ParsedGameInfo.Quality.Quality.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                                                       .With(r => r.Series = _series)
                                                       .With(r => r.Episodes = new List<Game> { _episode })
-                                                      .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                                                      .With(r => r.ParsedGameInfo = new ParsedGameInfo
                                                       {
                                                           Quality = new QualityModel(Quality.UnverifiedRaw),
                                                           Languages = new List<Language> { Language.Spanish }
@@ -323,18 +323,18 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                                                       .With(r => r.Release = _releaseInfo)
                                                       .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
+            GivenQueue(new List<RemoteGame> { remoteGame });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
         public void should_return_false_when_quality_are_the_same_language_is_better_and_upgrade_allowed_is_false_for_language_profile()
         {
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
                     Languages = new List<Language> { Language.English }
@@ -342,8 +342,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -352,10 +352,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
             _series.QualityProfile.Value.UpgradeAllowed = false;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.NoIntroVerified),
                     Languages = new List<Language> { Language.Spanish }
@@ -363,8 +363,8 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            GivenQueue(new List<RemoteGame> { remoteGame });
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -372,10 +372,10 @@ namespace Controllarr.Core.Test.DecisionEngineTests
         {
             _series.QualityProfile.Value.Cutoff = Quality.NoIntroVerified.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.TranslationPatch),
                     Languages = new List<Language> { Language.Spanish }
@@ -383,21 +383,21 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode }, TrackedDownloadState.FailedPending);
+            GivenQueue(new List<RemoteGame> { remoteGame }, TrackedDownloadState.FailedPending);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
         public void should_return_true_if_same_quality_non_proper_in_queue()
         {
-            _remoteEpisode.ParsedEpisodeInfo.Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(2));
-            _series.QualityProfile.Value.Cutoff = _remoteEpisode.ParsedEpisodeInfo.Quality.Quality.Id;
+            _remoteGame.ParsedGameInfo.Quality = new QualityModel(Quality.UnverifiedRaw, new Revision(2));
+            _series.QualityProfile.Value.Cutoff = _remoteGame.ParsedGameInfo.Quality.Quality.Id;
 
-            var remoteEpisode = Builder<RemoteGame>.CreateNew()
+            var remoteGame = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.UnverifiedRaw),
                     Languages = new List<Language> { Language.English }
@@ -405,9 +405,9 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            GivenQueue(new List<RemoteGame> { remoteEpisode });
+            GivenQueue(new List<RemoteGame> { remoteGame });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -417,7 +417,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedCollection = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { otherGame })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
                     Quality = new QualityModel(Quality.VerifiedGoodDump),
@@ -428,7 +428,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { queuedCollection });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -438,7 +438,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedCollection = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { otherGame })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     FullSeason = true,
                     Quality = new QualityModel(Quality.VerifiedGoodDump),
@@ -449,7 +449,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { queuedCollection }, TrackedDownloadState.FailedPending);
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeTrue();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeTrue();
         }
 
         [Test]
@@ -458,7 +458,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _episode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),
                     Languages = new List<Language> { Language.English }
@@ -466,7 +466,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                 .With(r => r.Release = _releaseInfo)
                 .Build();
 
-            _remoteEpisode.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified);
+            _remoteGame.ParsedGameInfo.Quality = new QualityModel(Quality.NoIntroVerified);
 
             Mocker.GetMock<Controllarr.Core.Queue.IQueueService>()
                   .Setup(s => s.GetQueue())
@@ -475,13 +475,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
                       new Controllarr.Core.Queue.Queue
                       {
                           Title = "Queued IA Game",
-                          RemoteEpisode = queuedRemoteEpisode,
+                          RemoteGame = queuedRemoteEpisode,
                           TrackedDownloadState = TrackedDownloadState.Downloading,
                           Protocol = Controllarr.Core.Indexers.DownloadProtocol.Http
                       }
                   });
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -495,7 +495,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _otherEpisode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),
                     Languages = new List<Language> { Language.English }
@@ -505,12 +505,12 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });
 
-            _remoteEpisode.Release = Builder<ReleaseInfo>.CreateNew()
+            _remoteGame.Release = Builder<ReleaseInfo>.CreateNew()
                 .With(r => r.Guid = "IA-arcade_stinger")
                 .With(r => r.DownloadUrl = "https://archive.org/compress/arcade_stinger")
                 .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -525,7 +525,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _otherEpisode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),
                     Languages = new List<Language> { Language.English }
@@ -535,13 +535,13 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });
 
-            _remoteEpisode.Release = Builder<ReleaseInfo>.CreateNew()
+            _remoteGame.Release = Builder<ReleaseInfo>.CreateNew()
                 .With(r => r.Title = "Fallout 3 - Game of the Year Edition (USA) (DLC)")
                 .With(r => r.Guid = "indexer-b-guid-99")
                 .With(r => r.DownloadUrl = "https://indexer-b.example/99")
                 .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
 
         [Test]
@@ -557,7 +557,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
             var queuedRemoteEpisode = Builder<RemoteGame>.CreateNew()
                 .With(r => r.Series = _series)
                 .With(r => r.Episodes = new List<Game> { _otherEpisode })
-                .With(r => r.ParsedEpisodeInfo = new ParsedGameInfo
+                .With(r => r.ParsedGameInfo = new ParsedGameInfo
                 {
                     Quality = new QualityModel(Quality.Unknown),
                     Languages = new List<Language> { Language.English }
@@ -567,14 +567,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             GivenQueue(new List<RemoteGame> { queuedRemoteEpisode });
 
-            _remoteEpisode.Release = Builder<TorrentInfo>.CreateNew()
+            _remoteGame.Release = Builder<TorrentInfo>.CreateNew()
                 .With(r => r.Title = "Fallout.3.GOTY.Complete-GROUP")
                 .With(r => r.InfoHash = "aabbccddeeff00112233445566778899aabbccdd")
                 .With(r => r.Guid = "torrent-b")
                 .With(r => r.DownloadUrl = "https://tracker-b.example/2.torrent")
                 .Build();
 
-            Subject.IsSatisfiedBy(_remoteEpisode, new()).Accepted.Should().BeFalse();
+            Subject.IsSatisfiedBy(_remoteGame, new()).Accepted.Should().BeFalse();
         }
     }
 }

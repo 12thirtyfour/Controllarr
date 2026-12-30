@@ -41,7 +41,7 @@ public class RejectedImportService : IRejectedImportService
         {
             trackedDownload.Warn(new TrackedDownloadStatusMessage(trackedDownload.DownloadItem.Title, importResult.Errors));
 
-            var originalEpisodeIds = trackedDownload.RemoteEpisode?.Episodes?.Select(e => e.Id).Where(id => id > 0).ToList();
+            var originalEpisodeIds = trackedDownload.RemoteGame?.Episodes?.Select(e => e.Id).Where(id => id > 0).ToList();
             if (_commandQueueManager != null && originalEpisodeIds != null && originalEpisodeIds.Any())
             {
                 _logger.Info("Holding unmonitored DAT match '{0}' for manual verification while re-searching original ROM(s).", trackedDownload.DownloadItem.Title);
@@ -83,13 +83,13 @@ public class RejectedImportService : IRejectedImportService
             return true;
         }
 
-        if (trackedDownload.RemoteEpisode?.Release == null)
+        if (trackedDownload.RemoteGame?.Release == null)
         {
             trackedDownload.Warn(new TrackedDownloadStatusMessage(trackedDownload.DownloadItem.Title, importResult.Errors));
             return true;
         }
 
-        var indexerSettings = _cachedIndexerSettingsProvider.GetSettings(trackedDownload.RemoteEpisode.Release.IndexerId);
+        var indexerSettings = _cachedIndexerSettingsProvider.GetSettings(trackedDownload.RemoteGame.Release.IndexerId);
 
         if (indexerSettings == null)
         {

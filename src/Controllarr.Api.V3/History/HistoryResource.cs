@@ -24,8 +24,8 @@ namespace Controllarr.Api.V3.History
 
         public Dictionary<string, string> Data { get; set; }
 
-        public EpisodeResource Episode { get; set; }
-        public SeriesResource Series { get; set; }
+        public GameResource Episode { get; set; }
+        public PlatformResource Series { get; set; }
     }
 
     public static class HistoryResourceMapper

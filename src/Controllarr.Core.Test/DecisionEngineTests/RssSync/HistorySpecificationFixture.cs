@@ -61,14 +61,14 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
             _parseResultMulti = new RemoteGame
             {
                 Series = _fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = doubleEpisodeList
             };
 
             _parseResultSingle = new RemoteGame
             {
                 Series = _fakeSeries,
-                ParsedEpisodeInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
+                ParsedGameInfo = new ParsedGameInfo { Quality = new QualityModel(Quality.TranslationPatch, new Revision(version: 2)), Languages = new List<Language> { Language.English } },
                 Episodes = singleEpisodeList
             };
 
@@ -192,7 +192,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
         public void should_not_be_upgradable_if_episode_is_of_same_quality_as_existing()
         {
             _fakeSeries.QualityProfile = new QualityProfile { Cutoff = Quality.NoIntroVerified.Id, Items = Qualities.QualityFixture.GetDefaultQualities() };
-            _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
+            _parseResultSingle.ParsedGameInfo.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
             _upgradableQuality = new Tuple<QualityModel, Language>(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)), Language.English);
 
             GivenMostRecentForEpisode(FIRST_EPISODE_ID, string.Empty, _upgradableQuality, DateTime.UtcNow, GameHistoryEventType.Grabbed);
@@ -204,7 +204,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
         public void should_not_be_upgradable_if_cutoff_already_met()
         {
             _fakeSeries.QualityProfile = new QualityProfile { Cutoff = Quality.VerifiedGoodDump.Id, Items = Qualities.QualityFixture.GetDefaultQualities() };
-            _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
+            _parseResultSingle.ParsedGameInfo.Quality = new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1));
             _upgradableQuality = new Tuple<QualityModel, Language>(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)), Language.Spanish);
 
             GivenMostRecentForEpisode(FIRST_EPISODE_ID, string.Empty, _upgradableQuality, DateTime.UtcNow, GameHistoryEventType.Grabbed);
@@ -232,7 +232,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.RssSync
         {
             GivenCdhDisabled();
             _fakeSeries.QualityProfile = new QualityProfile { Cutoff = Quality.VerifiedGoodDump.Id, Items = Qualities.QualityFixture.GetDefaultQualities() };
-            _parseResultSingle.ParsedEpisodeInfo.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
+            _parseResultSingle.ParsedGameInfo.Quality = new QualityModel(Quality.NoIntroVerified, new Revision(version: 1));
             _upgradableQuality = new Tuple<QualityModel, Language>(new QualityModel(Quality.VerifiedGoodDump, new Revision(version: 1)), Language.Spanish);
 
             GivenMostRecentForEpisode(FIRST_EPISODE_ID, "test", _upgradableQuality, DateTime.UtcNow.AddDays(-100), GameHistoryEventType.Grabbed);

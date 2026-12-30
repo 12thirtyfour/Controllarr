@@ -235,11 +235,11 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
                   .Setup(s => s.Find("dl-1"))
                   .Returns(new Controllarr.Core.Download.TrackedDownloads.TrackedDownload
                   {
-                      RemoteEpisode = new Controllarr.Core.Parser.Model.RemoteGame
+                      RemoteGame = new Controllarr.Core.Parser.Model.RemoteGame
                       {
                           Series = _series,
                           Episodes = new List<Game> { grabbedEpisode },
-                          ParsedEpisodeInfo = new Controllarr.Core.Parser.Model.ParsedGameInfo { SeriesTitle = _series.Title }
+                          ParsedGameInfo = new Controllarr.Core.Parser.Model.ParsedGameInfo { SeriesTitle = _series.Title }
                       }
                   });
 
