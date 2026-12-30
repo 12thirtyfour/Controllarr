@@ -11,6 +11,7 @@ using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.Organizer;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.MediaFiles
@@ -164,6 +165,8 @@ namespace Controllarr.Core.MediaFiles
 
             foreach (var romFile in romFiles)
             {
+                ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                 var previousRelativePath = romFile.RelativePath;
                 var previousPath = Path.Combine(series.Path, romFile.RelativePath);
 
@@ -255,6 +258,8 @@ namespace Controllarr.Core.MediaFiles
 
             foreach (var series in seriesToRename)
             {
+                ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                 var romFiles = _mediaFileService.GetFilesBySeries(series.Id);
                 _logger.ProgressInfo("Renaming all files in platform: {0}", series.Title);
                 var renamedFiles = RenameFiles(romFiles, series);

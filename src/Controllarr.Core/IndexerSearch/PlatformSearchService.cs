@@ -12,6 +12,7 @@ using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.Queue;
 using NLog;
 
@@ -68,6 +69,9 @@ namespace Controllarr.Core.IndexerSearch
 
         private async Task ExecuteAsync(PlatformSearchCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var series = _seriesService.GetSeries(message.PlatformId);
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
@@ -143,6 +147,7 @@ namespace Controllarr.Core.IndexerSearch
 
                 if (meetsCollectionThreshold)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     triedCollectionSearch = true;
                     if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
                     {
@@ -162,6 +167,8 @@ namespace Controllarr.Core.IndexerSearch
 
             foreach (var episode in episodes)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_shutdownRequested)
                 {
                     _logger.Info("Stopping platform search for {0} due to application shutdown.", series.Title);
@@ -207,6 +214,10 @@ namespace Controllarr.Core.IndexerSearch
                         }
                     }
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     if (_shutdownRequested || SearchShutdownHelper.IsContainerDisposedException(ex))
@@ -223,6 +234,7 @@ namespace Controllarr.Core.IndexerSearch
                 hadZeroFilesOnDisk &&
                 !triedCollectionSearch &&
                 !_shutdownRequested &&
+                !cancellationToken.IsCancellationRequested &&
                 series.Monitored &&
                 PackOnlyPlatformSlugs.Contains(series.TitleSlug ?? string.Empty))
             {

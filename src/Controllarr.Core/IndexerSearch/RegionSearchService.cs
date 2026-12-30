@@ -9,6 +9,7 @@ using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.IndexerSearch
@@ -41,6 +42,9 @@ namespace Controllarr.Core.IndexerSearch
 
         public void Execute(RegionSearchCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
             var episodes = _episodeService.GetEpisodesBySeason(message.PlatformId, message.RegionNumber)
@@ -58,6 +62,8 @@ namespace Controllarr.Core.IndexerSearch
 
             foreach (var episode in episodes)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_shutdownRequested)
                 {
                     _logger.Info("Stopping region search due to application shutdown.");
@@ -84,6 +90,10 @@ namespace Controllarr.Core.IndexerSearch
                     var processed = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
                     grabDeduper.RecordGrabbed(processed.Grabbed);
                     downloadedCount += processed.Grabbed.Count;
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {

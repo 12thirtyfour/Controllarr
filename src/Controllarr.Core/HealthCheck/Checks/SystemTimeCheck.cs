@@ -1,4 +1,6 @@
 using System;
+using System.Net.Http;
+using System.Net.Sockets;
 using Controllarr.Common.Cloud;
 using Controllarr.Common.Http;
 using Controllarr.Common.Serializer;
@@ -43,6 +45,14 @@ namespace Controllarr.Core.HealthCheck.Checks
                         _localizationService.GetLocalizedString("SystemTimeHealthCheckMessage"),
                         "#system-time-off");
                 }
+            }
+            catch (HttpRequestException e)
+            {
+                _logger.Debug(e, "Unable to verify system time");
+            }
+            catch (SocketException e)
+            {
+                _logger.Debug(e, "Unable to verify system time");
             }
             catch (Exception e)
             {

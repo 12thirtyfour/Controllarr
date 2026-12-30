@@ -4,6 +4,15 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-30
+
+### Fixed
+- **Task Cancellation Enforcement & SystemTimeCheck Log Downgrade (`GameSearchService.cs`, `PlatformSearchService.cs`, `RegionSearchService.cs`, `LibraryIntegrityService.cs`, `LibraryCompressionService.cs`, `RenameRomFileService.cs`, `ManualImportService.cs`, `MovePlatformService.cs`, `MediaFileDeletionService.cs`, `HousekeepingService.cs`, `DownloadProcessingService.cs`, `SystemTimeCheck.cs`)**:
+  - Wired `ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested()` checks into `MissingGameSearchCommand`, `GameSearchCommand`, `PlatformSearchCommand`, `RegionSearchCommand`, `LibraryIntegrityCheckCommand`, `ConvertPlatformCompressionCommand`, `RenameFilesCommand`, `RenamePlatformCommand`, `ManualImportCommand`, `MovePlatformCommand`, `BulkMovePlatformCommand`, `DeletePlatformFilesCommand`, `HousekeepingCommand`, and `ProcessMonitoredDownloadsCommand` loops (and rethrew `OperationCanceledException` when cancelled) so cancelling a running task from the UI stops execution immediately instead of only marking its status cancelled.
+  - Logged `HttpRequestException` and `SocketException` in `SystemTimeCheck` at `Debug` instead of `Warn` when `services.controllarr.dev` is unreachable.
+
+---
+
 ## 2026-12-29
 
 ### Fixed, Optimized & Cleaned Up

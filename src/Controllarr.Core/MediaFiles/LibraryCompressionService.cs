@@ -12,6 +12,7 @@ using Controllarr.Core.MediaFiles.Commands;
 using Controllarr.Core.MediaFiles.Disc;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.MediaFiles
@@ -162,6 +163,8 @@ namespace Controllarr.Core.MediaFiles
 
             foreach (var romFile in candidates)
             {
+                ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                 var fullPath = Path.Combine(platform.Path, romFile.RelativePath);
                 if (!File.Exists(fullPath))
                 {

@@ -7,6 +7,7 @@ using Controllarr.Core.Configuration;
 using Controllarr.Core.Download.TrackedDownloads;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.Download
@@ -50,6 +51,9 @@ namespace Controllarr.Core.Download
 
         public void Execute(ProcessMonitoredDownloadsCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var enableCompletedDownloadHandling = _configService.EnableCompletedDownloadHandling;
             var maxConcurrentImports = Math.Clamp(_configService.MaxConcurrentImports, 1, 8);
             var trackedDownloads = _trackedDownloadService.GetTrackedDownloads()
@@ -65,6 +69,7 @@ namespace Controllarr.Core.Download
             {
                 foreach (var trackedDownload in trackedDownloads)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     ProcessSingleTrackedDownload(trackedDownload, enableCompletedDownloadHandling);
                 }
             }
@@ -84,20 +89,31 @@ namespace Controllarr.Core.Download
 
                 Parallel.ForEach(
                     importGroups,
-                    new ParallelOptions { MaxDegreeOfParallelism = maxConcurrentImports },
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = maxConcurrentImports,
+                        CancellationToken = cancellationToken
+                    },
                     group =>
                     {
                         foreach (var trackedDownload in group)
                         {
+                            cancellationToken.ThrowIfCancellationRequested();
                             ProcessSingleTrackedDownload(trackedDownload, enableCompletedDownloadHandling);
                         }
                     });
 
                 foreach (var trackedDownload in alreadyFailedPending)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     try
                     {
                         _failedDownloadService.ProcessFailed(trackedDownload);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
                     }
                     catch (Exception e)
                     {

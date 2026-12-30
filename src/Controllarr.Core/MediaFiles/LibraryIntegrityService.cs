@@ -16,6 +16,7 @@ using Controllarr.Core.MediaFiles.LibraryImport;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Parser;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.MediaFiles
@@ -126,6 +127,8 @@ namespace Controllarr.Core.MediaFiles
 
             foreach (var platform in platforms)
             {
+                ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                 if (string.IsNullOrWhiteSpace(platform.Path))
                 {
                     continue;
@@ -140,6 +143,8 @@ namespace Controllarr.Core.MediaFiles
 
                 foreach (var romFile in romFiles)
                 {
+                    ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
                     if (string.IsNullOrWhiteSpace(romFile.RelativePath))
                     {
                         continue;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Controllarr.Common.Extensions;
 using Controllarr.Common.Instrumentation.Extensions;
@@ -14,6 +15,7 @@ using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.Queue;
 using NLog;
 
@@ -75,8 +77,13 @@ namespace Controllarr.Core.IndexerSearch
             return Regex.Replace(title, @"[^\p{L}\p{N}]+", " ").Trim();
         }
 
-        private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, Platform targetSeries = null)
+        private async Task SearchForBulkEpisodes(List<Game> episodes, bool monitoredOnly, bool userInvokedSearch, Platform targetSeries = null, CancellationToken cancellationToken = default)
         {
+            if (cancellationToken == default)
+            {
+                cancellationToken = ProgressMessageContext.CancellationToken;
+            }
+
             var missingEpisodes = episodes.Where(e => !e.HasFile).ToList();
             if (missingEpisodes.Count == 0)
             {
@@ -101,6 +108,8 @@ namespace Controllarr.Core.IndexerSearch
 
             foreach (var episode in orderedEpisodes)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_shutdownRequested)
                 {
                     _logger.Info("Stopping bulk game search due to application shutdown.");
@@ -138,6 +147,10 @@ namespace Controllarr.Core.IndexerSearch
 
                     downloadedCount += processed.Grabbed.Count;
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     if (_shutdownRequested || SearchShutdownHelper.IsContainerDisposedException(ex))
@@ -165,12 +178,15 @@ namespace Controllarr.Core.IndexerSearch
                 return;
             }
 
+            var cancellationToken = ProgressMessageContext.CancellationToken;
             var episodesById = _episodeService.GetEpisodes(message.GameIds)?
                 .Where(e => e != null)
                 .ToDictionary(e => e.Id) ?? new Dictionary<int, Game>();
 
             foreach (var gameId in message.GameIds)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_shutdownRequested)
                 {
                     _logger.Info("Stopping game search due to application shutdown.");
@@ -257,6 +273,9 @@ namespace Controllarr.Core.IndexerSearch
 
         public void Execute(MissingGameSearchCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
 
             var targetSeries = message.PlatformId.HasValue ? _seriesService?.GetSeries(message.PlatformId.Value) : null;
@@ -322,7 +341,8 @@ namespace Controllarr.Core.IndexerSearch
             var queuedCollectionSeriesIds = GetQueuedCollectionSeriesIds();
             var missing = episodes.Where(e => !queue.Contains(e.Id) && !queuedCollectionSeriesIds.Contains(e.PlatformId)).ToList();
 
-            SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual, targetSeries).GetAwaiter().GetResult();
+            cancellationToken.ThrowIfCancellationRequested();
+            SearchForBulkEpisodes(missing, monitored, message.Trigger == CommandTrigger.Manual, targetSeries, cancellationToken).GetAwaiter().GetResult();
         }
 
         public void Handle(ApplicationShutdownRequested message)

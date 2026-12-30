@@ -16,6 +16,7 @@ using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.Platforms;
 using Controllarr.Core.Platforms.Events;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.RootFolders;
 using NLog;
 
@@ -107,8 +108,12 @@ namespace Controllarr.Core.MediaFiles
 
         public void Execute(DeletePlatformFilesCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+
             foreach (var platformId in message.PlatformIds)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 try
                 {
                     var series = _seriesService.GetSeries(platformId);
@@ -149,6 +154,8 @@ namespace Controllarr.Core.MediaFiles
 
                     foreach (var romFile in mediaFiles)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
+
                         var fullPath = Path.Combine(series.Path, romFile.RelativePath);
 
                         if (_diskProvider.FileExists(fullPath))
@@ -173,6 +180,10 @@ namespace Controllarr.Core.MediaFiles
                     }
 
                     _logger.ProgressDebug("{0}: Deleted ROM files", series.Title);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {

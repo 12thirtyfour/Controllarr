@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Controllarr.Core.Datastore;
 using Controllarr.Core.Messaging.Commands;
+using Controllarr.Core.ProgressMessaging;
 using NLog;
 
 namespace Controllarr.Core.Housekeeping
@@ -21,21 +22,32 @@ namespace Controllarr.Core.Housekeeping
 
         private void Clean()
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             _logger.Info("Running housecleaning tasks");
 
             foreach (var housekeeper in _housekeepers)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 try
                 {
                     _logger.Debug("Starting {0}", housekeeper.GetType().Name);
                     housekeeper.Clean();
                     _logger.Debug("Completed {0}", housekeeper.GetType().Name);
                 }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
                 catch (Exception ex)
                 {
                     _logger.Error(ex, "Error running housekeeping task: {0}", housekeeper.GetType().Name);
                 }
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Vacuuming the log db isn't needed since that's done in a separate housekeeping task
             _logger.Debug("Compressing main database after housekeeping");

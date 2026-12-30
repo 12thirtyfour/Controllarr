@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Controllarr.Core.Datastore;
 using Controllarr.Core.DecisionEngine;
 using Controllarr.Core.Download;
@@ -8,6 +9,7 @@ using Controllarr.Core.MediaFiles.Patching;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.Queue;
 using Controllarr.Core.Test.Framework;
 using FluentAssertions;
@@ -297,6 +299,40 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                   .Verify(v => v.EpisodeSearch(game1, true, false, series), Times.Once);
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(game2, true, false, series), Times.Once);
+        }
+
+        [Test]
+        public void should_stop_missing_game_search_when_cancellation_is_requested()
+        {
+            var game1 = new Game { Id = 1001, PlatformId = PlatformId, RegionNumber = 1, GameNumber = 1, Title = "First Game", Monitored = true, RomFileId = 0 };
+            var game2 = new Game { Id = 1002, PlatformId = PlatformId, RegionNumber = 1, GameNumber = 2, Title = "Second Game", Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
+                  .Returns(new List<Game> { game1, game2 });
+
+            using var cts = new CancellationTokenSource();
+            Mocker.GetMock<ISearchForReleases>()
+                  .Setup(s => s.EpisodeSearch(game1, true, false, It.IsAny<Platform>()))
+                  .Callback(() => cts.Cancel())
+                  .ReturnsAsync(new List<DownloadDecision>());
+
+            ProgressMessageContext.CancellationToken = cts.Token;
+
+            try
+            {
+                Assert.Throws<OperationCanceledException>(() =>
+                    Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual }));
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game1, true, false, It.IsAny<Platform>()), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(game2, true, false, It.IsAny<Platform>()), Times.Never);
         }
     }
 }

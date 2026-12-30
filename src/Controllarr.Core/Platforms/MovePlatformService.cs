@@ -9,6 +9,7 @@ using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.Organizer;
 using Controllarr.Core.Platforms.Commands;
 using Controllarr.Core.Platforms.Events;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.RootFolders;
 using NLog;
 
@@ -125,12 +126,17 @@ namespace Controllarr.Core.Platforms
 
         public void Execute(MovePlatformCommand message)
         {
+            ProgressMessageContext.CancellationToken.ThrowIfCancellationRequested();
+
             var series = _seriesService.GetSeries(message.PlatformId);
             MoveSingleSeries(series, message.SourcePath, message.DestinationPath);
         }
 
         public void Execute(BulkMovePlatformCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var seriesToMove = message.Series;
             var destinationRootFolder = message.DestinationRootFolder;
 
@@ -138,6 +144,8 @@ namespace Controllarr.Core.Platforms
 
             for (var index = 0; index < seriesToMove.Count; index++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 var s = seriesToMove[index];
                 var series = _seriesService.GetSeries(s.PlatformId);
                 var destinationPath = Path.Combine(destinationRootFolder, _filenameBuilder.GetSeriesFolder(series));

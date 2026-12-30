@@ -23,6 +23,7 @@ using Controllarr.Core.Messaging.Events;
 using Controllarr.Core.Parser;
 using Controllarr.Core.Parser.Model;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.Qualities;
 using NLog;
 
@@ -689,6 +690,9 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
         public void Execute(ManualImportCommand message)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             _logger.ProgressTrace("Manually importing {0} files using mode {1}", message.Files.Count, message.ImportMode);
 
             var imported = new List<ImportResult>();
@@ -709,6 +713,7 @@ namespace Controllarr.Core.MediaFiles.GameImport.Manual
 
             for (var i = 0; i < message.Files.Count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 _logger.ProgressTrace("Processing file {0} of {1}", i + 1, message.Files.Count);
 
                 var file = message.Files[i];
