@@ -17,6 +17,8 @@ import {
   useFavoriteFolders,
   useRecentFolders,
 } from 'InteractiveImport/interactiveImportFoldersStore';
+import useRootFolders from 'RootFolder/useRootFolders';
+import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import FavoriteFolderRow from './FavoriteFolderRow';
 import RecentFolderRow from './RecentFolderRow';
@@ -68,6 +70,7 @@ function InteractiveImportSelectFolderModalContent(
 
   const favoriteFolders = useFavoriteFolders();
   const recentFolders = useRecentFolders();
+  const { data: rootFolders } = useRootFolders();
 
   const favoriteFolderMap = useMemo(() => {
     return new Map(favoriteFolders.map((f) => [f.folder, f]));
@@ -116,6 +119,40 @@ function InteractiveImportSelectFolderModalContent(
           includeFiles={false}
           onChange={onPathChange}
         />
+
+        {rootFolders.length ? (
+          <div className={styles.foldersContainer}>
+            <div className={styles.foldersTitle}>
+              {translate('RootFolders')}
+            </div>
+
+            <div className={styles.rootFolderShortcuts}>
+              {rootFolders.map((rootFolder) => (
+                <button
+                  key={rootFolder.id}
+                  type="button"
+                  className={styles.rootFolderButton}
+                  title={rootFolder.path}
+                  onClick={() => onRecentPathPress(rootFolder.path)}
+                >
+                  <Icon
+                    className={styles.rootFolderIcon}
+                    name={icons.ROOT_FOLDER}
+                    size={14}
+                  />
+                  <span className={styles.rootFolderPath}>
+                    {rootFolder.path}
+                  </span>
+                  {typeof rootFolder.freeSpace === 'number' ? (
+                    <span className={styles.rootFolderFreeSpace}>
+                      {formatBytes(rootFolder.freeSpace)} free
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {favoriteFolders.length ? (
           <div className={styles.foldersContainer}>

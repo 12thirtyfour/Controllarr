@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import { cloneDeep, without } from 'lodash';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { SelectProvider, useSelect } from 'App/Select/SelectContext';
@@ -150,6 +151,9 @@ function InteractiveImportModalContentInner(
     useState(false);
   const [interactiveImportErrorMessage, setInteractiveImportErrorMessage] =
     useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [platformFilter, setPlatformFilter] = useState<string>('all');
+  const [rejectedOrUnmatchedOnly, setRejectedOrUnmatchedOnly] = useState(false);
   const previousIsDeleting = usePrevious(isDeleting);
   const executeCommand = useExecuteCommand();
 
@@ -651,6 +655,88 @@ function InteractiveImportModalContentInner(
     ]
   );
 
+  const platformFilterOptions = useMemo(() => {
+    const platformMap = new Map<number, string>();
+    let hasUnmatchedPlatform = false;
+
+    items.forEach((item) => {
+      if (item.series) {
+        platformMap.set(item.series.id, item.series.title);
+      } else {
+        hasUnmatchedPlatform = true;
+      }
+    });
+
+    const sortedPlatforms = Array.from(platformMap.entries()).sort((a, b) =>
+      a[1].localeCompare(b[1])
+    );
+
+    const options: { key: string; value: string }[] = [
+      { key: 'all', value: 'All Platforms' },
+      ...sortedPlatforms.map(([id, title]) => ({
+        key: String(id),
+        value: title,
+      })),
+    ];
+
+    if (hasUnmatchedPlatform) {
+      options.push({ key: 'unmatched', value: 'Unmatched Platform' });
+    }
+
+    return options;
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+
+    return items.filter((item) => {
+      if (rejectedOrUnmatchedOnly) {
+        const isRejectedOrUnmatched =
+          item.rejections.length > 0 ||
+          !item.series ||
+          !item.games ||
+          item.games.length === 0;
+
+        if (!isRejectedOrUnmatched) {
+          return false;
+        }
+      }
+
+      if (platformFilter !== 'all') {
+        if (platformFilter === 'unmatched') {
+          if (item.series) {
+            return false;
+          }
+        } else if (String(item.series?.id ?? '') !== platformFilter) {
+          return false;
+        }
+      }
+
+      if (needle) {
+        const gamesText = (item.games ?? []).map((g) => g.title).join(' ');
+        const haystack =
+          `${item.relativePath ?? ''} ${item.name ?? ''} ${item.series?.title ?? ''} ${gamesText}`.toLowerCase();
+
+        if (!haystack.includes(needle)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [items, searchQuery, platformFilter, rejectedOrUnmatchedOnly]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    platformFilter !== 'all' ||
+    rejectedOrUnmatchedOnly;
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery('');
+    setPlatformFilter('all');
+    setRejectedOrUnmatchedOnly(false);
+  }, []);
+
   const orderedSelectedIds = items.reduce((acc: number[], file) => {
     if (selectedIds.includes(file.id)) {
       acc.push(file.id);
@@ -719,36 +805,109 @@ function InteractiveImportModalContentInner(
 
         {error ? <div>{errorMessage}</div> : null}
 
-        {isPopulated && !!items.length && !isFetching && !isFetching ? (
-          <Table
-            columns={columns}
-            horizontalScroll={true}
-            selectAll={true}
-            allSelected={allSelected}
-            allUnselected={allUnselected}
-            sortKey={sortKey}
-            sortDirection={sortDirection}
-            onSortPress={handleSortPress}
-            onSelectAllChange={handleSelectAllChange}
-          >
-            <TableBody>
-              {items.map((item) => {
-                return (
-                  <InteractiveImportRow
-                    key={item.id}
-                    {...item}
-                    allowSeriesChange={allowSeriesChange}
-                    columns={columns}
-                    modalTitle={modalTitle}
-                    isReprocessing={reprocessingItems.has(item.id)}
-                    onReprocessItems={handleReprocessItems}
-                    onSelectedChange={handleSelectedChange}
-                    onValidRowChange={handleValidRowChange}
-                  />
-                );
-              })}
-            </TableBody>
-          </Table>
+        {isPopulated && !!items.length && !isFetching ? (
+          <div className={styles.quickFilterToolbar}>
+            <div className={styles.searchInputWrapper}>
+              <Icon
+                className={styles.searchIcon}
+                name={icons.SEARCH}
+                size={13}
+              />
+              <input
+                type="text"
+                className={styles.searchInput}
+                placeholder="Filter files, platforms, or games..."
+                aria-label="Filter import files"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className={styles.searchClearButton}
+                  title="Clear search"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <Icon name={icons.CLOSE} size={12} />
+                </button>
+              ) : null}
+            </div>
+
+            {platformFilterOptions.length > 1 ? (
+              <select
+                className={styles.platformFilterSelect}
+                aria-label="Filter by platform"
+                value={platformFilter}
+                onChange={(e) => setPlatformFilter(e.target.value)}
+              >
+                {platformFilterOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.value}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+
+            <button
+              type="button"
+              className={classNames(
+                styles.filterTogglePill,
+                rejectedOrUnmatchedOnly && styles.filterTogglePillActive
+              )}
+              aria-pressed={rejectedOrUnmatchedOnly}
+              onClick={() => setRejectedOrUnmatchedOnly((prev) => !prev)}
+            >
+              Rejected / Unmatched Only
+            </button>
+
+            {hasActiveFilters ? (
+              <span className={styles.filterCount}>
+                Showing {filteredItems.length} of {items.length}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {isPopulated && !!items.length && !isFetching ? (
+          filteredItems.length ? (
+            <Table
+              columns={columns}
+              horizontalScroll={true}
+              selectAll={true}
+              allSelected={allSelected}
+              allUnselected={allUnselected}
+              sortKey={sortKey}
+              sortDirection={sortDirection}
+              onSortPress={handleSortPress}
+              onSelectAllChange={handleSelectAllChange}
+            >
+              <TableBody>
+                {filteredItems.map((item) => {
+                  return (
+                    <InteractiveImportRow
+                      key={item.id}
+                      {...item}
+                      allowSeriesChange={allowSeriesChange}
+                      columns={columns}
+                      modalTitle={modalTitle}
+                      isReprocessing={reprocessingItems.has(item.id)}
+                      onReprocessItems={handleReprocessItems}
+                      onSelectedChange={handleSelectedChange}
+                      onValidRowChange={handleValidRowChange}
+                    />
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className={styles.emptyFilterState}>
+              <span>No files match the current filters.</span>
+              <Button size="small" onPress={handleResetFilters}>
+                Clear Filters
+              </Button>
+            </div>
+          )
         ) : null}
 
         {isPopulated && !items.length && !isFetching

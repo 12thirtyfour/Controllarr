@@ -1,3 +1,49 @@
+.path {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  word-break: break-all;
+}
+
+.pathContent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pathText {
+  min-width: 0;
+}
+
+.verification {
+  composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
+
+  min-width: 170px;
+}
+
+.verificationContent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hashChip {
+  padding: 2px 6px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--paperWarm);
+  color: var(--inkSoft);
+  font-size: 11px;
+  font-family: var(--monoSpaceFontFamily);
+  white-space: nowrap;
+}
+
+.noHashText {
+  color: var(--inkMuted);
+  font-size: 12px;
+}
+
 .size {
   composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
 
@@ -26,5 +72,6 @@
 .actions {
   composes: cell from 'Components/Table/Cells/TableRowCell.module.css';
 
-  width: 60px;
+  width: 110px;
+  white-space: nowrap;
 }
