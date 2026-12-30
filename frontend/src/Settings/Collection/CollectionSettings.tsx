@@ -50,6 +50,12 @@ const defaultRevisionPreferenceOptions: SelectInputOption[] = [
   { key: 'pinned', value: 'Pinned Version / Tag' },
 ];
 
+const defaultEncryptionPreferenceOptions: SelectInputOption[] = [
+  { key: 'notEncrypted', value: 'Decrypted (Recommended for Emulators)' },
+  { key: 'encrypted', value: 'Encrypted (Original Hardware / 3DS / PS3)' },
+  { key: 'both', value: 'Both' },
+];
+
 function CollectionSettings() {
   const queryClient = useQueryClient();
   const addOptions = useAddPlatformOptions();
@@ -109,6 +115,8 @@ function CollectionSettings() {
       const parsed = JSON.parse(raw) as Partial<{
         collectionStrategy: string;
         revisionPreference: string;
+        encryptionPreference: string;
+        preferEncryptedRoms: boolean;
         enableCompression: boolean;
         trackUnlicensed: boolean;
         trackRomHacks: boolean;
@@ -132,6 +140,25 @@ function CollectionSettings() {
         setAddPlatformOption(
           'revisionPreference',
           parsed.revisionPreference as never
+        );
+      }
+
+      if (parsed.encryptionPreference) {
+        setAddPlatformOption(
+          'encryptionPreference',
+          parsed.encryptionPreference as never
+        );
+        setAddPlatformOption(
+          'preferEncryptedRoms',
+          typeof parsed.preferEncryptedRoms === 'boolean'
+            ? parsed.preferEncryptedRoms
+            : parsed.encryptionPreference === 'encrypted'
+        );
+      } else if (typeof parsed.preferEncryptedRoms === 'boolean') {
+        setAddPlatformOption('preferEncryptedRoms', parsed.preferEncryptedRoms);
+        setAddPlatformOption(
+          'encryptionPreference',
+          parsed.preferEncryptedRoms ? 'encrypted' : 'notEncrypted'
         );
       }
 
@@ -175,6 +202,8 @@ function CollectionSettings() {
     const serialized = JSON.stringify({
       collectionStrategy: addOptions.collectionStrategy,
       revisionPreference: addOptions.revisionPreference,
+      encryptionPreference: addOptions.encryptionPreference,
+      preferEncryptedRoms: addOptions.preferEncryptedRoms,
       enableCompression: addOptions.enableCompression,
       trackUnlicensed: addOptions.trackUnlicensed,
       trackRomHacks: addOptions.trackRomHacks,
@@ -198,6 +227,8 @@ function CollectionSettings() {
   }, [
     addOptions.collectionStrategy,
     addOptions.enableCompression,
+    addOptions.encryptionPreference,
+    addOptions.preferEncryptedRoms,
     addOptions.regionOrder,
     addOptions.revisionPreference,
     addOptions.trackAftermarket,
@@ -271,6 +302,16 @@ function CollectionSettings() {
     []
   );
 
+  const handleEncryptionPreferenceChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      const nextValue = String(value || 'notEncrypted');
+      setAddPlatformOption('encryptionPreference', nextValue);
+      setAddPlatformOption('preferEncryptedRoms', nextValue === 'encrypted');
+      setHasPendingChanges(true);
+    },
+    []
+  );
+
   const handleBooleanOptionChange = useCallback(
     ({ name, value }: InputChanged<boolean>) => {
       if (name === 'trackAftermarketAndHomebrew') {
@@ -302,6 +343,18 @@ function CollectionSettings() {
     defaultRevisionValue = 'initialRelease';
   } else if (String(addOptions.revisionPreference) === '2') {
     defaultRevisionValue = 'pinned';
+  }
+
+  let defaultEncryptionValue = String(
+    addOptions.encryptionPreference || 'notEncrypted'
+  );
+
+  if (String(addOptions.encryptionPreference) === '0') {
+    defaultEncryptionValue = 'notEncrypted';
+  } else if (String(addOptions.encryptionPreference) === '1') {
+    defaultEncryptionValue = 'encrypted';
+  } else if (String(addOptions.encryptionPreference) === '2') {
+    defaultEncryptionValue = 'both';
   }
 
   return (
@@ -374,6 +427,17 @@ function CollectionSettings() {
                   />
                 </FormRow>
               ) : null}
+
+              <FormRow size={sizes.MEDIUM}>
+                <FormLabel>ROM Encryption Preference</FormLabel>
+                <FormInputHelpText text="Choose whether to prefer decrypted ROMs (recommended for emulators), encrypted ROMs (for original hardware, 3DS, PS3), or both" />
+                <SelectInput<string>
+                  name="encryptionPreference"
+                  value={defaultEncryptionValue}
+                  values={defaultEncryptionPreferenceOptions}
+                  onChange={handleEncryptionPreferenceChange}
+                />
+              </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
                 <FormLabel>Enable Compression by Default</FormLabel>
