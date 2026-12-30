@@ -9,6 +9,7 @@ import FormLabel from 'Components/Form/FormLabel';
 import FormRow from 'Components/Form/FormRow';
 import SelectInput, { SelectInputOption } from 'Components/Form/SelectInput';
 import Label from 'Components/Label';
+import SpinnerButton from 'Components/Link/SpinnerButton';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
@@ -17,6 +18,9 @@ import { inputTypes, kinds, sizes } from 'Helpers/Props';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
 import { InputChanged } from 'typings/inputs';
+import fetchJson from 'Utilities/Fetch/fetchJson';
+import getQueryPath from 'Utilities/Fetch/getQueryPath';
+import getQueryString from 'Utilities/Fetch/getQueryString';
 import translate from 'Utilities/String/translate';
 import styles from './LibretroSettings.module.css';
 
@@ -469,12 +473,123 @@ function PlatformCoreCard({
   );
 }
 
+export type DesktopPathKey =
+  | 'retroArchExecutablePath'
+  | 'libretroCoresDirectory'
+  | 'retroArchConfigPath';
+
+export type PathVerificationStatus = 'found' | 'notFound' | 'notConfigured';
+
+interface FileSystemEntry {
+  path: string;
+  name: string;
+  type: string;
+}
+
+interface FileSystemLookupResponse {
+  parent: string | null;
+  directories: FileSystemEntry[];
+  files: FileSystemEntry[];
+}
+
+function normalizePathForCompare(value: string): string {
+  return value.trim().replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
+}
+
+async function verifyServerPath(
+  rawPath: string,
+  expectedType: 'file' | 'folder'
+): Promise<PathVerificationStatus> {
+  const trimmed = rawPath.trim();
+
+  if (!trimmed) {
+    return 'notConfigured';
+  }
+
+  const isRootPath = trimmed === '/' || /^[a-zA-Z]:[\\/]?$/.test(trimmed);
+  const queryPath = isRootPath ? trimmed : trimmed.replace(/[\\/]+$/, '');
+
+  try {
+    const response = await fetchJson<FileSystemLookupResponse, unknown>({
+      path:
+        getQueryPath('/filesystem') +
+        getQueryString({
+          path: queryPath,
+          includeFiles: true,
+          allowFoldersWithoutTrailingSlashes: isRootPath,
+        }),
+      headers: {
+        'X-Api-Key': window.Controllarr.apiKey,
+        'X-Controllarr-Client': 'Controllarr',
+      },
+    });
+
+    if (isRootPath) {
+      if (expectedType !== 'folder') {
+        return 'notFound';
+      }
+
+      const hasEntries =
+        (response.directories?.length ?? 0) > 0 ||
+        (response.files?.length ?? 0) > 0;
+
+      return hasEntries ? 'found' : 'notFound';
+    }
+
+    const normalizedTarget = normalizePathForCompare(queryPath);
+    const entries =
+      expectedType === 'file'
+        ? response.files ?? []
+        : response.directories ?? [];
+
+    const exists = entries.some(
+      (entry) => normalizePathForCompare(entry.path) === normalizedTarget
+    );
+
+    return exists ? 'found' : 'notFound';
+  } catch {
+    return 'notFound';
+  }
+}
+
+function renderPathStatusBadge(status?: PathVerificationStatus) {
+  if (!status) {
+    return null;
+  }
+
+  if (status === 'found') {
+    return (
+      <Label kind={kinds.SUCCESS} size={sizes.SMALL}>
+        {translate('Found')}
+      </Label>
+    );
+  }
+
+  if (status === 'notFound') {
+    return (
+      <Label kind={kinds.DANGER} size={sizes.SMALL}>
+        {translate('NotFound')}
+      </Label>
+    );
+  }
+
+  return (
+    <Label kind={kinds.DEFAULT} size={sizes.SMALL}>
+      {translate('NotConfigured')}
+    </Label>
+  );
+}
+
 function LibretroSettings() {
   const [config, setConfig] = useState<LibretroLauncherConfig>(
     loadLocalLibretroConfig
   );
   const [hasPendingChanges, setHasPendingChanges] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [isVerifyingPaths, setIsVerifyingPaths] = useState(false);
+  const [pathStatuses, setPathStatuses] = useState<
+    Partial<Record<DesktopPathKey, PathVerificationStatus>>
+  >({});
 
   const { data: remoteConfig } = useApiQuery<LibretroLauncherConfig>({
     path: '/gamelauncher/config',
@@ -533,11 +648,50 @@ function LibretroSettings() {
         ...prev,
         [name]: value ?? '',
       }));
+      if (
+        name === 'retroArchExecutablePath' ||
+        name === 'libretroCoresDirectory' ||
+        name === 'retroArchConfigPath'
+      ) {
+        setPathStatuses((prev) => {
+          if (!(name in prev)) {
+            return prev;
+          }
+
+          const next = { ...prev };
+          delete next[name];
+          return next;
+        });
+      }
       setHasPendingChanges(true);
       setSavedNotice(false);
     },
     []
   );
+
+  const handleVerifyPaths = useCallback(async () => {
+    setIsVerifyingPaths(true);
+
+    try {
+      const [executableStatus, coresStatus, configStatus] = await Promise.all([
+        verifyServerPath(config.retroArchExecutablePath, 'file'),
+        verifyServerPath(config.libretroCoresDirectory, 'folder'),
+        verifyServerPath(config.retroArchConfigPath, 'file'),
+      ]);
+
+      setPathStatuses({
+        retroArchExecutablePath: executableStatus,
+        libretroCoresDirectory: coresStatus,
+        retroArchConfigPath: configStatus,
+      });
+    } finally {
+      setIsVerifyingPaths(false);
+    }
+  }, [
+    config.libretroCoresDirectory,
+    config.retroArchConfigPath,
+    config.retroArchExecutablePath,
+  ]);
 
   const handleCoreOverrideChange = useCallback(
     (platformKey: string, coreValue: string) => {
@@ -689,7 +843,10 @@ function LibretroSettings() {
               caption="Optional local paths for launching games directly into a native Desktop RetroArch installation on the host machine"
             >
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>RetroArch Executable Path</FormLabel>
+                <FormLabel>
+                  RetroArch Executable Path{' '}
+                  {renderPathStatusBadge(pathStatuses.retroArchExecutablePath)}
+                </FormLabel>
                 <FormInputHelpText text="Full path to retroarch.exe (Windows), RetroArch.app/Contents/MacOS/RetroArch (macOS), or /usr/bin/retroarch (Linux)" />
                 <FormInput
                   type={inputTypes.PATH}
@@ -702,7 +859,10 @@ function LibretroSettings() {
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Libretro Cores Directory</FormLabel>
+                <FormLabel>
+                  Libretro Cores Directory{' '}
+                  {renderPathStatusBadge(pathStatuses.libretroCoresDirectory)}
+                </FormLabel>
                 <FormInputHelpText text="Directory containing compiled *_libretro.dll / .dylib / .so core binaries" />
                 <FormInput
                   type={inputTypes.PATH}
@@ -715,7 +875,10 @@ function LibretroSettings() {
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Custom RetroArch Config Path (Optional)</FormLabel>
+                <FormLabel>
+                  Custom RetroArch Config Path (Optional){' '}
+                  {renderPathStatusBadge(pathStatuses.retroArchConfigPath)}
+                </FormLabel>
                 <FormInputHelpText text="Optional custom retroarch.cfg file passed via --config when launching desktop games" />
                 <FormInput
                   type={inputTypes.PATH}
@@ -726,6 +889,18 @@ function LibretroSettings() {
                   onChange={handleTextChange}
                 />
               </FormRow>
+
+              <div className={styles.verifyPathsRow}>
+                <SpinnerButton
+                  kind={kinds.DEFAULT}
+                  isSpinning={isVerifyingPaths}
+                  onPress={handleVerifyPaths}
+                >
+                  {isVerifyingPaths
+                    ? translate('VerifyingPaths')
+                    : translate('VerifyPaths')}
+                </SpinnerButton>
+              </div>
             </FieldSet>
 
             <FieldSet

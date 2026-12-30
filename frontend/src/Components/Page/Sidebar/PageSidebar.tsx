@@ -59,7 +59,7 @@ const GROUPS: SidebarGroup[] = [
     items: [
       {
         iconName: icons.FOLDER,
-        title: () => 'Library',
+        title: () => translate('Library'),
         to: '/platforms',
         children: [
           {
@@ -110,16 +110,16 @@ const GROUPS: SidebarGroup[] = [
     ],
   },
   {
-    label: () => 'Utilities',
+    label: () => translate('Utilities'),
     items: [
       {
         iconName: icons.EDIT,
-        title: () => 'ROM Patcher',
+        title: () => translate('RomPatcher'),
         to: '/rom-patcher',
       },
       {
         iconName: icons.DRIVE,
-        title: () => 'Export to SD Card',
+        title: () => translate('ExportToSdCard'),
         to: '/export-sd',
       },
     ],
@@ -138,11 +138,11 @@ const GROUPS: SidebarGroup[] = [
             to: '/settings/mediamanagement',
           },
           {
-            title: () => 'Collection Settings',
+            title: () => translate('CollectionSettings'),
             to: '/settings/collection',
           },
           {
-            title: () => 'Virtual Libraries',
+            title: () => translate('VirtualLibraries'),
             to: '/settings/virtuallibraries',
           },
           { title: () => translate('Indexers'), to: '/settings/indexers' },

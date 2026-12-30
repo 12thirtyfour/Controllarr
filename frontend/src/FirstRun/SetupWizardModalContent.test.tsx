@@ -26,7 +26,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('Utilities/String/translate', () => ({
-  default: (key: string) => key,
+  default: (key: string, tokens?: Record<string, string | number | boolean>) =>
+    tokens ? `${key}:${JSON.stringify(tokens)}` : key,
 }));
 
 vi.mock('System/Status/useSystemStatus', () => ({
@@ -195,8 +196,10 @@ describe('SetupWizardModalContent', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Step 1 of 3: Security & Access/)).toBeInTheDocument();
-    const nextButton = screen.getByRole('button', { name: /Save & Next/i });
+    expect(
+      screen.getByText(/SetupWizardHeader.*"step":1.*"title":"SetupWizardStepSecurity"/)
+    ).toBeInTheDocument();
+    const nextButton = screen.getByRole('button', { name: /SaveAndNext/i });
     expect(nextButton).toBeDisabled();
   });
 
@@ -211,19 +214,23 @@ describe('SetupWizardModalContent', () => {
 
     // Step 1 -> Step 2
     fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
-    expect(screen.getByText(/Step 2 of 3: Base Library Path/)).toBeInTheDocument();
-    expect(screen.getByText('1 GiB free')).toBeInTheDocument();
+    expect(
+      screen.getByText(/SetupWizardHeader.*"step":2.*"title":"SetupWizardStepLibrary"/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/SetupWizardFreeSpace.*"freeSpace":"1 GiB"/)
+    ).toBeInTheDocument();
 
     // Step 2 -> Step 3
     fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
     expect(
-      screen.getByText(/Step 3 of 3: Smart ROM Import \(Optional\)/)
+      screen.getByText(/SetupWizardHeader.*"step":3.*"title":"SetupWizardStepSmartImport"/)
     ).toBeInTheDocument();
     expect(screen.getByLabelText('importFolderPath')).toBeInTheDocument();
 
     // Finish & Add Your First Platform
     fireEvent.click(
-      screen.getByRole('button', { name: /Finish & Add Your First Platform/i })
+      screen.getByRole('button', { name: /SetupWizardFinishAddPlatform/i })
     );
     expect(mockSaveUiSettings).toHaveBeenCalledWith({
       setupWizardCompleted: true,

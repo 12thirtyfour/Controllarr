@@ -38,23 +38,20 @@ function buildSections(): SectionEntry[] {
     {
       to: '/settings/collection',
       iconName: icons.FOLDER,
-      title: 'Collection Settings',
-      summary:
-        'Configure collection strategy (1G1R vs. Completionist), revision priority, unofficial content defaults, and region ordering',
+      title: translate('CollectionSettings'),
+      summary: translate('CollectionSettingsSummary'),
     },
     {
       to: '/settings/virtuallibraries',
       iconName: icons.PROFILE,
-      title: 'Virtual Libraries',
-      summary:
-        'Define hardware-specific virtual folders (MiSTer, RetroArch, Analogue Pocket, OnionOS, Batocera) via console directory symlinks',
+      title: translate('VirtualLibraries'),
+      summary: translate('VirtualLibrariesSettingsSummary'),
     },
     {
       to: '/bios',
       iconName: icons.DRIVE,
       title: translate('Bios'),
-      summary:
-        'Manage required console BIOS and firmware files, verify MD5/SHA-1 hashes, and download missing firmware automatically',
+      summary: translate('BiosSettingsSummary'),
     },
     {
       to: '/settings/indexers',
@@ -72,8 +69,7 @@ function buildSections(): SectionEntry[] {
       to: '/settings/metadata',
       iconName: icons.CLIPBOARD,
       title: translate('Metadata'),
-      summary:
-        'Configure metadata scrapers, priority cascading, artwork checkboxes, rate limits, and local DAT/HTGDB verification catalogs',
+      summary: translate('MetadataSettingsSummary'),
     },
     {
       to: '/settings/connect',

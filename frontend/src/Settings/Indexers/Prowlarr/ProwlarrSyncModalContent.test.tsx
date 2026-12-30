@@ -100,7 +100,7 @@ describe('ProwlarrSyncModalContent', () => {
     expect(screen.getByDisplayValue('prowlarr-key')).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Test & Load Indexers/i })
+      screen.getByRole('button', { name: /ProwlarrTestAndLoadIndexers/i })
     );
 
     expect(
@@ -109,7 +109,9 @@ describe('ProwlarrSyncModalContent', () => {
     expect(screen.getByText('NZBgeek')).toBeInTheDocument();
     expect(screen.getByText('1337x')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Sync Indexers/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /ProwlarrSyncIndexers/i })
+    );
 
     expect(mockMutate).toHaveBeenCalledWith('/prowlarr/sync', {
       url: 'http://localhost:9696',
