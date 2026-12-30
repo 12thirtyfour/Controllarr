@@ -63,10 +63,6 @@ export interface ParsedInfo {
   platformTitle: string;
   gameNumbers: number[];
   absoluteGameNumbers?: number[];
-  isDaily: boolean;
-  isAbsoluteNumbering: boolean;
-  isPossibleSpecialGame: boolean;
-  special: boolean;
 }
 
 export interface ReleaseInfo {

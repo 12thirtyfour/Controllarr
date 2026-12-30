@@ -119,7 +119,6 @@ vi.mock('Settings/Indexers/useIndexers', () => ({
         enableRss: false,
         enableAutomaticSearch: true,
         enableInteractiveSearch: true,
-        seasonSearchMaximumSingleGameAge: 0,
         protocol: 'internetArchive',
         priority: 25,
         downloadClientId: 0,
