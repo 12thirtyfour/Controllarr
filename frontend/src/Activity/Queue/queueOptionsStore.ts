@@ -17,7 +17,7 @@ export interface QueueOptions extends PageableOptions {
 }
 
 const { store, useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<QueueOptions>('queue_options_v5', () => {
+  createOptionsStore<QueueOptions>('queue_options_v6', () => {
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
@@ -42,7 +42,7 @@ const { store, useOptions, useOption, setOptions, setOption, setSort } =
           isVisible: true,
         },
         {
-          name: 'series.sortTitle',
+          name: 'platforms.sortTitle',
           label: () => translate('Platform'),
           isSortable: true,
           isVisible: true,

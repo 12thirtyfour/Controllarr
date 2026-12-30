@@ -7,6 +7,9 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-29
 
 ### Fixed, Optimized & Cleaned Up
+- **Wanted / Blocklist / History / Queue `platforms.sortTitle` SQL Fix & Notification Log Downgrade (`MissingController.cs`, `BlocklistController.cs`, `HistoryController.cs`, `QueueController.cs`, `missingOptionsStore.ts`, `MissingRow.tsx`, `blocklistOptionsStore.ts`, `BlocklistRow.tsx`, `historyOptionsStore.ts`, `HistoryRow.tsx`, `queueOptionsStore.ts`, `QueueRow.tsx`, `ServerSideNotificationService.cs`)**:
+  - Replaced legacy `"series.sortTitle"` sort/column keys with `"platforms.sortTitle"` across V3/V5 API controllers and frontend table stores/rows (bumping localStorage store versions to migrate cached client state), fixing `SQL logic error: no such column: series.SortTitle` on `/api/v5/wanted/missing` and related paged views.
+  - Logged `HttpRequestException` / `SocketException` from `ServerSideNotificationService` at `Debug` instead of `Error` when `services.controllarr.dev` is unreachable.
 - **Backend Reliability, Handle/Stream Safety & Persistence Fixes (`GameLauncherService.cs`, `ArchiveIntakeExtractor.cs`, `BiosService.Download.cs`, `ConfigService.cs`, `CommandQueueManager.cs`, `TorrentRssParser.cs`, `NewznabRssParser.cs`, `TorznabRssParser.cs`, `ReleasePushController.cs`, `CleanupUnusedTags.cs`, `DatabaseTarget.cs`, `NzbValidationService.cs`)**:
   - Disposed fire-and-forget `Process` handles in `GameLauncherService.LaunchGame` and `MemoryStream`/`StreamReader` in `NzbValidationService.Validate`.
   - Drained stdout/stderr asynchronously and killed timed-out processes in `ArchiveIntakeExtractor.TryExtractWithNativeSevenZip` and `BiosService.ExtractArchive`.

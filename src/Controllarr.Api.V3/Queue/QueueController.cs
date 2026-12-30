@@ -159,7 +159,7 @@ namespace Controllarr.Api.V3.Queue
                     "protocol",
                     "quality",
                     "queuePosition",
-                    "series.sortTitle",
+                    "platforms.sortTitle",
                     "size",
                     "status",
                     "timeleft",
@@ -310,7 +310,7 @@ namespace Controllarr.Api.V3.Queue
             {
                 case "status":
                     return q => q.Status.ToString();
-                case "series.sortTitle":
+                case "platforms.sortTitle":
                     return q => q.Series?.SortTitle ?? q.Title;
                 case "title":
                     return q => q.Title;

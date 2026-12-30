@@ -7,7 +7,7 @@ import translate from 'Utilities/String/translate';
 export type BlocklistOptions = PageableOptions;
 
 const { useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<BlocklistOptions>('blocklist_options_v2', () => {
+  createOptionsStore<BlocklistOptions>('blocklist_options_v3', () => {
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
@@ -15,7 +15,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
       sortDirection: 'descending',
       columns: [
         {
-          name: 'series.sortTitle',
+          name: 'platforms.sortTitle',
           label: () => translate('PlatformTitle'),
           isSortable: true,
           isVisible: true,

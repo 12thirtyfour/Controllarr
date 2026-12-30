@@ -31,7 +31,7 @@ namespace Controllarr.Api.V3.Blocklist
                 {
                     "date",
                     "indexer",
-                    "series.sortTitle",
+                    "platforms.sortTitle",
                     "sourceTitle"
                 },
                 "date",

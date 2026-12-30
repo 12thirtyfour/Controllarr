@@ -7,7 +7,7 @@ import translate from 'Utilities/String/translate';
 export type HistoryOptions = PageableOptions;
 
 const { useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<HistoryOptions>('history_options_v4', () => {
+  createOptionsStore<HistoryOptions>('history_options_v5', () => {
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
@@ -22,7 +22,7 @@ const { useOptions, useOption, setOptions, setOption, setSort } =
           isModifiable: 'onlyPosition',
         },
         {
-          name: 'series.sortTitle',
+          name: 'platforms.sortTitle',
           label: () => translate('Platform'),
           isSortable: true,
           isVisible: true,

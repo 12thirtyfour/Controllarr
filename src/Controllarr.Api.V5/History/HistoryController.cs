@@ -67,7 +67,7 @@ public class HistoryController : Controller
             new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "date",
-                "series.sortTitle",
+                "platforms.sortTitle",
                 "quality"
             },
             "date",

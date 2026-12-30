@@ -136,7 +136,7 @@ function HistoryRow(props: HistoryRowProps) {
           );
         }
 
-        if (name === 'series.sortTitle') {
+        if (name === 'platforms.sortTitle') {
           return (
             <TableRowCell key={name}>
               <PlatformTitleLink

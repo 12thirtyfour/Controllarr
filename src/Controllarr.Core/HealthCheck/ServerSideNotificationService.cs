@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Controllarr.Common.Cloud;
 using Controllarr.Common.EnvironmentInfo;
@@ -53,6 +55,18 @@ namespace Controllarr.Core.HealthCheck
 
                 // Only one health check is supported, services returns an ordered list, so use the first one
                 return checks.FirstOrDefault() ?? new HealthCheck(GetType());
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.Debug(ex, "Failed to retrieve notifications");
+
+                return new HealthCheck(GetType());
+            }
+            catch (SocketException ex)
+            {
+                _logger.Debug(ex, "Failed to retrieve notifications");
+
+                return new HealthCheck(GetType());
             }
             catch (Exception ex)
             {

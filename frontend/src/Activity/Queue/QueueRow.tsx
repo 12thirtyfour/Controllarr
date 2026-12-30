@@ -231,7 +231,7 @@ function QueueRow(props: QueueRowProps) {
           );
         }
 
-        if (name === 'series.sortTitle') {
+        if (name === 'platforms.sortTitle') {
           return (
             <TableRowCell key={name}>
               {series ? (

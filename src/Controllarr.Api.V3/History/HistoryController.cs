@@ -65,7 +65,7 @@ namespace Controllarr.Api.V3.History
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
                     "date",
-                    "series.sortTitle"
+                    "platforms.sortTitle"
                 },
                 "date",
                 SortDirection.Descending);

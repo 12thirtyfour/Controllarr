@@ -32,7 +32,7 @@ namespace Controllarr.Api.V3.Wanted
                 {
                     "games.releaseDateUtc",
                     "games.lastSearchTime",
-                    "series.sortTitle"
+                    "platforms.sortTitle"
                 },
                 "games.releaseDateUtc",
                 SortDirection.Ascending);

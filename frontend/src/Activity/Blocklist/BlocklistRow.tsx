@@ -78,7 +78,7 @@ function BlocklistRow({
           return null;
         }
 
-        if (name === 'series.sortTitle') {
+        if (name === 'platforms.sortTitle') {
           return (
             <TableRowCell key={name}>
               <PlatformTitleLink

@@ -40,7 +40,7 @@ public class MissingController : GameControllerWithSignalR
             {
                 "games.releaseDateUtc",
                 "games.lastSearchTime",
-                "series.sortTitle"
+                "platforms.sortTitle"
             },
             "games.releaseDateUtc",
             SortDirection.Ascending);
