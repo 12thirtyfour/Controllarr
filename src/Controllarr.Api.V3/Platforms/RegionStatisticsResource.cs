@@ -34,7 +34,7 @@ namespace Controllarr.Api.V3.Platforms
 
     public static class RegionStatisticsResourceMapper
     {
-        public static SeasonStatisticsResource ToResource(this SeasonStatistics model)
+        public static SeasonStatisticsResource ToResource(this RegionStatistics model)
         {
             if (model == null)
             {
@@ -45,9 +45,9 @@ namespace Controllarr.Api.V3.Platforms
             {
                 NextRelease = model.NextRelease,
                 PreviousRelease = model.PreviousRelease,
-                EpisodeFileCount = model.EpisodeFileCount,
-                EpisodeCount = model.EpisodeCount,
-                TotalEpisodeCount = model.TotalEpisodeCount,
+                EpisodeFileCount = model.RomFileCount,
+                EpisodeCount = model.GameCount,
+                TotalEpisodeCount = model.TotalGameCount,
                 SizeOnDisk = model.SizeOnDisk,
                 ReleaseGroups = model.ReleaseGroups
             };

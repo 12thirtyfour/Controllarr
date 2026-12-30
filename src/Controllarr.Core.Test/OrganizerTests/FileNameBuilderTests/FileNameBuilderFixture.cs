@@ -45,7 +45,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                             .With(e => e.AbsoluteGameNumber = 100)
                             .Build();
 
-            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "ControllarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))
@@ -300,7 +300,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         }
 
         [Test]
-        public void should_use_airDate_if_series_isDaily_and_not_a_special()
+        public void should_use_release_date_if_series_isDaily_and_not_a_special()
         {
             _namingConfig.DailyGameFormat = "{Series Title} - {release-date} - {Episode Title}";
 
@@ -338,7 +338,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         }
 
         [Test]
-        public void should_set_airdate_to_unknown_if_not_available()
+        public void should_set_release_date_to_unknown_if_not_available()
         {
             _namingConfig.DailyGameFormat = "{Series Title} - {Release-Date} - {Episode Title}";
 
@@ -690,7 +690,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
             _namingConfig.AnimeGameFormat = "[{Release Group}]{Series.CleanTitle}.{absolute:000}";
 
             Subject.BuildFileName(new List<Game> { _episode1 }, _series, _romFile)
-                   .Should().Be("[SonarrTest]South.Park.100");
+                   .Should().Be("[ControllarrTest]South.Park.100");
         }
 
         [Test]
@@ -707,7 +707,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         }
 
         [Test]
-        public void should_use_Sonarr_as_release_group_when_not_available()
+        public void should_use_empty_as_release_group_when_not_available()
         {
             _romFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = "{Release Group}";
@@ -719,7 +719,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
         [TestCase("{Episode Title}{-Release Group}", "City Sushi")]
         [TestCase("{Episode Title}{ Release Group}", "City Sushi")]
         [TestCase("{Episode Title}{ [Release Group]}", "City Sushi")]
-        public void should_not_use_Sonarr_as_release_group_if_pattern_has_separator(string pattern, string expectedFileName)
+        public void should_not_use_default_release_group_if_pattern_has_separator(string pattern, string expectedFileName)
         {
             _romFile.ReleaseGroup = null;
             _namingConfig.StandardGameFormat = pattern;

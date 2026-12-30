@@ -17,9 +17,9 @@ namespace Controllarr.Integration.Test.ApiTests
         }
 
         [Test]
-        public void lookup_new_series_by_tvdbid()
+        public void lookup_new_series_by_catalogid()
         {
-            var series = Series.Lookup("tvdb:266189");
+            var series = Series.Lookup("catalog:266189");
 
             series.Should().NotBeEmpty();
             series.Should().Contain(c => c.Title == "The Blacklist");

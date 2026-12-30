@@ -16,21 +16,15 @@ namespace Controllarr.Core.PlatformStats
         public string NextReleaseString { get; set; }
         public string PreviousReleaseString { get; set; }
         public string LastReleasedString { get; set; }
-        public int EpisodeFileCount { get; set; }
-        public int RomFileCount { get => EpisodeFileCount; set => EpisodeFileCount = value; }
-        public int EpisodeCount { get; set; }
-        public int GameCount { get => EpisodeCount; set => EpisodeCount = value; }
-        public int AvailableEpisodeCount { get; set; }
-        public int AvailableGameCount { get => AvailableEpisodeCount; set => AvailableEpisodeCount = value; }
-        public int TotalEpisodeCount { get; set; }
-        public int TotalGameCount { get => TotalEpisodeCount; set => TotalEpisodeCount = value; }
-        public int MonitoredEpisodeCount { get; set; }
-        public int MonitoredGameCount { get => MonitoredEpisodeCount; set => MonitoredEpisodeCount = value; }
+        public int RomFileCount { get; set; }
+        public int GameCount { get; set; }
+        public int AvailableGameCount { get; set; }
+        public int TotalGameCount { get; set; }
+        public int MonitoredGameCount { get; set; }
         public long SizeOnDisk { get; set; }
         public string ReleaseGroupsString { get; set; }
         public string ReleaseTypesString { get; set; }
-        public string EpisodeFileQualitiesString { get; set; }
-        public string RomFileQualitiesString { get => EpisodeFileQualitiesString; set => EpisodeFileQualitiesString = value; }
+        public string RomFileQualitiesString { get; set; }
 
         public DateTime? NextRelease
         {
@@ -144,12 +138,12 @@ namespace Controllarr.Core.PlatformStats
         {
             get
             {
-                if (EpisodeFileQualitiesString.IsNullOrWhiteSpace())
+                if (RomFileQualitiesString.IsNullOrWhiteSpace())
                 {
                     return new List<Quality>();
                 }
 
-                return EpisodeFileQualitiesString
+                return RomFileQualitiesString
                     .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(int.Parse)
                     .Distinct()
@@ -157,9 +151,5 @@ namespace Controllarr.Core.PlatformStats
                     .ToList();
             }
         }
-    }
-
-    public class SeasonStatistics : RegionStatistics
-    {
     }
 }

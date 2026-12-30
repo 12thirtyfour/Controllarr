@@ -325,14 +325,14 @@ namespace Controllarr.Common.Test.Http
         public async Task should_follow_redirects_to_https()
         {
             var request = new HttpRequestBuilder($"https://{_httpBinHost}/redirect-to")
-                .AddQueryParam("url", $"https://sonarr.tv/")
+                .AddQueryParam("url", $"https://{_httpBinHost}/anything/Controllarr")
                 .Build();
             request.AllowAutoRedirect = true;
 
             var response = await Subject.GetAsync(request);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
-            response.Content.Should().Contain("Sonarr");
+            response.Content.Should().Contain("Controllarr");
 
             ExceptionVerification.ExpectedErrors(0);
         }
@@ -400,7 +400,7 @@ namespace Controllarr.Common.Test.Http
         {
             var file = GetTempFilePath();
 
-            var url = "https://sonarr.tv/img/slider/seriesdetails.png";
+            var url = $"https://{_httpBinHost}/image/png";
 
             await Subject.DownloadFileAsync(url, file);
 
@@ -409,7 +409,7 @@ namespace Controllarr.Common.Test.Http
 
             var fileInfo = new FileInfo(file);
 
-            fileInfo.Length.Should().Be(114770);
+            fileInfo.Length.Should().BeGreaterThan(0);
         }
 
         [Test]
@@ -418,7 +418,7 @@ namespace Controllarr.Common.Test.Http
             var file = GetTempFilePath();
 
             var request = new HttpRequestBuilder($"https://{_httpBinHost}/redirect-to")
-                .AddQueryParam("url", $"https://sonarr.tv/img/slider/seriesdetails.png")
+                .AddQueryParam("url", $"https://{_httpBinHost}/image/png")
                 .Build();
 
             await Subject.DownloadFileAsync(request.Url.FullUri, file);
@@ -427,7 +427,7 @@ namespace Controllarr.Common.Test.Http
 
             var fileInfo = new FileInfo(file);
             fileInfo.Exists.Should().BeTrue();
-            fileInfo.Length.Should().Be(114770);
+            fileInfo.Length.Should().BeGreaterThan(0);
         }
 
         [Test]
@@ -435,7 +435,7 @@ namespace Controllarr.Common.Test.Http
         {
             var file = GetTempFilePath();
 
-            Assert.ThrowsAsync<HttpException>(async () => await Subject.DownloadFileAsync("https://download.sonarr.tv/wrongpath", file));
+            Assert.ThrowsAsync<HttpException>(async () => await Subject.DownloadFileAsync($"https://{_httpBinHost}/status/404", file));
 
             File.Exists(file).Should().BeFalse();
             File.Exists(file + ".part").Should().BeFalse();

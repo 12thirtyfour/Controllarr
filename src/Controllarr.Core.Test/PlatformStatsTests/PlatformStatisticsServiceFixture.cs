@@ -15,31 +15,31 @@ namespace Controllarr.Core.Test.SeriesStatsTests
         [Test]
         public void should_exclude_bios_season_from_rom_counts()
         {
-            var regularSeason = new SeasonStatistics
+            var regularSeason = new RegionStatistics
             {
                 PlatformId = 1,
                 RegionNumber = 1,
-                EpisodeFileCount = 10,
-                EpisodeCount = 12,
-                TotalEpisodeCount = 15,
-                MonitoredEpisodeCount = 12,
+                RomFileCount = 10,
+                GameCount = 12,
+                TotalGameCount = 15,
+                MonitoredGameCount = 12,
                 SizeOnDisk = 1024
             };
 
-            var biosSeason = new SeasonStatistics
+            var biosSeason = new RegionStatistics
             {
                 PlatformId = 1,
                 RegionNumber = 99,
-                EpisodeFileCount = 3,
-                EpisodeCount = 3,
-                TotalEpisodeCount = 3,
-                MonitoredEpisodeCount = 3,
+                RomFileCount = 3,
+                GameCount = 3,
+                TotalGameCount = 3,
+                MonitoredGameCount = 3,
                 SizeOnDisk = 512
             };
 
             Mocker.GetMock<IPlatformStatisticsRepository>()
                 .Setup(r => r.SeriesStatistics(1))
-                .Returns(new List<SeasonStatistics> { regularSeason, biosSeason });
+                .Returns(new List<RegionStatistics> { regularSeason, biosSeason });
 
             Mocker.GetMock<IQualityProfileService>()
                 .Setup(p => p.Get(1))

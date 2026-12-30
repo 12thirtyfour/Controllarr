@@ -94,8 +94,8 @@ namespace Controllarr.Core.Test.Datastore
         [Test]
         public void where_string_is_null_value()
         {
-            string imdb = null;
-            _subject = Where(x => x.CleanTitle == imdb);
+            string slug = null;
+            _subject = Where(x => x.CleanTitle == slug);
 
             _subject.ToString().Should().Be($"(\"Platforms\".\"CleanTitle\" IS NULL)");
         }

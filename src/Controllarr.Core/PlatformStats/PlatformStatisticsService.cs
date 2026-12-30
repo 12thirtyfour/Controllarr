@@ -62,13 +62,12 @@ namespace Controllarr.Core.PlatformStats
             return MapSeriesStatistics(stats, profile);
         }
 
-        private SeriesStatistics MapSeriesStatistics(List<SeasonStatistics> seasonStatistics, QualityProfile profile)
+        private SeriesStatistics MapSeriesStatistics(List<RegionStatistics> seasonStatistics, QualityProfile profile)
         {
             var romStatistics = seasonStatistics.Where(s => s.RegionNumber != 99).ToList();
 
             var seriesStatistics = new SeriesStatistics
             {
-                SeasonStatistics = seasonStatistics,
                 RegionStatistics = seasonStatistics,
                 PlatformId = seasonStatistics.First().PlatformId,
                 RomFileCount = romStatistics.Sum(s => s.RomFileCount),

@@ -80,7 +80,7 @@ namespace Controllarr.Core.Test.OrganizerTests.FileNameBuilderTests
                                             .Build()
                         };
 
-            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "SonarrTest" };
+            _romFile = new RomFile { Quality = new QualityModel(Quality.UnverifiedRaw), ReleaseGroup = "ControllarrTest" };
 
             Mocker.GetMock<IQualityDefinitionService>()
                 .Setup(v => v.Get(Moq.It.IsAny<Quality>()))

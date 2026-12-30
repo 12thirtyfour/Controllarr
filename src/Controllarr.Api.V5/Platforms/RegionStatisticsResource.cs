@@ -37,16 +37,16 @@ public class SeasonStatisticsResource : RegionStatisticsResource
 
 public static class RegionStatisticsResourceMapper
 {
-    public static SeasonStatisticsResource ToResource(this SeasonStatistics model)
+    public static SeasonStatisticsResource ToResource(this RegionStatistics model)
     {
         return new SeasonStatisticsResource
         {
             NextRelease = model.NextRelease,
             PreviousRelease = model.PreviousRelease,
-            RomFileCount = model.EpisodeFileCount,
-            GameCount = model.EpisodeCount,
-            TotalGameCount = model.TotalEpisodeCount,
-            MonitoredGameCount = model.MonitoredEpisodeCount,
+            RomFileCount = model.RomFileCount,
+            GameCount = model.GameCount,
+            TotalGameCount = model.TotalGameCount,
+            MonitoredGameCount = model.MonitoredGameCount,
             SizeOnDisk = model.SizeOnDisk,
             ReleaseGroups = model.ReleaseGroups,
             ReleaseTypes = model.ReleaseTypes,

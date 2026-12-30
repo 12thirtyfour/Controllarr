@@ -26,10 +26,10 @@ namespace Controllarr.Core.Notifications
         bool SupportsOnUpgrade { get; }
         bool SupportsOnImportComplete { get; }
         bool SupportsOnRename { get; }
-        bool SupportsOnSeriesAdd { get; }
-        bool SupportsOnSeriesDelete { get; }
-        bool SupportsOnEpisodeFileDelete { get; }
-        bool SupportsOnEpisodeFileDeleteForUpgrade { get; }
+        bool SupportsOnPlatformAdd { get; }
+        bool SupportsOnPlatformDelete { get; }
+        bool SupportsOnRomFileDelete { get; }
+        bool SupportsOnRomFileDeleteForUpgrade { get; }
         bool SupportsOnHealthIssue { get; }
         bool SupportsOnHealthRestored { get; }
         bool SupportsOnApplicationUpdate { get; }

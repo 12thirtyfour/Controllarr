@@ -197,10 +197,10 @@ namespace Controllarr.Core.Notifications
             definition.SupportsOnUpgrade = provider.SupportsOnUpgrade;
             definition.SupportsOnImportComplete = provider.SupportsOnImportComplete;
             definition.SupportsOnRename = provider.SupportsOnRename;
-            definition.SupportsOnSeriesAdd = provider.SupportsOnSeriesAdd;
-            definition.SupportsOnSeriesDelete = provider.SupportsOnSeriesDelete;
-            definition.SupportsOnEpisodeFileDelete = provider.SupportsOnEpisodeFileDelete;
-            definition.SupportsOnEpisodeFileDeleteForUpgrade = provider.SupportsOnEpisodeFileDeleteForUpgrade;
+            definition.SupportsOnPlatformAdd = provider.SupportsOnPlatformAdd;
+            definition.SupportsOnPlatformDelete = provider.SupportsOnPlatformDelete;
+            definition.SupportsOnRomFileDelete = provider.SupportsOnRomFileDelete;
+            definition.SupportsOnRomFileDeleteForUpgrade = provider.SupportsOnRomFileDeleteForUpgrade;
             definition.SupportsOnHealthIssue = provider.SupportsOnHealthIssue;
             definition.SupportsOnHealthRestored = provider.SupportsOnHealthRestored;
             definition.SupportsOnApplicationUpdate = provider.SupportsOnApplicationUpdate;

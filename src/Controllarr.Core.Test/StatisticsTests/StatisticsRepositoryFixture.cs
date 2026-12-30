@@ -19,7 +19,7 @@ namespace Controllarr.Core.Test.StatisticsTests;
 [TestFixture]
 public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform>
 {
-    private int _nextTvdbId = 1;
+    private int _nextCatalogId = 1;
     private int _nextEpisodeNumber = 1;
     private int _nextEpisodeFileNumber = 1;
     private int _nextQualityProfileNumber = 1;
@@ -31,16 +31,16 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
                                string path = null,
                                HashSet<int> tags = null)
     {
-        var tvdbId = _nextTvdbId++;
+        var catalogId = _nextCatalogId++;
 
         var series = Builder<Platform>.CreateNew()
-                                    .With(s => s.CatalogId = tvdbId)
-                                    .With(s => s.TitleSlug = $"title-slug-{tvdbId}")
+                                    .With(s => s.CatalogId = catalogId)
+                                    .With(s => s.TitleSlug = $"title-slug-{catalogId}")
                                     .With(s => s.Monitored = monitored)
                                     .With(s => s.Status = status)
                                     .With(s => s.SeriesType = seriesType)
                                     .With(s => s.QualityProfileId = qualityProfileId)
-                                    .With(s => s.Path = (path ?? $"/tv/Title {tvdbId}").AsOsAgnostic())
+                                    .With(s => s.Path = (path ?? $"/games/Title {catalogId}").AsOsAgnostic())
                                     .With(s => s.Tags = tags ?? new HashSet<int>())
                                     .BuildNew();
 
@@ -49,14 +49,14 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         return series;
     }
 
-    private void GivenEpisode(int platformId, bool monitored = true, DateTime? airDateUtc = null, int romFileId = 0, int regionNumber = 1)
+    private void GivenEpisode(int platformId, bool monitored = true, DateTime? releaseDateUtc = null, int romFileId = 0, int regionNumber = 1)
     {
         var episode = Builder<Game>.CreateNew()
                                       .With(e => e.PlatformId = platformId)
                                       .With(e => e.RegionNumber = regionNumber)
                                       .With(e => e.GameNumber = _nextEpisodeNumber++)
                                       .With(e => e.Monitored = monitored)
-                                      .With(e => e.ReleaseDateUtc = airDateUtc)
+                                      .With(e => e.ReleaseDateUtc = releaseDateUtc)
                                       .With(e => e.RomFileId = romFileId)
                                       .BuildNew();
 
@@ -169,9 +169,9 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var incompleteSeries = GivenSeries();
         GivenSeries();
 
-        GivenEpisode(completeSeries.Id, monitored: true, airDateUtc: aired, romFileId: 1);
-        GivenEpisode(completeSeries.Id, monitored: true, airDateUtc: unaired);
-        GivenEpisode(incompleteSeries.Id, monitored: true, airDateUtc: aired);
+        GivenEpisode(completeSeries.Id, monitored: true, releaseDateUtc: aired, romFileId: 1);
+        GivenEpisode(completeSeries.Id, monitored: true, releaseDateUtc: unaired);
+        GivenEpisode(incompleteSeries.Id, monitored: true, releaseDateUtc: aired);
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -185,9 +185,9 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var series = GivenSeries();
         var aired = DateTime.UtcNow.AddDays(-5);
 
-        GivenEpisode(series.Id, monitored: true, airDateUtc: aired, romFileId: 1, regionNumber: 0);
-        GivenEpisode(series.Id, monitored: true, airDateUtc: aired, romFileId: 1, regionNumber: 1);
-        GivenEpisode(series.Id, monitored: true, airDateUtc: aired, regionNumber: 2);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: aired, romFileId: 1, regionNumber: 0);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: aired, romFileId: 1, regionNumber: 1);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: aired, regionNumber: 2);
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -202,11 +202,11 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var aired = DateTime.UtcNow.AddDays(-5);
         var unaired = DateTime.UtcNow.AddDays(5);
 
-        GivenEpisode(series.Id, monitored: true, airDateUtc: aired);
-        GivenEpisode(series.Id, monitored: true, airDateUtc: aired, romFileId: 1);
-        GivenEpisode(series.Id, monitored: false, airDateUtc: aired);
-        GivenEpisode(series.Id, monitored: true, airDateUtc: unaired);
-        GivenEpisode(series.Id, monitored: true, airDateUtc: null);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: aired);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: aired, romFileId: 1);
+        GivenEpisode(series.Id, monitored: false, releaseDateUtc: aired);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: unaired);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: null);
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -222,7 +222,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
     {
         var series = GivenSeries();
 
-        GivenEpisode(series.Id, monitored: true, airDateUtc: DateTime.UtcNow.AddDays(5), romFileId: 1);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: DateTime.UtcNow.AddDays(5), romFileId: 1);
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -235,7 +235,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
     {
         var series = GivenSeries(monitored: false);
 
-        GivenEpisode(series.Id, monitored: true, airDateUtc: DateTime.UtcNow.AddDays(-5));
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: DateTime.UtcNow.AddDays(-5));
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -248,7 +248,7 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
     {
         var series = GivenSeries();
 
-        GivenEpisode(series.Id, monitored: true, airDateUtc: DateTime.UtcNow.AddDays(-5), romFileId: 1);
+        GivenEpisode(series.Id, monitored: true, releaseDateUtc: DateTime.UtcNow.AddDays(-5), romFileId: 1);
 
         var stats = Subject.GetLibraryStatistics();
 
@@ -319,8 +319,8 @@ public class StatisticsRepositoryFixture : DbTest<StatisticsRepository, Platform
         var series1 = GivenSeries(path: "/tv/Show 1".AsOsAgnostic());
         var series2 = GivenSeries(path: "/tv2/Show 2".AsOsAgnostic());
 
-        GivenEpisode(series1.Id, monitored: true, airDateUtc: DateTime.UtcNow.AddDays(-5));
-        GivenEpisode(series2.Id, monitored: true, airDateUtc: DateTime.UtcNow.AddDays(-5));
+        GivenEpisode(series1.Id, monitored: true, releaseDateUtc: DateTime.UtcNow.AddDays(-5));
+        GivenEpisode(series2.Id, monitored: true, releaseDateUtc: DateTime.UtcNow.AddDays(-5));
 
         GivenEpisodeFile(series1.Id, 100, Quality.UnverifiedRaw);
         GivenEpisodeFile(series2.Id, 200, Quality.NoIntroVerified);

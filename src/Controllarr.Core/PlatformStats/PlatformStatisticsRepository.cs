@@ -10,8 +10,8 @@ namespace Controllarr.Core.PlatformStats
 {
     public interface IPlatformStatisticsRepository
     {
-        List<SeasonStatistics> SeriesStatistics();
-        List<SeasonStatistics> SeriesStatistics(int platformId);
+        List<RegionStatistics> SeriesStatistics();
+        List<RegionStatistics> SeriesStatistics(int platformId);
     }
 
     public class PlatformStatisticsRepository : IPlatformStatisticsRepository
@@ -26,14 +26,14 @@ namespace Controllarr.Core.PlatformStats
             _database = database;
         }
 
-        public List<SeasonStatistics> SeriesStatistics()
+        public List<RegionStatistics> SeriesStatistics()
         {
             var time = DateTime.UtcNow;
             return MapResults(Query(GamesBuilder(time), _selectGamesTemplate),
                 Query(RomFilesBuilder(), _selectRomFilesTemplate));
         }
 
-        public List<SeasonStatistics> SeriesStatistics(int platformId)
+        public List<RegionStatistics> SeriesStatistics(int platformId)
         {
             var time = DateTime.UtcNow;
 
@@ -41,7 +41,7 @@ namespace Controllarr.Core.PlatformStats
                 Query(RomFilesBuilder().Where<RomFile>(x => x.PlatformId == platformId), _selectRomFilesTemplate));
         }
 
-        private List<SeasonStatistics> MapResults(List<SeasonStatistics> gamesResult, List<SeasonStatistics> filesResult)
+        private List<RegionStatistics> MapResults(List<RegionStatistics> gamesResult, List<RegionStatistics> filesResult)
         {
             gamesResult.ForEach(e =>
             {
@@ -50,19 +50,19 @@ namespace Controllarr.Core.PlatformStats
                 e.SizeOnDisk = file?.SizeOnDisk ?? 0;
                 e.ReleaseGroupsString = file?.ReleaseGroupsString;
                 e.ReleaseTypesString = file?.ReleaseTypesString;
-                e.EpisodeFileQualitiesString = file?.EpisodeFileQualitiesString;
+                e.RomFileQualitiesString = file?.RomFileQualitiesString;
             });
 
             return gamesResult;
         }
 
-        private List<SeasonStatistics> Query(SqlBuilder builder, string template)
+        private List<RegionStatistics> Query(SqlBuilder builder, string template)
         {
             var sql = builder.AddTemplate(template).LogQuery();
 
             using (var conn = _database.OpenConnection())
             {
-                return conn.Query<SeasonStatistics>(sql.RawSql, sql.Parameters).ToList();
+                return conn.Query<RegionStatistics>(sql.RawSql, sql.Parameters).ToList();
             }
         }
 
@@ -77,11 +77,11 @@ namespace Controllarr.Core.PlatformStats
             return new SqlBuilder(_database.DatabaseType)
             .Select($@"""Games"".""PlatformId"" AS PlatformId,
                              ""Games"".""RegionNumber"" AS RegionNumber,
-                             COUNT(*) AS TotalEpisodeCount,
-                             SUM(CASE WHEN ""ReleaseDateUtc"" <= @currentDate OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableEpisodeCount,
-                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeCount,
-                             SUM(CASE WHEN ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS EpisodeFileCount,
-                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredEpisodeCount,
+                             COUNT(*) AS TotalGameCount,
+                             SUM(CASE WHEN ""ReleaseDateUtc"" <= @currentDate OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS AvailableGameCount,
+                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} OR ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS GameCount,
+                             SUM(CASE WHEN ""RomFileId"" > 0 THEN 1 ELSE 0 END) AS RomFileCount,
+                             SUM(CASE WHEN ""Monitored"" = {trueIndicator} THEN 1 ELSE 0 END) AS MonitoredGameCount,
                              MIN(CASE WHEN ""ReleaseDateUtc"" < @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS NextReleaseString,
                              MAX(CASE WHEN ""ReleaseDateUtc"" >= @currentDate OR ""ReleaseDateUtc"" < '1970-01-01' OR ""Monitored"" = {falseIndicator} THEN NULL ELSE ""ReleaseDateUtc"" END) AS PreviousReleaseString,
                              MAX(""ReleaseDate"") AS LastReleasedString",
@@ -100,7 +100,7 @@ namespace Controllarr.Core.PlatformStats
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             GROUP_CONCAT(""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             GROUP_CONCAT(""ReleaseType"", '|') AS ReleaseTypesString,
-                            GROUP_CONCAT(JSON_EXTRACT(""Quality"", '$.quality'), '|') AS EpisodeFileQualitiesString")
+                            GROUP_CONCAT(JSON_EXTRACT(""Quality"", '$.quality'), '|') AS RomFileQualitiesString")
                 .GroupBy<RomFile>(x => x.PlatformId)
                 .GroupBy<RomFile>(x => x.RegionNumber);
             }
@@ -111,7 +111,7 @@ namespace Controllarr.Core.PlatformStats
                             SUM(COALESCE(""Size"", 0)) AS SizeOnDisk,
                             string_agg(DISTINCT ""ReleaseGroup"", '|') AS ReleaseGroupsString,
                             string_agg(DISTINCT ""ReleaseType""::text, '|') AS ReleaseTypesString,
-                            string_agg(DISTINCT ""Quality""::json->>'quality', '|') AS EpisodeFileQualitiesString")
+                            string_agg(DISTINCT ""Quality""::json->>'quality', '|') AS RomFileQualitiesString")
                 .GroupBy<RomFile>(x => x.PlatformId)
                 .GroupBy<RomFile>(x => x.RegionNumber);
         }

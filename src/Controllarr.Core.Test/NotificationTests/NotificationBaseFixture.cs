@@ -126,9 +126,9 @@ namespace Controllarr.Core.Test.NotificationTests
             notification.SupportsOnDownload.Should().BeTrue();
             notification.SupportsOnUpgrade.Should().BeTrue();
             notification.SupportsOnRename.Should().BeTrue();
-            notification.SupportsOnSeriesDelete.Should().BeTrue();
-            notification.SupportsOnEpisodeFileDelete.Should().BeTrue();
-            notification.SupportsOnEpisodeFileDeleteForUpgrade.Should().BeTrue();
+            notification.SupportsOnPlatformDelete.Should().BeTrue();
+            notification.SupportsOnRomFileDelete.Should().BeTrue();
+            notification.SupportsOnRomFileDeleteForUpgrade.Should().BeTrue();
             notification.SupportsOnHealthIssue.Should().BeTrue();
             notification.SupportsOnHealthRestored.Should().BeTrue();
             notification.SupportsOnApplicationUpdate.Should().BeTrue();
@@ -144,9 +144,9 @@ namespace Controllarr.Core.Test.NotificationTests
             notification.SupportsOnDownload.Should().BeFalse();
             notification.SupportsOnUpgrade.Should().BeFalse();
             notification.SupportsOnRename.Should().BeFalse();
-            notification.SupportsOnSeriesDelete.Should().BeFalse();
-            notification.SupportsOnEpisodeFileDelete.Should().BeFalse();
-            notification.SupportsOnEpisodeFileDeleteForUpgrade.Should().BeFalse();
+            notification.SupportsOnPlatformDelete.Should().BeFalse();
+            notification.SupportsOnRomFileDelete.Should().BeFalse();
+            notification.SupportsOnRomFileDeleteForUpgrade.Should().BeFalse();
             notification.SupportsOnHealthIssue.Should().BeFalse();
             notification.SupportsOnHealthRestored.Should().BeFalse();
             notification.SupportsOnApplicationUpdate.Should().BeFalse();

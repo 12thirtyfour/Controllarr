@@ -91,7 +91,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
             id.Should().NotBeNullOrEmpty();
 
             Mocker.GetMock<ITransmissionProxy>()
-                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/sonarr", It.IsAny<TransmissionSettings>()), Times.Once());
+                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/controllarr", It.IsAny<TransmissionSettings>()), Times.Once());
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
             id.Should().NotBeNullOrEmpty();
 
             Mocker.GetMock<ITransmissionProxy>()
-                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/transmission/sonarr", It.IsAny<TransmissionSettings>()), Times.Once());
+                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/transmission/controllarr", It.IsAny<TransmissionSettings>()), Times.Once());
         }
 
         [Test]
@@ -166,7 +166,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
             id.Should().NotBeNullOrEmpty();
 
             Mocker.GetMock<ITransmissionProxy>()
-                .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/sonarr", It.IsAny<TransmissionSettings>()), Times.Once());
+                .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/controllarr", It.IsAny<TransmissionSettings>()), Times.Once());
         }
 
         [Test]
@@ -187,7 +187,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
             id.Should().NotBeNullOrEmpty();
 
             Mocker.GetMock<ITransmissionProxy>()
-                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/transmission/sonarr", It.IsAny<TransmissionSettings>()), Times.Once());
+                  .Verify(v => v.AddTorrentFromData(It.IsAny<byte[]>(), @"C:/Downloads/Finished/transmission/controllarr", It.IsAny<TransmissionSettings>()), Times.Once());
         }
 
         [Test]
@@ -284,7 +284,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
         {
             GivenTvCategory();
 
-            _downloading.DownloadDir = @"C:/Downloads/Finished/transmission/sonarr";
+            _downloading.DownloadDir = @"C:/Downloads/Finished/transmission/controllarr";
 
             GivenTorrents(new List<TransmissionTorrent>
                 {
@@ -303,7 +303,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
         {
             GivenTvDirectory();
 
-            _downloading.DownloadDir = @"C:/Downloads/Finished/sonarr/subdir";
+            _downloading.DownloadDir = @"C:/Downloads/Finished/controllarr/subdir";
 
             GivenTorrents(new List<TransmissionTorrent>
                 {

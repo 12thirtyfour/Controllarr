@@ -655,7 +655,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests
 
             Mocker.GetMock<IParsingService>()
                 .Setup(c => c.Map(It.IsAny<ParsedGameInfo>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>(), searchCriteria))
-                .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, tvdb, rage, imdb, sc) => new RemoteGame
+                .Returns<ParsedGameInfo, int, int, string, SearchCriteriaBase>((p, catalogId, secondaryId, externalId, sc) => new RemoteGame
                 {
                     Series = sc.Series,
                     ParsedGameInfo = p,

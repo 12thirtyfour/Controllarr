@@ -63,7 +63,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.QBittorrentTests
         protected void GivenRedirectToTorrent()
         {
             var httpHeader = new HttpHeader();
-            httpHeader["Location"] = "http://test.sonarr.tv/not-a-real-torrent.torrent";
+            httpHeader["Location"] = "http://test.controllarr.example/not-a-real-torrent.torrent";
 
             Mocker.GetMock<IHttpClient>()
                   .Setup(s => s.Get(It.Is<HttpRequest>(h => h.Url.FullUri == _downloadUrl)))
@@ -960,7 +960,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.QBittorrentTests
         [TestCase("stoppedUP")]
         public void should_get_category_from_the_category_if_set(string state)
         {
-            const string category = "tv-sonarr";
+            const string category = "roms-controllarr";
             GivenGlobalSeedLimits(1.0f);
 
             var torrent = new QBittorrentTorrent
@@ -986,7 +986,7 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.QBittorrentTests
         [TestCase("stoppedUP")]
         public void should_get_category_from_the_label_if_the_category_is_not_available(string state)
         {
-            const string category = "tv-sonarr";
+            const string category = "roms-controllarr";
             GivenGlobalSeedLimits(1.0f);
 
             var torrent = new QBittorrentTorrent

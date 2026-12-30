@@ -236,13 +236,13 @@ namespace Controllarr.Integration.Test
             Assert.Fail("Timed on wait");
         }
 
-        public PlatformResource EnsureSeries(int tvdbId, string seriesTitle, bool? monitored = null)
+        public PlatformResource EnsureSeries(int catalogId, string seriesTitle, bool? monitored = null)
         {
-            var result = Series.All().FirstOrDefault(v => v.CatalogId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.CatalogId == catalogId);
 
             if (result == null)
             {
-                var lookup = Series.Lookup("tvdb:" + tvdbId);
+                var lookup = Series.Lookup("catalog:" + catalogId);
                 var series = lookup.First();
                 series.QualityProfileId = 1;
                 series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -285,9 +285,9 @@ namespace Controllarr.Integration.Test
             return result;
         }
 
-        public void EnsureNoSeries(int tvdbId, string seriesTitle)
+        public void EnsureNoSeries(int catalogId, string seriesTitle)
         {
-            var result = Series.All().FirstOrDefault(v => v.CatalogId == tvdbId);
+            var result = Series.All().FirstOrDefault(v => v.CatalogId == catalogId);
 
             if (result != null)
             {

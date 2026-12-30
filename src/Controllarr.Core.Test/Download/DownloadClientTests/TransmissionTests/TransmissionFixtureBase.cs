@@ -115,12 +115,12 @@ namespace Controllarr.Core.Test.Download.DownloadClientTests.TransmissionTests
 
         protected void GivenTvCategory()
         {
-            _settings.RomCategory = "sonarr";
+            _settings.RomCategory = "controllarr";
         }
 
         protected void GivenTvDirectory()
         {
-            _settings.RomDirectory = @"C:/Downloads/Finished/sonarr";
+            _settings.RomDirectory = @"C:/Downloads/Finished/controllarr";
         }
 
         protected void GivenFailedDownload()

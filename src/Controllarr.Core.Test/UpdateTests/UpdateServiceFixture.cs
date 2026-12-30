@@ -38,7 +38,7 @@ namespace Controllarr.Core.Test.UpdateTests
                 _updatePackage = new UpdatePackage
                 {
                     FileName = "Controllarr.develop.2.0.0.0.tar.gz",
-                    Url = "http://download.sonarr.tv/v2/develop/mono/Controllarr.develop.tar.gz",
+                    Url = "http://download.controllarr.example/v2/develop/mono/Controllarr.develop.tar.gz",
                     Version = targetVersion
                 };
             }
@@ -47,14 +47,14 @@ namespace Controllarr.Core.Test.UpdateTests
                 _updatePackage = new UpdatePackage
                 {
                     FileName = "Controllarr.develop.2.0.0.0.zip",
-                    Url = "http://download.sonarr.tv/v2/develop/windows/Controllarr.develop.zip",
+                    Url = "http://download.controllarr.example/v2/develop/windows/Controllarr.develop.zip",
                     Version = targetVersion
                 };
             }
 
             Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.TempFolder).Returns(TempFolder);
-            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.StartUpFolder).Returns(@"C:\Sonarr".AsOsAgnostic);
-            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.AppDataFolder).Returns(@"C:\ProgramData\Sonarr".AsOsAgnostic);
+            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.StartUpFolder).Returns(@"C:\Controllarr".AsOsAgnostic);
+            Mocker.GetMock<IAppFolderInfo>().SetupGet(c => c.AppDataFolder).Returns(@"C:\ProgramData\Controllarr".AsOsAgnostic);
 
             Mocker.GetMock<ICheckUpdateService>().Setup(c => c.AvailableUpdate()).Returns(_updatePackage);
             Mocker.GetMock<IVerifyUpdates>().Setup(c => c.Verify(It.IsAny<UpdatePackage>(), It.IsAny<string>())).Returns(true);

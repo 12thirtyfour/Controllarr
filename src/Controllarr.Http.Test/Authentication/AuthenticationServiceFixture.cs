@@ -30,7 +30,7 @@ namespace Controllarr.Http.Test.Authentication
 
             Mocker.GetMock<IUserService>()
                 .Setup(c => c.FindUser())
-                .Returns(new User { Username = "sonarr" });
+                .Returns(new User { Username = "controllarr" });
 
             Mocker.GetMock<IOptions<AuthOptions>>()
                 .Setup(c => c.Value)
@@ -51,10 +51,10 @@ namespace Controllarr.Http.Test.Authentication
         {
             var token = Subject.RequestPasswordReset(_request);
 
-            Subject.ResetPassword(_request, token, "sonarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, token, "controllarr", "newpassword").Should().BeTrue();
 
             Mocker.GetMock<IUserService>()
-                .Verify(c => c.Upsert("sonarr", "newpassword"), Times.Once());
+                .Verify(c => c.Upsert("controllarr", "newpassword"), Times.Once());
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Controllarr.Http.Test.Authentication
         {
             Subject.RequestPasswordReset(_request);
 
-            Subject.ResetPassword(_request, "NotTheToken", "sonarr", "newpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, "NotTheToken", "controllarr", "newpassword").Should().BeFalse();
 
             Mocker.GetMock<IUserService>()
                 .Verify(c => c.Upsert(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
@@ -84,14 +84,14 @@ namespace Controllarr.Http.Test.Authentication
         {
             var token = Subject.RequestPasswordReset(_request);
 
-            Subject.ResetPassword(_request, token, "sonarr", "newpassword").Should().BeTrue();
-            Subject.ResetPassword(_request, token, "sonarr", "anotherpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, token, "controllarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, token, "controllarr", "anotherpassword").Should().BeFalse();
         }
 
         [Test]
         public void should_reject_when_no_token_was_requested()
         {
-            Subject.ResetPassword(_request, "AnyTokenAtAll", "sonarr", "newpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, "AnyTokenAtAll", "controllarr", "newpassword").Should().BeFalse();
         }
 
         [Test]
@@ -134,10 +134,10 @@ namespace Controllarr.Http.Test.Authentication
 
             var token = Subject.RequestPasswordReset(_request);
 
-            Subject.ResetPassword(_request, token, "sonarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, token, "controllarr", "newpassword").Should().BeTrue();
 
             Mocker.GetMock<IUserService>()
-                .Verify(c => c.Upsert("sonarr", "newpassword"), Times.Once());
+                .Verify(c => c.Upsert("controllarr", "newpassword"), Times.Once());
         }
 
         [Test]
@@ -149,7 +149,7 @@ namespace Controllarr.Http.Test.Authentication
             first.Should().NotBeNull();
             second.Should().BeNull();
 
-            Subject.ResetPassword(_request, first, "sonarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, first, "controllarr", "newpassword").Should().BeTrue();
         }
 
         [Test]
@@ -159,10 +159,10 @@ namespace Controllarr.Http.Test.Authentication
                 .Setup(c => c.Value)
                 .Returns(new AuthOptions { ResetToken = "abcdefghijklmnopqrst" });
 
-            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "sonarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "controllarr", "newpassword").Should().BeTrue();
 
             Mocker.GetMock<IUserService>()
-                .Verify(c => c.Upsert("sonarr", "newpassword"), Times.Once());
+                .Verify(c => c.Upsert("controllarr", "newpassword"), Times.Once());
         }
 
         [Test]
@@ -172,7 +172,7 @@ namespace Controllarr.Http.Test.Authentication
                 .Setup(c => c.Value)
                 .Returns(new AuthOptions { ResetToken = "abcdefghijklmnopqrst" });
 
-            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "sonarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "controllarr", "newpassword").Should().BeTrue();
         }
 
         [Test]
@@ -182,8 +182,8 @@ namespace Controllarr.Http.Test.Authentication
                 .Setup(c => c.Value)
                 .Returns(new AuthOptions { ResetToken = "abcdefghijklmnopqrst" });
 
-            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "sonarr", "newpassword").Should().BeTrue();
-            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "sonarr", "anotherpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "controllarr", "newpassword").Should().BeTrue();
+            Subject.ResetPassword(_request, "abcdefghijklmnopqrst", "controllarr", "anotherpassword").Should().BeFalse();
         }
 
         [Test]
@@ -193,7 +193,7 @@ namespace Controllarr.Http.Test.Authentication
                 .Setup(c => c.Value)
                 .Returns(new AuthOptions { ResetToken = "tooshort" });
 
-            Subject.ResetPassword(_request, "tooshort", "sonarr", "newpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, "tooshort", "controllarr", "newpassword").Should().BeFalse();
 
             Mocker.GetMock<IUserService>()
                 .Verify(c => c.Upsert(It.IsAny<string>(), It.IsAny<string>()), Times.Never());
@@ -208,7 +208,7 @@ namespace Controllarr.Http.Test.Authentication
                 .Setup(c => c.Value)
                 .Returns(new AuthOptions { ResetToken = "abcdefghijklmnopqrst" });
 
-            Subject.ResetPassword(_request, "NotTheToken", "sonarr", "newpassword").Should().BeFalse();
+            Subject.ResetPassword(_request, "NotTheToken", "controllarr", "newpassword").Should().BeFalse();
 
             Mocker.GetMock<IUserService>()
                 .Verify(c => c.Upsert(It.IsAny<string>(), It.IsAny<string>()), Times.Never());

@@ -17,7 +17,7 @@ namespace Controllarr.Update.Test
         [Test]
         public void should_start_service_if_app_type_was_serivce()
         {
-            var targetFolder = "c:\\Sonarr\\".AsOsAgnostic();
+            var targetFolder = "c:\\Controllarr\\".AsOsAgnostic();
 
             Subject.Start(AppType.Service, targetFolder);
 
@@ -27,8 +27,8 @@ namespace Controllarr.Update.Test
         [Test]
         public void should_start_console_if_app_type_was_service_but_start_failed_because_of_permissions()
         {
-            var targetFolder = "c:\\Sonarr\\".AsOsAgnostic();
-            var targetProcess = "c:\\Sonarr\\Controllarr.Console".AsOsAgnostic().ProcessNameToExe();
+            var targetFolder = "c:\\Controllarr\\".AsOsAgnostic();
+            var targetProcess = "c:\\Controllarr\\Controllarr.Console".AsOsAgnostic().ProcessNameToExe();
 
             Mocker.GetMock<IServiceProvider>().Setup(c => c.Start(ServiceProvider.SERVICE_NAME)).Throws(new InvalidOperationException());
 

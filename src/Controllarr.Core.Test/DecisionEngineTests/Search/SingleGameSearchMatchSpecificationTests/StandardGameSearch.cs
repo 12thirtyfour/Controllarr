@@ -45,7 +45,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.SingleGameSearchMatch
         {
             _remoteGame.ParsedGameInfo.RegionNumbers = [10];
             _remoteGame.MappedSeasonNumber = 5; // 10 -> 5 mapping
-            _searchCriteria.RegionNumber = 10; // searching by tvdb 5 = 10 scene
+            _searchCriteria.RegionNumber = 10; // searching by catalog 5 = 10 scene
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeTrue();
         }
@@ -55,7 +55,7 @@ namespace Controllarr.Core.Test.DecisionEngineTests.Search.SingleGameSearchMatch
         {
             _remoteGame.ParsedGameInfo.RegionNumbers = [10];
             _remoteGame.MappedSeasonNumber = 6; // 9 -> 5 mapping
-            _searchCriteria.RegionNumber = 9; // searching by tvdb 5 = 9 scene
+            _searchCriteria.RegionNumber = 9; // searching by catalog 5 = 9 scene
 
             Subject.IsSatisfiedBy(_remoteGame, _information).Accepted.Should().BeFalse();
         }

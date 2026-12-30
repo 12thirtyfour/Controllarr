@@ -126,7 +126,7 @@ namespace Controllarr.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_log_error_if_tvdb_id_not_found()
+        public void should_log_error_if_catalog_id_not_found()
         {
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
@@ -137,7 +137,7 @@ namespace Controllarr.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_mark_as_deleted_if_tvdb_id_not_found()
+        public void should_mark_as_deleted_if_catalog_id_not_found()
         {
             Subject.Execute(new RefreshPlatformCommand(new List<int> { _series.Id }));
 
@@ -148,7 +148,7 @@ namespace Controllarr.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_not_remark_as_deleted_if_tvdb_id_not_found()
+        public void should_not_remark_as_deleted_if_catalog_id_not_found()
         {
             _series.Status = SeriesStatusType.Deleted;
 
@@ -161,7 +161,7 @@ namespace Controllarr.Core.Test.PlatformTests
         }
 
         [Test]
-        public void should_update_if_tvdb_id_changed()
+        public void should_update_if_catalog_id_changed()
         {
             var newSeriesInfo = _series.JsonClone();
             newSeriesInfo.CatalogId = _series.CatalogId + 1;

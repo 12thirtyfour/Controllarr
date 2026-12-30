@@ -25,8 +25,7 @@ namespace Controllarr.Core.PlatformStats
         public List<ReleaseType> ReleaseTypes { get; set; }
         public List<Quality> EpisodeFileQualities { get; set; }
         public List<Quality> RomFileQualities { get => EpisodeFileQualities; set => EpisodeFileQualities = value; }
-        public List<SeasonStatistics> SeasonStatistics { get; set; }
-        public List<SeasonStatistics> RegionStatistics { get => SeasonStatistics; set => SeasonStatistics = value; }
+        public List<RegionStatistics> RegionStatistics { get; set; }
     }
 
     public class SeriesStatistics : PlatformStatistics

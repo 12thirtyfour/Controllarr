@@ -17,7 +17,7 @@ namespace Controllarr.Integration.Test.ApiTests
             EnsureNoSeries(266189, "The Blacklist");
             var tag = EnsureTag("abc");
 
-            var series = Series.Lookup("tvdb:266189").Single();
+            var series = Series.Lookup("catalog:266189").Single();
 
             series.QualityProfileId = 1;
             series.Path = Path.Combine(SeriesRootFolder, series.Title);
@@ -36,7 +36,7 @@ namespace Controllarr.Integration.Test.ApiTests
         {
             EnsureNoSeries(266189, "The Blacklist");
 
-            var series = Series.Lookup("tvdb:266189").Single();
+            var series = Series.Lookup("catalog:266189").Single();
 
             series.Path = Path.Combine(SeriesRootFolder, series.Title);
 
@@ -49,7 +49,7 @@ namespace Controllarr.Integration.Test.ApiTests
         {
             EnsureNoSeries(266189, "The Blacklist");
 
-            var series = Series.Lookup("tvdb:266189").Single();
+            var series = Series.Lookup("catalog:266189").Single();
 
             series.QualityProfileId = 1;
 
@@ -62,7 +62,7 @@ namespace Controllarr.Integration.Test.ApiTests
         {
             EnsureNoSeries(266189, "The Blacklist");
 
-            var series = Series.Lookup("tvdb:266189").Single();
+            var series = Series.Lookup("catalog:266189").Single();
 
             series.QualityProfileId = 1;
             series.Path = Path.Combine(SeriesRootFolder, series.Title);

@@ -67,16 +67,16 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         [TestCase(2)]
         [TestCase(7)]
         [TestCase(14)]
-        public void should_match_early_daily_release_to_known_air_date(int days)
+        public void should_match_early_daily_release_to_known_release_date(int days)
         {
             GivenDailySeries();
-            var airDate = DateTime.Today.AddDays(days).ToString(Game.RELEASE_DATE_FORMAT);
-            _episodes[0].ReleaseDate = airDate;
-            var parsed = Parser.Parser.ParseTitle($"30.Stone.{airDate}.1080p.WEB-DL.H264-Sonarr");
+            var releaseDate = DateTime.Today.AddDays(days).ToString(Game.RELEASE_DATE_FORMAT);
+            _episodes[0].ReleaseDate = releaseDate;
+            var parsed = Parser.Parser.ParseTitle($"30.Stone.{releaseDate}.1080p.WEB-DL.H264-Controllarr");
             parsed.Should().NotBeNull();
 
             Mocker.GetMock<IGameService>()
-                  .Setup(s => s.FindEpisode(_series.Id, airDate, null))
+                  .Setup(s => s.FindEpisode(_series.Id, releaseDate, null))
                   .Returns(_episodes[0]);
 
             Subject.Map(parsed, _series).Episodes.Should().ContainSingle().Which.Should().Be(_episodes[0]);
@@ -86,8 +86,8 @@ namespace Controllarr.Core.Test.ParserTests.ParsingServiceTests
         public void should_not_match_early_daily_release_without_matching_episode_metadata()
         {
             GivenDailySeries();
-            var airDate = DateTime.Today.AddDays(7).ToString(Game.RELEASE_DATE_FORMAT);
-            var parsed = Parser.Parser.ParseTitle($"30.Stone.{airDate}.1080p.WEB-DL.H264-Sonarr");
+            var releaseDate = DateTime.Today.AddDays(7).ToString(Game.RELEASE_DATE_FORMAT);
+            var parsed = Parser.Parser.ParseTitle($"30.Stone.{releaseDate}.1080p.WEB-DL.H264-Controllarr");
             parsed.Should().NotBeNull();
 
             Subject.Map(parsed, _series).Episodes.Should().BeEmpty();

@@ -283,11 +283,11 @@ namespace Controllarr.Api.V3.Platforms
             resource.NextRelease = seriesStatistics.NextRelease;
             resource.Statistics = seriesStatistics.ToResource(resource.Seasons);
 
-            if (seriesStatistics.SeasonStatistics != null)
+            if (seriesStatistics.RegionStatistics != null)
             {
                 foreach (var season in resource.Seasons)
                 {
-                    season.Statistics = seriesStatistics.SeasonStatistics.SingleOrDefault(s => s.RegionNumber == season.RegionNumber)?.ToResource();
+                    season.Statistics = seriesStatistics.RegionStatistics.SingleOrDefault(s => s.RegionNumber == season.RegionNumber)?.ToResource();
                 }
 
                 resource.Seasons = resource.Seasons

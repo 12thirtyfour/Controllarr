@@ -39,16 +39,16 @@ namespace Controllarr.Core.Notifications
         public bool SupportsOnImportComplete { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public bool SupportsOnSeriesAdd { get; set; }
+        public bool SupportsOnPlatformAdd { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public bool SupportsOnSeriesDelete { get; set; }
+        public bool SupportsOnPlatformDelete { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public bool SupportsOnEpisodeFileDelete { get; set; }
+        public bool SupportsOnRomFileDelete { get; set; }
 
         [MemberwiseEqualityIgnore]
-        public bool SupportsOnEpisodeFileDeleteForUpgrade { get; set; }
+        public bool SupportsOnRomFileDeleteForUpgrade { get; set; }
 
         [MemberwiseEqualityIgnore]
         public bool SupportsOnHealthIssue { get; set; }

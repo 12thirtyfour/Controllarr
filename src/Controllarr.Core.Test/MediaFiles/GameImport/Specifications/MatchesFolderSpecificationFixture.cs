@@ -23,7 +23,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         public void Setup()
         {
             _localEpisode = Builder<LocalGame>.CreateNew()
-                                                 .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic())
+                                                 .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Controllarr\S01E05.mkv".AsOsAgnostic())
                                                  .With(l => l.FileEpisodeInfo =
                                                      Builder<ParsedGameInfo>.CreateNew()
                                                                                .With(p => p.GameNumbers = [5])
@@ -100,7 +100,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.FileEpisodeInfo.GameNumbers = [1];
             _localEpisode.FolderEpisodeInfo.GameNumbers = [1];
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Controllarr\S01E01.mkv".AsOsAgnostic();
 
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
@@ -113,7 +113,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.FileEpisodeInfo.GameNumbers = [1];
             _localEpisode.FolderEpisodeInfo.GameNumbers = [1];
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Sonarr\S01E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Controllarr\S01E01.mkv".AsOsAgnostic();
 
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
@@ -126,7 +126,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.FileEpisodeInfo.GameNumbers = [5, 6];
             _localEpisode.FolderEpisodeInfo.GameNumbers = [1, 2];
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Sonarr\S01E05E06.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Controllarr\S01E05E06.mkv".AsOsAgnostic();
 
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
@@ -137,7 +137,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         [Test]
         public void should_be_rejected_if_file_and_folder_do_not_have_same_episode()
         {
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Controllarr\S01E05.mkv".AsOsAgnostic();
 
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
@@ -150,7 +150,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
         {
             _localEpisode.FileEpisodeInfo.GameNumbers = [5, 6];
             _localEpisode.FolderEpisodeInfo.GameNumbers = [1, 2];
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Sonarr\S01E05E06.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01E01E02.720p.HDTV-Controllarr\S01E05E06.mkv".AsOsAgnostic();
 
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
@@ -171,7 +171,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
 
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Sonarr\S02E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Controllarr\S02E01.mkv".AsOsAgnostic();
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
         }
@@ -188,7 +188,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
 
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Sonarr\S02E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Controllarr\S02E01.mkv".AsOsAgnostic();
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeFalse();
         }
@@ -206,7 +206,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenEpisodes(_localEpisode.FileEpisodeInfo, _localEpisode.FileEpisodeInfo.GameNumbers);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
 
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Sonarr\S01E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Controllarr\S01E01.mkv".AsOsAgnostic();
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
         }
@@ -255,7 +255,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
             GivenEpisodes(_localEpisode.FileEpisodeInfo, [1]);
             GivenEpisodes(_localEpisode.FolderEpisodeInfo, _localEpisode.FolderEpisodeInfo.GameNumbers);
 
-            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Sonarr\S02E01.mkv".AsOsAgnostic();
+            _localEpisode.Path = @"C:\Test\Unsorted\Series.Title.S01.720p.HDTV-Controllarr\S02E01.mkv".AsOsAgnostic();
 
             Subject.IsSatisfiedBy(_localEpisode, null).Accepted.Should().BeTrue();
         }

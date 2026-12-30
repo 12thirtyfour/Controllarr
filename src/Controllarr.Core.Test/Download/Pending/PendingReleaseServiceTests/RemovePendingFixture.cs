@@ -57,7 +57,7 @@ namespace Controllarr.Core.Test.Download.Pending.PendingReleaseServiceTests
             _pending.Add(new PendingRelease
              {
                  Id = id,
-                 Title = "Series.Title.S01E05.abc-Sonarr",
+                 Title = "Series.Title.S01E05.abc-Controllarr",
                  ParsedGameInfo = new ParsedGameInfo { RegionNumbers = [regionNumber], GameNumbers = episodes },
                  Release = Builder<ReleaseInfo>.CreateNew().Build()
              });

@@ -54,14 +54,14 @@ namespace Controllarr.Core.Test.IndexerSearchTests
                 .Returns<int, int>((i, j) => _xemEpisodes.Where(d => d.RegionNumber == j).ToList());
         }
 
-        private void WithEpisode(int regionNumber, int gameNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string airDate = null)
+        private void WithEpisode(int regionNumber, int gameNumber, int? sceneSeasonNumber, int? sceneEpisodeNumber, string releaseDate = null)
         {
             var episode = Builder<Game>.CreateNew()
                 .With(v => v.PlatformId == _xemSeries.Id)
                 .With(v => v.Platform == _xemSeries)
                 .With(v => v.RegionNumber, regionNumber)
                 .With(v => v.GameNumber, gameNumber)
-                .With(v => v.ReleaseDate = airDate ?? $"{2000 + regionNumber}-{(gameNumber % 12) + 1:00}-05")
+                .With(v => v.ReleaseDate = releaseDate ?? $"{2000 + regionNumber}-{(gameNumber % 12) + 1:00}-05")
                 .With(v => v.ReleaseDateUtc = DateTime.ParseExact(v.ReleaseDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).ToUniversalTime())
                 .With(v => v.Monitored = true)
                 .Build();

@@ -39,7 +39,7 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport.Specifications
                 .Build();
 
             _localEpisode = Builder<LocalGame>.CreateNew()
-                                                 .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Sonarr\S01E05.mkv".AsOsAgnostic())
+                                                 .With(l => l.Path = @"C:\Test\Unsorted\Series.Title.S01E01.720p.HDTV-Controllarr\S01E05.mkv".AsOsAgnostic())
                                                  .With(l => l.Episodes = new List<Game> { _episode1 })
                                                  .With(l => l.Release = null)
                                                  .Build();

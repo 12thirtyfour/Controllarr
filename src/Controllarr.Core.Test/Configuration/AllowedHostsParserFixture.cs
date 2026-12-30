@@ -19,9 +19,9 @@ namespace Controllarr.Core.Test.Configuration
         [Test]
         public void should_split_on_comma_and_semicolon_and_trim_whitespace()
         {
-            var result = AllowedHostsParser.Parse("sonarr.local, 192.168.1.5; myhost");
+            var result = AllowedHostsParser.Parse("controllarr.local, 192.168.1.5; myhost");
 
-            result.Should().BeEquivalentTo("sonarr.local", "192.168.1.5", "myhost");
+            result.Should().BeEquivalentTo("controllarr.local", "192.168.1.5", "myhost");
         }
 
         [Test]
@@ -48,8 +48,8 @@ namespace Controllarr.Core.Test.Configuration
             result.Should().BeEquivalentTo("a", "b");
         }
 
-        [TestCase("sonarr.local")]
-        [TestCase("sonarr.example.co.uk")]
+        [TestCase("controllarr.local")]
+        [TestCase("controllarr.example.co.uk")]
         [TestCase("my-host")]
         [TestCase("192.168.1.5")]
         [TestCase("[::1]")]
@@ -67,10 +67,10 @@ namespace Controllarr.Core.Test.Configuration
         [TestCase(null)]
         [TestCase("")]
         [TestCase("  ")]
-        [TestCase("http://sonarr.local")]
-        [TestCase("sonarr.local:7050")]
-        [TestCase("sonarr local")]
-        [TestCase("sonarr.*")]
+        [TestCase("http://controllarr.local")]
+        [TestCase("controllarr.local:7050")]
+        [TestCase("controllarr local")]
+        [TestCase("controllarr.*")]
         [TestCase("*")]
         [TestCase("*.")]
         [TestCase("*.192.168.1.5")]

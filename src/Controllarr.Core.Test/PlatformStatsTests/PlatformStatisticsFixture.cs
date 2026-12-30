@@ -128,7 +128,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().EpisodeCount.Should().Be(0);
+            stats.First().GameCount.Should().Be(0);
         }
 
         [Test]
@@ -140,7 +140,7 @@ namespace Controllarr.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().EpisodeCount.Should().Be(1);
+            stats.First().GameCount.Should().Be(1);
         }
 
         [Test]
@@ -153,8 +153,8 @@ namespace Controllarr.Core.Test.SeriesStatsTests
             var stats = Subject.SeriesStatistics();
 
             stats.Should().HaveCount(1);
-            stats.First().EpisodeCount.Should().Be(1);
-            stats.First().EpisodeFileCount.Should().Be(0);
+            stats.First().GameCount.Should().Be(1);
+            stats.First().RomFileCount.Should().Be(0);
         }
 
         [Test]
