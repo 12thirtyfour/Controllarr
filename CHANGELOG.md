@@ -7,6 +7,13 @@ All notable changes to **Controllarr** are documented in this file.
 ## 2026-12-30
 
 ### Changed & Reorganized
+- **Frontend Audit Wave B1 — UX & Workflow Polish (`UISettings.tsx`, `GameRow.tsx`, `ExportToSdPage.tsx`, `RomPatcherPage.tsx`, `LibretroSettings.tsx`, `MetadataSettings.tsx`, `IndexerOptions.tsx`, `en.json`, `Blocklist.tsx`, `useBlocklist.ts`, `queueOptionsStore.ts`, `platformOptionsStore.ts`, `PlatformIndexSortMenu.tsx`, `InteractiveSearch.tsx`)**:
+  - Split the ~199-option flat `theme` dropdown in `UISettings.tsx` into **Theme Mode** (`Auto`/`Light`/`Dark`) + **Console Theme Override** (preserving exact backend `ThemeName` values).
+  - Restored `<GameStatus>` (Owned/Queued/Downloading/Missing) alongside Play and ROM Patcher icons in `GameRow.tsx`.
+  - Split `ExportToSdPage.tsx` into **SD Card Export** and **Save-File Backup Sync** tabs, and disabled/reset cartridge and disc compression toggles when the selected hardware profile requires uncompressed files.
+  - Added a live filter input for `Retail Base ROM` and a drag-and-drop patch file dropzone in `RomPatcherPage.tsx`.
+  - Switched Desktop RetroArch paths (`LibretroSettings.tsx`) and `datServerPath` (`MetadataSettings.tsx`) to `PathInput` file/folder browsers (`inputTypes.PATH`).
+  - Clarified Usenet / Torrent / IA scope in `IndexerOptions.tsx`, updated `TagsSectionDescription` in `en.json`, added a toolbar `Refresh` button and preset protocol filters (`Usenet`/`Torrent`/`Internet Archive / HTTP`) to `Blocklist`, renamed duplicate `Status` column labels in `queueOptionsStore.ts` (`queue_options_v7`), defaulted `posterOptions.showTitle` to `true` (`platform_options_v4`) and removed `OriginalLanguage`/`Rating` from `PlatformIndexSortMenu.tsx`, and added a `TableOptionsModal` trigger button to `InteractiveSearch.tsx`.
 - **Frontend Audit Phase 1.1 — Settings Reorganization (`CollectionSettings.tsx`, `IndexerOptions.tsx`, `Settings.tsx`, `PageSidebar.tsx`, `UISettings.tsx`, `DownloadClientOptions.tsx`, `MediaManagement.tsx`, `AppRoutes.tsx`)**:
   - Moved `GitHub Personal Access Token (Optional)` out of `CollectionSettings` into `IndexerOptions` (saving both indexer options and `gitHubToken` together on `/settings/indexers`).
   - Added a `BIOS & Firmware` card in `Settings.tsx`, cross-linked `/bios` from `CollectionSettings.tsx`, and moved `Virtual Libraries` (`/settings/virtuallibraries`) from `Utilities` into the `Settings` sidebar submenu.

@@ -113,6 +113,7 @@ function ExportToSdPage() {
 
   const [selectedProfileKey, setSelectedProfileKey] = useState<string>('');
   const [selectedPlatformIds, setSelectedPlatformIds] = useState<number[]>([]);
+  const [activeTab, setActiveTab] = useState<'export' | 'savesync'>('export');
   const [useCartridgeCompression, setUseCartridgeCompression] = useState(false);
   const [useDiscCompression, setUseDiscCompression] = useState(false);
   const [includeBios, setIncludeBios] = useState(false);
@@ -202,6 +203,16 @@ function ExportToSdPage() {
       setSelectedPlatformIds(
         nextProfile ? nextProfile.platforms.map((p) => p.id) : []
       );
+      if (nextProfile && !nextProfile.supportsZipPerRom) {
+        setUseCartridgeCompression(false);
+      }
+      if (
+        nextProfile &&
+        !nextProfile.supportsChdForOpticalDiscs &&
+        !nextProfile.supportsRvzForGameCubeWii
+      ) {
+        setUseDiscCompression(false);
+      }
     },
     [libraryProfiles]
   );
@@ -314,7 +325,36 @@ function ExportToSdPage() {
             title="Export to SD Card"
           />
 
-          {isProfilesFetching ? <LoadingIndicator /> : null}
+          <div
+            role="tablist"
+            aria-label="Export to SD Card sections"
+            style={{
+              display: 'flex',
+              gap: '8px',
+              marginBottom: '16px',
+              borderBottom: '1px solid var(--borderColor)',
+              paddingBottom: '8px',
+            }}
+          >
+            <Button
+              kind={activeTab === 'export' ? kinds.PRIMARY : kinds.DEFAULT}
+              size={sizes.SMALL}
+              onPress={() => setActiveTab('export')}
+            >
+              SD Card Export
+            </Button>
+            <Button
+              kind={activeTab === 'savesync' ? kinds.PRIMARY : kinds.DEFAULT}
+              size={sizes.SMALL}
+              onPress={() => setActiveTab('savesync')}
+            >
+              Save-File Backup Sync
+            </Button>
+          </div>
+
+          {activeTab === 'export' ? (
+            <>
+              {isProfilesFetching ? <LoadingIndicator /> : null}
 
           {profilesError ? (
             <Alert kind={kinds.DANGER}>
@@ -438,6 +478,7 @@ function ExportToSdPage() {
                     type={inputTypes.CHECK}
                     name="useCartridgeCompression"
                     value={useCartridgeCompression}
+                    isDisabled={!activeProfile.supportsZipPerRom}
                     onChange={handleCartridgeCompressionChange}
                   />
                 </FormRow>
@@ -467,6 +508,10 @@ function ExportToSdPage() {
                     type={inputTypes.CHECK}
                     name="useDiscCompression"
                     value={useDiscCompression}
+                    isDisabled={
+                      !activeProfile.supportsChdForOpticalDiscs &&
+                      !activeProfile.supportsRvzForGameCubeWii
+                    }
                     onChange={handleDiscCompressionChange}
                   />
                 </FormRow>
@@ -578,8 +623,10 @@ function ExportToSdPage() {
               </Alert>
             </div>
           ) : null}
+          </>
+          ) : null}
 
-          <div style={{ marginTop: '32px' }}>
+          <div style={{ display: activeTab === 'savesync' ? 'block' : 'none' }}>
             <Form>
               <FieldSet legend="Save-File & Memory-Card Backup Sync (.srm / .sav / .mcr)">
                 <FormRow size={sizes.MEDIUM}>
@@ -734,6 +781,7 @@ function ExportToSdPage() {
               </div>
             ) : null}
           </div>
+          {activeTab === 'export' ? null : null}
         </div>
       </PageContentBody>
     </PageContent>

@@ -692,7 +692,8 @@ function LibretroSettings() {
                 <FormLabel>RetroArch Executable Path</FormLabel>
                 <FormInputHelpText text="Full path to retroarch.exe (Windows), RetroArch.app/Contents/MacOS/RetroArch (macOS), or /usr/bin/retroarch (Linux)" />
                 <FormInput
-                  type={inputTypes.TEXT}
+                  type={inputTypes.PATH}
+                  includeFiles={true}
                   name="retroArchExecutablePath"
                   value={config.retroArchExecutablePath}
                   placeholder="e.g. C:\RetroArch-Win64\retroarch.exe or /usr/bin/retroarch"
@@ -704,7 +705,8 @@ function LibretroSettings() {
                 <FormLabel>Libretro Cores Directory</FormLabel>
                 <FormInputHelpText text="Directory containing compiled *_libretro.dll / .dylib / .so core binaries" />
                 <FormInput
-                  type={inputTypes.TEXT}
+                  type={inputTypes.PATH}
+                  includeFiles={false}
                   name="libretroCoresDirectory"
                   value={config.libretroCoresDirectory}
                   placeholder="e.g. C:\RetroArch-Win64\cores or ~/.config/retroarch/cores"
@@ -716,7 +718,8 @@ function LibretroSettings() {
                 <FormLabel>Custom RetroArch Config Path (Optional)</FormLabel>
                 <FormInputHelpText text="Optional custom retroarch.cfg file passed via --config when launching desktop games" />
                 <FormInput
-                  type={inputTypes.TEXT}
+                  type={inputTypes.PATH}
+                  includeFiles={true}
                   name="retroArchConfigPath"
                   value={config.retroArchConfigPath}
                   placeholder="e.g. C:\RetroArch-Win64\retroarch.cfg"

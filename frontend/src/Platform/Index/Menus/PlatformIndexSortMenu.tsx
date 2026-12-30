@@ -36,14 +36,6 @@ function PlatformIndexSortMenu(props: PlatformIndexSortMenuProps) {
         >
           {translate('Title')}
         </SortMenuItem>
-        <SortMenuItem
-          name="originalLanguage"
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          onPress={onSortSelect}
-        >
-          {translate('OriginalLanguage')}
-        </SortMenuItem>
 
         <SortMenuItem
           name="added"
@@ -104,15 +96,6 @@ function PlatformIndexSortMenu(props: PlatformIndexSortMenuProps) {
           onPress={onSortSelect}
         >
           {translate('Tags')}
-        </SortMenuItem>
-
-        <SortMenuItem
-          name="ratings"
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          onPress={onSortSelect}
-        >
-          {translate('Rating')}
         </SortMenuItem>
       </MenuContent>
     </SortMenu>

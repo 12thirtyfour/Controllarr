@@ -8,6 +8,7 @@ import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import Column from 'Components/Table/Column';
 import TableRow from 'Components/Table/TableRow';
 import GameSearchCell from 'Game/GameSearchCell';
+import GameStatus from 'Game/GameStatus';
 import GameTitleLink from 'Game/GameTitleLink';
 import { icons } from 'Helpers/Props';
 import { useSingleSeries } from 'Platform/usePlatform';
@@ -333,6 +334,11 @@ function GameRow({
 
           return (
             <TableRowCell key={name} className={styles.status}>
+              <GameStatus
+                gameId={id}
+                romFileId={romFileId}
+                gameEntity="games"
+              />
               {romFileId ? (
                 <IconButton
                   iconClassName={styles.playIcon}

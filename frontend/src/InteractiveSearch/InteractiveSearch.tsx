@@ -11,14 +11,18 @@ import React, {
 import { ListChildComponentProps, VariableSizeList } from 'react-window';
 import Alert from 'Components/Alert';
 import TextInput from 'Components/Form/TextInput';
+import Icon from 'Components/Icon';
+import Button from 'Components/Link/Button';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import FilterMenu from 'Components/Menu/FilterMenu';
 import PageMenuButton from 'Components/Menu/PageMenuButton';
+import TableOptionsModal from 'Components/Table/TableOptions/TableOptionsModal';
 import { useCustomFiltersList } from 'Filters/useCustomFilters';
 import useMeasure from 'Helpers/Hooks/useMeasure';
-import { align, kinds } from 'Helpers/Props';
+import { align, icons, kinds } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
 import { InputChanged } from 'typings/inputs';
+import { TableOptionsChangePayload } from 'typings/Table';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import InteractiveSearchFilterModal from './InteractiveSearchFilterModal';
@@ -26,7 +30,11 @@ import InteractiveSearchPayload from './InteractiveSearchPayload';
 import InteractiveSearchRow from './InteractiveSearchRow';
 import InteractiveSearchTableHeader from './InteractiveSearchTableHeader';
 import InteractiveSearchType from './InteractiveSearchType';
-import { setReleaseOption, useReleaseOptions } from './releaseOptionsStore';
+import {
+  setReleaseOption,
+  setReleaseOptions,
+  useReleaseOptions,
+} from './releaseOptionsStore';
 import useReleases, { FILTERS, Release, setReleaseSort } from './useReleases';
 import styles from './InteractiveSearch.module.css';
 
@@ -74,6 +82,7 @@ function InteractiveSearch({
   const { columns } = useReleaseOptions();
 
   const [filter, setFilter] = useState('');
+  const [isTableOptionsModalOpen, setIsTableOptionsModalOpen] = useState(false);
   const [hideRejected, setHideRejected] = useState(false);
   const [approvedOnly, setApprovedOnly] = useState(false);
   const [compressedDiscOnly, setCompressedDiscOnly] = useState(false);
@@ -270,6 +279,13 @@ function InteractiveSearch({
     []
   );
 
+  const handleTableOptionsChange = useCallback(
+    (payload: TableOptionsChangePayload) => {
+      setReleaseOptions(payload);
+    },
+    []
+  );
+
   const errorMessage = getErrorMessage(error);
 
   return (
@@ -284,6 +300,13 @@ function InteractiveSearch({
           />
         </div>
 
+        <Button
+          size="small"
+          onPress={() => setIsTableOptionsModalOpen(true)}
+        >
+          <Icon name={icons.TABLE} /> {translate('Options')}
+        </Button>
+
         <FilterMenu
           alignMenu={align.RIGHT}
           selectedFilterKey={selectedFilterKey}
@@ -295,6 +318,14 @@ function InteractiveSearch({
           onFilterSelect={handleFilterSelect}
         />
       </div>
+
+      <TableOptionsModal
+        isOpen={isTableOptionsModalOpen}
+        columns={columns}
+        canModifyColumns={true}
+        onTableOptionChange={handleTableOptionsChange}
+        onModalClose={() => setIsTableOptionsModalOpen(false)}
+      />
 
       {!isFetching && totalItems > 0 ? (
         <div className={styles.quickFiltersBar}>

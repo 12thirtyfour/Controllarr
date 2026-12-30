@@ -37,7 +37,7 @@ export interface SeriesOptions {
 }
 
 const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
-  createOptionsStore<SeriesOptions>('platform_options_v3', () => {
+  createOptionsStore<SeriesOptions>('platform_options_v4', () => {
     return {
       selectedFilterKey: 'all',
       sortKey: 'sortTitle',
@@ -48,7 +48,7 @@ const { useOptions, useOption, setOptions, setOption, setSort, getOptions } =
       posterOptions: {
         detailedProgressBar: false,
         size: 'large',
-        showTitle: false,
+        showTitle: true,
         showMonitored: true,
         showTags: false,
         showSearchAction: false,

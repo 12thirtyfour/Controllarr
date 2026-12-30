@@ -107,8 +107,10 @@ function IndexerOptions({
       {hasSettings && isFetched && !error ? (
         <Form>
           <FormRow>
-            <FormLabel>{translate('MinimumAge')}</FormLabel>
-            <FormInputHelpText text={translate('MinimumAgeHelpText')} />
+            <FormLabel>{translate('MinimumAge')} (Usenet)</FormLabel>
+            <FormInputHelpText
+              text={`${translate('MinimumAgeHelpText')} Applies to Usenet indexers only.`}
+            />
             <FormInput
               type={inputTypes.NUMBER}
               name="minimumAge"
@@ -120,8 +122,10 @@ function IndexerOptions({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('Retention')}</FormLabel>
-            <FormInputHelpText text={translate('RetentionHelpText')} />
+            <FormLabel>{translate('Retention')} (Usenet)</FormLabel>
+            <FormInputHelpText
+              text={`${translate('RetentionHelpText')} Applies to Usenet indexers only.`}
+            />
             <FormInput
               type={inputTypes.NUMBER}
               name="retention"
@@ -133,8 +137,10 @@ function IndexerOptions({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('RssSyncInterval')}</FormLabel>
-            <FormInputHelpText text={translate('RssSyncIntervalHelpText')} />
+            <FormLabel>{translate('RssSyncInterval')} (Usenet / Torrent)</FormLabel>
+            <FormInputHelpText
+              text={`${translate('RssSyncIntervalHelpText')} Does not apply to Internet Archive HTTP searches.`}
+            />
             <FormInput
               type={inputTypes.NUMBER}
               name="rssSyncInterval"

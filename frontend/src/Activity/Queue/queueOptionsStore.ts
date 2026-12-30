@@ -17,7 +17,7 @@ export interface QueueOptions extends PageableOptions {
 }
 
 const { store, useOptions, useOption, setOptions, setOption, setSort } =
-  createOptionsStore<QueueOptions>('queue_options_v6', () => {
+  createOptionsStore<QueueOptions>('queue_options_v7', () => {
     return {
       pageSize: 20,
       selectedFilterKey: 'all',
@@ -29,7 +29,7 @@ const { store, useOptions, useOption, setOptions, setOption, setSort } =
         {
           name: 'status',
           label: '',
-          columnLabel: () => translate('Status'),
+          columnLabel: () => 'Status Icon',
           isSortable: true,
           isVisible: true,
           isModifiable: 'onlyPosition',
@@ -103,7 +103,7 @@ const { store, useOptions, useOption, setOptions, setOption, setSort } =
         },
         {
           name: 'activityStatus',
-          label: () => translate('Status'),
+          label: () => 'Activity Status',
           isSortable: false,
           isVisible: true,
         },

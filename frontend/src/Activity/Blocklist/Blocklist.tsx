@@ -174,6 +174,16 @@ function BlocklistContent() {
     <PageContent title={translate('Blocklist')}>
       <PageToolbar>
         <ToolbarItem
+          id="refresh"
+          priority={1}
+          groupId="left"
+          label={translate('Refresh')}
+          iconName={icons.REFRESH}
+          isSpinning={isFetching && !isLoading}
+          onPress={() => refetch()}
+        />
+
+        <ToolbarItem
           id="remove-selected"
           priority={1}
           groupId="left"

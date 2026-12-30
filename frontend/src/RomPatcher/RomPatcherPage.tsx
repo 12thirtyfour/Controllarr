@@ -141,6 +141,8 @@ function RomPatcherPage() {
       ? initialRomFileIdParam
       : undefined
   );
+  const [baseRomFilter, setBaseRomFilter] = useState('');
+  const [isDraggingPatch, setIsDraggingPatch] = useState(false);
   const [inspectResult, setInspectResult] =
     useState<RomPatchInspectResult | null>(null);
   const [patchStatus, setPatchStatus] = useState<RomPatchResult | null>(null);
@@ -169,6 +171,7 @@ function RomPatcherPage() {
   const isIpsPatch = inspectResult?.format?.toUpperCase() === 'IPS';
 
   const retailBaseRomFiles = useMemo(() => {
+    const query = baseRomFilter.trim().toLowerCase();
     return platformFiles
       .filter((f) => f.regionNumber >= 1 && f.regionNumber <= 4)
       .filter((f) => {
@@ -180,10 +183,13 @@ function RomPatcherPage() {
 
         return !IPS_INCOMPATIBLE_EXTENSIONS.has(ext);
       })
+      .filter((f) =>
+        query ? (f.relativePath || '').toLowerCase().includes(query) : true
+      )
       .sort((a, b) =>
         (a.relativePath || '').localeCompare(b.relativePath || '')
       );
-  }, [platformFiles, isIpsPatch]);
+  }, [baseRomFilter, platformFiles, isIpsPatch]);
 
   const { mutate: inspectRomPatch, isPending: isInspectingPatch } =
     useApiMutation<RomPatchInspectResult, RomPatchRequest>({
@@ -243,10 +249,8 @@ function RomPatcherPage() {
     },
   });
 
-  const handlePatchUploadChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-
+  const stagePatchFile = useCallback(
+    (file?: File) => {
       if (!file) {
         return;
       }
@@ -275,6 +279,40 @@ function RomPatcherPage() {
       reader.readAsDataURL(file);
     },
     [inspectRomPatch, selectedSeriesId]
+  );
+
+  const handlePatchUploadChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      stagePatchFile(e.target.files?.[0]);
+    },
+    [stagePatchFile]
+  );
+
+  const handlePatchDragOver = useCallback(
+    (e: React.DragEvent<HTMLLabelElement>) => {
+      e.preventDefault();
+      if (!isDraggingPatch) {
+        setIsDraggingPatch(true);
+      }
+    },
+    [isDraggingPatch]
+  );
+
+  const handlePatchDragLeave = useCallback(() => {
+    setIsDraggingPatch(false);
+  }, []);
+
+  const handlePatchDrop = useCallback(
+    (e: React.DragEvent<HTMLLabelElement>) => {
+      e.preventDefault();
+      setIsDraggingPatch(false);
+      if (isApplyingPatch || isInspectingPatch) {
+        return;
+      }
+
+      stagePatchFile(e.dataTransfer.files?.[0]);
+    },
+    [isApplyingPatch, isInspectingPatch, stagePatchFile]
   );
 
   const handlePlatformSelectChange = useCallback(
@@ -439,20 +477,48 @@ function RomPatcherPage() {
                   <FormLabel>
                     Patch File (.ips / .bps / .xdelta / .zip)
                   </FormLabel>
-                  <FormInputHelpText text="Browse for a local .ips, .bps, .xdelta, .vcdiff, or .zip patch file" />
-                  <input
-                    type="file"
-                    accept=".ips,.bps,.xdelta,.vcdiff,.zip"
-                    disabled={isApplyingPatch || isInspectingPatch}
-                    onChange={handlePatchUploadChange}
-                  />
-                  {stagedPatchFileName ? (
-                    <div style={{ marginTop: '6px' }}>
-                      <small>
-                        Staged patch: <strong>{stagedPatchFileName}</strong>
-                      </small>
+                  <FormInputHelpText text="Drag and drop a local .ips, .bps, .xdelta, .vcdiff, or .zip patch file, or click to browse" />
+                  <label
+                    onDragOver={handlePatchDragOver}
+                    onDragLeave={handlePatchDragLeave}
+                    onDrop={handlePatchDrop}
+                    style={{
+                      display: 'block',
+                      padding: '18px 16px',
+                      border: `2px dashed ${
+                        isDraggingPatch
+                          ? 'var(--primaryColor)'
+                          : 'var(--borderColor)'
+                      }`,
+                      borderRadius: '6px',
+                      textAlign: 'center',
+                      cursor:
+                        isApplyingPatch || isInspectingPatch
+                          ? 'not-allowed'
+                          : 'pointer',
+                      backgroundColor: isDraggingPatch
+                        ? 'var(--tableRowHoverBackgroundColor)'
+                        : 'transparent',
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept=".ips,.bps,.xdelta,.vcdiff,.zip"
+                      disabled={isApplyingPatch || isInspectingPatch}
+                      onChange={handlePatchUploadChange}
+                      style={{ display: 'none' }}
+                    />
+                    <div>
+                      {stagedPatchFileName ? (
+                        <>
+                          Staged patch: <strong>{stagedPatchFileName}</strong>{' '}
+                          (click or drop to replace)
+                        </>
+                      ) : (
+                        'Drop a patch file here, or click to browse (.ips, .bps, .xdelta, .vcdiff, .zip)'
+                      )}
                     </div>
-                  ) : null}
+                  </label>
                 </FormRow>
 
                 {inspectResult ? (
@@ -517,10 +583,19 @@ function RomPatcherPage() {
                       text={
                         isPlatformFilesFetching
                           ? 'Loading retail ROM files for selected platform...'
-                          : `${retailBaseRomFiles.length} compatible retail ${
+                          : `${retailBaseRomFiles.length} matching retail ${
                               retailBaseRomFiles.length === 1 ? 'ROM' : 'ROMs'
-                            } available`
+                            }`
                       }
+                    />
+                    <input
+                      type="search"
+                      aria-label="Filter retail base ROMs"
+                      placeholder="Filter retail base ROMs by name..."
+                      value={baseRomFilter}
+                      onChange={(e) => setBaseRomFilter(e.target.value)}
+                      className={SelectInputStyle.select}
+                      style={{ marginBottom: '6px' }}
                     />
                     <select
                       aria-label="Retail Base ROM"

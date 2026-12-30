@@ -22,7 +22,6 @@ import SettingsPage from 'Settings/SettingsPage';
 import { useShowAdvancedSettings } from 'Settings/advancedSettingsStore';
 import { InputChanged } from 'typings/inputs';
 import timeZoneOptions from 'Utilities/Date/timeZoneOptions';
-import titleCase from 'Utilities/String/titleCase';
 import translate from 'Utilities/String/translate';
 import {
   ThemeName,
@@ -215,18 +214,29 @@ function UISettings() {
     { key: 'zeebo', value: 'Zeebo (2009)' },
   ].sort((a, b) => a.value.localeCompare(b.value));
 
-  const consoleThemes: EnhancedSelectInputValue<string>[] =
-    consoleBaseThemes.flatMap((c) => [
-      { key: `${c.key}-dark`, value: `${c.value} (Dark)` },
-      { key: `${c.key}-light`, value: `${c.value} (Light)` },
-    ]);
+  const currentThemeValue = String(settings.theme?.value ?? 'auto');
+  const isBaseTheme =
+    currentThemeValue === 'auto' ||
+    currentThemeValue === 'light' ||
+    currentThemeValue === 'dark';
+  const currentBaseMode: 'auto' | 'light' | 'dark' = isBaseTheme
+    ? (currentThemeValue as 'auto' | 'light' | 'dark')
+    : currentThemeValue.endsWith('-light')
+    ? 'light'
+    : 'dark';
+  const currentConsoleTheme = isBaseTheme
+    ? ''
+    : currentThemeValue.replace(/-(dark|light)$/, '');
 
-  const themeOptions = [
-    ...['auto', 'light', 'dark'].map((theme) => ({
-      key: theme,
-      value: titleCase(theme),
-    })),
-    ...consoleThemes,
+  const baseModeOptions: EnhancedSelectInputValue<string>[] = [
+    { key: 'auto', value: 'Auto (Match System)' },
+    { key: 'light', value: 'Light' },
+    { key: 'dark', value: 'Dark' },
+  ];
+
+  const consoleThemeSelectOptions: EnhancedSelectInputValue<string>[] = [
+    { key: '', value: 'None (Use Default Mode)' },
+    ...consoleBaseThemes.map((c) => ({ key: c.key, value: c.value })),
   ];
 
   const handleInputChange = useCallback(
@@ -246,6 +256,38 @@ function UISettings() {
       }
     },
     [updateSetting, saveThemeSetting]
+  );
+
+  const handleThemeModeChange = useCallback(
+    (change: InputChanged) => {
+      const nextMode = String(change.value ?? 'auto');
+      const nextTheme = (
+        currentConsoleTheme
+          ? `${currentConsoleTheme}-${nextMode === 'light' ? 'light' : 'dark'}`
+          : nextMode
+      ) as ThemeName;
+
+      updateSetting('theme', nextTheme);
+      setPreviewTheme(nextTheme);
+      saveThemeSetting({ theme: nextTheme });
+    },
+    [currentConsoleTheme, saveThemeSetting, updateSetting]
+  );
+
+  const handleConsoleThemeChange = useCallback(
+    (change: InputChanged) => {
+      const nextConsole = String(change.value ?? '');
+      const nextTheme = (
+        nextConsole
+          ? `${nextConsole}-${currentBaseMode === 'light' ? 'light' : 'dark'}`
+          : currentBaseMode
+      ) as ThemeName;
+
+      updateSetting('theme', nextTheme);
+      setPreviewTheme(nextTheme);
+      saveThemeSetting({ theme: nextTheme });
+    },
+    [currentBaseMode, saveThemeSetting, updateSetting]
   );
 
   const handleMatchConsoleThemeChange = useCallback(
@@ -292,14 +334,26 @@ function UISettings() {
                 caption={translate('StyleCaption')}
               >
                 <FormRow>
-                  <FormLabel>{translate('Theme')}</FormLabel>
-                  <FormInputHelpText text="Select your default global theme (applies and saves immediately)" />
+                  <FormLabel>Theme Mode</FormLabel>
+                  <FormInputHelpText text="Choose Auto, Light, or Dark base appearance (applies and saves immediately)" />
                   <FormInput
                     type={inputTypes.SELECT}
-                    name="theme"
-                    values={themeOptions}
-                    onChange={handleInputChange}
-                    {...settings.theme}
+                    name="themeMode"
+                    value={currentBaseMode}
+                    values={baseModeOptions}
+                    onChange={handleThemeModeChange}
+                  />
+                </FormRow>
+
+                <FormRow>
+                  <FormLabel>Console Theme Override</FormLabel>
+                  <FormInputHelpText text="Optionally apply a console-inspired color palette across Controllarr (combines with your Light/Dark mode)" />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="consoleTheme"
+                    value={currentConsoleTheme}
+                    values={consoleThemeSelectOptions}
+                    onChange={handleConsoleThemeChange}
                   />
                 </FormRow>
 

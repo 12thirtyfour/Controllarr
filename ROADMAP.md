@@ -8,25 +8,17 @@
 
 *(Top-level `*arr` Settings categories stay intact; improvements focus on ROM alignment, removing video-media holdovers, fixing bugs/persistence gaps, and polishing gaming workflows.)*
 
-### 1. High-Priority Frontend Bugs, Persistence & UX Fixes
-* **Wave B (Persistence & Workflow Polish — Pending)**:
-  * Move `CollectionSettings.tsx` + `RegionOrderingSection.tsx` (1G1R strategy/scope, revision preference, compression default, hacks/translations/homebrew toggles, drag-and-drop region order), `RetroAchievementsSettings.tsx` (username & Web API key), and `UISettings.tsx` (`matchConsoleTheme`) from browser `localStorage` to backend persistence; unify save UX in `UISettings.tsx` and split the ~199-option flat `theme` `<select>` into Base Mode (`Auto`/`Light`/`Dark`) + searchable Console Theme picker.
-  * `PlatformDetails.tsx`: group maintenance actions (`Verify Integrity`, `Compress/Decompress`, `Preview Rename`, `Library Triage`) into a "Library Tools" dropdown.
-  * `GameRow.tsx` / `gameOptionsStore.ts`: restore a clear Owned/Queued/Downloading/Missing `GameStatus` indicator alongside the `Play` button.
-  * `InteractiveImportRow.tsx` / `SelectGameModalContent.tsx`: allow searching all games on the selected platform without requiring `Region` first (auto-filling `regionNumber`), and swap `ReleaseType` for ROM format/hash match status.
-  * `ExportToSdPage.tsx`: split SD Export and Save-File Backup Sync into tabs; disable/reset compression checkboxes when the selected hardware profile requires uncompressed ROMs.
-  * `RomPatcherPage.tsx`: replace unsearchable native `<select>` for `Retail Base ROM` with a filterable combobox and add a patch file dropzone.
-  * `LibretroSettings.tsx` & `MetadataSettings.tsx`: replace plain text inputs for Desktop RetroArch paths and `datServerPath` with `PathInput`, add Test/Verify Path, style local DAT upload, and add drag-and-drop scraper priority ordering.
-  * `Profiles.tsx` (Virtual Libraries): add **Edit** support for existing virtual libraries and standardize `autoSyncOnRefresh` / `autoSyncOnImport` copy.
-  * `Naming.tsx`: wire up `useNamingExamples` for live cartridge + disc path previews.
-  * `SetupWizardModalContent.tsx`: replace raw `<select>` and hardcoded English strings with `FormInput` + `translate(...)`.
-  * `Indexers` options clarity: label Usenet-only (`MinimumAge`, `Retention`) and non-IA (`RssSyncInterval`) settings clearly.
-  * `Tags`: update `TagsSectionDescription` in `en.json` to include Connections and omit unused Profiles.
-  * `Activity/Blocklist`: add toolbar `Refresh` button and preset protocol filters.
-  * `Activity/Queue`: merge/rename duplicate `Status` column labels (`Status Icon` vs `Activity`).
-  * `PlatformIndex`: default `posterOptions.showTitle` to `true`, add bulk-edit support for `Collection Strategy`/`Revision Preference`/`Enable Compression`, and replace TV sort options (`OriginalLanguage`, `Rating`) with gaming sorts.
-  * `InteractiveSearch`: expose `TableOptionsModal` trigger so users can hide irrelevant columns (`Peers` for IA/Usenet, `IndexerFlags`).
-  * `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
+### 1. High-Priority Frontend Bugs, Persistence & UX Fixes *(Wave B2 — Remaining)*
+* Move `CollectionSettings.tsx` + `RegionOrderingSection.tsx` (1G1R strategy/scope, revision preference, compression default, hacks/translations/homebrew toggles, drag-and-drop region order), `RetroAchievementsSettings.tsx` (username & Web API key), and `UISettings.tsx` (`matchConsoleTheme`) from browser `localStorage` to backend persistence; unify save UX in `UISettings.tsx`.
+* `PlatformDetails.tsx`: group maintenance actions (`Verify Integrity`, `Compress/Decompress`, `Preview Rename`, `Library Triage`) into a "Library Tools" dropdown.
+* `InteractiveImportRow.tsx` / `SelectGameModalContent.tsx`: allow searching all games on the selected platform without requiring `Region` first (auto-filling `regionNumber`), and swap `ReleaseType` for ROM format/hash match status.
+* `Profiles.tsx` (Virtual Libraries): add **Edit** support for existing virtual libraries and standardize `autoSyncOnRefresh` / `autoSyncOnImport` copy.
+* `MetadataSettings.tsx`: style local DAT upload and add drag-and-drop scraper priority ordering.
+* `LibretroSettings.tsx`: add Test/Verify Path action for desktop RetroArch paths.
+* `Naming.tsx`: wire up `useNamingExamples` for live cartridge + disc path previews.
+* `SetupWizardModalContent.tsx`: replace raw `<select>` and hardcoded English strings with `FormInput` + `translate(...)`.
+* `PlatformIndex`: add bulk-edit support for `Collection Strategy` / `Revision Preference` / `Enable Compression`.
+* `ProwlarrSyncModalContent.tsx` & `Settings.tsx` & `PageSidebar.tsx`: move remaining hardcoded English labels to `translate(...)`.
 
 ### 3. Video/TV Holdovers & Dead Code Removal *(Remaining Deferred Items)*
 * Consolidate `frontend/src/Settings/MetadataSource/` into `Settings/Metadata/` (still actively imported for metadata language settings).

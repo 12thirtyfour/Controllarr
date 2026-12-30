@@ -1967,7 +1967,7 @@
   "TagIsNotUsedAndCanBeDeleted": "Tag is not used and can be deleted",
   "Tags": "Tags",
   "TagsLoadError": "Unable to load Tags",
-  "TagsSectionDescription": "Labels you can attach to platforms, indexers, profiles, and download clients to scope behavior.",
+  "TagsSectionDescription": "Labels you can attach to platforms, indexers, download clients, and connections to scope behavior.",
   "TagsSettingsSummary": "See all tags and how they are used. Unused tags can be removed",
   "TaskUserAgentTooltip": "User-Agent provided by the app that called the API",
   "Tasks": "Tasks",

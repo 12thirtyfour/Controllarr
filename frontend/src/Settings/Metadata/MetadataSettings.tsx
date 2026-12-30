@@ -520,7 +520,8 @@ function MetadataSettings() {
                 <FormLabel>Or Import DAT / HTGDB from Server Path</FormLabel>
                 <FormInputHelpText text="Full server path to a local No-Intro, Redump, TOSEC (.dat / .xml) or HTGDB (.txt) file" />
                 <FormInput
-                  type={inputTypes.TEXT}
+                  type={inputTypes.PATH}
+                  includeFiles={true}
                   name="datServerPath"
                   value={datServerPath}
                   placeholder="/path/to/Nintendo - Super Nintendo Entertainment System.dat"

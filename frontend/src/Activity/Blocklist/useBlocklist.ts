@@ -21,6 +21,39 @@ export const FILTERS: Filter[] = [
     label: () => translate('All'),
     filters: [],
   },
+  {
+    key: 'usenet',
+    label: () => 'Usenet',
+    filters: [
+      {
+        key: 'protocols',
+        value: ['usenet'],
+        type: 'equal',
+      },
+    ],
+  },
+  {
+    key: 'torrent',
+    label: () => 'Torrent',
+    filters: [
+      {
+        key: 'protocols',
+        value: ['torrent'],
+        type: 'equal',
+      },
+    ],
+  },
+  {
+    key: 'http',
+    label: () => 'Internet Archive / HTTP',
+    filters: [
+      {
+        key: 'protocols',
+        value: ['http'],
+        type: 'equal',
+      },
+    ],
+  },
 ];
 
 export const FILTER_BUILDER: FilterBuilderProp<Blocklist>[] = [
