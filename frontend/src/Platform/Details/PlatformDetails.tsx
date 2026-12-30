@@ -15,26 +15,10 @@ import {
 import CommandNames from 'Commands/CommandNames';
 import { useCommands, useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
-import HeartRating from 'Components/HeartRating';
-import Icon from 'Components/Icon';
-import Label from 'Components/Label';
-import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
-import Menu from 'Components/Menu/Menu';
-import MenuContent from 'Components/Menu/MenuContent';
-import MenuItem from 'Components/Menu/MenuItem';
-import ToolbarMenuButton from 'Components/Menu/ToolbarMenuButton';
-import MetadataAttribution from 'Components/MetadataAttribution';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
-import { OverflowDivider } from 'Components/Page/Toolbar/Overflow';
-import PageToolbar from 'Components/Page/Toolbar/PageToolbar';
-import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
-import PageToolbarSpacer from 'Components/Page/Toolbar/PageToolbarSpacer';
-import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
-import Popover from 'Components/Tooltip/Popover';
-import Tooltip from 'Components/Tooltip/Tooltip';
 import useGames from 'Game/useGames';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import usePrevious from 'Helpers/Hooks/usePrevious';
@@ -42,14 +26,7 @@ import {
   resolveConsoleThemeFromSlug,
   setActivePlatformTheme,
 } from 'Helpers/Hooks/useTheme';
-import {
-  align,
-  icons,
-  kinds,
-  sizes,
-  sortDirections,
-  tooltipPositions,
-} from 'Helpers/Props';
+import { kinds, sortDirections } from 'Helpers/Props';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
 import OrganizePreviewModal from 'Organize/OrganizePreviewModal';
 import DeletePlatformModal from 'Platform/Delete/DeletePlatformModal';
@@ -57,7 +34,6 @@ import EditPlatformModal from 'Platform/Edit/EditPlatformModal';
 import PlatformHistoryModal from 'Platform/History/PlatformHistoryModal';
 import MonitoringOptionsModal from 'Platform/MonitoringOptions/MonitoringOptionsModal';
 import { Statistics } from 'Platform/Platform';
-import PlatformGenres from 'Platform/PlatformGenres';
 import RegionInteractiveSearchModal from 'Platform/Search/RegionInteractiveSearchModal';
 import usePlatform, {
   useSingleSeries,
@@ -68,7 +44,6 @@ import { useMediaManagementSettingsValues } from 'Settings/MediaManagement/useMe
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import sortByProp from 'Utilities/Array/sortByProp';
 import { findCommand, isCommandExecuting } from 'Utilities/Command';
-import formatBytes from 'Utilities/Number/formatBytes';
 import {
   registerPagePopulator,
   unregisterPagePopulator,
@@ -77,31 +52,21 @@ import filterAlternateTitles from 'Utilities/Platform/filterAlternateTitles';
 import translate from 'Utilities/String/translate';
 import toggleSelected from 'Utilities/Table/toggleSelected';
 import { isPlatformRetroAchievementsSupported } from './gameAchievementsHelper';
-import SeriesAlternateTitles from './PlatformAlternateTitles';
-import PlatformBiosSection from './PlatformBiosSection';
-import PlatformDetailsLinks from './PlatformDetailsLinks';
 import LibraryTriageDrawer, {
   LibraryTriageScanResult,
 } from './LibraryTriageDrawer';
-import PlatformDetailsPath from './PlatformDetailsPath';
+import PlatformBiosSection from './PlatformBiosSection';
+import styles from './PlatformDetails.module.css';
+import PlatformDetailsHero from './PlatformDetailsHero';
 import PlatformDetailsProvider from './PlatformDetailsProvider';
-import PlatformDetailsSeason, {
+import PlatformDetailsRegion, {
   PlatformQuickFilter,
   PlatformViewMode,
 } from './PlatformDetailsRegion';
-import SeriesProgressLabel from './PlatformProgressLabel';
-import SeriesTags from './PlatformTags';
+import PlatformDetailsToolbar from './PlatformDetailsToolbar';
+import { ExpandedState, isDiscBasedPlatform } from './platformDetailsUtils';
+import PlatformFilterBar from './PlatformFilterBar';
 import RetroAchievementsShowcaseModal from './RetroAchievementsShowcaseModal';
-import styles from './PlatformDetails.module.css';
-
-import {
-  ExpandedState,
-  getConsoleArtUrl,
-  getFanartUrl,
-  getRunningYears,
-  isDiscBasedPlatform,
-  normalizeContentUrl,
-} from './platformDetailsUtils';
 
 interface PlatformDetailsProps {
   platformId: number;
@@ -110,16 +75,18 @@ interface PlatformDetailsProps {
 function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const executeCommand = useExecuteCommand();
 
-  const series = useSingleSeries(platformId);
-  const { toggleSeriesMonitored, isTogglingSeriesMonitored } =
-    useToggleSeriesMonitored(platformId);
-  const { data: allSeries } = usePlatform();
+  const platform = useSingleSeries(platformId);
+  const {
+    toggleSeriesMonitored: togglePlatformMonitored,
+    isTogglingSeriesMonitored: isTogglingPlatformMonitored,
+  } = useToggleSeriesMonitored(platformId);
+  const { data: allPlatforms } = usePlatform();
   const uiSettings = useUiSettingsValues();
   const consoleRegion = uiSettings?.consoleRegion;
 
   useLayoutEffect(() => {
     const consoleTheme = resolveConsoleThemeFromSlug(
-      series?.titleSlug || series?.title,
+      platform?.titleSlug || platform?.title,
       consoleRegion
     );
     setActivePlatformTheme(consoleTheme);
@@ -127,11 +94,11 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     return () => {
       setActivePlatformTheme(null);
     };
-  }, [series?.titleSlug, series?.title, consoleRegion]);
+  }, [platform?.titleSlug, platform?.title, consoleRegion]);
 
-  const monitored = series?.monitored ?? false;
+  const monitored = platform?.monitored ?? false;
   const isRaSupported = isPlatformRetroAchievementsSupported(
-    series?.titleSlug || series?.title
+    platform?.titleSlug || platform?.title
   );
 
   const {
@@ -166,111 +133,111 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     isSearchingCollection,
     isVerifyingIntegrity,
     isConvertingCompression,
-  } =
-    useMemo(() => {
-      const seriesRefreshingCommand = findCommand(commands, {
-        name: CommandNames.RefreshPlatform,
-      });
+  } = useMemo(() => {
+    const platformRefreshingCommand = findCommand(commands, {
+      name: CommandNames.RefreshPlatform,
+    });
 
-      const isSeriesRefreshingCommandExecuting = isCommandExecuting(
-        seriesRefreshingCommand
-      );
+    const isPlatformRefreshingCommandExecuting = isCommandExecuting(
+      platformRefreshingCommand
+    );
 
-      const allSeriesRefreshing =
-        isSeriesRefreshingCommandExecuting &&
-        seriesRefreshingCommand &&
-        (!('platformIds' in seriesRefreshingCommand.body) ||
-          seriesRefreshingCommand.body.platformIds.length === 0);
+    const allPlatformsRefreshing =
+      isPlatformRefreshingCommandExecuting &&
+      platformRefreshingCommand &&
+      (!('platformIds' in platformRefreshingCommand.body) ||
+        platformRefreshingCommand.body.platformIds.length === 0);
 
-      const isSeriesRefreshing =
-        isSeriesRefreshingCommandExecuting &&
-        seriesRefreshingCommand &&
-        'platformIds' in seriesRefreshingCommand.body &&
-        seriesRefreshingCommand.body.platformIds.includes(platformId);
+    const isPlatformRefreshing =
+      isPlatformRefreshingCommandExecuting &&
+      platformRefreshingCommand &&
+      'platformIds' in platformRefreshingCommand.body &&
+      platformRefreshingCommand.body.platformIds.includes(platformId);
 
-      const isSearchingExecuting = isCommandExecuting(
-        findCommand(commands, {
-          name: CommandNames.PlatformSearch,
-          platformId,
-        })
-      );
+    const isSearchingExecuting = isCommandExecuting(
+      findCommand(commands, {
+        name: CommandNames.PlatformSearch,
+        platformId,
+      })
+    );
 
-      const isSearchingCollectionExecuting = isCommandExecuting(
-        findCommand(commands, {
-          name: CommandNames.PlatformCollectionSearch,
-          platformId,
-        })
-      );
+    const isSearchingCollectionExecuting = isCommandExecuting(
+      findCommand(commands, {
+        name: CommandNames.PlatformCollectionSearch,
+        platformId,
+      })
+    );
 
-      const isRenamingFiles = isCommandExecuting(
-        findCommand(commands, {
-          name: CommandNames.RenameFiles,
-          platformId,
-        })
-      );
+    const isRenamingFiles = isCommandExecuting(
+      findCommand(commands, {
+        name: CommandNames.RenameFiles,
+        platformId,
+      })
+    );
 
-      const isRenamingSeriesCommand = findCommand(commands, {
-        name: CommandNames.RenamePlatform,
-      });
+    const isRenamingPlatformCommand = findCommand(commands, {
+      name: CommandNames.RenamePlatform,
+    });
 
-      const isRenamingSeries =
-        isCommandExecuting(isRenamingSeriesCommand) &&
-        isRenamingSeriesCommand &&
-        'platformIds' in isRenamingSeriesCommand.body &&
-        isRenamingSeriesCommand.body.platformIds.includes(platformId);
+    const isRenamingPlatform =
+      isCommandExecuting(isRenamingPlatformCommand) &&
+      isRenamingPlatformCommand &&
+      'platformIds' in isRenamingPlatformCommand.body &&
+      isRenamingPlatformCommand.body.platformIds.includes(platformId);
 
-      const isVerifyingIntegrity = isCommandExecuting(
-        findCommand(commands, {
-          name: CommandNames.LibraryIntegrityCheck,
-          platformId: platformId,
-        })
-      );
+    const isVerifyingIntegrityExecuting = isCommandExecuting(
+      findCommand(commands, {
+        name: CommandNames.LibraryIntegrityCheck,
+        platformId,
+      })
+    );
 
-      const isConvertingCompression = isCommandExecuting(
-        findCommand(commands, {
-          name: CommandNames.ConvertPlatformCompression,
-          platformId: platformId,
-        })
-      );
+    const isConvertingCompressionExecuting = isCommandExecuting(
+      findCommand(commands, {
+        name: CommandNames.ConvertPlatformCompression,
+        platformId,
+      })
+    );
 
-      return {
-        isRefreshing: isSeriesRefreshing || allSeriesRefreshing,
-        isRenaming: isRenamingFiles || isRenamingSeries,
-        isSearching: isSearchingExecuting,
-        isSearchingCollection: isSearchingCollectionExecuting,
-        isVerifyingIntegrity,
-        isConvertingCompression,
-      };
-    }, [platformId, commands]);
+    return {
+      isRefreshing: Boolean(isPlatformRefreshing || allPlatformsRefreshing),
+      isRenaming: Boolean(isRenamingFiles || isRenamingPlatform),
+      isSearching: isSearchingExecuting,
+      isSearchingCollection: isSearchingCollectionExecuting,
+      isVerifyingIntegrity: isVerifyingIntegrityExecuting,
+      isConvertingCompression: isConvertingCompressionExecuting,
+    };
+  }, [platformId, commands]);
 
-  const { nextSeries, previousSeries } = useMemo(() => {
-    const sortedSeries = [...allSeries].sort(sortByProp('sortTitle'));
-    const platformIndex = sortedSeries.findIndex(
-      (series) => series.id === platformId
+  const { nextPlatform, previousPlatform } = useMemo(() => {
+    const sortedPlatforms = [...allPlatforms].sort(sortByProp('sortTitle'));
+    const platformIndex = sortedPlatforms.findIndex(
+      (item) => item.id === platformId
     );
 
     if (platformIndex === -1) {
       return {
-        nextSeries: undefined,
-        previousSeries: undefined,
+        nextPlatform: undefined,
+        previousPlatform: undefined,
       };
     }
 
-    const nextSeries = sortedSeries[platformIndex + 1] ?? sortedSeries[0];
-    const previousSeries =
-      sortedSeries[platformIndex - 1] ?? sortedSeries[sortedSeries.length - 1];
+    const next = sortedPlatforms[platformIndex + 1] ?? sortedPlatforms[0];
+    const previous =
+      sortedPlatforms[platformIndex - 1] ??
+      sortedPlatforms[sortedPlatforms.length - 1];
 
     return {
-      nextSeries: {
-        title: nextSeries.title,
-        titleSlug: nextSeries.titleSlug,
+      nextPlatform: {
+        title: next.title,
+        titleSlug: next.titleSlug,
       },
-      previousSeries: {
-        title: previousSeries.title,
-        titleSlug: previousSeries.titleSlug,
+      previousPlatform: {
+        title: previous.title,
+        titleSlug: previous.titleSlug,
       },
     };
-  }, [platformId, allSeries]);
+  }, [platformId, allPlatforms]);
 
   const [isOrganizeModalOpen, setIsOrganizeModalOpen] = useState(false);
   const [isManageGamesOpen, setIsManageGamesOpen] = useState(false);
@@ -278,23 +245,10 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const [isDeletePlatformModalOpen, setIsDeletePlatformModalOpen] =
     useState(false);
   const [isOverviewExpanded, setIsOverviewExpanded] = useState(false);
-  const [consoleArtStage, setConsoleArtStage] = useState(0);
-
-  useEffect(() => {
-    setConsoleArtStage(0);
-  }, [platformId, series?.titleSlug]);
-
-  const handleConsoleArtError = useCallback(() => {
-    setConsoleArtStage((stage) => stage + 1);
-  }, []);
   const [
     isCollectionInteractiveSearchModalOpen,
     setIsCollectionInteractiveSearchModalOpen,
   ] = useState(false);
-
-  const handleToggleOverview = useCallback(() => {
-    setIsOverviewExpanded((value) => !value);
-  }, []);
   const [isPlatformHistoryModalOpen, setIsPlatformHistoryModalOpen] =
     useState(false);
   const [isLibraryTriageOpen, setIsLibraryTriageOpen] = useState(false);
@@ -315,6 +269,10 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     setQuickSearchQuery('');
     setQuickFilter('all');
   }, [platformId]);
+
+  const handleToggleOverview = useCallback(() => {
+    setIsOverviewExpanded((value) => !value);
+  }, []);
 
   const { data: triageSummary } = useApiQuery<LibraryTriageScanResult>({
     path: `/platforms/${platformId}/triage?includeIgnored=false`,
@@ -353,7 +311,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   }, [triageSummary]);
 
   const expandAllRegionsForFilter = useCallback(() => {
-    if (!series?.seasons?.length) {
+    if (!platform?.seasons?.length) {
       return;
     }
 
@@ -362,21 +320,21 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
         return prev;
       }
 
-      const nextSeasons: Record<number | string, boolean> = {
+      const nextRegions: Record<number | string, boolean> = {
         ...prev.seasons,
       };
 
-      series.seasons.forEach((season) => {
-        nextSeasons[season.regionNumber] = true;
+      platform.seasons.forEach((region) => {
+        nextRegions[region.regionNumber] = true;
       });
 
       return {
         allExpanded: true,
         allCollapsed: false,
-        seasons: nextSeasons,
+        seasons: nextRegions,
       };
     });
-  }, [series?.seasons]);
+  }, [platform?.seasons]);
 
   const handleQuickSearchChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -404,6 +362,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     },
     [expandedState.allCollapsed, expandAllRegionsForFilter]
   );
+
   const storedRegionOrder = useAddPlatformOption('regionOrder');
   const mediaSettings = useMediaManagementSettingsValues();
   const hiddenRegionSet = useMemo(
@@ -418,12 +377,12 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const wasRenaming = usePrevious(isRenaming);
 
   const alternateTitles = useMemo(() => {
-    if (!series) {
+    if (!platform) {
       return [];
     }
 
-    return filterAlternateTitles(series.alternateTitles, series.title);
-  }, [series]);
+    return filterAlternateTitles(platform.alternateTitles, platform.title);
+  }, [platform]);
 
   const handleOrganizePress = useCallback(() => {
     setIsOrganizeModalOpen(true);
@@ -466,7 +425,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     setIsDeletePlatformModalOpen(false);
   }, []);
 
-  const handleSeriesHistoryPress = useCallback(() => {
+  const handlePlatformHistoryPress = useCallback(() => {
     setIsPlatformHistoryModalOpen(true);
   }, []);
 
@@ -493,7 +452,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const handleExpandAllPress = useCallback(() => {
     const expandAll = !expandedState.allExpanded;
 
-    const newSeasons = Object.keys(expandedState.seasons).reduce<
+    const nextRegions = Object.keys(expandedState.seasons).reduce<
       Record<number | string, boolean>
     >((acc, item) => {
       acc[item] = expandAll;
@@ -503,7 +462,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     setExpandedState({
       allExpanded: expandAll,
       allCollapsed: !expandAll,
-      seasons: newSeasons,
+      seasons: nextRegions,
     });
   }, [expandedState]);
 
@@ -538,10 +497,10 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   );
 
   const handleMonitorToggle = useCallback(() => {
-    toggleSeriesMonitored({
+    togglePlatformMonitored({
       monitored: !monitored,
     });
-  }, [toggleSeriesMonitored, monitored]);
+  }, [togglePlatformMonitored, monitored]);
 
   const handleRefreshPress = useCallback(() => {
     executeCommand({
@@ -553,24 +512,26 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
   const handleVerifyIntegrityPress = useCallback(() => {
     executeCommand({
       name: CommandNames.LibraryIntegrityCheck,
-      platformId: platformId,
+      platformId,
     });
   }, [platformId, executeCommand]);
 
   const isCompressionEnabled = useMemo(() => {
-    const format = String(series?.preferredArchiveFormat ?? '').trim().toLowerCase();
+    const format = String(platform?.preferredArchiveFormat ?? '')
+      .trim()
+      .toLowerCase();
     return !(
       format === 'none' ||
       format === 'uncompressed' ||
       format === 'disabled' ||
       format === 'false'
     );
-  }, [series?.preferredArchiveFormat]);
+  }, [platform?.preferredArchiveFormat]);
 
   const handleConvertCompressionPress = useCallback(() => {
     executeCommand({
       name: CommandNames.ConvertPlatformCompression,
-      platformId: platformId,
+      platformId,
     });
   }, [platformId, executeCommand]);
 
@@ -640,545 +601,76 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [series?.overview, isOverviewExpanded]);
+  }, [platform?.overview, isOverviewExpanded]);
 
-  let expandIcon = icons.EXPAND_INDETERMINATE;
-
-  if (expandedState.allExpanded) {
-    expandIcon = icons.COLLAPSE;
-  } else if (expandedState.allCollapsed) {
-    expandIcon = icons.EXPAND;
-  }
-
-  if (!series) {
+  if (!platform) {
     return null;
   }
 
   const {
-    catalogId,
     title,
     titleSlug,
-    ratings,
     path,
-    pendingPath,
     statistics = {} as Statistics,
     overview,
-    images,
-    seasons,
-    genres,
-    tags,
-    year,
-    collectionStrategy,
-    revisionPreference,
-    pinnedVersion,
-    verificationDatabases,
-    verificationMethods,
-  } = series;
+    seasons: regions,
+  } = platform;
 
-  const {
-    gameCount = 0,
-    romFileCount = 0,
-    totalGameCount = 0,
-    sizeOnDisk = 0,
-  } = statistics;
-
-  const runningYears = getRunningYears(year);
+  const { gameCount = 0 } = statistics;
   const isDiscBased = isDiscBasedPlatform(titleSlug, title);
-
-  let romFilesCountMessage = translate('PlatformDetailsNoRomFiles');
-
-  if (romFileCount === 1) {
-    romFilesCountMessage = translate('PlatformDetailsOneRomFile');
-  } else if (romFileCount > 1) {
-    romFilesCountMessage = translate('PlatformDetailsCountRomFiles', {
-      romFileCount,
-    });
-  }
-
-  const fanartUrl = getFanartUrl(images);
-  const primaryConsoleArtUrl = getConsoleArtUrl(images, titleSlug);
-  const slugFallbackConsoleArtUrl = titleSlug
-    ? normalizeContentUrl(
-        `/Content/Images/Consoles/${titleSlug.toLowerCase()}.png`
-      )
-    : undefined;
-
-  let consoleArtUrl = primaryConsoleArtUrl;
-
-  if (consoleArtStage === 1) {
-    consoleArtUrl =
-      slugFallbackConsoleArtUrl &&
-      slugFallbackConsoleArtUrl !== primaryConsoleArtUrl
-        ? slugFallbackConsoleArtUrl
-        : undefined;
-  } else if (consoleArtStage >= 2) {
-    consoleArtUrl = undefined;
-  }
-
-  let collectionStrategyLabel = '1G1R';
-
-  if (
-    collectionStrategy === 1 ||
-    String(collectionStrategy) === 'preservationist'
-  ) {
-    collectionStrategyLabel = 'Completionist';
-  } else if (
-    collectionStrategy === 2 ||
-    String(collectionStrategy) === 'oneGamePerRegionPerConsole'
-  ) {
-    collectionStrategyLabel = '1G1R Multi-Region';
-  }
-
-  let revisionPreferenceLabel = ' (Latest Rev)';
-
-  if (pinnedVersion) {
-    revisionPreferenceLabel = ` (Pinned: ${pinnedVersion})`;
-  } else if (collectionStrategyLabel === 'Completionist') {
-    revisionPreferenceLabel = '';
-  } else if (
-    revisionPreference === 1 ||
-    String(revisionPreference) === 'initialRelease'
-  ) {
-    revisionPreferenceLabel = ' (Original Release)';
-  }
-
   const isFetching = isGamesFetching || isRomFilesFetching;
   const isPopulated = isGamesFetched && isRomFilesFetched;
 
   return (
     <PlatformDetailsProvider platformId={platformId}>
       <PageContent title={title}>
-        <PageToolbar>
-          <ToolbarItem id="search" priority={1} groupId="left-a">
-            <Menu alignMenu="left">
-              <ToolbarMenuButton
-                iconName={icons.SEARCH}
-                text={translate('Search')}
-                isDisabled={!monitored || !hasGames}
-                showIndicator={isSearching || isSearchingCollection}
-              />
-              <MenuContent>
-                <MenuItem
-                  isDisabled={
-                    !monitored || !hasMonitoredGames || !hasGames || isSearching
-                  }
-                  title={
-                    hasMonitoredGames
-                      ? undefined
-                      : translate('NoMonitoredGames')
-                  }
-                  onPress={handleSearchPress}
-                >
-                  <Icon
-                    className={styles.actionMenuIcon}
-                    name={isSearching ? icons.SPINNER : icons.SEARCH}
-                    isSpinning={isSearching}
-                    size={14}
-                  />
-                  {translate('SearchMonitored')}
-                </MenuItem>
-                {isDiscBased ? null : (
-                  <>
-                    <MenuItem
-                      isDisabled={
-                        !monitored || !hasGames || isSearchingCollection
-                      }
-                      title={translate('SearchForCollectionHelpText')}
-                      onPress={handleSearchCollectionPress}
-                    >
-                      <Icon
-                        className={styles.actionMenuIcon}
-                        name={
-                          isSearchingCollection ? icons.SPINNER : icons.SEARCH
-                        }
-                        isSpinning={isSearchingCollection}
-                        size={14}
-                      />
-                      {translate('SearchForCollection')}
-                    </MenuItem>
-                    <MenuItem
-                      isDisabled={!monitored || !hasGames}
-                      title={translate(
-                        'InteractiveSearchForCollectionHelpText'
-                      )}
-                      onPress={handleInteractiveSearchCollectionPress}
-                    >
-                      <Icon
-                        className={styles.actionMenuIcon}
-                        name={icons.INTERACTIVE}
-                        size={14}
-                      />
-                      {translate('InteractiveSearch')}
-                    </MenuItem>
-                  </>
-                )}
-              </MenuContent>
-            </Menu>
-          </ToolbarItem>
-
-          <ToolbarItem
-            id="refresh"
-            priority={1}
-            groupId="left-a"
-            label={translate('RefreshAndScan')}
-            iconName={icons.REFRESH}
-            spinningName={icons.REFRESH}
-            title={translate('RefreshAndScanTooltip')}
-            isSpinning={isRefreshing}
-            onPress={handleRefreshPress}
-          />
-
-          <ToolbarItem id="library-tools" priority={2} groupId="left-a">
-            <Menu alignMenu={align.LEFT}>
-              <ToolbarMenuButton
-                iconName={icons.SETTINGS}
-                text={
-                  triageCount > 0
-                    ? `Library Tools (${triageCount})`
-                    : 'Library Tools'
-                }
-                showIndicator={triageCount > 0}
-              />
-              <MenuContent>
-                <MenuItem
-                  isDisabled={isVerifyingIntegrity}
-                  onPress={handleVerifyIntegrityPress}
-                >
-                  <Icon name={icons.CHECK} size={13} /> Verify Integrity
-                </MenuItem>
-                <MenuItem
-                  isDisabled={isConvertingCompression}
-                  onPress={handleConvertCompressionPress}
-                >
-                  <Icon name={icons.BACKUP} size={13} />{' '}
-                  {isCompressionEnabled
-                    ? 'Compress Library'
-                    : 'Decompress Library'}
-                </MenuItem>
-                <MenuItem
-                  isDisabled={!hasRomFiles}
-                  onPress={handleOrganizePress}
-                >
-                  <Icon name={icons.ORGANIZE} size={13} />{' '}
-                  {translate('PreviewRename')}
-                </MenuItem>
-                <MenuItem onPress={handleLibraryTriagePress}>
-                  <Icon name={icons.WARNING} size={13} /> Library Triage
-                  {triageCount > 0 ? (
-                    <Label
-                      className={styles.triageBadge}
-                      kind={triageHasCorrupt ? kinds.DANGER : kinds.WARNING}
-                      size={sizes.SMALL}
-                    >
-                      {triageCount}
-                    </Label>
-                  ) : null}
-                </MenuItem>
-              </MenuContent>
-            </Menu>
-          </ToolbarItem>
-
-          <OverflowDivider groupId="left-a">
-            <PageToolbarSeparator />
-          </OverflowDivider>
-
-          <ToolbarItem
-            id="manage-games"
-            priority={1}
-            groupId="left-b"
-            label={translate('ManageGames')}
-            iconName={icons.EPISODE_FILE}
-            onPress={handleManageGamesPress}
-          />
-
-          <ToolbarItem
-            id="history"
-            priority={1}
-            groupId="left-b"
-            label={translate('History')}
-            iconName={icons.HISTORY}
-            isDisabled={!hasGames}
-            onPress={handleSeriesHistoryPress}
-          />
-
-          <OverflowDivider groupId="left-b">
-            <PageToolbarSeparator />
-          </OverflowDivider>
-
-          <ToolbarItem
-            id="game-monitoring"
-            priority={1}
-            groupId="left-c"
-            label={translate('GameMonitoring')}
-            iconName={icons.MONITORED}
-            onPress={handleMonitorOptionsPress}
-          />
-
-          <ToolbarItem
-            id="edit"
-            priority={1}
-            groupId="left-c"
-            label={translate('Edit')}
-            iconName={icons.EDIT}
-            onPress={handleEditPlatformPress}
-          />
-
-          <ToolbarItem
-            id="delete"
-            priority={1}
-            groupId="left-c"
-            label={translate('Delete')}
-            iconName={icons.DELETE}
-            onPress={handleDeletePlatformPress}
-          />
-
-          <PageToolbarSpacer />
-
-          <ToolbarItem
-            id="expand-all"
-            priority={2}
-            groupId="right"
-            label={
-              expandedState.allExpanded
-                ? translate('CollapseAll')
-                : translate('ExpandAll')
-            }
-            iconName={expandIcon}
-            onPress={handleExpandAllPress}
-          />
-        </PageToolbar>
+        <PlatformDetailsToolbar
+          monitored={monitored}
+          hasGames={hasGames}
+          hasMonitoredGames={hasMonitoredGames}
+          hasRomFiles={hasRomFiles}
+          isDiscBased={isDiscBased}
+          isSearching={isSearching}
+          isSearchingCollection={isSearchingCollection}
+          isRefreshing={isRefreshing}
+          isVerifyingIntegrity={isVerifyingIntegrity}
+          isConvertingCompression={isConvertingCompression}
+          isCompressionEnabled={isCompressionEnabled}
+          triageCount={triageCount}
+          triageHasCorrupt={triageHasCorrupt}
+          allExpanded={expandedState.allExpanded}
+          allCollapsed={expandedState.allCollapsed}
+          onSearchPress={handleSearchPress}
+          onSearchCollectionPress={handleSearchCollectionPress}
+          onInteractiveSearchCollectionPress={
+            handleInteractiveSearchCollectionPress
+          }
+          onRefreshPress={handleRefreshPress}
+          onVerifyIntegrityPress={handleVerifyIntegrityPress}
+          onConvertCompressionPress={handleConvertCompressionPress}
+          onOrganizePress={handleOrganizePress}
+          onLibraryTriagePress={handleLibraryTriagePress}
+          onManageGamesPress={handleManageGamesPress}
+          onHistoryPress={handlePlatformHistoryPress}
+          onMonitorOptionsPress={handleMonitorOptionsPress}
+          onEditPlatformPress={handleEditPlatformPress}
+          onDeletePlatformPress={handleDeletePlatformPress}
+          onExpandAllPress={handleExpandAllPress}
+        />
 
         <PageContentBody innerClassName={styles.innerContentBody}>
-          <div className={styles.header}>
-            <div
-              className={styles.backdrop}
-              style={
-                fanartUrl ? { backgroundImage: `url(${fanartUrl})` } : undefined
-              }
-            >
-              {consoleArtUrl ? (
-                <img
-                  className={styles.consoleArtBackground}
-                  src={consoleArtUrl}
-                  alt=""
-                  aria-hidden="true"
-                  onError={handleConsoleArtError}
-                />
-              ) : null}
-
-              <div className={styles.backdropOverlay} />
-            </div>
-
-            <div className={styles.headerContent}>
-              <div className={styles.info}>
-                <div className={styles.titleRow}>
-                  <div className={styles.titleContainer}>
-                    <div className={styles.title}>{title}</div>
-
-                    {alternateTitles.length ? (
-                      <div className={styles.alternateTitlesIconContainer}>
-                        <Popover
-                          anchor={
-                            <Icon name={icons.ALTERNATE_TITLES} size={18} />
-                          }
-                          title={translate('AlternateTitles')}
-                          body={
-                            <SeriesAlternateTitles
-                              alternateTitles={alternateTitles}
-                            />
-                          }
-                          position={tooltipPositions.BOTTOM}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className={styles.seriesNavigationButtons}>
-                    {previousSeries ? (
-                      <IconButton
-                        className={styles.seriesNavigationButton}
-                        name={icons.ARROW_LEFT}
-                        size={24}
-                        title={translate('PlatformDetailsGoTo', {
-                          title: previousSeries.title,
-                        })}
-                        aria-label={translate('PlatformDetailsGoTo', {
-                          title: previousSeries.title,
-                        })}
-                        to={`/platforms/${previousSeries.titleSlug}`}
-                      />
-                    ) : null}
-
-                    {nextSeries ? (
-                      <IconButton
-                        className={styles.seriesNavigationButton}
-                        name={icons.ARROW_RIGHT}
-                        size={24}
-                        title={translate('PlatformDetailsGoTo', {
-                          title: nextSeries.title,
-                        })}
-                        aria-label={translate('PlatformDetailsGoTo', {
-                          title: nextSeries.title,
-                        })}
-                        to={`/platforms/${nextSeries.titleSlug}`}
-                      />
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className={styles.details}>
-                  {ratings.value ? (
-                    <HeartRating
-                      rating={ratings.value}
-                      votes={ratings.votes}
-                      iconSize={14}
-                    />
-                  ) : null}
-
-                  {genres.length ? (
-                    <PlatformGenres className={styles.genres} genres={genres} />
-                  ) : null}
-
-                  {runningYears ? <span>{runningYears}</span> : null}
-                </div>
-
-                <div className={styles.detailsChips}>
-                  <div className={styles.chipsRow}>
-                    <Link
-                      className={styles.monitoredToggle}
-                      isDisabled={isTogglingSeriesMonitored}
-                      aria-pressed={monitored}
-                      onPress={handleMonitorToggle}
-                    >
-                      <Label
-                        className={styles.detailsLabel}
-                        size={sizes.LARGE}
-                        icon={icons.MONITORED}
-                        iconFilled={monitored}
-                        interactive={true}
-                      >
-                        <span className={styles.monitoredText}>
-                          {monitored
-                            ? translate('Monitored')
-                            : translate('Unmonitored')}
-                        </span>
-                      </Label>
-                    </Link>
-
-                    <Tooltip
-                      anchor={
-                        <Label
-                          className={styles.detailsLabel}
-                          size={sizes.LARGE}
-                          icon={icons.EXTERNAL_LINK}
-                          interactive={true}
-                        >
-                          <span className={styles.links}>
-                            {translate('Links')}
-                          </span>
-                        </Label>
-                      }
-                      contentRole="dialog"
-                      tooltip={
-                        <PlatformDetailsLinks
-                          catalogId={catalogId}
-                          platformTitleOrSlug={
-                            series?.titleSlug || series?.title
-                          }
-                        />
-                      }
-                      kind={kinds.DEFAULT}
-                      position={tooltipPositions.BOTTOM}
-                    />
-
-                    {tags.length ? (
-                      <Tooltip
-                        anchor={
-                          <Label
-                            className={styles.detailsLabel}
-                            size={sizes.LARGE}
-                            icon={icons.TAGS}
-                            interactive={true}
-                          >
-                            <span className={styles.tags}>
-                              {translate('Tags')}
-                            </span>
-                          </Label>
-                        }
-                        tooltip={<SeriesTags platformId={platformId} />}
-                        kind={kinds.DEFAULT}
-                        position={tooltipPositions.BOTTOM}
-                      />
-                    ) : null}
-                  </div>
-
-                  <div className={styles.chipsRow}>
-                    <SeriesProgressLabel
-                      className={styles.seriesProgressLabel}
-                      platformId={platformId}
-                      monitored={monitored}
-                      gameCount={gameCount}
-                      romFileCount={romFileCount}
-                      totalGameCount={totalGameCount}
-                    />
-
-                    <Tooltip
-                      accessibleLabel={translate('SizeOnDisk')}
-                      anchor={
-                        <Label
-                          className={styles.detailsLabel}
-                          size={sizes.LARGE}
-                          icon={icons.DRIVE}
-                        >
-                          <span className={styles.sizeOnDisk}>
-                            {formatBytes(sizeOnDisk)}
-                          </span>
-                        </Label>
-                      }
-                      tooltip={<span>{romFilesCountMessage}</span>}
-                      kind={kinds.DEFAULT}
-                      position={tooltipPositions.BOTTOM}
-                    />
-
-                    {isRaSupported ? (
-                      <Link onPress={handleRetroAchievementsPress}>
-                        <Label
-                          className={styles.detailsLabel}
-                          title={translate('RetroAchievements')}
-                          size={sizes.LARGE}
-                          icon={icons.SCORE}
-                          interactive={true}
-                        >
-                          <span>RA Ready</span>
-                        </Label>
-                      </Link>
-                    ) : null}
-
-                    <Label
-                      className={styles.detailsLabel}
-                      title={translate('Collection Strategy')}
-                      size={sizes.LARGE}
-                      icon={icons.ORGANIZE}
-                    >
-                      <span>
-                        {collectionStrategyLabel}
-                        {revisionPreferenceLabel}
-                      </span>
-                    </Label>
-                  </div>
-                </div>
-
-                <div className={styles.heroFooter}>
-                  <PlatformDetailsPath path={path} pendingPath={pendingPath} />
-
-                  <MetadataAttribution
-                    verificationDatabases={verificationDatabases}
-                    verificationMethods={verificationMethods}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
+          <PlatformDetailsHero
+            platformId={platformId}
+            platform={platform}
+            alternateTitles={alternateTitles}
+            previousPlatform={previousPlatform}
+            nextPlatform={nextPlatform}
+            monitored={monitored}
+            isTogglingMonitored={isTogglingPlatformMonitored}
+            isRaSupported={isRaSupported}
+            onMonitorToggle={handleMonitorToggle}
+            onRetroAchievementsPress={handleRetroAchievementsPress}
+          />
 
           <div className={styles.contentContainer}>
             {overview ? (
@@ -1224,101 +716,17 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
               </Alert>
             ) : null}
 
-            {isPopulated && !!seasons.length ? (
+            {isPopulated && !!regions.length ? (
               <div>
-                <div className={styles.quickFilterBar}>
-                  <div className={styles.quickSearchWrapper}>
-                    <Icon
-                      className={styles.quickSearchIcon}
-                      name={icons.SEARCH}
-                      size={14}
-                    />
-                    <input
-                      type="text"
-                      className={styles.quickSearchInput}
-                      placeholder="Filter games by title..."
-                      aria-label="Filter games by title"
-                      value={quickSearchQuery}
-                      onChange={handleQuickSearchChange}
-                    />
-                    {quickSearchQuery ? (
-                      <button
-                        type="button"
-                        className={styles.quickSearchClear}
-                        title="Clear search"
-                        aria-label="Clear search"
-                        onClick={handleClearQuickSearch}
-                      >
-                        <Icon name={icons.CLOSE} size={12} />
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <div
-                    className={styles.quickFilterPills}
-                    role="group"
-                    aria-label="Quick game filters"
-                  >
-                    {(
-                      [
-                        ['all', 'All'],
-                        ['owned', 'Owned'],
-                        ['missing', 'Missing'],
-                        ['verified', 'Verified'],
-                        ['retroAchievements', 'RetroAchievements'],
-                        ['retailOnly', 'Retail Only'],
-                      ] as [PlatformQuickFilter, string][]
-                    ).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        className={classNames(
-                          styles.filterPill,
-                          quickFilter === key && styles.filterPillActive
-                        )}
-                        aria-pressed={quickFilter === key}
-                        onClick={() => handleQuickFilterSelect(key)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div
-                    className={styles.viewModeToggle}
-                    role="group"
-                    aria-label="View mode"
-                  >
-                    <button
-                      type="button"
-                      className={classNames(
-                        styles.viewModeButton,
-                        viewMode === 'table' && styles.viewModeButtonActive
-                      )}
-                      title="Table View"
-                      aria-label="Table View"
-                      aria-pressed={viewMode === 'table'}
-                      onClick={() => setViewMode('table')}
-                    >
-                      <Icon name={icons.TABLE} size={14} />
-                      <span>Table</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={classNames(
-                        styles.viewModeButton,
-                        viewMode === 'grid' && styles.viewModeButtonActive
-                      )}
-                      title="Box-Art Grid View"
-                      aria-label="Box-Art Grid View"
-                      aria-pressed={viewMode === 'grid'}
-                      onClick={() => setViewMode('grid')}
-                    >
-                      <Icon name={icons.POSTER} size={14} />
-                      <span>Grid</span>
-                    </button>
-                  </div>
-                </div>
+                <PlatformFilterBar
+                  quickSearchQuery={quickSearchQuery}
+                  quickFilter={quickFilter}
+                  viewMode={viewMode}
+                  onQuickSearchChange={handleQuickSearchChange}
+                  onClearQuickSearch={handleClearQuickSearch}
+                  onQuickFilterSelect={handleQuickFilterSelect}
+                  onViewModeChange={setViewMode}
+                />
 
                 {orderedRegionIds.map((regionId) => {
                   if (hiddenRegionSet.has(regionId)) {
@@ -1334,24 +742,24 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                     );
                   }
 
-                  const season = seasons.find(
-                    (s) => s.regionNumber === regionId
+                  const region = regions.find(
+                    (r) => r.regionNumber === regionId
                   );
 
                   if (
-                    !season ||
-                    (season.statistics &&
-                      season.statistics.totalGameCount === 0)
+                    !region ||
+                    (region.statistics &&
+                      region.statistics.totalGameCount === 0)
                   ) {
                     return null;
                   }
 
                   return (
-                    <PlatformDetailsSeason
-                      key={season.regionNumber}
+                    <PlatformDetailsRegion
+                      key={region.regionNumber}
                       platformId={platformId}
-                      {...season}
-                      isExpanded={expandedState.seasons[season.regionNumber]}
+                      {...region}
+                      isExpanded={expandedState.seasons[region.regionNumber]}
                       searchQuery={quickSearchQuery}
                       quickFilter={quickFilter}
                       viewMode={viewMode}
@@ -1360,20 +768,20 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                     />
                   );
                 })}
-                {seasons
+                {regions
                   .filter(
-                    (s) =>
-                      !orderedRegionIds.includes(s.regionNumber) &&
-                      !hiddenRegionSet.has(s.regionNumber) &&
-                      !(s.regionNumber === 99 && hiddenRegionSet.has(-1)) &&
-                      (!s.statistics || s.statistics.totalGameCount > 0)
+                    (r) =>
+                      !orderedRegionIds.includes(r.regionNumber) &&
+                      !hiddenRegionSet.has(r.regionNumber) &&
+                      !(r.regionNumber === 99 && hiddenRegionSet.has(-1)) &&
+                      (!r.statistics || r.statistics.totalGameCount > 0)
                   )
-                  .map((season) => (
-                    <PlatformDetailsSeason
-                      key={season.regionNumber}
+                  .map((region) => (
+                    <PlatformDetailsRegion
+                      key={region.regionNumber}
                       platformId={platformId}
-                      {...season}
-                      isExpanded={expandedState.seasons[season.regionNumber]}
+                      {...region}
+                      isExpanded={expandedState.seasons[region.regionNumber]}
                       searchQuery={quickSearchQuery}
                       quickFilter={quickFilter}
                       viewMode={viewMode}
@@ -1384,7 +792,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
               </div>
             ) : null}
 
-            {isPopulated && !seasons.length ? (
+            {isPopulated && !regions.length ? (
               <Alert kind={kinds.WARNING}>
                 {translate('NoGameInformation')}
               </Alert>
