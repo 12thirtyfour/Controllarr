@@ -90,7 +90,10 @@ namespace Controllarr.Core.Datastore
                   .Ignore(i => i.SupportsOnHealthIssue)
                   .Ignore(i => i.SupportsOnHealthRestored)
                   .Ignore(i => i.SupportsOnApplicationUpdate)
-                  .Ignore(i => i.SupportsOnManualInteractionRequired);
+                  .Ignore(i => i.SupportsOnManualInteractionRequired)
+                  .Ignore(i => i.SupportsOnHashVerificationFailure)
+                  .Ignore(i => i.SupportsOnDatCatalogUpdate)
+                  .Ignore(i => i.SupportsOnDiscCompressionComplete);
 
             Mapper.Entity<DownloadClientDefinition>("DownloadClients").RegisterModel()
                   .Ignore(x => x.ImplementationName)

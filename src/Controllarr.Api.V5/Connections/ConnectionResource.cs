@@ -20,6 +20,9 @@ public class ConnectionResource : ProviderResource<ConnectionResource>
     public bool OnHealthRestored { get; set; }
     public bool OnApplicationUpdate { get; set; }
     public bool OnManualInteractionRequired { get; set; }
+    public bool OnHashVerificationFailure { get; set; }
+    public bool OnDatCatalogUpdate { get; set; }
+    public bool OnDiscCompressionComplete { get; set; }
     public bool SupportsOnGrab { get; set; }
     public bool SupportsOnDownload { get; set; }
     public bool SupportsOnUpgrade { get; set; }
@@ -33,6 +36,9 @@ public class ConnectionResource : ProviderResource<ConnectionResource>
     public bool SupportsOnHealthRestored { get; set; }
     public bool SupportsOnApplicationUpdate { get; set; }
     public bool SupportsOnManualInteractionRequired { get; set; }
+    public bool SupportsOnHashVerificationFailure { get; set; }
+    public bool SupportsOnDatCatalogUpdate { get; set; }
+    public bool SupportsOnDiscCompressionComplete { get; set; }
     public string? TestCommand { get; set; }
 }
 
@@ -56,6 +62,9 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         resource.OnHealthRestored = definition.OnHealthRestored;
         resource.OnApplicationUpdate = definition.OnApplicationUpdate;
         resource.OnManualInteractionRequired = definition.OnManualInteractionRequired;
+        resource.OnHashVerificationFailure = definition.OnHashVerificationFailure;
+        resource.OnDatCatalogUpdate = definition.OnDatCatalogUpdate;
+        resource.OnDiscCompressionComplete = definition.OnDiscCompressionComplete;
         resource.SupportsOnGrab = definition.SupportsOnGrab;
         resource.SupportsOnDownload = definition.SupportsOnDownload;
         resource.SupportsOnUpgrade = definition.SupportsOnUpgrade;
@@ -69,6 +78,9 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         resource.SupportsOnHealthRestored = definition.SupportsOnHealthRestored;
         resource.SupportsOnApplicationUpdate = definition.SupportsOnApplicationUpdate;
         resource.SupportsOnManualInteractionRequired = definition.SupportsOnManualInteractionRequired;
+        resource.SupportsOnHashVerificationFailure = definition.SupportsOnHashVerificationFailure;
+        resource.SupportsOnDatCatalogUpdate = definition.SupportsOnDatCatalogUpdate;
+        resource.SupportsOnDiscCompressionComplete = definition.SupportsOnDiscCompressionComplete;
 
         return resource;
     }
@@ -91,6 +103,9 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         definition.OnHealthRestored = resource.OnHealthRestored;
         definition.OnApplicationUpdate = resource.OnApplicationUpdate;
         definition.OnManualInteractionRequired = resource.OnManualInteractionRequired;
+        definition.OnHashVerificationFailure = resource.OnHashVerificationFailure;
+        definition.OnDatCatalogUpdate = resource.OnDatCatalogUpdate;
+        definition.OnDiscCompressionComplete = resource.OnDiscCompressionComplete;
         definition.SupportsOnGrab = resource.SupportsOnGrab;
         definition.SupportsOnDownload = resource.SupportsOnDownload;
         definition.SupportsOnUpgrade = resource.SupportsOnUpgrade;
@@ -104,6 +119,9 @@ public class ConnectionResourceMapper : ProviderResourceMapper<ConnectionResourc
         definition.SupportsOnHealthRestored = resource.SupportsOnHealthRestored;
         definition.SupportsOnApplicationUpdate = resource.SupportsOnApplicationUpdate;
         definition.SupportsOnManualInteractionRequired = resource.SupportsOnManualInteractionRequired;
+        definition.SupportsOnHashVerificationFailure = resource.SupportsOnHashVerificationFailure;
+        definition.SupportsOnDatCatalogUpdate = resource.SupportsOnDatCatalogUpdate;
+        definition.SupportsOnDiscCompressionComplete = resource.SupportsOnDiscCompressionComplete;
 
         return definition;
     }

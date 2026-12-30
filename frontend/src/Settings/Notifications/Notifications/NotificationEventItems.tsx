@@ -32,6 +32,9 @@ function NotificationEventItems({
     onHealthRestored,
     onApplicationUpdate,
     onManualInteractionRequired,
+    onHashVerificationFailure,
+    onDatCatalogUpdate,
+    onDiscCompressionComplete,
     supportsOnGrab,
     supportsOnDownload,
     supportsOnUpgrade,
@@ -43,6 +46,9 @@ function NotificationEventItems({
     supportsOnRomFileDeleteForUpgrade,
     supportsOnApplicationUpdate,
     supportsOnManualInteractionRequired,
+    supportsOnHashVerificationFailure,
+    supportsOnDatCatalogUpdate,
+    supportsOnDiscCompressionComplete,
     supportsOnHealthIssue,
     supportsOnHealthRestored,
     includeHealthWarnings,
@@ -199,6 +205,36 @@ function NotificationEventItems({
               helpText={translate('OnManualInteractionRequired')}
               isDisabled={!supportsOnManualInteractionRequired.value}
               {...onManualInteractionRequired}
+              onChange={onInputChange}
+            />
+          </div>
+
+          <div>
+            <CheckInput
+              name="onHashVerificationFailure"
+              helpText="On Hash Verification Failure"
+              isDisabled={!supportsOnHashVerificationFailure?.value}
+              {...onHashVerificationFailure}
+              onChange={onInputChange}
+            />
+          </div>
+
+          <div>
+            <CheckInput
+              name="onDatCatalogUpdate"
+              helpText="On DAT Catalog Update"
+              isDisabled={!supportsOnDatCatalogUpdate?.value}
+              {...onDatCatalogUpdate}
+              onChange={onInputChange}
+            />
+          </div>
+
+          <div>
+            <CheckInput
+              name="onDiscCompressionComplete"
+              helpText="On Disc Compression Complete"
+              isDisabled={!supportsOnDiscCompressionComplete?.value}
+              {...onDiscCompressionComplete}
               onChange={onInputChange}
             />
           </div>

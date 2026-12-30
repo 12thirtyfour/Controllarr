@@ -92,6 +92,21 @@ namespace Controllarr.Core.Test.NotificationTests
             {
                 TestLogger.Info("OnManualInteractionRequired was called");
             }
+
+            public override void OnHashVerificationFailure(HashVerificationFailureMessage message)
+            {
+                TestLogger.Info("OnHashVerificationFailure was called");
+            }
+
+            public override void OnDatCatalogUpdate(DatCatalogUpdateMessage message)
+            {
+                TestLogger.Info("OnDatCatalogUpdate was called");
+            }
+
+            public override void OnDiscCompressionComplete(DiscCompressionCompleteMessage message)
+            {
+                TestLogger.Info("OnDiscCompressionComplete was called");
+            }
         }
 
         private class TestNotificationWithNoEvents : NotificationBase<TestSetting>
@@ -133,6 +148,9 @@ namespace Controllarr.Core.Test.NotificationTests
             notification.SupportsOnHealthRestored.Should().BeTrue();
             notification.SupportsOnApplicationUpdate.Should().BeTrue();
             notification.SupportsOnManualInteractionRequired.Should().BeTrue();
+            notification.SupportsOnHashVerificationFailure.Should().BeTrue();
+            notification.SupportsOnDatCatalogUpdate.Should().BeTrue();
+            notification.SupportsOnDiscCompressionComplete.Should().BeTrue();
         }
 
         [Test]
@@ -151,6 +169,9 @@ namespace Controllarr.Core.Test.NotificationTests
             notification.SupportsOnHealthRestored.Should().BeFalse();
             notification.SupportsOnApplicationUpdate.Should().BeFalse();
             notification.SupportsOnManualInteractionRequired.Should().BeFalse();
+            notification.SupportsOnHashVerificationFailure.Should().BeFalse();
+            notification.SupportsOnDatCatalogUpdate.Should().BeFalse();
+            notification.SupportsOnDiscCompressionComplete.Should().BeFalse();
         }
     }
 }

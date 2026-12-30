@@ -27,6 +27,9 @@ function Notification({
   onHealthRestored,
   onApplicationUpdate,
   onManualInteractionRequired,
+  onHashVerificationFailure,
+  onDatCatalogUpdate,
+  onDiscCompressionComplete,
   supportsOnGrab,
   supportsOnDownload,
   supportsOnUpgrade,
@@ -40,6 +43,9 @@ function Notification({
   supportsOnHealthRestored,
   supportsOnApplicationUpdate,
   supportsOnManualInteractionRequired,
+  supportsOnHashVerificationFailure,
+  supportsOnDatCatalogUpdate,
+  supportsOnDiscCompressionComplete,
   tags,
 }: NotificationModel) {
   const tagList = useTagList();
@@ -82,7 +88,10 @@ function Notification({
     onSeriesAdd ||
     onSeriesDelete ||
     onRomFileDelete ||
-    onManualInteractionRequired;
+    onManualInteractionRequired ||
+    onHashVerificationFailure ||
+    onDatCatalogUpdate ||
+    onDiscCompressionComplete;
 
   return (
     <SettingsCard
@@ -173,6 +182,24 @@ function Notification({
         {supportsOnManualInteractionRequired && onManualInteractionRequired ? (
           <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
             {translate('OnManualInteractionRequired')}
+          </Label>
+        ) : null}
+
+        {supportsOnHashVerificationFailure && onHashVerificationFailure ? (
+          <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
+            On Hash Verification Failure
+          </Label>
+        ) : null}
+
+        {supportsOnDatCatalogUpdate && onDatCatalogUpdate ? (
+          <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
+            On DAT Catalog Update
+          </Label>
+        ) : null}
+
+        {supportsOnDiscCompressionComplete && onDiscCompressionComplete ? (
+          <Label dot={false} kind={kinds.DEFAULT} size={sizes.MEDIUM}>
+            On Disc Compression Complete
           </Label>
         ) : null}
       </div>

@@ -48,6 +48,25 @@ const rescanAfterRefreshOptions: EnhancedSelectInputValue<string>[] = [
   },
 ];
 
+const cartridgeArchiveFormatOptions: EnhancedSelectInputValue<string>[] = [
+  { key: 'zip', value: 'ZIP' },
+  { key: '7z', value: '7-Zip (7z)' },
+  { key: 'raw', value: 'Raw (Uncompressed)' },
+];
+
+const discArchiveFormatOptions: EnhancedSelectInputValue<string>[] = [
+  { key: 'chd', value: 'CHD (Compressed Hunks of Data)' },
+  { key: 'rvz', value: 'RVZ (Dolphin GameCube/Wii)' },
+  { key: 'cso', value: 'CSO (Compressed ISO)' },
+  { key: 'raw', value: 'Raw (ISO / CUE+BIN)' },
+];
+
+const unverifiedRomPolicyOptions: EnhancedSelectInputValue<string>[] = [
+  { key: 'reject', value: 'Reject (Block Import)' },
+  { key: 'quarantine', value: 'Quarantine (Move to Review Folder)' },
+  { key: 'importUnverified', value: 'Import Unverified (Flag in Library)' },
+];
+
 function MediaManagement() {
   const showAdvancedSettings = useShowAdvancedSettings();
   const isWindows = useIsWindows();
@@ -352,6 +371,71 @@ function MediaManagement() {
                     />
                   </FormRow>
                 </FieldSet>
+
+              <FieldSet
+                legend="Compression & Hash Verification Policy"
+                caption="Configure per-media archival formats, external compression tools, and DAT hash verification handling."
+              >
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Cartridge Archive Format</FormLabel>
+                  <FormInputHelpText text="Target archive format for cartridge-based ROMs upon import." />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="cartridgeArchiveFormat"
+                    values={cartridgeArchiveFormatOptions}
+                    onChange={handleInputChange}
+                    {...settings.cartridgeArchiveFormat}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Disc Archive Format</FormLabel>
+                  <FormInputHelpText text="Target archival format for optical disc images upon import." />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="discArchiveFormat"
+                    values={discArchiveFormatOptions}
+                    onChange={handleInputChange}
+                    {...settings.discArchiveFormat}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>Unverified ROM Policy</FormLabel>
+                  <FormInputHelpText text="Action to take when an imported ROM does not match any verified No-Intro, Redump, or TOSEC DAT hash." />
+                  <FormInput
+                    type={inputTypes.SELECT}
+                    name="unverifiedRomPolicy"
+                    values={unverifiedRomPolicyOptions}
+                    onChange={handleInputChange}
+                    {...settings.unverifiedRomPolicy}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>chdman Path</FormLabel>
+                  <FormInputHelpText text="Optional full path to the chdman executable. Leave blank to resolve from system PATH." />
+                  <FormInput
+                    type={inputTypes.PATH}
+                    includeFiles={true}
+                    name="chdmanPath"
+                    onChange={handleInputChange}
+                    {...settings.chdmanPath}
+                  />
+                </FormRow>
+
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>dolphin-tool Path</FormLabel>
+                  <FormInputHelpText text="Optional full path to the dolphin-tool executable for RVZ conversion. Leave blank to resolve from system PATH." />
+                  <FormInput
+                    type={inputTypes.PATH}
+                    includeFiles={true}
+                    name="dolphinToolPath"
+                    onChange={handleInputChange}
+                    {...settings.dolphinToolPath}
+                  />
+                </FormRow>
+              </FieldSet>
 
               <FieldSet
                 legend={translate('FileManagement')}

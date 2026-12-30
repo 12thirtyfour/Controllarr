@@ -54,6 +54,16 @@ public class MediaManagementSettingsResource : RestResource
 
     public bool RequireUserConfirmationForBatchConversions { get; set; }
 
+    public string? CartridgeArchiveFormat { get; set; }
+
+    public string? DiscArchiveFormat { get; set; }
+
+    public string? ChdmanPath { get; set; }
+
+    public string? DolphinToolPath { get; set; }
+
+    public string? UnverifiedRomPolicy { get; set; }
+
     public bool AutoDownloadRequiredBios { get; set; }
 
     public string? HiddenRegions { get; set; }
@@ -95,6 +105,11 @@ public static class MediaManagementConfigResourceMapper
             AutoCompressDiscsToChd = model.AutoCompressDiscsToChd,
             DeleteOriginalAfterConversion = model.DeleteOriginalAfterConversion,
             RequireUserConfirmationForBatchConversions = model.RequireUserConfirmationForBatchConversions,
+            CartridgeArchiveFormat = model.CartridgeArchiveFormat,
+            DiscArchiveFormat = model.DiscArchiveFormat,
+            ChdmanPath = model.ChdmanPath,
+            DolphinToolPath = model.DolphinToolPath,
+            UnverifiedRomPolicy = model.UnverifiedRomPolicy,
             AutoDownloadRequiredBios = model.AutoDownloadRequiredBios,
             HiddenRegions = model.HiddenRegions,
             CollectionPreferencesJson = model.CollectionPreferencesJson,
