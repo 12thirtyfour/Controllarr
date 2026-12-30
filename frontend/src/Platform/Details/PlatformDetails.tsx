@@ -36,6 +36,7 @@ import ToolbarItem from 'Components/Page/Toolbar/ToolbarItem';
 import Popover from 'Components/Tooltip/Popover';
 import Tooltip from 'Components/Tooltip/Tooltip';
 import useGames from 'Game/useGames';
+import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import {
   resolveConsoleThemeFromSlug,
@@ -79,10 +80,15 @@ import { isPlatformRetroAchievementsSupported } from './gameAchievementsHelper';
 import SeriesAlternateTitles from './PlatformAlternateTitles';
 import PlatformBiosSection from './PlatformBiosSection';
 import PlatformDetailsLinks from './PlatformDetailsLinks';
-import LibraryTriageDrawer from './LibraryTriageDrawer';
+import LibraryTriageDrawer, {
+  LibraryTriageScanResult,
+} from './LibraryTriageDrawer';
 import PlatformDetailsPath from './PlatformDetailsPath';
 import PlatformDetailsProvider from './PlatformDetailsProvider';
-import PlatformDetailsSeason from './PlatformDetailsRegion';
+import PlatformDetailsSeason, {
+  PlatformQuickFilter,
+  PlatformViewMode,
+} from './PlatformDetailsRegion';
 import SeriesProgressLabel from './PlatformProgressLabel';
 import SeriesTags from './PlatformTags';
 import RetroAchievementsShowcaseModal from './RetroAchievementsShowcaseModal';
@@ -296,11 +302,108 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
     useState(false);
   const [isMonitorOptionsModalOpen, setIsMonitorOptionsModalOpen] =
     useState(false);
+  const [quickSearchQuery, setQuickSearchQuery] = useState('');
+  const [quickFilter, setQuickFilter] = useState<PlatformQuickFilter>('all');
+  const [viewMode, setViewMode] = useState<PlatformViewMode>('table');
   const [expandedState, setExpandedState] = useState<ExpandedState>({
     allExpanded: false,
     allCollapsed: true,
     seasons: {},
   });
+
+  useEffect(() => {
+    setQuickSearchQuery('');
+    setQuickFilter('all');
+  }, [platformId]);
+
+  const { data: triageSummary } = useApiQuery<LibraryTriageScanResult>({
+    path: `/platforms/${platformId}/triage?includeIgnored=false`,
+    queryOptions: {
+      enabled: platformId > 0,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  });
+
+  const triageCount = triageSummary?.totalUnmappedCount ?? 0;
+  const triageHasCorrupt = (triageSummary?.corruptCount ?? 0) > 0;
+
+  const unverifiedRomFileIds = useMemo(() => {
+    const ids = new Set<number>();
+
+    triageSummary?.items?.forEach((item) => {
+      if (item.romFileId) {
+        const cat =
+          typeof item.category === 'string'
+            ? item.category.trim().toLowerCase()
+            : item.category;
+        if (
+          cat === 'unverified' ||
+          cat === 'corrupt' ||
+          cat === 0 ||
+          cat === 3
+        ) {
+          ids.add(item.romFileId);
+        }
+      }
+    });
+
+    return ids;
+  }, [triageSummary]);
+
+  const expandAllRegionsForFilter = useCallback(() => {
+    if (!series?.seasons?.length) {
+      return;
+    }
+
+    setExpandedState((prev) => {
+      if (prev.allExpanded) {
+        return prev;
+      }
+
+      const nextSeasons: Record<number | string, boolean> = {
+        ...prev.seasons,
+      };
+
+      series.seasons.forEach((season) => {
+        nextSeasons[season.regionNumber] = true;
+      });
+
+      return {
+        allExpanded: true,
+        allCollapsed: false,
+        seasons: nextSeasons,
+      };
+    });
+  }, [series?.seasons]);
+
+  const handleQuickSearchChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const nextValue = event.target.value;
+      setQuickSearchQuery(nextValue);
+
+      if (nextValue.trim().length > 0 && expandedState.allCollapsed) {
+        expandAllRegionsForFilter();
+      }
+    },
+    [expandedState.allCollapsed, expandAllRegionsForFilter]
+  );
+
+  const handleClearQuickSearch = useCallback(() => {
+    setQuickSearchQuery('');
+  }, []);
+
+  const handleQuickFilterSelect = useCallback(
+    (nextFilter: PlatformQuickFilter) => {
+      setQuickFilter(nextFilter);
+
+      if (nextFilter !== 'all' && expandedState.allCollapsed) {
+        expandAllRegionsForFilter();
+      }
+    },
+    [expandedState.allCollapsed, expandAllRegionsForFilter]
+  );
   const storedRegionOrder = useAddPlatformOption('regionOrder');
   const mediaSettings = useMediaManagementSettingsValues();
   const hiddenRegionSet = useMemo(
@@ -729,7 +832,12 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
             <Menu alignMenu={align.LEFT}>
               <ToolbarMenuButton
                 iconName={icons.SETTINGS}
-                text="Library Tools"
+                text={
+                  triageCount > 0
+                    ? `Library Tools (${triageCount})`
+                    : 'Library Tools'
+                }
+                showIndicator={triageCount > 0}
               />
               <MenuContent>
                 <MenuItem
@@ -756,6 +864,15 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                 </MenuItem>
                 <MenuItem onPress={handleLibraryTriagePress}>
                   <Icon name={icons.WARNING} size={13} /> Library Triage
+                  {triageCount > 0 ? (
+                    <Label
+                      className={styles.triageBadge}
+                      kind={triageHasCorrupt ? kinds.DANGER : kinds.WARNING}
+                      size={sizes.SMALL}
+                    >
+                      {triageCount}
+                    </Label>
+                  ) : null}
                 </MenuItem>
               </MenuContent>
             </Menu>
@@ -1109,6 +1226,100 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
 
             {isPopulated && !!seasons.length ? (
               <div>
+                <div className={styles.quickFilterBar}>
+                  <div className={styles.quickSearchWrapper}>
+                    <Icon
+                      className={styles.quickSearchIcon}
+                      name={icons.SEARCH}
+                      size={14}
+                    />
+                    <input
+                      type="text"
+                      className={styles.quickSearchInput}
+                      placeholder="Filter games by title..."
+                      aria-label="Filter games by title"
+                      value={quickSearchQuery}
+                      onChange={handleQuickSearchChange}
+                    />
+                    {quickSearchQuery ? (
+                      <button
+                        type="button"
+                        className={styles.quickSearchClear}
+                        title="Clear search"
+                        aria-label="Clear search"
+                        onClick={handleClearQuickSearch}
+                      >
+                        <Icon name={icons.CLOSE} size={12} />
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div
+                    className={styles.quickFilterPills}
+                    role="group"
+                    aria-label="Quick game filters"
+                  >
+                    {(
+                      [
+                        ['all', 'All'],
+                        ['owned', 'Owned'],
+                        ['missing', 'Missing'],
+                        ['verified', 'Verified'],
+                        ['retroAchievements', 'RetroAchievements'],
+                        ['retailOnly', 'Retail Only'],
+                      ] as [PlatformQuickFilter, string][]
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={classNames(
+                          styles.filterPill,
+                          quickFilter === key && styles.filterPillActive
+                        )}
+                        aria-pressed={quickFilter === key}
+                        onClick={() => handleQuickFilterSelect(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div
+                    className={styles.viewModeToggle}
+                    role="group"
+                    aria-label="View mode"
+                  >
+                    <button
+                      type="button"
+                      className={classNames(
+                        styles.viewModeButton,
+                        viewMode === 'table' && styles.viewModeButtonActive
+                      )}
+                      title="Table View"
+                      aria-label="Table View"
+                      aria-pressed={viewMode === 'table'}
+                      onClick={() => setViewMode('table')}
+                    >
+                      <Icon name={icons.TABLE} size={14} />
+                      <span>Table</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={classNames(
+                        styles.viewModeButton,
+                        viewMode === 'grid' && styles.viewModeButtonActive
+                      )}
+                      title="Box-Art Grid View"
+                      aria-label="Box-Art Grid View"
+                      aria-pressed={viewMode === 'grid'}
+                      onClick={() => setViewMode('grid')}
+                    >
+                      <Icon name={icons.POSTER} size={14} />
+                      <span>Grid</span>
+                    </button>
+                  </div>
+                </div>
+
                 {orderedRegionIds.map((regionId) => {
                   if (hiddenRegionSet.has(regionId)) {
                     return null;
@@ -1141,6 +1352,10 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                       platformId={platformId}
                       {...season}
                       isExpanded={expandedState.seasons[season.regionNumber]}
+                      searchQuery={quickSearchQuery}
+                      quickFilter={quickFilter}
+                      viewMode={viewMode}
+                      unverifiedRomFileIds={unverifiedRomFileIds}
                       onExpandPress={handleExpandPress}
                     />
                   );
@@ -1159,6 +1374,10 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
                       platformId={platformId}
                       {...season}
                       isExpanded={expandedState.seasons[season.regionNumber]}
+                      searchQuery={quickSearchQuery}
+                      quickFilter={quickFilter}
+                      viewMode={viewMode}
+                      unverifiedRomFileIds={unverifiedRomFileIds}
                       onExpandPress={handleExpandPress}
                     />
                   ))}

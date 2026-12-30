@@ -48,7 +48,12 @@ import { findCommand, isCommandExecuting } from 'Utilities/Command';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
-import { isPlatformRetroAchievementsSupported } from './gameAchievementsHelper';
+import {
+  getGameAchievementSummary,
+  isPlatformRetroAchievementsSupported,
+  useRetroAchievementsLibraryVersion,
+} from './gameAchievementsHelper';
+import GameGridCard from './GameGridCard';
 import GameRow from './GameRow';
 import RegionInfo from './RegionInfo';
 import RegionProgressLabel from './RegionProgressLabel';
@@ -82,6 +87,16 @@ function useIsSearching(platformId: number, regionNumber: number) {
   );
 }
 
+export type PlatformQuickFilter =
+  | 'all'
+  | 'owned'
+  | 'missing'
+  | 'verified'
+  | 'retroAchievements'
+  | 'retailOnly';
+
+export type PlatformViewMode = 'table' | 'grid';
+
 interface PlatformDetailsSeasonProps {
   platformId: number;
   monitored: boolean;
@@ -89,6 +104,10 @@ interface PlatformDetailsSeasonProps {
   statistics?: Statistics;
   title?: string;
   isExpanded?: boolean;
+  searchQuery?: string;
+  quickFilter?: PlatformQuickFilter;
+  viewMode?: PlatformViewMode;
+  unverifiedRomFileIds?: Set<number>;
   onExpandPress: (regionNumber: number, isExpanded: boolean) => void;
 }
 
@@ -99,6 +118,10 @@ function PlatformDetailsRegion({
   statistics = {} as Statistics,
   title,
   isExpanded,
+  searchQuery = '',
+  quickFilter = 'all',
+  viewMode = 'table',
+  unverifiedRomFileIds,
   onExpandPress,
 }: PlatformDetailsSeasonProps) {
   const executeCommand = useExecuteCommand();
@@ -118,6 +141,84 @@ function PlatformDetailsRegion({
   const isRaSupported = isPlatformRetroAchievementsSupported(
     titleSlug || platformTitle
   );
+  const raLibraryVersion = useRetroAchievementsLibraryVersion(
+    titleSlug || platformTitle
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const hasActiveFilter = Boolean(normalizedSearch) || quickFilter !== 'all';
+
+  const filteredItems = useMemo(() => {
+    if (!hasActiveFilter) {
+      return items;
+    }
+
+    return items.filter((item) => {
+      if (normalizedSearch && !item.title.toLowerCase().includes(normalizedSearch)) {
+        return false;
+      }
+
+      if (quickFilter === 'owned') {
+        return Boolean(item.hasFile || item.romFileId);
+      }
+
+      if (quickFilter === 'missing') {
+        return !item.hasFile && !item.romFileId;
+      }
+
+      if (quickFilter === 'verified') {
+        if (!item.hasFile && !item.romFileId) {
+          return false;
+        }
+
+        if (item.romFileId && unverifiedRomFileIds?.has(item.romFileId)) {
+          return false;
+        }
+
+        return true;
+      }
+
+      if (quickFilter === 'retroAchievements') {
+        if (!isRaSupported) {
+          return false;
+        }
+
+        const summary = getGameAchievementSummary(
+          item.title,
+          item.regionNumber,
+          raLibraryVersion,
+          titleSlug || platformTitle
+        );
+
+        return summary.tier !== 'none' && summary.total > 0;
+      }
+
+      if (quickFilter === 'retailOnly') {
+        const { versionLabel } =
+          regionNumber === 8
+            ? parseMagazineBaseAndIssue(item)
+            : parseBaseGameAndVersion(item);
+
+        return (
+          !isPreReleaseLabel(versionLabel, item.title, item.overview) &&
+          !isUpdateLabel(versionLabel, item.title)
+        );
+      }
+
+      return true;
+    });
+  }, [
+    hasActiveFilter,
+    items,
+    normalizedSearch,
+    quickFilter,
+    unverifiedRomFileIds,
+    isRaSupported,
+    raLibraryVersion,
+    titleSlug,
+    platformTitle,
+    regionNumber,
+  ]);
 
   const effectiveColumns = useMemo(() => {
     if (!isRaSupported) {
@@ -188,7 +289,7 @@ function PlatformDetailsRegion({
       { item: Game; versionLabel: string; baseTitle: string }[]
     >();
 
-    items.forEach((item) => {
+    filteredItems.forEach((item) => {
       const { baseTitle, versionLabel } =
         regionNumber === 8
           ? parseMagazineBaseAndIssue(item)
@@ -546,7 +647,7 @@ function PlatformDetailsRegion({
     });
 
     return rows;
-  }, [isExpanded, items, isCompletionist, preferOriginalRelease, expandedGameGroups]);
+  }, [isExpanded, filteredItems, isCompletionist, preferOriginalRelease, expandedGameGroups, regionNumber]);
 
   const handleMonitorSeasonPress = useCallback(
     (value: boolean) => {
@@ -770,9 +871,20 @@ function PlatformDetailsRegion({
     (col) => col.isVisible !== false
   ).length;
 
+  const [gridVisibleCount, setGridVisibleCount] = useState(120);
+
+  useEffect(() => {
+    setGridVisibleCount(120);
+  }, [searchQuery, quickFilter, viewMode, platformId, regionNumber]);
+
+  const handleShowMoreGrid = useCallback(() => {
+    setGridVisibleCount((count) => count + 120);
+  }, []);
+
   if (
     (items && items.length === 0) ||
-    (statistics?.totalGameCount === 0 && (!items || items.length === 0))
+    (statistics?.totalGameCount === 0 && (!items || items.length === 0)) ||
+    (hasActiveFilter && filteredItems.length === 0)
   ) {
     return null;
   }
@@ -990,72 +1102,99 @@ function PlatformDetailsRegion({
         {isExpanded ? (
           <div ref={gamesContainerRef} className={styles.games}>
             {displayRows.length ? (
-              <Table
-                columns={effectiveColumns}
-                sortKey={sortKey}
-                sortDirection={sortDirection}
-                onSortPress={handleSortPress}
-                onTableOptionChange={handleTableOptionChange}
-              >
-                <TableBody>
-                  {topSpacerHeight > 0 ? (
-                    <tr style={{ height: `${topSpacerHeight}px` }}>
-                      <td
-                        colSpan={visibleColumnCount}
-                        style={{
-                          padding: 0,
-                          border: 'none',
-                          height: `${topSpacerHeight}px`,
-                        }}
+              viewMode === 'grid' ? (
+                <>
+                  <div className={styles.gameGrid}>
+                    {displayRows.slice(0, gridVisibleCount).map((row) => (
+                      <GameGridCard
+                        key={row.item.id}
+                        game={row.item}
+                        platformId={platformId}
+                        versionLabel={row.versionLabel}
                       />
-                    </tr>
+                    ))}
+                  </div>
+
+                  {displayRows.length > gridVisibleCount ? (
+                    <div className={styles.gridShowMoreContainer}>
+                      <button
+                        type="button"
+                        className={styles.gridShowMoreButton}
+                        onClick={handleShowMoreGrid}
+                      >
+                        Show more ({displayRows.length - gridVisibleCount} remaining)
+                      </button>
+                    </div>
                   ) : null}
+                </>
+              ) : (
+                <Table
+                  columns={effectiveColumns}
+                  sortKey={sortKey}
+                  sortDirection={sortDirection}
+                  onSortPress={handleSortPress}
+                  onTableOptionChange={handleTableOptionChange}
+                >
+                  <TableBody>
+                    {topSpacerHeight > 0 ? (
+                      <tr style={{ height: `${topSpacerHeight}px` }}>
+                        <td
+                          colSpan={visibleColumnCount}
+                          style={{
+                            padding: 0,
+                            border: 'none',
+                            height: `${topSpacerHeight}px`,
+                          }}
+                        />
+                      </tr>
+                    ) : null}
 
-                  {visibleRows.map((row) => {
-                    const {
-                      item,
-                      versionLabel,
-                      isAlternateGroup,
-                      alternateVersionCount,
-                      alternateType,
-                      isGroupExpanded,
-                      groupKey,
-                    } = row;
+                    {visibleRows.map((row) => {
+                      const {
+                        item,
+                        versionLabel,
+                        isAlternateGroup,
+                        alternateVersionCount,
+                        alternateType,
+                        isGroupExpanded,
+                        groupKey,
+                      } = row;
 
-                    return (
-                      <GameRow
-                        key={item.id}
-                        columns={effectiveColumns}
-                        {...item}
-                        romVersionLabel={versionLabel}
-                        isAlternateGroup={isAlternateGroup}
-                        alternateVersionCount={alternateVersionCount}
-                        alternateType={alternateType}
-                        isGroupExpanded={isGroupExpanded}
-                        groupKey={groupKey}
-                        isSaving={
-                          isToggling && togglingGameIds.includes(item.id)
-                        }
-                        onToggleGroupExpand={toggleGroupExpand}
-                        onMonitorGamePress={handleMonitorGamePress}
-                      />
-                    );
-                  })}
+                      return (
+                        <GameRow
+                          key={item.id}
+                          columns={effectiveColumns}
+                          {...item}
+                          romVersionLabel={versionLabel}
+                          isAlternateGroup={isAlternateGroup}
+                          alternateVersionCount={alternateVersionCount}
+                          alternateType={alternateType}
+                          isGroupExpanded={isGroupExpanded}
+                          groupKey={groupKey}
+                          isSaving={
+                            isToggling && togglingGameIds.includes(item.id)
+                          }
+                          onToggleGroupExpand={toggleGroupExpand}
+                          onMonitorGamePress={handleMonitorGamePress}
+                        />
+                      );
+                    })}
 
-                  {bottomSpacerHeight > 0 ? (
-                    <tr style={{ height: `${bottomSpacerHeight}px` }}>
-                      <td
-                        colSpan={visibleColumnCount}
-                        style={{
-                          padding: 0,
-                          border: 'none',
-                          height: `${bottomSpacerHeight}px`,
-                        }}
-                      />
-                    </tr>
-                  ) : null}
-                </TableBody>
-              </Table>
+                    {bottomSpacerHeight > 0 ? (
+                      <tr style={{ height: `${bottomSpacerHeight}px` }}>
+                        <td
+                          colSpan={visibleColumnCount}
+                          style={{
+                            padding: 0,
+                            border: 'none',
+                            height: `${bottomSpacerHeight}px`,
+                          }}
+                        />
+                      </tr>
+                    ) : null}
+                  </TableBody>
+                </Table>
+              )
             ) : (
               <div className={styles.noGames}>
                 {translate('NoGamesInThisRegion')}

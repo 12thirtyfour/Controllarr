@@ -38,6 +38,14 @@ interface InteractiveImport extends ModelBase {
   rejections: Rejection[];
   romFileId?: number;
   downloadId?: string;
+  crc32?: string | null;
+  md5?: string | null;
+  sha1?: string | null;
+  datVerified?: boolean;
+  isVerified?: boolean;
+  verified?: boolean;
+  verificationStatus?: string | null;
+  datName?: string | null;
 }
 
 export default InteractiveImport;

@@ -8,6 +8,118 @@
   margin-left: 5px;
 }
 
+.quickFilterToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  gap: 8px 10px;
+}
+
+.searchInputWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  max-width: 340px;
+  min-width: 180px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 9px;
+  color: var(--inkMuted);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding: 6px 26px 6px 28px;
+  width: 100%;
+  border: 1px solid var(--borderColor);
+  border-radius: 6px;
+  background-color: var(--inputBackgroundColor);
+  color: var(--ink);
+  font-size: 13px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+}
+
+.searchClearButton {
+  position: absolute;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--inkMuted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.platformFilterSelect {
+  padding: 6px 10px;
+  border: 1px solid var(--borderColor);
+  border-radius: 6px;
+  background-color: var(--inputBackgroundColor);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.filterTogglePill {
+  padding: 5px 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 999px;
+  background-color: var(--paperWarm);
+  color: var(--inkSoft);
+  font-weight: 500;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+
+  &:hover {
+    border-color: var(--warningColor);
+    color: var(--ink);
+  }
+}
+
+.filterTogglePillActive {
+  border-color: var(--warningColor);
+  background-color: var(--warningColor);
+  color: var(--white);
+
+  &:hover {
+    color: var(--white);
+  }
+}
+
+.filterCount {
+  margin-left: auto;
+  color: var(--inkMuted);
+  font-size: 12px;
+  font-family: var(--monoSpaceFontFamily);
+}
+
+.emptyFilterState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 28px 16px;
+  color: var(--inkMuted);
+  gap: 10px;
+}
+
 .footer {
   composes: modalFooter from 'Components/Modal/ModalFooter.module.css';
 

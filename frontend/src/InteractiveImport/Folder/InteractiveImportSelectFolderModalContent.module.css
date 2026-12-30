@@ -7,6 +7,52 @@
   font-size: 21px;
 }
 
+.rootFolderShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.rootFolderButton {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  background-color: var(--paperWarm);
+  color: var(--ink);
+  font-size: 13px;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover {
+    border-color: var(--accent);
+    background-color: var(--menuItemHoverBackgroundColor);
+  }
+}
+
+.rootFolderIcon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.rootFolderPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--monoSpaceFontFamily);
+  font-size: 12px;
+}
+
+.rootFolderFreeSpace {
+  flex-shrink: 0;
+  color: var(--inkMuted);
+  font-size: 11px;
+}
+
 .buttonsContainer {
   margin-top: 30px;
 }

@@ -423,3 +423,142 @@
 .actionMenuIcon {
   margin-right: 8px;
 }
+
+.triageBadge {
+  margin-left: 8px;
+}
+
+.quickFilterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--borderColor);
+  border-radius: 12px;
+  background-color: var(--cardBackgroundColor);
+  gap: 10px 14px;
+}
+
+.quickSearchWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  max-width: 340px;
+  min-width: 180px;
+}
+
+.quickSearchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--inkMuted);
+  pointer-events: none;
+}
+
+.quickSearchInput {
+  padding: 7px 28px 7px 32px;
+  width: 100%;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  background-color: var(--paperWarm);
+  color: var(--ink);
+  font-size: 13px;
+
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+}
+
+.quickSearchClear {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: var(--inkMuted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.quickFilterPills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filterPill {
+  padding: 5px 11px;
+  border: 1px solid var(--borderColor);
+  border-radius: 999px;
+  background-color: var(--paperWarm);
+  color: var(--inkSoft);
+  font-weight: 500;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+}
+
+.filterPillActive {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--white);
+
+  &:hover {
+    color: var(--white);
+  }
+}
+
+.viewModeToggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--borderColor);
+  border-radius: 8px;
+  background-color: var(--paperWarm);
+  gap: 2px;
+}
+
+.viewModeButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--inkMuted);
+  font-weight: 500;
+  font-size: 12px;
+  gap: 5px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
+.viewModeButtonActive {
+  background-color: var(--accent);
+  color: var(--white);
+
+  &:hover {
+    color: var(--white);
+  }
+}

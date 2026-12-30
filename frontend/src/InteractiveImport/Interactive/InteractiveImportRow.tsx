@@ -63,6 +63,14 @@ interface InteractiveImportRowProps {
   rejections: Rejection[];
   columns: Column[];
   romFileId?: number;
+  crc32?: string | null;
+  md5?: string | null;
+  sha1?: string | null;
+  datVerified?: boolean;
+  isVerified?: boolean;
+  verified?: boolean;
+  verificationStatus?: string | null;
+  datName?: string | null;
   isReprocessing?: boolean;
   modalTitle: string;
   onReprocessItems: (ids: number[]) => void;
@@ -102,6 +110,14 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
     isReprocessing,
     modalTitle,
     romFileId,
+    crc32,
+    md5,
+    sha1,
+    datVerified,
+    isVerified,
+    verified,
+    verificationStatus,
+    datName,
     columns,
     onReprocessItems,
     onSelectedChange,
@@ -360,6 +376,29 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
   );
   const isUnknownReleaseType = !releaseType || releaseType === 'unknown';
 
+  const normalizedVerificationStatus = verificationStatus?.trim().toLowerCase();
+  const isDatVerified =
+    datVerified === true ||
+    isVerified === true ||
+    verified === true ||
+    normalizedVerificationStatus === 'verified' ||
+    normalizedVerificationStatus === 'matched';
+  const isDatUnverified =
+    datVerified === false ||
+    isVerified === false ||
+    verified === false ||
+    normalizedVerificationStatus === 'unverified' ||
+    normalizedVerificationStatus === 'mismatch';
+  const hasHashInfo = Boolean(crc32 || md5 || sha1);
+  const fullHashTooltip = [
+    datName ? `DAT: ${datName}` : null,
+    crc32 ? `CRC32: ${crc32}` : null,
+    md5 ? `MD5: ${md5}` : null,
+    sha1 ? `SHA-1: ${sha1}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   return (
     <TableRow>
       <TableSelectCell
@@ -369,7 +408,52 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
       />
 
       <TableRowCell className={styles.relativePath} title={relativePath}>
-        {relativePath}
+        <div>{relativePath}</div>
+        {isDatVerified || isDatUnverified || hasHashInfo ? (
+          <div className={styles.verificationBadges}>
+            {isDatVerified ? (
+              <Label
+                kind={kinds.SUCCESS}
+                size={sizes.SMALL}
+                title={fullHashTooltip || 'DAT Hash Verified'}
+              >
+                <Icon name={icons.CHECK_CIRCLE} size={11} /> DAT Verified
+              </Label>
+            ) : isDatUnverified ? (
+              <Label
+                kind={kinds.WARNING}
+                size={sizes.SMALL}
+                title={fullHashTooltip || 'Unverified ROM hash'}
+              >
+                Unverified
+              </Label>
+            ) : null}
+
+            {crc32 ? (
+              <span
+                className={styles.hashChip}
+                title={`CRC32: ${crc32}`}
+              >
+                CRC32: {crc32.slice(0, 8)}
+              </span>
+            ) : null}
+
+            {!crc32 && sha1 ? (
+              <span
+                className={styles.hashChip}
+                title={`SHA-1: ${sha1}`}
+              >
+                SHA-1: {sha1.slice(0, 10)}…
+              </span>
+            ) : null}
+
+            {!crc32 && !sha1 && md5 ? (
+              <span className={styles.hashChip} title={`MD5: ${md5}`}>
+                MD5: {md5.slice(0, 8)}…
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </TableRowCell>
 
       {isSeriesColumnVisible ? (

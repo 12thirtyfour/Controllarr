@@ -36,6 +36,12 @@ const COLUMNS: Column[] = [
     isVisible: true,
   },
   {
+    name: 'verification',
+    label: 'Verification',
+    isSortable: false,
+    isVisible: true,
+  },
+  {
     name: 'size',
     label: () => translate('Size'),
     isSortable: false,
@@ -54,6 +60,17 @@ const COLUMNS: Column[] = [
     isVisible: true,
   },
 ];
+
+interface RomFileVerificationFields {
+  crc32?: string | null;
+  md5?: string | null;
+  sha1?: string | null;
+  datVerified?: boolean;
+  isVerified?: boolean;
+  verified?: boolean;
+  verificationStatus?: string | null;
+  datName?: string | null;
+}
 
 interface GameSummaryProps {
   platformId: number;
@@ -163,7 +180,30 @@ function GameSummary({
     boxArtMode === '3d' && box3dSrc ? box3dSrc : box2dSrc ?? box3dSrc;
   const hasGalleryAssets = Boolean(screenshotSrc || titleScreenSrc || videoSrc);
 
-  const { path, size, languages } = useRomFile(romFileId) ?? {};
+  const romFile = useRomFile(romFileId) as
+    | (ReturnType<typeof useRomFile> & RomFileVerificationFields)
+    | undefined;
+  const {
+    path,
+    size,
+    languages,
+    crc32,
+    md5,
+    sha1,
+    datVerified,
+    isVerified,
+    verified,
+    verificationStatus,
+    datName,
+  } = romFile ?? {};
+
+  const hasRomFile = Boolean(romFileId && path);
+  const playNowUrl = hasRomFile
+    ? `/webplayer?gameId=${gameId}&romFileId=${romFileId}`
+    : undefined;
+  const romPatcherUrl = hasRomFile
+    ? `/rom-patcher?platformId=${platformId}&romFileId=${romFileId}`
+    : undefined;
 
   const { deleteRomFile } = useDeleteRomFile(romFileId!, gameEntity);
 
@@ -373,17 +413,35 @@ function GameSummary({
             {resolvedOverview || translate('NoGameOverview')}
           </div>
 
-          {manualSrc ? (
+          {hasRomFile || manualSrc ? (
             <div className={styles.actionsRow}>
-              <Button
-                to={manualSrc}
-                target="_blank"
-                rel="noopener noreferrer"
-                noRouter={true}
-                size={sizes.SMALL}
-              >
-                <Icon name={icons.EXTERNAL_LINK} /> View Manual (PDF)
-              </Button>
+              {playNowUrl ? (
+                <Button
+                  to={playNowUrl}
+                  kind={kinds.PRIMARY}
+                  size={sizes.SMALL}
+                >
+                  <Icon name={icons.PLAY} /> Play Now
+                </Button>
+              ) : null}
+
+              {romPatcherUrl ? (
+                <Button to={romPatcherUrl} size={sizes.SMALL}>
+                  <Icon name={icons.EDIT} /> Open in ROM Patcher
+                </Button>
+              ) : null}
+
+              {manualSrc ? (
+                <Button
+                  to={manualSrc}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  noRouter={true}
+                  size={sizes.SMALL}
+                >
+                  <Icon name={icons.EXTERNAL_LINK} /> View Manual (PDF)
+                </Button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -522,9 +580,18 @@ function GameSummary({
         <Table columns={COLUMNS}>
           <TableBody>
             <RomFileRow
+              gameId={gameId}
+              platformId={platformId}
+              romFileId={romFileId}
               path={path}
               size={size!}
               languages={languages!}
+              crc32={crc32}
+              md5={md5}
+              sha1={sha1}
+              datVerified={datVerified ?? isVerified ?? verified}
+              verificationStatus={verificationStatus}
+              datName={datName}
               columns={COLUMNS}
               onDeleteRomFile={handleDeleteRomFile}
             />

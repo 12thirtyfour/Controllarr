@@ -241,6 +241,36 @@
   font-family: var(--editorialFontFamily);
 }
 
+.gameGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  padding: 4px 16px 16px;
+  gap: 14px;
+}
+
+.gridShowMoreContainer {
+  display: flex;
+  justify-content: center;
+  padding: 0 16px 16px;
+}
+
+.gridShowMoreButton {
+  padding: 7px 16px;
+  border: 1px solid var(--borderColor);
+  border-radius: 999px;
+  background-color: var(--paperWarm);
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+
+  &:hover {
+    border-color: var(--accent);
+    background-color: var(--menuItemHoverBackgroundColor);
+  }
+}
+
 @media (--breakpointSmall) {
   .season {
     border-right: 0;
