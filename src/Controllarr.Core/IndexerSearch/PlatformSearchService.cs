@@ -21,21 +21,6 @@ namespace Controllarr.Core.IndexerSearch
     public class PlatformSearchService : IExecute<PlatformSearchCommand>,
                                          IHandle<ApplicationShutdownRequested>
     {
-        private static readonly HashSet<string> PackOnlyPlatformSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "loopy",
-            "cassettevision",
-            "sufamiturbo",
-            "studio2",
-            "gamemaster",
-            "picno",
-            "gp32",
-            "scv",
-            "gx4000",
-            "pocketchallengev2",
-            "ereader"
-        };
-
         private readonly IPlatformService _seriesService;
         private readonly IGameService _episodeService;
         private readonly ISearchForReleases _releaseSearchService;
@@ -131,35 +116,6 @@ namespace Controllarr.Core.IndexerSearch
                 return;
             }
 
-            var hadZeroFilesOnDisk = allEpisodes.All(e => !e.HasFile);
-            var triedCollectionSearch = false;
-
-            if (message.SearchCollectionFirst &&
-                (!Games.PlatformCatalogService.IsDiscBasedPlatform(series.TitleSlug, series.Title) ||
-                 Games.PlatformCatalogService.IsSmallCdCollectionPlatform(series.TitleSlug, series.Title)))
-            {
-                var monitoredCount = allEpisodes.Count(e =>
-                    e.Monitored &&
-                    (!hasSeasons || monitoredSeasons.Contains(e.RegionNumber)));
-
-                var meetsCollectionThreshold = episodes.Count >= 15 ||
-                                               (monitoredCount > 0 && (double)episodes.Count / monitoredCount >= 0.25);
-
-                if (meetsCollectionThreshold)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    triedCollectionSearch = true;
-                    if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    _logger.Info("Skipping collection search for {0}: only {1}/{2} monitored games missing; searching individual ROMs instead.", series.Title, episodes.Count, monitoredCount);
-                }
-            }
-
             _logger.ProgressInfo("Searching for {0} monitored games on {1}...", episodes.Count, series.Title);
 
             var grabbedEpisodeIds = new HashSet<int>();
@@ -227,21 +183,6 @@ namespace Controllarr.Core.IndexerSearch
                     }
 
                     _logger.Error(ex, "Unable to search for game: [{0}]", episode.Title);
-                }
-            }
-
-            if (downloadedCount == 0 &&
-                hadZeroFilesOnDisk &&
-                !triedCollectionSearch &&
-                !_shutdownRequested &&
-                !cancellationToken.IsCancellationRequested &&
-                series.Monitored &&
-                PackOnlyPlatformSlugs.Contains(series.TitleSlug ?? string.Empty))
-            {
-                _logger.Info("No individual ROM hits for pack-only platform '{0}' ({1}) with 0 files on disk; falling back to Platform Collection Search.", series.Title, series.TitleSlug);
-                if (CollectionSearchHelper.TryGrabCollection(_releaseSearchService, _processDownloadDecisions, _logger, series.Id, userInvokedSearch))
-                {
-                    downloadedCount++;
                 }
             }
 

@@ -321,5 +321,54 @@ namespace Controllarr.Core.Test.IndexerSearchTests
             discTerms.Should().Contain(t => t.Contains("redump", StringComparison.OrdinalIgnoreCase));
             discTerms.Should().NotContain(t => t.Contains("no-intro", StringComparison.OrdinalIgnoreCase));
         }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task PlatformCollectionSearch_should_filter_out_single_rom_releases_and_keep_collection_packages_only(bool interactive)
+        {
+            var series = new Platform
+            {
+                Id = 10,
+                CatalogId = 1005,
+                Title = "Nintendo 64",
+                TitleSlug = "n64"
+            };
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(v => v.GetSeries(10))
+                .Returns(series);
+
+            Mocker.GetMock<IGameService>()
+                .Setup(v => v.GetEpisodeBySeries(10))
+                .Returns(new List<Game>());
+
+            var singleRomDecision = new DownloadDecision(new Controllarr.Core.Parser.Model.RemoteGame
+            {
+                Release = new Controllarr.Core.Parser.Model.ReleaseInfo { Title = "Super Mario 64 (USA)" },
+                ParsedGameInfo = new Controllarr.Core.Parser.Model.ParsedGameInfo { FullSeason = false }
+            });
+
+            var collectionPackDecision = new DownloadDecision(new Controllarr.Core.Parser.Model.RemoteGame
+            {
+                Release = new Controllarr.Core.Parser.Model.ReleaseInfo { Title = "Nintendo 64 No-Intro Complete Romset" },
+                ParsedGameInfo = new Controllarr.Core.Parser.Model.ParsedGameInfo { FullSeason = true },
+                ParsedRomInfo = new Controllarr.Core.Parser.Model.ParsedRomInfo { IsFullSetArchive = true }
+            });
+
+            WatchForSearchCriteria();
+
+            Mocker.GetMock<IIndexerFactory>()
+                .Setup(s => s.InteractiveSearchEnabled(true))
+                .Returns(new List<IIndexer> { _mockIndexer.Object });
+
+            Mocker.GetMock<Controllarr.Core.DecisionEngine.IMakeDownloadDecision>()
+                .Setup(m => m.GetSearchDecision(It.IsAny<List<Controllarr.Core.Parser.Model.ReleaseInfo>>(), It.IsAny<Controllarr.Core.IndexerSearch.Definitions.SearchCriteriaBase>()))
+                .Returns(new List<DownloadDecision> { singleRomDecision, collectionPackDecision });
+
+            var results = await Subject.PlatformCollectionSearch(10, true, interactive);
+
+            results.Should().ContainSingle();
+            results[0].Should().BeSameAs(collectionPackDecision);
+        }
     }
 }

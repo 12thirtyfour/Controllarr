@@ -237,7 +237,21 @@ namespace Controllarr.Core.IndexerSearch
             };
 
             var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
-            return DeDupeDecisions(decisions);
+            var collectionDecisions = decisions.Where(IsCollectionPackage).ToList();
+            return DeDupeDecisions(collectionDecisions);
+        }
+
+        private static bool IsCollectionPackage(DownloadDecision decision)
+        {
+            var remote = decision?.RemoteGame;
+            if (remote == null)
+            {
+                return false;
+            }
+
+            return remote.ParsedGameInfo?.FullSeason == true ||
+                   remote.ParsedRomInfo?.IsFullSetArchive == true ||
+                   remote.Release?.ParsedRomInfo?.IsFullSetArchive == true;
         }
 
         private List<SceneSeasonMapping> GetSceneSeasonMappings(Platform series, List<Game> episodes)

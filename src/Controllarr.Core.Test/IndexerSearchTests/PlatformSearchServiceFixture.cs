@@ -127,44 +127,30 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public void should_skip_single_rom_search_when_collection_first_grabs_release()
+        public void should_always_search_monitored_roms_one_by_one_even_when_search_collection_first_is_set()
         {
             _series.Seasons = new List<Region> { new Region { RegionNumber = 1, Monitored = true } };
             _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
-            var collectionDecision = new DownloadDecision(null);
-
-            Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.PlatformCollectionSearch(_series.Id, false, false))
-                  .ReturnsAsync(new List<DownloadDecision> { collectionDecision });
-
-            Mocker.GetMock<IProcessDownloadDecisions>()
-                  .Setup(s => s.ProcessDecisions(It.IsAny<List<DownloadDecision>>()))
-                  .ReturnsAsync(new ProcessedDecisions(new List<DownloadDecision> { collectionDecision }, new List<DownloadDecision>(), new List<DownloadDecision>()));
-
             Subject.Execute(new PlatformSearchCommand { PlatformId = _series.Id, SearchCollectionFirst = true });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false, _series), Times.Once());
         }
 
         [Test]
-        public void should_fall_back_to_single_rom_search_when_collection_first_grabs_nothing()
+        public void should_not_call_collection_search_when_search_collection_first_is_set()
         {
             _series.Seasons = new List<Region> { new Region { RegionNumber = 1, Monitored = true } };
             _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
-            Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.PlatformCollectionSearch(_series.Id, false, false))
-                  .ReturnsAsync(new List<DownloadDecision>());
-
             Subject.Execute(new PlatformSearchCommand { PlatformId = _series.Id, SearchCollectionFirst = true });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false, _series), Times.Once());
@@ -330,33 +316,23 @@ namespace Controllarr.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public void should_allow_collection_first_for_small_cd_platforms()
+        public void should_search_single_roms_only_for_small_cd_platforms()
         {
             _series.Title = "Sega CD";
             _series.TitleSlug = "segacd";
             _series.Seasons = new List<Region> { new Region { RegionNumber = 1, Monitored = true } };
             _episodes.Add(new Game { Id = 10, PlatformId = _series.Id, RegionNumber = 1, GameNumber = 1, Monitored = true, RomFileId = 0 });
 
-            var collectionDecision = new DownloadDecision(null);
-
-            Mocker.GetMock<ISearchForReleases>()
-                  .Setup(s => s.PlatformCollectionSearch(_series.Id, false, false))
-                  .ReturnsAsync(new List<DownloadDecision> { collectionDecision });
-
-            Mocker.GetMock<IProcessDownloadDecisions>()
-                  .Setup(p => p.ProcessDecisions(It.IsAny<List<DownloadDecision>>()))
-                  .ReturnsAsync(new ProcessedDecisions(new List<DownloadDecision> { collectionDecision }, new List<DownloadDecision>(), new List<DownloadDecision>()));
-
             Subject.Execute(new PlatformSearchCommand { PlatformId = _series.Id, SearchCollectionFirst = true });
 
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.EpisodeSearch(It.IsAny<Game>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<Platform>()), Times.Never());
+                  .Verify(s => s.EpisodeSearch(It.Is<Game>(e => e.Id == 10), false, false, _series), Times.Once());
         }
 
         [Test]
-        public void should_fallback_to_collection_search_for_empty_pack_only_platform_when_single_games_miss()
+        public void should_not_fallback_to_collection_search_for_empty_pack_only_platform()
         {
             _series.Title = "Casio Loopy";
             _series.TitleSlug = "loopy";
@@ -369,7 +345,7 @@ namespace Controllarr.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(s => s.EpisodeSearch(It.Is<Game>(g => g.Id == 10), false, false, _series), Times.Once());
             Mocker.GetMock<ISearchForReleases>()
-                  .Verify(s => s.PlatformCollectionSearch(_series.Id, false, false), Times.Once());
+                  .Verify(s => s.PlatformCollectionSearch(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never());
         }
 
         [Test]
