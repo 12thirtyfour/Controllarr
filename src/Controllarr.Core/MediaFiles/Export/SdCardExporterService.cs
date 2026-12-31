@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Controllarr.Common.Extensions;
 using Controllarr.Core.Games;
+using Controllarr.Core.MediaFiles.Archive;
 
 namespace Controllarr.Core.MediaFiles.Export
 {
@@ -1067,7 +1068,15 @@ namespace Controllarr.Core.MediaFiles.Export
                     {
                         using (var archive = ZipFile.OpenRead(item.SourceFilePath))
                         {
-                            var romEntry = archive.Entries.FirstOrDefault(e => !string.IsNullOrEmpty(e.Name));
+                            var candidateEntries = archive.Entries
+                                .Where(e => !string.IsNullOrEmpty(e.Name) &&
+                                            !ArchiveRepackService.IsJunkEntry(e.FullName, e.Name))
+                                .ToList();
+
+                            var romEntry = candidateEntries.FirstOrDefault(e =>
+                                               MediaFileExtensions.RomExtensions.Contains(Path.GetExtension(e.Name)))
+                                           ?? candidateEntries.FirstOrDefault();
+
                             if (romEntry != null)
                             {
                                 var safeEntryName = Path.GetFileName(romEntry.Name);

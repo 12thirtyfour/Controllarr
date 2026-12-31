@@ -122,6 +122,7 @@ namespace Controllarr.Core.Bios
 
                 if (matchingFile != null)
                 {
+                    entry.FullPath = matchingFile;
                     entry.ResolvedPath = FormatDisplayPath(matchingFile);
                     var valid = VerifyBios(matchingFile, entry.ExpectedMd5, entry.ExpectedSha1);
                     if (!valid && IsCompressedArchive(matchingFile) && !entry.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
@@ -130,6 +131,7 @@ namespace Controllarr.Core.Bios
                         valid = TryExtractBiosFromArchive(matchingFile, targetRawPath, entry);
                         if (valid)
                         {
+                            entry.FullPath = targetRawPath;
                             entry.ResolvedPath = FormatDisplayPath(targetRawPath);
                         }
                     }
@@ -141,28 +143,9 @@ namespace Controllarr.Core.Bios
                     }
                     else
                     {
-                        _logger.Warn("BIOS file {0} at {1} failed hash verification. Discarding invalid file and replacing with verified copy.", entry.FileName, matchingFile);
-                        try
-                        {
-                            File.Delete(matchingFile);
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Error(ex, "Failed to discard invalid BIOS file at {0}", matchingFile);
-                        }
-
-                        var targetDir = Path.GetDirectoryName(matchingFile);
-                        var replaced = TryDownloadAndVerifyBios(entry, targetDir, platformSlug);
-                        if (replaced)
-                        {
-                            entry.IsVerified = true;
-                            entry.Status = 1;
-                        }
-                        else
-                        {
-                            entry.IsVerified = false;
-                            entry.Status = 2;
-                        }
+                        _logger.Debug("BIOS file {0} at {1} failed hash verification; marking as mismatched.", entry.FileName, matchingFile);
+                        entry.IsVerified = false;
+                        entry.Status = 2;
                     }
                 }
                 else
@@ -179,6 +162,7 @@ namespace Controllarr.Core.Bios
                         var targetExtractPath = Path.Combine(Path.GetDirectoryName(candidateArchive), entry.FileName);
                         if (TryExtractBiosFromArchive(candidateArchive, targetExtractPath, entry))
                         {
+                            entry.FullPath = targetExtractPath;
                             entry.ResolvedPath = FormatDisplayPath(targetExtractPath);
                             entry.IsVerified = true;
                             entry.Status = 1;

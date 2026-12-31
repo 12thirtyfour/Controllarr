@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Controllarr.Core.Datastore;
 
 namespace Controllarr.Core.Bios
@@ -14,6 +15,11 @@ namespace Controllarr.Core.Bios
         public bool IsVerified { get; set; }
         public int Status { get; set; }
         public string ResolvedPath { get; set; }
+
+        [JsonIgnore]
+        [Newtonsoft.Json.JsonIgnore]
+        public string FullPath { get; set; }
+
         public string DownloadUrl { get; set; }
     }
 }

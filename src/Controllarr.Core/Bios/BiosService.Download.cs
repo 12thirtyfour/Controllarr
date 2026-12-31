@@ -39,6 +39,7 @@ namespace Controllarr.Core.Bios
                 {
                     if (VerifyBios(destinationPath, entry.ExpectedMd5, entry.ExpectedSha1))
                     {
+                        entry.FullPath = destinationPath;
                         entry.ResolvedPath = FormatDisplayPath(destinationPath);
                         entry.IsVerified = true;
                         entry.Status = 1;
@@ -217,7 +218,7 @@ namespace Controllarr.Core.Bios
                                 {
                                     File.Delete(destinationPath);
                                 }
-                                catch (Exception cleanupEx) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+                                catch (Exception cleanupEx) when (cleanupEx is IOException || cleanupEx is UnauthorizedAccessException || cleanupEx is ArgumentException || cleanupEx is NotSupportedException)
                                 {
                                     _logger?.Trace(cleanupEx, "Unable to remove invalid BIOS file {0}", destinationPath);
                                 }
@@ -298,6 +299,7 @@ namespace Controllarr.Core.Bios
                         speed,
                         DownloadItemStatus.Completed);
 
+                    entry.FullPath = destinationPath;
                     entry.ResolvedPath = FormatDisplayPath(destinationPath);
                     entry.IsVerified = true;
                     entry.Status = 1;
@@ -333,7 +335,7 @@ namespace Controllarr.Core.Bios
                     {
                         File.Delete(destinationPath);
                     }
-                    catch (Exception cleanupEx) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+                    catch (Exception cleanupEx) when (cleanupEx is IOException || cleanupEx is UnauthorizedAccessException || cleanupEx is ArgumentException || cleanupEx is NotSupportedException)
                     {
                         _logger?.Trace(cleanupEx, "Unable to remove failed BIOS download {0}", destinationPath);
                     }

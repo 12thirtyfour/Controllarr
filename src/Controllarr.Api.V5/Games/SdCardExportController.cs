@@ -38,6 +38,7 @@ namespace Controllarr.Api.V5.Games
         public bool IncludeBios { get; set; }
         public bool IncludeSaves { get; set; }
         public string? SavesSourcePath { get; set; }
+        public string? ExportFilter { get; set; }
     }
 
     [V3ApiController("sdcardexport")]
@@ -144,6 +145,10 @@ namespace Controllarr.Api.V5.Games
                 return BadRequest("SavesSourcePath contains invalid '..' path segments.");
             }
 
+            var exportFilter = request.ExportFilter?.Trim();
+            var filterVerifiedRetail = string.Equals(exportFilter, "verifiedRetail", StringComparison.OrdinalIgnoreCase);
+            var filterMonitored = string.Equals(exportFilter, "monitored", StringComparison.OrdinalIgnoreCase);
+
             var items = new List<SdCardExportItem>();
             var saveCandidates = new List<(string RomPath, string PlatformSlug, string PlatformFolder, string GameTitle)>();
             foreach (var platformId in request.PlatformIds.Distinct())
@@ -159,15 +164,20 @@ namespace Controllarr.Api.V5.Games
                     ? _episodeService.GetEpisodeBySeries(platformId)
                         .Where(g => g.RomFileId > 0)
                         .GroupBy(g => g.RomFileId)
-                        .ToDictionary(g => g.Key, g => g.First().Title)
-                    : new Dictionary<int, string>();
+                        .ToDictionary(g => g.Key, g => g.First())
+                    : new Dictionary<int, Game>();
+
+                var monitoredRegions = platform.Seasons != null && platform.Seasons.Count > 0
+                    ? platform.Seasons.ToDictionary(r => r.RegionNumber, r => r.Monitored)
+                    : null;
 
                 var addedSourcePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var file in files)
                 {
-                    var gameTitle = gamesByFileId.TryGetValue(file.Id, out var title)
-                        ? title
+                    gamesByFileId.TryGetValue(file.Id, out var matchedGame);
+                    var gameTitle = matchedGame != null
+                        ? matchedGame.Title
                         : Path.GetFileNameWithoutExtension(file.RelativePath);
 
                     var isBios = file.RegionNumber == Controllarr.Core.MetadataSource.Game.GameCatalogProxy.RegionBios ||
@@ -176,6 +186,34 @@ namespace Controllarr.Api.V5.Games
                     if (isBios && !request.IncludeBios)
                     {
                         continue;
+                    }
+
+                    if (!isBios)
+                    {
+                        if (filterVerifiedRetail && !IsRetailRegion(file.RegionNumber))
+                        {
+                            continue;
+                        }
+
+                        if (filterMonitored)
+                        {
+                            if (!platform.Monitored)
+                            {
+                                continue;
+                            }
+
+                            if (monitoredRegions != null &&
+                                monitoredRegions.TryGetValue(file.RegionNumber, out var regionMonitored) &&
+                                !regionMonitored)
+                            {
+                                continue;
+                            }
+
+                            if (matchedGame != null && !matchedGame.Monitored)
+                            {
+                                continue;
+                            }
+                        }
                     }
 
                     var sourcePath = !string.IsNullOrWhiteSpace(platform.Path)
@@ -222,17 +260,21 @@ namespace Controllarr.Api.V5.Games
                     var catalogBios = _biosService.GetCatalog(platform.TitleSlug);
                     foreach (var bios in catalogBios)
                     {
+                        var biosSourcePath = !string.IsNullOrWhiteSpace(bios.FullPath)
+                            ? bios.FullPath
+                            : ResolveBiosSourcePath(bios.ResolvedPath, bios.FileName, platform.Path);
+
                         if (!bios.IsVerified ||
-                            string.IsNullOrWhiteSpace(bios.ResolvedPath) ||
-                            addedSourcePaths.Contains(bios.ResolvedPath))
+                            string.IsNullOrWhiteSpace(biosSourcePath) ||
+                            addedSourcePaths.Contains(biosSourcePath))
                         {
                             continue;
                         }
 
-                        addedSourcePaths.Add(bios.ResolvedPath);
+                        addedSourcePaths.Add(biosSourcePath);
                         items.Add(new SdCardExportItem
                         {
-                            SourceFilePath = bios.ResolvedPath,
+                            SourceFilePath = biosSourcePath,
                             PlatformFolder = platform.TitleSlug ?? platform.Title,
                             GameTitle = bios.FileName,
                             IsBios = true,
@@ -332,6 +374,38 @@ namespace Controllarr.Api.V5.Games
                     }
                 }
             }
+        }
+
+        private static bool IsRetailRegion(int regionNumber)
+        {
+            return regionNumber == Controllarr.Core.MetadataSource.Game.GameCatalogProxy.RegionUsa ||
+                   regionNumber == Controllarr.Core.MetadataSource.Game.GameCatalogProxy.RegionEurope ||
+                   regionNumber == Controllarr.Core.MetadataSource.Game.GameCatalogProxy.RegionJapan ||
+                   regionNumber == Controllarr.Core.MetadataSource.Game.GameCatalogProxy.RegionOtherRegions;
+        }
+
+        private static string? ResolveBiosSourcePath(string? resolvedPath, string? fileName, string? platformPath)
+        {
+            if (string.IsNullOrWhiteSpace(resolvedPath))
+            {
+                return null;
+            }
+
+            if (Path.IsPathRooted(resolvedPath))
+            {
+                return resolvedPath;
+            }
+
+            if (!string.IsNullOrWhiteSpace(platformPath) && !string.IsNullOrWhiteSpace(fileName))
+            {
+                var safeFileName = Path.GetFileName(fileName);
+                if (!string.IsNullOrWhiteSpace(safeFileName))
+                {
+                    return Path.Combine(platformPath, "BIOS", safeFileName);
+                }
+            }
+
+            return resolvedPath;
         }
     }
 }

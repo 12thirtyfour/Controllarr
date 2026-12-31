@@ -579,5 +579,82 @@ namespace Controllarr.Core.Test.MediaFiles.ExportTests
                 }
             }
         }
+
+        [Test]
+        public void Should_skip_junk_and_non_rom_entries_when_extracting_zip_to_raw_rom()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "Controllarr_ZipJunk_" + System.Guid.NewGuid().ToString("N"));
+            var sourceDir = Path.Combine(tempRoot, "source");
+            var mountPath = Path.Combine(tempRoot, "sdcard");
+            Directory.CreateDirectory(sourceDir);
+            Directory.CreateDirectory(mountPath);
+
+            try
+            {
+                var zipPath = Path.Combine(sourceDir, "Super Mario World (USA).zip");
+                using (var archive = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    var macJunk = archive.CreateEntry("__MACOSX/._Super Mario World (USA).sfc");
+                    using (var s = macJunk.Open())
+                    {
+                        s.Write(new byte[] { 0x00, 0x05, 0x16, 0x07 });
+                    }
+
+                    var readme = archive.CreateEntry("readme.txt");
+                    using (var s = readme.Open())
+                    {
+                        var bytes = System.Text.Encoding.UTF8.GetBytes("not a rom");
+                        s.Write(bytes, 0, bytes.Length);
+                    }
+
+                    var rom = archive.CreateEntry("Super Mario World (USA).sfc");
+                    using (var s = rom.Open())
+                    {
+                        var bytes = System.Text.Encoding.UTF8.GetBytes("ACTUAL_ROM_DATA");
+                        s.Write(bytes, 0, bytes.Length);
+                    }
+                }
+
+                _diskProvider.Setup(d => d.FileExists(It.IsAny<string>()))
+                    .Returns((string p) => File.Exists(p));
+                _diskProvider.Setup(d => d.FolderExists(It.IsAny<string>()))
+                    .Returns((string p) => Directory.Exists(p));
+                _diskProvider.Setup(d => d.CreateFolder(It.IsAny<string>()))
+                    .Callback((string p) => Directory.CreateDirectory(p));
+
+                var items = new List<SdCardExportItem>
+                {
+                    new SdCardExportItem
+                    {
+                        SourceFilePath = zipPath,
+                        PlatformFolder = "snes",
+                        RegionFolder = "US",
+                        GameTitle = "Super Mario World (USA)"
+                    }
+                };
+
+                var result = _subject.ExportToSdCard(
+                    SdCardDeviceProfile.AnaloguePocket,
+                    mountPath,
+                    items,
+                    overwrite: true,
+                    useCartridgeCompression: true,
+                    useDiscCompression: false);
+
+                result.ExportedCount.Should().Be(1);
+                var exportedFiles = Directory.GetFiles(mountPath, "*", SearchOption.AllDirectories);
+                exportedFiles.Should().HaveCount(1);
+                var exportedPath = exportedFiles[0];
+                Path.GetFileName(exportedPath).Should().Be("Super Mario World (USA).sfc");
+                System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(exportedPath)).Should().Be("ACTUAL_ROM_DATA");
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }
