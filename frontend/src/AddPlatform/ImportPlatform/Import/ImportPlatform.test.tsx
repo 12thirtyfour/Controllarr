@@ -58,21 +58,32 @@ vi.mock('./useImportFolders', () => ({
   }),
 }));
 
+const mockRootFolders = [
+  {
+    id: 1,
+    path: '/roms',
+    accessible: true,
+    isEmpty: false,
+    unmappedFolders: [],
+  },
+];
+
 vi.mock('RootFolder/useRootFolders', () => ({
   default: () => ({
-    data: [
-      {
-        id: 1,
-        path: '/roms',
-        accessible: true,
-        isEmpty: false,
-        unmappedFolders: [],
-      },
-    ],
+    data: mockRootFolders,
   }),
-  useRootFolder: () => ({
-    data: undefined,
-  }),
+  useRootFolder: (id: number, _timeout: boolean, enabled = true) => {
+    const match = enabled
+      ? mockRootFolders.find((r) => r.id === id)
+      : undefined;
+
+    return {
+      isFetching: false,
+      isFetched: enabled,
+      error: enabled && !match ? { status: 404 } : null,
+      data: match,
+    };
+  },
 }));
 
 vi.mock('Components/Form/PathInput', () => ({
@@ -199,6 +210,23 @@ describe('ImportPlatform', () => {
       mode: 'Move',
       autoAddMissingPlatforms: true,
       dryRun: true,
+    });
+  });
+
+  it('pre-fills root folder on /add/import/:rootFolderId without 404 error', () => {
+    renderWithClient('/add/import/1', '/add/import/:rootFolderId');
+
+    const input = screen.getByLabelText('scanFolderPath') as HTMLInputElement;
+    expect(input.value).toBe('/roms');
+    expect(mockStartJobMutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Scan & Import/i }));
+    expect(mockStartJobMutate).toHaveBeenCalledWith({
+      folderPath: '/roms',
+      rootFolderPath: '/roms',
+      mode: 'Move',
+      autoAddMissingPlatforms: true,
+      dryRun: false,
     });
   });
 

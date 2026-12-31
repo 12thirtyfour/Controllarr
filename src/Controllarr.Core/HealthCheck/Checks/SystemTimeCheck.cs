@@ -1,9 +1,6 @@
 using System;
-using System.Net.Http;
-using System.Net.Sockets;
 using Controllarr.Common.Cloud;
 using Controllarr.Common.Http;
-using Controllarr.Common.Serializer;
 using Controllarr.Core.Localization;
 using NLog;
 
@@ -25,40 +22,7 @@ namespace Controllarr.Core.HealthCheck.Checks
 
         public override HealthCheck Check()
         {
-            try
-            {
-                var request = _cloudRequestBuilder.Create()
-                    .Resource("/time")
-                    .Build();
-
-                var response = _client.Execute(request);
-                var result = Json.Deserialize<ServiceTimeResponse>(response.Content);
-                var systemTime = DateTime.UtcNow;
-
-                // +/- more than 1 day
-                if (Math.Abs(result.DateTimeUtc.Subtract(systemTime).TotalDays) >= 1)
-                {
-                    _logger.Error("System time mismatch. SystemTime: {0} Expected Time: {1}. Update system time", systemTime, result.DateTimeUtc);
-                    return new HealthCheck(GetType(),
-                        HealthCheckResult.Error,
-                        HealthCheckReason.SystemTime,
-                        _localizationService.GetLocalizedString("SystemTimeHealthCheckMessage"),
-                        "#system-time-off");
-                }
-            }
-            catch (HttpRequestException e)
-            {
-                _logger.Debug(e, "Unable to verify system time");
-            }
-            catch (SocketException e)
-            {
-                _logger.Debug(e, "Unable to verify system time");
-            }
-            catch (Exception e)
-            {
-                _logger.Warn(e, "Unable to verify system time");
-            }
-
+            // Cloud time verification (services.controllarr.dev/time) is disabled until a Controllarr cloud endpoint is hosted.
             return new HealthCheck(GetType());
         }
     }

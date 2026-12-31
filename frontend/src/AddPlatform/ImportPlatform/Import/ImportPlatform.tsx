@@ -293,61 +293,68 @@ function ImportPlatform() {
   const isWindows = useIsWindows();
   const queryClient = useQueryClient();
 
+  const { data: importFolders } = useImportFolders();
+
   const {
-    isFetching: importFoldersFetching,
-    isFetched: importFoldersFetched,
-    error: importFoldersError,
-    data: importFolders,
-  } = useImportFolders();
+    isFetching: rootFolderFetching,
+    isFetched: rootFolderFetched,
+    error: rootFolderError,
+    data: detailedRootFolder,
+  } = useRootFolder(sourceFolderId, false, hasSourceFolderId);
 
   const {
     isFetching: importFolderFetching,
     isFetched: importFolderFetched,
     error: importFolderError,
     data: detailedImportFolder,
-  } = useImportFolder(sourceFolderId, false, hasSourceFolderId);
-
-  const { data: fallbackRootFolder } = useRootFolder(
+  } = useImportFolder(
     sourceFolderId,
     false,
-    hasSourceFolderId && Boolean(importFolderError)
+    hasSourceFolderId && Boolean(rootFolderError)
   );
 
   const { data: rootFolders = [] } = useRootFolders();
 
-  const isLoading =
-    hasSourceFolderId &&
-    ((importFoldersFetching &&
-      !importFoldersFetched &&
-      !detailedImportFolder) ||
-      (importFolderFetching && !importFolderFetched && !detailedImportFolder));
-  const isReady =
-    !hasSourceFolderId ||
-    importFoldersFetched ||
-    importFolderFetched ||
-    !!fallbackRootFolder;
-  const loadError = hasSourceFolderId
-    ? importFolderError ?? importFoldersError
-    : null;
-
-  const initialFolderPath = useMemo(() => {
+  const resolvedSourceFolder = useMemo(() => {
     if (!hasSourceFolderId) {
-      return '';
+      return undefined;
     }
 
-    const importFolder =
+    return (
+      detailedRootFolder ??
+      rootFolders.find((r) => r.id === sourceFolderId) ??
       detailedImportFolder ??
-      importFolders.find((r) => r.id === sourceFolderId) ??
-      fallbackRootFolder;
-
-    return importFolder?.path ?? '';
+      importFolders.find((r) => r.id === sourceFolderId)
+    );
   }, [
     detailedImportFolder,
-    fallbackRootFolder,
+    detailedRootFolder,
     hasSourceFolderId,
     importFolders,
+    rootFolders,
     sourceFolderId,
   ]);
+
+  const isLoading =
+    hasSourceFolderId &&
+    !resolvedSourceFolder &&
+    ((rootFolderFetching && !rootFolderFetched) ||
+      (Boolean(rootFolderError) &&
+        importFolderFetching &&
+        !importFolderFetched));
+  const isReady =
+    !hasSourceFolderId ||
+    Boolean(resolvedSourceFolder) ||
+    (rootFolderFetched && (!rootFolderError || importFolderFetched));
+  const loadError =
+    hasSourceFolderId &&
+    !resolvedSourceFolder &&
+    Boolean(rootFolderError) &&
+    !importFolderFetching
+      ? importFolderError ?? rootFolderError
+      : null;
+
+  const initialFolderPath = resolvedSourceFolder?.path ?? '';
 
   const [scanFolderPath, setScanFolderPath] = useState('');
   const hasUserEditedPathRef = useRef(false);
@@ -366,6 +373,7 @@ function ImportPlatform() {
       previousRouteIdRef.current = sourceFolderIdString;
       hasUserEditedPathRef.current = false;
       setScanFolderPath('');
+      setSelectedRootFolder('');
       setExpandedSlug(null);
     }
   }, [sourceFolderIdString]);
@@ -377,10 +385,24 @@ function ImportPlatform() {
   }, [initialFolderPath]);
 
   useEffect(() => {
-    if (!selectedRootFolder && rootFolders.length > 0) {
-      setSelectedRootFolder(rootFolders[0].path);
+    if (!selectedRootFolder) {
+      const matchedRoot = hasSourceFolderId
+        ? detailedRootFolder ?? rootFolders.find((r) => r.id === sourceFolderId)
+        : undefined;
+
+      if (matchedRoot?.path) {
+        setSelectedRootFolder(matchedRoot.path);
+      } else if (rootFolders.length > 0) {
+        setSelectedRootFolder(rootFolders[0].path);
+      }
     }
-  }, [rootFolders, selectedRootFolder]);
+  }, [
+    detailedRootFolder,
+    hasSourceFolderId,
+    rootFolders,
+    selectedRootFolder,
+    sourceFolderId,
+  ]);
 
   const { data: jobs = [] } = useApiQuery<SmartImportJobStatus[]>({
     path: '/import/smart/jobs',
