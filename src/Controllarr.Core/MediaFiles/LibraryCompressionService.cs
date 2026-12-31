@@ -356,7 +356,11 @@ namespace Controllarr.Core.MediaFiles
                     return false;
                 }
 
-                UpdateRomFileRecord(romFile, platform.Path, primaryOutputPath, outputInfo.Length);
+                var effectiveSize = DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(primaryOutputPath))
+                    ? DiscSheetHelper.GetEffectiveFileSize(primaryOutputPath)
+                    : outputInfo.Length;
+
+                UpdateRomFileRecord(romFile, platform.Path, primaryOutputPath, effectiveSize);
                 if (!string.Equals(fullPath, primaryOutputPath, StringComparison.OrdinalIgnoreCase))
                 {
                     TryDeleteFile(fullPath);

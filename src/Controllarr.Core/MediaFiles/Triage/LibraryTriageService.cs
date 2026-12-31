@@ -458,6 +458,39 @@ namespace Controllarr.Core.MediaFiles.Triage
                         continue;
                     }
 
+                    var companionTracks = ResolveUnsharedCompanionTracks(fullSource, sourceRoot, trackedSet);
+                    var sourceDir = Path.GetDirectoryName(fullSource) ?? sourceRoot;
+                    var destDir = Path.GetDirectoryName(destPath) ?? targetRoot;
+                    var plannedTrackMoves = new List<(string SourcePath, string DestPath)>(companionTracks.Count);
+                    var trackCollisionOrEscape = false;
+
+                    foreach (var trackPath in companionTracks)
+                    {
+                        var relTrackPath = Path.GetRelativePath(sourceDir, trackPath);
+                        var destTrackPath = Path.GetFullPath(Path.Combine(destDir, relTrackPath));
+                        if (!IsWithinRoot(targetRoot, destTrackPath))
+                        {
+                            result.SkippedCount++;
+                            trackCollisionOrEscape = true;
+                            break;
+                        }
+
+                        if (_diskProvider.FileExists(destTrackPath))
+                        {
+                            result.FailedCount++;
+                            result.Errors.Add($"Destination file already exists: {destTrackPath}");
+                            trackCollisionOrEscape = true;
+                            break;
+                        }
+
+                        plannedTrackMoves.Add((trackPath, destTrackPath));
+                    }
+
+                    if (trackCollisionOrEscape)
+                    {
+                        continue;
+                    }
+
                     if (_diskProvider.FileExists(destPath))
                     {
                         result.FailedCount++;
@@ -465,14 +498,27 @@ namespace Controllarr.Core.MediaFiles.Triage
                         continue;
                     }
 
-                    var destDir = Path.GetDirectoryName(destPath);
                     if (!string.IsNullOrWhiteSpace(destDir) && !_diskProvider.FolderExists(destDir))
                     {
                         _diskProvider.CreateFolder(destDir);
                     }
 
                     _diskProvider.MoveFile(fullSource, destPath);
-                    RemoveIgnoredPaths(new[] { fullSource });
+                    var movedSources = new List<string> { fullSource };
+
+                    foreach (var (trackSource, trackDest) in plannedTrackMoves)
+                    {
+                        var trackDestDir = Path.GetDirectoryName(trackDest);
+                        if (!string.IsNullOrWhiteSpace(trackDestDir) && !_diskProvider.FolderExists(trackDestDir))
+                        {
+                            _diskProvider.CreateFolder(trackDestDir);
+                        }
+
+                        _diskProvider.MoveFile(trackSource, trackDest);
+                        movedSources.Add(trackSource);
+                    }
+
+                    RemoveIgnoredPaths(movedSources);
                     result.ProcessedCount++;
                 }
                 catch (Exception ex)
@@ -672,11 +718,21 @@ namespace Controllarr.Core.MediaFiles.Triage
                         continue;
                     }
 
+                    var unmappedCompanions = ResolveUnsharedCompanionTracks(fullPath, rootPath, trackedSet);
                     var size = _diskProvider.GetFileSize(fullPath);
                     _diskProvider.DeleteFile(fullPath);
                     deleted.Add(fullPath);
-                    result.ProcessedCount++;
                     result.BytesReclaimed += size;
+
+                    foreach (var companion in unmappedCompanions)
+                    {
+                        var companionSize = _diskProvider.GetFileSize(companion);
+                        _diskProvider.DeleteFile(companion);
+                        deleted.Add(companion);
+                        result.BytesReclaimed += companionSize;
+                    }
+
+                    result.ProcessedCount++;
                 }
                 catch (Exception ex)
                 {
@@ -1075,6 +1131,72 @@ namespace Controllarr.Core.MediaFiles.Triage
             }
 
             return map;
+        }
+
+        private List<string> ResolveUnsharedCompanionTracks(string sheetPath, string rootPath, HashSet<string> trackedSet)
+        {
+            if (string.IsNullOrWhiteSpace(sheetPath) ||
+                !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(sheetPath)) ||
+                !File.Exists(sheetPath))
+            {
+                return new List<string>();
+            }
+
+            var candidates = DiscSheetHelper.ResolveTrackFiles(sheetPath);
+            if (candidates.Count == 0)
+            {
+                return new List<string>();
+            }
+
+            var sharedTracks = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var rootFiles = _diskProvider.GetFiles(rootPath, true) ?? Array.Empty<string>();
+            foreach (var otherFile in rootFiles)
+            {
+                if (string.IsNullOrWhiteSpace(otherFile) ||
+                    !DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(otherFile)))
+                {
+                    continue;
+                }
+
+                var fullOther = Path.GetFullPath(otherFile);
+                if (string.Equals(fullOther, sheetPath, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullOther))
+                {
+                    continue;
+                }
+
+                foreach (var otherTrack in DiscSheetHelper.ResolveTrackFiles(fullOther))
+                {
+                    if (!string.IsNullOrWhiteSpace(otherTrack))
+                    {
+                        sharedTracks.Add(Path.GetFullPath(otherTrack));
+                    }
+                }
+            }
+
+            var result = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var track in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(track))
+                {
+                    continue;
+                }
+
+                var fullTrack = Path.GetFullPath(track);
+                if (string.Equals(fullTrack, sheetPath, StringComparison.OrdinalIgnoreCase) ||
+                    !IsWithinRoot(rootPath, fullTrack) ||
+                    trackedSet.Contains(fullTrack) ||
+                    sharedTracks.Contains(fullTrack) ||
+                    !_diskProvider.FileExists(fullTrack) ||
+                    !seen.Add(fullTrack))
+                {
+                    continue;
+                }
+
+                result.Add(fullTrack);
+            }
+
+            return result;
         }
 
         private HashSet<string> BuildTrackedPathSet(int platformId, string rootPath)

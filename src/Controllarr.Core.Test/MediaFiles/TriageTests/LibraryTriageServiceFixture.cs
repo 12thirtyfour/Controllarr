@@ -749,5 +749,49 @@ namespace Controllarr.Core.Test.MediaFiles.TriageTests
             scan.Items.Should().NotContain(i => i.FilePath == repairableCue && i.Category == LibraryTriageCategory.Corrupt);
             File.ReadAllText(repairableCue).Should().NotContain("SubFolder/");
         }
+
+        [Test]
+        public void should_move_and_delete_unshared_companion_tracks_for_unmapped_disc_sheets()
+        {
+            var ps1Dir = Path.Combine(_tempDir, "ps1_src");
+            var saturnDir = Path.Combine(_tempDir, "saturn_dst");
+            Directory.CreateDirectory(ps1Dir);
+            Directory.CreateDirectory(saturnDir);
+
+            var ps1Platform = new Platform { Id = 401, Title = "Sony PlayStation", TitleSlug = "ps1", Path = ps1Dir };
+            var saturnPlatform = new Platform { Id = 402, Title = "Sega Saturn", TitleSlug = "saturn", Path = saturnDir };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(401)).Returns(ps1Platform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(402)).Returns(saturnPlatform);
+
+            var sharedBin = Path.Combine(ps1Dir, "SharedTrack.bin");
+            File.WriteAllBytes(sharedBin, new byte[1024]);
+
+            var cueKeep = Path.Combine(ps1Dir, "KeepGame.cue");
+            File.WriteAllText(cueKeep, "FILE \"SharedTrack.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n");
+
+            var cueMove = Path.Combine(ps1Dir, "MoveGame.cue");
+            var moveBin = Path.Combine(ps1Dir, "MoveGame.bin");
+            File.WriteAllBytes(moveBin, new byte[2048]);
+            File.WriteAllText(cueMove, "FILE \"MoveGame.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\nFILE \"SharedTrack.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n");
+
+            var moveResult = Subject.MoveFilesToPlatform(401, 402, new List<string> { cueMove });
+            moveResult.ProcessedCount.Should().Be(1);
+            File.Exists(Path.Combine(saturnDir, "MoveGame.cue")).Should().BeTrue();
+            File.Exists(Path.Combine(saturnDir, "MoveGame.bin")).Should().BeTrue();
+            File.Exists(sharedBin).Should().BeTrue();
+
+            var cueDelete = Path.Combine(ps1Dir, "DeleteGame.cue");
+            var deleteBin = Path.Combine(ps1Dir, "DeleteGame.bin");
+            File.WriteAllBytes(deleteBin, new byte[512]);
+            File.WriteAllText(cueDelete, "FILE \"DeleteGame.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\nFILE \"SharedTrack.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n");
+
+            var deleteResult = Subject.DeleteFiles(401, new List<string> { cueDelete });
+            deleteResult.ProcessedCount.Should().Be(1);
+            File.Exists(cueDelete).Should().BeFalse();
+            File.Exists(deleteBin).Should().BeFalse();
+            File.Exists(sharedBin).Should().BeTrue();
+            deleteResult.BytesReclaimed.Should().Be(new FileInfo(cueDelete).Exists ? 0 : deleteResult.BytesReclaimed);
+            deleteResult.BytesReclaimed.Should().BeGreaterThan(512);
+        }
     }
 }

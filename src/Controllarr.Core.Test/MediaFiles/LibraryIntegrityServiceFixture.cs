@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using Controllarr.Common.Disk;
+using Controllarr.Common.Processes;
 using Controllarr.Core.Dat;
 using Controllarr.Core.HealthCheck;
 using Controllarr.Core.HealthCheck.Checks;
@@ -217,6 +218,66 @@ namespace Controllarr.Core.Test.MediaFiles
 
             Mocker.GetMock<IMediaFileService>().Verify(s => s.Delete(romFile1, DeleteMediaFileReason.ManualOverride), Times.Once());
             Mocker.GetMock<IMoveRomFiles>().Verify(m => m.MoveEpisodeFile(It.IsAny<RomFile>(), It.IsAny<Platform>()), Times.Never());
+        }
+
+        [Test]
+        public void should_verify_disc_sheet_via_track_hash_without_false_hash_mismatch()
+        {
+            var cuePath = Path.Combine(_tempDir, "Game.cue");
+            var binPath = Path.Combine(_tempDir, "Game.bin");
+            var binBytes = Encoding.ASCII.GetBytes("DISC_TRACK_BINARY_PAYLOAD");
+            File.WriteAllBytes(binPath, binBytes);
+            File.WriteAllText(cuePath, "FILE \"Game.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+            var binSha1 = Convert.ToHexString(SHA1.HashData(binBytes)).ToLowerInvariant();
+
+            var platform = new Platform { Id = 1, Title = "Sony PlayStation", TitleSlug = "ps1", Path = _tempDir };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(1)).Returns(platform);
+            Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesBySeries(1)).Returns(new List<RomFile>
+            {
+                new RomFile { Id = 1, PlatformId = 1, RelativePath = "Game.cue", ReleaseHash = binSha1 }
+            });
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(cuePath)).Returns(true);
+
+            var report = Subject.VerifyLibrary(1);
+
+            report.TotalFiles.Should().Be(1);
+            report.VerifiedCount.Should().Be(1);
+            report.CorruptedCount.Should().Be(0);
+            report.Issues.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_verify_rvz_via_dolphin_tool_and_skip_raw_hash_when_tool_unavailable()
+        {
+            var rvzPath = Path.Combine(_tempDir, "Game.rvz");
+            File.WriteAllBytes(rvzPath, Encoding.ASCII.GetBytes("RVZ_CONTAINER_BYTES"));
+
+            var platform = new Platform { Id = 2, Title = "Nintendo GameCube", TitleSlug = "gamecube", Path = _tempDir };
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(2)).Returns(platform);
+            Mocker.GetMock<IMediaFileService>().Setup(s => s.GetFilesBySeries(2)).Returns(new List<RomFile>
+            {
+                new RomFile { Id = 2, PlatformId = 2, RelativePath = "Game.rvz", ReleaseHash = "0123456789abcdef0123456789abcdef01234567" }
+            });
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(rvzPath)).Returns(true);
+
+            // Tool unavailable -> should not false-flag HashMismatch
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("dolphin-tool", It.IsAny<string>(), null))
+                .Throws(new System.ComponentModel.Win32Exception("not found"));
+
+            var skippedReport = Subject.VerifyLibrary(2);
+            skippedReport.CorruptedCount.Should().Be(0);
+            skippedReport.SkippedCount.Should().Be(1);
+            skippedReport.Issues.Should().BeEmpty();
+
+            // Tool succeeds -> VerifiedCount == 1
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("dolphin-tool", $"verify -i \"{rvzPath}\"", null))
+                .Returns(new ProcessOutput { ExitCode = 0 });
+
+            var verifiedReport = Subject.VerifyLibrary(2);
+            verifiedReport.VerifiedCount.Should().Be(1);
+            verifiedReport.CorruptedCount.Should().Be(0);
         }
 
         private static void WriteSingleEntryZip(string zipPath, string entryName, byte[] content)

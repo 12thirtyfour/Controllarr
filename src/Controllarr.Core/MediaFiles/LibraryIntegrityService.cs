@@ -11,6 +11,7 @@ using Controllarr.Common.Processes;
 using Controllarr.Core.Dat;
 using Controllarr.Core.Games;
 using Controllarr.Core.MediaFiles.Commands;
+using Controllarr.Core.MediaFiles.Disc;
 using Controllarr.Core.MediaFiles.Intake;
 using Controllarr.Core.MediaFiles.LibraryImport;
 using Controllarr.Core.Messaging.Commands;
@@ -192,6 +193,31 @@ namespace Controllarr.Core.MediaFiles
                             _logger.Warn("Library integrity check failed for CHD '{0}': {1}", fullPath, chdError);
                         }
                         else if (chdStatus == true)
+                        {
+                            countedThisFile = true;
+                            report.VerifiedCount++;
+                        }
+                    }
+                    else if (string.Equals(ext, ".rvz", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var rvzStatus = VerifyRvzContainer(fullPath, out var rvzError);
+                        if (rvzStatus == false)
+                        {
+                            isFileCorrupt = true;
+                            countedThisFile = true;
+                            report.CorruptedCount++;
+                            report.Issues.Add(new LibraryIntegrityIssue
+                            {
+                                PlatformId = platform.Id,
+                                PlatformTitle = platform.Title,
+                                RomFileId = romFile.Id,
+                                FullPath = fullPath,
+                                IssueType = LibraryIntegrityIssueType.CorruptedContainer,
+                                Message = rvzError
+                            });
+                            _logger.Warn("Library integrity check failed for RVZ '{0}': {1}", fullPath, rvzError);
+                        }
+                        else if (rvzStatus == true)
                         {
                             countedThisFile = true;
                             report.VerifiedCount++;
@@ -511,6 +537,16 @@ namespace Controllarr.Core.MediaFiles
 
         private bool? VerifyChdContainer(string fullPath, out string error)
         {
+            return VerifyContainerWithTool("chdman", $"verify -i \"{fullPath}\"", "CHD", fullPath, out error);
+        }
+
+        private bool? VerifyRvzContainer(string fullPath, out string error)
+        {
+            return VerifyContainerWithTool("dolphin-tool", $"verify -i \"{fullPath}\"", "RVZ", fullPath, out error);
+        }
+
+        private bool? VerifyContainerWithTool(string executable, string arguments, string containerLabel, string fullPath, out string error)
+        {
             error = null;
             if (_processProvider == null)
             {
@@ -519,7 +555,7 @@ namespace Controllarr.Core.MediaFiles
 
             try
             {
-                var result = _processProvider.StartAndCapture("chdman", $"verify -i \"{fullPath}\"");
+                var result = _processProvider.StartAndCapture(executable, arguments);
                 if (result == null)
                 {
                     return null;
@@ -532,13 +568,13 @@ namespace Controllarr.Core.MediaFiles
 
                 var output = string.Join(" ", result.Lines.Select(l => l.Content)).Trim();
                 error = string.IsNullOrWhiteSpace(output)
-                    ? $"chdman verify exited with code {result.ExitCode}"
+                    ? $"{executable} verify exited with code {result.ExitCode}"
                     : output;
                 return false;
             }
             catch (Exception ex) when (ex is Win32Exception || ex is FileNotFoundException)
             {
-                _logger.Debug(ex, "chdman not available; skipping CHD verification for '{0}'", fullPath);
+                _logger.Debug(ex, "{0} not available; skipping {1} verification for '{2}'", executable, containerLabel, fullPath);
                 return null;
             }
         }
@@ -550,6 +586,30 @@ namespace Controllarr.Core.MediaFiles
 
             try
             {
+                var ext = Path.GetExtension(fullPath);
+                if (DiscSheetHelper.IsDiscSheetExtension(ext))
+                {
+                    var tracks = DiscSheetHelper.ResolveTrackFilesPrioritizingData(fullPath);
+                    foreach (var trackPath in tracks)
+                    {
+                        if (string.IsNullOrWhiteSpace(trackPath) || !File.Exists(trackPath))
+                        {
+                            continue;
+                        }
+
+                        using var trackStream = File.OpenRead(trackPath);
+                        var trackHash = ComputeHashForLength(trackStream, expected.Length);
+                        actualHash ??= trackHash;
+                        if (string.Equals(trackHash, expected, StringComparison.OrdinalIgnoreCase))
+                        {
+                            actualHash = trackHash;
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
                 using (var rawStream = File.OpenRead(fullPath))
                 {
                     actualHash = ComputeHashForLength(rawStream, expected.Length);
@@ -559,7 +619,7 @@ namespace Controllarr.Core.MediaFiles
                     }
                 }
 
-                if (string.Equals(Path.GetExtension(fullPath), ".zip", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(ext, ".zip", StringComparison.OrdinalIgnoreCase))
                 {
                     using var archive = ZipFile.OpenRead(fullPath);
                     var singleEntry = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).Take(2).ToList();

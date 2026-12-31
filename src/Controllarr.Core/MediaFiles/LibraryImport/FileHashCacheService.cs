@@ -466,7 +466,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
 
                 foreach (var kvp in batch)
                 {
-                    _dirtyEntries.TryRemove(kvp.Key, out _);
+                    _dirtyEntries.TryRemove(KeyValuePair.Create(kvp.Key, kvp.Value));
                 }
 
                 return true;

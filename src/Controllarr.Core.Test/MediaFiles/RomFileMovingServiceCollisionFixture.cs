@@ -736,5 +736,112 @@ namespace Controllarr.Core.Test.MediaFiles
             dataSha1.AsSpan(0, 20).CopyTo(header.AsSpan(84, 20));
             File.WriteAllBytes(path, header);
         }
+
+        [Test]
+        public void should_roll_back_moved_tracks_when_later_disc_sheet_track_transfer_fails()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "controllarr_cue_rollback_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var sourceDir = Path.Combine(tempRoot, "incoming");
+                var destRegionDir = Path.Combine(tempRoot, "USA");
+                Directory.CreateDirectory(sourceDir);
+                Directory.CreateDirectory(destRegionDir);
+
+                var cuePath = Path.Combine(sourceDir, "Game.cue");
+                var track1Path = Path.Combine(sourceDir, "Game (Track 1).bin");
+                var track2Path = Path.Combine(sourceDir, "Game (Track 2).bin");
+                File.WriteAllBytes(track1Path, new byte[64]);
+                File.WriteAllBytes(track2Path, new byte[64]);
+                File.WriteAllText(cuePath, "FILE \"Game (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\nFILE \"Game (Track 2).bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n");
+
+                var destCue = Path.Combine(destRegionDir, "Game.cue");
+                var destTrack1 = Path.Combine(destRegionDir, "Game (Track 1).bin");
+                var destTrack2 = Path.Combine(destRegionDir, "Game (Track 2).bin");
+
+                var platform = new Platform { Id = 300, Title = "Sony PlayStation", TitleSlug = "ps1", Path = tempRoot, RegionFolder = true };
+                var game = new Game { Id = 301, PlatformId = 300, RegionNumber = 1, Title = "Game" };
+                var romFile = new RomFile { Id = 0, PlatformId = 300, Path = cuePath, RelativePath = Path.Combine("incoming", "Game.cue") };
+                var localGame = new LocalGame { Path = cuePath, Series = platform, Episodes = new List<Game> { game } };
+
+                Mocker.GetMock<IBuildFileNames>().Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".cue")).Returns(destCue);
+                Mocker.GetMock<IBuildFileNames>().Setup(b => b.BuildSeasonPath(platform, 1)).Returns(destRegionDir);
+                Mocker.GetMock<IRootFolderService>().Setup(r => r.GetBestRootFolderPath(tempRoot)).Returns(tempRoot);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns(true);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IImportScript>().Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>())).Returns(ScriptImportDecision.DeferMove);
+
+                Mocker.GetMock<IDiskTransferService>()
+                    .Setup(t => t.TransferFile(track1Path, destTrack1, TransferMode.Move, false))
+                    .Callback<string, string, TransferMode, bool>((s, d, m, o) => File.Move(s, d));
+                Mocker.GetMock<IDiskTransferService>()
+                    .Setup(t => t.TransferFile(track2Path, destTrack2, TransferMode.Move, false))
+                    .Throws(new IOException("Simulated disk failure on track 2"));
+                Mocker.GetMock<IDiskTransferService>()
+                    .Setup(t => t.TransferFile(destTrack1, track1Path, TransferMode.Move, false))
+                    .Callback<string, string, TransferMode, bool>((s, d, m, o) => File.Move(s, d));
+
+                Action act = () => Subject.MoveEpisodeFile(romFile, localGame);
+                act.Should().Throw<IOException>();
+
+                File.Exists(track1Path).Should().BeTrue();
+                File.Exists(destTrack1).Should().BeFalse();
+                File.Exists(cuePath).Should().BeTrue();
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_reject_disc_sheet_transfer_when_destination_track_collides_without_overwrite()
+        {
+            var tempRoot = Path.Combine(Path.GetTempPath(), "controllarr_cue_collision_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var sourceDir = Path.Combine(tempRoot, "incoming");
+                var destRegionDir = Path.Combine(tempRoot, "USA");
+                Directory.CreateDirectory(sourceDir);
+                Directory.CreateDirectory(destRegionDir);
+
+                var cuePath = Path.Combine(sourceDir, "Game.cue");
+                var track1Path = Path.Combine(sourceDir, "Game (Track 1).bin");
+                File.WriteAllBytes(track1Path, new byte[64]);
+                File.WriteAllText(cuePath, "FILE \"Game (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+
+                var destCue = Path.Combine(destRegionDir, "Game.cue");
+                var destTrack1 = Path.Combine(destRegionDir, "Game (Track 1).bin");
+                File.WriteAllBytes(destTrack1, new byte[32]);
+
+                var platform = new Platform { Id = 300, Title = "Sony PlayStation", TitleSlug = "ps1", Path = tempRoot, RegionFolder = true };
+                var game = new Game { Id = 301, PlatformId = 300, RegionNumber = 1, Title = "Game" };
+                var romFile = new RomFile { Id = 0, PlatformId = 300, Path = cuePath, RelativePath = Path.Combine("incoming", "Game.cue") };
+                var localGame = new LocalGame { Path = cuePath, Series = platform, Episodes = new List<Game> { game } };
+
+                Mocker.GetMock<IBuildFileNames>().Setup(b => b.BuildFilePath(It.IsAny<List<Game>>(), platform, romFile, ".cue")).Returns(destCue);
+                Mocker.GetMock<IBuildFileNames>().Setup(b => b.BuildSeasonPath(platform, 1)).Returns(destRegionDir);
+                Mocker.GetMock<IRootFolderService>().Setup(r => r.GetBestRootFolderPath(tempRoot)).Returns(tempRoot);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(It.IsAny<string>())).Returns(true);
+                Mocker.GetMock<IDiskProvider>().Setup(d => d.FileExists(It.IsAny<string>())).Returns<string>(File.Exists);
+                Mocker.GetMock<IImportScript>().Setup(s => s.TryImport(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<LocalGame>(), It.IsAny<RomFile>(), It.IsAny<TransferMode>())).Returns(ScriptImportDecision.DeferMove);
+
+                Action act = () => Subject.MoveEpisodeFile(romFile, localGame);
+                act.Should().Throw<IOException>();
+
+                Mocker.GetMock<IDiskTransferService>()
+                    .Verify(t => t.TransferFile(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<TransferMode>(), It.IsAny<bool>()), Times.Never());
+            }
+            finally
+            {
+                if (Directory.Exists(tempRoot))
+                {
+                    Directory.Delete(tempRoot, true);
+                }
+            }
+        }
     }
 }

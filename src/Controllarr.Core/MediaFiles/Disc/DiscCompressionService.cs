@@ -281,6 +281,8 @@ namespace Controllarr.Core.MediaFiles.Disc
                     var verifyResult = _processProvider.StartAndCapture("chdman", $"verify -i \"{outputPath}\"");
                     if (verifyResult == null || verifyResult.ExitCode != 0)
                     {
+                        TryDeletePartialOutput(outputPath);
+
                         var verifyOutput = FormatProcessOutput(verifyResult);
                         _logger.Error("CHD verification failed for {0}. Output: {1}", outputPath, verifyOutput);
                         return false;
@@ -290,17 +292,7 @@ namespace Controllarr.Core.MediaFiles.Disc
                         JaguarCdPlatforms.Contains(platformSlug?.Trim() ?? string.Empty) &&
                         !HasJaguarCdSessionMetadata(outputPath))
                     {
-                        try
-                        {
-                            if (File.Exists(outputPath))
-                            {
-                                File.Delete(outputPath);
-                            }
-                        }
-                        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
-                        {
-                            _logger.Trace(ex, "Unable to clean up partial compressed output {0}", outputPath);
-                        }
+                        TryDeletePartialOutput(outputPath);
 
                         _logger.Error("Jaguar CD CHD {0} is missing required CHSE session metadata (mamedev/mame#15886). Install a post-PR-15886 chdman (e.g. virtualjaguar-libretro jagcd-tools or MAME 0.289+) to compress Jaguar CD discs; keeping original source {1}.", outputPath, sourcePath);
                         return false;
@@ -312,6 +304,21 @@ namespace Controllarr.Core.MediaFiles.Disc
             finally
             {
                 CompressionGate.Release();
+            }
+        }
+
+        private void TryDeletePartialOutput(string outputPath)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(outputPath) && File.Exists(outputPath))
+                {
+                    File.Delete(outputPath);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                _logger.Trace(ex, "Unable to clean up partial compressed output {0}", outputPath);
             }
         }
 
@@ -515,7 +522,12 @@ namespace Controllarr.Core.MediaFiles.Disc
                 return ("dolphin-tool", rvzArgs, isoOutput);
             }
 
-            if (DvdPlatforms.Contains(platformSlug?.Trim() ?? string.Empty))
+            var isDvdChd = DvdPlatforms.Contains(platformSlug?.Trim() ?? string.Empty) ||
+                           (string.IsNullOrWhiteSpace(platformSlug) &&
+                            ChdHeaderReader.TryReadUnitBytes(sourcePath, out var unitBytes) &&
+                            unitBytes == 2048);
+
+            if (isDvdChd)
             {
                 var dvdIsoOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".iso");
                 var chdDvdArgs = $"extractdvd -i \"{sourcePath}\" -o \"{dvdIsoOutput}\"";

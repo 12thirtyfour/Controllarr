@@ -289,7 +289,7 @@ namespace Controllarr.Core.MediaFiles
                         }
                         else if (DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(transferSourcePath)) && File.Exists(transferSourcePath))
                         {
-                            TransferDiscSheetAndTracks(transferSourcePath, destinationFilePath, transferMode);
+                            TransferDiscSheetAndTracks(transferSourcePath, destinationFilePath, transferMode, overwriteExistingDestination);
                             if (File.Exists(destinationFilePath))
                             {
                                 romFile.Size = new FileInfo(destinationFilePath).Length;
@@ -563,7 +563,7 @@ namespace Controllarr.Core.MediaFiles
             return false;
         }
 
-        private void TransferDiscSheetAndTracks(string sourceSheetPath, string destinationSheetPath, TransferMode transferMode)
+        private void TransferDiscSheetAndTracks(string sourceSheetPath, string destinationSheetPath, TransferMode transferMode, bool overwrite = false)
         {
             if (!DiscSheetHelper.TryValidateOrRepairDiscSheet(sourceSheetPath, out var transferSheetError))
             {
@@ -594,6 +594,22 @@ namespace Controllarr.Core.MediaFiles
                 plannedTransfers.Add((trackPath, destTrackPath));
             }
 
+            if (!overwrite)
+            {
+                foreach (var (trackPath, destTrackPath) in plannedTransfers)
+                {
+                    if (!trackPath.PathEquals(destTrackPath) && DestinationExists(destTrackPath))
+                    {
+                        throw new IOException($"Destination track file already exists: '{destTrackPath}'");
+                    }
+                }
+
+                if (!sourceSheetPath.PathEquals(destinationSheetPath) && DestinationExists(destinationSheetPath))
+                {
+                    throw new IOException($"Destination disc sheet already exists: '{destinationSheetPath}'");
+                }
+            }
+
             var willWriteRewrittenSheet = (sheetExt.Equals(".cue", StringComparison.OrdinalIgnoreCase) ||
                                            sheetExt.Equals(".gdi", StringComparison.OrdinalIgnoreCase)) &&
                                           tracks.Count > 0 &&
@@ -603,33 +619,65 @@ namespace Controllarr.Core.MediaFiles
                 ? DiscSheetHelper.RewriteSheetContent(sourceSheetPath, trackNameMap)
                 : null;
 
-            foreach (var (trackPath, destTrackPath) in plannedTransfers)
+            var movedTracks = new List<(string SourcePath, string DestPath)>(plannedTransfers.Count);
+
+            try
             {
-                if (!trackPath.PathEquals(destTrackPath))
+                foreach (var (trackPath, destTrackPath) in plannedTransfers)
                 {
-                    _diskTransferService.TransferFile(trackPath, destTrackPath, transferMode, File.Exists(destTrackPath));
+                    if (!trackPath.PathEquals(destTrackPath))
+                    {
+                        _diskTransferService.TransferFile(trackPath, destTrackPath, transferMode, overwrite);
+                        if (transferMode == TransferMode.Move)
+                        {
+                            movedTracks.Add((trackPath, destTrackPath));
+                        }
+                    }
+                }
+
+                if (willWriteRewrittenSheet)
+                {
+                    if (!string.IsNullOrWhiteSpace(destDir) && !Directory.Exists(destDir))
+                    {
+                        Directory.CreateDirectory(destDir);
+                    }
+
+                    File.WriteAllText(destinationSheetPath, rewrittenSheetContent, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+                    if (transferMode == TransferMode.Move &&
+                        !sourceSheetPath.PathEquals(destinationSheetPath) &&
+                        File.Exists(sourceSheetPath))
+                    {
+                        File.Delete(sourceSheetPath);
+                    }
+                }
+                else if (!sourceSheetPath.PathEquals(destinationSheetPath))
+                {
+                    _diskTransferService.TransferFile(sourceSheetPath, destinationSheetPath, transferMode, overwrite);
                 }
             }
-
-            if (willWriteRewrittenSheet)
+            catch
             {
-                if (!string.IsNullOrWhiteSpace(destDir) && !Directory.Exists(destDir))
+                if (transferMode == TransferMode.Move && movedTracks.Count > 0)
                 {
-                    Directory.CreateDirectory(destDir);
+                    for (var i = movedTracks.Count - 1; i >= 0; i--)
+                    {
+                        var (src, dst) = movedTracks[i];
+                        try
+                        {
+                            if (!DestinationExists(src))
+                            {
+                                _diskTransferService.TransferFile(dst, src, TransferMode.Move, false);
+                            }
+                        }
+                        catch (Exception rollbackEx)
+                        {
+                            _logger.Warn(rollbackEx, "Failed to roll back moved track '{0}' to '{1}'", dst, src);
+                        }
+                    }
                 }
 
-                File.WriteAllText(destinationSheetPath, rewrittenSheetContent, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
-                if (transferMode == TransferMode.Move &&
-                    !sourceSheetPath.PathEquals(destinationSheetPath) &&
-                    File.Exists(sourceSheetPath))
-                {
-                    File.Delete(sourceSheetPath);
-                }
-            }
-            else if (!sourceSheetPath.PathEquals(destinationSheetPath))
-            {
-                _diskTransferService.TransferFile(sourceSheetPath, destinationSheetPath, transferMode, File.Exists(destinationSheetPath));
+                throw;
             }
         }
 
@@ -971,7 +1019,7 @@ namespace Controllarr.Core.MediaFiles
                                         var finalUncompressedPath = Path.Combine(destDir, destBaseName + innerExt);
                                         if (DiscSheetHelper.IsDiscSheetExtension(innerExt))
                                         {
-                                            TransferDiscSheetAndTracks(unwrappedRomPath, finalUncompressedPath, TransferMode.Move);
+                                            TransferDiscSheetAndTracks(unwrappedRomPath, finalUncompressedPath, TransferMode.Move, File.Exists(finalUncompressedPath));
                                         }
                                         else
                                         {

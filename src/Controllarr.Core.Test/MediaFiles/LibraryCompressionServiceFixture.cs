@@ -168,5 +168,55 @@ namespace Controllarr.Core.Test.MediaFiles
             cdCmd.Arguments.Should().Contain("extractcd");
             cdCmd.PrimaryOutputPath.Should().Be(@"C:\roms\ps1\Game.cue");
         }
+
+        [Test]
+        public void should_record_effective_disc_sheet_size_when_decompressing_chd_to_cue_bin()
+        {
+            var usDir = Path.Combine(_tempDir, "US");
+            Directory.CreateDirectory(usDir);
+            var chdPath = Path.Combine(usDir, "Crash.chd");
+            File.WriteAllBytes(chdPath, new byte[128]);
+
+            var cuePath = Path.Combine(usDir, "Crash.cue");
+            var binPath = Path.Combine(usDir, "Crash.bin");
+            var cueContent = "FILE \"Crash.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+            var binBytes = new byte[4096];
+
+            var platform = new Platform
+            {
+                Id = 20,
+                Title = "Sony PlayStation",
+                TitleSlug = "ps1",
+                Path = _tempDir,
+                PreferredArchiveFormat = "none"
+            };
+            var romFile = new RomFile
+            {
+                Id = 201,
+                PlatformId = 20,
+                RelativePath = Path.Combine("US", "Crash.chd"),
+                Size = 128
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(20)).Returns(platform);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(_tempDir)).Returns(true);
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(20)).Returns(new List<RomFile> { romFile });
+            Mocker.GetMock<IDiscCompressionService>()
+                .Setup(d => d.DecompressDisc(chdPath, usDir, out It.Ref<string>.IsAny, "Crash", "ps1"))
+                .Callback((string src, string dir, out string outPath, string baseName, string slug) =>
+                {
+                    File.WriteAllText(cuePath, cueContent);
+                    File.WriteAllBytes(binPath, binBytes);
+                    outPath = cuePath;
+                })
+                .Returns(true);
+
+            Subject.Execute(new ConvertPlatformCompressionCommand { PlatformId = 20 });
+
+            var expectedSize = new FileInfo(cuePath).Length + binBytes.Length;
+            romFile.RelativePath.Should().Be(Path.Combine("US", "Crash.cue"));
+            romFile.Size.Should().Be(expectedSize);
+            Mocker.GetMock<IMediaFileService>().Verify(m => m.Update(romFile), Times.Once);
+        }
     }
 }

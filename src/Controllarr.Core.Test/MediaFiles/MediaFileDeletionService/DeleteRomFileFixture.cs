@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Controllarr.Common.Disk;
 using Controllarr.Core.Bios;
+using Controllarr.Core.Configuration;
 using Controllarr.Core.Exceptions;
 using Controllarr.Core.MediaFiles;
 using Controllarr.Core.MediaFiles.Commands;
@@ -297,6 +298,27 @@ namespace Controllarr.Core.Test.MediaFiles.MediaFileDeletionService
                     Directory.Delete(tempRoot, true);
                 }
             }
+        }
+
+        [Test]
+        public void should_guard_null_paths_and_skip_platform_folder_deletion_on_upgrade()
+        {
+            Mocker.GetMock<IConfigService>().Setup(c => c.DeleteEmptyFolders).Returns(true);
+
+            // Null RomFile.Path should not throw
+            var romWithNullPath = new RomFile { Platform = _series, Path = null };
+            Subject.Handle(new Core.MediaFiles.Events.RomFileDeletedEvent(romWithNullPath, DeleteMediaFileReason.Manual));
+
+            // Null Platform.Path should not throw
+            var seriesWithNullPath = new Platform { Path = null };
+            var romWithNullSeriesPath = new RomFile { Platform = seriesWithNullPath, Path = Path.Combine(ROOT_FOLDER, "file.nes") };
+            Subject.Handle(new Core.MediaFiles.Events.RomFileDeletedEvent(romWithNullSeriesPath, DeleteMediaFileReason.Manual));
+
+            // Upgrade reason should not delete empty seriesPath
+            Mocker.GetMock<IDiskProvider>().Setup(s => s.FolderEmpty(_series.Path)).Returns(true);
+            Subject.Handle(new Core.MediaFiles.Events.RomFileDeletedEvent(_romFile, DeleteMediaFileReason.Upgrade));
+
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.DeleteFolder(_series.Path, true), Times.Never());
         }
     }
 }

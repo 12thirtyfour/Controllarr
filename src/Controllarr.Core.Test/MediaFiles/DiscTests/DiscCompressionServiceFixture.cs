@@ -714,5 +714,71 @@ namespace Controllarr.Core.Test.MediaFiles.DiscTests
             fs.Write(mapPlaceholder);
             fs.Write(metaEntry);
         }
+
+        [Test]
+        public void Should_delete_partial_output_when_chdman_verify_fails_in_CompressDisc()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-chd-verify-fail-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                var cuePath = Path.Combine(tempDir, "Game.cue");
+                var chdPath = Path.Combine(tempDir, "Game.chd");
+                File.WriteAllText(cuePath, "FILE \"Game.bin\" BINARY\n  TRACK 01 MODE1/2352\n    INDEX 01 00:00:00\n");
+                File.WriteAllBytes(Path.Combine(tempDir, "Game.bin"), new byte[64]);
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("createcd")), null))
+                    .Callback(() => File.WriteAllBytes(chdPath, new byte[32]))
+                    .Returns(new ProcessOutput { ExitCode = 0 });
+
+                Mocker.GetMock<IProcessProvider>()
+                    .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.StartsWith("verify")), null))
+                    .Returns(new ProcessOutput { ExitCode = 1 });
+
+                var result = Subject.CompressDisc(cuePath, "ps1", out var outputPath);
+
+                result.Should().BeFalse();
+                outputPath.Should().Be(chdPath);
+                File.Exists(chdPath).Should().BeFalse();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void Should_detect_dvd_chd_from_unit_bytes_2048_when_platform_slug_is_null()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-chd-dvd-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                var chdPath = Path.Combine(tempDir, "DvdGame.chd");
+                var header = new byte[124];
+                Encoding.ASCII.GetBytes("MComprHD").CopyTo(header, 0);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(8, 4), 124);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(12, 4), 5);
+                BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(60, 4), 2048);
+                File.WriteAllBytes(chdPath, header);
+
+                var (exe, args, primaryOutput) = Subject.BuildDecompressionCommand(chdPath, tempDir, "DvdGame", null);
+
+                exe.Should().Be("chdman");
+                args.Should().Contain("extractdvd");
+                primaryOutput.Should().Be(Path.Combine(tempDir, "DvdGame.iso"));
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, true);
+                }
+            }
+        }
     }
 }

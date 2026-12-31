@@ -260,9 +260,16 @@ namespace Controllarr.Core.MediaFiles
                 return;
             }
 
-            var series = message.RomFile.Platform.Value;
-            var seriesPath = series.Path;
-            var folder = message.RomFile.Path.GetParentPath();
+            var series = message.RomFile?.Platform?.Value;
+            var seriesPath = series?.Path;
+            var romFilePath = message.RomFile?.Path;
+
+            if (string.IsNullOrWhiteSpace(seriesPath) || string.IsNullOrWhiteSpace(romFilePath))
+            {
+                return;
+            }
+
+            var folder = romFilePath.GetParentPath();
 
             while (seriesPath.IsParentPath(folder))
             {
@@ -276,7 +283,7 @@ namespace Controllarr.Core.MediaFiles
 
             _diskProvider.RemoveEmptySubfolders(seriesPath);
 
-            if (_diskProvider.FolderEmpty(seriesPath))
+            if (message.Reason != DeleteMediaFileReason.Upgrade && _diskProvider.FolderEmpty(seriesPath))
             {
                 _diskProvider.DeleteFolder(seriesPath, true);
             }
