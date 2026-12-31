@@ -1,9 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Common.Extensions;
 using Controllarr.Common.Instrumentation;
-using Controllarr.Common.Instrumentation.Sentry;
 using Controllarr.Core.Configuration;
 using Controllarr.Core.Configuration.Events;
 using Controllarr.Core.Datastore;
@@ -64,9 +62,6 @@ namespace Controllarr.Core.Instrumentation
             // Log Sql
             SqlBuilderExtensions.LogSql = _configFileProvider.LogSql;
 
-            // Sentry
-            ReconfigureSentry();
-
             LogManager.ReconfigExistingLoggers();
         }
 
@@ -99,16 +94,6 @@ namespace Controllarr.Core.Instrumentation
             {
                 target.MaxArchiveFiles = _configFileProvider.LogRotate;
                 target.ArchiveAboveSize = _configFileProvider.LogSizeLimit.Megabytes();
-            }
-        }
-
-        private void ReconfigureSentry()
-        {
-            var sentryTarget = LogManager.Configuration.AllTargets.OfType<SentryTarget>().FirstOrDefault();
-            if (sentryTarget != null)
-            {
-                sentryTarget.SentryEnabled = (RuntimeInfo.IsProduction && _configFileProvider.AnalyticsEnabled) || RuntimeInfo.IsDevelopment;
-                sentryTarget.FilterEvents = _configFileProvider.FilterSentryEvents;
             }
         }
 

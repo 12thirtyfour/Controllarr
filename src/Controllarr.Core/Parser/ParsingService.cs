@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Controllarr.Common.Extensions;
-using Controllarr.Common.Instrumentation.Extensions;
 using Controllarr.Core.IndexerSearch.Definitions;
 using Controllarr.Core.Parser.Model;
 using Controllarr.Core.Platforms;
@@ -383,7 +382,6 @@ namespace Controllarr.Core.Parser
                            .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedGameInfo.SeriesTitle)
                            .Property("CatalogId", catalogId)
                            .Property("ParsedGameInfo", parsedGameInfo)
-                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedGameInfo.SeriesTitle)
                            .Log();
 
                     return new FindPlatformResult(searchCriteria.Series, PlatformMatchType.Id);
@@ -426,7 +424,6 @@ namespace Controllarr.Core.Parser
                            .Message("Found matching platform by catalog ID {0}, an alias may be needed for: {1}", catalogId, parsedGameInfo.SeriesTitle)
                            .Property("CatalogId", catalogId)
                            .Property("ParsedGameInfo", parsedGameInfo)
-                           .WriteSentryWarn("CatalogIdMatch", catalogId.ToString(), parsedGameInfo.SeriesTitle)
                            .Log();
 
                     matchType = PlatformMatchType.Id;

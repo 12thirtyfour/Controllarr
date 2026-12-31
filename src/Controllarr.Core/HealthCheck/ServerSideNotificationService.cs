@@ -1,13 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net.Http;
-using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using Controllarr.Common.Cloud;
-using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Common.Http;
-using Controllarr.Common.Serializer;
 using Controllarr.Core.Configuration;
 using Controllarr.Core.Localization;
 using NLog;
@@ -32,48 +24,8 @@ namespace Controllarr.Core.HealthCheck
 
         public override HealthCheck Check()
         {
-            var request = _cloudRequestBuilder.Services.Create()
-                .Resource("/notification")
-                .AddQueryParam("version", BuildInfo.Version)
-                .AddQueryParam("os", OsInfo.Os.ToString().ToLowerInvariant())
-                .AddQueryParam("arch", RuntimeInformation.OSArchitecture)
-                .AddQueryParam("branch", _configFileProvider.Branch)
-                .Build();
-
-            try
-            {
-                _logger.Trace("Getting notifications");
-
-                var response = _client.Execute(request);
-                var result = Json.Deserialize<List<ServerNotificationResponse>>(response.Content);
-
-                var checks = result.Select(x => new HealthCheck(GetType(),
-                    x.Type,
-                    HealthCheckReason.ServerNotification,
-                    x.Message,
-                    x.WikiUrl)).ToList();
-
-                // Only one health check is supported, services returns an ordered list, so use the first one
-                return checks.FirstOrDefault() ?? new HealthCheck(GetType());
-            }
-            catch (HttpRequestException ex)
-            {
-                _logger.Debug(ex, "Failed to retrieve notifications");
-
-                return new HealthCheck(GetType());
-            }
-            catch (SocketException ex)
-            {
-                _logger.Debug(ex, "Failed to retrieve notifications");
-
-                return new HealthCheck(GetType());
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, "Failed to retrieve notifications");
-
-                return new HealthCheck(GetType());
-            }
+            // Server-side cloud notifications (services.controllarr.dev) are disabled until a Controllarr cloud endpoint is hosted.
+            return new HealthCheck(GetType());
         }
     }
 

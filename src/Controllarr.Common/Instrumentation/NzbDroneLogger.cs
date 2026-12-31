@@ -47,8 +47,6 @@ namespace Controllarr.Common.Instrumentation
                 RegisterDebugger();
             }
 
-            RegisterSentry(updateApp, appFolderInfo);
-
             if (updateApp)
             {
                 RegisterUpdateFile(appFolderInfo);
@@ -66,11 +64,6 @@ namespace Controllarr.Common.Instrumentation
             RegisterAuthLogger();
 
             LogManager.ReconfigExistingLoggers();
-        }
-
-        private static void RegisterSentry(bool updateClient, IAppFolderInfo appFolderInfo)
-        {
-            // Sentry error reporting is disabled for Controllarr.
         }
 
         private static void RegisterDebugger()

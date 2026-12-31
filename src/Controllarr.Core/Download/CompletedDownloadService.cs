@@ -7,7 +7,6 @@ using Controllarr.Common.Disk;
 using Controllarr.Common.EnsureThat;
 using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Common.Extensions;
-using Controllarr.Common.Instrumentation.Extensions;
 using Controllarr.Core.Download.TrackedDownloads;
 using Controllarr.Core.History;
 using Controllarr.Core.IndexerSearch;
@@ -488,7 +487,6 @@ namespace Controllarr.Core.Download
                            .Property("DownloadId", trackedDownload.DownloadItem.DownloadId)
                            .Property("Title", trackedDownload.DownloadItem.Title)
                            .Property("Path", trackedDownload.ImportItem.OutputPath.ToString())
-                           .WriteSentryWarn("DownloadHistoryIncomplete")
                            .Log();
                 }
 

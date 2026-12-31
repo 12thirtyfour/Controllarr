@@ -104,37 +104,23 @@ runs:
           cp -rf "$TARGET_DIR"/* _tests/bin/ 2>/dev/null || true
         fi
 
-        # 2. Guarantee exact binary names required by ControllarrRunner.cs
+        # 2. Guarantee exact binary names required by NzbDroneRunner.cs
         if [ "$RUNNER_OS" = "Windows" ]; then
-          # On Windows, ControllarrRunner checks for Sonarr.Console.exe first, then Sonarr.exe
-          if [ -f "_output/net10.0/Sonarr.exe" ] && [ ! -f "_output/net10.0/Sonarr.Console.exe" ]; then
-            cp _output/net10.0/Sonarr.exe _output/net10.0/Sonarr.Console.exe
-          fi
-          if [ -f "_output/net10.0/Controllarr.Console.exe" ] && [ ! -f "_output/net10.0/Sonarr.Console.exe" ]; then
-            cp _output/net10.0/Controllarr.Console.exe _output/net10.0/Sonarr.Console.exe
-          fi
-          if [ -f "_output/net10.0/Controllarr.exe" ] && [ ! -f "_output/net10.0/Sonarr.Console.exe" ]; then
-            cp _output/net10.0/Controllarr.exe _output/net10.0/Sonarr.Console.exe
+          if [ -f "_output/net10.0/Controllarr.exe" ] && [ ! -f "_output/net10.0/Controllarr.Console.exe" ]; then
+            cp _output/net10.0/Controllarr.exe _output/net10.0/Controllarr.Console.exe
           fi
 
           # Mirror into _tests/bin
           cp _output/net10.0/Controllarr*.exe _tests/bin/ 2>/dev/null || true
-          cp _output/net10.0/Sonarr*.exe _tests/bin/ 2>/dev/null || true
         else
-          # On Unix (Linux & macOS), ControllarrRunner executes _output/net10.0/Sonarr
-          if [ -f "_output/net10.0/Controllarr" ] && [ ! -f "_output/net10.0/Sonarr" ]; then
-            cp _output/net10.0/Controllarr _output/net10.0/Sonarr
-          fi
-          if [ ! -f "_output/net10.0/Sonarr" ]; then
-            # Find any mach-o / elf binary named Sonarr or Controllarr
-            FOUND_EXEC=$(find _output -type f \( -name "Sonarr" -o -name "Controllarr" \) ! -name "*.dll" ! -name "*.xml" ! -name "*.json" ! -name "*.pdb" | head -n 1)
+          if [ ! -f "_output/net10.0/Controllarr" ]; then
+            FOUND_EXEC=$(find _output -type f -name "Controllarr" ! -name "*.dll" ! -name "*.xml" ! -name "*.json" ! -name "*.pdb" | head -n 1)
             if [ -n "$FOUND_EXEC" ]; then
-              cp "$FOUND_EXEC" _output/net10.0/Sonarr
+              cp "$FOUND_EXEC" _output/net10.0/Controllarr
             fi
           fi
 
-          if [ -f "_output/net10.0/Sonarr" ]; then
-            cp _output/net10.0/Sonarr _tests/bin/Sonarr 2>/dev/null || true
+          if [ -f "_output/net10.0/Controllarr" ]; then
             cp _output/net10.0/Controllarr _tests/bin/Controllarr 2>/dev/null || true
           fi
 
@@ -143,8 +129,7 @@ runs:
           chmod -R 755 _tests/
         fi
 
-        echo "=== Verification of _output/net10.0/Sonarr* ==="
-        ls -la _output/net10.0/Sonarr* 2>/dev/null || true
+        echo "=== Verification of _output/net10.0/Controllarr* ==="
         ls -la _output/net10.0/Controllarr* 2>/dev/null || true
 
     - name: Run tests

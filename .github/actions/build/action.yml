@@ -76,7 +76,7 @@ runs:
           echo "Updating version info to: $CONTROLLARR_VERSION"
           sed -i'' -e "s/<AssemblyVersion>[0-9.*]\+<\/AssemblyVersion>/<AssemblyVersion>$CONTROLLARR_VERSION<\/AssemblyVersion>/g" src/Directory.Build.props src/Controllarr.Common/Controllarr.Common.csproj
           sed -i'' -e "s/<AssemblyConfiguration>[\$()A-Za-z-]\+<\/AssemblyConfiguration>/<AssemblyConfiguration>${BRANCH}<\/AssemblyConfiguration>/g" src/Directory.Build.props src/Controllarr.Common/Controllarr.Common.csproj
-          sed -i'' -e "s/<string>10.0.0.0<\/string>/<string>$CONTROLLARR_VERSION<\/string>/g" distribution/macOS/Controllarr.app/Contents/Info.plist
+          sed -i'' -e "s/<string>1\.0\.0<\/string>/<string>$CONTROLLARR_VERSION<\/string>/g" distribution/macOS/Controllarr.app/Contents/Info.plist
         fi
 
     - name: Build Backend
@@ -113,7 +113,7 @@ runs:
 
         case "${SPLIT[0]}" in
           linux|freebsd*)
-            folder=_artifacts/$runtime/$framework/Sonarr
+            folder=_artifacts/$runtime/$framework/Controllarr
 
             echo "Packaging files"
             rm -rf $folder
@@ -135,7 +135,7 @@ runs:
             cp $folder/libMono.Unix.* $folder/Controllarr.Update
             ;;
           win)
-            folder=_artifacts/$runtime/$framework/Sonarr
+            folder=_artifacts/$runtime/$framework/Controllarr
 
             echo "Packaging files"
             rm -rf $folder
@@ -155,7 +155,7 @@ runs:
 
             ;;
           osx)
-            folder=_artifacts/$runtime/$framework/Sonarr
+            folder=_artifacts/$runtime/$framework/Controllarr
 
             echo "Packaging files"
             rm -rf $folder

@@ -1,7 +1,4 @@
-using System.Linq;
 using Controllarr.Common.EnvironmentInfo;
-using Controllarr.Common.Instrumentation.Sentry;
-using NLog;
 
 namespace Controllarr.Common.Instrumentation
 {
@@ -16,11 +13,7 @@ namespace Controllarr.Common.Instrumentation
 
         public void Initialize()
         {
-            var sentryTarget = LogManager.Configuration.AllTargets.OfType<SentryTarget>().FirstOrDefault();
-            if (sentryTarget != null)
-            {
-                sentryTarget.UpdateScope(_osInfo);
-            }
+            _ = _osInfo;
         }
     }
 }

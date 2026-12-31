@@ -6,7 +6,7 @@
 #define AppURL "https://github.com/12thirtyfour/Controllarr"
 #define ForumsURL "https://github.com/12thirtyfour/Controllarr/discussions"
 #define AppExeName "Controllarr.exe"
-#define BuildNumber "5.0"
+#define BuildNumber "1.0"
 #define BuildNumber GetEnv('CONTROLLARR_VERSION')
 #define MajorVersion GetEnv('CONTROLLARR_MAJOR_VERSION')
 #define BranchName GetEnv('BRANCH')
@@ -53,8 +53,8 @@ Name: "startupShortcut"; Description: "Create shortcut in Startup folder (Starts
 Name: "none"; Description: "Do not start automatically"; GroupDescription: "Start automatically"; Flags: exclusive unchecked
 
 [Files]
-Source: "..\..\..\_output\{#Runtime}\{#Framework}\Sonarr\Controllarr.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\..\_output\{#Runtime}\{#Framework}\Sonarr\*"; Excludes: "Controllarr.Update"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\..\_output\{#Runtime}\{#Framework}\Controllarr\Controllarr.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\_output\{#Runtime}\{#Framework}\Controllarr\*"; Excludes: "Controllarr.Update"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

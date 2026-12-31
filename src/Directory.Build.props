@@ -35,9 +35,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!--
         CS1591: Missing XML comment for publicly visible type or member 'Type_or_Member'
-        NU1901-NU1904: Package vulnerability audit warnings treated as errors
     -->
-    <NoWarn>$(NoWarn);CS1591;NU1901;NU1902;NU1903;NU1904</NoWarn>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -75,7 +74,7 @@
     <Copyright>Copyright 2014-$([System.DateTime]::Now.ToString('yyyy')) Controllarr (GNU General Public v3)</Copyright>
     
     <!-- Should be replaced by CI -->
-    <AssemblyVersion>5.0.0.*</AssemblyVersion>
+    <AssemblyVersion>1.0.0.*</AssemblyVersion>
     <AssemblyConfiguration>develop</AssemblyConfiguration>
     <NeutralLanguage>en</NeutralLanguage>
 
@@ -88,12 +87,13 @@
     <PathMap>$(MSBuildThisFileDirectory)=./</PathMap>
   </PropertyGroup>
 
-  <!-- ImageSharp advisories only patched in 4.x -->
+  <!-- ImageSharp 4.x requires a commercial build-time license key; keep 3.1.12 pure-managed for 10-target matrix with scoped audit suppressions while NU1901-NU1904 remain enabled globally -->
   <ItemGroup>
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
   </ItemGroup>
 
@@ -104,26 +104,16 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <!-- Set the RootNamespace for our own projects -->
   <PropertyGroup>
-    <!-- For now keep the Controllarr namespace -->
-    <RootNamespace Condition="'$(ControllarrProject)'=='true'">$(MSBuildProjectName.Replace('Sonarr','Controllarr').Replace('Controllarr','Controllarr'))</RootNamespace>
+    <RootNamespace Condition="'$(ControllarrProject)'=='true'">$(MSBuildProjectName)</RootNamespace>
   </PropertyGroup>
 
-  <!-- Sentry specific configuration: Only in Release mode -->
+  <!-- Source Link configuration: Only in Release mode -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-    <!-- https://docs.sentry.io/platforms/dotnet/configuration/msbuild/ -->
-    <!-- OrgSlug, ProjectSlug and AuthToken are required. 
-    They can be set below, via argument to 'msbuild -p:' or environment variable -->
-    <SentryOrg></SentryOrg>
-    <SentryProject></SentryProject>
-    <SentryUrl></SentryUrl> <!--  If empty, assumed to be sentry.io -->
-    <SentryAuthToken></SentryAuthToken> <!-- Use env var instead: SENTRY_AUTH_TOKEN -->
-
     <!-- Source Link settings -->
     <!-- https://github.com/dotnet/sourcelink/blob/main/docs/README.md#publishrepositoryurl -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <!--  Embeds all source code in the respective PDB. This can make it a bit bigger but since it'll be uploaded
-      to Sentry and not distributed to run on the server, it helps debug crashes while making releases smaller -->
     <EmbedAllSources>true</EmbedAllSources>
   </PropertyGroup>
 

@@ -12,7 +12,6 @@ for runtime in _output/*
 do
   name="${runtime##*/}"
   folderName="$runtime/$framework"
-  sonarrFolder="$folderName/Sonarr"
   controllarrFolder="$folderName/Controllarr"
   archiveName="Controllarr.$BRANCH.$CONTROLLARR_VERSION.$name"
 
@@ -23,14 +22,11 @@ do
   echo "Creating package for $name"
 
   echo "Copying UI"
-  cp -r $uiFolder $sonarrFolder
+  cp -r $uiFolder $controllarrFolder
   
   echo "Setting permissions"
-  find $sonarrFolder -name "Controllarr" -exec chmod a+x {} \;
-  find $sonarrFolder -name "Controllarr.Update" -exec chmod a+x {} \;
-
-  rm -rf "$controllarrFolder"
-  cp -r "$sonarrFolder" "$controllarrFolder"
+  find $controllarrFolder -name "Controllarr" -exec chmod a+x {} \;
+  find $controllarrFolder -name "Controllarr.Update" -exec chmod a+x {} \;
   
   if [[ "$name" == *"osx"* ]]; then
     echo "Creating macOS package"
@@ -45,7 +41,7 @@ do
     mkdir -p $packageFolder/Controllarr.app/Contents/MacOS
       
     echo "Copying Binaries"
-    cp -r $sonarrFolder/* $packageFolder/Controllarr.app/Contents/MacOS
+    cp -r $controllarrFolder/* $packageFolder/Controllarr.app/Contents/MacOS
       
     echo "Removing Update Folder"
     rm -rf $packageFolder/Controllarr.app/Contents/MacOS/Controllarr.Update

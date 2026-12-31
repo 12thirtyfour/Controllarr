@@ -66,7 +66,7 @@ function copyStaticContent(): Plugin {
 function copyLocalization(): Plugin {
   const localizationDir = path.resolve(
     import.meta.dirname,
-    'src/NzbDrone.Core/Localization/Core'
+    'src/Controllarr.Core/Localization/Core'
   );
 
   function targetDirs() {
