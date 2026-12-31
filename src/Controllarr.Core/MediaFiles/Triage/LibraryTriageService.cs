@@ -311,14 +311,51 @@ namespace Controllarr.Core.MediaFiles.Triage
                 }
             }
 
+            var incompleteTrackedRomIds = new HashSet<int>();
+            var isDiscPlatform = Games.PlatformCatalogService.IsDiscBasedPlatform(platform.TitleSlug, platform.Title);
+
             foreach (var rf in trackedFiles)
             {
-                if (!LibraryCompressionService.IsFileCompressionMismatched(rf, platform, out var mismatchReason))
+                var fullTrackedPath = ResolveTrackedPath(rootPath, rf);
+                if (isDiscPlatform &&
+                    !string.IsNullOrWhiteSpace(fullTrackedPath) &&
+                    File.Exists(fullTrackedPath) &&
+                    DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(fullTrackedPath)) &&
+                    !DiscSheetHelper.TryValidateOrRepairDiscSheet(fullTrackedPath, out var sheetFailureReason))
+                {
+                    incompleteTrackedRomIds.Add(rf.Id);
+                    var isIgnored = ignoredPaths.Contains(fullTrackedPath);
+                    if (isIgnored)
+                    {
+                        result.IgnoredCount++;
+                        if (!includeIgnored)
+                        {
+                            continue;
+                        }
+                    }
+
+                    result.CorruptCount++;
+                    result.ReclaimableBytes += rf.Size;
+                    result.Items.Add(new LibraryTriageItem
+                    {
+                        FilePath = fullTrackedPath,
+                        RelativePath = rf.RelativePath,
+                        FileName = Path.GetFileName(rf.RelativePath),
+                        Size = rf.Size,
+                        Category = LibraryTriageCategory.Corrupt,
+                        Reason = sheetFailureReason,
+                        IsIgnored = isIgnored,
+                        RomFileId = rf.Id
+                    });
+                    continue;
+                }
+
+                if (incompleteTrackedRomIds.Contains(rf.Id) ||
+                    !LibraryCompressionService.IsFileCompressionMismatched(rf, platform, out var mismatchReason))
                 {
                     continue;
                 }
 
-                var fullTrackedPath = ResolveTrackedPath(rootPath, rf);
                 if (string.IsNullOrWhiteSpace(fullTrackedPath) || !File.Exists(fullTrackedPath))
                 {
                     continue;
@@ -568,6 +605,17 @@ namespace Controllarr.Core.MediaFiles.Triage
 
             var rootPath = Path.GetFullPath(platform.Path);
             var trackedSet = BuildTrackedPathSet(platformId, rootPath);
+            var isDiscPlatform = Games.PlatformCatalogService.IsDiscBasedPlatform(platform.TitleSlug, platform.Title);
+            var trackedByFullPath = new Dictionary<string, RomFile>(StringComparer.OrdinalIgnoreCase);
+            foreach (var rf in _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>())
+            {
+                var fullTracked = ResolveTrackedPath(rootPath, rf);
+                if (!string.IsNullOrWhiteSpace(fullTracked))
+                {
+                    trackedByFullPath.TryAdd(fullTracked, rf);
+                }
+            }
+
             var deleted = new List<string>();
 
             foreach (var rawPath in filePaths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -575,8 +623,45 @@ namespace Controllarr.Core.MediaFiles.Triage
                 try
                 {
                     var fullPath = Path.GetFullPath(rawPath);
-                    if (!IsWithinRoot(rootPath, fullPath) || trackedSet.Contains(fullPath))
+                    if (!IsWithinRoot(rootPath, fullPath))
                     {
+                        result.SkippedCount++;
+                        continue;
+                    }
+
+                    if (trackedSet.Contains(fullPath))
+                    {
+                        if (isDiscPlatform &&
+                            trackedByFullPath.TryGetValue(fullPath, out var trackedRom) &&
+                            DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(fullPath)) &&
+                            _diskProvider.FileExists(fullPath) &&
+                            !DiscSheetHelper.TryValidateOrRepairDiscSheet(fullPath, out _))
+                        {
+                            var remainingCompanions = DiscSheetHelper.ResolveTrackFiles(fullPath)
+                                .Where(p => !string.IsNullOrWhiteSpace(p) &&
+                                            !string.Equals(p, fullPath, StringComparison.OrdinalIgnoreCase) &&
+                                            IsWithinRoot(rootPath, Path.GetFullPath(p)) &&
+                                            _diskProvider.FileExists(p))
+                                .ToList();
+
+                            var sheetSize = _diskProvider.GetFileSize(fullPath);
+                            _diskProvider.DeleteFile(fullPath);
+                            deleted.Add(fullPath);
+                            result.BytesReclaimed += sheetSize;
+
+                            foreach (var companion in remainingCompanions)
+                            {
+                                var companionSize = _diskProvider.GetFileSize(companion);
+                                _diskProvider.DeleteFile(companion);
+                                deleted.Add(companion);
+                                result.BytesReclaimed += companionSize;
+                            }
+
+                            _mediaFileService.Delete(trackedRom, DeleteMediaFileReason.Manual);
+                            result.ProcessedCount++;
+                            continue;
+                        }
+
                         result.SkippedCount++;
                         continue;
                     }
@@ -676,6 +761,15 @@ namespace Controllarr.Core.MediaFiles.Triage
                 Category = LibraryTriageCategory.Unverified,
                 Reason = "Not matched to a verified DAT entry for this platform"
             };
+
+            if (Games.PlatformCatalogService.IsDiscBasedPlatform(platform.TitleSlug, platform.Title) &&
+                DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(fullPath)) &&
+                !DiscSheetHelper.TryValidateOrRepairDiscSheet(fullPath, out var unmappedSheetReason))
+            {
+                item.Category = LibraryTriageCategory.Corrupt;
+                item.Reason = unmappedSheetReason;
+                return item;
+            }
 
             var candidate = _romIntakePipeline.IdentifyFile(
                 fullPath,

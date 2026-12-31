@@ -552,6 +552,7 @@ namespace Controllarr.Core.Download
 
             return rejections.All(rej =>
                 rej.Reason is ImportRejectionReason.UnverifiedRomHash or
+                    ImportRejectionReason.IncompleteDiscSheet or
                     ImportRejectionReason.GameAlreadyImported or
                     ImportRejectionReason.DuplicateLibraryHash or
                     ImportRejectionReason.UnmonitoredDatMatch or
@@ -589,6 +590,7 @@ namespace Controllarr.Core.Download
         {
             return reason is ImportRejectionReason.ArchiveFile or
                 ImportRejectionReason.UnverifiedRomHash or
+                ImportRejectionReason.IncompleteDiscSheet or
                 ImportRejectionReason.PlatformFormatRejected or
                 ImportRejectionReason.UnsupportedExtension or
                 ImportRejectionReason.DuplicateLibraryHash or

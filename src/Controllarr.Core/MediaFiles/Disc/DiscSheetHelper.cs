@@ -312,6 +312,42 @@ namespace Controllarr.Core.MediaFiles.Disc
             return missing;
         }
 
+        public static bool TryValidateOrRepairDiscSheet(string sheetPath, out string failureReason)
+        {
+            failureReason = null;
+            if (string.IsNullOrWhiteSpace(sheetPath) ||
+                !IsDiscSheetExtension(Path.GetExtension(sheetPath)) ||
+                !File.Exists(sheetPath))
+            {
+                return true;
+            }
+
+            RepairSheetInPlaceIfNeeded(sheetPath);
+
+            var ext = Path.GetExtension(sheetPath)?.ToLowerInvariant() ?? string.Empty;
+            var references = ParseTrackReferences(sheetPath);
+            if ((ext == ".cue" || ext == ".gdi") && references.Count == 0)
+            {
+                failureReason = $"Incomplete disc sheet ({ext}): sheet contains no valid track references and could not be repaired.";
+                return false;
+            }
+
+            var missingTracks = FindMissingTrackReferences(sheetPath);
+            if (missingTracks.Count > 0)
+            {
+                var sample = string.Join(", ", missingTracks.Take(5));
+                if (missingTracks.Count > 5)
+                {
+                    sample += $", and {missingTracks.Count - 5} more";
+                }
+
+                failureReason = $"Incomplete disc sheet ({ext}): missing {missingTracks.Count} referenced track file(s) ({sample}) and sheet could not be repaired.";
+                return false;
+            }
+
+            return true;
+        }
+
         public static List<string> ResolveTrackFilesPrioritizingData(string sheetPath)
         {
             if (string.IsNullOrWhiteSpace(sheetPath) || !File.Exists(sheetPath))

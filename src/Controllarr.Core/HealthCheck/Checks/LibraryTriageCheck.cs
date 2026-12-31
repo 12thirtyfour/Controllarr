@@ -29,7 +29,7 @@ namespace Controllarr.Core.HealthCheck.Checks
                     .Take(5)
                     .Select(p => p.PlatformTitle));
 
-            var message = $"Library triage found {summary.MisfiledCount} misfiled, {summary.DuplicateCount} duplicate, and {summary.CorruptCount} corrupt unmapped file(s) across: {platformSamples}.";
+            var message = $"Library triage found {summary.MisfiledCount} misfiled, {summary.DuplicateCount} duplicate, and {summary.CorruptCount} corrupt/incomplete file(s) across: {platformSamples}.";
             var severity = summary.CorruptCount > 0 ? HealthCheckResult.Warning : HealthCheckResult.Notice;
 
             return new HealthCheck(

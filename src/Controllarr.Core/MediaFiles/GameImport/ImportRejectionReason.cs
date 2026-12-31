@@ -37,6 +37,7 @@ public enum ImportRejectionReason
     MultiRegion,
     PlatformFormatRejected,
     UnverifiedRomHash,
+    IncompleteDiscSheet,
     CrossPlatformMatchImported,
     UnmonitoredDatMatch,
     DuplicateLibraryHash,

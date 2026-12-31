@@ -68,6 +68,7 @@ public class RejectedImportService : IRejectedImportService
                 ImportRejectionReason.ArchiveFile or
                 ImportRejectionReason.HiddenRegion or
                 ImportRejectionReason.UnverifiedRomHash or
+                ImportRejectionReason.IncompleteDiscSheet or
                 ImportRejectionReason.PlatformFormatRejected or
                 ImportRejectionReason.UnsupportedExtension);
 

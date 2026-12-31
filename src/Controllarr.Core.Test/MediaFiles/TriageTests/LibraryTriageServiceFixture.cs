@@ -667,5 +667,87 @@ namespace Controllarr.Core.Test.MediaFiles.TriageTests
             scan.Items[0].Category.Should().Be(LibraryTriageCategory.Unverified);
             scan.Items[0].Reason.Should().Contain("matches unlinked library game 'Viral Survival'");
         }
+
+        [Test]
+        public void should_flag_and_delete_incomplete_tracked_dreamcast_gdi_sheet_without_compression_mismatch_duplicate()
+        {
+            var dcDir = Path.Combine(_tempDir, "dreamcast");
+            var gameDir = Path.Combine(dcDir, "US", "ECW Hardcore Revolution");
+            Directory.CreateDirectory(gameDir);
+
+            var gdiPath = Path.Combine(gameDir, "ECW Hardcore Revolution.gdi");
+            File.WriteAllText(gdiPath, "1\n1 0 4 2352 \"ECW Hardcore Revolution (Track 1).bin\" 0\n");
+
+            var dcPlatform = new Platform
+            {
+                Id = 224,
+                Title = "Sega Dreamcast",
+                TitleSlug = "dreamcast",
+                Path = dcDir,
+                PreferredArchiveFormat = "chd"
+            };
+
+            var trackedRom = new RomFile
+            {
+                Id = 9001,
+                PlatformId = 224,
+                RelativePath = Path.GetRelativePath(dcDir, gdiPath),
+                Size = new FileInfo(gdiPath).Length
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(224)).Returns(dcPlatform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { dcPlatform });
+            Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(224)).Returns(new List<RomFile> { trackedRom });
+
+            var scan = Subject.ScanPlatform(224, includeIgnored: true);
+            scan.CorruptCount.Should().Be(1);
+            scan.CompressionMismatchCount.Should().Be(0);
+            scan.Items.Should().ContainSingle();
+            scan.Items[0].Category.Should().Be(LibraryTriageCategory.Corrupt);
+            scan.Items[0].RomFileId.Should().Be(9001);
+            scan.Items[0].Reason.Should().Contain("missing 1 referenced track file(s)");
+
+            var deleteResult = Subject.DeleteFiles(224, new List<string> { gdiPath });
+            deleteResult.ProcessedCount.Should().Be(1);
+            deleteResult.FailedCount.Should().Be(0);
+            File.Exists(gdiPath).Should().BeFalse();
+            Mocker.GetMock<IMediaFileService>()
+                .Verify(m => m.Delete(trackedRom, DeleteMediaFileReason.Manual), Times.Once());
+        }
+
+        [Test]
+        public void should_flag_unmapped_incomplete_cue_as_corrupt_and_accept_repairable_cue()
+        {
+            var ps1Dir = Path.Combine(_tempDir, "ps1");
+            var brokenDir = Path.Combine(ps1Dir, "Broken");
+            var repairableDir = Path.Combine(ps1Dir, "Repairable");
+            Directory.CreateDirectory(brokenDir);
+            Directory.CreateDirectory(repairableDir);
+
+            var brokenCue = Path.Combine(brokenDir, "MissingTrack (USA).cue");
+            File.WriteAllText(brokenCue, "FILE \"MissingTrack (USA).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+
+            var repairableCue = Path.Combine(repairableDir, "FixedGame (USA).cue");
+            var actualBin = Path.Combine(repairableDir, "FixedGame (USA).bin");
+            File.WriteAllText(repairableCue, "FILE \"SubFolder/FixedGame (USA).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+            File.WriteAllBytes(actualBin, new byte[2048]);
+
+            var ps1Platform = new Platform
+            {
+                Id = 301,
+                Title = "Sony PlayStation",
+                TitleSlug = "ps1",
+                Path = ps1Dir
+            };
+
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetSeries(301)).Returns(ps1Platform);
+            Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { ps1Platform });
+
+            var scan = Subject.ScanPlatform(301, includeIgnored: true);
+            scan.CorruptCount.Should().Be(1);
+            scan.Items.Should().Contain(i => i.FilePath == brokenCue && i.Category == LibraryTriageCategory.Corrupt);
+            scan.Items.Should().NotContain(i => i.FilePath == repairableCue && i.Category == LibraryTriageCategory.Corrupt);
+            File.ReadAllText(repairableCue).Should().NotContain("SubFolder/");
+        }
     }
 }
