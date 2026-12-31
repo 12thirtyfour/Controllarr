@@ -220,7 +220,7 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             }
         }
 
-        private static bool IsCorruptArchiveException(Exception ex)
+        internal static bool IsCorruptArchiveException(Exception ex)
         {
             if (ex == null || ex is UnauthorizedAccessException)
             {
@@ -230,6 +230,17 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             if (ex is InvalidDataException ||
                 ex is EndOfStreamException ||
                 ex is SharpCompress.Common.ArchiveException)
+            {
+                return true;
+            }
+
+            if ((ex is IndexOutOfRangeException ||
+                 ex is ArgumentOutOfRangeException ||
+                 ex is FormatException) &&
+                ((!string.IsNullOrWhiteSpace(ex.Source) &&
+                  ex.Source.StartsWith("SharpCompress", StringComparison.OrdinalIgnoreCase)) ||
+                 (!string.IsNullOrWhiteSpace(ex.StackTrace) &&
+                  ex.StackTrace.Contains("SharpCompress", StringComparison.OrdinalIgnoreCase))))
             {
                 return true;
             }

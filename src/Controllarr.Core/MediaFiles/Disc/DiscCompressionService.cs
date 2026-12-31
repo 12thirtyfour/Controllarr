@@ -523,7 +523,10 @@ namespace Controllarr.Core.MediaFiles.Disc
             }
 
             var cueOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".cue");
-            var binOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + ".bin");
+            var isDreamcast = string.Equals(platformSlug?.Trim(), "dreamcast", StringComparison.OrdinalIgnoreCase);
+            var binOutput = isDreamcast
+                ? Path.Combine(targetDirectory ?? string.Empty, baseName + " (Track %t).bin")
+                : Path.Combine(targetDirectory ?? string.Empty, baseName + ".bin");
             var chdExtractArgs = $"extractcd -i \"{sourcePath}\" -o \"{cueOutput}\" -ob \"{binOutput}\"";
             return ("chdman", chdExtractArgs, cueOutput);
         }
@@ -543,6 +546,25 @@ namespace Controllarr.Core.MediaFiles.Disc
                 return false;
             }
 
+            if (string.Equals(executable, "chdman", StringComparison.OrdinalIgnoreCase) &&
+                extractResult != null &&
+                extractResult.ExitCode != 0 &&
+                RequiresSplitBinTrackTemplate(extractResult) &&
+                !arguments.Contains("%t", StringComparison.OrdinalIgnoreCase))
+            {
+                var baseName = !string.IsNullOrWhiteSpace(targetFileNameWithoutExtension)
+                    ? targetFileNameWithoutExtension.Trim()
+                    : Path.GetFileNameWithoutExtension(sourcePath);
+                var splitBinOutput = Path.Combine(targetDirectory ?? string.Empty, baseName + " (Track %t).bin");
+                var retryArgs = $"extractcd -i \"{sourcePath}\" -o \"{outputPath}\" -ob \"{splitBinOutput}\"";
+                _logger.Debug("Retrying chdman extractcd with %t track template for {0}.", sourcePath);
+
+                if (!TryStartAndCapture(executable, retryArgs, sourcePath, out extractResult))
+                {
+                    return false;
+                }
+            }
+
             if (extractResult == null || extractResult.ExitCode != 0)
             {
                 _logger.Error("Disc extraction ({0}) failed for {1} with exit code {2}", executable, sourcePath, extractResult?.ExitCode);
@@ -550,6 +572,14 @@ namespace Controllarr.Core.MediaFiles.Disc
             }
 
             return true;
+        }
+
+        private static bool RequiresSplitBinTrackTemplate(ProcessOutput output)
+        {
+            return output?.Lines != null &&
+                   output.Lines.Any(l => l.Content != null &&
+                                         (l.Content.Contains("track number variable", StringComparison.OrdinalIgnoreCase) ||
+                                          l.Content.Contains("(%t)", StringComparison.OrdinalIgnoreCase)));
         }
 
         private bool TryStartAndCapture(string executable, string arguments, string sourcePath, out ProcessOutput result)
@@ -602,6 +632,17 @@ namespace Controllarr.Core.MediaFiles.Disc
                     {
                         Interlocked.Exchange(ref _splitBinSupportState, 1);
                         return true;
+                    }
+
+                    if (RequiresSplitBinTrackTemplate(splitResult))
+                    {
+                        var splitBinOutput = Path.Combine(targetDirectory, "disc (Track %t).bin");
+                        splitResult = _processProvider.StartAndCapture("chdman", $"extractcd -i \"{chdPath}\" -o \"{cuePath}\" -ob \"{splitBinOutput}\" -sb");
+                        if (splitResult != null && splitResult.ExitCode == 0 && File.Exists(cuePath))
+                        {
+                            Interlocked.Exchange(ref _splitBinSupportState, 1);
+                            return true;
+                        }
                     }
 
                     if (splitResult?.Lines != null &&

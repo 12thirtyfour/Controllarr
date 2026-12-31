@@ -4,6 +4,14 @@ All notable changes to **Controllarr** are documented in this file.
 
 ---
 
+## 2026-12-31
+
+### Fixed
+- **Dreamcast / Split-Bin `chdman extractcd` Track Template (`DiscCompressionService.cs`)**: Use the `(Track %t).bin` output template automatically for `dreamcast` CHDs in `BuildDecompressionCommand`, and automatically retry `chdman extractcd` with `(Track %t).bin` in `DecompressDisc` and `ExtractChdTracksForVerification` whenever `chdman` reports that `--splitbin` requires a `%t` track number variable.
+- **Malformed `.7z` / SharpCompress Exception Classification (`UnmanagedDiskScanner.Hashing.cs`)**: Treat `IndexOutOfRangeException`, `ArgumentOutOfRangeException`, and `FormatException` originating in `SharpCompress` as `CORRUPT_ARCHIVE` warnings rather than unhandled archive-inspection errors.
+
+---
+
 ## 2026-12-30
 
 ### Refactored

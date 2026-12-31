@@ -1070,5 +1070,22 @@ namespace Controllarr.Core.Test.MediaFiles.LibraryImport
                 }
             }
         }
+
+        [Test]
+        public void should_treat_sharpcompress_index_out_of_range_as_corrupt_archive_exception()
+        {
+            var sharpCompressException = new IndexOutOfRangeException("Index was outside the bounds of the array.")
+            {
+                Source = "SharpCompress"
+            };
+
+            var unrelatedException = new IndexOutOfRangeException("Index was outside the bounds of the array.")
+            {
+                Source = "Controllarr.Core"
+            };
+
+            UnmanagedDiskScanner.IsCorruptArchiveException(sharpCompressException).Should().BeTrue();
+            UnmanagedDiskScanner.IsCorruptArchiveException(unrelatedException).Should().BeFalse();
+        }
     }
 }

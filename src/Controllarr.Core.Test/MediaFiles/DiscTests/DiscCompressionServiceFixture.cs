@@ -640,6 +640,52 @@ namespace Controllarr.Core.Test.MediaFiles.DiscTests
             }
         }
 
+        [Test]
+        public void Should_use_splitbin_track_template_in_decompression_command_for_dreamcast()
+        {
+            var source = Path.Combine("Library", "Sega Dreamcast", "Sonic Adventure (USA).chd");
+            var targetDir = Path.Combine("Temp", "Dreamcast");
+
+            var (exe, args, primaryOutput) = Subject.BuildDecompressionCommand(source, targetDir, "Sonic Adventure (USA)", "dreamcast");
+
+            exe.Should().Be("chdman");
+            args.Should().Contain("extractcd");
+            args.Should().Contain("-ob");
+            args.Should().Contain("%t");
+            primaryOutput.Should().Be(Path.Combine(targetDir, "Sonic Adventure (USA).cue"));
+        }
+
+        [Test]
+        public void Should_retry_chdman_decompress_with_splitbin_track_template_when_chdman_requires_percent_t()
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "controllarr-chd-retry-" + Guid.NewGuid().ToString("N"));
+            var source = Path.Combine(tempDir, "4wheelthunderntscchd.chd");
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.Contains("extractcd") && !a.Contains("%t")), null))
+                .Returns(new ProcessOutput
+                {
+                    ExitCode = 1,
+                    Lines = new System.Collections.Generic.List<ProcessOutputLine>
+                    {
+                        new ProcessOutputLine(ProcessOutputLevel.Error, "A track number variable (%t) must be specified in the output bin filename when --splitbin is enabled")
+                    }
+                });
+
+            Mocker.GetMock<IProcessProvider>()
+                .Setup(p => p.StartAndCapture("chdman", It.Is<string>(a => a.Contains("extractcd") && a.Contains("%t")), null))
+                .Returns(new ProcessOutput { ExitCode = 0 });
+
+            var success = Subject.DecompressDisc(source, tempDir, out var primaryOutputPath, "4wheelthunderntscchd");
+
+            success.Should().BeTrue();
+            primaryOutputPath.Should().Be(Path.Combine(tempDir, "4wheelthunderntscchd.cue"));
+            Mocker.GetMock<IProcessProvider>()
+                .Verify(p => p.StartAndCapture("chdman", It.Is<string>(a => a.Contains("extractcd") && !a.Contains("%t")), null), Times.Once());
+            Mocker.GetMock<IProcessProvider>()
+                .Verify(p => p.StartAndCapture("chdman", It.Is<string>(a => a.Contains("extractcd") && a.Contains("%t")), null), Times.Once());
+        }
+
         private static void WriteSyntheticChdV5(string path, string metaTag, string metaPayload)
         {
             var header = new byte[124];
