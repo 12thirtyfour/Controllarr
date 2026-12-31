@@ -84,6 +84,24 @@ function ScraperPriorityControls({
   );
 }
 
+function sanitizeSettingsForLocalStorage(
+  settings: UnifiedMetadataSettings
+): UnifiedMetadataSettings {
+  return {
+    ...settings,
+    scrapers: (settings.scrapers ?? []).map((scraper) => ({
+      ...scraper,
+      username: '',
+      password: '',
+      devId: '',
+      devPassword: '',
+      clientId: '',
+      clientSecret: '',
+      apiKey: '',
+    })),
+  };
+}
+
 function MetadataSettings() {
   const [settings, setSettings] = useState<UnifiedMetadataSettings>(
     loadLocalMetadataSettings
@@ -106,7 +124,10 @@ function MetadataSettings() {
       setSettings(merged);
 
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(sanitizeSettingsForLocalStorage(merged))
+        );
       } catch {
         // Ignore storage quota errors
       }
@@ -167,7 +188,10 @@ function MetadataSettings() {
   const persistSettings = useCallback(
     (nextSettings: UnifiedMetadataSettings) => {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSettings));
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify(sanitizeSettingsForLocalStorage(nextSettings))
+        );
       } catch {
         // Ignore storage quota errors
       }

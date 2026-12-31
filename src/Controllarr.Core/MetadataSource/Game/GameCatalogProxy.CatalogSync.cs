@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -568,6 +569,70 @@ namespace Controllarr.Core.MetadataSource.Game
 
         internal static TimeSpan RemoteFetchRetryBaseDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
 
+        private static readonly ConcurrentDictionary<string, (int ConsecutiveFailures, DateTime OpenUntilUtc)> HostCircuitBreakers =
+            new ConcurrentDictionary<string, (int ConsecutiveFailures, DateTime OpenUntilUtc)>(StringComparer.OrdinalIgnoreCase);
+
+        private static string GetHostCircuitKey(IHttpClient httpClient, string url)
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host))
+            {
+                return $"{RuntimeHelpers.GetHashCode(httpClient)}:{uri.Host}";
+            }
+
+            return null;
+        }
+
+        private static bool IsHostCircuitOpen(string hostKey)
+        {
+            if (string.IsNullOrWhiteSpace(hostKey) || !HostCircuitBreakers.TryGetValue(hostKey, out var state))
+            {
+                return false;
+            }
+
+            if (state.OpenUntilUtc > DateTime.UtcNow)
+            {
+                return true;
+            }
+
+            if (state.OpenUntilUtc != DateTime.MinValue)
+            {
+                HostCircuitBreakers.TryRemove(hostKey, out _);
+            }
+
+            return false;
+        }
+
+        private static void RecordHostSuccess(string hostKey)
+        {
+            if (!string.IsNullOrWhiteSpace(hostKey))
+            {
+                HostCircuitBreakers.TryRemove(hostKey, out _);
+            }
+        }
+
+        private void RecordHostFailure(string hostKey, string hostName)
+        {
+            if (string.IsNullOrWhiteSpace(hostKey))
+            {
+                return;
+            }
+
+            var updated = HostCircuitBreakers.AddOrUpdate(
+                hostKey,
+                _ => (1, DateTime.MinValue),
+                (_, prev) =>
+                {
+                    var count = prev.ConsecutiveFailures + 1;
+                    var openUntil = count >= 2 ? DateTime.UtcNow.AddMinutes(5) : DateTime.MinValue;
+                    return (count, openUntil);
+                });
+
+            if (updated.OpenUntilUtc > DateTime.UtcNow)
+            {
+                _logger?.Warn("Opening 5-minute circuit breaker for slow/unreachable DAT host '{0}' after {1} consecutive failures; remaining platforms will use fallback mirrors.", hostName, updated.ConsecutiveFailures);
+            }
+        }
+
         private (byte[] Bytes, string Content) TryFetchRemoteWithRetry(string url, TimeSpan timeout, string platformName, bool forceRefresh = false)
         {
             if (_httpClient == null || string.IsNullOrWhiteSpace(url))
@@ -586,8 +651,22 @@ namespace Controllarr.Core.MetadataSource.Game
                 RemoteArchiveCache.TryRemove(clientKey, out _);
             }
 
-            const int maxAttempts = 3;
+            var hostKey = GetHostCircuitKey(_httpClient, url);
+            if (IsHostCircuitOpen(hostKey))
+            {
+                _logger?.Debug("Skipping {0} for {1}: host circuit breaker is open.", url, platformName);
+                return (null, null);
+            }
+
+            var isRedump = Uri.TryCreate(url, UriKind.Absolute, out var parsedUri) &&
+                           parsedUri.Host.EndsWith("redump.org", StringComparison.OrdinalIgnoreCase);
+            var effectiveTimeout = isRedump && timeout > TimeSpan.FromSeconds(15)
+                ? TimeSpan.FromSeconds(15)
+                : timeout;
+            var maxAttempts = isRedump ? 2 : 3;
             Exception lastEx = null;
+            var timedOutOrAborted = false;
+
             for (var attempt = 1; attempt <= maxAttempts; attempt++)
             {
                 try
@@ -595,7 +674,7 @@ namespace Controllarr.Core.MetadataSource.Game
                     var request = new HttpRequest(url)
                     {
                         SuppressHttpError = true,
-                        RequestTimeout = timeout
+                        RequestTimeout = effectiveTimeout
                     };
 
                     var response = _httpClient.Execute(request);
@@ -603,6 +682,8 @@ namespace Controllarr.Core.MetadataSource.Game
                         ((response.ResponseData != null && response.ResponseData.Length > 0) ||
                          !string.IsNullOrWhiteSpace(response.Content)))
                     {
+                        RecordHostSuccess(hostKey);
+
                         lock (SyncedCacheLock)
                         {
                             var cutoff = DateTime.UtcNow.AddMinutes(-10);
@@ -641,6 +722,7 @@ namespace Controllarr.Core.MetadataSource.Game
                         _logger?.Warn("Catalog sync HTTP {0} from {1} for {2} (attempt {3}/{4})", response.StatusCode, url, platformName, attempt, maxAttempts);
                         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                         {
+                            RecordHostSuccess(hostKey);
                             break;
                         }
                     }
@@ -648,6 +730,7 @@ namespace Controllarr.Core.MetadataSource.Game
                 catch (Exception ex)
                 {
                     lastEx = ex;
+                    timedOutOrAborted = true;
                     _logger?.Warn(ex, "Catalog sync failed fetching {0} for {1} (attempt {2}/{3})", url, platformName, attempt, maxAttempts);
                 }
 
@@ -655,6 +738,11 @@ namespace Controllarr.Core.MetadataSource.Game
                 {
                     System.Threading.Thread.Sleep(TimeSpan.FromMilliseconds(RemoteFetchRetryBaseDelay.TotalMilliseconds * attempt));
                 }
+            }
+
+            if (timedOutOrAborted)
+            {
+                RecordHostFailure(hostKey, parsedUri?.Host ?? url);
             }
 
             if (lastEx != null)

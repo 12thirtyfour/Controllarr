@@ -63,7 +63,41 @@ vi.mock('Settings/General/useGeneralSettings', () => ({
     saveError: null,
     hasPendingChanges: false,
     saveSettings: mockSaveGeneralSettings,
+    saveSettingsAsync: vi.fn().mockResolvedValue({}),
     updateSetting: vi.fn(),
+  }),
+}));
+
+vi.mock('Settings/MediaManagement/Naming/useNamingSettings', () => ({
+  useManageNamingSettings: () => ({
+    settings: {
+      renameGames: { value: true, errors: [], warnings: [] },
+    },
+    hasPendingChanges: false,
+    isSaving: false,
+    saveSettings: vi.fn(),
+    updateSetting: vi.fn(),
+  }),
+}));
+
+vi.mock('Settings/Indexers/useIndexers', () => ({
+  useIndexers: () => ({ data: [] }),
+  useIndexerSchema: () => ({ schema: [] }),
+}));
+
+vi.mock('Settings/useProviderSettings', () => ({
+  useSaveProviderSettings: () => ({
+    save: mockSaveIaIndexer,
+    isSaving: false,
+  }),
+}));
+
+vi.mock('Helpers/Hooks/useApiQuery', () => ({
+  default: () => ({
+    data: undefined,
+    isFetching: false,
+    isFetched: true,
+    error: null,
   }),
 }));
 
@@ -82,6 +116,7 @@ vi.mock('RootFolder/useRootFolders', () => ({
   }),
   useAddRootFolder: () => ({
     addRootFolder: mockAddRootFolder,
+    addRootFolderAsync: vi.fn().mockResolvedValue({}),
     isAdding: false,
     addError: null,
   }),
@@ -211,14 +246,14 @@ describe('SetupWizardModalContent', () => {
 
     expect(
       screen.getByText(
-        /SetupWizardHeader.*"step":1.*"title":"SetupWizardStepSecurity"/
+        /Controllarr Setup Wizard — Step 1 of 7: Security & Access/i
       )
     ).toBeInTheDocument();
     const nextButton = screen.getByRole('button', { name: /SaveAndNext/i });
     expect(nextButton).toBeDisabled();
   });
 
-  it('walks through all 3 steps and persists setupWizardCompleted', () => {
+  it('walks through all 7 steps and persists setupWizardCompleted', () => {
     const onModalClose = vi.fn();
 
     render(
@@ -234,21 +269,51 @@ describe('SetupWizardModalContent', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
     expect(
       screen.getByText(
-        /SetupWizardHeader.*"step":2.*"title":"SetupWizardStepLibrary"/
+        /Controllarr Setup Wizard — Step 2 of 7: Library & Renaming/i
       )
     ).toBeInTheDocument();
     expect(
       screen.getByText(/SetupWizardFreeSpace.*"freeSpace":"1 GiB"/)
     ).toBeInTheDocument();
 
-    // Step 2 -> Step 3
+    // Step 2 -> Step 3 (Internet Archive Keys)
     fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
     expect(
       screen.getByText(
-        /SetupWizardHeader.*"step":3.*"title":"SetupWizardStepSmartImport"/
+        /Controllarr Setup Wizard — Step 3 of 7: Internet Archive Keys/i
+      )
+    ).toBeInTheDocument();
+
+    // Step 3 -> Step 4 (Preferred Archives)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    expect(
+      screen.getByText(
+        /Controllarr Setup Wizard — Step 4 of 7: Preferred Archives/i
+      )
+    ).toBeInTheDocument();
+
+    // Step 4 -> Step 5 (Metadata Scrapers)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    expect(
+      screen.getByText(
+        /Controllarr Setup Wizard — Step 5 of 7: Metadata Scrapers/i
+      )
+    ).toBeInTheDocument();
+
+    // Step 5 -> Step 6 (Import Library)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    expect(
+      screen.getByText(
+        /Controllarr Setup Wizard — Step 6 of 7: Import Library/i
       )
     ).toBeInTheDocument();
     expect(screen.getByLabelText('importFolderPath')).toBeInTheDocument();
+
+    // Step 6 -> Step 7 (Summary)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    expect(
+      screen.getByText(/Controllarr Setup Wizard — Step 7 of 7: Summary/i)
+    ).toBeInTheDocument();
 
     // Finish & Add Your First Platform
     fireEvent.click(
@@ -261,7 +326,7 @@ describe('SetupWizardModalContent', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/add/new');
   });
 
-  it('persists consoleRegion on Step 2 and supports jumping to indexers on Step 3', () => {
+  it('persists consoleRegion on Step 2 and supports jumping to indexers on Step 7', () => {
     const onModalClose = vi.fn();
 
     render(
@@ -286,13 +351,17 @@ describe('SetupWizardModalContent', () => {
     );
     expect(mockSaveUiSettings).toHaveBeenCalledWith({ consoleRegion: 'JP' });
 
-    // Step 2 -> Step 3
+    // Skip to Step 7 (Summary)
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
     fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
 
-    // Quick-action shortcut to Indexers / Internet Archive / Prowlarr Sync
+    // Quick-action shortcut to Indexers / Prowlarr Sync
     fireEvent.click(
       screen.getByRole('button', {
-        name: /Configure Indexers \/ Internet Archive \/ Prowlarr Sync/i,
+        name: /Configure Indexers \/ Prowlarr Sync/i,
       })
     );
     expect(mockSaveUiSettings).toHaveBeenCalledWith({

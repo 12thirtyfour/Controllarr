@@ -63,6 +63,13 @@ function RetroAchievementsSettings() {
       window.localStorage.setItem(STORAGE_USERNAME_KEY, savedUser);
       window.localStorage.setItem(STORAGE_APIKEY_KEY, savedKey);
       setValidationStatus('valid');
+    } else {
+      setUsername('');
+      setWebApiKey('');
+      window.localStorage.removeItem(STORAGE_USERNAME_KEY);
+      window.localStorage.removeItem(STORAGE_APIKEY_KEY);
+      invalidateRetroAchievementsCache();
+      setValidationStatus('idle');
     }
   }, [savedCredentials]);
 

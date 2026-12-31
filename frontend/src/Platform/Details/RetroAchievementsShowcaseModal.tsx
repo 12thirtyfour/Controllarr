@@ -87,7 +87,7 @@ function RetroAchievementsShowcaseModal({
     }
 
     const storedUsername =
-      window.localStorage.getItem('controllarr_ra_username') || 'PlayerOne';
+      window.localStorage.getItem('controllarr_ra_username') || '';
 
     fetchProgress({
       username: storedUsername,

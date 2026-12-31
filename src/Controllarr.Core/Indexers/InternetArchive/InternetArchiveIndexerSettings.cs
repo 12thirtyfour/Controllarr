@@ -23,7 +23,11 @@ namespace Controllarr.Core.Indexers.InternetArchive
         public InternetArchiveIndexerSettings()
         {
             BaseUrl = "https://archive.org";
-            PrimaryArchiveUrls = new[] { "https://archive.org/details/htgdb-gamepacks" };
+            PrimaryArchiveUrls = new[]
+            {
+                "https://archive.org/details/htgdb-gamepacks",
+                "https://archive.org/details/ni-roms"
+            };
             S3AccessKey = string.Empty;
             S3SecretKey = string.Empty;
             MultiLanguages = Array.Empty<int>();
