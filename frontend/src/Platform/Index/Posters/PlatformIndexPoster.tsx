@@ -15,7 +15,6 @@ import { Statistics } from 'Platform/Platform';
 import { usePlatformPosterOptions } from 'Platform/platformOptionsStore';
 import PlatformPoster from 'Platform/PlatformPoster';
 import { useToggleSeriesMonitored } from 'Platform/usePlatform';
-import { usePlatformRetroAchievementsMastery } from 'Platform/useRetroAchievementsSummary';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import translate from 'Utilities/String/translate';
 import usePlatformIndexItem from '../usePlatformIndexItem';
@@ -98,11 +97,6 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
   const onDeletePlatformModalClose = useCallback(() => {
     setIsDeletePlatformModalOpen(false);
   }, [setIsDeletePlatformModalOpen]);
-
-  const raMastery = usePlatformRetroAchievementsMastery(
-    series?.title ?? '',
-    series?.titleSlug ?? ''
-  );
 
   if (!series) {
     return null;
@@ -221,14 +215,6 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
       {showTitle ? (
         <div className={styles.title} title={title}>
           {title}
-          {raMastery ? (
-            <span
-              title={`RetroAchievements: ${raMastery.earned}/${raMastery.total} achievements • ${raMastery.masteredGames}/${raMastery.totalGames} games mastered`}
-            >
-              {' '}
-              ({raMastery.percent}% RA)
-            </span>
-          ) : null}
         </div>
       ) : null}
 

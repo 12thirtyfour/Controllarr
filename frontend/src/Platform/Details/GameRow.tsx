@@ -176,13 +176,24 @@ function GameRow({
         if (name === 'monitored') {
           return (
             <TableRowCell key={name} className={styles.monitored}>
-              <MonitorToggleButton
-                monitored={monitored}
-                isDisabled={false}
-                isSaving={isSaving}
-                size={14}
-                onPress={handleMonitorGamePress}
-              />
+              {romFileId ? (
+                <IconButton
+                  iconClassName={styles.playIcon}
+                  name={icons.PLAY}
+                  size={14}
+                  title="Play Now"
+                  aria-label="Play Now"
+                  onPress={handlePlayPress}
+                />
+              ) : (
+                <MonitorToggleButton
+                  monitored={monitored}
+                  isDisabled={false}
+                  isSaving={isSaving}
+                  size={14}
+                  onPress={handleMonitorGamePress}
+                />
+              )}
             </TableRowCell>
           );
         }
@@ -352,16 +363,6 @@ function GameRow({
                 romFileId={romFileId}
                 gameEntity="games"
               />
-              {romFileId ? (
-                <IconButton
-                  iconClassName={styles.playIcon}
-                  name={icons.QUICK}
-                  size={16}
-                  title="Play Now"
-                  aria-label="Play Now"
-                  onPress={handlePlayPress}
-                />
-              ) : null}
               {isPatchCategory ? (
                 <IconButton
                   name={icons.EDIT}

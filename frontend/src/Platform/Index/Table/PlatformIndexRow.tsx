@@ -19,7 +19,6 @@ import PlatformBanner from 'Platform/PlatformBanner';
 import SeriesMovePending from 'Platform/PlatformMovePending';
 import { usePlatformTableOptions } from 'Platform/platformOptionsStore';
 import PlatformTitleLink from 'Platform/PlatformTitleLink';
-import { usePlatformRetroAchievementsMastery } from 'Platform/useRetroAchievementsSummary';
 import { SelectStateInputProps } from 'typings/props';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
@@ -64,10 +63,6 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
 
   const { series, isRefreshingSeries, isSearchingSeries } =
     usePlatformIndexItem(platformId);
-  const raMastery = usePlatformRetroAchievementsMastery(
-    series?.title,
-    series?.titleSlug
-  );
 
   const { showBanners, showSearchAction } = usePlatformTableOptions();
 
@@ -213,17 +208,7 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
                   ) : null}
                 </Link>
               ) : (
-                <span>
-                  <PlatformTitleLink titleSlug={titleSlug} title={title} />
-                  {raMastery ? (
-                    <span
-                      title={`RetroAchievements: ${raMastery.earned}/${raMastery.total} achievements • ${raMastery.masteredGames}/${raMastery.totalGames} games mastered`}
-                    >
-                      {' '}
-                      ({raMastery.percent}% RA)
-                    </span>
-                  ) : null}
-                </span>
+                <PlatformTitleLink titleSlug={titleSlug} title={title} />
               )}
             </VirtualTableRowCell>
           );

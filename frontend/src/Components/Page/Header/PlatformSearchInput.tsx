@@ -407,7 +407,7 @@ function PlatformSearchInput() {
                 onMouseDown={handlePlayGameMouseDown}
                 onClick={handlePlayGameButtonClick}
               >
-                <Icon name={icons.QUICK} size={10} />
+                <Icon name={icons.PLAY} size={10} />
                 Play
               </button>
             ) : null}
