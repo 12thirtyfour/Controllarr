@@ -130,7 +130,9 @@ jobs:
             latest=false
           tags: |
             type=raw,value=${{ inputs.release_version }}
-            type=raw,value=latest
+            type=semver,pattern={{major}}.{{minor}},value=v${{ inputs.release_version }},enable=${{ !inputs.prerelease }}
+            type=semver,pattern={{major}},value=v${{ inputs.release_version }},enable=${{ !inputs.prerelease }}
+            type=raw,value=latest,enable=${{ !inputs.prerelease }}
 
       - name: Build and push ${{ matrix.platform }} image by digest
         id: build
@@ -143,6 +145,7 @@ jobs:
           build-args: |
             BRANCH=${{ inputs.branch }}
             VERSION=${{ inputs.version }}
+            REVISION=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.arch_slug }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch_slug }}
 
@@ -194,7 +197,9 @@ jobs:
             latest=false
           tags: |
             type=raw,value=${{ inputs.release_version }}
-            type=raw,value=latest
+            type=semver,pattern={{major}}.{{minor}},value=v${{ inputs.release_version }},enable=${{ !inputs.prerelease }}
+            type=semver,pattern={{major}},value=v${{ inputs.release_version }},enable=${{ !inputs.prerelease }}
+            type=raw,value=latest,enable=${{ !inputs.prerelease }}
 
       - name: Create multi-arch manifest list
         run: |

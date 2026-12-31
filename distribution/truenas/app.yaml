@@ -1,0 +1,33 @@
+app_version: 1.0.0
+categories:
+  - media
+description: Controllarr is an automated console ROM and game library manager for Usenet, BitTorrent, and Internet Archive users.
+home: https://github.com/12thirtyfour/Controllarr
+icon: https://raw.githubusercontent.com/12thirtyfour/Controllarr/main/Logo/256.png
+keywords:
+  - rom
+  - games
+  - emulation
+  - retro
+  - no-intro
+  - redump
+  - htgdb
+maintainers:
+  - email: maintainers@controllarr.dev
+    name: Team Controllarr
+    url: https://github.com/12thirtyfour/Controllarr
+name: controllarr
+run_as_context:
+  - description: Controllarr runs as the configured non-root UID/GID (default 568:568 apps user).
+    gid: 568
+    group_name: apps
+    uid: 568
+    user_name: apps
+screenshots: []
+sources:
+  - https://github.com/12thirtyfour/Controllarr
+  - https://ghcr.io/12thirtyfour/controllarr
+title: Controllarr
+train: community
+version: 1.0.0
+host_mounts: []

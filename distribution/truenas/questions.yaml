@@ -1,0 +1,131 @@
+groups:
+  - name: Controllarr Configuration
+    description: Configure timezone and user context for Controllarr
+  - name: Networking
+    description: Configure Controllarr Web UI networking
+  - name: Storage
+    description: Configure persistent storage for configuration, ROM library, and downloads
+  - name: Resources
+    description: Configure CPU and memory limits
+
+questions:
+  - variable: TZ
+    label: Timezone
+    group: Controllarr Configuration
+    schema:
+      type: string
+      default: UTC
+      required: true
+
+  - variable: run_as_user
+    label: Run As User ID (UID)
+    group: Controllarr Configuration
+    schema:
+      type: int
+      default: 568
+      min: 1
+      required: true
+
+  - variable: run_as_group
+    label: Run As Group ID (GID)
+    group: Controllarr Configuration
+    schema:
+      type: int
+      default: 568
+      min: 1
+      required: true
+
+  - variable: web_port
+    label: Web UI Port
+    group: Networking
+    schema:
+      type: int
+      default: 7050
+      min: 1025
+      max: 65535
+      required: true
+
+  - variable: config_storage
+    label: Config Storage
+    group: Storage
+    schema:
+      type: dict
+      attrs:
+        - variable: type
+          label: Storage Type
+          schema:
+            type: string
+            default: ix_volume
+            enum:
+              - value: ix_volume
+                description: iX Volume (auto-managed dataset)
+              - value: host_path
+                description: Host Path
+        - variable: host_path
+          label: Host Path
+          schema:
+            type: hostpath
+            show_if: [["type", "=", "host_path"]]
+
+  - variable: roms_storage
+    label: ROMs Library Storage
+    group: Storage
+    schema:
+      type: dict
+      attrs:
+        - variable: type
+          label: Storage Type
+          schema:
+            type: string
+            default: ix_volume
+            enum:
+              - value: ix_volume
+                description: iX Volume
+              - value: host_path
+                description: Host Path
+        - variable: host_path
+          label: Host Path
+          schema:
+            type: hostpath
+            show_if: [["type", "=", "host_path"]]
+
+  - variable: downloads_storage
+    label: Downloads Storage
+    group: Storage
+    schema:
+      type: dict
+      attrs:
+        - variable: type
+          label: Storage Type
+          schema:
+            type: string
+            default: ix_volume
+            enum:
+              - value: ix_volume
+                description: iX Volume
+              - value: host_path
+                description: Host Path
+        - variable: host_path
+          label: Host Path
+          schema:
+            type: hostpath
+            show_if: [["type", "=", "host_path"]]
+
+  - variable: resources
+    label: Resources
+    group: Resources
+    schema:
+      type: dict
+      attrs:
+        - variable: cpus
+          label: CPU Limit
+          schema:
+            type: int
+            default: 4
+            min: 1
+        - variable: memory
+          label: Memory Limit (MB)
+          schema:
+            type: int
+            default: 4096
+            min: 512

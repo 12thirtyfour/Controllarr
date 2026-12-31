@@ -5,11 +5,12 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BRANCH: develop
-        VERSION: 5.0.0.0
+        BRANCH: main
+        VERSION: 1.0.0.0
     container_name: controllarr
     environment:
-      # TrueNAS SCALE default apps UID/GID is 568:568 (standard Linux host user is typically 1000:1000)
+      # Generic Docker (standard Linux host): use PUID=1000 / PGID=1000 (or your host user's UID/GID)
+      # TrueNAS SCALE: default apps user is PUID=568 / PGID=568
       - PUID=568
       - PGID=568
       - UMASK=002

@@ -21,8 +21,8 @@ RUN yarn build && chmod -R a+rX /src/_output/UI
 # ==============================================================================
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS backend-build
 ARG TARGETARCH
-ARG BRANCH=develop
-ARG VERSION=5.0.0.0
+ARG BRANCH=main
+ARG VERSION=1.0.0.0
 WORKDIR /src
 
 COPY global.json .editorconfig ./
@@ -30,7 +30,7 @@ COPY src ./src
 COPY Logo ./Logo
 COPY LICENSE.md ./
 
-RUN if [ -n "$VERSION" ] && [ "$VERSION" != "5.0.0.0" ]; then \
+RUN if [ -n "$VERSION" ]; then \
       sed -i "s|<AssemblyVersion>[0-9.*]\+</AssemblyVersion>|<AssemblyVersion>${VERSION}</AssemblyVersion>|g" src/Directory.Build.props src/Controllarr.Common/Controllarr.Common.csproj && \
       sed -i "s|<AssemblyConfiguration>[^<]\+</AssemblyConfiguration>|<AssemblyConfiguration>${BRANCH}</AssemblyConfiguration>|g" src/Directory.Build.props src/Controllarr.Common/Controllarr.Common.csproj; \
     fi
@@ -148,13 +148,20 @@ RUN mkdir -p /opt/disc-tools/bin /opt/disc-tools/lib /opt/disc-tools/wrappers &&
 # Stage 4: Production Runtime Image
 # ==============================================================================
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
-ARG BRANCH=develop
-ARG VERSION=5.0.0.0
+ARG BRANCH=main
+ARG VERSION=1.0.0.0
+ARG REVISION=""
+ARG CREATED=""
 
 LABEL org.opencontainers.image.title="Controllarr" \
       org.opencontainers.image.description="Automated ROM library manager and acquisition engine for retro and modern game consoles" \
       org.opencontainers.image.url="https://github.com/12thirtyfour/Controllarr" \
       org.opencontainers.image.source="https://github.com/12thirtyfour/Controllarr" \
+      org.opencontainers.image.documentation="https://github.com/12thirtyfour/Controllarr/wiki" \
+      org.opencontainers.image.vendor="Team Controllarr" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.created="${CREATED}" \
       org.opencontainers.image.licenses="GPL-3.0-only"
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -178,6 +185,7 @@ WORKDIR /app
 # - gosu: non-root PUID/PGID privilege drop in entrypoint
 # - libsqlite3-0: native SQLite library resolved by Controllarr
 # - 7zip: official upstream `7z` for .7z and multi-format archive extraction
+# - unrar-free: GPL-3.0 RAR extraction CLI for ToolchainStatus parity
 # - tzdata: timezone support even when running read-only / non-root on TrueNAS SCALE
 RUN apt-get update && apt-get install -y --no-install-recommends \
     7zip \
@@ -186,6 +194,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gosu \
     libsqlite3-0 \
     tzdata \
+    unrar-free \
+    && if ! command -v unrar >/dev/null 2>&1 && command -v unrar-free >/dev/null 2>&1; then \
+         ln -sf "$(command -v unrar-free)" /usr/local/bin/unrar; \
+       fi \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=tools-extract /opt/disc-tools/bin /opt/disc-tools/bin

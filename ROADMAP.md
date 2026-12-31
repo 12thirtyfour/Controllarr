@@ -6,17 +6,7 @@
 
 ## `v1.0.0` Release Readiness Roadmap
 
-### Phase A — Release & Security Blockers (P0)
-- Patch NuGet CVEs (`SixLabors.ImageSharp` `4.1.4`, `Microsoft.Bcl.Cryptography` `>= 10.0.5`) and re-enable NuGet vulnerability auditing (`NU1901`–`NU1904`) in `Directory.Build.props`.
-- Sterilize dead cloud/telemetry plumbing (`services.controllarr.dev` polling in `ServerSideNotificationService`, unused `Sentry` backend/frontend SDKs, and `stacktrace-js` if unused).
-- Fix broken localization watch path in `vite.config.ts` (`src/Controllarr.Core/Localization/Core`).
-- Clean all CI/packaging/installer `Sonarr` holdovers (`.github/workflows/build.yml`, `.github/actions/build/action.yml`, `package.sh`, `package/action.yml`, `test/action.yml`, `controllarr.iss`, `build.bat`, `Info.plist` + `controllarr.icns`, `install.sh`), add `yarn test` to CI, align `ubuntu-24.04`, and update fallback versions from `5.0.0.*` / `1.0.0-rc.4.5` to `1.0.0`.
-
-### Phase B — Docker & TrueNAS Community App Polish (P0)
-- Add semver GHCR tags (`1.0.0`, `1.0`, `1`, `latest`) and full OCI labels (`version`, `revision`, `created`, `documentation`) to `deploy.yml` / `Dockerfile`.
-- Pin exact upstream commit SHAs and SHA-256 checksums for `dolphin-tool`, `extract-xiso`, and `jagcd-tools` in `Dockerfile`, and align `unrar` / ARM64 `chdman` parity.
-- Update `docker-compose.yml` defaults to `BRANCH: main`, `VERSION: 1.0.0.0` and document both generic Docker (`PUID=1000`) and TrueNAS SCALE (`568:568`, `read_only: true`, `cap_drop: ALL`) deployments.
-- Verify hardened non-root `read_only: true` + `568:568` runtime boot and prepare `truenas/apps` Community App manifests (`app.yaml`, `questions.yaml`, `templates/docker-compose.yaml`, `app_readme.md`).
+> **Phase A** (CVE patching, dead cloud/Sentry sterilization, CI/installer `Sonarr` cleanup) and **Phase B** (Docker dual-mode/OCI/semver tags & TrueNAS SCALE Community App manifests) are complete and documented in [**CHANGELOG.md**](CHANGELOG.md).
 
 ### Phase C — Final Sonarr / NzbDrone / TV Scrub (P1)
 - Rename `NzbDrone*` core classes (`ControllarrValidationResult`, `ControllarrException`, `ControllarrLogger`, `ControllarrClientException`, etc.).
