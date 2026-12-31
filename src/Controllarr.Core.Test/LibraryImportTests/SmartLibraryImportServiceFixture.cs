@@ -438,5 +438,39 @@ namespace Controllarr.Core.Test.LibraryImportTests
                 q => q.Push(It.IsAny<SmartLibraryImportCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()),
                 Times.Exactly(2));
         }
+
+        [Test]
+        public void should_wait_for_active_dat_catalog_update_before_scanning_folder()
+        {
+            var intakeDir = Path.Combine(_tempDir, "intake_wait");
+            Directory.CreateDirectory(intakeDir);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.FolderExists(intakeDir)).Returns(true);
+            Mocker.GetMock<IDiskProvider>().Setup(d => d.GetFiles(intakeDir, true)).Returns(Array.Empty<string>());
+
+            var pollCount = 0;
+            Mocker.GetMock<IManageCommandQueue>()
+                .Setup(q => q.All())
+                .Returns(() =>
+                {
+                    pollCount++;
+                    return pollCount == 1
+                        ? new List<CommandModel>
+                        {
+                            new CommandModel
+                            {
+                                Id = 1,
+                                Name = "UpdateDatCatalogs",
+                                Status = CommandStatus.Started
+                            }
+                        }
+                        : new List<CommandModel>();
+                });
+
+            var result = Subject.ScanFolder(intakeDir);
+
+            result.Should().NotBeNull();
+            pollCount.Should().BeGreaterThanOrEqualTo(2);
+            Mocker.GetMock<IDiskProvider>().Verify(d => d.GetFiles(intakeDir, true), Times.Once());
+        }
     }
 }

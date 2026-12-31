@@ -8,6 +8,8 @@ using System.Threading;
 using Controllarr.Common.Disk;
 using Controllarr.Common.EnsureThat;
 using Controllarr.Common.Instrumentation.Extensions;
+using Controllarr.Core.Dat;
+using Controllarr.Core.Dat.Commands;
 using Controllarr.Core.MediaFiles.Archive;
 using Controllarr.Core.MediaFiles.Commands;
 using Controllarr.Core.MediaFiles.Disc;
@@ -289,11 +291,59 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             }
         }
 
+        private void WaitForActiveDatCatalogUpdate(
+            SmartImportJobRecord jobRecord,
+            string resumeMessage,
+            CancellationToken cancellationToken)
+        {
+            var loggedWait = false;
+            while (IsDatCatalogUpdateActive())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!loggedWait)
+                {
+                    loggedWait = true;
+                    const string waitMessage = "Waiting for DAT catalog databases to finish updating...";
+                    jobRecord?.SetState(SmartImportJobState.Queued, waitMessage);
+                    _logger?.ProgressInfo(waitMessage);
+                }
+
+                if (cancellationToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(2)))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+            }
+
+            if (loggedWait)
+            {
+                jobRecord?.SetState(SmartImportJobState.Scanning, resumeMessage);
+                _logger?.ProgressInfo(resumeMessage);
+            }
+        }
+
+        private bool IsDatCatalogUpdateActive()
+        {
+            if (DatCatalogUpdateService.IsUpdating)
+            {
+                return true;
+            }
+
+            var commands = _commandQueueManager?.All();
+            return commands != null && commands.Any(c =>
+                c != null &&
+                (c.Status == CommandStatus.Queued || c.Status == CommandStatus.Started) &&
+                (c.Body is UpdateDatCatalogsCommand ||
+                 string.Equals(c.Name, "UpdateDatCatalogs", StringComparison.OrdinalIgnoreCase)));
+        }
+
         private SmartImportScanResult ScanFolderCore(
             string folderPath,
             SmartImportJobRecord jobRecord,
             CancellationToken cancellationToken)
         {
+            WaitForActiveDatCatalogUpdate(jobRecord, "Scanning folder...", cancellationToken);
+
             var lastProgressLogUtc = DateTime.MinValue;
             var processed = 0;
 
@@ -336,6 +386,8 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
             {
                 return result;
             }
+
+            WaitForActiveDatCatalogUpdate(jobRecord, "Scanning and importing verified ROMs...", cancellationToken);
 
             var selectedSet = request.FilePaths != null && request.FilePaths.Count > 0
                 ? new HashSet<string>(request.FilePaths, StringComparer.OrdinalIgnoreCase)
