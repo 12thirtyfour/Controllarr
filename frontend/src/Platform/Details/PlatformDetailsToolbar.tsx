@@ -263,9 +263,7 @@ function PlatformDetailsToolbar({
         id="expand-all"
         priority={2}
         groupId="right"
-        label={
-          allExpanded ? translate('CollapseAll') : translate('ExpandAll')
-        }
+        label={allExpanded ? translate('CollapseAll') : translate('ExpandAll')}
         iconName={expandIcon}
         onPress={onExpandAllPress}
       />

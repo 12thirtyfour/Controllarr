@@ -13,7 +13,6 @@ import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import { inputTypes, kinds, sizes } from 'Helpers/Props';
 import { InputChanged } from 'typings/inputs';
 import DatVerificationMatrixRow from './DatVerificationMatrixRow';
-import styles from './MetadataSettings.module.css';
 import {
   DatCatalogSyncResult,
   DatImportRequest,
@@ -21,6 +20,7 @@ import {
   DatVerificationEntrySample,
   DatVerificationMatrix,
 } from './MetadataSettingsTypes';
+import styles from './MetadataSettings.module.css';
 
 function DatVerificationMatrixSection() {
   const [datServerPath, setDatServerPath] = useState('');
@@ -263,8 +263,8 @@ function DatVerificationMatrixSection() {
             type="file"
             accept=".dat,.xml,.txt,.smdb"
             disabled={isImportingDat}
-            onChange={handleLocalFileChange}
             style={{ display: 'none' }}
+            onChange={handleLocalFileChange}
           />
           <span>
             {isImportingDat
@@ -455,9 +455,8 @@ function DatVerificationMatrixSection() {
               </Alert>
             )}
           </>
-        ) : isLoadingMatrix ? (
-          <LoadingIndicator />
         ) : null}
+        {!verificationMatrix && isLoadingMatrix ? <LoadingIndicator /> : null}
       </div>
     </FieldSet>
   );

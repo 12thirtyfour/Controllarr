@@ -76,9 +76,7 @@ function AddNewPlatformSearchResult({
   }
 
   return (
-    <div
-      className={styles.searchResult}
-    >
+    <div className={styles.searchResult}>
       <Link
         className={styles.underlay}
         aria-label={

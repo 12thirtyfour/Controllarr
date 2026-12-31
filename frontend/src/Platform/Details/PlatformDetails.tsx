@@ -56,7 +56,6 @@ import LibraryTriageDrawer, {
   LibraryTriageScanResult,
 } from './LibraryTriageDrawer';
 import PlatformBiosSection from './PlatformBiosSection';
-import styles from './PlatformDetails.module.css';
 import PlatformDetailsHero from './PlatformDetailsHero';
 import PlatformDetailsProvider from './PlatformDetailsProvider';
 import PlatformDetailsRegion, {
@@ -67,6 +66,7 @@ import PlatformDetailsToolbar from './PlatformDetailsToolbar';
 import { ExpandedState, isDiscBasedPlatform } from './platformDetailsUtils';
 import PlatformFilterBar from './PlatformFilterBar';
 import RetroAchievementsShowcaseModal from './RetroAchievementsShowcaseModal';
+import styles from './PlatformDetails.module.css';
 
 interface PlatformDetailsProps {
   platformId: number;
@@ -296,6 +296,7 @@ function PlatformDetails({ platformId }: PlatformDetailsProps) {
           typeof item.category === 'string'
             ? item.category.trim().toLowerCase()
             : item.category;
+
         if (
           cat === 'unverified' ||
           cat === 'corrupt' ||

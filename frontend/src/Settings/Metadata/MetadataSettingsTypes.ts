@@ -262,7 +262,9 @@ export function loadLocalMetadataSettings(): UnifiedMetadataSettings {
   }
 }
 
-export function getEnabledAssetLabels(scraper: MetadataScraperConfig): string[] {
+export function getEnabledAssetLabels(
+  scraper: MetadataScraperConfig
+): string[] {
   const labels: string[] = [];
 
   if (scraper.publishingMetadata) {
@@ -303,11 +305,14 @@ export function getEnabledAssetLabels(scraper: MetadataScraperConfig): string[] 
 export function formatCooldownDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
+
   if (hours > 0) {
     return `${hours}h ${minutes}m`;
   }
+
   if (minutes > 0) {
     return `${minutes}m`;
   }
+
   return `${totalSeconds}s`;
 }

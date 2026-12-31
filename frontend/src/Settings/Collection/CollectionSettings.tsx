@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   parseHiddenRegions,
   serializeHiddenRegions,
@@ -16,8 +22,8 @@ import SelectInput, { SelectInputOption } from 'Components/Form/SelectInput';
 import Link from 'Components/Link/Link';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageHeading from 'Components/Page/PageHeading';
-import { inputTypes, sizes } from 'Helpers/Props';
 import usePrevious from 'Helpers/Hooks/usePrevious';
+import { inputTypes, sizes } from 'Helpers/Props';
 import RegionOrderingSection from 'Settings/Collection/RegionOrderingSection';
 import { useManageMediaManagementSettings } from 'Settings/MediaManagement/useMediaManagementSettings';
 import settingsStyles from 'Settings/Settings.module.css';
@@ -105,6 +111,7 @@ function CollectionSettings() {
     }
 
     const raw = mediaSettings.collectionPreferencesJson?.value;
+
     if (!raw) {
       return;
     }
@@ -484,7 +491,9 @@ function CollectionSettings() {
               </FormRow>
 
               <FormRow size={sizes.MEDIUM}>
-                <FormLabel>Track Aftermarket &amp; Homebrew by Default</FormLabel>
+                <FormLabel>
+                  Track Aftermarket &amp; Homebrew by Default
+                </FormLabel>
                 <FormInputHelpText text="Include modern aftermarket indie and community homebrew releases when adding a new platform" />
                 <FormInput
                   type={inputTypes.CHECK}

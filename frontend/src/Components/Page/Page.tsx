@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { setDefaultTimeZone } from 'Utilities/Date/dateUtils';
 import { saveDimensions, useAppValue } from 'App/appStore';
 import AppUpdatedModal from 'App/AppUpdatedModal';
 import ConnectionLostModal from 'App/ConnectionLostModal';
@@ -8,6 +7,7 @@ import SetupWizardModal from 'FirstRun/SetupWizardModal';
 import useAppPage from 'Helpers/Hooks/useAppPage';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { useSystemStatusData } from 'System/Status/useSystemStatus';
+import { setDefaultTimeZone } from 'Utilities/Date/dateUtils';
 import ErrorPage from './ErrorPage';
 import PageHeader from './Header/PageHeader';
 import LoadingPage from './LoadingPage';

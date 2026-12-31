@@ -81,7 +81,11 @@ vi.mock('Platform/Search/RegionInteractiveSearchModal', () => ({
 }));
 
 vi.mock('./GameRow', () => ({
-  default: ({ title }: { title: string }) => <tr><td>{title}</td></tr>,
+  default: ({ title }: { title: string }) => (
+    <tr>
+      <td>{title}</td>
+    </tr>
+  ),
 }));
 
 describe('PlatformDetailsRegion', () => {
@@ -99,7 +103,6 @@ describe('PlatformDetailsRegion', () => {
           regionNumber={1}
           title="USA"
           isExpanded={false}
-          onExpandPress={onExpandPress}
           statistics={{
             seasonCount: 1,
             romFileCount: 1,
@@ -112,6 +115,7 @@ describe('PlatformDetailsRegion', () => {
             releaseTypes: [],
             romFileQualities: [],
           }}
+          onExpandPress={onExpandPress}
         />
       </QueryClientProvider>
     );

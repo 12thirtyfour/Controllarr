@@ -158,6 +158,10 @@ function BlocklistContent() {
     setIsTableOptionsModalOpen(false);
   }, []);
 
+  const handleRefreshPress = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
   useEffect(() => {
     const repopulate = () => {
       refetch();
@@ -180,7 +184,7 @@ function BlocklistContent() {
           label={translate('Refresh')}
           iconName={icons.REFRESH}
           isSpinning={isFetching && !isLoading}
-          onPress={() => refetch()}
+          onPress={handleRefreshPress}
         />
 
         <ToolbarItem

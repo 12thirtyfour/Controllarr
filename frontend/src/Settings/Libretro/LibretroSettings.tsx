@@ -511,7 +511,11 @@ interface FileSystemLookupResponse {
 }
 
 function normalizePathForCompare(value: string): string {
-  return value.trim().replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
+  return value
+    .trim()
+    .replace(/[\\/]+$/, '')
+    .replace(/\\/g, '/')
+    .toLowerCase();
 }
 
 async function verifyServerPath(
@@ -666,6 +670,7 @@ function LibretroSettings() {
         ...prev,
         [name]: value ?? '',
       }));
+
       if (
         name === 'retroArchExecutablePath' ||
         name === 'libretroCoresDirectory' ||
@@ -682,6 +687,7 @@ function LibretroSettings() {
           return next;
         });
       }
+
       setHasPendingChanges(true);
       setSavedNotice(false);
     },

@@ -22,7 +22,7 @@ export const useSaveSettings = <T extends object>(
 ) => {
   const queryClient = useQueryClient();
 
-  const { mutate, isPending, error } = useApiMutation<T, T>({
+  const { mutate, mutateAsync, isPending, error } = useApiMutation<T, T>({
     path,
     method: 'PUT',
     mutationOptions: {
@@ -35,6 +35,7 @@ export const useSaveSettings = <T extends object>(
 
   return {
     save: mutate,
+    saveAsync: mutateAsync,
     isSaving: isPending,
     saveError: error,
   };
@@ -45,7 +46,7 @@ export const useManageSettings = <T extends object>(path: string) => {
   const { pendingChanges, setPendingChange, clearPendingChanges } =
     usePendingChangesStore<T>({});
 
-  const { save, isSaving, saveError } = useSaveSettings<T>(
+  const { save, saveAsync, isSaving, saveError } = useSaveSettings<T>(
     path,
     clearPendingChanges
   );
@@ -75,6 +76,15 @@ export const useManageSettings = <T extends object>(path: string) => {
     save(updatedSettings);
   }, [data, changedValues, save]);
 
+  const saveSettingsAsync = useCallback(() => {
+    const updatedSettings = {
+      ...data,
+      ...changedValues,
+    };
+
+    return saveAsync(updatedSettings);
+  }, [data, changedValues, saveAsync]);
+
   const updateSetting = useCallback(
     <K extends keyof T>(key: K, value: T[K]) => {
       setPendingChange(key, value);
@@ -86,6 +96,7 @@ export const useManageSettings = <T extends object>(path: string) => {
     ...settings,
     updateSetting,
     saveSettings,
+    saveSettingsAsync,
     isFetching,
     isFetched,
     isSaving,

@@ -264,9 +264,7 @@ function buildDryRunFolders(
   const rawRoot = targetMountPath.trim();
   const isWindowsRoot = /^[a-zA-Z]:/.test(rawRoot) || rawRoot.includes('\\');
   const sep = isWindowsRoot ? '\\' : '/';
-  const rootPrefix = rawRoot
-    ? rawRoot.replace(/[\\/]+$/, '')
-    : '<SD_ROOT>';
+  const rootPrefix = rawRoot ? rawRoot.replace(/[\\/]+$/, '') : '<SD_ROOT>';
 
   const joinPath = (...parts: string[]) =>
     [rootPrefix, ...parts.filter(Boolean)].join(sep);
@@ -279,9 +277,10 @@ function buildDryRunFolders(
 
   platforms.forEach(({ platform, fileCount, sizeBytes }) => {
     const slugKey = resolveKey(platform);
-    const sizeNote =
-      sizeBytes > 0 ? `, ~${formatBytes(sizeBytes)}` : '';
-    const countNote = `(${fileCount} ${fileCount === 1 ? 'ROM' : 'ROMs'}${sizeNote})`;
+    const sizeNote = sizeBytes > 0 ? `, ~${formatBytes(sizeBytes)}` : '';
+    const countNote = `(${fileCount} ${
+      fileCount === 1 ? 'ROM' : 'ROMs'
+    }${sizeNote})`;
 
     let romFolder = '';
     let saveFolder = '';
@@ -290,23 +289,35 @@ function buildDryRunFolders(
       case '0':
       case 'onionos':
       case '10':
+
+      // falls through
       case 'garlicos': {
-        const sys = ONION_SYSTEM_MAP[slugKey] ?? platform.titleSlug.toUpperCase();
+        const sys =
+          ONION_SYSTEM_MAP[slugKey] ?? platform.titleSlug.toUpperCase();
         romFolder = joinPath('Roms', sys);
+
         if (includeSaves) {
           saveFolder = joinPath('Saves', 'CurrentProfile', 'saves', sys);
         }
+
         break;
       }
+
       case '1':
+
+      // falls through
       case 'analoguepocket': {
-        const core = POCKET_CORE_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
+        const core =
+          POCKET_CORE_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
         romFolder = joinPath('Assets', core, 'common', '<A-F|G-M|N-S|T-Z>');
+
         if (includeSaves) {
           saveFolder = joinPath('Saves', core, 'common');
         }
+
         break;
       }
+
       case '2':
       case 'everdrive':
         romFolder = joinPath(platform.title, '<A-F|G-M|N-S|T-Z>');
@@ -324,41 +335,58 @@ function buildDryRunFolders(
         romFolder = joinPath('Games', '<A-F|G-M|N-S|T-Z>');
         break;
       case '6':
+
+      // falls through
       case 'mister': {
         const core = MISTER_CORE_MAP[slugKey] ?? platform.title;
         romFolder = joinPath('games', core, '<A-F|G-M|N-S|T-Z>');
+
         if (includeSaves) {
           saveFolder = joinPath('saves', core);
         }
+
         break;
       }
+
       case '7':
       case 'retroarch':
         romFolder = joinPath('downloads', platform.title);
+
         if (includeSaves) {
           saveFolder = joinPath('saves', platform.title);
         }
+
         break;
       case '8':
       case 'batocera':
       case '11':
+
+      // falls through
       case 'arkos': {
         const esSlug = ES_SLUG_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
         romFolder = joinPath('roms', esSlug);
+
         if (includeSaves) {
           saveFolder = joinPath('saves', esSlug);
         }
+
         break;
       }
+
       case '9':
+
+      // falls through
       case 'emulationstation': {
         const esSlug = ES_SLUG_MAP[slugKey] ?? platform.titleSlug.toLowerCase();
         romFolder = joinPath('ROMs', esSlug);
+
         if (includeSaves) {
           saveFolder = joinPath('saves', esSlug);
         }
+
         break;
       }
+
       case '12':
       case 'twilightmenu':
         romFolder = joinPath('roms', 'nds', '<A-F|G-M|N-S|T-Z>');
@@ -385,6 +413,7 @@ function buildDryRunFolders(
     }
 
     lines.push(`${romFolder}${sep}  ${countNote}`);
+
     if (saveFolder) {
       lines.push(`  └─ ${saveFolder}${sep}  (Converted Saves)`);
     }
@@ -395,7 +424,12 @@ function buildDryRunFolders(
       lines.push(`${joinPath('games', '<Core>', 'boot.rom')}  (Verified BIOS)`);
     } else if (profileKey === '7' || profileKey === 'retroarch') {
       lines.push(`${joinPath('system')}${sep}  (Verified BIOS)`);
-    } else if (profileKey === '8' || profileKey === 'batocera' || profileKey === '11' || profileKey === 'arkos') {
+    } else if (
+      profileKey === '8' ||
+      profileKey === 'batocera' ||
+      profileKey === '11' ||
+      profileKey === 'arkos'
+    ) {
       lines.push(`${joinPath('bios')}${sep}  (Verified BIOS)`);
     } else {
       lines.push(`${joinPath('BIOS')}${sep}  (Verified BIOS)`);
@@ -594,9 +628,11 @@ function ExportToSdPage() {
       setSelectedPlatformIds(
         nextProfile ? nextProfile.platforms.map((p) => p.id) : []
       );
+
       if (nextProfile && !nextProfile.supportsZipPerRom) {
         setUseCartridgeCompression(false);
       }
+
       if (
         nextProfile &&
         !nextProfile.supportsChdForOpticalDiscs &&
@@ -738,6 +774,7 @@ function ExportToSdPage() {
 
   const matchedTargetSpace = useMemo(() => {
     const normalizedTarget = normalizeMountPath(targetMountPath);
+
     if (!normalizedTarget) {
       return null;
     }
@@ -777,19 +814,18 @@ function ExportToSdPage() {
 
     for (const candidate of candidates) {
       const normCandidate = normalizeMountPath(candidate.path);
-      if (!normCandidate) {
-        continue;
-      }
 
-      const isMatch =
-        normalizedTarget === normCandidate ||
-        normalizedTarget.startsWith(`${normCandidate}/`) ||
-        (normCandidate.endsWith(':') &&
-          normalizedTarget.startsWith(`${normCandidate}/`));
+      if (normCandidate) {
+        const isMatch =
+          normalizedTarget === normCandidate ||
+          normalizedTarget.startsWith(`${normCandidate}/`) ||
+          (normCandidate.endsWith(':') &&
+            normalizedTarget.startsWith(`${normCandidate}/`));
 
-      if (isMatch && normCandidate.length > bestLength) {
-        bestMatch = candidate;
-        bestLength = normCandidate.length;
+        if (isMatch && normCandidate.length > bestLength) {
+          bestMatch = candidate;
+          bestLength = normCandidate.length;
+        }
       }
     }
 
@@ -828,6 +864,99 @@ function ExportToSdPage() {
     Boolean(targetMountPath.trim()) &&
     !isExporting;
 
+  const handleSelectExportTab = useCallback(() => {
+    setActiveTab('export');
+  }, []);
+
+  const handleSelectSaveSyncTab = useCallback(() => {
+    setActiveTab('savesync');
+  }, []);
+
+  const handleExportFilterChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setExportFilter(e.target.value as ExportFilterMode);
+    },
+    []
+  );
+
+  const handleIncludeSavesChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      setIncludeSaves(Boolean(value));
+    },
+    []
+  );
+
+  const handleSavesSourcePathChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setSavesSourcePath(value);
+    },
+    []
+  );
+
+  const handleToggleDryRunPreview = useCallback(() => {
+    setShowDryRunPreview((prev) => !prev);
+  }, []);
+
+  const handleSavePresetChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setSavePreset(e.target.value);
+    },
+    []
+  );
+
+  const handleSaveSourcePathChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setSaveSourcePath(value);
+    },
+    []
+  );
+
+  const handleSaveBackupPathChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setSaveBackupPath(value);
+    },
+    []
+  );
+
+  const handleSaveDirectionChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      setSaveDirection(e.target.value);
+    },
+    []
+  );
+
+  const handleKeepPreviousBackupChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      setKeepPreviousBackup(Boolean(value));
+    },
+    []
+  );
+
+  const handleScanSavesPress = useCallback(() => {
+    scanSaves({
+      sourceMountPath: saveSourcePath.trim(),
+      backupPath: saveBackupPath.trim(),
+      preset: savePreset,
+    });
+  }, [saveBackupPath, savePreset, saveSourcePath, scanSaves]);
+
+  const handleSyncSavesPress = useCallback(() => {
+    syncSaves({
+      sourceMountPath: saveSourcePath.trim(),
+      backupPath: saveBackupPath.trim(),
+      preset: savePreset,
+      direction: Number(saveDirection),
+      keepPreviousBackup,
+    });
+  }, [
+    keepPreviousBackup,
+    saveBackupPath,
+    saveDirection,
+    savePreset,
+    saveSourcePath,
+    syncSaves,
+  ]);
+
   return (
     <PageContent title="Export to SD Card">
       <PageContentBody>
@@ -851,14 +980,14 @@ function ExportToSdPage() {
             <Button
               kind={activeTab === 'export' ? kinds.PRIMARY : kinds.DEFAULT}
               size={sizes.SMALL}
-              onPress={() => setActiveTab('export')}
+              onPress={handleSelectExportTab}
             >
               SD Card Export
             </Button>
             <Button
               kind={activeTab === 'savesync' ? kinds.PRIMARY : kinds.DEFAULT}
               size={sizes.SMALL}
-              onPress={() => setActiveTab('savesync')}
+              onPress={handleSelectSaveSyncTab}
             >
               Save-File Backup Sync
             </Button>
@@ -868,429 +997,444 @@ function ExportToSdPage() {
             <>
               {isProfilesFetching ? <LoadingIndicator /> : null}
 
-          {profilesError ? (
-            <Alert kind={kinds.DANGER}>
-              Unable to load library hardware export profiles.
-            </Alert>
-          ) : null}
+              {profilesError ? (
+                <Alert kind={kinds.DANGER}>
+                  Unable to load library hardware export profiles.
+                </Alert>
+              ) : null}
 
-          {!isProfilesFetching &&
-          !profilesError &&
-          (!libraryProfiles || libraryProfiles.length === 0) ? (
-            <Alert kind={kinds.INFO}>
-              No populated platforms were found in your active library. Import
-              or download ROMs for at least one platform before exporting to an
-              SD card.
-            </Alert>
-          ) : null}
+              {!isProfilesFetching &&
+              !profilesError &&
+              (!libraryProfiles || libraryProfiles.length === 0) ? (
+                <Alert kind={kinds.INFO}>
+                  No populated platforms were found in your active library.
+                  Import or download ROMs for at least one platform before
+                  exporting to an SD card.
+                </Alert>
+              ) : null}
 
-          {activeProfile ? (
-            <Form>
-              <FieldSet
-                legend="1. Target Hardware Profile"
-                caption="Filtered to hardware profiles compatible with platforms currently populated in your library."
-              >
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Hardware Profile</FormLabel>
-                  <FormInputHelpText text="Select the flash-cart, ODE, handheld OS, or emulation frontend for your SD card" />
-                  <select
-                    className={SelectInputStyle.select}
-                    value={String(activeProfile.profile)}
-                    onChange={handleProfileChange}
+              {activeProfile ? (
+                <Form>
+                  <FieldSet
+                    legend="1. Target Hardware Profile"
+                    caption="Filtered to hardware profiles compatible with platforms currently populated in your library."
                   >
-                    {groupedProfiles.map((group) => (
-                      <optgroup key={group.category} label={group.category}>
-                        {group.items.map((item) => (
-                          <option
-                            key={String(item.profile)}
-                            value={String(item.profile)}
-                          >
-                            {item.name} ({item.platforms.length} populated{' '}
-                            {item.platforms.length === 1
-                              ? 'platform'
-                              : 'platforms'}
-                            )
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </FormRow>
-              </FieldSet>
-
-              <FieldSet
-                legend="2. Select Platforms to Export"
-                caption="Choose which populated platforms from your library should be copied to the target SD card."
-              >
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Export Filter</FormLabel>
-                  <FormInputHelpText text="Filter which ROMs from the selected platforms are included in the export estimate and target layout" />
-                  <select
-                    className={SelectInputStyle.select}
-                    aria-label="Export Filter"
-                    value={exportFilter}
-                    onChange={(e) =>
-                      setExportFilter(e.target.value as ExportFilterMode)
-                    }
-                  >
-                    <option value="all">All Owned ROMs</option>
-                    <option value="verifiedRetail">
-                      Verified Retail Only
-                    </option>
-                    <option value="monitored">Monitored Games Only</option>
-                  </select>
-                </FormRow>
-
-                <div
-                  style={{ marginBottom: '12px', display: 'flex', gap: '8px' }}
-                >
-                  <Button size={sizes.SMALL} onPress={handleSelectAllPlatforms}>
-                    Select All
-                  </Button>
-                  <Button size={sizes.SMALL} onPress={handleClearAllPlatforms}>
-                    Clear All
-                  </Button>
-                </div>
-
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns:
-                      'repeat(auto-fill, minmax(260px, 1fr))',
-                    gap: '10px',
-                  }}
-                >
-                  {activeProfile.platforms.map((platform) => {
-                    const checked = selectedPlatformIds.includes(platform.id);
-                    const estimate = estimatePlatformExport(
-                      platform,
-                      seriesMap.get(platform.id),
-                      exportFilter
-                    );
-                    return (
-                      <label
-                        key={platform.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '8px 12px',
-                          border: '1px solid var(--borderColor)',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                        }}
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Hardware Profile</FormLabel>
+                      <FormInputHelpText text="Select the flash-cart, ODE, handheld OS, or emulation frontend for your SD card" />
+                      <select
+                        className={SelectInputStyle.select}
+                        value={String(activeProfile.profile)}
+                        onChange={handleProfileChange}
                       >
-                        <input
-                          type="checkbox"
-                          data-platform-id={platform.id}
-                          checked={checked}
-                          onChange={handlePlatformCheckboxChange}
-                        />
-                        <span>
-                          <strong>{platform.title}</strong> ({estimate.fileCount}{' '}
-                          {estimate.fileCount === 1 ? 'file' : 'files'}
-                          {estimate.sizeBytes > 0
-                            ? ` · ${formatBytes(estimate.sizeBytes)}`
-                            : ''}
-                          )
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </FieldSet>
+                        {groupedProfiles.map((group) => (
+                          <optgroup key={group.category} label={group.category}>
+                            {group.items.map((item) => (
+                              <option
+                                key={String(item.profile)}
+                                value={String(item.profile)}
+                              >
+                                {item.name} ({item.platforms.length} populated{' '}
+                                {item.platforms.length === 1
+                                  ? 'platform'
+                                  : 'platforms'}
+                                )
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </FormRow>
+                  </FieldSet>
 
-              <FieldSet
-                legend="3. Compression & Format Compatibility"
-                caption="Configure cartridge and optical disc compression for the selected target hardware."
-              >
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Use Cartridge Compression</FormLabel>
-                  <FormInputHelpText
-                    text={
-                      activeProfile.supportsZipPerRom
-                        ? `${activeProfile.name} supports per-ROM .zip archives for cartridge ROMs.`
-                        : `Warning: ${activeProfile.name} requires uncompressed raw cartridge ROMs — zipped ROMs will be extracted automatically.`
-                    }
-                  />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="useCartridgeCompression"
-                    value={useCartridgeCompression}
-                    isDisabled={!activeProfile.supportsZipPerRom}
-                    onChange={handleCartridgeCompressionChange}
-                  />
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Use Disc Compression</FormLabel>
-                  <FormInputHelpText
-                    text={
-                      activeProfile.supportsChdForOpticalDiscs ||
-                      activeProfile.supportsRvzForGameCubeWii
-                        ? `${
-                            activeProfile.name
-                          } supports compressed disc formats (${[
-                            activeProfile.supportsChdForOpticalDiscs
-                              ? 'CHD'
-                              : '',
-                            activeProfile.supportsRvzForGameCubeWii
-                              ? 'RVZ'
-                              : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' / ')}).`
-                        : `Warning: ${activeProfile.name} requires uncompressed optical disc images (.cue/.bin or .iso) — CHD/RVZ files will be converted automatically.`
-                    }
-                  />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="useDiscCompression"
-                    value={useDiscCompression}
-                    isDisabled={
-                      !activeProfile.supportsChdForOpticalDiscs &&
-                      !activeProfile.supportsRvzForGameCubeWii
-                    }
-                    onChange={handleDiscCompressionChange}
-                  />
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Copy BIOS Files</FormLabel>
-                  <FormInputHelpText text="Copy and rename verified BIOS files into the target hardware's required BIOS directory" />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="includeBios"
-                    value={includeBios}
-                    onChange={handleIncludeBiosChange}
-                  />
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Include &amp; Convert Save Files</FormLabel>
-                  <FormInputHelpText text="Automatically convert and copy matching save files (.srm, .sav, .dsv, .eep, .sra, .fla, .gme, .mcr) for the target device (N64 byte-swap & packing, NDS .dsv footer strip, GBA/GBC RTC strip, Genesis 16-bit/8-bit, PS1 DexDrive)" />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="includeSaves"
-                    value={includeSaves}
-                    onChange={({ value }: CheckInputChanged) =>
-                      setIncludeSaves(Boolean(value))
-                    }
-                  />
-                </FormRow>
-
-                {includeSaves ? (
-                  <FormRow size={sizes.MEDIUM}>
-                    <FormLabel>Additional Saves Source Folder</FormLabel>
-                    <FormInputHelpText text="Optional folder containing emulator saves (Controllarr also checks next to each ROM and its /Saves subfolder)" />
-                    <FormInput
-                      type={inputTypes.PATH}
-                      name="savesSourcePath"
-                      value={savesSourcePath}
-                      placeholder="D:\Emulation\Saves"
-                      includeFiles={false}
-                      onChange={({ value }: InputChanged<string>) =>
-                        setSavesSourcePath(value)
-                      }
-                    />
-                  </FormRow>
-                ) : null}
-              </FieldSet>
-
-              <FieldSet
-                legend="4. Destination SD Card / Export Path"
-                caption="Browse and select the mounted SD card root path or local export folder."
-              >
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Destination Path</FormLabel>
-                  <FormInputHelpText text="Mount point or directory where the hardware folder layout will be written (e.g. E:\\ or /mnt/sdcard)" />
-                  <FormInput
-                    type={inputTypes.PATH}
-                    name="targetMountPath"
-                    value={targetMountPath}
-                    placeholder="E:\\ or /media/sdcard"
-                    includeFiles={false}
-                    onChange={handleTargetMountPathChange}
-                  />
-                </FormRow>
-
-                <FormRow size={sizes.MEDIUM}>
-                  <FormLabel>Overwrite Existing Files</FormLabel>
-                  <FormInputHelpText text="Replace existing files on the destination SD card if they already exist" />
-                  <FormInput
-                    type={inputTypes.CHECK}
-                    name="overwrite"
-                    value={overwrite}
-                    onChange={handleOverwriteChange}
-                  />
-                </FormRow>
-
-                <div
-                  style={{
-                    marginTop: '14px',
-                    padding: '12px 14px',
-                    border: '1px solid var(--borderColor)',
-                    borderRadius: '6px',
-                    backgroundColor: 'var(--cardBackgroundColor)',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                    }}
+                  <FieldSet
+                    legend="2. Select Platforms to Export"
+                    caption="Choose which populated platforms from your library should be copied to the target SD card."
                   >
-                    <div>
-                      <strong>Estimated Export Size:</strong>{' '}
-                      {estimatedTotals.sizeBytes > 0
-                        ? formatBytes(estimatedTotals.sizeBytes)
-                        : '0 B'}{' '}
-                      ({estimatedTotals.fileCount}{' '}
-                      {estimatedTotals.fileCount === 1 ? 'file' : 'files'} across{' '}
-                      {selectedPlatformEstimates.length}{' '}
-                      {selectedPlatformEstimates.length === 1
-                        ? 'platform'
-                        : 'platforms'}
-                      {' · '}
-                      {EXPORT_FILTER_LABELS[exportFilter]})
-                    </div>
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Export Filter</FormLabel>
+                      <FormInputHelpText text="Filter which ROMs from the selected platforms are included in the export estimate and target layout" />
+                      <select
+                        className={SelectInputStyle.select}
+                        aria-label="Export Filter"
+                        value={exportFilter}
+                        onChange={handleExportFilterChange}
+                      >
+                        <option value="all">All Owned ROMs</option>
+                        <option value="verifiedRetail">
+                          Verified Retail Only
+                        </option>
+                        <option value="monitored">Monitored Games Only</option>
+                      </select>
+                    </FormRow>
 
-                    {matchedTargetSpace ? (
-                      <div>
-                        <Icon name={icons.DRIVE} size={13} />{' '}
-                        <strong>Target Free Space:</strong>{' '}
-                        {formatBytes(matchedTargetSpace.freeSpace)}
-                        {matchedTargetSpace.totalSpace
-                          ? ` / ${formatBytes(matchedTargetSpace.totalSpace)}`
-                          : ''}{' '}
-                        (<code>{matchedTargetSpace.path}</code>)
-                      </div>
-                    ) : null}
-                  </div>
-
-                  {matchedTargetSpace &&
-                  !exceedsFreeSpace &&
-                  estimatedTotals.sizeBytes > 0 ? (
                     <div
                       style={{
-                        marginTop: '6px',
-                        fontSize: '12px',
-                        color: 'var(--textSecondaryColor)',
+                        marginBottom: '12px',
+                        display: 'flex',
+                        gap: '8px',
                       }}
                     >
-                      Estimated free space remaining after export:{' '}
-                      <strong>
-                        {formatBytes(
-                          matchedTargetSpace.freeSpace -
-                            estimatedTotals.sizeBytes
-                        )}
-                      </strong>
+                      <Button
+                        size={sizes.SMALL}
+                        onPress={handleSelectAllPlatforms}
+                      >
+                        Select All
+                      </Button>
+                      <Button
+                        size={sizes.SMALL}
+                        onPress={handleClearAllPlatforms}
+                      >
+                        Clear All
+                      </Button>
                     </div>
-                  ) : null}
 
-                  {exceedsFreeSpace && matchedTargetSpace ? (
-                    <div style={{ marginTop: '10px' }}>
-                      <Alert kind={kinds.WARNING}>
-                        Estimated export size (
-                        {formatBytes(estimatedTotals.sizeBytes)}) exceeds
-                        available free space (
-                        {formatBytes(matchedTargetSpace.freeSpace)}) on{' '}
-                        <code>{matchedTargetSpace.path}</code>. Deselect
-                        platforms, enable compression, or choose a larger
-                        destination drive.
-                      </Alert>
-                    </div>
-                  ) : null}
-
-                  <div style={{ marginTop: '10px' }}>
-                    <Button
-                      size={sizes.SMALL}
-                      onPress={() => setShowDryRunPreview((prev) => !prev)}
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fill, minmax(260px, 1fr))',
+                        gap: '10px',
+                      }}
                     >
-                      <Icon
-                        name={showDryRunPreview ? icons.COLLAPSE : icons.EXPAND}
-                        size={12}
-                      />{' '}
-                      {showDryRunPreview
-                        ? 'Hide Dry-Run Folder Tree Preview'
-                        : 'Show Dry-Run Folder Tree Preview'}
-                    </Button>
-                  </div>
+                      {activeProfile.platforms.map((platform) => {
+                        const checked = selectedPlatformIds.includes(
+                          platform.id
+                        );
+                        const estimate = estimatePlatformExport(
+                          platform,
+                          seriesMap.get(platform.id),
+                          exportFilter
+                        );
+                        return (
+                          <label
+                            key={platform.id}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '8px 12px',
+                              border: '1px solid var(--borderColor)',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <input
+                              type="checkbox"
+                              data-platform-id={platform.id}
+                              checked={checked}
+                              onChange={handlePlatformCheckboxChange}
+                            />
+                            <span>
+                              <strong>{platform.title}</strong> (
+                              {estimate.fileCount}{' '}
+                              {estimate.fileCount === 1 ? 'file' : 'files'}
+                              {estimate.sizeBytes > 0
+                                ? ` · ${formatBytes(estimate.sizeBytes)}`
+                                : ''}
+                              )
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </FieldSet>
 
-                  {showDryRunPreview ? (
-                    <div style={{ marginTop: '10px' }}>
-                      {dryRunLines.length > 0 ? (
-                        <pre
-                          style={{
-                            margin: 0,
-                            padding: '10px 12px',
-                            borderRadius: '4px',
-                            border: '1px solid var(--borderColor)',
-                            backgroundColor: 'var(--inputBackgroundColor)',
-                            color: 'var(--textColor)',
-                            fontSize: '12px',
-                            lineHeight: 1.5,
-                            overflowX: 'auto',
-                          }}
-                        >
-                          {dryRunLines.join('\n')}
-                        </pre>
-                      ) : (
+                  <FieldSet
+                    legend="3. Compression & Format Compatibility"
+                    caption="Configure cartridge and optical disc compression for the selected target hardware."
+                  >
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Use Cartridge Compression</FormLabel>
+                      <FormInputHelpText
+                        text={
+                          activeProfile.supportsZipPerRom
+                            ? `${activeProfile.name} supports per-ROM .zip archives for cartridge ROMs.`
+                            : `Warning: ${activeProfile.name} requires uncompressed raw cartridge ROMs — zipped ROMs will be extracted automatically.`
+                        }
+                      />
+                      <FormInput
+                        type={inputTypes.CHECK}
+                        name="useCartridgeCompression"
+                        value={useCartridgeCompression}
+                        isDisabled={!activeProfile.supportsZipPerRom}
+                        onChange={handleCartridgeCompressionChange}
+                      />
+                    </FormRow>
+
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Use Disc Compression</FormLabel>
+                      <FormInputHelpText
+                        text={
+                          activeProfile.supportsChdForOpticalDiscs ||
+                          activeProfile.supportsRvzForGameCubeWii
+                            ? `${
+                                activeProfile.name
+                              } supports compressed disc formats (${[
+                                activeProfile.supportsChdForOpticalDiscs
+                                  ? 'CHD'
+                                  : '',
+                                activeProfile.supportsRvzForGameCubeWii
+                                  ? 'RVZ'
+                                  : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' / ')}).`
+                            : `Warning: ${activeProfile.name} requires uncompressed optical disc images (.cue/.bin or .iso) — CHD/RVZ files will be converted automatically.`
+                        }
+                      />
+                      <FormInput
+                        type={inputTypes.CHECK}
+                        name="useDiscCompression"
+                        value={useDiscCompression}
+                        isDisabled={
+                          !activeProfile.supportsChdForOpticalDiscs &&
+                          !activeProfile.supportsRvzForGameCubeWii
+                        }
+                        onChange={handleDiscCompressionChange}
+                      />
+                    </FormRow>
+
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Copy BIOS Files</FormLabel>
+                      <FormInputHelpText text="Copy and rename verified BIOS files into the target hardware's required BIOS directory" />
+                      <FormInput
+                        type={inputTypes.CHECK}
+                        name="includeBios"
+                        value={includeBios}
+                        onChange={handleIncludeBiosChange}
+                      />
+                    </FormRow>
+
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Include &amp; Convert Save Files</FormLabel>
+                      <FormInputHelpText text="Automatically convert and copy matching save files (.srm, .sav, .dsv, .eep, .sra, .fla, .gme, .mcr) for the target device (N64 byte-swap & packing, NDS .dsv footer strip, GBA/GBC RTC strip, Genesis 16-bit/8-bit, PS1 DexDrive)" />
+                      <FormInput
+                        type={inputTypes.CHECK}
+                        name="includeSaves"
+                        value={includeSaves}
+                        onChange={handleIncludeSavesChange}
+                      />
+                    </FormRow>
+
+                    {includeSaves ? (
+                      <FormRow size={sizes.MEDIUM}>
+                        <FormLabel>Additional Saves Source Folder</FormLabel>
+                        <FormInputHelpText text="Optional folder containing emulator saves (Controllarr also checks next to each ROM and its /Saves subfolder)" />
+                        <FormInput
+                          type={inputTypes.PATH}
+                          name="savesSourcePath"
+                          value={savesSourcePath}
+                          placeholder="D:\Emulation\Saves"
+                          includeFiles={false}
+                          onChange={handleSavesSourcePathChange}
+                        />
+                      </FormRow>
+                    ) : null}
+                  </FieldSet>
+
+                  <FieldSet
+                    legend="4. Destination SD Card / Export Path"
+                    caption="Browse and select the mounted SD card root path or local export folder."
+                  >
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Destination Path</FormLabel>
+                      <FormInputHelpText text="Mount point or directory where the hardware folder layout will be written (e.g. E:\\ or /mnt/sdcard)" />
+                      <FormInput
+                        type={inputTypes.PATH}
+                        name="targetMountPath"
+                        value={targetMountPath}
+                        placeholder="E:\\ or /media/sdcard"
+                        includeFiles={false}
+                        onChange={handleTargetMountPathChange}
+                      />
+                    </FormRow>
+
+                    <FormRow size={sizes.MEDIUM}>
+                      <FormLabel>Overwrite Existing Files</FormLabel>
+                      <FormInputHelpText text="Replace existing files on the destination SD card if they already exist" />
+                      <FormInput
+                        type={inputTypes.CHECK}
+                        name="overwrite"
+                        value={overwrite}
+                        onChange={handleOverwriteChange}
+                      />
+                    </FormRow>
+
+                    <div
+                      style={{
+                        marginTop: '14px',
+                        padding: '12px 14px',
+                        border: '1px solid var(--borderColor)',
+                        borderRadius: '6px',
+                        backgroundColor: 'var(--cardBackgroundColor)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                        }}
+                      >
+                        <div>
+                          <strong>Estimated Export Size:</strong>{' '}
+                          {estimatedTotals.sizeBytes > 0
+                            ? formatBytes(estimatedTotals.sizeBytes)
+                            : '0 B'}{' '}
+                          ({estimatedTotals.fileCount}{' '}
+                          {estimatedTotals.fileCount === 1 ? 'file' : 'files'}{' '}
+                          across {selectedPlatformEstimates.length}{' '}
+                          {selectedPlatformEstimates.length === 1
+                            ? 'platform'
+                            : 'platforms'}
+                          {' · '}
+                          {EXPORT_FILTER_LABELS[exportFilter]})
+                        </div>
+
+                        {matchedTargetSpace ? (
+                          <div>
+                            <Icon name={icons.DRIVE} size={13} />{' '}
+                            <strong>Target Free Space:</strong>{' '}
+                            {formatBytes(matchedTargetSpace.freeSpace)}
+                            {matchedTargetSpace.totalSpace
+                              ? ` / ${formatBytes(
+                                  matchedTargetSpace.totalSpace
+                                )}`
+                              : ''}{' '}
+                            (<code>{matchedTargetSpace.path}</code>)
+                          </div>
+                        ) : null}
+                      </div>
+
+                      {matchedTargetSpace &&
+                      !exceedsFreeSpace &&
+                      estimatedTotals.sizeBytes > 0 ? (
                         <div
                           style={{
+                            marginTop: '6px',
                             fontSize: '12px',
                             color: 'var(--textSecondaryColor)',
                           }}
                         >
-                          Select at least one platform to preview the generated
-                          folder layout.
+                          Estimated free space remaining after export:{' '}
+                          <strong>
+                            {formatBytes(
+                              matchedTargetSpace.freeSpace -
+                                estimatedTotals.sizeBytes
+                            )}
+                          </strong>
                         </div>
-                      )}
+                      ) : null}
+
+                      {exceedsFreeSpace && matchedTargetSpace ? (
+                        <div style={{ marginTop: '10px' }}>
+                          <Alert kind={kinds.WARNING}>
+                            Estimated export size (
+                            {formatBytes(estimatedTotals.sizeBytes)}) exceeds
+                            available free space (
+                            {formatBytes(matchedTargetSpace.freeSpace)}) on{' '}
+                            <code>{matchedTargetSpace.path}</code>. Deselect
+                            platforms, enable compression, or choose a larger
+                            destination drive.
+                          </Alert>
+                        </div>
+                      ) : null}
+
+                      <div style={{ marginTop: '10px' }}>
+                        <Button
+                          size={sizes.SMALL}
+                          onPress={handleToggleDryRunPreview}
+                        >
+                          <Icon
+                            name={
+                              showDryRunPreview ? icons.COLLAPSE : icons.EXPAND
+                            }
+                            size={12}
+                          />{' '}
+                          {showDryRunPreview
+                            ? 'Hide Dry-Run Folder Tree Preview'
+                            : 'Show Dry-Run Folder Tree Preview'}
+                        </Button>
+                      </div>
+
+                      {showDryRunPreview ? (
+                        <div style={{ marginTop: '10px' }}>
+                          {dryRunLines.length > 0 ? (
+                            <pre
+                              style={{
+                                margin: 0,
+                                padding: '10px 12px',
+                                borderRadius: '4px',
+                                border: '1px solid var(--borderColor)',
+                                backgroundColor: 'var(--inputBackgroundColor)',
+                                color: 'var(--textColor)',
+                                fontSize: '12px',
+                                lineHeight: 1.5,
+                                overflowX: 'auto',
+                              }}
+                            >
+                              {dryRunLines.join('\n')}
+                            </pre>
+                          ) : (
+                            <div
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--textSecondaryColor)',
+                              }}
+                            >
+                              Select at least one platform to preview the
+                              generated folder layout.
+                            </div>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
-                </div>
 
+                    <div style={{ marginTop: '16px' }}>
+                      <SpinnerButton
+                        kind={kinds.PRIMARY}
+                        size={sizes.MEDIUM}
+                        isSpinning={isExporting}
+                        isDisabled={!canExport}
+                        onPress={handleExportPress}
+                      >
+                        Export to SD Card
+                      </SpinnerButton>
+                    </div>
+                  </FieldSet>
+                </Form>
+              ) : null}
+
+              {exportError ? (
                 <div style={{ marginTop: '16px' }}>
-                  <SpinnerButton
-                    kind={kinds.PRIMARY}
-                    size={sizes.MEDIUM}
-                    isSpinning={isExporting}
-                    isDisabled={!canExport}
-                    onPress={handleExportPress}
-                  >
-                    Export to SD Card
-                  </SpinnerButton>
+                  <Alert kind={kinds.DANGER}>
+                    Export failed. Verify the destination path is writable and
+                    try again.
+                  </Alert>
                 </div>
-              </FieldSet>
-            </Form>
-          ) : null}
+              ) : null}
 
-          {exportError ? (
-            <div style={{ marginTop: '16px' }}>
-              <Alert kind={kinds.DANGER}>
-                Export failed. Verify the destination path is writable and try
-                again.
-              </Alert>
-            </div>
-          ) : null}
-
-          {isExportSuccess && exportResult ? (
-            <div style={{ marginTop: '16px' }}>
-              <Alert kind={kinds.SUCCESS}>
-                Exported {exportResult.exportedCount}{' '}
-                {exportResult.exportedCount === 1 ? 'file' : 'files'} to{' '}
-                <code>{exportResult.targetMountPath}</code>
-                {exportResult.exportedSaveCount
-                  ? ` (plus ${exportResult.exportedSaveCount} save file(s), ${exportResult.convertedSaveCount ?? 0} converted)`
-                  : null}
-                .
-              </Alert>
-            </div>
-          ) : null}
-          </>
+              {isExportSuccess && exportResult ? (
+                <div style={{ marginTop: '16px' }}>
+                  <Alert kind={kinds.SUCCESS}>
+                    Exported {exportResult.exportedCount}{' '}
+                    {exportResult.exportedCount === 1 ? 'file' : 'files'} to{' '}
+                    <code>{exportResult.targetMountPath}</code>
+                    {exportResult.exportedSaveCount
+                      ? ` (plus ${
+                          exportResult.exportedSaveCount
+                        } save file(s), ${
+                          exportResult.convertedSaveCount ?? 0
+                        } converted)`
+                      : null}
+                    .
+                  </Alert>
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           <div style={{ display: activeTab === 'savesync' ? 'block' : 'none' }}>
@@ -1302,7 +1446,7 @@ function ExportToSdPage() {
                   <select
                     className={SelectInputStyle.select}
                     value={savePreset}
-                    onChange={(e) => setSavePreset(e.target.value)}
+                    onChange={handleSavePresetChange}
                   >
                     {savePresets.map((p) => (
                       <option key={p.key} value={p.key}>
@@ -1321,9 +1465,7 @@ function ExportToSdPage() {
                     value={saveSourcePath}
                     placeholder="E:\ or /media/sdcard"
                     includeFiles={false}
-                    onChange={({ value }: InputChanged<string>) =>
-                      setSaveSourcePath(value)
-                    }
+                    onChange={handleSaveSourcePathChange}
                   />
                 </FormRow>
 
@@ -1336,9 +1478,7 @@ function ExportToSdPage() {
                     value={saveBackupPath}
                     placeholder="D:\Emulation\SaveBackups"
                     includeFiles={false}
-                    onChange={({ value }: InputChanged<string>) =>
-                      setSaveBackupPath(value)
-                    }
+                    onChange={handleSaveBackupPathChange}
                   />
                 </FormRow>
 
@@ -1348,7 +1488,7 @@ function ExportToSdPage() {
                   <select
                     className={SelectInputStyle.select}
                     value={saveDirection}
-                    onChange={(e) => setSaveDirection(e.target.value)}
+                    onChange={handleSaveDirectionChange}
                   >
                     <option value="0">Backup (Device → Backup)</option>
                     <option value="1">Restore (Backup → Device)</option>
@@ -1363,13 +1503,13 @@ function ExportToSdPage() {
                     type={inputTypes.CHECK}
                     name="keepPreviousBackup"
                     value={keepPreviousBackup}
-                    onChange={({ value }: CheckInputChanged) =>
-                      setKeepPreviousBackup(Boolean(value))
-                    }
+                    onChange={handleKeepPreviousBackupChange}
                   />
                 </FormRow>
 
-                <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
+                <div
+                  style={{ display: 'flex', gap: '12px', marginTop: '16px' }}
+                >
                   <SpinnerButton
                     kind={kinds.DEFAULT}
                     size={sizes.MEDIUM}
@@ -1380,13 +1520,7 @@ function ExportToSdPage() {
                       isScanningSaves ||
                       isSyncingSaves
                     }
-                    onPress={() =>
-                      scanSaves({
-                        sourceMountPath: saveSourcePath.trim(),
-                        backupPath: saveBackupPath.trim(),
-                        preset: savePreset,
-                      })
-                    }
+                    onPress={handleScanSavesPress}
                   >
                     Scan Saves
                   </SpinnerButton>
@@ -1401,15 +1535,7 @@ function ExportToSdPage() {
                       isScanningSaves ||
                       isSyncingSaves
                     }
-                    onPress={() =>
-                      syncSaves({
-                        sourceMountPath: saveSourcePath.trim(),
-                        backupPath: saveBackupPath.trim(),
-                        preset: savePreset,
-                        direction: Number(saveDirection),
-                        keepPreviousBackup,
-                      })
-                    }
+                    onPress={handleSyncSavesPress}
                   >
                     Sync Saves
                   </SpinnerButton>

@@ -7,6 +7,7 @@ function hasPreReleaseToken(
   overview?: string
 ): boolean {
   const labelRegex = new RegExp(`\\b(${tokens})\\b`, 'i');
+
   if (labelRegex.test(label || '')) {
     return true;
   }
@@ -16,6 +17,7 @@ function hasPreReleaseToken(
     'i'
   );
   const titleEndRegex = new RegExp(`\\b(?:${tokens})\\s*$`, 'i');
+
   if (titleTagRegex.test(title || '') || titleEndRegex.test(title || '')) {
     return true;
   }
@@ -100,11 +102,11 @@ export function getRevisionScore(label: string): number {
   if (issueMatch?.groups?.num) {
     const volMatch = stripped.match(/\bVol\.?\s*(?<vol>\d+)\b/i);
     const volWeight = volMatch?.groups?.vol
-      ? parseInt(volMatch.groups.vol, 10) * 1_000_000
+      ? Number(volMatch.groups.vol) * 1_000_000
       : 0;
-    const num = parseInt(issueMatch.groups.num, 10);
+    const num = Number(issueMatch.groups.num);
     const subnum = issueMatch.groups.subnum
-      ? parseInt(issueMatch.groups.subnum, 10)
+      ? Number(issueMatch.groups.subnum)
       : 0;
 
     return 1_000_000 + volWeight + num * 10_000 + subnum * 100;
@@ -225,9 +227,9 @@ function parseDateScore(text: string): number | null {
   );
 
   if (isoMatch?.groups?.year && isoMatch?.groups?.month) {
-    const year = parseInt(isoMatch.groups.year, 10);
-    const month = parseInt(isoMatch.groups.month, 10);
-    const day = isoMatch.groups.day ? parseInt(isoMatch.groups.day, 10) : 0;
+    const year = Number(isoMatch.groups.year);
+    const month = Number(isoMatch.groups.month);
+    const day = isoMatch.groups.day ? Number(isoMatch.groups.day) : 0;
 
     if (month >= 1 && month <= 12) {
       return year * 10_000 + month * 100 + day;
@@ -239,8 +241,8 @@ function parseDateScore(text: string): number | null {
   );
 
   if (mmYyyyMatch?.groups?.month && mmYyyyMatch?.groups?.year) {
-    const year = parseInt(mmYyyyMatch.groups.year, 10);
-    const month = parseInt(mmYyyyMatch.groups.month, 10);
+    const year = Number(mmYyyyMatch.groups.year);
+    const month = Number(mmYyyyMatch.groups.month);
 
     if (month >= 1 && month <= 12) {
       return year * 10_000 + month * 100;
@@ -252,10 +254,8 @@ function parseDateScore(text: string): number | null {
   );
 
   if (nenMatch?.groups?.year) {
-    const year = parseInt(nenMatch.groups.year, 10);
-    const month = nenMatch.groups.month
-      ? parseInt(nenMatch.groups.month, 10)
-      : 0;
+    const year = Number(nenMatch.groups.year);
+    const month = nenMatch.groups.month ? Number(nenMatch.groups.month) : 0;
 
     return year * 10_000 + month * 100;
   }
@@ -267,13 +267,12 @@ function parseDateScore(text: string): number | null {
   if (namedMonthMatch?.groups?.month && namedMonthMatch?.groups?.year) {
     const month =
       MONTH_OR_SEASON_MAP[namedMonthMatch.groups.month.toLowerCase()] ?? 0;
-    const rawYear = parseInt(namedMonthMatch.groups.year, 10);
-    const year =
-      namedMonthMatch.groups.year.length === 2
-        ? rawYear >= 70
-          ? 1900 + rawYear
-          : 2000 + rawYear
-        : rawYear;
+    const rawYear = Number(namedMonthMatch.groups.year);
+    let year = rawYear;
+
+    if (namedMonthMatch.groups.year.length === 2) {
+      year = rawYear >= 70 ? 1900 + rawYear : 2000 + rawYear;
+    }
 
     if (month > 0 && year >= 1970) {
       return year * 10_000 + month * 100;
@@ -291,7 +290,9 @@ export function getGroupedEntryBucket(
 
   if (!isMagazineRegion) {
     if (isProtoOrBetaLabel(versionLabel, item.title, item.overview)) {
-      const combined = `${versionLabel || ''} ${item.title || ''} ${item.overview || ''}`;
+      const combined = `${versionLabel || ''} ${item.title || ''} ${
+        item.overview || ''
+      }`;
       return /\bproto(?:type)?\b/i.test(combined) ? 5 : 4;
     }
 
@@ -449,7 +450,10 @@ export function parseMagazineBaseAndIssue(item: Game) {
       .trim();
   }
 
-  let cleaned = rawTitle.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/g, '').trim();
+  let cleaned = rawTitle
+    .replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/g, '')
+    .trim();
+
   while (/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/.test(cleaned)) {
     cleaned = cleaned.replace(/\s*(?:\([^()]*\)|\[[^[\]]*\])\s*$/g, '').trim();
   }
@@ -511,6 +515,7 @@ export function parseMagazineBaseAndIssue(item: Game) {
     const rawBase = discOrVol.groups.base || discOrVol.groups.base2;
     const rawIssue = discOrVol.groups.issue || discOrVol.groups.issue2;
     const extra = discOrVol.groups.extra?.trim();
+
     if (rawBase && rawIssue) {
       const label = extra
         ? `Issue ${rawIssue.trim()} (${extra})`
@@ -656,4 +661,3 @@ export function getSeasonStatistics(games: Game[]) {
     sizeOnDisk,
   };
 }
-

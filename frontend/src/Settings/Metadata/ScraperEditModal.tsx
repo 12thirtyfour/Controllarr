@@ -39,6 +39,12 @@ function ScraperEditModal({
   onSavePress,
   onModalClose,
 }: ScraperEditModalProps) {
+  const handleTestConnectionPress = React.useCallback(() => {
+    if (scraper) {
+      onTestConnection(scraper);
+    }
+  }, [onTestConnection, scraper]);
+
   return (
     <Modal
       isOpen={Boolean(scraper)}
@@ -54,9 +60,7 @@ function ScraperEditModal({
               <Alert kind={kinds.INFO}>{scraper.description}</Alert>
 
               {testResult ? (
-                <Alert
-                  kind={testResult.success ? kinds.SUCCESS : kinds.DANGER}
-                >
+                <Alert kind={testResult.success ? kinds.SUCCESS : kinds.DANGER}>
                   {testResult.message}
                   {testResult.quotaSummary
                     ? ` (${testResult.quotaSummary})`
@@ -266,10 +270,7 @@ function ScraperEditModal({
           </ModalBody>
 
           <ModalFooter>
-            <Button
-              isDisabled={isTesting}
-              onPress={() => onTestConnection(scraper)}
-            >
+            <Button isDisabled={isTesting} onPress={handleTestConnectionPress}>
               {isTesting ? 'Testing...' : 'Test Connection'}
             </Button>
             <Button onPress={onModalClose}>{translate('Cancel')}</Button>

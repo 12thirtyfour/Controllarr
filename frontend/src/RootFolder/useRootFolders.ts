@@ -41,11 +41,7 @@ const useRootFolders = () => {
   };
 };
 
-export const useRootFolder = (
-  id: number,
-  timeout: boolean,
-  enabled = true
-) => {
+export const useRootFolder = (id: number, timeout: boolean, enabled = true) => {
   const result = useApiQuery<RootFolder>({
     path: `/rootFolder/${id}`,
     queryParams: { timeout },

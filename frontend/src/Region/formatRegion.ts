@@ -186,7 +186,7 @@ export default function formatRegion(
   if (regionNumber > 0) {
     return shortFormat
       ? `R${padNumber(regionNumber, 2)}`
-      : translate('RegionNumberToken', { regionNumber: regionNumber }) ??
+      : translate('RegionNumberToken', { regionNumber }) ??
           `Region ${regionNumber}`;
   }
 

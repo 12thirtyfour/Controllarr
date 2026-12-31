@@ -177,33 +177,32 @@ function getAvailableWasmCores(
     haystack.includes('ps3') ||
     haystack.includes('psp');
 
-  let matchedGroup: PlatformCoreGroup | undefined;
+  let matchedGroup: PlatformCoreGroup | undefined = undefined;
 
   for (const group of WASM_CORE_GROUPS) {
-    if (
-      group.matchTokens.includes('ps1') &&
-      isPsOther
-    ) {
-      continue;
-    }
+    if (!(group.matchTokens.includes('ps1') && isPsOther)) {
+      const tokenHit = group.matchTokens.some((token) => {
+        if (token === 'gb' || token === 'nes') {
+          const regex = new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`, 'i');
+          return regex.test(haystack);
+        }
 
-    const tokenHit = group.matchTokens.some((token) => {
-      if (token === 'gb' || token === 'nes') {
-        const regex = new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`, 'i');
-        return regex.test(haystack);
+        return haystack.includes(token);
+      });
+
+      if (tokenHit) {
+        matchedGroup = group;
+        break;
       }
-
-      return haystack.includes(token);
-    });
-
-    if (tokenHit) {
-      matchedGroup = group;
-      break;
     }
   }
 
   if (!matchedGroup) {
-    const normalizedCore = (activeCore || descriptor.libretroCore || '').toLowerCase();
+    const normalizedCore = (
+      activeCore ||
+      descriptor.libretroCore ||
+      ''
+    ).toLowerCase();
     matchedGroup = WASM_CORE_GROUPS.find((group) =>
       group.cores.some((c) => c.key === normalizedCore)
     );
@@ -246,6 +245,7 @@ function escapeHtmlAttr(value: string): string {
 
 function sanitizeDataPath(raw: string): string {
   const trimmed = (raw || '').trim();
+
   if (!trimmed || /["'<>`\s]/.test(trimmed)) {
     return DEFAULT_EMULATORJS_DATA_PATH;
   }
@@ -389,6 +389,7 @@ function WebPlayerPage() {
   const handleCoreSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       const nextCore = e.target.value;
+
       if (nextCore === activeCore) {
         return;
       }
@@ -417,6 +418,7 @@ function WebPlayerPage() {
   const handleShaderSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       const nextShader = e.target.value;
+
       if (nextShader === selectedShader) {
         return;
       }
@@ -519,6 +521,7 @@ function WebPlayerPage() {
         : effectiveConfig.emulatorJsDataPath ||
           descriptor.emulatorJsDataPath ||
           DEFAULT_EMULATORJS_DATA_PATH;
+
     if (
       NIGHTLY_ONLY_CORES.has(ejsCore.toLowerCase()) &&
       rawDataPath.trim().replace(/\/+$/, '').toLowerCase() ===
@@ -526,6 +529,7 @@ function WebPlayerPage() {
     ) {
       rawDataPath = DEFAULT_EMULATORJS_NIGHTLY_DATA_PATH;
     }
+
     const dataPath = sanitizeDataPath(rawDataPath);
     const safeTitle = (descriptor.gameTitle || 'ROM').replace(/["<>]/g, '');
     const shaderValue = selectedShader === 'none' ? '' : selectedShader;
@@ -838,7 +842,10 @@ function WebPlayerPage() {
                 </button>
               ) : null}
 
-              <Link className={styles.actionButton} to="/export-sd?tab=savesync">
+              <Link
+                className={styles.actionButton}
+                to="/export-sd?tab=savesync"
+              >
                 <Icon name={icons.SAVE} size={13} />
                 <span>Save Sync / Export Saves</span>
               </Link>
@@ -867,7 +874,9 @@ function WebPlayerPage() {
         isOpen={pendingCore !== null}
         kind={kinds.WARNING}
         title="Switch Emulator Core & Reload?"
-        message={`Switching core from "${activeCore}" to "${pendingCore ?? ''}" reloads the in-browser emulator and will discard any unsaved in-game progress. Continue?`}
+        message={`Switching core from "${activeCore}" to "${
+          pendingCore ?? ''
+        }" reloads the in-browser emulator and will discard any unsaved in-game progress. Continue?`}
         confirmLabel="Switch Core & Reload"
         onConfirm={handleConfirmCoreChange}
         onCancel={handleCancelCoreChange}

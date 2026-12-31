@@ -193,6 +193,20 @@ function QueueContent() {
   const [isInteractiveImportDownloadIds, setIsInteractiveImportDownloadIds] =
     useState<string[]>(() => []);
 
+  const handleStandardPageSelect = useCallback(
+    (page: number) => {
+      standardQueue.goToPage(page);
+    },
+    [standardQueue]
+  );
+
+  const handleIaPageSelect = useCallback(
+    (page: number) => {
+      iaQueue.goToPage(page);
+    },
+    [iaQueue]
+  );
+
   const attentionItems = useMemo(() => {
     return allRecords.filter(
       (item) =>
@@ -544,7 +558,7 @@ function QueueContent() {
                   totalPages={standardQueue.totalPages}
                   totalRecords={standardQueue.totalRecords}
                   isFetching={standardQueue.isFetching}
-                  onPageSelect={standardQueue.goToPage}
+                  onPageSelect={handleStandardPageSelect}
                 />
               </div>
             ) : null}
@@ -655,7 +669,7 @@ function QueueContent() {
                   totalPages={iaQueue.totalPages}
                   totalRecords={iaQueue.totalRecords}
                   isFetching={iaQueue.isFetching}
-                  onPageSelect={iaQueue.goToPage}
+                  onPageSelect={handleIaPageSelect}
                 />
               </div>
             ) : null}

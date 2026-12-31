@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import GameGridCard from './GameGridCard';
-import styles from './PlatformDetailsRegion.module.css';
 import { RegionDisplayRow } from './platformRegionDisplayRows';
+import styles from './PlatformDetailsRegion.module.css';
 
 interface PlatformDetailsRegionGridProps {
   platformId: number;

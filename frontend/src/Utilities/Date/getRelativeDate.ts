@@ -27,6 +27,7 @@ function getRelativeDate({
   includeTime = false,
 }: GetRelativeDateOptions) {
   const parsed = parseDate(date);
+
   if (!parsed || parsed.getFullYear() < 1970) {
     return '';
   }

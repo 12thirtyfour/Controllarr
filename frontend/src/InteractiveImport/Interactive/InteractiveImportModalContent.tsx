@@ -55,8 +55,6 @@ import { CheckInputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import InteractiveImportRow from './InteractiveImportRow';
-import styles from './InteractiveImportModalContent.module.css';
-
 import {
   areCompanionDiscFiles,
   COLUMNS,
@@ -66,6 +64,7 @@ import {
   OnSelectedChangeCallback,
   SelectType,
 } from './interactiveImportUtils';
+import styles from './InteractiveImportModalContent.module.css';
 
 export interface InteractiveImportModalContentProps {
   downloadIds?: string[];
@@ -86,8 +85,20 @@ export interface InteractiveImportModalContentProps {
   onModalClose(): void;
 }
 
+interface InteractiveImportModalContentInnerProps
+  extends InteractiveImportModalContentProps {
+  filteredItems: InteractiveImport[];
+  searchQuery: string;
+  platformFilter: string;
+  rejectedOrUnmatchedOnly: boolean;
+  onSearchQueryChange: (value: string) => void;
+  onPlatformFilterChange: (value: string) => void;
+  onToggleRejectedOrUnmatchedOnly: () => void;
+  onResetFilters: () => void;
+}
+
 function InteractiveImportModalContentInner(
-  props: InteractiveImportModalContentProps
+  props: InteractiveImportModalContentInnerProps
 ) {
   const {
     downloadIds,
@@ -104,6 +115,14 @@ function InteractiveImportModalContentInner(
     initialSortDirection,
     modalTitle,
     onModalClose,
+    filteredItems,
+    searchQuery,
+    platformFilter,
+    rejectedOrUnmatchedOnly,
+    onSearchQueryChange,
+    onPlatformFilterChange,
+    onToggleRejectedOrUnmatchedOnly,
+    onResetFilters,
   } = props;
 
   const filterExistingFiles = filterExistingFilesStore((state) => state);
@@ -151,9 +170,6 @@ function InteractiveImportModalContentInner(
     useState(false);
   const [interactiveImportErrorMessage, setInteractiveImportErrorMessage] =
     useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [platformFilter, setPlatformFilter] = useState<string>('all');
-  const [rejectedOrUnmatchedOnly, setRejectedOrUnmatchedOnly] = useState(false);
   const previousIsDeleting = usePrevious(isDeleting);
   const executeCommand = useExecuteCommand();
 
@@ -361,7 +377,7 @@ function InteractiveImportModalContentInner(
     const selectedPathsByGameId = new Map<number, string[]>();
     let hasDuplicateGames = false;
 
-    items.forEach((item) => {
+    for (const item of items) {
       const isSelected = selectedIds.indexOf(item.id) > -1;
 
       if (isSelected) {
@@ -411,40 +427,36 @@ function InteractiveImportModalContentInner(
           selectedPathsByGameId.set(game.id, [...existingPaths, item.path]);
         }
 
-        setInteractiveImportErrorMessage(null);
+        const originalItem = romFileId
+          ? originalItems.find((i) => i.id === item.id)
+          : undefined;
 
-        if (romFileId) {
-          const originalItem = originalItems.find((i) => i.id === item.id);
-
-          if (isSameRomFile(item, originalItem)) {
-            existingFiles.push({
-              id: romFileId,
-              releaseGroup,
-              quality,
-              languages,
-              indexerFlags,
-              releaseType,
-            });
-
-            return;
-          }
+        if (romFileId && isSameRomFile(item, originalItem)) {
+          existingFiles.push({
+            id: romFileId,
+            releaseGroup,
+            quality,
+            languages,
+            indexerFlags,
+            releaseType,
+          });
+        } else {
+          files.push({
+            path: item.path,
+            folderName: item.folderName,
+            platformId: series.id,
+            gameIds: games.map((e) => e.id),
+            releaseGroup,
+            quality,
+            languages,
+            indexerFlags,
+            releaseType,
+            downloadId,
+            romFileId,
+          });
         }
-
-        files.push({
-          path: item.path,
-          folderName: item.folderName,
-          platformId: series.id,
-          gameIds: games.map((e) => e.id),
-          releaseGroup,
-          quality,
-          languages,
-          indexerFlags,
-          releaseType,
-          downloadId,
-          romFileId,
-        });
       }
-    });
+    }
 
     for (const paths of selectedPathsByGameId.values()) {
       if (paths.length > 1 && !areCompanionDiscFiles(paths)) {
@@ -460,6 +472,8 @@ function InteractiveImportModalContentInner(
 
       return;
     }
+
+    setInteractiveImportErrorMessage(null);
 
     let shouldClose = false;
 
@@ -686,56 +700,28 @@ function InteractiveImportModalContentInner(
     return options;
   }, [items]);
 
-  const filteredItems = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
-
-    return items.filter((item) => {
-      if (rejectedOrUnmatchedOnly) {
-        const isRejectedOrUnmatched =
-          item.rejections.length > 0 ||
-          !item.series ||
-          !item.games ||
-          item.games.length === 0;
-
-        if (!isRejectedOrUnmatched) {
-          return false;
-        }
-      }
-
-      if (platformFilter !== 'all') {
-        if (platformFilter === 'unmatched') {
-          if (item.series) {
-            return false;
-          }
-        } else if (String(item.series?.id ?? '') !== platformFilter) {
-          return false;
-        }
-      }
-
-      if (needle) {
-        const gamesText = (item.games ?? []).map((g) => g.title).join(' ');
-        const haystack =
-          `${item.relativePath ?? ''} ${item.name ?? ''} ${item.series?.title ?? ''} ${gamesText}`.toLowerCase();
-
-        if (!haystack.includes(needle)) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [items, searchQuery, platformFilter, rejectedOrUnmatchedOnly]);
-
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     platformFilter !== 'all' ||
     rejectedOrUnmatchedOnly;
 
-  const handleResetFilters = useCallback(() => {
-    setSearchQuery('');
-    setPlatformFilter('all');
-    setRejectedOrUnmatchedOnly(false);
-  }, []);
+  const handleSearchInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      onSearchQueryChange(e.target.value);
+    },
+    [onSearchQueryChange]
+  );
+
+  const handleClearSearch = useCallback(() => {
+    onSearchQueryChange('');
+  }, [onSearchQueryChange]);
+
+  const handlePlatformSelectChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      onPlatformFilterChange(e.target.value);
+    },
+    [onPlatformFilterChange]
+  );
 
   const orderedSelectedIds = items.reduce((acc: number[], file) => {
     if (selectedIds.includes(file.id)) {
@@ -819,7 +805,7 @@ function InteractiveImportModalContentInner(
                 placeholder="Filter files, platforms, or games..."
                 aria-label="Filter import files"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={handleSearchInputChange}
               />
               {searchQuery ? (
                 <button
@@ -827,7 +813,7 @@ function InteractiveImportModalContentInner(
                   className={styles.searchClearButton}
                   title="Clear search"
                   aria-label="Clear search"
-                  onClick={() => setSearchQuery('')}
+                  onClick={handleClearSearch}
                 >
                   <Icon name={icons.CLOSE} size={12} />
                 </button>
@@ -839,7 +825,7 @@ function InteractiveImportModalContentInner(
                 className={styles.platformFilterSelect}
                 aria-label="Filter by platform"
                 value={platformFilter}
-                onChange={(e) => setPlatformFilter(e.target.value)}
+                onChange={handlePlatformSelectChange}
               >
                 {platformFilterOptions.map((opt) => (
                   <option key={opt.key} value={opt.key}>
@@ -856,7 +842,7 @@ function InteractiveImportModalContentInner(
                 rejectedOrUnmatchedOnly && styles.filterTogglePillActive
               )}
               aria-pressed={rejectedOrUnmatchedOnly}
-              onClick={() => setRejectedOrUnmatchedOnly((prev) => !prev)}
+              onClick={onToggleRejectedOrUnmatchedOnly}
             >
               Rejected / Unmatched Only
             </button>
@@ -869,45 +855,51 @@ function InteractiveImportModalContentInner(
           </div>
         ) : null}
 
-        {isPopulated && !!items.length && !isFetching ? (
-          filteredItems.length ? (
-            <Table
-              columns={columns}
-              horizontalScroll={true}
-              selectAll={true}
-              allSelected={allSelected}
-              allUnselected={allUnselected}
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              onSortPress={handleSortPress}
-              onSelectAllChange={handleSelectAllChange}
-            >
-              <TableBody>
-                {filteredItems.map((item) => {
-                  return (
-                    <InteractiveImportRow
-                      key={item.id}
-                      {...item}
-                      allowSeriesChange={allowSeriesChange}
-                      columns={columns}
-                      modalTitle={modalTitle}
-                      isReprocessing={reprocessingItems.has(item.id)}
-                      onReprocessItems={handleReprocessItems}
-                      onSelectedChange={handleSelectedChange}
-                      onValidRowChange={handleValidRowChange}
-                    />
-                  );
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className={styles.emptyFilterState}>
-              <span>No files match the current filters.</span>
-              <Button size="small" onPress={handleResetFilters}>
-                Clear Filters
-              </Button>
-            </div>
-          )
+        {isPopulated &&
+        !!items.length &&
+        !isFetching &&
+        filteredItems.length ? (
+          <Table
+            columns={columns}
+            horizontalScroll={true}
+            selectAll={true}
+            allSelected={allSelected}
+            allUnselected={allUnselected}
+            sortKey={sortKey}
+            sortDirection={sortDirection}
+            onSortPress={handleSortPress}
+            onSelectAllChange={handleSelectAllChange}
+          >
+            <TableBody>
+              {filteredItems.map((item) => {
+                return (
+                  <InteractiveImportRow
+                    key={item.id}
+                    {...item}
+                    allowSeriesChange={allowSeriesChange}
+                    columns={columns}
+                    modalTitle={modalTitle}
+                    isReprocessing={reprocessingItems.has(item.id)}
+                    onReprocessItems={handleReprocessItems}
+                    onSelectedChange={handleSelectedChange}
+                    onValidRowChange={handleValidRowChange}
+                  />
+                );
+              })}
+            </TableBody>
+          </Table>
+        ) : null}
+
+        {isPopulated &&
+        !!items.length &&
+        !isFetching &&
+        !filteredItems.length ? (
+          <div className={styles.emptyFilterState}>
+            <span>No files match the current filters.</span>
+            <Button size="small" onPress={onResetFilters}>
+              Clear Filters
+            </Button>
+          </div>
         ) : null}
 
         {isPopulated && !items.length && !isFetching
@@ -1036,6 +1028,9 @@ function InteractiveImportModalContent(
   props: InteractiveImportModalContentProps
 ) {
   const filterExistingFiles = filterExistingFilesStore((state) => state);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [platformFilter, setPlatformFilter] = useState<string>('all');
+  const [rejectedOrUnmatchedOnly, setRejectedOrUnmatchedOnly] = useState(false);
 
   const { downloadIds, platformId, regionNumber, folder } = props;
   const { data } = useInteractiveImport({
@@ -1046,9 +1041,70 @@ function InteractiveImportModalContent(
     filterExistingFiles,
   });
 
+  const filteredItems = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+
+    return data.filter((item) => {
+      if (rejectedOrUnmatchedOnly) {
+        const isRejectedOrUnmatched =
+          item.rejections.length > 0 ||
+          !item.series ||
+          !item.games ||
+          item.games.length === 0;
+
+        if (!isRejectedOrUnmatched) {
+          return false;
+        }
+      }
+
+      if (platformFilter !== 'all') {
+        if (platformFilter === 'unmatched') {
+          if (item.series) {
+            return false;
+          }
+        } else if (String(item.series?.id ?? '') !== platformFilter) {
+          return false;
+        }
+      }
+
+      if (needle) {
+        const gamesText = (item.games ?? []).map((g) => g.title).join(' ');
+        const haystack = `${item.relativePath ?? ''} ${item.name ?? ''} ${
+          item.series?.title ?? ''
+        } ${gamesText}`.toLowerCase();
+
+        if (!haystack.includes(needle)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [data, searchQuery, platformFilter, rejectedOrUnmatchedOnly]);
+
+  const handleToggleRejectedOrUnmatchedOnly = useCallback(() => {
+    setRejectedOrUnmatchedOnly((prev) => !prev);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery('');
+    setPlatformFilter('all');
+    setRejectedOrUnmatchedOnly(false);
+  }, []);
+
   return (
-    <SelectProvider<InteractiveImport> items={data}>
-      <InteractiveImportModalContentInner {...props} />
+    <SelectProvider<InteractiveImport> items={filteredItems}>
+      <InteractiveImportModalContentInner
+        {...props}
+        filteredItems={filteredItems}
+        searchQuery={searchQuery}
+        platformFilter={platformFilter}
+        rejectedOrUnmatchedOnly={rejectedOrUnmatchedOnly}
+        onSearchQueryChange={setSearchQuery}
+        onPlatformFilterChange={setPlatformFilter}
+        onToggleRejectedOrUnmatchedOnly={handleToggleRejectedOrUnmatchedOnly}
+        onResetFilters={handleResetFilters}
+      />
     </SelectProvider>
   );
 }

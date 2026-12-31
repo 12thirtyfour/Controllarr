@@ -67,11 +67,11 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
     onModalClose,
   } = props;
 
-  const [platformId, setSeriesId] = useState(props.platformId);
-  const [regionNumber, setSeasonNumber] = useState(props.regionNumber);
+  const [platformId, setPlatformId] = useState(props.platformId);
+  const [regionNumber, setRegionNumber] = useState(props.regionNumber);
   const [games, setGames] = useState(props.games);
   const [languages, setLanguages] = useState(props.languages);
-  const [quality] = useState(props.quality);
+  const quality = props.quality;
   const [downloadClientId, setDownloadClientId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectModalOpen, setSelectModalOpen] = useState<SelectType | null>(
@@ -98,12 +98,12 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
 
   const onSeriesSelect = useCallback(
     (s: Series) => {
-      setSeriesId(s.id);
-      setSeasonNumber(undefined);
+      setPlatformId(s.id);
+      setRegionNumber(undefined);
       setGames([]);
       setSelectModalOpen(null);
     },
-    [setSeriesId, setSeasonNumber, setGames, setSelectModalOpen]
+    [setPlatformId, setRegionNumber, setGames, setSelectModalOpen]
   );
 
   const onSelectSeasonPress = useCallback(() => {
@@ -112,11 +112,11 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
 
   const onSeasonSelect = useCallback(
     (s: number) => {
-      setSeasonNumber(s);
+      setRegionNumber(s);
       setGames([]);
       setSelectModalOpen(null);
     },
-    [setSeasonNumber, setGames, setSelectModalOpen]
+    [setRegionNumber, setGames, setSelectModalOpen]
   );
 
   const onSelectGamePress = useCallback(() => {

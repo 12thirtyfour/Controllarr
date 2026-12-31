@@ -156,6 +156,7 @@ export function areCompanionDiscFiles(paths: string[]): boolean {
   }
 
   const directories = new Set(paths.map(getParentDirectory));
+
   if (directories.size !== 1) {
     return false;
   }
@@ -191,4 +192,3 @@ export function isSameRomFile(
 }
 
 export const filterExistingFilesStore = create<boolean>(() => false);
-

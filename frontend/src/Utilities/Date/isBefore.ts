@@ -6,6 +6,7 @@ function isBefore(
   offsets: Partial<Record<FilterDateType, number>> = {}
 ) {
   const parsed = parseDate(date);
+
   if (!parsed) {
     return false;
   }

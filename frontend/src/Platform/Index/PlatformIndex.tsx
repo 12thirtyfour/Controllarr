@@ -23,13 +23,13 @@ import { icons, kinds } from 'Helpers/Props';
 import { DESCENDING } from 'Helpers/Props/sortDirections';
 import NoPlatform from 'Platform/NoPlatform';
 import Series from 'Platform/Platform';
-import useGlobalTriageSummary from 'Platform/useGlobalTriageSummary';
 import {
   setSeriesOption,
   setSeriesSort,
   setSeriesTableOptions,
   usePlatformOptions,
 } from 'Platform/platformOptionsStore';
+import useGlobalTriageSummary from 'Platform/useGlobalTriageSummary';
 import { FILTERS, usePlatformIndex } from 'Platform/usePlatform';
 import { TableOptionsChangePayload } from 'typings/Table';
 import translate from 'Utilities/String/translate';

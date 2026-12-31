@@ -172,7 +172,9 @@ function SelectPlatformModalContent(props: SelectPlatformModalContentProps) {
 
   return (
     <ModalContent onModalClose={onModalClose}>
-      <ModalHeader>{modalTitle} - {translate('SelectPlatform')}</ModalHeader>
+      <ModalHeader>
+        {modalTitle} - {translate('SelectPlatform')}
+      </ModalHeader>
 
       <ModalBody
         className={styles.modalBody}

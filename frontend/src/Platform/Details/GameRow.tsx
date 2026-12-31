@@ -147,6 +147,19 @@ function GameRow({
     navigate(`/webplayer?${params.toString()}`);
   }, [id, navigate, platformTitle, romFile, romFileId]);
 
+  const handleRomPatcherPress = useCallback(() => {
+    const params = new URLSearchParams({
+      platformId: String(platformId),
+      title,
+    });
+
+    if (romFileId) {
+      params.set('romFileId', String(romFileId));
+    }
+
+    navigate(`/rom-patcher?${params.toString()}`);
+  }, [navigate, platformId, romFileId, title]);
+
   return (
     <TableRow
       className={
@@ -355,18 +368,7 @@ function GameRow({
                   size={14}
                   title="Open in ROM Patcher"
                   aria-label="Open in ROM Patcher"
-                  onPress={() => {
-                    const params = new URLSearchParams({
-                      platformId: String(platformId),
-                      title,
-                    });
-
-                    if (romFileId) {
-                      params.set('romFileId', String(romFileId));
-                    }
-
-                    navigate(`/rom-patcher?${params.toString()}`);
-                  }}
+                  onPress={handleRomPatcherPress}
                 />
               ) : null}
             </TableRowCell>

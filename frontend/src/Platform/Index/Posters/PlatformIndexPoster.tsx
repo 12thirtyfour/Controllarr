@@ -31,7 +31,8 @@ interface PlatformIndexPosterProps {
 }
 
 function PlatformIndexPoster(props: PlatformIndexPosterProps) {
-  const { platformId, sortKey, isSelectMode, posterWidth, posterHeight } = props;
+  const { platformId, sortKey, isSelectMode, posterWidth, posterHeight } =
+    props;
 
   const { series, isRefreshingSeries, isSearchingSeries } =
     usePlatformIndexItem(platformId);
@@ -98,6 +99,11 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
     setIsDeletePlatformModalOpen(false);
   }, [setIsDeletePlatformModalOpen]);
 
+  const raMastery = usePlatformRetroAchievementsMastery(
+    series?.title ?? '',
+    series?.titleSlug ?? ''
+  );
+
   if (!series) {
     return null;
   }
@@ -125,7 +131,6 @@ function PlatformIndexPoster(props: PlatformIndexPosterProps) {
   } = statistics;
 
   const link = `/platforms/${titleSlug}`;
-  const raMastery = usePlatformRetroAchievementsMastery(title, titleSlug);
 
   const elementStyle = {
     width: `${posterWidth}px`,

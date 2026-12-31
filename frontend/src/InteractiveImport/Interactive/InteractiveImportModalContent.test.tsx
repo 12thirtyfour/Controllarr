@@ -62,6 +62,8 @@ describe('InteractiveImportModalContent', () => {
     );
 
     expect(screen.getByText(/Manual Import/)).toBeInTheDocument();
-    expect(screen.getByText(/InteractiveImportNoFilesFound/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/InteractiveImportNoFilesFound/i)
+    ).toBeInTheDocument();
   });
 });

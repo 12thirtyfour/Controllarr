@@ -102,10 +102,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import {
-  CalendarCutoffNotMet,
-  CalendarSpecial,
-} from './customIcons';
+import { CalendarCutoffNotMet, CalendarSpecial } from './customIcons';
 
 export const ACTIONS = EllipsisVertical;
 export const ACTIVITY = Clock;

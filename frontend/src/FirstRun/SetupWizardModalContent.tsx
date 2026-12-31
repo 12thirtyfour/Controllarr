@@ -100,7 +100,7 @@ function SetupWizardModalContent({
     isSaving: isSavingGeneral,
     saveError: generalSaveError,
     hasPendingChanges: hasGeneralPendingChanges,
-    saveSettings: saveGeneralSettings,
+    saveSettingsAsync: saveGeneralSettingsAsync,
     updateSetting: updateGeneralSetting,
   } = useManageGeneralSettings();
 
@@ -113,9 +113,14 @@ function SetupWizardModalContent({
 
   const [newRootFolderPath, setNewRootFolderPath] = useState('');
   const [importFolderPath, setImportFolderPath] = useState('');
-  const [importMode, setImportMode] = useState<'Move' | 'Copy' | 'AdoptInPlace'>('Move');
-  const [scanResult, setScanResult] = useState<SmartImportScanResult | null>(null);
-  const [importResult, setImportResult] = useState<SmartImportExecuteResult | null>(null);
+  const [importMode, setImportMode] = useState<
+    'Move' | 'Copy' | 'AdoptInPlace'
+  >('Move');
+  const [scanResult, setScanResult] = useState<SmartImportScanResult | null>(
+    null
+  );
+  const [importResult, setImportResult] =
+    useState<SmartImportExecuteResult | null>(null);
 
   const {
     mutate: runSmartScan,
@@ -168,7 +173,9 @@ function SetupWizardModalContent({
     oidcScopes,
   } = generalSettings;
 
-  const authMethod = String(authenticationMethod?.value ?? 'none').toLowerCase();
+  const authMethod = String(
+    authenticationMethod?.value ?? 'none'
+  ).toLowerCase();
   const serverAuthEnabled =
     (systemStatus?.authentication ?? 'none').toLowerCase() !== 'none';
   const authenticationEnabled = authMethod !== 'none' || serverAuthEnabled;
@@ -208,6 +215,7 @@ function SetupWizardModalContent({
 
   const handleAddRootFolder = useCallback(async (): Promise<boolean> => {
     const trimmed = newRootFolderPath.trim();
+
     if (!trimmed) {
       return true;
     }
@@ -215,6 +223,7 @@ function SetupWizardModalContent({
     const alreadyExists = rootFolders.some(
       (rf) => rf.path.toLowerCase() === trimmed.toLowerCase()
     );
+
     if (alreadyExists) {
       return true;
     }
@@ -234,14 +243,20 @@ function SetupWizardModalContent({
       }
 
       if (hasGeneralPendingChanges) {
-        saveGeneralSettings();
+        try {
+          await saveGeneralSettingsAsync();
+        } catch {
+          return;
+        }
       }
+
       setStep(1);
       return;
     }
 
     if (step === 1) {
       const ok = await handleAddRootFolder();
+
       if (ok) {
         setStep(2);
       }
@@ -250,7 +265,7 @@ function SetupWizardModalContent({
     authenticationEnabled,
     handleAddRootFolder,
     hasGeneralPendingChanges,
-    saveGeneralSettings,
+    saveGeneralSettingsAsync,
     step,
   ]);
 
@@ -275,6 +290,7 @@ function SetupWizardModalContent({
     (destination: 'add' | 'platforms' | 'indexers') => {
       saveUiSettings({ setupWizardCompleted: true });
       onModalClose();
+
       if (destination === 'add') {
         navigate('/add/new');
       } else if (destination === 'indexers') {
@@ -286,8 +302,50 @@ function SetupWizardModalContent({
     [navigate, onModalClose, saveUiSettings]
   );
 
+  const handleScanPress = useCallback(() => {
+    runSmartScan({ folderPath: importFolderPath.trim() });
+  }, [importFolderPath, runSmartScan]);
+
+  const handleImportModeChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setImportMode((value as 'Move' | 'Copy' | 'AdoptInPlace') || 'Move');
+    },
+    []
+  );
+
+  const handleSmartImportPress = useCallback(() => {
+    runSmartImport({
+      folderPath: importFolderPath.trim(),
+      rootFolderPath: effectiveRootPath,
+      mode: importMode,
+      autoAddMissingPlatforms: true,
+      scanId: scanResult?.scanId,
+    });
+  }, [
+    effectiveRootPath,
+    importFolderPath,
+    importMode,
+    runSmartImport,
+    scanResult?.scanId,
+  ]);
+
+  const handleFinishIndexers = useCallback(() => {
+    handleFinish('indexers');
+  }, [handleFinish]);
+
+  const handleFinishPlatforms = useCallback(() => {
+    handleFinish('platforms');
+  }, [handleFinish]);
+
+  const handleFinishAdd = useCallback(() => {
+    handleFinish('add');
+  }, [handleFinish]);
+
   return (
-    <ModalContent showCloseButton={!isFirstRun || serverAuthEnabled} onModalClose={onModalClose}>
+    <ModalContent
+      showCloseButton={!isFirstRun || serverAuthEnabled}
+      onModalClose={onModalClose}
+    >
       <ModalHeader>
         {translate('SetupWizardHeader', {
           step: step + 1,
@@ -297,7 +355,10 @@ function SetupWizardModalContent({
       </ModalHeader>
 
       <ModalBody>
-        <div className={styles.stepper} aria-label={translate('SetupWizardSteps')}>
+        <div
+          className={styles.stepper}
+          aria-label={translate('SetupWizardSteps')}
+        >
           {STEPS.map((item, index) => (
             <div
               key={item.id}
@@ -308,7 +369,11 @@ function SetupWizardModalContent({
               )}
             >
               <span className={styles.stepNumber}>
-                {index < step ? <Icon name={icons.CHECK} size={11} /> : index + 1}
+                {index < step ? (
+                  <Icon name={icons.CHECK} size={11} />
+                ) : (
+                  index + 1
+                )}
               </span>
               <span>{translate(item.titleKey)}</span>
             </div>
@@ -463,7 +528,7 @@ function SetupWizardModalContent({
                   kind={kinds.DEFAULT}
                   isSpinning={isScanning}
                   isDisabled={!importFolderPath.trim() || isImporting}
-                  onPress={() => runSmartScan({ folderPath: importFolderPath.trim() })}
+                  onPress={handleScanPress}
                 >
                   {isScanning
                     ? translate('Scanning')
@@ -511,27 +576,18 @@ function SetupWizardModalContent({
                             value: translate('AdoptInPlace'),
                           },
                         ]}
-                        onChange={({ value }: InputChanged<string>) =>
-                          setImportMode(
-                            (value as 'Move' | 'Copy' | 'AdoptInPlace') ||
-                              'Move'
-                          )
-                        }
+                        onChange={handleImportModeChange}
                       />
                     </div>
 
                     <SpinnerButton
                       kind={kinds.PRIMARY}
                       isSpinning={isImporting}
-                      onPress={() =>
-                        runSmartImport({
-                          folderPath: importFolderPath.trim(),
-                          rootFolderPath: effectiveRootPath,
-                          mode: importMode,
-                          autoAddMissingPlatforms: true,
-                          scanId: scanResult?.scanId,
-                        })
+                      isDisabled={
+                        isImporting ||
+                        (importMode !== 'AdoptInPlace' && !effectiveRootPath)
                       }
+                      onPress={handleSmartImportPress}
                     >
                       {translate('SetupWizardImportVerifiedRoms', {
                         count: scanResult.verifiedCount,
@@ -569,10 +625,7 @@ function SetupWizardModalContent({
                   sources to start searching for ROMs right away.
                 </div>
               </div>
-              <Button
-                kind={kinds.DEFAULT}
-                onPress={() => handleFinish('indexers')}
-              >
+              <Button kind={kinds.DEFAULT} onPress={handleFinishIndexers}>
                 Configure Indexers / Internet Archive / Prowlarr Sync
               </Button>
             </div>
@@ -611,16 +664,10 @@ function SetupWizardModalContent({
               </SpinnerErrorButton>
             ) : (
               <>
-                <Button
-                  kind={kinds.DEFAULT}
-                  onPress={() => handleFinish('platforms')}
-                >
+                <Button kind={kinds.DEFAULT} onPress={handleFinishPlatforms}>
                   {translate('SetupWizardFinishDashboard')}
                 </Button>
-                <Button
-                  kind={kinds.PRIMARY}
-                  onPress={() => handleFinish('add')}
-                >
+                <Button kind={kinds.PRIMARY} onPress={handleFinishAdd}>
                   {translate('SetupWizardFinishAddPlatform')}
                 </Button>
               </>

@@ -109,7 +109,9 @@ function IndexerOptions({
           <FormRow>
             <FormLabel>{translate('MinimumAge')} (Usenet)</FormLabel>
             <FormInputHelpText
-              text={`${translate('MinimumAgeHelpText')} Applies to Usenet indexers only.`}
+              text={`${translate(
+                'MinimumAgeHelpText'
+              )} Applies to Usenet indexers only.`}
             />
             <FormInput
               type={inputTypes.NUMBER}
@@ -124,7 +126,9 @@ function IndexerOptions({
           <FormRow>
             <FormLabel>{translate('Retention')} (Usenet)</FormLabel>
             <FormInputHelpText
-              text={`${translate('RetentionHelpText')} Applies to Usenet indexers only.`}
+              text={`${translate(
+                'RetentionHelpText'
+              )} Applies to Usenet indexers only.`}
             />
             <FormInput
               type={inputTypes.NUMBER}
@@ -137,9 +141,13 @@ function IndexerOptions({
           </FormRow>
 
           <FormRow>
-            <FormLabel>{translate('RssSyncInterval')} (Usenet / Torrent)</FormLabel>
+            <FormLabel>
+              {translate('RssSyncInterval')} (Usenet / Torrent)
+            </FormLabel>
             <FormInputHelpText
-              text={`${translate('RssSyncIntervalHelpText')} Does not apply to Internet Archive HTTP searches.`}
+              text={`${translate(
+                'RssSyncIntervalHelpText'
+              )} Does not apply to Internet Archive HTTP searches.`}
             />
             <FormInput
               type={inputTypes.NUMBER}

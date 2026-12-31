@@ -113,7 +113,10 @@ export default function ProwlarrSyncModalContent({
   }, [savedSettings]);
 
   const { mutate: loadRemoteIndexers, isPending: isLoadingIndexers } =
-    useApiMutation<ProwlarrRemoteIndexerModel[], ProwlarrConnectionRequestModel>({
+    useApiMutation<
+      ProwlarrRemoteIndexerModel[],
+      ProwlarrConnectionRequestModel
+    >({
       path: '/prowlarr/indexers',
       method: 'POST',
       mutationOptions: {
@@ -135,6 +138,7 @@ export default function ProwlarrSyncModalContent({
     mutationOptions: {
       onSuccess: (result) => {
         setTestResult(result);
+
         if (result.success) {
           loadRemoteIndexers({ url: url.trim(), apiKey: apiKey.trim() });
         }
@@ -151,6 +155,7 @@ export default function ProwlarrSyncModalContent({
     mutationOptions: {
       onSuccess: (result) => {
         setSyncResult(result);
+
         if (result.success) {
           queryClient.invalidateQueries({ queryKey: ['/indexer'] });
           loadRemoteIndexers({ url: url.trim(), apiKey: apiKey.trim() });
@@ -169,6 +174,47 @@ export default function ProwlarrSyncModalContent({
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   }, []);
+
+  const handleUrlChange = useCallback((change: InputChanged<string>) => {
+    setUrl(change.value ?? '');
+  }, []);
+
+  const handleApiKeyChange = useCallback((change: InputChanged<string>) => {
+    setApiKey(change.value ?? '');
+  }, []);
+
+  const handleSyncUsenetChange = useCallback((change: CheckInputChanged) => {
+    setSyncUsenet(Boolean(change.value));
+  }, []);
+
+  const handleSyncTorrentChange = useCallback((change: CheckInputChanged) => {
+    setSyncTorrent(Boolean(change.value));
+  }, []);
+
+  const handleOnlyGameCategoriesChange = useCallback(
+    (change: CheckInputChanged) => {
+      setOnlyGameCategories(Boolean(change.value));
+    },
+    []
+  );
+
+  const handleRemoveStaleIndexersChange = useCallback(
+    (change: CheckInputChanged) => {
+      setRemoveStaleIndexers(Boolean(change.value));
+    },
+    []
+  );
+
+  const handleIndexerCheckboxChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const id = Number(e.currentTarget.dataset.indexerId);
+
+      if (Number.isFinite(id)) {
+        handleToggleIndexer(id);
+      }
+    },
+    [handleToggleIndexer]
+  );
 
   const handleSync = useCallback(() => {
     setTestResult(null);
@@ -198,9 +244,7 @@ export default function ProwlarrSyncModalContent({
       <ModalHeader>{translate('ProwlarrIndexerSync')}</ModalHeader>
 
       <ModalBody>
-        <p className={styles.intro}>
-          {translate('ProwlarrIndexerSyncIntro')}
-        </p>
+        <p className={styles.intro}>{translate('ProwlarrIndexerSyncIntro')}</p>
 
         <FormRow>
           <FormLabel>{translate('ProwlarrUrl')}</FormLabel>
@@ -209,9 +253,7 @@ export default function ProwlarrSyncModalContent({
             name="prowlarrUrl"
             value={url}
             placeholder="http://localhost:9696"
-            onChange={(change: InputChanged<string>) =>
-              setUrl(change.value ?? '')
-            }
+            onChange={handleUrlChange}
           />
         </FormRow>
 
@@ -222,9 +264,7 @@ export default function ProwlarrSyncModalContent({
             name="prowlarrApiKey"
             value={apiKey}
             placeholder={translate('ProwlarrApiKeyPlaceholder')}
-            onChange={(change: InputChanged<string>) =>
-              setApiKey(change.value ?? '')
-            }
+            onChange={handleApiKeyChange}
           />
         </FormRow>
 
@@ -234,9 +274,7 @@ export default function ProwlarrSyncModalContent({
             type={inputTypes.CHECK}
             name="syncUsenet"
             value={syncUsenet}
-            onChange={(change: CheckInputChanged) =>
-              setSyncUsenet(Boolean(change.value))
-            }
+            onChange={handleSyncUsenetChange}
           />
         </FormRow>
 
@@ -246,9 +284,7 @@ export default function ProwlarrSyncModalContent({
             type={inputTypes.CHECK}
             name="syncTorrent"
             value={syncTorrent}
-            onChange={(change: CheckInputChanged) =>
-              setSyncTorrent(Boolean(change.value))
-            }
+            onChange={handleSyncTorrentChange}
           />
         </FormRow>
 
@@ -258,9 +294,7 @@ export default function ProwlarrSyncModalContent({
             type={inputTypes.CHECK}
             name="onlyGameCategories"
             value={onlyGameCategories}
-            onChange={(change: CheckInputChanged) =>
-              setOnlyGameCategories(Boolean(change.value))
-            }
+            onChange={handleOnlyGameCategoriesChange}
           />
         </FormRow>
 
@@ -270,9 +304,7 @@ export default function ProwlarrSyncModalContent({
             type={inputTypes.CHECK}
             name="removeStaleIndexers"
             value={removeStaleIndexers}
-            onChange={(change: CheckInputChanged) =>
-              setRemoveStaleIndexers(Boolean(change.value))
-            }
+            onChange={handleRemoveStaleIndexersChange}
           />
         </FormRow>
 
@@ -307,7 +339,8 @@ export default function ProwlarrSyncModalContent({
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => handleToggleIndexer(indexer.id)}
+                        data-indexer-id={indexer.id}
+                        onChange={handleIndexerCheckboxChange}
                       />
                       <span>{indexer.name}</span>
                     </span>

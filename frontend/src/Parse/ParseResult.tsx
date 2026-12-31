@@ -13,12 +13,7 @@ interface ParseResultProps {
 
 function ParseResult(props: ParseResultProps) {
   const { item } = props;
-  const {
-    games,
-    languages,
-    parsedGameInfo,
-    series,
-  } = item;
+  const { games, languages, parsedGameInfo, series } = item;
 
   const {
     releaseTitle,

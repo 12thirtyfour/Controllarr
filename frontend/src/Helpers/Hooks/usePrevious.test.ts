@@ -4,10 +4,9 @@ import usePrevious from './usePrevious';
 
 describe('usePrevious', () => {
   it('returns undefined on initial render and the previous value after rerenders', () => {
-    const { result, rerender } = renderHook(
-      ({ value }) => usePrevious(value),
-      { initialProps: { value: 'first' } }
-    );
+    const { result, rerender } = renderHook(({ value }) => usePrevious(value), {
+      initialProps: { value: 'first' },
+    });
 
     expect(result.current).toBeUndefined();
 

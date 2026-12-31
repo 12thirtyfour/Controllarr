@@ -142,15 +142,14 @@ jobs:
       - name: Yarn Install
         run: yarn install --frozen-lockfile
 
-      - parallel:
-        - name: Lint
-          run: yarn lint
+      - name: Lint
+        run: yarn lint
 
-        - name: Stylelint
-          run: yarn stylelint -f github
+      - name: Stylelint
+        run: yarn stylelint -f github
 
-        - name: Build
-          run: yarn build
+      - name: Build
+        run: yarn build
 
       - name: Typecheck
         run: yarn typecheck

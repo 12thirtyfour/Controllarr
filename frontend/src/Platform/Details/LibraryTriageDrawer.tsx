@@ -1,5 +1,7 @@
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import CommandNames from 'Commands/CommandNames';
+import { useExecuteCommand } from 'Commands/useCommands';
 import Alert from 'Components/Alert';
 import Label from 'Components/Label';
 import Button from 'Components/Link/Button';
@@ -12,8 +14,6 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import useApiMutation from 'Helpers/Hooks/useApiMutation';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import CommandNames from 'Commands/CommandNames';
-import { useExecuteCommand } from 'Commands/useCommands';
 import { kinds, sizes } from 'Helpers/Props';
 import { usePlatformIndex } from 'Platform/usePlatform';
 import formatBytes from 'Utilities/Number/formatBytes';
@@ -95,20 +95,29 @@ function normalizeCategory(
   if (normalized === 1 || normalized === 'duplicate') {
     return 'Duplicate';
   }
+
   if (normalized === 2 || normalized === 'misfiled') {
     return 'Misfiled';
   }
+
   if (normalized === 3 || normalized === 'corrupt') {
     return 'Corrupt';
   }
+
   if (normalized === 4 || normalized === 'compressionmismatch') {
     return 'CompressionMismatch';
   }
+
   return 'Unverified';
 }
 
 function getCategoryBadgeKind(
-  category: 'Misfiled' | 'Duplicate' | 'Unverified' | 'Corrupt' | 'CompressionMismatch'
+  category:
+    | 'Misfiled'
+    | 'Duplicate'
+    | 'Unverified'
+    | 'Corrupt'
+    | 'CompressionMismatch'
 ) {
   switch (category) {
     case 'Misfiled':
@@ -128,6 +137,143 @@ export interface LibraryTriageDrawerProps {
   platformId: number;
   platformTitle: string;
   onModalClose: () => void;
+}
+
+interface TriageItemActionsProps {
+  item: LibraryTriageItem;
+  isBusy: boolean;
+  selectedTargetId: number;
+  otherPlatforms: Array<{ id: number; title: string }>;
+  onMoveTargetChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  onMoveSingle: (item: LibraryTriageItem, targetPlatformId?: number) => void;
+  onAddAndMove: (
+    payload: { targetPlatformSlug: string; filePaths: string[] },
+    options: { onSuccess: (res: LibraryTriageActionResult) => void }
+  ) => void;
+  onActionComplete: (prefix: string, res: LibraryTriageActionResult) => void;
+  onIgnoreSingle: (filePath: string, ignored: boolean) => void;
+  onDeleteSingle: (filePath: string) => void;
+}
+
+function TriageItemActions({
+  item,
+  isBusy,
+  selectedTargetId,
+  otherPlatforms,
+  onMoveTargetChange,
+  onMoveSingle,
+  onAddAndMove,
+  onActionComplete,
+  onIgnoreSingle,
+  onDeleteSingle,
+}: TriageItemActionsProps) {
+  const handleMoveSuggestedPress = useCallback(() => {
+    onMoveSingle(item, item.suggestedPlatformId ?? undefined);
+  }, [item, onMoveSingle]);
+
+  const handleAddAndMovePress = useCallback(() => {
+    onAddAndMove(
+      {
+        targetPlatformSlug: item.suggestedPlatformSlug ?? '',
+        filePaths: [item.filePath],
+      },
+      {
+        onSuccess: (res) =>
+          onActionComplete(
+            `Added ${
+              item.suggestedPlatformName ?? item.suggestedPlatformSlug
+            } & moved file`,
+            res
+          ),
+      }
+    );
+  }, [item, onActionComplete, onAddAndMove]);
+
+  const handleMoveSelectedPress = useCallback(() => {
+    onMoveSingle(item, selectedTargetId);
+  }, [item, onMoveSingle, selectedTargetId]);
+
+  const handleIgnorePress = useCallback(() => {
+    onIgnoreSingle(item.filePath, !item.isIgnored);
+  }, [item.filePath, item.isIgnored, onIgnoreSingle]);
+
+  const handleDeletePress = useCallback(() => {
+    onDeleteSingle(item.filePath);
+  }, [item.filePath, onDeleteSingle]);
+
+  return (
+    <div className={styles.itemActions}>
+      {item.suggestedPlatformId ? (
+        <Button
+          kind={kinds.PRIMARY}
+          size={sizes.SMALL}
+          isDisabled={isBusy}
+          onPress={handleMoveSuggestedPress}
+        >
+          Move to {item.suggestedPlatformName}
+        </Button>
+      ) : null}
+
+      {!item.suggestedPlatformId && item.suggestedPlatformSlug ? (
+        <Button
+          kind={kinds.PRIMARY}
+          size={sizes.SMALL}
+          isDisabled={isBusy}
+          onPress={handleAddAndMovePress}
+        >
+          Add {item.suggestedPlatformName ?? item.suggestedPlatformSlug} &amp;
+          Move
+        </Button>
+      ) : null}
+
+      {!item.suggestedPlatformId && !item.suggestedPlatformSlug ? (
+        <>
+          <select
+            className={styles.moveSelect}
+            value={selectedTargetId || ''}
+            data-file-path={item.filePath}
+            onChange={onMoveTargetChange}
+          >
+            <option value="">Move to platform...</option>
+            {otherPlatforms.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+
+          {selectedTargetId > 0 ? (
+            <Button
+              kind={kinds.DEFAULT}
+              size={sizes.SMALL}
+              isDisabled={isBusy}
+              onPress={handleMoveSelectedPress}
+            >
+              Move
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+
+      <Button
+        kind={kinds.DEFAULT}
+        size={sizes.SMALL}
+        isDisabled={isBusy}
+        onPress={handleIgnorePress}
+      >
+        {item.isIgnored ? 'Unignore' : 'Ignore'}
+      </Button>
+
+      <Button
+        kind={kinds.DANGER}
+        size={sizes.SMALL}
+        isDisabled={isBusy}
+        onPress={handleDeletePress}
+      >
+        Delete
+      </Button>
+    </div>
+  );
 }
 
 function LibraryTriageDrawer({
@@ -218,6 +364,7 @@ function LibraryTriageDrawer({
 
     return items.filter((item) => {
       const cat = normalizeCategory(item.category);
+
       if (activeTab === 'Ignored') {
         if (!item.isIgnored) {
           return false;
@@ -227,7 +374,10 @@ function LibraryTriageDrawer({
       }
 
       if (needle) {
-        const hay = `${item.relativePath} ${item.reason} ${item.crc32 ?? ''} ${item.sha1 ?? ''} ${item.chdSha1 ?? ''}`.toLowerCase();
+        const hay = `${item.relativePath} ${item.reason} ${item.crc32 ?? ''} ${
+          item.sha1 ?? ''
+        } ${item.chdSha1 ?? ''}`.toLowerCase();
+
         if (!hay.includes(needle)) {
           return false;
         }
@@ -254,7 +404,9 @@ function LibraryTriageDrawer({
     if (allSelected) {
       setSelectedPaths((prev) => prev.filter((p) => !visiblePaths.includes(p)));
     } else {
-      setSelectedPaths((prev) => Array.from(new Set([...prev, ...visiblePaths])));
+      setSelectedPaths((prev) =>
+        Array.from(new Set([...prev, ...visiblePaths]))
+      );
     }
   }, [filteredItems, selectedPaths]);
 
@@ -269,8 +421,11 @@ function LibraryTriageDrawer({
   const handleActionComplete = useCallback(
     (verb: string, res: LibraryTriageActionResult) => {
       const reclaimed =
-        res.bytesReclaimed > 0 ? ` (${formatBytes(res.bytesReclaimed)} reclaimed)` : '';
-      const errNote = res.errors.length > 0 ? ` • Errors: ${res.errors[0]}` : '';
+        res.bytesReclaimed > 0
+          ? ` (${formatBytes(res.bytesReclaimed)} reclaimed)`
+          : '';
+      const errNote =
+        res.errors.length > 0 ? ` • Errors: ${res.errors[0]}` : '';
       setActionBanner(
         `${verb}: ${res.processedCount} processed, ${res.skippedCount} skipped, ${res.failedCount} failed${reclaimed}${errNote}.`
       );
@@ -291,7 +446,9 @@ function LibraryTriageDrawer({
 
   const handleDeleteAllDuplicates = useCallback(() => {
     const dupPaths = (scanResult?.items ?? [])
-      .filter((i) => normalizeCategory(i.category) === 'Duplicate' && !i.isIgnored)
+      .filter(
+        (i) => normalizeCategory(i.category) === 'Duplicate' && !i.isIgnored
+      )
       .map((i) => i.filePath);
 
     if (dupPaths.length === 0) {
@@ -329,7 +486,10 @@ function LibraryTriageDrawer({
         { filePaths: selectedPaths, ignored },
         {
           onSuccess: (res) =>
-            handleActionComplete(ignored ? 'Ignored files' : 'Unignored files', res),
+            handleActionComplete(
+              ignored ? 'Ignored files' : 'Unignored files',
+              res
+            ),
         }
       );
     },
@@ -376,7 +536,10 @@ function LibraryTriageDrawer({
         { filePaths: [filePath], ignored },
         {
           onSuccess: (res) =>
-            handleActionComplete(ignored ? 'Ignored file' : 'Unignored file', res),
+            handleActionComplete(
+              ignored ? 'Ignored file' : 'Unignored file',
+              res
+            ),
         }
       );
     },
@@ -397,9 +560,70 @@ function LibraryTriageDrawer({
     const result = await refetch();
     const unmappedCount = result.data?.totalUnmappedCount ?? 0;
     setActionBanner(
-      `Rescan complete: ${unmappedCount} unmapped file${unmappedCount === 1 ? '' : 's'} found.`
+      `Rescan complete: ${unmappedCount} unmapped file${
+        unmappedCount === 1 ? '' : 's'
+      } found.`
     );
   }, [refetch]);
+
+  const handleTabButtonClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const key = e.currentTarget.dataset.tab as CategoryKey | undefined;
+
+      if (key) {
+        if (key === 'Ignored' && !includeIgnored) {
+          setIncludeIgnored(true);
+        }
+
+        setActiveTab(key);
+      }
+    },
+    [includeIgnored]
+  );
+
+  const handleSearchQueryChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setSearchQuery(e.target.value);
+    },
+    []
+  );
+
+  const handleIncludeIgnoredChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setIncludeIgnored(e.target.checked);
+    },
+    []
+  );
+
+  const handleIgnoreSelectedPress = useCallback(() => {
+    handleIgnoreSelected(true);
+  }, [handleIgnoreSelected]);
+
+  const handleItemCheckboxChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const filePath = e.currentTarget.dataset.filePath;
+
+      if (filePath) {
+        handleToggleItem(filePath);
+      }
+    },
+    [handleToggleItem]
+  );
+
+  const handleItemMoveTargetChange = useCallback(
+    (e: React.ChangeEvent<HTMLSelectElement>) => {
+      const filePath = e.currentTarget.dataset.filePath;
+
+      if (filePath) {
+        const nextId = Number(e.target.value);
+        setMoveTargets((prev) => ({
+          ...prev,
+          [filePath]: nextId,
+        }));
+      }
+    },
+    []
+  );
 
   const allVisibleSelected =
     filteredItems.length > 0 &&
@@ -426,15 +650,21 @@ function LibraryTriageDrawer({
               <>
                 <div className={styles.summaryBar}>
                   <div className={styles.summaryCard}>
-                    <div className={styles.summaryValue}>{scanResult.totalUnmappedCount}</div>
+                    <div className={styles.summaryValue}>
+                      {scanResult.totalUnmappedCount}
+                    </div>
                     <div className={styles.summaryLabel}>Unmapped Files</div>
                   </div>
                   <div className={styles.summaryCard}>
-                    <div className={styles.summaryValue}>{scanResult.misfiledCount}</div>
+                    <div className={styles.summaryValue}>
+                      {scanResult.misfiledCount}
+                    </div>
                     <div className={styles.summaryLabel}>Misfiled</div>
                   </div>
                   <div className={styles.summaryCard}>
-                    <div className={styles.summaryValue}>{scanResult.duplicateCount}</div>
+                    <div className={styles.summaryValue}>
+                      {scanResult.duplicateCount}
+                    </div>
                     <div className={styles.summaryLabel}>
                       Duplicates ({formatBytes(scanResult.reclaimableBytes)})
                     </div>
@@ -443,10 +673,14 @@ function LibraryTriageDrawer({
                     <div className={styles.summaryValue}>
                       {scanResult.unverifiedCount + scanResult.corruptCount}
                     </div>
-                    <div className={styles.summaryLabel}>Unverified / Corrupt</div>
+                    <div className={styles.summaryLabel}>
+                      Unverified / Corrupt
+                    </div>
                   </div>
                   <div className={styles.summaryCard}>
-                    <div className={styles.summaryValue}>{scanResult.ignoredCount}</div>
+                    <div className={styles.summaryValue}>
+                      {scanResult.ignoredCount}
+                    </div>
                     <div className={styles.summaryLabel}>Ignored</div>
                   </div>
                 </div>
@@ -457,8 +691,14 @@ function LibraryTriageDrawer({
                       [
                         ['all', `All (${scanResult.totalUnmappedCount})`],
                         ['Misfiled', `Misfiled (${scanResult.misfiledCount})`],
-                        ['Duplicate', `Duplicates (${scanResult.duplicateCount})`],
-                        ['Unverified', `Unverified (${scanResult.unverifiedCount})`],
+                        [
+                          'Duplicate',
+                          `Duplicates (${scanResult.duplicateCount})`,
+                        ],
+                        [
+                          'Unverified',
+                          `Unverified (${scanResult.unverifiedCount})`,
+                        ],
                         ['Corrupt', `Corrupt (${scanResult.corruptCount})`],
                         ...(scanResult.compressionMismatchCount
                           ? [
@@ -478,12 +718,8 @@ function LibraryTriageDrawer({
                           styles.tabButton,
                           activeTab === key && styles.tabButtonActive
                         )}
-                        onClick={() => {
-                          if (key === 'Ignored' && !includeIgnored) {
-                            setIncludeIgnored(true);
-                          }
-                          setActiveTab(key);
-                        }}
+                        data-tab={key}
+                        onClick={handleTabButtonClick}
                       >
                         {label}
                       </button>
@@ -496,14 +732,14 @@ function LibraryTriageDrawer({
                       className={styles.searchInput}
                       placeholder="Filter path, reason, or hash..."
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={handleSearchQueryChange}
                     />
 
                     <label className={styles.ignoredToggle}>
                       <input
                         type="checkbox"
                         checked={includeIgnored}
-                        onChange={(e) => setIncludeIgnored(e.target.checked)}
+                        onChange={handleIncludeIgnoredChange}
                       />
                       Show Ignored
                     </label>
@@ -569,7 +805,7 @@ function LibraryTriageDrawer({
                       kind={kinds.DEFAULT}
                       size={sizes.SMALL}
                       isDisabled={isBusy || selectedPaths.length === 0}
-                      onPress={() => handleIgnoreSelected(true)}
+                      onPress={handleIgnoreSelectedPress}
                     >
                       Ignore Selected
                     </Button>
@@ -578,13 +814,16 @@ function LibraryTriageDrawer({
               </>
             ) : null}
 
-            {isFetching && !scanResult ? (
-              <LoadingIndicator />
-            ) : filteredItems.length === 0 ? (
+            {isFetching && !scanResult ? <LoadingIndicator /> : null}
+
+            {!(isFetching && !scanResult) && filteredItems.length === 0 ? (
               <div className={styles.emptyState}>
-                No unmapped, duplicate, misfiled, or corrupt ROM files found for this filter.
+                No unmapped, duplicate, misfiled, or corrupt ROM files found for
+                this filter.
               </div>
-            ) : (
+            ) : null}
+
+            {!(isFetching && !scanResult) && filteredItems.length > 0 ? (
               <div className={styles.itemList}>
                 {filteredItems.map((item) => {
                   const category = normalizeCategory(item.category);
@@ -597,7 +836,8 @@ function LibraryTriageDrawer({
                         <input
                           type="checkbox"
                           checked={selectedPaths.includes(item.filePath)}
-                          onChange={() => handleToggleItem(item.filePath)}
+                          data-file-path={item.filePath}
+                          onChange={handleItemCheckboxChange}
                         />
 
                         <div className={styles.itemInfo}>
@@ -608,120 +848,53 @@ function LibraryTriageDrawer({
                             {item.isIgnored ? (
                               <Label kind={kinds.DEFAULT}>Ignored</Label>
                             ) : null}
-                            <span className={styles.itemPath}>{item.relativePath}</span>
-                            <span className={styles.itemSize}>({formatBytes(item.size)})</span>
+                            <span className={styles.itemPath}>
+                              {item.relativePath}
+                            </span>
+                            <span className={styles.itemSize}>
+                              ({formatBytes(item.size)})
+                            </span>
                           </div>
 
                           <div className={styles.itemReason}>{item.reason}</div>
 
                           <div className={styles.hashRow}>
                             {item.crc32 ? (
-                              <span className={styles.hashChip}>CRC32: {item.crc32}</span>
+                              <span className={styles.hashChip}>
+                                CRC32: {item.crc32}
+                              </span>
                             ) : null}
                             {item.sha1 ? (
-                              <span className={styles.hashChip}>SHA-1: {item.sha1}</span>
+                              <span className={styles.hashChip}>
+                                SHA-1: {item.sha1}
+                              </span>
                             ) : null}
                             {item.chdSha1 ? (
-                              <span className={styles.hashChip}>CHD SHA-1: {item.chdSha1}</span>
+                              <span className={styles.hashChip}>
+                                CHD SHA-1: {item.chdSha1}
+                              </span>
                             ) : null}
                           </div>
                         </div>
                       </div>
 
-                      <div className={styles.itemActions}>
-                        {item.suggestedPlatformId ? (
-                          <Button
-                            kind={kinds.PRIMARY}
-                            size={sizes.SMALL}
-                            isDisabled={isBusy}
-                            onPress={() =>
-                              handleMoveSingle(item, item.suggestedPlatformId ?? undefined)
-                            }
-                          >
-                            Move to {item.suggestedPlatformName}
-                          </Button>
-                        ) : item.suggestedPlatformSlug ? (
-                          <Button
-                            kind={kinds.PRIMARY}
-                            size={sizes.SMALL}
-                            isDisabled={isBusy}
-                            onPress={() =>
-                              addAndMoveFiles(
-                                {
-                                  targetPlatformSlug: item.suggestedPlatformSlug ?? '',
-                                  filePaths: [item.filePath],
-                                },
-                                {
-                                  onSuccess: (res) =>
-                                    handleActionComplete(
-                                      `Added ${item.suggestedPlatformName ?? item.suggestedPlatformSlug} & moved file`,
-                                      res
-                                    ),
-                                }
-                              )
-                            }
-                          >
-                            Add {item.suggestedPlatformName ?? item.suggestedPlatformSlug} & Move
-                          </Button>
-                        ) : (
-                          <>
-                            <select
-                              className={styles.moveSelect}
-                              value={selectedTargetId || ''}
-                              onChange={(e) => {
-                                const nextId = Number(e.target.value);
-                                setMoveTargets((prev) => ({
-                                  ...prev,
-                                  [item.filePath]: nextId,
-                                }));
-                              }}
-                            >
-                              <option value="">Move to platform...</option>
-                              {otherPlatforms.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.title}
-                                </option>
-                              ))}
-                            </select>
-
-                            {selectedTargetId > 0 ? (
-                              <Button
-                                kind={kinds.DEFAULT}
-                                size={sizes.SMALL}
-                                isDisabled={isBusy}
-                                onPress={() => handleMoveSingle(item, selectedTargetId)}
-                              >
-                                Move
-                              </Button>
-                            ) : null}
-                          </>
-                        )}
-
-                        <Button
-                          kind={kinds.DEFAULT}
-                          size={sizes.SMALL}
-                          isDisabled={isBusy}
-                          onPress={() =>
-                            handleIgnoreSingle(item.filePath, !item.isIgnored)
-                          }
-                        >
-                          {item.isIgnored ? 'Unignore' : 'Ignore'}
-                        </Button>
-
-                        <Button
-                          kind={kinds.DANGER}
-                          size={sizes.SMALL}
-                          isDisabled={isBusy}
-                          onPress={() => handleDeleteSingle(item.filePath)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
+                      <TriageItemActions
+                        item={item}
+                        isBusy={isBusy}
+                        selectedTargetId={selectedTargetId}
+                        otherPlatforms={otherPlatforms}
+                        onMoveTargetChange={handleItemMoveTargetChange}
+                        onMoveSingle={handleMoveSingle}
+                        onAddAndMove={addAndMoveFiles}
+                        onActionComplete={handleActionComplete}
+                        onIgnoreSingle={handleIgnoreSingle}
+                        onDeleteSingle={handleDeleteSingle}
+                      />
                     </div>
                   );
                 })}
               </div>
-            )}
+            ) : null}
           </ModalBody>
 
           <ModalFooter>

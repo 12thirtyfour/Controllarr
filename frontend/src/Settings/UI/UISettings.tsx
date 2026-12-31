@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import formatDate from 'Utilities/Date/formatDate';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import Form from 'Components/Form/Form';
@@ -17,10 +16,11 @@ import {
 } from 'Helpers/Hooks/useTheme';
 import { inputTypes, kinds } from 'Helpers/Props';
 import { useFilteredLanguages } from 'Language/useLanguages';
+import { useShowAdvancedSettings } from 'Settings/advancedSettingsStore';
 import settingsStyles from 'Settings/Settings.module.css';
 import SettingsPage from 'Settings/SettingsPage';
-import { useShowAdvancedSettings } from 'Settings/advancedSettingsStore';
 import { InputChanged } from 'typings/inputs';
+import formatDate from 'Utilities/Date/formatDate';
 import timeZoneOptions from 'Utilities/Date/timeZoneOptions';
 import translate from 'Utilities/String/translate';
 import {
@@ -219,11 +219,14 @@ function UISettings() {
     currentThemeValue === 'auto' ||
     currentThemeValue === 'light' ||
     currentThemeValue === 'dark';
-  const currentBaseMode: 'auto' | 'light' | 'dark' = isBaseTheme
-    ? (currentThemeValue as 'auto' | 'light' | 'dark')
-    : currentThemeValue.endsWith('-light')
-    ? 'light'
-    : 'dark';
+  let currentBaseMode: 'auto' | 'light' | 'dark' = 'dark';
+
+  if (isBaseTheme) {
+    currentBaseMode = currentThemeValue as 'auto' | 'light' | 'dark';
+  } else if (currentThemeValue.endsWith('-light')) {
+    currentBaseMode = 'light';
+  }
+
   const currentConsoleTheme = isBaseTheme
     ? ''
     : currentThemeValue.replace(/-(dark|light)$/, '');

@@ -94,12 +94,15 @@ vi.mock('Helpers/Hooks/useApiMutation', () => ({
     if (path.includes('add-and-move')) {
       return { mutate: mockAddAndMove, isPending: false };
     }
+
     if (path.includes('move')) {
       return { mutate: mockMove, isPending: false };
     }
+
     if (path.includes('delete')) {
       return { mutate: mockDelete, isPending: false };
     }
+
     return { mutate: mockIgnore, isPending: false };
   },
 }));

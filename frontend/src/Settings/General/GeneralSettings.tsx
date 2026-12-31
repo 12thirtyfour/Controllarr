@@ -127,7 +127,6 @@ function GeneralSettings() {
       title={translate('GeneralSettings')}
       hasPendingChanges={hasPendingChanges}
       isSaving={isSaving}
-      onSavePress={handleSavePress}
       toolbarChildren={
         <>
           <PageToolbarSeparator />
@@ -138,6 +137,7 @@ function GeneralSettings() {
           />
         </>
       }
+      onSavePress={handleSavePress}
     >
       <PageContentBody>
         <div className={settingsStyles.section}>

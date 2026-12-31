@@ -118,6 +118,7 @@ function InteractiveSearch({
       }
 
       const formatOrTitle = `${item.format ?? ''} ${item.release.title ?? ''}`;
+
       if (/\b(chd|rvz)\b/i.test(formatOrTitle)) {
         compressedDisc++;
       }
@@ -152,7 +153,10 @@ function InteractiveSearch({
       }
 
       if (compressedDiscOnly) {
-        const formatOrTitle = `${item.format ?? ''} ${item.release.title ?? ''}`;
+        const formatOrTitle = `${item.format ?? ''} ${
+          item.release.title ?? ''
+        }`;
+
         if (!/\b(chd|rvz)\b/i.test(formatOrTitle)) {
           return false;
         }
@@ -171,10 +175,7 @@ function InteractiveSearch({
   }, [data, hideRejected, approvedOnly, compressedDiscOnly, packFilter]);
 
   const hasActivePills =
-    hideRejected ||
-    approvedOnly ||
-    compressedDiscOnly ||
-    packFilter !== 'all';
+    hideRejected || approvedOnly || compressedDiscOnly || packFilter !== 'all';
 
   const clearQuickPills = useCallback(() => {
     setHideRejected(false);
@@ -286,6 +287,34 @@ function InteractiveSearch({
     []
   );
 
+  const handleTableOptionsOpen = useCallback(() => {
+    setIsTableOptionsModalOpen(true);
+  }, []);
+
+  const handleTableOptionsClose = useCallback(() => {
+    setIsTableOptionsModalOpen(false);
+  }, []);
+
+  const handleToggleHideRejected = useCallback(() => {
+    setHideRejected((v) => !v);
+  }, []);
+
+  const handleToggleApprovedOnly = useCallback(() => {
+    setApprovedOnly((v) => !v);
+  }, []);
+
+  const handleToggleCompressedDiscOnly = useCallback(() => {
+    setCompressedDiscOnly((v) => !v);
+  }, []);
+
+  const handleTogglePackFilterPacks = useCallback(() => {
+    setPackFilter((v) => (v === 'packs' ? 'all' : 'packs'));
+  }, []);
+
+  const handleTogglePackFilterSingles = useCallback(() => {
+    setPackFilter((v) => (v === 'singles' ? 'all' : 'singles'));
+  }, []);
+
   const errorMessage = getErrorMessage(error);
 
   return (
@@ -300,10 +329,7 @@ function InteractiveSearch({
           />
         </div>
 
-        <Button
-          size="small"
-          onPress={() => setIsTableOptionsModalOpen(true)}
-        >
+        <Button size="small" onPress={handleTableOptionsOpen}>
           <Icon name={icons.TABLE} /> {translate('Options')}
         </Button>
 
@@ -324,7 +350,7 @@ function InteractiveSearch({
         columns={columns}
         canModifyColumns={true}
         onTableOptionChange={handleTableOptionsChange}
-        onModalClose={() => setIsTableOptionsModalOpen(false)}
+        onModalClose={handleTableOptionsClose}
       />
 
       {!isFetching && totalItems > 0 ? (
@@ -334,7 +360,7 @@ function InteractiveSearch({
             className={`${styles.quickFilterPill} ${
               hideRejected ? styles.quickFilterPillActive : ''
             }`}
-            onClick={() => setHideRejected((v) => !v)}
+            onClick={handleToggleHideRejected}
           >
             Hide Rejected ({pillCounts.nonRejected})
           </button>
@@ -344,7 +370,7 @@ function InteractiveSearch({
             className={`${styles.quickFilterPill} ${
               approvedOnly ? styles.quickFilterPillActive : ''
             }`}
-            onClick={() => setApprovedOnly((v) => !v)}
+            onClick={handleToggleApprovedOnly}
           >
             Approved ({pillCounts.approved})
           </button>
@@ -355,7 +381,7 @@ function InteractiveSearch({
               className={`${styles.quickFilterPill} ${
                 compressedDiscOnly ? styles.quickFilterPillActive : ''
               }`}
-              onClick={() => setCompressedDiscOnly((v) => !v)}
+              onClick={handleToggleCompressedDiscOnly}
             >
               CHD / RVZ ({pillCounts.compressedDisc})
             </button>
@@ -366,9 +392,7 @@ function InteractiveSearch({
             className={`${styles.quickFilterPill} ${
               packFilter === 'packs' ? styles.quickFilterPillActive : ''
             }`}
-            onClick={() =>
-              setPackFilter((v) => (v === 'packs' ? 'all' : 'packs'))
-            }
+            onClick={handleTogglePackFilterPacks}
           >
             Collections ({pillCounts.packs})
           </button>
@@ -378,9 +402,7 @@ function InteractiveSearch({
             className={`${styles.quickFilterPill} ${
               packFilter === 'singles' ? styles.quickFilterPillActive : ''
             }`}
-            onClick={() =>
-              setPackFilter((v) => (v === 'singles' ? 'all' : 'singles'))
-            }
+            onClick={handleTogglePackFilterSingles}
           >
             Single Games ({pillCounts.singles})
           </button>
@@ -457,7 +479,9 @@ function InteractiveSearch({
         </div>
       ) : null}
 
-      {!isFetching && totalItems !== filteredData.length && !!filteredData.length ? (
+      {!isFetching &&
+      totalItems !== filteredData.length &&
+      !!filteredData.length ? (
         <div className={styles.filteredMessage}>
           {translate('SomeResultsAreHiddenByTheAppliedFilter')}
         </div>

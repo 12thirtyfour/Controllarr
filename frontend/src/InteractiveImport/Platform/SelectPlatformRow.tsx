@@ -9,11 +9,7 @@ interface SelectPlatformRowProps {
   year: number;
 }
 
-function SelectPlatformRow({
-  title,
-  year,
-  catalogId,
-}: SelectPlatformRowProps) {
+function SelectPlatformRow({ title, year, catalogId }: SelectPlatformRowProps) {
   return (
     <>
       <VirtualTableRowCell className={styles.title}>

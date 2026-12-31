@@ -19,7 +19,9 @@ vi.mock('Utilities/String/translate', () => ({
 }));
 
 vi.mock('Components/Page/PageContentBody', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 vi.mock('Settings/SettingsPage', () => ({

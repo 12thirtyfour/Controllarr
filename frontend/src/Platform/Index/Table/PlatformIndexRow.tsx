@@ -35,7 +35,13 @@ function formatCollectionStrategy(value: string | number | undefined): string {
   }
 
   const normalized = String(value).toLowerCase();
-  if (normalized === '0' || normalized === '1g1r' || normalized === 'onegamerom' || normalized === 'onegameonerom') {
+
+  if (
+    normalized === '0' ||
+    normalized === '1g1r' ||
+    normalized === 'onegamerom' ||
+    normalized === 'onegameonerom'
+  ) {
     return '1G1R';
   }
 
@@ -304,8 +310,7 @@ function PlatformIndexRow(props: PlatformIndexRowProps) {
         }
 
         if (name === 'averageSizePerGame') {
-          const averageSize =
-            romFileCount > 0 ? sizeOnDisk / romFileCount : 0;
+          const averageSize = romFileCount > 0 ? sizeOnDisk / romFileCount : 0;
 
           return (
             <VirtualTableRowCell key={name} className={styles[name]}>

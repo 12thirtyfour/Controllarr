@@ -101,24 +101,25 @@ export function parseHiddenRegions(raw?: string | number[] | null): number[] {
   const validIds = new Set(DEFAULT_REGION_ORDER);
   const result = new Set<number>();
 
-  const tokens = Array.isArray(raw)
-    ? raw.map((id) => Number(id))
-    : typeof raw === 'string'
-      ? raw
-          .split(',')
-          .map((token) => token.trim())
-          .filter(Boolean)
-          .map((token) => Number(token))
-      : [];
+  let tokens: number[] = [];
+
+  if (Array.isArray(raw)) {
+    tokens = raw.map((id) => Number(id));
+  } else if (typeof raw === 'string') {
+    tokens = raw
+      .split(',')
+      .map((token) => token.trim())
+      .filter(Boolean)
+      .map((token) => Number(token));
+  }
 
   for (const num of tokens) {
-    if (!Number.isFinite(num)) {
-      continue;
-    }
+    if (Number.isFinite(num)) {
+      const canonical = num === 99 ? -1 : num;
 
-    const canonical = num === 99 ? -1 : num;
-    if (validIds.has(canonical)) {
-      result.add(canonical);
+      if (validIds.has(canonical)) {
+        result.add(canonical);
+      }
     }
   }
 

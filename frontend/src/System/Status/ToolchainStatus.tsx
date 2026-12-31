@@ -78,7 +78,9 @@ function formatSpaceSummary(space?: StoragePathSpace): string {
     typeof space.totalSpace === 'number' &&
     space.totalSpace > 0
   ) {
-    return `${formatBytes(space.freeSpace)} free of ${formatBytes(space.totalSpace)} (${space.path})`;
+    return `${formatBytes(space.freeSpace)} free of ${formatBytes(
+      space.totalSpace
+    )} (${space.path})`;
   }
 
   return space.path;

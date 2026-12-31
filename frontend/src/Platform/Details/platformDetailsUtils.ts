@@ -27,7 +27,10 @@ export const DISC_BASED_PLATFORM_SLUGS = new Set([
   'pippin',
 ]);
 
-export function isDiscBasedPlatform(titleSlug?: string, title?: string): boolean {
+export function isDiscBasedPlatform(
+  titleSlug?: string,
+  title?: string
+): boolean {
   const normalizedSlug = (titleSlug ?? '').trim().toLowerCase();
 
   if (DISC_BASED_PLATFORM_SLUGS.has(normalizedSlug)) {
@@ -113,4 +116,3 @@ export interface ExpandedState {
   allCollapsed: boolean;
   seasons: Record<number, boolean>;
 }
-
