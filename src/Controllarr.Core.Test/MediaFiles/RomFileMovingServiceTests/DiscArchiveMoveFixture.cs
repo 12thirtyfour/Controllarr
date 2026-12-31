@@ -429,6 +429,95 @@ namespace Controllarr.Core.Test.MediaFiles.RomFileMovingServiceTests
             File.Exists(expectedDestBase + ".chd").Should().BeTrue();
         }
 
+        [Test]
+        public void should_fail_and_not_fallback_to_moving_incomplete_gdi_when_compression_enabled_or_disabled()
+        {
+            var dcDir = Path.Combine(_libraryRoot, "Dreamcast");
+            Directory.CreateDirectory(dcDir);
+            var dcPlatform = new Platform
+            {
+                Id = 224,
+                Title = "Sega Dreamcast",
+                CleanTitle = "segadreamcast",
+                TitleSlug = "dreamcast",
+                Path = dcDir,
+                RegionFolder = true,
+                PreferredArchiveFormat = "chd"
+            };
+
+            var gdiPath = Path.Combine(_downloadsDir, "Hydro Thunder.gdi");
+            File.WriteAllText(gdiPath, "1\r\n1 0 4 2352 \"Hydro Thunder (Track 01).bin\" 0\r\n");
+
+            var expectedDestBase = Path.Combine(dcDir, "USA", "Hydro Thunder (USA)", "Hydro Thunder (USA)");
+            Mocker.GetMock<IBuildFileNames>()
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), dcPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
+
+            var game = new Game { Id = 10, RegionNumber = 1, GameNumber = 1, Title = "Hydro Thunder" };
+            var localGame = new LocalGame { Path = gdiPath, Series = dcPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = gdiPath, RelativePath = "Hydro Thunder.gdi" };
+
+            Action compressEnabledMove = () => Subject.MoveEpisodeFile(romFile, localGame);
+            compressEnabledMove.Should().Throw<InvalidDataException>().WithMessage("*missing 1 referenced track file(s)*");
+            File.Exists(expectedDestBase + ".gdi").Should().BeFalse();
+            File.Exists(expectedDestBase + ".chd").Should().BeFalse();
+            File.Exists(gdiPath).Should().BeTrue();
+
+            dcPlatform.PreferredArchiveFormat = "none";
+            Action compressDisabledMove = () => Subject.MoveEpisodeFile(romFile, localGame);
+            compressDisabledMove.Should().Throw<InvalidDataException>().WithMessage("*missing 1 referenced track file(s)*");
+            File.Exists(expectedDestBase + ".gdi").Should().BeFalse();
+            File.Exists(gdiPath).Should().BeTrue();
+        }
+
+        [Test]
+        public void should_move_complete_gdi_and_all_companion_tracks_when_compression_disabled()
+        {
+            var dcDir = Path.Combine(_libraryRoot, "Dreamcast");
+            Directory.CreateDirectory(dcDir);
+            var dcPlatform = new Platform
+            {
+                Id = 224,
+                Title = "Sega Dreamcast",
+                CleanTitle = "segadreamcast",
+                TitleSlug = "dreamcast",
+                Path = dcDir,
+                RegionFolder = true,
+                PreferredArchiveFormat = "none"
+            };
+
+            var gdiPath = Path.Combine(_downloadsDir, "ia_ecw.gdi");
+            var track1 = Path.Combine(_downloadsDir, "track01.bin");
+            var track2 = Path.Combine(_downloadsDir, "track02.raw");
+            File.WriteAllText(gdiPath, "2\r\n1 0 4 2352 \"track01.bin\" 0\r\n2 450 0 2352 \"track02.raw\" 0\r\n");
+            File.WriteAllBytes(track1, new byte[2048]);
+            File.WriteAllBytes(track2, new byte[1024]);
+
+            var expectedDestBase = Path.Combine(dcDir, "USA", "ECW Hardcore Revolution (USA)", "ECW Hardcore Revolution (USA)");
+            Mocker.GetMock<IBuildFileNames>()
+                .Setup(s => s.BuildFilePath(It.IsAny<List<Game>>(), dcPlatform, It.IsAny<RomFile>(), It.IsAny<string>(), It.IsAny<NamingConfig>()))
+                .Returns((List<Game> eps, Platform ser, RomFile ef, string ext, NamingConfig cfg) => expectedDestBase + ext);
+
+            var game = new Game { Id = 11, RegionNumber = 1, GameNumber = 1, Title = "ECW Hardcore Revolution" };
+            var localGame = new LocalGame { Path = gdiPath, Series = dcPlatform, Episodes = new List<Game> { game } };
+            var romFile = new RomFile { Path = gdiPath, RelativePath = "ia_ecw.gdi" };
+
+            var result = Subject.MoveEpisodeFile(romFile, localGame);
+
+            var destGdi = expectedDestBase + ".gdi";
+            var destTrack1 = expectedDestBase + " (Track 1).bin";
+            var destTrack2 = expectedDestBase + " (Track 2).raw";
+            File.Exists(destGdi).Should().BeTrue();
+            File.Exists(destTrack1).Should().BeTrue();
+            File.Exists(destTrack2).Should().BeTrue();
+            File.ReadAllText(destGdi).Should().Contain("ECW Hardcore Revolution (USA) (Track 1).bin");
+            File.ReadAllText(destGdi).Should().Contain("ECW Hardcore Revolution (USA) (Track 2).raw");
+            File.Exists(gdiPath).Should().BeFalse();
+            File.Exists(track1).Should().BeFalse();
+            File.Exists(track2).Should().BeFalse();
+            result.RelativePath.Should().Be(Path.Combine("USA", "ECW Hardcore Revolution (USA)", "ECW Hardcore Revolution (USA).gdi"));
+        }
+
         private static void Create3doArchiveWithJunk(string zipPath)
         {
             using var zip = ZipFile.Open(zipPath, ZipArchiveMode.Create);

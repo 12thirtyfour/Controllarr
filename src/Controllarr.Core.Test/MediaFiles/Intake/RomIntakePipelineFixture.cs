@@ -1204,5 +1204,41 @@ namespace Controllarr.Core.Test.MediaFiles.Intake
             candidate.MatchedGame.Should().NotBeNull();
             candidate.MatchedGame.Id.Should().Be(637291);
         }
+
+        [Test]
+        public void should_fail_commit_when_disc_sheet_is_missing_companion_tracks()
+        {
+            var dcRoot = Path.Combine(_tempDir, "Library", "Dreamcast");
+            Directory.CreateDirectory(dcRoot);
+            var dcPlatform = new Platform
+            {
+                Id = 224,
+                Title = "Sega Dreamcast",
+                TitleSlug = "dreamcast",
+                Path = dcRoot,
+                RegionFolder = true,
+                PreferredArchiveFormat = "none"
+            };
+
+            var gdiPath = Path.Combine(_tempDir, "Maken X.gdi");
+            File.WriteAllText(gdiPath, "1\r\n1 0 4 2352 \"Maken X (Track 1).bin\" 0\r\n");
+
+            var candidate = new RomIntakeCandidate
+            {
+                FilePath = gdiPath,
+                FileName = "Maken X.gdi",
+                Status = RomIntakeStatus.Verified,
+                ExistingPlatform = dcPlatform,
+                RegionFolder = "US"
+            };
+
+            var commit = Subject.CommitLibraryCandidate(candidate, dcPlatform, RomIntakeCommitMode.Move);
+
+            commit.Failed.Should().BeTrue();
+            commit.Imported.Should().BeFalse();
+            commit.Error.Should().Contain("missing 1 referenced track file(s)");
+            File.Exists(gdiPath).Should().BeTrue();
+            File.Exists(Path.Combine(dcRoot, "US", "Maken X.gdi")).Should().BeFalse();
+        }
     }
 }

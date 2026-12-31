@@ -477,9 +477,10 @@ namespace Controllarr.Core.MediaFiles
                     if (ArchiveRepackService.TryUnwrapGameFromArchive(sourceFilePath, tempUnwrapDir, out var unwrappedRomPath, out var unwrappedCompanionTracks))
                     {
                         var innerExt = Path.GetExtension(unwrappedRomPath)?.ToLowerInvariant() ?? string.Empty;
-                        if (DiscSheetHelper.IsDiscSheetExtension(innerExt))
+                        if (DiscSheetHelper.IsDiscSheetExtension(innerExt) &&
+                            !DiscSheetHelper.TryValidateOrRepairDiscSheet(unwrappedRomPath, out var unwrappedSheetError))
                         {
-                            DiscSheetHelper.RepairSheetInPlaceIfNeeded(unwrappedRomPath);
+                            throw new InvalidDataException(unwrappedSheetError);
                         }
 
                         if (shouldCompress &&
@@ -516,6 +517,12 @@ namespace Controllarr.Core.MediaFiles
                     }
                 }
 
+                if (DiscSheetHelper.IsDiscSheetExtension(ext) &&
+                    !DiscSheetHelper.TryValidateOrRepairDiscSheet(sourceFilePath, out var sourceSheetError))
+                {
+                    throw new InvalidDataException(sourceSheetError);
+                }
+
                 if (!shouldCompress)
                 {
                     return false;
@@ -547,7 +554,7 @@ namespace Controllarr.Core.MediaFiles
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not InvalidDataException)
             {
                 _logger.Warn(ex, "Pre-move staging failed for {0}; falling back to transferring original file", sourceFilePath);
                 stagedPath = null;
@@ -558,6 +565,11 @@ namespace Controllarr.Core.MediaFiles
 
         private void TransferDiscSheetAndTracks(string sourceSheetPath, string destinationSheetPath, TransferMode transferMode)
         {
+            if (!DiscSheetHelper.TryValidateOrRepairDiscSheet(sourceSheetPath, out var transferSheetError))
+            {
+                throw new InvalidDataException(transferSheetError);
+            }
+
             var tracks = DiscSheetHelper.ResolveTrackFiles(sourceSheetPath);
             var sourceBaseName = Path.GetFileNameWithoutExtension(sourceSheetPath);
             var destBaseName = Path.GetFileNameWithoutExtension(destinationSheetPath);
@@ -915,9 +927,10 @@ namespace Controllarr.Core.MediaFiles
                                 ArchiveRepackService.TryUnwrapGameFromArchive(originalArchivePath, tempDir, out var unwrappedRomPath, out var companionTracks))
                             {
                                 var innerExt = Path.GetExtension(unwrappedRomPath)?.ToLowerInvariant() ?? string.Empty;
-                                if (DiscSheetHelper.IsDiscSheetExtension(innerExt))
+                                if (DiscSheetHelper.IsDiscSheetExtension(innerExt) &&
+                                    !DiscSheetHelper.TryValidateOrRepairDiscSheet(unwrappedRomPath, out var postSheetError))
                                 {
-                                    DiscSheetHelper.RepairSheetInPlaceIfNeeded(unwrappedRomPath);
+                                    throw new InvalidDataException(postSheetError);
                                 }
 
                                 if (shouldCompress &&
@@ -1068,7 +1081,7 @@ namespace Controllarr.Core.MediaFiles
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not InvalidDataException)
             {
                 _logger.Warn(ex, "Unable to complete ROM post-processing for {0}", destinationFilePath);
             }

@@ -1080,6 +1080,17 @@ namespace Controllarr.Core.MediaFiles.Intake
                     }
                 }
 
+                if (!string.IsNullOrWhiteSpace(effectivePath) &&
+                    File.Exists(effectivePath) &&
+                    DiscSheetHelper.IsDiscSheetExtension(Path.GetExtension(effectivePath)) &&
+                    !DiscSheetHelper.TryValidateOrRepairDiscSheet(effectivePath, out var intakeSheetError))
+                {
+                    _logger.Warn("Rejecting incomplete disc sheet during intake commit for '{0}': {1}", effectivePath, intakeSheetError);
+                    result.Failed = true;
+                    result.Error = intakeSheetError;
+                    return result;
+                }
+
                 if (candidate.Status == RomIntakeStatus.Bios)
                 {
                     var biosMode = isFromTempExtract && mode == RomIntakeCommitMode.Move
@@ -3098,6 +3109,11 @@ namespace Controllarr.Core.MediaFiles.Intake
 
             if (DiscSheetHelper.IsDiscSheetExtension(ext))
             {
+                if (!DiscSheetHelper.TryValidateOrRepairDiscSheet(sourcePath, out var failureReason))
+                {
+                    throw new InvalidDataException(failureReason);
+                }
+
                 var sourceDir = Path.GetDirectoryName(sourcePath) ?? string.Empty;
                 var destDir = Path.GetDirectoryName(destPath) ?? string.Empty;
                 foreach (var trackPath in DiscSheetHelper.ResolveTrackFiles(sourcePath))
