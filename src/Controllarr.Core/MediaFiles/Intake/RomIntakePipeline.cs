@@ -2749,8 +2749,41 @@ namespace Controllarr.Core.MediaFiles.Intake
 
             if (biosFile != null && !string.IsNullOrWhiteSpace(biosFile.GamePlatform))
             {
-                var normalizedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(biosFile.GamePlatform, biosFile.GamePlatform);
+                var rawBiosPlatform = biosFile.GamePlatform.Trim();
+                if (string.Equals(rawBiosPlatform, "gamegear", StringComparison.OrdinalIgnoreCase))
+                {
+                    rawBiosPlatform = "gg";
+                }
+                else if (string.Equals(rawBiosPlatform, "sgb", StringComparison.OrdinalIgnoreCase))
+                {
+                    rawBiosPlatform = "snes";
+                }
+
+                var normalizedSlug = PlatformCompatibilityValidator.NormalizePlatformSlug(rawBiosPlatform, rawBiosPlatform);
+                if (string.Equals(normalizedSlug, "gamegear", StringComparison.OrdinalIgnoreCase))
+                {
+                    normalizedSlug = "gg";
+                }
+                else if (string.Equals(normalizedSlug, "sgb", StringComparison.OrdinalIgnoreCase))
+                {
+                    normalizedSlug = "snes";
+                }
+
                 platformsBySlug.TryGetValue(normalizedSlug, out matchedPlatform);
+                if (matchedPlatform == null &&
+                    GameCatalogProxy.TryResolveBuiltInPlatform(0, normalizedSlug, null, out var resolvedBiosPlatform))
+                {
+                    platformsBySlug.TryGetValue(resolvedBiosPlatform.Slug, out matchedPlatform);
+                    if (matchedPlatform == null)
+                    {
+                        biosFile = new BiosFile
+                        {
+                            GamePlatform = resolvedBiosPlatform.Slug,
+                            Description = biosFile.Description,
+                            FileName = biosFile.FileName
+                        };
+                    }
+                }
             }
 
             matchedPlatform ??= context.PreferredPlatform;

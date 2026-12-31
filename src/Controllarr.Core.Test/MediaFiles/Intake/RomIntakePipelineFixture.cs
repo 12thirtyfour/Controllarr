@@ -1240,5 +1240,34 @@ namespace Controllarr.Core.Test.MediaFiles.Intake
             File.Exists(gdiPath).Should().BeTrue();
             File.Exists(Path.Combine(dcRoot, "US", "Maken X.gdi")).Should().BeFalse();
         }
+
+        [TestCase("bios.gg", "gamegear", "gg")]
+        [TestCase("sgb_bios.bin", "sgb", "snes")]
+        public void should_resolve_gamegear_and_sgb_bios_to_valid_built_in_platform_catalog_ids(string fileName, string biosPlatform, string expectedSlug)
+        {
+            var biosDir = Path.Combine(_tempDir, "BiosIntake");
+            Directory.CreateDirectory(biosDir);
+            var biosPath = Path.Combine(biosDir, fileName);
+            File.WriteAllBytes(biosPath, new byte[1024]);
+
+            var biosEntry = new Controllarr.Core.Bios.BiosFile
+            {
+                FileName = fileName,
+                GamePlatform = biosPlatform,
+                Description = $"{biosPlatform} BIOS"
+            };
+
+            Mocker.GetMock<Controllarr.Core.Bios.IBiosService>()
+                .Setup(b => b.TryGetBiosFile(fileName, out biosEntry))
+                .Returns(true);
+
+            var scan = Subject.ScanPath(biosDir, new RomIntakeScanOptions { IncludeBios = true });
+
+            scan.Candidates.Should().ContainSingle();
+            var candidate = scan.Candidates[0];
+            candidate.Status.Should().Be(RomIntakeStatus.Bios);
+            candidate.PlatformSlug.Should().Be(expectedSlug);
+            candidate.PlatformCatalogId.Should().BeGreaterThan(0);
+        }
     }
 }
