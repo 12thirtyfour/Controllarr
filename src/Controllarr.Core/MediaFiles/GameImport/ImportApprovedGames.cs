@@ -68,7 +68,7 @@ namespace Controllarr.Core.MediaFiles.GameImport
                 .Where(decision => decision.Approved)
                 .GroupBy(decision => decision.LocalEpisode.Series.Id)
                 .SelectMany(group => group
-                    .OrderByDescending(decision => decision.LocalEpisode.Quality, new QualityModelComparer(group.First().LocalEpisode.Series.QualityProfile))
+                    .OrderByDescending(decision => decision.LocalEpisode.Quality, new QualityModelComparer(group.First().LocalEpisode.Series?.QualityProfile?.Value))
                     .ThenByDescending(decision => decision.LocalEpisode.Size))
                 .ToList();
 

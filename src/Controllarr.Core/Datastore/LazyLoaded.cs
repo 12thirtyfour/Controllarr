@@ -49,7 +49,7 @@ namespace Controllarr.Core.Datastore
 
         public static implicit operator TChild(LazyLoaded<TChild> lazy)
         {
-            return lazy.Value;
+            return lazy != null ? lazy.Value : default;
         }
 
         public virtual void Prepare(IDatabase database, object parent)

@@ -453,6 +453,11 @@ namespace Controllarr.Core.MediaFiles.LibraryImport
                         return;
                     }
 
+                    if (targetPlatform.Id > 0)
+                    {
+                        targetPlatform = _platformService?.GetSeries(targetPlatform.Id) ?? targetPlatform;
+                    }
+
                     platformsBySlug[candidate.PlatformSlug] = targetPlatform;
                     sharedContext.PlatformsBySlugCache[candidate.PlatformSlug] = targetPlatform;
                     if (!string.IsNullOrWhiteSpace(targetPlatform.TitleSlug))

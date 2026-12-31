@@ -486,5 +486,22 @@ namespace Controllarr.Core.Test.MediaFiles.EpisodeImport
             results[1].Result.Should().Be(ImportResultType.Skipped);
             Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Once());
         }
+
+        [Test]
+        public void should_import_when_platform_quality_profile_lazy_loaded_is_null()
+        {
+            GivenExistingFileOnDisk();
+
+            var decision = _approvedDecisions[0];
+            decision.LocalEpisode.Series.QualityProfile = null;
+            decision.LocalEpisode.Path = Path.Combine(decision.LocalEpisode.Series.Path, "EUR", "Harvest Moon GB.zip");
+            decision.LocalEpisode.ReleaseHash = "deadbeef";
+            decision.LocalEpisode.RomHashVerified = true;
+
+            var results = Subject.Import(new List<ImportDecision> { decision }, true);
+
+            results.Should().ContainSingle(r => r.Result == ImportResultType.Imported);
+            Mocker.GetMock<IMediaFileService>().Verify(v => v.Add(It.IsAny<RomFile>()), Times.Once());
+        }
     }
 }
