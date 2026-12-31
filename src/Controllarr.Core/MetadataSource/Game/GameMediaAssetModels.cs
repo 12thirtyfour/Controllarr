@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using Controllarr.Core.Dat;
 using Controllarr.Core.MediaFiles;
 using Controllarr.Core.Platforms;
@@ -185,6 +186,7 @@ namespace Controllarr.Core.MetadataSource.Game
         GameMediaAssetSettingsModel SaveMediaAssetSettings(GameMediaAssetSettingsModel settings);
         string GeneratePlatformGamelistXml(Platform platform);
         void ScrapeMediaAssetsForImportedRom(Platform platform, RomFile romFile, Platforms.Game game);
+        void SyncMissingMediaAssets(int? platformId = null, CancellationToken cancellationToken = default);
         void SyncAllPlatforms();
         List<DatFile> GetDatFiles();
         DatVerificationMatrixModel GetDatVerificationMatrix();

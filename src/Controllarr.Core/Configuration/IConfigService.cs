@@ -110,6 +110,7 @@ namespace Controllarr.Core.Configuration
         string IgdbClientSecret { get; set; }
         bool EnableNoIntroLibretro { get; set; }
         bool EnableHtgdbSmdb { get; set; }
+        bool EnableMisterMedia { get; set; }
         bool EnableLaunchBox { get; set; }
         bool EnableIgdb { get; set; }
         bool EnableScreenScraper { get; set; }

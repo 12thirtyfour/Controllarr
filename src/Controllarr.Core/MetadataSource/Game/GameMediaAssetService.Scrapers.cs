@@ -99,6 +99,11 @@ namespace Controllarr.Core.MetadataSource.Game
         {
             var urls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+            if (string.Equals(scraper.Id, "mister_manuals_artwork", StringComparison.OrdinalIgnoreCase))
+            {
+                return ResolveMisterMediaAssetUrls(scraper, platformEntry, gameTitle, cleanFileStem);
+            }
+
             if (string.Equals(scraper.Id, "libretro_launchbox", StringComparison.OrdinalIgnoreCase))
             {
                 var sys = platformEntry?.LibretroSystemName;
@@ -478,7 +483,9 @@ namespace Controllarr.Core.MetadataSource.Game
             var request = new HttpRequest(url)
             {
                 SuppressHttpError = true,
-                RequestTimeout = TimeSpan.FromSeconds(12)
+                RequestTimeout = url.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+                    ? TimeSpan.FromSeconds(45)
+                    : TimeSpan.FromSeconds(15)
             };
 
             if (!isCdnDownload)
@@ -529,7 +536,9 @@ namespace Controllarr.Core.MetadataSource.Game
                 return;
             }
 
-            if (File.Exists(destinationPath) && new FileInfo(destinationPath).Length > 0)
+            var resolvedDestPath = ResolveDestinationPathWithSourceExtension(url, destinationPath);
+
+            if (File.Exists(resolvedDestPath) && new FileInfo(resolvedDestPath).Length > 0)
             {
                 return;
             }
@@ -540,13 +549,32 @@ namespace Controllarr.Core.MetadataSource.Game
                 return;
             }
 
-            var folder = Path.GetDirectoryName(destinationPath);
+            var folder = Path.GetDirectoryName(resolvedDestPath);
             if (!string.IsNullOrWhiteSpace(folder) && !Directory.Exists(folder))
             {
                 Directory.CreateDirectory(folder);
             }
 
-            File.WriteAllBytes(destinationPath, response.ResponseData);
+            File.WriteAllBytes(resolvedDestPath, response.ResponseData);
+        }
+
+        private static string ResolveDestinationPathWithSourceExtension(string url, string destinationPath)
+        {
+            if (!destinationPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+            {
+                return destinationPath;
+            }
+
+            var cleanUrl = url.Split('?', '#')[0];
+            var sourceExt = Path.GetExtension(cleanUrl);
+            if (string.Equals(sourceExt, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(sourceExt, ".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(sourceExt, ".webp", StringComparison.OrdinalIgnoreCase))
+            {
+                return Path.ChangeExtension(destinationPath, sourceExt.ToLowerInvariant());
+            }
+
+            return destinationPath;
         }
 
         private static TimeSpan? ComputeApiErrorCooldown(string scraperId, HttpResponse response)

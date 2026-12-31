@@ -1563,5 +1563,201 @@ namespace Controllarr.Core.Test.MetadataSource.Game
                 }
             }
         }
+
+        [Test]
+        public void should_resolve_mister_manuals_and_artwork_from_downloader_db_zip()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_MisterDb_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableMisterMedia).Returns(true);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableLaunchBox).Returns(false);
+
+                var nesEntry = new PlatformCatalogEntry
+                {
+                    CatalogId = 1001,
+                    Slug = "nes",
+                    Name = "Nintendo Entertainment System"
+                };
+
+                Mocker.GetMock<IGameCatalogService>()
+                    .Setup(s => s.TryGetPlatformEntry(1001, out nesEntry))
+                    .Returns(true);
+
+                byte[] BuildZippedJson(string json)
+                {
+                    using var ms = new MemoryStream();
+                    using (var zip = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(ms))
+                    {
+                        zip.IsStreamOwner = false;
+                        zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry("db.json"));
+                        var bytes = Encoding.UTF8.GetBytes(json);
+                        zip.Write(bytes, 0, bytes.Length);
+                        zip.CloseEntry();
+                    }
+
+                    return ms.ToArray();
+                }
+
+                var manualsZip = BuildZippedJson(@"{
+                    ""files"": {
+                        ""|docs/NES/NES Manuals/Super Mario Bros..pdf"": {
+                            ""url"": ""https://archive.org/download/mister-manuals/1985_NES.zip/Super%20Mario%20Bros..pdf""
+                        }
+                    }
+                }");
+
+                var box2dZip = BuildZippedJson(@"{
+                    ""base_files_url"": ""https://raw.githubusercontent.com/chipster6502/artworkdb-nintendo-consoles/main"",
+                    ""files"": {
+                        ""docs/NES/Artwork/Super Mario Bros. (USA).jpg"": {
+                            ""size"": 12345
+                        }
+                    }
+                }");
+
+                var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4_MISTER_MANUAL_PAYLOAD_PADDING_TO_EXCEED_64_BYTES_12345678901234567890");
+                var jpgBytes = Encoding.UTF8.GetBytes("JPEG_MISTER_BOX2D_PAYLOAD_PADDING_TO_EXCEED_64_BYTES_1234567890123456789012345");
+
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        var url = req.Url.FullUri;
+                        if (url.Contains("ajgowans/manualsdb-nes", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new HttpResponse(req, new HttpHeader(), manualsZip);
+                        }
+
+                        if (url.Contains("nes_box2d.json.zip", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new HttpResponse(req, new HttpHeader(), box2dZip);
+                        }
+
+                        if (url.Contains("archive.org/download/mister-manuals", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new HttpResponse(req, new HttpHeader(), pdfBytes);
+                        }
+
+                        if (url.Contains("chipster6502/artworkdb-nintendo-consoles/main", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return new HttpResponse(req, new HttpHeader(), jpgBytes);
+                        }
+
+                        return new HttpResponse(req, new HttpHeader(), Array.Empty<byte>(), HttpStatusCode.NotFound);
+                    });
+
+                var platform = new Platform
+                {
+                    Id = 1,
+                    CatalogId = 1001,
+                    Title = "Nintendo Entertainment System",
+                    TitleSlug = "nes",
+                    Path = tempPlatformDir
+                };
+
+                var romFile = new RomFile
+                {
+                    Id = 11,
+                    RelativePath = Path.Combine("US", "Super Mario Bros. (USA).nes")
+                };
+
+                var game = new Controllarr.Core.Platforms.Game
+                {
+                    Id = 101,
+                    Title = "Super Mario Bros."
+                };
+
+                Subject.ScrapeMediaAssetsForImportedRom(platform, romFile, game);
+
+                var manualPath = Path.Combine(tempPlatformDir, "media", "manuals", "Super Mario Bros. (USA).pdf");
+                var box2dPath = Path.Combine(tempPlatformDir, "media", "box2d", "Super Mario Bros. (USA).jpg");
+
+                File.Exists(manualPath).Should().BeTrue();
+                File.ReadAllBytes(manualPath).Should().Equal(pdfBytes);
+                File.Exists(box2dPath).Should().BeTrue();
+                File.ReadAllBytes(box2dPath).Should().Equal(jpgBytes);
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void should_backfill_only_missing_media_assets_and_pause_when_scrapers_on_cooldown()
+        {
+            var tempPlatformDir = Path.Combine(Path.GetTempPath(), "Controllarr_Backfill_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempPlatformDir);
+
+            try
+            {
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableLaunchBox).Returns(true);
+                Mocker.GetMock<IConfigService>().SetupGet(c => c.EnableMisterMedia).Returns(false);
+
+                var snesEntry = new PlatformCatalogEntry
+                {
+                    CatalogId = 1002,
+                    Slug = "snes",
+                    Name = "Super Nintendo Entertainment System",
+                    LibretroSystemName = "Nintendo - Super Nintendo Entertainment System"
+                };
+
+                Mocker.GetMock<IGameCatalogService>()
+                    .Setup(s => s.TryGetPlatformEntry(1002, out snesEntry))
+                    .Returns(true);
+
+                var platform = new Platform
+                {
+                    Id = 5,
+                    CatalogId = 1002,
+                    Title = "Super Nintendo Entertainment System",
+                    TitleSlug = "snes",
+                    Path = tempPlatformDir
+                };
+
+                // Game 1 already has all 4 Libretro asset types; should not be fetched
+                var mediaRoot = Path.Combine(tempPlatformDir, "media");
+                var dummyBytes = Encoding.UTF8.GetBytes("EXISTING_ASSET_BYTES_AT_LEAST_64_BYTES_LONG_123456789012345678901234567890");
+                foreach (var sub in new[] { "box2d", "screenshots", "titlescreens", "marquee" })
+                {
+                    Directory.CreateDirectory(Path.Combine(mediaRoot, sub));
+                    File.WriteAllBytes(Path.Combine(mediaRoot, sub, "Complete Game (USA).png"), dummyBytes);
+                }
+
+                var rfComplete = new RomFile { Id = 1, PlatformId = 5, RelativePath = Path.Combine("US", "Complete Game (USA).sfc") };
+                var rfMissing = new RomFile { Id = 2, PlatformId = 5, RelativePath = Path.Combine("US", "Missing Game (USA).sfc") };
+
+                Mocker.GetMock<IPlatformService>().Setup(s => s.GetAllSeries()).Returns(new List<Platform> { platform });
+                Mocker.GetMock<IMediaFileService>().Setup(m => m.GetFilesBySeries(5)).Returns(new List<RomFile> { rfComplete, rfMissing });
+
+                var fetchedUrls = new List<string>();
+                Mocker.GetMock<IHttpClient>()
+                    .Setup(h => h.Execute(It.IsAny<HttpRequest>()))
+                    .Returns((HttpRequest req) =>
+                    {
+                        fetchedUrls.Add(req.Url.FullUri);
+                        return new HttpResponse(req, new HttpHeader(), dummyBytes);
+                    });
+
+                Subject.SyncMissingMediaAssets();
+
+                fetchedUrls.Should().NotContain(u => u.Contains("Complete", StringComparison.OrdinalIgnoreCase));
+                fetchedUrls.Should().Contain(u => u.Contains("Missing", StringComparison.OrdinalIgnoreCase));
+                File.Exists(Path.Combine(mediaRoot, "box2d", "Missing Game (USA).png")).Should().BeTrue();
+            }
+            finally
+            {
+                if (Directory.Exists(tempPlatformDir))
+                {
+                    Directory.Delete(tempPlatformDir, true);
+                }
+            }
+        }
     }
 }

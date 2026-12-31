@@ -6,6 +6,7 @@ using Controllarr.Core.Dat.Commands;
 using Controllarr.Core.Indexers;
 using Controllarr.Core.Jobs;
 using Controllarr.Core.Lifecycle;
+using Controllarr.Core.MetadataSource.Game.Commands;
 using Controllarr.Core.Platforms.Commands;
 using Controllarr.Core.Test.Framework;
 using FluentAssertions;
@@ -76,6 +77,7 @@ namespace Controllarr.Core.Test.JobTests
 
             var scheduledTasks = Subject.GetAll();
             scheduledTasks.Single(t => t.TypeName == typeof(RssSyncCommand).FullName).Interval.Should().Be(15);
+            scheduledTasks.Single(t => t.TypeName == typeof(SyncMissingMediaAssetsCommand).FullName).Interval.Should().Be(24 * 60);
         }
     }
 }

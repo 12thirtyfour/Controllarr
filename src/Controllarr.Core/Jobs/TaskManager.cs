@@ -15,6 +15,7 @@ using Controllarr.Core.Lifecycle;
 using Controllarr.Core.MediaFiles.Commands;
 using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.MetadataSource.Game.Commands;
 using Controllarr.Core.Update.Commands;
 using NLog;
 
@@ -136,6 +137,13 @@ namespace Controllarr.Core.Jobs
                     {
                         Interval = 30 * 24 * 60,
                         TypeName = typeof(LibraryIntegrityCheckCommand).FullName,
+                        Priority = CommandPriority.Low
+                    },
+
+                    new ScheduledTask
+                    {
+                        Interval = 24 * 60,
+                        TypeName = typeof(SyncMissingMediaAssetsCommand).FullName,
                         Priority = CommandPriority.Low
                     }
                 };

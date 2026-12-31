@@ -490,6 +490,12 @@ namespace Controllarr.Core.Configuration
             set { SetValue("EnableHtgdbSmdb", value); }
         }
 
+        public bool EnableMisterMedia
+        {
+            get { return GetValueBoolean("EnableMisterMedia", true); }
+            set { SetValue("EnableMisterMedia", value); }
+        }
+
         public bool EnableLaunchBox
         {
             get { return GetValueBoolean("EnableLaunchBox", true); }

@@ -16,7 +16,9 @@ using Controllarr.Core.Configuration;
 using Controllarr.Core.Dat;
 using Controllarr.Core.MediaFiles;
 using Controllarr.Core.MediaFiles.Events;
+using Controllarr.Core.Messaging.Commands;
 using Controllarr.Core.Messaging.Events;
+using Controllarr.Core.MetadataSource.Game.Commands;
 using Controllarr.Core.Platforms;
 using Controllarr.Core.Platforms.Events;
 using NLog;
@@ -25,6 +27,7 @@ namespace Controllarr.Core.MetadataSource.Game
 {
     public partial class GameMediaAssetService :
         IGameMediaAssetService,
+        IExecute<SyncMissingMediaAssetsCommand>,
         IHandle<PlatformRefreshCompleteEvent>,
         IHandle<PlatformScannedEvent>,
         IHandle<PlatformRenamedEvent>,
@@ -224,6 +227,12 @@ namespace Controllarr.Core.MetadataSource.Game
                     _configService.EnableLaunchBox = libretro.Enabled;
                 }
 
+                var mister = model.Scrapers.FirstOrDefault(s => string.Equals(s.Id, "mister_manuals_artwork", StringComparison.OrdinalIgnoreCase));
+                if (mister != null)
+                {
+                    _configService.EnableMisterMedia = mister.Enabled;
+                }
+
                 _configService.MetadataPublishingMetadata = model.Scrapers.Any(s => s.Enabled && s.PublishingMetadata);
                 _configService.MetadataBoxArt2d = model.Scrapers.Any(s => s.Enabled && s.BoxArt2d);
                 _configService.MetadataBoxArt3d = model.Scrapers.Any(s => s.Enabled && s.BoxArt3d);
@@ -404,6 +413,20 @@ namespace Controllarr.Core.MetadataSource.Game
                     {
                         Success = false,
                         Message = resp != null ? $"TheGamesDB returned HTTP {(int)resp.StatusCode}." : "No response from TheGamesDB."
+                    };
+                }
+
+                if (id == "mister_manuals_artwork")
+                {
+                    var req = new HttpRequest("https://raw.githubusercontent.com/ajgowans/manualsdb-nes/db/db.json.zip") { SuppressHttpError = true };
+                    var resp = _httpClient.Execute(req);
+                    var ok = resp != null && !resp.HasHttpError && resp.ResponseData != null && resp.ResponseData.Length > 0;
+                    return new MetadataScraperTestResultModel
+                    {
+                        Success = ok,
+                        Message = ok
+                            ? "Connected to MiSTer Update_All ManualsDB & ArtworkDB (GitHub / Archive.org)."
+                            : (resp != null ? $"MiSTer ManualsDB returned HTTP {(int)resp.StatusCode}." : "No response from MiSTer ManualsDB.")
                     };
                 }
 
@@ -693,6 +716,135 @@ namespace Controllarr.Core.MetadataSource.Game
         public static bool IsUnsupportedArcadeOrComputerPlatform(string text)
         {
             return !string.IsNullOrWhiteSpace(text) && UnsupportedArcadeOrComputerPlatformRegex.IsMatch(text);
+        }
+
+        public void Execute(SyncMissingMediaAssetsCommand message)
+        {
+            SyncMissingMediaAssets(message?.PlatformId);
+        }
+
+        public void SyncMissingMediaAssets(int? platformId = null, CancellationToken cancellationToken = default)
+        {
+            if (_seriesService == null || _mediaFileService == null || _httpClient == null)
+            {
+                return;
+            }
+
+            var settings = GetUnifiedSettings();
+            var enabledScrapers = (settings.Scrapers ?? new List<MetadataScraperConfigModel>())
+                .Where(s => s.Enabled)
+                .OrderBy(s => s.Priority)
+                .ToList();
+
+            if (enabledScrapers.Count == 0)
+            {
+                return;
+            }
+
+            var platforms = platformId.HasValue
+                ? new List<Platform> { _seriesService.GetSeries(platformId.Value) }.Where(p => p != null).ToList()
+                : (_seriesService.GetAllSeries() ?? new List<Platform>());
+
+            foreach (var platform in platforms)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (platform == null || string.IsNullOrWhiteSpace(platform.Path) || !Directory.Exists(platform.Path))
+                {
+                    continue;
+                }
+
+                var romFiles = _mediaFileService.GetFilesBySeries(platform.Id) ?? new List<RomFile>();
+                if (romFiles.Count == 0)
+                {
+                    continue;
+                }
+
+                var gamesById = (_episodeService?.GetEpisodeBySeries(platform.Id) ?? new List<Platforms.Game>())
+                    .GroupBy(g => g.Id)
+                    .ToDictionary(g => g.Key, g => g.First());
+
+                var mediaRoot = Path.Combine(platform.Path, "media");
+                var platformUpdated = false;
+
+                foreach (var romFile in romFiles)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    if (romFile == null || string.IsNullOrWhiteSpace(romFile.RelativePath))
+                    {
+                        continue;
+                    }
+
+                    var availableScrapers = enabledScrapers
+                        .Where(s => _rateLimitService.GetRemainingCooldown(s.Id) == null)
+                        .ToList();
+
+                    if (availableScrapers.Count == 0)
+                    {
+                        _logger?.Info("All enabled metadata scrapers are currently on cooldown; pausing missing media asset backfill until next scheduled cycle.");
+                        if (platformUpdated)
+                        {
+                            GeneratePlatformGamelistXml(platform);
+                        }
+
+                        return;
+                    }
+
+                    var cleanFileStem = Path.GetFileNameWithoutExtension(romFile.RelativePath);
+                    if (!NeedsAnyAssetFromScrapers(mediaRoot, cleanFileStem, availableScrapers))
+                    {
+                        continue;
+                    }
+
+                    Platforms.Game matchedGame = null;
+                    if (romFile.Games?.Value != null && romFile.Games.Value.Count > 0)
+                    {
+                        matchedGame = romFile.Games.Value[0];
+                    }
+                    else if (gamesById.Count > 0)
+                    {
+                        matchedGame = gamesById.Values.FirstOrDefault(g => g.RomFileId == romFile.Id);
+                    }
+
+                    ScrapeMediaAssetsForImportedRom(platform, romFile, matchedGame);
+                    platformUpdated = true;
+                }
+
+                if (platformUpdated)
+                {
+                    try
+                    {
+                        GeneratePlatformGamelistXml(platform);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger?.Warn(ex, "Unable to update gamelist.xml after media backfill for {0}", platform.Title);
+                    }
+                }
+            }
+        }
+
+        private bool NeedsAnyAssetFromScrapers(
+            string mediaRoot,
+            string cleanFileStem,
+            List<MetadataScraperConfigModel> scrapers)
+        {
+            foreach (var scraper in scrapers)
+            {
+                if ((scraper.BoxArt2d && !AssetExists(mediaRoot, "box2d", cleanFileStem, ".png")) ||
+                    (scraper.BoxArt3d && !AssetExists(mediaRoot, "box3d", cleanFileStem, ".png")) ||
+                    (scraper.Screenshots && !AssetExists(mediaRoot, "screenshots", cleanFileStem, ".png")) ||
+                    (scraper.TitleScreens && !AssetExists(mediaRoot, "titlescreens", cleanFileStem, ".png")) ||
+                    (scraper.ClearLogos && !AssetExists(mediaRoot, "marquee", cleanFileStem, ".png")) ||
+                    (scraper.VideoPreviews && !AssetExists(mediaRoot, "videos", cleanFileStem, ".mp4")) ||
+                    (scraper.ManualsPdf && !AssetExists(mediaRoot, "manuals", cleanFileStem, ".pdf")))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void ScrapeMediaAssetsForImportedRom(Platform platform, RomFile romFile, Platforms.Game game)
@@ -1109,12 +1261,29 @@ namespace Controllarr.Core.MetadataSource.Game
             {
                 new MetadataScraperConfigModel
                 {
+                    Id = "mister_manuals_artwork",
+                    Name = "MiSTer Update_All (ManualsDB & ArtworkDB)",
+                    Description = "Keyless community PDF manuals (ajgowans / Moondandy on Archive.org) and 2D/3D box art, screenshots, and title screens (chipster6502)",
+                    RequiresCredentials = false,
+                    Enabled = _configService.EnableMisterMedia,
+                    Priority = 1,
+                    PublishingMetadata = false,
+                    BoxArt2d = true,
+                    BoxArt3d = true,
+                    Screenshots = true,
+                    TitleScreens = true,
+                    ClearLogos = false,
+                    VideoPreviews = false,
+                    ManualsPdf = true
+                },
+                new MetadataScraperConfigModel
+                {
                     Id = "screenscraper",
                     Name = "ScreenScraper.fr",
                     Description = "Comprehensive retro artwork, 3D box renders, clear logos, gameplay video snaps (.mp4), and PDF manuals",
                     RequiresCredentials = true,
                     Enabled = _configService.EnableScreenScraper,
-                    Priority = 1,
+                    Priority = 2,
                     Username = _configService.ScreenScraperUsername ?? string.Empty,
                     Password = _configService.ScreenScraperPassword ?? string.Empty,
                     DevId = _configService.ScreenScraperDevId ?? string.Empty,
@@ -1135,7 +1304,7 @@ namespace Controllarr.Core.MetadataSource.Game
                     Description = "Rich game synopses, release dates, developer/publisher credits, cover art, and screenshots",
                     RequiresCredentials = true,
                     Enabled = _configService.EnableIgdb,
-                    Priority = 2,
+                    Priority = 3,
                     ClientId = _configService.IgdbClientId ?? string.Empty,
                     ClientSecret = _configService.IgdbClientSecret ?? string.Empty,
                     PublishingMetadata = true,
@@ -1154,7 +1323,7 @@ namespace Controllarr.Core.MetadataSource.Game
                     Description = "Community console box art, clear logos, screenshots, and release information",
                     RequiresCredentials = true,
                     Enabled = _configService.EnableTheGamesDb,
-                    Priority = 3,
+                    Priority = 4,
                     ApiKey = _configService.TheGamesDbApiKey ?? string.Empty,
                     PublishingMetadata = true,
                     BoxArt2d = true,
@@ -1172,7 +1341,7 @@ namespace Controllarr.Core.MetadataSource.Game
                     Description = "Public CDN for 2D box art, in-game snaps, title screens, clear logos, and release years (no account required)",
                     RequiresCredentials = false,
                     Enabled = _configService.EnableLaunchBox,
-                    Priority = 4,
+                    Priority = 5,
                     PublishingMetadata = true,
                     BoxArt2d = true,
                     BoxArt3d = false,
@@ -1208,13 +1377,25 @@ namespace Controllarr.Core.MetadataSource.Game
 
         private bool AssetExists(string mediaRoot, string subFolder, string fileStem, string extension)
         {
-            var path = Path.Combine(mediaRoot, subFolder, $"{fileStem}{extension}");
-            if (_diskProvider != null && _diskProvider.FileExists(path))
+            var extensions = AllowedAssetExtensionsByType.TryGetValue(subFolder, out var allowed)
+                ? allowed
+                : new[] { extension };
+
+            foreach (var ext in extensions)
             {
-                return true;
+                var path = Path.Combine(mediaRoot, subFolder, $"{fileStem}{ext}");
+                if (_diskProvider != null && _diskProvider.FileExists(path))
+                {
+                    return true;
+                }
+
+                if (File.Exists(path) && new FileInfo(path).Length > 0)
+                {
+                    return true;
+                }
             }
 
-            return File.Exists(path) && new FileInfo(path).Length > 0;
+            return false;
         }
     }
 }

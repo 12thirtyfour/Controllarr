@@ -80,7 +80,7 @@ Full guides and reference material live in the [**Controllarr Wiki**](https://gi
 
 ## Credits & License
 
-Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE.md)**. Originally forked from **[Sonarr](https://github.com/Sonarr/Sonarr)** (GPL-3.0) and built alongside preservation catalogs and tools including No-Intro, Redump, TOSEC, MAME Software Lists, HTGDB, FBNeo, NSWDB, GameTDB, ScreenScraper, IGDB, TheGamesDB, Libretro/EmulatorJS, RetroAchievements, `save-file-converter`, `chdman`, `dolphin-tool`, and `extract-xiso`. Full attributions are listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
+Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE.md)**. Originally forked from **[Sonarr](https://github.com/Sonarr/Sonarr)** (GPL-3.0) and built alongside preservation catalogs and tools including No-Intro, Redump, TOSEC, MAME Software Lists, HTGDB, FBNeo, NSWDB, GameTDB, ScreenScraper, IGDB, TheGamesDB, Libretro/EmulatorJS, RetroAchievements, MiSTer `Update_All` (`ajgowans`/`Moondandy` ManualsDB & `chipster6502` ArtworkDB), `save-file-converter`, `chdman`, `dolphin-tool`, and `extract-xiso`. Full attributions are listed in **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**.
 
 ---
 
