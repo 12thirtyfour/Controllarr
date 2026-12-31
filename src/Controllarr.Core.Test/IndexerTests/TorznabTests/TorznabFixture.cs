@@ -8,6 +8,7 @@ using Controllarr.Core.Indexers;
 using Controllarr.Core.Indexers.Newznab;
 using Controllarr.Core.Indexers.Torznab;
 using Controllarr.Core.Parser.Model;
+using Controllarr.Core.ProgressMessaging;
 using Controllarr.Core.Test.Framework;
 using Controllarr.Core.Validation;
 using FizzWare.NBuilder;
@@ -207,6 +208,73 @@ namespace Controllarr.Core.Test.IndexerTests.TorznabTests
             var result = new ControllarrValidationResult(Subject.Test());
             result.IsValid.Should().BeTrue();
             result.HasWarnings.Should().BeTrue();
+        }
+
+        [Test]
+        public async Task should_handle_missing_enclosure_and_non_numeric_seeders_peers_gracefully()
+        {
+            const string feed = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<rss version=""2.0"" xmlns:torznab=""http://torznab.com/schemas/2015/feed"">
+  <channel>
+    <item>
+      <title>Missing Enclosure Game (USA)</title>
+      <pubDate>Sat, 11 Apr 2015 21:34:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Super Mario World (USA)</title>
+      <enclosure url=""https://indexer.local/download/1.torrent"" length=""1000"" type=""application/x-bittorrent"" />
+      <pubDate>Sat, 11 Apr 2015 21:34:00 +0000</pubDate>
+      <torznab:attr name=""seeders"" value=""N/A"" />
+      <torznab:attr name=""peers"" value=""unknown"" />
+    </item>
+  </channel>
+</rss>";
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get), It.IsAny<CancellationToken>()))
+                  .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), feed));
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Should().ContainSingle();
+            var torrent = releases.Single().Should().BeOfType<TorrentInfo>().Subject;
+            torrent.Title.Should().Be("Super Mario World (USA)");
+            torrent.DownloadUrl.Should().Be("https://indexer.local/download/1.torrent");
+            torrent.Seeders.Should().BeNull();
+            torrent.Peers.Should().BeNull();
+        }
+
+        [Test]
+        public async Task should_handle_error_element_without_code_or_description_attributes()
+        {
+            const string errorFeed = @"<?xml version=""1.0"" encoding=""UTF-8""?><error />";
+
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get), It.IsAny<CancellationToken>()))
+                  .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), errorFeed));
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Should().BeEmpty();
+            Controllarr.Test.Common.ExceptionVerification.ExpectedErrors(1);
+        }
+
+        [Test]
+        public async Task should_propagate_cancellation_when_progress_cancellation_token_is_cancelled()
+        {
+            using var cts = new CancellationTokenSource();
+            await cts.CancelAsync();
+
+            ProgressMessageContext.CancellationToken = cts.Token;
+            try
+            {
+                Func<Task> act = async () => await Subject.FetchRecent();
+                await act.Should().ThrowAsync<OperationCanceledException>();
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
         }
     }
 }

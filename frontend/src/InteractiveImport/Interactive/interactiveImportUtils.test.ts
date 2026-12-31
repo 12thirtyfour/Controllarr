@@ -7,9 +7,9 @@ import {
 
 describe('interactiveImportUtils', () => {
   it('extracts lowercase file extensions and parent directories across path separators', () => {
-    expect(getFileExtensionLower('/roms/ps1/Final Fantasy VII (Disc 1).CUE')).toBe(
-      '.cue'
-    );
+    expect(
+      getFileExtensionLower('/roms/ps1/Final Fantasy VII (Disc 1).CUE')
+    ).toBe('.cue');
     expect(getFileExtensionLower('C:\\roms\\no-ext')).toBe('');
     expect(getParentDirectory('/roms/ps1/game.cue')).toBe('/roms/ps1');
     expect(getParentDirectory('C:\\Roms\\PS1\\game.bin')).toBe('c:\\roms\\ps1');
@@ -42,10 +42,7 @@ describe('interactiveImportUtils', () => {
     ).toBe(true);
 
     expect(
-      areCompanionDiscFiles([
-        '/roms/ps1/Game.bin',
-        '/roms/ps1/Other.bin',
-      ])
+      areCompanionDiscFiles(['/roms/ps1/Game.bin', '/roms/ps1/Other.bin'])
     ).toBe(false);
 
     expect(

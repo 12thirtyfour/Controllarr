@@ -108,5 +108,37 @@ namespace Controllarr.Core.Test.MetadataSource.Igdb
             result.Developer.Should().Be("Nintendo");
             result.Publisher.Should().Be("Nintendo of America");
         }
+
+        [Test]
+        public async Task SearchGamesAsync_tgdb_430_should_not_trigger_screenscraper_cooldown()
+        {
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.IgdbClientId).Returns(string.Empty);
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.EnableTheGamesDb).Returns(true);
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.TheGamesDbApiKey).Returns("tgdb_key");
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.EnableScreenScraper).Returns(true);
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.ScreenScraperUsername).Returns("ss_user");
+            Mocker.GetMock<IConfigService>().SetupGet(s => s.ScreenScraperPassword).Returns("ss_pass");
+
+            var screenScraperCalled = false;
+            var ssJson = @"{ ""response"": { ""jeux"": [ { ""id"": ""123"", ""noms"": [ { ""region"": ""us"", ""text"": ""Zelda SS"" } ] } ] } }";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(s => s.ExecuteAsync(It.IsAny<HttpRequest>(), default))
+                .ReturnsAsync((HttpRequest req, System.Threading.CancellationToken _) =>
+                {
+                    if (req.Url.ToString().Contains("thegamesdb.net"))
+                    {
+                        return new HttpResponse(req, new HttpHeader(), string.Empty, (HttpStatusCode)430);
+                    }
+
+                    screenScraperCalled = true;
+                    return new HttpResponse(req, new HttpHeader(), ssJson, HttpStatusCode.OK);
+                });
+
+            var result = await Subject.SearchGamesAsync("Zelda", null);
+
+            screenScraperCalled.Should().BeTrue("TGDB HTTP 430 must not trigger ScreenScraper cooldown");
+            result.Should().Contain(g => g.Title == "Zelda SS");
+        }
     }
 }

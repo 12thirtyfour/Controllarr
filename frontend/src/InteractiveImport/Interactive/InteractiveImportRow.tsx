@@ -419,7 +419,8 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
               >
                 <Icon name={icons.CHECK_CIRCLE} size={11} /> DAT Verified
               </Label>
-            ) : isDatUnverified ? (
+            ) : null}
+            {!isDatVerified && isDatUnverified ? (
               <Label
                 kind={kinds.WARNING}
                 size={sizes.SMALL}
@@ -430,19 +431,13 @@ function InteractiveImportRow(props: InteractiveImportRowProps) {
             ) : null}
 
             {crc32 ? (
-              <span
-                className={styles.hashChip}
-                title={`CRC32: ${crc32}`}
-              >
+              <span className={styles.hashChip} title={`CRC32: ${crc32}`}>
                 CRC32: {crc32.slice(0, 8)}
               </span>
             ) : null}
 
             {!crc32 && sha1 ? (
-              <span
-                className={styles.hashChip}
-                title={`SHA-1: ${sha1}`}
-              >
+              <span className={styles.hashChip} title={`SHA-1: ${sha1}`}>
                 SHA-1: {sha1.slice(0, 10)}…
               </span>
             ) : null}

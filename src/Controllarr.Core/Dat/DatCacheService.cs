@@ -118,16 +118,9 @@ namespace Controllarr.Core.Dat
                             !string.IsNullOrWhiteSpace(existingRows[0].ContentHash) &&
                             string.Equals(existingRows[0].ContentHash, computedHash, StringComparison.OrdinalIgnoreCase))
                         {
-                            var hasEntries = checkConnection.ExecuteScalar<int?>(
-                                @"SELECT 1 FROM ""DatEntries"" WHERE ""DatFileId"" = @id LIMIT 1",
-                                new { id = existingRows[0].Id }).HasValue;
-
-                            if (hasEntries)
-                            {
-                                datFile.Id = existingRows[0].Id;
-                                results.Add(datFile);
-                                continue;
-                            }
+                            datFile.Id = existingRows[0].Id;
+                            results.Add(datFile);
+                            continue;
                         }
                     }
 
@@ -335,31 +328,26 @@ namespace Controllarr.Core.Dat
                 }
 
                 var primaryEventFile = changedItems[^1].DatFile;
-                if (totalInsertedCount > 0)
+                var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
+                    ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
+                        VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt)
+                        RETURNING ""Id"";"
+                    : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
+                        VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt);
+                        SELECT last_insert_rowid();";
+
+                var datEntrySql = @"
+                    INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"")
+                    VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @ChdSha1, @SmdbPath, @Region, @Status);";
+
+                foreach (var (datFile, entriesToInsert) in batchedInserts)
                 {
-                    var datFileSql = _database.DatabaseType == DatabaseType.PostgreSQL
-                        ? @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
-                            VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt)
-                            RETURNING ""Id"";"
-                        : @"INSERT INTO ""DatFiles"" (""Name"", ""Description"", ""Version"", ""Author"", ""Category"", ""ContentHash"", ""CreatedAt"")
-                            VALUES (@Name, @Description, @Version, @Author, @Category, @ContentHash, @CreatedAt);
-                            SELECT last_insert_rowid();";
+                    var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
+                    datFile.Id = datFileId;
+                    primaryEventFile = datFile;
 
-                    var datEntrySql = @"
-                        INSERT INTO ""DatEntries"" (""DatFileId"", ""GameName"", ""RomName"", ""Size"", ""Crc32"", ""Md5"", ""Sha1"", ""Sha256"", ""ChdSha1"", ""SmdbPath"", ""Region"", ""Status"")
-                        VALUES (@DatFileId, @GameName, @RomName, @Size, @Crc32, @Md5, @Sha1, @Sha256, @ChdSha1, @SmdbPath, @Region, @Status);";
-
-                    foreach (var (datFile, entriesToInsert) in batchedInserts)
+                    if (entriesToInsert.Count > 0)
                     {
-                        if (entriesToInsert.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        var datFileId = connection.ExecuteScalar<int>(datFileSql, datFile, transaction);
-                        datFile.Id = datFileId;
-                        primaryEventFile = datFile;
-
                         foreach (var entry in entriesToInsert)
                         {
                             entry.DatFileId = datFileId;

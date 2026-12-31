@@ -211,6 +211,7 @@ function PlatformSearchInput() {
 
   const requestGameSuggestions = useDebouncedCallback(async (term: string) => {
     const trimmed = term.trim();
+
     if (trimmed.length < 2) {
       setGameSuggestions([]);
       setGameSearchLoading(false);
@@ -342,6 +343,31 @@ function PlatformSearchInput() {
     [navigate, reset]
   );
 
+  const handlePlayGameMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+  }, []);
+
+  const handlePlayGameButtonClick = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      const gameId = Number(e.currentTarget.dataset.gameId);
+      const romFileId = Number(e.currentTarget.dataset.romFileId);
+      const platformTitle = e.currentTarget.dataset.platformTitle ?? '';
+
+      if (Number.isFinite(gameId) && Number.isFinite(romFileId)) {
+        handlePlayGameClick(e, {
+          id: gameId,
+          romFileId,
+          platformTitle,
+        } as GameQuickSearchItem);
+      }
+    },
+    [handlePlayGameClick]
+  );
+
+  const handleGameModalClose = useCallback(() => {
+    setSelectedGameModal(null);
+  }, []);
+
   const renderSuggestion = useCallback(
     (item: AnySuggestion, { query }: { query: string }) => {
       if ('type' in item && item.type === ADD_NEW_TYPE) {
@@ -375,8 +401,11 @@ function PlatformSearchInput() {
                 type="button"
                 className={styles.gamePlayButton}
                 title="Play in Web Player"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => handlePlayGameClick(e, game)}
+                data-game-id={game.id}
+                data-rom-file-id={game.romFileId}
+                data-platform-title={game.platformTitle ?? ''}
+                onMouseDown={handlePlayGameMouseDown}
+                onClick={handlePlayGameButtonClick}
               >
                 <Icon name={icons.QUICK} size={10} />
                 Play
@@ -394,7 +423,7 @@ function PlatformSearchInput() {
         />
       );
     },
-    [handlePlayGameClick]
+    [handlePlayGameButtonClick, handlePlayGameMouseDown]
   );
 
   const handleChange = useCallback(
@@ -453,7 +482,11 @@ function PlatformSearchInput() {
           ? activeSection.suggestions[highlightedSuggestionIndex]
           : suggestions[0] ?? gameSuggestions[0];
 
-      if (!selectedSuggestion || ('type' in selectedSuggestion && selectedSuggestion.type === ADD_NEW_TYPE)) {
+      if (
+        !selectedSuggestion ||
+        ('type' in selectedSuggestion &&
+          selectedSuggestion.type === ADD_NEW_TYPE)
+      ) {
         navigate(`/add/new?term=${encodeURIComponent(value)}`);
         inputRef.current?.blur();
         reset();
@@ -467,7 +500,9 @@ function PlatformSearchInput() {
         return;
       }
 
-      navigate(`/platforms/${(selectedSuggestion as SeriesSuggestion).item.titleSlug}`);
+      navigate(
+        `/platforms/${(selectedSuggestion as SeriesSuggestion).item.titleSlug}`
+      );
       inputRef.current?.blur();
       reset();
     },
@@ -496,10 +531,7 @@ function PlatformSearchInput() {
   }, []);
 
   const handleSuggestionSelected = useCallback(
-    (
-      _event: SyntheticEvent,
-      { suggestion }: { suggestion: AnySuggestion }
-    ) => {
+    (_event: SyntheticEvent, { suggestion }: { suggestion: AnySuggestion }) => {
       if ('type' in suggestion && suggestion.type === ADD_NEW_TYPE) {
         navigate(`/add/new?term=${encodeURIComponent(value)}`);
       } else if ('type' in suggestion && suggestion.type === 'game') {
@@ -507,7 +539,9 @@ function PlatformSearchInput() {
         setSelectedGameModal(suggestion.game);
       } else {
         setValue('');
-        navigate(`/platforms/${(suggestion as SeriesSuggestion).item.titleSlug}`);
+        navigate(
+          `/platforms/${(suggestion as SeriesSuggestion).item.titleSlug}`
+        );
       }
     },
     [value, navigate]
@@ -612,7 +646,7 @@ function PlatformSearchInput() {
           platformId={selectedGameModal.platformId}
           gameTitle={selectedGameModal.title}
           showOpenSeriesButton={true}
-          onModalClose={() => setSelectedGameModal(null)}
+          onModalClose={handleGameModalClose}
         />
       ) : null}
     </div>

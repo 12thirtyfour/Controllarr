@@ -294,10 +294,20 @@ namespace Controllarr.Core.IndexerSearch
 
             if (message.PlatformId.HasValue)
             {
+                var hasSeasons = targetSeries?.Seasons != null && targetSeries.Seasons.Any();
+                var monitoredSeasons = hasSeasons
+                    ? targetSeries.Seasons.Where(s => s.Monitored).Select(s => s.RegionNumber).ToHashSet()
+                    : null;
+
                 episodes = _episodeService.GetEpisodeBySeries(message.PlatformId.Value)
-                                          .Where(e => e.Monitored == monitored &&
-                                                 !e.HasFile &&
-                                                 (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow)))
+                                          .Where(e =>
+                                          {
+                                              var isGameMonitored = e.Monitored &&
+                                                                    (!hasSeasons || monitoredSeasons.Contains(e.RegionNumber));
+                                              return isGameMonitored == monitored &&
+                                                     !e.HasFile &&
+                                                     (!e.ReleaseDateUtc.HasValue || e.ReleaseDateUtc.Value.Before(DateTime.UtcNow));
+                                          })
                                           .ToList();
             }
             else
@@ -335,6 +345,28 @@ namespace Controllarr.Core.IndexerSearch
                 }
 
                 episodes = _episodeService.EpisodesWithoutFiles(pagingSpec, true, message.SeriesTags).Records.ToList();
+
+                if (monitored)
+                {
+                    var seriesSeasonsCache = new Dictionary<int, HashSet<int>>();
+                    episodes = episodes.Where(e =>
+                    {
+                        if (!seriesSeasonsCache.TryGetValue(e.PlatformId, out var monitoredSeasons))
+                        {
+                            var series = e.Platform?.Seasons != null && e.Platform.Seasons.Any()
+                                ? e.Platform
+                                : _seriesService?.GetSeries(e.PlatformId);
+
+                            monitoredSeasons = series?.Seasons != null && series.Seasons.Any()
+                                ? series.Seasons.Where(s => s.Monitored).Select(s => s.RegionNumber).ToHashSet()
+                                : null;
+
+                            seriesSeasonsCache[e.PlatformId] = monitoredSeasons;
+                        }
+
+                        return monitoredSeasons == null || monitoredSeasons.Contains(e.RegionNumber);
+                    }).ToList();
+                }
             }
 
             var queue = GetQueuedEpisodeIds();

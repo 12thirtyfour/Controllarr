@@ -74,15 +74,15 @@ export function usePlatformRetroAchievementsMastery(
 
     for (const item of data) {
       const consoleKey = normalizeConsoleKey(item.consoleName);
-      if (!consoleKey || !candidates.has(consoleKey)) {
-        continue;
-      }
 
-      totalGames++;
-      earned += item.earnedAchievements || 0;
-      total += item.totalAchievements || 0;
-      if (item.isMastered) {
-        masteredGames++;
+      if (consoleKey && candidates.has(consoleKey)) {
+        totalGames++;
+        earned += item.earnedAchievements || 0;
+        total += item.totalAchievements || 0;
+
+        if (item.isMastered) {
+          masteredGames++;
+        }
       }
     }
 

@@ -30,7 +30,6 @@ import {
   unregisterPagePopulator,
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
-import styles from './History.module.css';
 import HistoryFilterModal from './HistoryFilterModal';
 import {
   setHistoryOption,
@@ -40,6 +39,7 @@ import {
 } from './historyOptionsStore';
 import HistoryRow from './HistoryRow';
 import useHistory, { useFilters } from './useHistory';
+import styles from './History.module.css';
 
 function History() {
   const [selectedPlatformId, setSelectedPlatformId] = useState('');
@@ -107,8 +107,7 @@ function History() {
       const sourceMatch = item.sourceTitle
         ?.toLowerCase()
         .includes(normalizedQuery);
-      const gameTitle =
-        gameMap.get(item.gameId)?.title?.toLowerCase() ?? '';
+      const gameTitle = gameMap.get(item.gameId)?.title?.toLowerCase() ?? '';
       const platformTitle =
         seriesMap.get(item.platformId)?.title?.toLowerCase() ?? '';
       const eventMatch = item.eventType
@@ -118,13 +117,15 @@ function History() {
         'indexer' in item.data && item.data.indexer
           ? item.data.indexer.toLowerCase()
           : '';
-      const downloadClient =
-        ('downloadClientName' in item.data && item.data.downloadClientName
-          ? item.data.downloadClientName
-          : 'downloadClient' in item.data && item.data.downloadClient
-            ? item.data.downloadClient
-            : ''
-        ).toLowerCase();
+      let rawDownloadClient = '';
+
+      if ('downloadClientName' in item.data && item.data.downloadClientName) {
+        rawDownloadClient = item.data.downloadClientName;
+      } else if ('downloadClient' in item.data && item.data.downloadClient) {
+        rawDownloadClient = item.data.downloadClient;
+      }
+
+      const downloadClient = rawDownloadClient.toLowerCase();
 
       return (
         sourceMatch ||
@@ -320,7 +321,9 @@ function History() {
         !hasError &&
         records.length > 0 &&
         !filteredRecords.length ? (
-          <PageMessage>No history entries match the current search.</PageMessage>
+          <PageMessage>
+            No history entries match the current search.
+          </PageMessage>
         ) : null}
 
         {isAllPopulated && !hasError && filteredRecords.length ? (

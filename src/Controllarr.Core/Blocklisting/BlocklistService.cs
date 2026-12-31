@@ -159,6 +159,13 @@ namespace Controllarr.Core.Blocklisting
                 return;
             }
 
+            var data = message.Data ?? new Dictionary<string, string>();
+            var size = long.TryParse(data.GetValueOrDefault("size"), out var parsedSize) ? parsedSize : 0L;
+            var protocol = Enum.TryParse<DownloadProtocol>(data.GetValueOrDefault("protocol"), true, out var parsedProtocol) &&
+                           Enum.IsDefined(typeof(DownloadProtocol), parsedProtocol)
+                ? parsedProtocol
+                : (message.TrackedDownload?.Protocol ?? DownloadProtocol.Unknown);
+
             var blocklist = new Blocklist
             {
                 PlatformId = message.PlatformId,
@@ -167,29 +174,29 @@ namespace Controllarr.Core.Blocklisting
                 Quality = message.Quality,
                 Date = DateTime.UtcNow,
                 PublishedDate = DateTime.TryParse(
-                    message.Data.GetValueOrDefault("publishedDate"),
+                    data.GetValueOrDefault("publishedDate"),
                     CultureInfo.InvariantCulture,
                     DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
                     out var parsedPublishedDate)
                     ? parsedPublishedDate
                     : DateTime.UtcNow,
-                Size = long.Parse(message.Data.GetValueOrDefault("size", "0")),
-                Indexer = message.Data.GetValueOrDefault("indexer"),
-                Protocol = (DownloadProtocol)Convert.ToInt32(message.Data.GetValueOrDefault("protocol")),
+                Size = size,
+                Indexer = data.GetValueOrDefault("indexer"),
+                Protocol = protocol,
                 Message = message.Message,
                 Source = message.Source,
                 Languages = message.Languages,
                 TorrentInfoHash = message.TrackedDownload?.Protocol == DownloadProtocol.Torrent
-                    ? message.TrackedDownload.DownloadItem.DownloadId
-                    : message.Data.GetValueOrDefault("torrentInfoHash", null)
+                    ? message.TrackedDownload.DownloadItem?.DownloadId
+                    : data.GetValueOrDefault("torrentInfoHash", null)
             };
 
-            if (Enum.TryParse(message.Data.GetValueOrDefault("indexerFlags"), true, out IndexerFlags flags))
+            if (Enum.TryParse(data.GetValueOrDefault("indexerFlags"), true, out IndexerFlags flags))
             {
                 blocklist.IndexerFlags = flags;
             }
 
-            if (Enum.TryParse(message.Data.GetValueOrDefault("releaseType"), true, out ReleaseType releaseType))
+            if (Enum.TryParse(data.GetValueOrDefault("releaseType"), true, out ReleaseType releaseType))
             {
                 blocklist.ReleaseType = releaseType;
             }

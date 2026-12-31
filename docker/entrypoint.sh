@@ -66,6 +66,8 @@ if [ "$(id -u)" = "0" ]; then
         exit 1
     fi
 
+    chown "${PUID}:${PGID}" /tmp/controllarr-cache 2>/dev/null || true
+
     exec gosu "${PUID}:${PGID}" /app/bin/Controllarr -nobrowser -data=/config "$@"
 fi
 

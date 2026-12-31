@@ -1,6 +1,7 @@
-import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+
+import '@testing-library/jest-dom/vitest';
 
 if (typeof window !== 'undefined') {
   const win = window as unknown as Record<string, unknown>;
@@ -23,7 +24,7 @@ if (typeof window !== 'undefined') {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => false,
-      }) as MediaQueryList;
+      } as MediaQueryList);
   }
 }
 

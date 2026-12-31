@@ -38,7 +38,6 @@ import {
   isPlatformRetroAchievementsSupported,
   useRetroAchievementsLibraryVersion,
 } from './gameAchievementsHelper';
-import styles from './PlatformDetailsRegion.module.css';
 import PlatformDetailsRegionGrid from './PlatformDetailsRegionGrid';
 import PlatformDetailsRegionHeader from './PlatformDetailsRegionHeader';
 import PlatformDetailsRegionTable from './PlatformDetailsRegionTable';
@@ -50,6 +49,7 @@ import {
   parseBaseGameAndVersion,
   parseMagazineBaseAndIssue,
 } from './platformRegionGrouping';
+import styles from './PlatformDetailsRegion.module.css';
 
 function useIsSearching(platformId: number, regionNumber: number) {
   const { data: commands } = useCommands();
@@ -431,35 +431,35 @@ function PlatformDetailsRegion({
       <div>
         {isExpanded ? (
           <div ref={gamesContainerRef} className={styles.games}>
-            {displayRows.length ? (
-              viewMode === 'grid' ? (
-                <PlatformDetailsRegionGrid
-                  platformId={platformId}
-                  regionNumber={regionNumber}
-                  displayRows={displayRows}
-                  resetKey={`${searchQuery}|${quickFilter}|${viewMode}`}
-                />
-              ) : (
-                <PlatformDetailsRegionTable
-                  containerRef={gamesContainerRef}
-                  isExpanded={Boolean(isExpanded)}
-                  displayRows={displayRows}
-                  columns={effectiveColumns}
-                  sortKey={sortKey}
-                  sortDirection={sortDirection}
-                  isToggling={isToggling}
-                  togglingGameIds={togglingGameIds}
-                  onSortPress={handleSortPress}
-                  onTableOptionChange={handleTableOptionChange}
-                  onToggleGroupExpand={toggleGroupExpand}
-                  onMonitorGamePress={handleMonitorGamePress}
-                />
-              )
-            ) : (
+            {displayRows.length && viewMode === 'grid' ? (
+              <PlatformDetailsRegionGrid
+                platformId={platformId}
+                regionNumber={regionNumber}
+                displayRows={displayRows}
+                resetKey={`${searchQuery}|${quickFilter}|${viewMode}`}
+              />
+            ) : null}
+            {displayRows.length && viewMode !== 'grid' ? (
+              <PlatformDetailsRegionTable
+                containerRef={gamesContainerRef}
+                isExpanded={Boolean(isExpanded)}
+                displayRows={displayRows}
+                columns={effectiveColumns}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                isToggling={isToggling}
+                togglingGameIds={togglingGameIds}
+                onSortPress={handleSortPress}
+                onTableOptionChange={handleTableOptionChange}
+                onToggleGroupExpand={toggleGroupExpand}
+                onMonitorGamePress={handleMonitorGamePress}
+              />
+            ) : null}
+            {!displayRows.length ? (
               <div className={styles.noGames}>
                 {translate('NoGamesInThisRegion')}
               </div>
-            )}
+            ) : null}
 
             <div className={styles.collapseButtonContainer}>
               <IconButton

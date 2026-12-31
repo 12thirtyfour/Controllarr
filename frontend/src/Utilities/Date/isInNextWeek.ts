@@ -2,6 +2,7 @@ import { DateInput, parseDate } from './dateUtils';
 
 function isInNextWeek(date: DateInput) {
   const parsed = parseDate(date);
+
   if (!parsed) {
     return false;
   }

@@ -24,11 +24,15 @@ vi.mock('Utilities/String/translate', () => ({
 }));
 
 vi.mock('Components/Page/PageContent', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 vi.mock('Components/Page/PageContentBody', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 vi.mock('Components/Page/PageHeading', () => ({
@@ -56,7 +60,15 @@ vi.mock('./useImportFolders', () => ({
 
 vi.mock('RootFolder/useRootFolders', () => ({
   default: () => ({
-    data: [{ id: 1, path: '/roms', accessible: true, isEmpty: false, unmappedFolders: [] }],
+    data: [
+      {
+        id: 1,
+        path: '/roms',
+        accessible: true,
+        isEmpty: false,
+        unmappedFolders: [],
+      },
+    ],
   }),
   useRootFolder: () => ({
     data: undefined,
@@ -64,7 +76,7 @@ vi.mock('RootFolder/useRootFolders', () => ({
 }));
 
 vi.mock('Components/Form/PathInput', () => ({
-  default: ({
+  default: function MockPathInput({
     name,
     value,
     placeholder,
@@ -74,14 +86,23 @@ vi.mock('Components/Form/PathInput', () => ({
     value?: string;
     placeholder?: string;
     onChange: (change: { name: string; value: string }) => void;
-  }) => (
-    <input
-      aria-label={name}
-      value={value ?? ''}
-      placeholder={placeholder}
-      onChange={(e) => onChange({ name, value: e.target.value })}
-    />
-  ),
+  }) {
+    const handleChange = React.useCallback(
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        onChange({ name, value: e.target.value });
+      },
+      [name, onChange]
+    );
+
+    return (
+      <input
+        aria-label={name}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={handleChange}
+      />
+    );
+  },
 }));
 
 vi.mock('Helpers/Hooks/useApiQuery', () => ({
@@ -229,7 +250,9 @@ describe('ImportPlatform', () => {
 
     expect(screen.getByText(/Running in the background/i)).toBeInTheDocument();
     expect(screen.getByText(/40 \/ 100 processed/i)).toBeInTheDocument();
-    expect(screen.getByText(/Current: Super Mario World\.sfc/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Current: Super Mario World\.sfc/i)
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
     await waitFor(() => {
@@ -294,7 +317,9 @@ describe('ImportPlatform', () => {
     renderWithClient('/add/import', '/add/import');
 
     expect(screen.getByText('Super Nintendo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Import 3 Verified ROM/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Import 3 Verified ROM/i })
+    );
 
     expect(mockStartJobMutate).toHaveBeenCalledWith({
       folderPath: '/staging/roms',

@@ -61,11 +61,15 @@ vi.mock('Components/Table/TableOptions/TableOptionsModal', () => ({
 }));
 
 vi.mock('Components/Page/PageContent', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 vi.mock('Components/Page/PageContentBody', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  default: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
 }));
 
 vi.mock('Components/Page/Toolbar/PageToolbar', () => ({

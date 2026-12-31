@@ -11,7 +11,8 @@ interface SelectRegionModalProps {
 }
 
 function SelectRegionModal(props: SelectRegionModalProps) {
-  const { isOpen, modalTitle, platformId, onSeasonSelect, onModalClose } = props;
+  const { isOpen, modalTitle, platformId, onSeasonSelect, onModalClose } =
+    props;
 
   return (
     <Modal isOpen={isOpen} onModalClose={onModalClose}>

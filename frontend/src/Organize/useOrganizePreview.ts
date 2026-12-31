@@ -13,7 +13,9 @@ export interface OrganizePreviewModel extends ModelBase {
 const DEFAULT_ORGANIZE_PREVIEW: OrganizePreviewModel[] = [];
 
 const useOrganizePreview = (platformId: number, regionNumber?: number) => {
-  const queryParams: { platformId: number; regionNumber?: number } = { platformId };
+  const queryParams: { platformId: number; regionNumber?: number } = {
+    platformId,
+  };
 
   if (regionNumber != null) {
     queryParams.regionNumber = regionNumber;

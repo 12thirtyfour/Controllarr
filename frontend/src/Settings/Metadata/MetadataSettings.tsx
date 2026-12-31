@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import CheckInput from 'Components/Form/CheckInput';
@@ -28,6 +34,55 @@ import {
 } from './MetadataSettingsTypes';
 import ScraperEditModal from './ScraperEditModal';
 import ScraperSettingsCard from './ScraperSettingsCard';
+
+interface ScraperPriorityControlsProps {
+  scraperId: string;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: (scraperId: string) => void;
+  onMoveDown: (scraperId: string) => void;
+}
+
+function ScraperPriorityControls({
+  scraperId,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
+}: ScraperPriorityControlsProps) {
+  const handleMoveUpPress = useCallback(() => {
+    onMoveUp(scraperId);
+  }, [onMoveUp, scraperId]);
+
+  const handleMoveDownPress = useCallback(() => {
+    onMoveDown(scraperId);
+  }, [onMoveDown, scraperId]);
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'flex-end',
+        gap: 4,
+      }}
+    >
+      <Button
+        size={sizes.SMALL}
+        isDisabled={!canMoveUp}
+        onPress={handleMoveUpPress}
+      >
+        ↑ Higher
+      </Button>
+      <Button
+        size={sizes.SMALL}
+        isDisabled={!canMoveDown}
+        onPress={handleMoveDownPress}
+      >
+        ↓ Lower
+      </Button>
+    </div>
+  );
+}
 
 function MetadataSettings() {
   const [settings, setSettings] = useState<UnifiedMetadataSettings>(
@@ -88,6 +143,7 @@ function MetadataSettings() {
       mutationOptions: {
         onSuccess: (result, testedScraper) => {
           setScraperTestResult(result);
+
           if (result.quotaSummary) {
             setSettings((prev) => ({
               ...prev,
@@ -247,6 +303,20 @@ function MetadataSettings() {
     [sortedScrapers, updateScraperField]
   );
 
+  const handleMoveScraperPriorityUp = useCallback(
+    (scraperId: string) => {
+      handleMoveScraperPriority(scraperId, -1);
+    },
+    [handleMoveScraperPriority]
+  );
+
+  const handleMoveScraperPriorityDown = useCallback(
+    (scraperId: string) => {
+      handleMoveScraperPriority(scraperId, 1);
+    },
+    [handleMoveScraperPriority]
+  );
+
   const editingScraper =
     settings.scrapers.find((s) => s.id === editingScraperId) ?? null;
 
@@ -285,28 +355,13 @@ function MetadataSettings() {
                     scraper={scraper}
                     onSelect={setEditingScraperId}
                   />
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      gap: 4,
-                    }}
-                  >
-                    <Button
-                      size={sizes.SMALL}
-                      isDisabled={idx === 0}
-                      onPress={() => handleMoveScraperPriority(scraper.id, -1)}
-                    >
-                      ↑ Higher
-                    </Button>
-                    <Button
-                      size={sizes.SMALL}
-                      isDisabled={idx === sortedScrapers.length - 1}
-                      onPress={() => handleMoveScraperPriority(scraper.id, 1)}
-                    >
-                      ↓ Lower
-                    </Button>
-                  </div>
+                  <ScraperPriorityControls
+                    scraperId={scraper.id}
+                    canMoveUp={idx > 0}
+                    canMoveDown={idx < sortedScrapers.length - 1}
+                    onMoveUp={handleMoveScraperPriorityUp}
+                    onMoveDown={handleMoveScraperPriorityDown}
+                  />
                 </div>
               ))}
             </div>

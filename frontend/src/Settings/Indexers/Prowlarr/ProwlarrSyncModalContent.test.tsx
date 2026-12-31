@@ -75,7 +75,8 @@ vi.mock('Helpers/Hooks/useApiMutation', () => ({
       } else if (path === '/prowlarr/sync') {
         mutationOptions?.onSuccess?.({
           success: true,
-          message: 'Prowlarr sync complete: 1 added, 1 updated, 0 removed, 0 skipped.',
+          message:
+            'Prowlarr sync complete: 1 added, 1 updated, 0 removed, 0 skipped.',
           addedCount: 1,
           updatedCount: 1,
           removedCount: 0,
@@ -96,7 +97,9 @@ describe('ProwlarrSyncModalContent', () => {
   it('loads discovered usenet and torrent indexers and syncs them', () => {
     render(<ProwlarrSyncModalContent onModalClose={vi.fn()} />);
 
-    expect(screen.getByDisplayValue('http://localhost:9696')).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue('http://localhost:9696')
+    ).toBeInTheDocument();
     expect(screen.getByDisplayValue('prowlarr-key')).toBeInTheDocument();
 
     fireEvent.click(

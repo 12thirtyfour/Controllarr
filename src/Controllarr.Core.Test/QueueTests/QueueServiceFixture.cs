@@ -118,5 +118,19 @@ namespace Controllarr.Core.Test.QueueTests
             Mocker.GetMock<IEventAggregator>()
                   .Verify(v => v.PublishEvent(It.IsAny<QueueUpdatedEvent>()), Times.Once());
         }
+
+        [Test]
+        public void get_queue_should_return_snapshot_copy_not_backed_by_internal_list()
+        {
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            var snapshot = Subject.GetQueue();
+            snapshot.Should().HaveCount(1);
+
+            Subject.Handle(new TrackedDownloadsRemovedEvent(_trackedDownloads));
+
+            snapshot.Should().HaveCount(1);
+            Subject.GetQueue().Should().BeEmpty();
+        }
     }
 }

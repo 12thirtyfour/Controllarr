@@ -41,7 +41,11 @@ vi.mock('System/Status/useSystemStatus', () => ({
 vi.mock('Settings/General/useGeneralSettings', () => ({
   useManageGeneralSettings: () => ({
     settings: {
-      authenticationMethod: { value: mockAuthMethodValue, errors: [], warnings: [] },
+      authenticationMethod: {
+        value: mockAuthMethodValue,
+        errors: [],
+        warnings: [],
+      },
       authenticationRequired: { value: 'enabled', errors: [], warnings: [] },
       username: { value: 'admin', errors: [], warnings: [] },
       password: { value: '', errors: [], warnings: [] },
@@ -84,7 +88,7 @@ vi.mock('RootFolder/useRootFolders', () => ({
 }));
 
 vi.mock('Components/Form/PathInput', () => ({
-  default: ({
+  default: function MockPathInput({
     name,
     value,
     placeholder,
@@ -94,14 +98,23 @@ vi.mock('Components/Form/PathInput', () => ({
     value?: string;
     placeholder?: string;
     onChange: (change: { name: string; value: string }) => void;
-  }) => (
-    <input
-      aria-label={name}
-      value={value ?? ''}
-      placeholder={placeholder}
-      onChange={(e) => onChange({ name, value: e.target.value })}
-    />
-  ),
+  }) {
+    const handleChange = React.useCallback(
+      (e: React.ChangeEvent<HTMLInputElement>) => {
+        onChange({ name, value: e.target.value });
+      },
+      [name, onChange]
+    );
+
+    return (
+      <input
+        aria-label={name}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={handleChange}
+      />
+    );
+  },
 }));
 
 vi.mock('Settings/Indexers/useIndexers', () => ({
@@ -197,7 +210,9 @@ describe('SetupWizardModalContent', () => {
     );
 
     expect(
-      screen.getByText(/SetupWizardHeader.*"step":1.*"title":"SetupWizardStepSecurity"/)
+      screen.getByText(
+        /SetupWizardHeader.*"step":1.*"title":"SetupWizardStepSecurity"/
+      )
     ).toBeInTheDocument();
     const nextButton = screen.getByRole('button', { name: /SaveAndNext/i });
     expect(nextButton).toBeDisabled();
@@ -208,14 +223,19 @@ describe('SetupWizardModalContent', () => {
 
     render(
       <MemoryRouter>
-        <SetupWizardModalContent isFirstRun={false} onModalClose={onModalClose} />
+        <SetupWizardModalContent
+          isFirstRun={false}
+          onModalClose={onModalClose}
+        />
       </MemoryRouter>
     );
 
     // Step 1 -> Step 2
     fireEvent.click(screen.getByRole('button', { name: /^Next$/i }));
     expect(
-      screen.getByText(/SetupWizardHeader.*"step":2.*"title":"SetupWizardStepLibrary"/)
+      screen.getByText(
+        /SetupWizardHeader.*"step":2.*"title":"SetupWizardStepLibrary"/
+      )
     ).toBeInTheDocument();
     expect(
       screen.getByText(/SetupWizardFreeSpace.*"freeSpace":"1 GiB"/)
@@ -224,7 +244,9 @@ describe('SetupWizardModalContent', () => {
     // Step 2 -> Step 3
     fireEvent.click(screen.getByRole('button', { name: /Skip/i }));
     expect(
-      screen.getByText(/SetupWizardHeader.*"step":3.*"title":"SetupWizardStepSmartImport"/)
+      screen.getByText(
+        /SetupWizardHeader.*"step":3.*"title":"SetupWizardStepSmartImport"/
+      )
     ).toBeInTheDocument();
     expect(screen.getByLabelText('importFolderPath')).toBeInTheDocument();
 
@@ -244,7 +266,10 @@ describe('SetupWizardModalContent', () => {
 
     render(
       <MemoryRouter>
-        <SetupWizardModalContent isFirstRun={false} onModalClose={onModalClose} />
+        <SetupWizardModalContent
+          isFirstRun={false}
+          onModalClose={onModalClose}
+        />
       </MemoryRouter>
     );
 

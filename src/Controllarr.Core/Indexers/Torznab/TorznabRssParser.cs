@@ -38,8 +38,8 @@ namespace Controllarr.Core.Indexers.Torznab
                 return true;
             }
 
-            var code = Convert.ToInt32(error.Attribute("code").Value);
-            var errorMessage = error.Attribute("description").Value;
+            var code = int.TryParse(error.Attribute("code")?.Value, out var parsedCode) ? parsedCode : 0;
+            var errorMessage = error.Attribute("description")?.Value ?? string.Empty;
 
             if (code >= 100 && code <= 199)
             {
@@ -194,7 +194,7 @@ namespace Controllarr.Core.Indexers.Torznab
 
             if (!Uri.IsWellFormedUriString(url, UriKind.Absolute))
             {
-                url = ParseUrl((string)item.Element("enclosure").Attribute("url"));
+                url = ParseUrl((string)item.Element("enclosure")?.Attribute("url"));
             }
 
             return url;
@@ -226,9 +226,9 @@ namespace Controllarr.Core.Indexers.Torznab
         {
             var seeders = TryGetTorznabAttribute(item, "seeders");
 
-            if (seeders.IsNotNullOrWhiteSpace())
+            if (int.TryParse(seeders, out var seedersValue))
             {
-                return int.Parse(seeders);
+                return seedersValue;
             }
 
             return base.GetSeeders(item);
@@ -238,17 +238,17 @@ namespace Controllarr.Core.Indexers.Torznab
         {
             var peers = TryGetTorznabAttribute(item, "peers");
 
-            if (peers.IsNotNullOrWhiteSpace())
+            if (int.TryParse(peers, out var peersValue))
             {
-                return int.Parse(peers);
+                return peersValue;
             }
 
             var seeders = TryGetTorznabAttribute(item, "seeders");
             var leechers = TryGetTorznabAttribute(item, "leechers");
 
-            if (seeders.IsNotNullOrWhiteSpace() && leechers.IsNotNullOrWhiteSpace())
+            if (int.TryParse(seeders, out var seedersValue) && int.TryParse(leechers, out var leechersValue))
             {
-                return int.Parse(seeders) + int.Parse(leechers);
+                return seedersValue + leechersValue;
             }
 
             return base.GetPeers(item);

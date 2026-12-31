@@ -1239,7 +1239,13 @@ namespace Controllarr.Core.MediaFiles.Patching
                     var targetOffset = 0;
                     var cache = new VcdiffAddressCache();
 
-                    var currentOutBytes = hasTargetSegment ? outputStream.ToArray() : null;
+                    ReadOnlySpan<byte> currentOutBytes = default;
+                    if (hasTargetSegment)
+                    {
+                        currentOutBytes = outputStream.TryGetBuffer(out var seg)
+                            ? seg.AsSpan()
+                            : outputStream.ToArray();
+                    }
 
                     while (instPos < instEnd)
                     {

@@ -10,7 +10,7 @@ namespace Controllarr.Core.MediaFiles.Patching
             VcdiffInstruction inst,
             byte[] patchBytes,
             byte[] sourceBytes,
-            byte[] currentOutputBytes,
+            ReadOnlySpan<byte> currentOutputBytes,
             bool hasSourceSegment,
             bool hasTargetSegment,
             int segmentLength,
@@ -62,7 +62,7 @@ namespace Controllarr.Core.MediaFiles.Patching
                             {
                                 targetWindow[targetOffset++] = sourceBytes[segmentPosition + copyIndex];
                             }
-                            else if (hasTargetSegment && currentOutputBytes != null)
+                            else if (hasTargetSegment && !currentOutputBytes.IsEmpty)
                             {
                                 targetWindow[targetOffset++] = currentOutputBytes[segmentPosition + copyIndex];
                             }

@@ -1,5 +1,5 @@
-import Game from 'Game/Game';
 import { describe, expect, it } from 'vitest';
+import Game from 'Game/Game';
 import {
   compareGroupedRegionEntries,
   getRevisionScore,

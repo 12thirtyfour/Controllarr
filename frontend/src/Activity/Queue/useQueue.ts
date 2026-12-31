@@ -81,9 +81,7 @@ export const FILTER_BUILDER: FilterBuilderProp<Queue>[] = [
 
 const useQueue = (options?: UseQueueOptions) => {
   const isInternetArchive = options?.isInternetArchive;
-  const { page, goToPage } = usePage(
-    isInternetArchive ? 'queue_ia' : 'queue'
-  );
+  const { page, goToPage } = usePage(isInternetArchive ? 'queue_ia' : 'queue');
   const {
     pageSize,
     selectedFilterKey,
@@ -93,7 +91,9 @@ const useQueue = (options?: UseQueueOptions) => {
     iaSortDirection,
   } = useQueueOptions();
   const activeSortKey = isInternetArchive ? iaSortKey : sortKey;
-  const activeSortDirection = isInternetArchive ? iaSortDirection : sortDirection;
+  const activeSortDirection = isInternetArchive
+    ? iaSortDirection
+    : sortDirection;
   const customFilters = useCustomFiltersList('queue');
 
   const filters = useMemo(() => {

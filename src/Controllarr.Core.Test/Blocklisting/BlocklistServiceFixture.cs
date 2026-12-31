@@ -217,5 +217,48 @@ namespace Controllarr.Core.Test.Blocklisting
 
             Subject.Blocklisted(10, releaseFromAnotherIndexer).Should().BeTrue();
         }
+
+        [Test]
+        public void should_handle_null_data_and_fallback_to_tracked_download_protocol()
+        {
+            var downloadFailedEvent = new DownloadFailedEvent
+            {
+                PlatformId = 10,
+                GameIds = new List<int> { 1 },
+                SourceTitle = "Bad.Game.ROM",
+                Data = null,
+                TrackedDownload = new Controllarr.Core.Download.TrackedDownloads.TrackedDownload
+                {
+                    Protocol = DownloadProtocol.Http,
+                    DownloadItem = new DownloadClientItem { DownloadId = "ia-1" }
+                }
+            };
+
+            Subject.Handle(downloadFailedEvent);
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Verify(
+                    v => v.Insert(It.Is<Blocklist>(b =>
+                        b.SourceTitle == "Bad.Game.ROM" &&
+                        b.Size == 0 &&
+                        b.Protocol == DownloadProtocol.Http)),
+                    Times.Once());
+        }
+
+        [Test]
+        public void should_handle_non_numeric_size_and_protocol_without_throwing()
+        {
+            _event.Data["size"] = "not-a-number";
+            _event.Data["protocol"] = "invalid-protocol";
+
+            Subject.Handle(_event);
+
+            Mocker.GetMock<IBlocklistRepository>()
+                .Verify(
+                    v => v.Insert(It.Is<Blocklist>(b =>
+                        b.Size == 0 &&
+                        b.Protocol == DownloadProtocol.Unknown)),
+                    Times.Once());
+        }
     }
 }

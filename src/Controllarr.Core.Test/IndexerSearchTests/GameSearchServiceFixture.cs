@@ -334,5 +334,73 @@ namespace Controllarr.Core.Test.IndexerSearchTests
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(game2, true, false, It.IsAny<Platform>()), Times.Never);
         }
+
+        [Test]
+        public void should_skip_unmonitored_season_in_missing_game_search_for_platform()
+        {
+            var series = new Platform
+            {
+                Id = PlatformId,
+                Title = "SNES",
+                Monitored = true,
+                Seasons = new List<Region>
+                {
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = false }
+                }
+            };
+
+            var gameMonitoredSeason = new Game { Id = 1101, PlatformId = PlatformId, RegionNumber = 1, Monitored = true, RomFileId = 0 };
+            var gameUnmonitoredSeason = new Game { Id = 1102, PlatformId = PlatformId, RegionNumber = 2, Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IPlatformService>()
+                  .Setup(s => s.GetSeries(PlatformId))
+                  .Returns(series);
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.GetEpisodeBySeries(PlatformId))
+                  .Returns(new List<Game> { gameMonitoredSeason, gameUnmonitoredSeason });
+
+            Subject.Execute(new MissingGameSearchCommand(PlatformId) { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(gameMonitoredSeason, true, false, series), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(gameUnmonitoredSeason, true, false, series), Times.Never);
+        }
+
+        [Test]
+        public void should_skip_unmonitored_season_in_global_missing_game_search()
+        {
+            var series = new Platform
+            {
+                Id = PlatformId,
+                Title = "SNES",
+                Monitored = true,
+                Seasons = new List<Region>
+                {
+                    new Region { RegionNumber = 1, Monitored = true },
+                    new Region { RegionNumber = 2, Monitored = false }
+                }
+            };
+
+            var gameMonitoredSeason = new Game { Id = 1201, PlatformId = PlatformId, Platform = series, RegionNumber = 1, Monitored = true, RomFileId = 0 };
+            var gameUnmonitoredSeason = new Game { Id = 1202, PlatformId = PlatformId, Platform = series, RegionNumber = 2, Monitored = true, RomFileId = 0 };
+
+            Mocker.GetMock<IPlatformService>()
+                  .Setup(s => s.GetSeries(PlatformId))
+                  .Returns(series);
+
+            Mocker.GetMock<IGameService>()
+                  .Setup(s => s.EpisodesWithoutFiles(It.IsAny<PagingSpec<Game>>(), true, It.IsAny<HashSet<int>>()))
+                  .Returns(new PagingSpec<Game> { Records = new List<Game> { gameMonitoredSeason, gameUnmonitoredSeason } });
+
+            Subject.Execute(new MissingGameSearchCommand { Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(gameMonitoredSeason, true, false, series), Times.Once);
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(gameUnmonitoredSeason, true, false, series), Times.Never);
+        }
     }
 }

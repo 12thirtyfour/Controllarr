@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import Label from 'Components/Label';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import { kinds, sizes } from 'Helpers/Props';
-import styles from './MetadataSettings.module.css';
 import {
   DatVerificationEntrySample,
   DatVerificationMatrixRow as DatVerificationMatrixRowData,
 } from './MetadataSettingsTypes';
+import styles from './MetadataSettings.module.css';
 
 interface DatVerificationMatrixRowProps {
   row: DatVerificationMatrixRowData;
@@ -63,13 +63,17 @@ function DatVerificationMatrixRow({
     );
   };
 
+  const handleRowClick = useCallback(() => {
+    onToggleRow(row.platformKey);
+  }, [onToggleRow, row.platformKey]);
+
   return (
     <>
       <tr
         className={`${styles.matrixRow} ${
           isExpanded ? styles.matrixRowExpanded : ''
         }`}
-        onClick={() => onToggleRow(row.platformKey)}
+        onClick={handleRowClick}
       >
         <td className={styles.platformCell}>
           <div className={styles.platformRowTop}>
@@ -189,9 +193,10 @@ function DatVerificationMatrixRow({
                     />
                   </div>
 
-                  {isLoadingEntries ? (
-                    <LoadingIndicator />
-                  ) : inspectedEntries && inspectedEntries.length > 0 ? (
+                  {isLoadingEntries ? <LoadingIndicator /> : null}
+                  {!isLoadingEntries &&
+                  inspectedEntries &&
+                  inspectedEntries.length > 0 ? (
                     <div className={styles.entriesTableWrap}>
                       <table className={styles.entriesTable}>
                         <thead>

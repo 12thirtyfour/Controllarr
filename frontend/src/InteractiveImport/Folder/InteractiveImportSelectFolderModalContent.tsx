@@ -90,6 +90,17 @@ function InteractiveImportSelectFolderModalContent(
     [setFolder]
   );
 
+  const handleRootFolderButtonClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const path = event.currentTarget.dataset.path;
+
+      if (path) {
+        onRecentPathPress(path);
+      }
+    },
+    [onRecentPathPress]
+  );
+
   const onQuickImportPress = useCallback(() => {
     addRecentFolder(folder);
 
@@ -133,7 +144,8 @@ function InteractiveImportSelectFolderModalContent(
                   type="button"
                   className={styles.rootFolderButton}
                   title={rootFolder.path}
-                  onClick={() => onRecentPathPress(rootFolder.path)}
+                  data-path={rootFolder.path}
+                  onClick={handleRootFolderButtonClick}
                 >
                   <Icon
                     className={styles.rootFolderIcon}

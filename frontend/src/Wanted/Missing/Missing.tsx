@@ -41,7 +41,6 @@ import {
 } from 'Utilities/pagePopulator';
 import translate from 'Utilities/String/translate';
 import toWantedSearchCommandBody from 'Wanted/toWantedSearchCommandBody';
-import styles from './Missing.module.css';
 import MissingFilterModal from './MissingFilterModal';
 import {
   setMissingOption,
@@ -51,6 +50,7 @@ import {
 } from './missingOptionsStore';
 import MissingRow from './MissingRow';
 import useMissing, { FILTERS, useFilters } from './useMissing';
+import styles from './Missing.module.css';
 
 function getMonitoredValue(
   filters: Filter[],
@@ -374,7 +374,9 @@ function MissingContent({
           !error &&
           records.length > 0 &&
           !filteredRecords.length ? (
-            <PageMessage>No missing games match the current filter.</PageMessage>
+            <PageMessage>
+              No missing games match the current filter.
+            </PageMessage>
           ) : null}
 
           {!isLoading && !error && !!filteredRecords.length ? (

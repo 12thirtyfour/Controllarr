@@ -187,18 +187,6 @@ namespace Controllarr.Core.MetadataSource.Igdb
                 };
 
                 var response = await _httpClient.ExecuteAsync(request);
-                if (response != null)
-                {
-                    var statusCode = (int)response.StatusCode;
-                    if (statusCode == 430 || statusCode == 431)
-                    {
-                        var cooldown = Game.GameMediaAssetService.GetDurationUntilNextParisMidnightUtc(DateTime.UtcNow);
-                        _screenScraperCooldownUntilUtc = DateTime.UtcNow.Add(cooldown);
-                        _logger.Warn("ScreenScraper.fr daily quota exceeded (HTTP {0}); pausing ScreenScraper search until next Paris midnight UTC.", statusCode);
-                        return results;
-                    }
-                }
-
                 if (response == null || response.HasHttpError || string.IsNullOrWhiteSpace(response.Content))
                 {
                     return results;

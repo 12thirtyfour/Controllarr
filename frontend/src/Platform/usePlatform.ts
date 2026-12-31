@@ -192,8 +192,7 @@ const FILTER_PREDICATES = {
     const { seasons, statistics = {} as Statistics } = item;
     const { monitoredGameCount = 0, totalGameCount = 0 } = statistics;
     const nonRetailSeasons =
-      seasons?.filter((s) => [0, 5, 6, 7, 8, 9].includes(s.regionNumber)) ??
-      [];
+      seasons?.filter((s) => [0, 5, 6, 7, 8, 9].includes(s.regionNumber)) ?? [];
 
     // Exclude non-retail regions (Unlicensed, Aftermarket & Homebrew, ROM Hacks, Utilities, Miscellaneous, Translations)
     // so monitoring status reflects retail coverage accurately.

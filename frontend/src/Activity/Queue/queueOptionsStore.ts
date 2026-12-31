@@ -151,6 +151,7 @@ export const setQueueOptions = setOptions;
 export const useQueueOption = useOption;
 export const setQueueOption = setOption;
 export const setQueueSort = setSort;
+
 export const setIaQueueSort = ({
   sortKey,
   sortDirection,

@@ -68,8 +68,11 @@ function GameDetailsModalContent({
   });
 
   const resolvedGame = cachedGame ?? fetchedGames?.[0];
-  const { romFileId = 0, regionNumber = 1, monitored = false } =
-    resolvedGame ?? {};
+  const {
+    romFileId = 0,
+    regionNumber = 1,
+    monitored = false,
+  } = resolvedGame ?? {};
 
   const { toggleGamesMonitored, isToggling } = useToggleGamesMonitored(
     getQueryKey(gameEntity)!

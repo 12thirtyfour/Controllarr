@@ -14,8 +14,7 @@ import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import styles from './RomFileRow.module.css';
 
-interface RomFileRowProps
-  extends Pick<RomFile, 'path' | 'size' | 'languages'> {
+interface RomFileRowProps extends Pick<RomFile, 'path' | 'size' | 'languages'> {
   gameId?: number;
   platformId?: number;
   romFileId?: number;
@@ -143,7 +142,9 @@ function RomFileRow(props: RomFileRowProps) {
                   >
                     <Icon name={icons.CHECK_CIRCLE} size={11} /> DAT Verified
                   </Label>
-                ) : isUnverified ? (
+                ) : null}
+
+                {!isVerified && isUnverified ? (
                   <Label
                     kind={kinds.WARNING}
                     size={sizes.SMALL}
@@ -154,10 +155,7 @@ function RomFileRow(props: RomFileRowProps) {
                 ) : null}
 
                 {crc32 ? (
-                  <span
-                    className={styles.hashChip}
-                    title={`CRC32: ${crc32}`}
-                  >
+                  <span className={styles.hashChip} title={`CRC32: ${crc32}`}>
                     CRC32: {truncateHash(crc32, 8)}
                   </span>
                 ) : null}

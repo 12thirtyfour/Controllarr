@@ -9,12 +9,14 @@ export default function (
   type: FilterType
 ) {
   const parsedItem = parseDate(itemValue);
+
   if (!parsedItem) {
     return false;
   }
 
   if (typeof filterValue === 'string') {
     const parsedFilter = parseDate(filterValue);
+
     if (!parsedFilter) {
       return false;
     }

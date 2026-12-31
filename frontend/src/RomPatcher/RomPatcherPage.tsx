@@ -119,7 +119,9 @@ function buildPatchedDownloadUrl(token: string) {
   const apiKey = window.Controllarr?.apiKey ?? '';
   const query = apiKey ? `?apikey=${encodeURIComponent(apiKey)}` : '';
 
-  return `${urlBase}/api/v5/gamemetadata/patches/download/${encodeURIComponent(token)}${query}`;
+  return `${urlBase}/api/v5/gamemetadata/patches/download/${encodeURIComponent(
+    token
+  )}${query}`;
 }
 
 function RomPatcherPage() {
@@ -281,6 +283,13 @@ function RomPatcherPage() {
     [inspectRomPatch, selectedSeriesId]
   );
 
+  const handleBaseRomFilterChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setBaseRomFilter(e.target.value);
+    },
+    []
+  );
+
   const handlePatchUploadChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
       stagePatchFile(e.target.files?.[0]);
@@ -291,6 +300,7 @@ function RomPatcherPage() {
   const handlePatchDragOver = useCallback(
     (e: React.DragEvent<HTMLLabelElement>) => {
       e.preventDefault();
+
       if (!isDraggingPatch) {
         setIsDraggingPatch(true);
       }
@@ -306,6 +316,7 @@ function RomPatcherPage() {
     (e: React.DragEvent<HTMLLabelElement>) => {
       e.preventDefault();
       setIsDraggingPatch(false);
+
       if (isApplyingPatch || isInspectingPatch) {
         return;
       }
@@ -458,8 +469,7 @@ function RomPatcherPage() {
                       href={buildPatchedDownloadUrl(patchStatus.downloadToken)}
                       download={patchStatus.downloadFileName || 'patched.rom'}
                     >
-                      Download{' '}
-                      {patchStatus.downloadFileName || 'Patched ROM'}
+                      Download {patchStatus.downloadFileName || 'Patched ROM'}
                     </a>
                   </div>
                 ) : null}
@@ -479,9 +489,6 @@ function RomPatcherPage() {
                   </FormLabel>
                   <FormInputHelpText text="Drag and drop a local .ips, .bps, .xdelta, .vcdiff, or .zip patch file, or click to browse" />
                   <label
-                    onDragOver={handlePatchDragOver}
-                    onDragLeave={handlePatchDragLeave}
-                    onDrop={handlePatchDrop}
                     style={{
                       display: 'block',
                       padding: '18px 16px',
@@ -500,13 +507,16 @@ function RomPatcherPage() {
                         ? 'var(--tableRowHoverBackgroundColor)'
                         : 'transparent',
                     }}
+                    onDragOver={handlePatchDragOver}
+                    onDragLeave={handlePatchDragLeave}
+                    onDrop={handlePatchDrop}
                   >
                     <input
                       type="file"
                       accept=".ips,.bps,.xdelta,.vcdiff,.zip"
                       disabled={isApplyingPatch || isInspectingPatch}
-                      onChange={handlePatchUploadChange}
                       style={{ display: 'none' }}
+                      onChange={handlePatchUploadChange}
                     />
                     <div>
                       {stagedPatchFileName ? (
@@ -593,9 +603,9 @@ function RomPatcherPage() {
                       aria-label="Filter retail base ROMs"
                       placeholder="Filter retail base ROMs by name..."
                       value={baseRomFilter}
-                      onChange={(e) => setBaseRomFilter(e.target.value)}
                       className={SelectInputStyle.select}
                       style={{ marginBottom: '6px' }}
+                      onChange={handleBaseRomFilterChange}
                     />
                     <select
                       aria-label="Retail Base ROM"

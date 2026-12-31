@@ -11,6 +11,7 @@ using Controllarr.Core.Bios;
 using Controllarr.Core.Dat;
 using Controllarr.Core.MetadataSource.Game;
 using Controllarr.Core.Platforms;
+using Controllarr.Core.RootFolders;
 using Controllarr.Core.Test.Framework;
 using Controllarr.Test.Common;
 using FluentAssertions;
@@ -112,18 +113,47 @@ namespace Controllarr.Core.Test.BiosTests
         }
 
         [Test]
-        public void Should_discard_invalid_bios_file_when_scanning_directory()
+        public void Should_mark_invalid_bios_file_as_mismatched_without_deleting_when_scanning_directory()
         {
             var corruptBiosPath = Path.Combine(_tempDir, "disksys.rom");
             File.WriteAllBytes(corruptBiosPath, Encoding.UTF8.GetBytes("corrupted_fds_payload"));
 
             var results = Subject.ScanAndVerifyBiosDirectory(_tempDir, "fds");
 
-            File.Exists(corruptBiosPath).Should().BeFalse("corrupt BIOS file must be discarded from disk");
+            File.Exists(corruptBiosPath).Should().BeTrue("scan must not delete mismatched local BIOS files from disk");
             var fdsBios = results.FirstOrDefault(b => b.FileName == "disksys.rom");
             fdsBios.Should().NotBeNull();
             fdsBios.IsVerified.Should().BeFalse();
             fdsBios.Status.Should().Be(2);
+        }
+
+        [Test]
+        public void Should_preserve_full_filesystem_path_when_root_folder_formats_display_path()
+        {
+            var rootPath = Path.Combine(_tempDir, "Roms");
+            var platformPath = Path.Combine(rootPath, "FDS");
+            var biosDir = Path.Combine(platformPath, "BIOS");
+            Directory.CreateDirectory(biosDir);
+
+            var biosPath = Path.Combine(biosDir, "disksys.rom");
+            File.WriteAllBytes(biosPath, Encoding.UTF8.GetBytes("placeholder"));
+
+            Mocker.GetMock<IRootFolderService>()
+                .Setup(r => r.All())
+                .Returns(new List<RootFolder> { new RootFolder { Id = 1, Path = rootPath } });
+
+            Mocker.GetMock<IPlatformService>()
+                .Setup(p => p.GetAllSeries())
+                .Returns(new List<Platform>
+                {
+                    new Platform { Id = 1, Title = "Famicom Disk System", TitleSlug = "fds", Path = platformPath }
+                });
+
+            var catalog = Subject.GetCatalog("fds");
+            var fdsBios = catalog.FirstOrDefault(b => b.FileName == "disksys.rom");
+            fdsBios.Should().NotBeNull();
+            fdsBios.FullPath.Should().Be(biosPath);
+            fdsBios.ResolvedPath.Should().Be("Roms/FDS/BIOS/disksys.rom");
         }
 
         [Test]

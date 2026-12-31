@@ -51,6 +51,7 @@ namespace Controllarr.Core.Bios
                         }
                     }
 
+                    entry.FullPath = foundPath;
                     entry.ResolvedPath = FormatDisplayPath(foundPath, preloadedRootFolders);
                     if (exists)
                     {
@@ -61,6 +62,7 @@ namespace Controllarr.Core.Bios
                             valid = TryExtractBiosFromArchive(foundPath, targetRawPath, entry);
                             if (valid)
                             {
+                                entry.FullPath = targetRawPath;
                                 entry.ResolvedPath = FormatDisplayPath(targetRawPath, preloadedRootFolders);
                             }
                         }
@@ -524,6 +526,7 @@ namespace Controllarr.Core.Bios
                 IsVerified = source.IsVerified,
                 Status = source.Status,
                 ResolvedPath = source.ResolvedPath,
+                FullPath = source.FullPath,
                 DownloadUrl = source.DownloadUrl
             };
         }

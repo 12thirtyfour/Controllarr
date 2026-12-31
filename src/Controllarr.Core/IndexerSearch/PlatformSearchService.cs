@@ -97,10 +97,10 @@ namespace Controllarr.Core.IndexerSearch
                 .ToHashSet();
 
             var allEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
-            var monitoredSeasons = series.Seasons
-                .Where(s => s.Monitored)
-                .Select(s => s.RegionNumber)
-                .ToHashSet();
+            var hasSeasons = series.Seasons != null && series.Seasons.Any();
+            var monitoredSeasons = hasSeasons
+                ? series.Seasons.Where(s => s.Monitored).Select(s => s.RegionNumber).ToHashSet()
+                : new HashSet<int>();
 
             var episodes = allEpisodes.Where(e =>
             {
@@ -109,7 +109,7 @@ namespace Controllarr.Core.IndexerSearch
                     return false;
                 }
 
-                if (monitoredSeasons.Count > 0 && !monitoredSeasons.Contains(e.RegionNumber))
+                if (hasSeasons && !monitoredSeasons.Contains(e.RegionNumber))
                 {
                     return false;
                 }
@@ -140,7 +140,7 @@ namespace Controllarr.Core.IndexerSearch
             {
                 var monitoredCount = allEpisodes.Count(e =>
                     e.Monitored &&
-                    (monitoredSeasons.Count == 0 || monitoredSeasons.Contains(e.RegionNumber)));
+                    (!hasSeasons || monitoredSeasons.Contains(e.RegionNumber)));
 
                 var meetsCollectionThreshold = episodes.Count >= 15 ||
                                                (monitoredCount > 0 && (double)episodes.Count / monitoredCount >= 0.25);

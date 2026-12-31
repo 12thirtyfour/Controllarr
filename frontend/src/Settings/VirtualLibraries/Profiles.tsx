@@ -103,11 +103,7 @@ function VirtualLibraryActionButtons({
 
   return (
     <div className={styles.libraryActions}>
-      <Button
-        size={sizes.SMALL}
-        kind={kinds.DEFAULT}
-        onPress={handleEditPress}
-      >
+      <Button size={sizes.SMALL} kind={kinds.DEFAULT} onPress={handleEditPress}>
         Edit
       </Button>
 

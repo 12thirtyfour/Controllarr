@@ -46,7 +46,9 @@ export default function ScraperSettingsCard({
             size={sizes.SMALL}
             title={scraper.cooldownReason || undefined}
           >
-            {`Cooldown: ${formatCooldownDuration(scraper.cooldownRemainingSeconds)}`}
+            {`Cooldown: ${formatCooldownDuration(
+              scraper.cooldownRemainingSeconds
+            )}`}
           </Label>
         ) : null}
         {scraper.quotaSummary ? (

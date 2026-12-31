@@ -201,176 +201,174 @@ function MediaManagement() {
                 legend={translate('Importing')}
                 caption={translate('ImportingCaption')}
               >
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
+                  <FormLabel>
+                    {translate('SkipFreeSpaceCheckWhenGrabbing')}
+                  </FormLabel>
+                  <FormInputHelpText
+                    text={translate('SkipFreeSpaceCheckWhenGrabbingHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="skipFreeSpaceCheckWhenGrabbing"
+                    onChange={handleInputChange}
+                    {...settings.skipFreeSpaceCheckWhenGrabbing}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
+                  <FormLabel>
+                    {translate('SkipFreeSpaceCheckWhenImporting')}
+                  </FormLabel>
+                  <FormInputHelpText
+                    text={translate('SkipFreeSpaceCheckWhenImportingHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="skipFreeSpaceCheckWhenImporting"
+                    onChange={handleInputChange}
+                    {...settings.skipFreeSpaceCheckWhenImporting}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
+                  <FormLabel>{translate('MinimumFreeSpace')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('MinimumFreeSpaceHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.NUMBER}
+                    unit="MB"
+                    name="minimumFreeSpaceWhenImporting"
+                    onChange={handleInputChange}
+                    {...settings.minimumFreeSpaceWhenImporting}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
+                  <FormLabel>
+                    {translate('UseHardlinksInsteadOfCopy')}
+                  </FormLabel>
+                  <FormInputHelpText
+                    text={translate('CopyUsingHardlinksPlatformHelpText')}
+                  />
+                  <FormInputHelpText
+                    text={translate('CopyUsingHardlinksHelpTextWarning')}
+                    isWarning={true}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="copyUsingHardlinks"
+                    onChange={handleInputChange}
+                    {...settings.copyUsingHardlinks}
+                  />
+                </FormRow>
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
+                  <FormLabel>{translate('ImportUsingScript')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('ImportUsingScriptHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="useScriptImport"
+                    onChange={handleInputChange}
+                    {...settings.useScriptImport}
+                  />
+                </FormRow>
+
+                {settings.useScriptImport?.value ? (
                   <FormRow
                     advancedSettings={showAdvancedSettings}
                     isAdvanced={true}
-                    size={sizes.MEDIUM}
                   >
-                    <FormLabel>
-                      {translate('SkipFreeSpaceCheckWhenGrabbing')}
-                    </FormLabel>
+                    <FormLabel>{translate('ImportScriptPath')}</FormLabel>
                     <FormInputHelpText
-                      text={translate('SkipFreeSpaceCheckWhenGrabbingHelpText')}
+                      text={translate('ImportScriptPathHelpText')}
                     />
                     <FormInput
-                      type={inputTypes.CHECK}
-                      name="skipFreeSpaceCheckWhenGrabbing"
+                      type={inputTypes.PATH}
+                      includeFiles={true}
+                      name="scriptImportPath"
                       onChange={handleInputChange}
-                      {...settings.skipFreeSpaceCheckWhenGrabbing}
+                      {...settings.scriptImportPath}
                     />
                   </FormRow>
+                ) : null}
 
+                <FormRow size={sizes.MEDIUM}>
+                  <FormLabel>{translate('ImportExtraFiles')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('ImportExtraFilesGameHelpText')}
+                  />
+                  <FormInput
+                    type={inputTypes.CHECK}
+                    name="importExtraFiles"
+                    onChange={handleInputChange}
+                    {...settings.importExtraFiles}
+                  />
+                </FormRow>
+
+                {settings.importExtraFiles?.value ? (
                   <FormRow
                     advancedSettings={showAdvancedSettings}
                     isAdvanced={true}
-                    size={sizes.MEDIUM}
                   >
-                    <FormLabel>
-                      {translate('SkipFreeSpaceCheckWhenImporting')}
-                    </FormLabel>
-                    <FormInputHelpText
-                      text={translate(
-                        'SkipFreeSpaceCheckWhenImportingHelpText'
-                      )}
-                    />
-                    <FormInput
-                      type={inputTypes.CHECK}
-                      name="skipFreeSpaceCheckWhenImporting"
-                      onChange={handleInputChange}
-                      {...settings.skipFreeSpaceCheckWhenImporting}
-                    />
-                  </FormRow>
-
-                  <FormRow
-                    advancedSettings={showAdvancedSettings}
-                    isAdvanced={true}
-                    size={sizes.MEDIUM}
-                  >
-                    <FormLabel>{translate('MinimumFreeSpace')}</FormLabel>
-                    <FormInputHelpText
-                      text={translate('MinimumFreeSpaceHelpText')}
-                    />
-                    <FormInput
-                      type={inputTypes.NUMBER}
-                      unit="MB"
-                      name="minimumFreeSpaceWhenImporting"
-                      onChange={handleInputChange}
-                      {...settings.minimumFreeSpaceWhenImporting}
-                    />
-                  </FormRow>
-
-                  <FormRow
-                    advancedSettings={showAdvancedSettings}
-                    isAdvanced={true}
-                    size={sizes.MEDIUM}
-                  >
-                    <FormLabel>
-                      {translate('UseHardlinksInsteadOfCopy')}
-                    </FormLabel>
-                    <FormInputHelpText
-                      text={translate('CopyUsingHardlinksPlatformHelpText')}
-                    />
-                    <FormInputHelpText
-                      text={translate('CopyUsingHardlinksHelpTextWarning')}
-                      isWarning={true}
-                    />
-                    <FormInput
-                      type={inputTypes.CHECK}
-                      name="copyUsingHardlinks"
-                      onChange={handleInputChange}
-                      {...settings.copyUsingHardlinks}
-                    />
-                  </FormRow>
-
-                  <FormRow
-                    advancedSettings={showAdvancedSettings}
-                    isAdvanced={true}
-                    size={sizes.MEDIUM}
-                  >
-                    <FormLabel>{translate('ImportUsingScript')}</FormLabel>
-                    <FormInputHelpText
-                      text={translate('ImportUsingScriptHelpText')}
-                    />
-                    <FormInput
-                      type={inputTypes.CHECK}
-                      name="useScriptImport"
-                      onChange={handleInputChange}
-                      {...settings.useScriptImport}
-                    />
-                  </FormRow>
-
-                  {settings.useScriptImport?.value ? (
-                    <FormRow
-                      advancedSettings={showAdvancedSettings}
-                      isAdvanced={true}
-                    >
-                      <FormLabel>{translate('ImportScriptPath')}</FormLabel>
-                      <FormInputHelpText
-                        text={translate('ImportScriptPathHelpText')}
-                      />
-                      <FormInput
-                        type={inputTypes.PATH}
-                        includeFiles={true}
-                        name="scriptImportPath"
-                        onChange={handleInputChange}
-                        {...settings.scriptImportPath}
-                      />
-                    </FormRow>
-                  ) : null}
-
-                  <FormRow size={sizes.MEDIUM}>
                     <FormLabel>{translate('ImportExtraFiles')}</FormLabel>
                     <FormInputHelpText
-                      text={translate('ImportExtraFilesGameHelpText')}
-                    />
-                    <FormInput
-                      type={inputTypes.CHECK}
-                      name="importExtraFiles"
-                      onChange={handleInputChange}
-                      {...settings.importExtraFiles}
-                    />
-                  </FormRow>
-
-                  {settings.importExtraFiles?.value ? (
-                    <FormRow
-                      advancedSettings={showAdvancedSettings}
-                      isAdvanced={true}
-                    >
-                      <FormLabel>{translate('ImportExtraFiles')}</FormLabel>
-                      <FormInputHelpText
-                        text={translate('ExtraFileExtensionsHelpText')}
-                      />
-                      <FormInputHelpText
-                        text={translate('ExtraFileExtensionsHelpTextsExamples')}
-                      />
-                      <FormInput
-                        type={inputTypes.TEXT}
-                        name="extraFileExtensions"
-                        onChange={handleInputChange}
-                        {...settings.extraFileExtensions}
-                      />
-                    </FormRow>
-                  ) : null}
-
-                  <FormRow
-                    advancedSettings={showAdvancedSettings}
-                    isAdvanced={true}
-                  >
-                    <FormLabel>{translate('UserRejectedExtensions')}</FormLabel>
-                    <FormInputHelpText
-                      text={translate('UserRejectedExtensionsHelpText')}
+                      text={translate('ExtraFileExtensionsHelpText')}
                     />
                     <FormInputHelpText
-                      text={translate('UserRejectedExtensionsTextsExamples')}
+                      text={translate('ExtraFileExtensionsHelpTextsExamples')}
                     />
                     <FormInput
                       type={inputTypes.TEXT}
-                      name="userRejectedExtensions"
+                      name="extraFileExtensions"
                       onChange={handleInputChange}
-                      {...settings.userRejectedExtensions}
+                      {...settings.extraFileExtensions}
                     />
                   </FormRow>
-                </FieldSet>
+                ) : null}
+
+                <FormRow
+                  advancedSettings={showAdvancedSettings}
+                  isAdvanced={true}
+                >
+                  <FormLabel>{translate('UserRejectedExtensions')}</FormLabel>
+                  <FormInputHelpText
+                    text={translate('UserRejectedExtensionsHelpText')}
+                  />
+                  <FormInputHelpText
+                    text={translate('UserRejectedExtensionsTextsExamples')}
+                  />
+                  <FormInput
+                    type={inputTypes.TEXT}
+                    name="userRejectedExtensions"
+                    onChange={handleInputChange}
+                    {...settings.userRejectedExtensions}
+                  />
+                </FormRow>
+              </FieldSet>
 
               <FieldSet
                 legend="Compression & Hash Verification Policy"

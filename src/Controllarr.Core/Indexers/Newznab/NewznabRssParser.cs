@@ -38,8 +38,8 @@ namespace Controllarr.Core.Indexers.Newznab
                 return;
             }
 
-            var code = Convert.ToInt32(error.Attribute("code").Value);
-            var errorMessage = error.Attribute("description").Value;
+            var code = int.TryParse(error.Attribute("code")?.Value, out var parsedCode) ? parsedCode : 0;
+            var errorMessage = error.Attribute("description")?.Value ?? string.Empty;
 
             if (code >= 100 && code <= 199)
             {

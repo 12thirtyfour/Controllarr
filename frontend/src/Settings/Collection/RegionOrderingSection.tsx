@@ -115,6 +115,7 @@ function RegionOrderingSection({
       }
 
       const next = new Set(hiddenRegions);
+
       if (hidden) {
         next.add(regionId);
       } else {

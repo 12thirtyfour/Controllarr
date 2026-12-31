@@ -1,12 +1,9 @@
 import classNames from 'classnames';
-import React from 'react';
+import React, { useCallback } from 'react';
 import Icon from 'Components/Icon';
 import { icons } from 'Helpers/Props';
+import { PlatformQuickFilter, PlatformViewMode } from './PlatformDetailsRegion';
 import styles from './PlatformDetails.module.css';
-import {
-  PlatformQuickFilter,
-  PlatformViewMode,
-} from './PlatformDetailsRegion';
 
 const QUICK_FILTER_OPTIONS: [PlatformQuickFilter, string][] = [
   ['all', 'All'],
@@ -36,6 +33,27 @@ function PlatformFilterBar({
   onQuickFilterSelect,
   onViewModeChange,
 }: PlatformFilterBarProps) {
+  const handleQuickFilterClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      const filterKey = event.currentTarget.dataset.filter as
+        | PlatformQuickFilter
+        | undefined;
+
+      if (filterKey) {
+        onQuickFilterSelect(filterKey);
+      }
+    },
+    [onQuickFilterSelect]
+  );
+
+  const handleTableViewClick = useCallback(() => {
+    onViewModeChange('table');
+  }, [onViewModeChange]);
+
+  const handleGridViewClick = useCallback(() => {
+    onViewModeChange('grid');
+  }, [onViewModeChange]);
+
   return (
     <div className={styles.quickFilterBar}>
       <div className={styles.quickSearchWrapper}>
@@ -79,7 +97,8 @@ function PlatformFilterBar({
               quickFilter === key && styles.filterPillActive
             )}
             aria-pressed={quickFilter === key}
-            onClick={() => onQuickFilterSelect(key)}
+            data-filter={key}
+            onClick={handleQuickFilterClick}
           >
             {label}
           </button>
@@ -100,7 +119,7 @@ function PlatformFilterBar({
           title="Table View"
           aria-label="Table View"
           aria-pressed={viewMode === 'table'}
-          onClick={() => onViewModeChange('table')}
+          onClick={handleTableViewClick}
         >
           <Icon name={icons.TABLE} size={14} />
           <span>Table</span>
@@ -114,7 +133,7 @@ function PlatformFilterBar({
           title="Box-Art Grid View"
           aria-label="Box-Art Grid View"
           aria-pressed={viewMode === 'grid'}
-          onClick={() => onViewModeChange('grid')}
+          onClick={handleGridViewClick}
         >
           <Icon name={icons.POSTER} size={14} />
           <span>Grid</span>

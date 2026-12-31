@@ -16,12 +16,8 @@ interface TagProps {
 
 function Tag({ id, label }: TagProps) {
   const { deleteTag } = useDeleteTag(id);
-  const {
-    notificationIds,
-    indexerIds,
-    downloadClientIds,
-    platformIds,
-  } = useTagDetail(id);
+  const { notificationIds, indexerIds, downloadClientIds, platformIds } =
+    useTagDetail(id);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [isDeleteTagModalOpen, setIsDeleteTagModalOpen] = useState(false);
 

@@ -89,7 +89,7 @@ namespace Controllarr.Core.Messaging.Commands
 
                 handler.Execute(command);
 
-                if (commandToken.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
+                if (linkedCts.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
                 {
                     _logger.Info("Task {0} [{1}] was cancelled", commandModel.Name, commandModel.Id);
                     if (commandModel.Status != CommandStatus.Cancelled)
@@ -102,7 +102,7 @@ namespace Controllarr.Core.Messaging.Commands
                     _commandQueueManager.Complete(commandModel, command.CompletionMessage ?? commandModel.Message);
                 }
             }
-            catch (OperationCanceledException) when (commandToken.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
+            catch (OperationCanceledException) when (linkedCts.IsCancellationRequested || commandModel.Status == CommandStatus.Cancelled)
             {
                 _logger.Info("Task {0} [{1}] was cancelled", commandModel.Name, commandModel.Id);
                 if (commandModel.Status != CommandStatus.Cancelled)

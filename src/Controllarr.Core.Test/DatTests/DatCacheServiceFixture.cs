@@ -542,7 +542,7 @@ namespace Controllarr.Core.Test.DatTests
         }
 
         [Test]
-        public void Should_not_create_ghost_dat_file_when_all_entries_merge_and_should_prune_redundant_dats()
+        public void Should_persist_dat_file_when_all_entries_merge_and_should_prune_redundant_dats()
         {
             Subject.Insert(
                 new DatFile
@@ -583,7 +583,7 @@ namespace Controllarr.Core.Test.DatTests
 
             var filesAfterMerge = Subject.GetAllDatFiles();
             filesAfterMerge.Should().ContainSingle(f => f.Category == "No-Intro");
-            filesAfterMerge.Should().NotContain(f => f.Category == "Libretro DAT");
+            filesAfterMerge.Should().ContainSingle(f => f.Category == "Libretro DAT" && !string.IsNullOrWhiteSpace(f.ContentHash));
 
             var mergedEntries = Subject.GetEntriesForPlatform("nes", "Nintendo Entertainment System");
             mergedEntries.Should().ContainSingle();
@@ -1078,6 +1078,66 @@ namespace Controllarr.Core.Test.DatTests
 
             DatCacheService.IsRetiredCrossPlatformDatFile("switch", retailNswdb).Should().BeFalse();
             DatCacheService.IsRetiredCrossPlatformDatFile("switch", eshopNswdb).Should().BeTrue();
+        }
+
+        [Test]
+        public void Should_persist_dat_file_and_content_hash_when_all_entries_deduplicate_into_sibling_dat()
+        {
+            var primaryDat = new DatFile
+            {
+                Name = "Nintendo - Super Nintendo (No-Intro)",
+                Description = "snes",
+                Category = "No-Intro"
+            };
+            var sharedEntries = new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Super Mario World (USA)",
+                    RomName = "Super Mario World (USA).sfc",
+                    Size = 524288,
+                    Crc32 = "b19ed489",
+                    Sha1 = "6b47bb75d16514b6a476aa0c73a683a2a4c18765"
+                }
+            };
+
+            Subject.Insert(primaryDat, sharedEntries);
+
+            var siblingDat = new DatFile
+            {
+                Name = "Nintendo - Super Nintendo (HTGDB)",
+                Description = "snes",
+                Category = "HTGDB"
+            };
+            var duplicateEntries = new List<DatEntry>
+            {
+                new DatEntry
+                {
+                    GameName = "Super Mario World (USA)",
+                    RomName = "Super Mario World (USA).sfc",
+                    SmdbPath = "1 US/Super Mario World (USA).sfc",
+                    Size = 524288,
+                    Crc32 = "b19ed489",
+                    Sha1 = "6b47bb75d16514b6a476aa0c73a683a2a4c18765"
+                }
+            };
+
+            var insertedSibling = Subject.Insert(siblingDat, duplicateEntries);
+
+            insertedSibling.Id.Should().BeGreaterThan(0);
+            insertedSibling.ContentHash.Should().NotBeNullOrWhiteSpace();
+            Subject.GetAllDatFiles().Should().Contain(d => d.Name == siblingDat.Name && d.Id == insertedSibling.Id);
+
+            var reinsertedSibling = Subject.Insert(
+                new DatFile
+                {
+                    Name = siblingDat.Name,
+                    Description = siblingDat.Description,
+                    Category = siblingDat.Category
+                },
+                duplicateEntries);
+
+            reinsertedSibling.Id.Should().Be(insertedSibling.Id);
         }
     }
 }

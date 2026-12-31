@@ -14,9 +14,9 @@ import Popover from 'Components/Tooltip/Popover';
 import { align, icons, tooltipPositions } from 'Helpers/Props';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
-import styles from './PlatformDetailsRegion.module.css';
 import RegionInfo from './RegionInfo';
 import RegionProgressLabel from './RegionProgressLabel';
+import styles from './PlatformDetailsRegion.module.css';
 
 interface PlatformDetailsRegionHeaderProps {
   platformId: number;

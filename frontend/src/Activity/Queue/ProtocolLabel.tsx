@@ -37,7 +37,9 @@ function ProtocolLabel({
         protocolName = 'ROM Patcher';
       } else if (/\bmega(?:\.?nz)?\b/i.test(clientOrIndexer)) {
         protocolName = 'Mega.nz';
-      } else if (/^https?:\/\/(?:[^/]+\.)?mega\.(?:co\.)?nz(?:\/|$)/i.test(url)) {
+      } else if (
+        /^https?:\/\/(?:[^/]+\.)?mega\.(?:co\.)?nz(?:\/|$)/i.test(url)
+      ) {
         protocolName = 'Mega.nz';
       } else if (
         /^https?:\/\/(?:[^/]+\.)?romhackplaza\.org(?:\/|$)/i.test(url)

@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import CommandNames from 'Commands/CommandNames';
+import { useExecuteCommand } from 'Commands/useCommands';
 import Form from 'Components/Form/Form';
 import FormInput from 'Components/Form/FormInput';
 import FormInputButton from 'Components/Form/FormInputButton';
@@ -14,14 +16,7 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { usePendingChangesStore } from 'Helpers/Hooks/usePendingChangesStore';
 import usePrevious from 'Helpers/Hooks/usePrevious';
-import CommandNames from 'Commands/CommandNames';
-import { useExecuteCommand } from 'Commands/useCommands';
-import {
-  icons,
-  inputTypes,
-  kinds,
-  sizes,
-} from 'Helpers/Props';
+import { icons, inputTypes, kinds, sizes } from 'Helpers/Props';
 import MovePlatformModal from 'Platform/MovePlatform/MovePlatformModal';
 import Series from 'Platform/Platform';
 import SeriesMovePending from 'Platform/PlatformMovePending';
@@ -161,7 +156,9 @@ function EditPlatformModalContent({
   const executeCommand = useExecuteCommand();
 
   const initialCompressionEnabled = useMemo(() => {
-    const format = String(series.preferredArchiveFormat ?? '').trim().toLowerCase();
+    const format = String(series.preferredArchiveFormat ?? '')
+      .trim()
+      .toLowerCase();
     return !(
       format === 'none' ||
       format === 'uncompressed' ||
@@ -173,7 +170,9 @@ function EditPlatformModalContent({
   const currentCompressionEnabled = useMemo(() => {
     const raw =
       pendingChanges.preferredArchiveFormat ?? series.preferredArchiveFormat;
-    const format = String(raw ?? '').trim().toLowerCase();
+    const format = String(raw ?? '')
+      .trim()
+      .toLowerCase();
     return !(
       format === 'none' ||
       format === 'uncompressed' ||
@@ -287,6 +286,13 @@ function EditPlatformModalContent({
     setIsRootFolderModalOpen(true);
   }, []);
 
+  const handleConvertExistingCompressionChange = useCallback(
+    ({ value }: InputChanged) => {
+      setConvertExistingCompression(Boolean(value));
+    },
+    []
+  );
+
   const handleRootFolderModalClose = useCallback(() => {
     setIsRootFolderModalOpen(false);
   }, []);
@@ -340,7 +346,7 @@ function EditPlatformModalContent({
       if (convertExistingCompression && isCompressionChanging) {
         executeCommand({
           name: CommandNames.ConvertPlatformCompression,
-          platformId: platformId,
+          platformId,
         });
       }
 
@@ -492,9 +498,7 @@ function EditPlatformModalContent({
                 type={inputTypes.CHECK}
                 name="convertExistingCompression"
                 value={convertExistingCompression}
-                onChange={({ value }: InputChanged) =>
-                  setConvertExistingCompression(Boolean(value))
-                }
+                onChange={handleConvertExistingCompressionChange}
               />
             </FormRow>
           ) : null}

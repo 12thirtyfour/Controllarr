@@ -192,6 +192,8 @@ namespace Controllarr.Core.History
 
         private string BuildLanguageWhereClause(int[] languages)
         {
+            var tableName = TableMapping.Mapper.TableNameMapping(typeof(GameHistory));
+            var charFunc = _database.DatabaseType == DatabaseType.PostgreSQL ? "CHR" : "CHAR";
             var clauses = new List<string>();
 
             foreach (var language in languages)
@@ -201,10 +203,10 @@ namespace Controllarr.Core.History
                 // - When it's the last value in the array and on different OSes
                 // - When it was converted from a single language
 
-                clauses.Add($"\"{TableMapping.Mapper.TableNameMapping(typeof(GameHistory))}\".\"Languages\" LIKE '[% {language},%]'");
-                clauses.Add($"\"{TableMapping.Mapper.TableNameMapping(typeof(GameHistory))}\".\"Languages\" LIKE '[% {language}' || CHAR(13) || '%]'");
-                clauses.Add($"\"{TableMapping.Mapper.TableNameMapping(typeof(GameHistory))}\".\"Languages\" LIKE '[% {language}' || CHAR(10) || '%]'");
-                clauses.Add($"\"{TableMapping.Mapper.TableNameMapping(typeof(GameHistory))}\".\"Languages\" LIKE '[{language}]'");
+                clauses.Add($"\"{tableName}\".\"Languages\" LIKE '[% {language},%]'");
+                clauses.Add($"\"{tableName}\".\"Languages\" LIKE '[% {language}' || {charFunc}(13) || '%]'");
+                clauses.Add($"\"{tableName}\".\"Languages\" LIKE '[% {language}' || {charFunc}(10) || '%]'");
+                clauses.Add($"\"{tableName}\".\"Languages\" LIKE '[{language}]'");
             }
 
             return $"({string.Join(" OR ", clauses)})";

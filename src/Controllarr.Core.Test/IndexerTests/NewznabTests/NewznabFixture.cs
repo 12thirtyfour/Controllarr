@@ -219,5 +219,20 @@ namespace Controllarr.Core.Test.IndexerTests.NewznabTests
 
             releases.Should().BeEmpty();
         }
+
+        [Test]
+        public async Task should_handle_error_element_without_code_or_description_attributes()
+        {
+            const string errorFeed = @"<?xml version=""1.0"" encoding=""UTF-8""?><error />";
+
+            Mocker.GetMock<IHttpClient>()
+                .Setup(o => o.ExecuteAsync(It.Is<HttpRequest>(v => v.Method == HttpMethod.Get), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((HttpRequest r, CancellationToken _) => new HttpResponse(r, new HttpHeader(), errorFeed));
+
+            var releases = await Subject.FetchRecent();
+
+            releases.Should().BeEmpty();
+            ExceptionVerification.ExpectedWarns(1);
+        }
     }
 }

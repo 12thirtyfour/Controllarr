@@ -13,7 +13,6 @@ import PlatformGenres from 'Platform/PlatformGenres';
 import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import PlatformAlternateTitles from './PlatformAlternateTitles';
-import styles from './PlatformDetails.module.css';
 import PlatformDetailsLinks from './PlatformDetailsLinks';
 import PlatformDetailsPath from './PlatformDetailsPath';
 import {
@@ -24,6 +23,7 @@ import {
 } from './platformDetailsUtils';
 import PlatformProgressLabel from './PlatformProgressLabel';
 import PlatformTags from './PlatformTags';
+import styles from './PlatformDetails.module.css';
 
 export interface AdjacentPlatformLink {
   title: string;

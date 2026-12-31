@@ -5,7 +5,7 @@ export type DateInput = Date | string | number | null | undefined;
 export type DurationInput = string | number | null | undefined;
 
 let currentLocale = 'en';
-let defaultTimeZone: string | undefined;
+let defaultTimeZone: string | undefined = undefined;
 
 export function setDateLocale(locale?: string) {
   currentLocale = locale && locale.trim() ? locale.trim() : 'en';
@@ -41,6 +41,7 @@ export function parseDate(input: DateInput): Date | null {
   }
 
   const trimmed = input.trim();
+
   if (!trimmed) {
     return null;
   }
@@ -48,6 +49,7 @@ export function parseDate(input: DateInput): Date | null {
   // Date-only strings (YYYY-MM or YYYY-MM-DD) should be parsed in local time
   // rather than UTC midnight (which shifts backward in negative UTC offsets).
   const dateOnlyMatch = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(trimmed);
+
   if (dateOnlyMatch) {
     const year = Number(dateOnlyMatch[1]);
     const month = Number(dateOnlyMatch[2]);
@@ -77,6 +79,7 @@ function getZonedParts(date: Date) {
 
   const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(date);
   const map: Record<string, number> = {};
+
   for (const part of parts) {
     if (part.type !== 'literal') {
       map[part.type] = Number(part.value);
@@ -84,7 +87,7 @@ function getZonedParts(date: Date) {
   }
 
   // Intl hour12:false can emit 24 for midnight in some environments
-  const hour = map.hour === 24 ? 0 : (map.hour ?? date.getHours());
+  const hour = map.hour === 24 ? 0 : map.hour ?? date.getHours();
 
   return {
     year: map.year ?? date.getFullYear(),
@@ -110,6 +113,7 @@ const TOKEN_REGEX =
 
 export function formatWithPattern(input: DateInput, pattern: string): string {
   const date = parseDate(input);
+
   if (!date || !pattern) {
     return '';
   }
@@ -159,10 +163,12 @@ export function formatWithPattern(input: DateInput, pattern: string): string {
         return padNumber(parts.hour, 2);
       case 'H':
         return String(parts.hour);
+
       case 'hh': {
         const h12 = parts.hour % 12 || 12;
         return padNumber(h12, 2);
       }
+
       case 'h':
         return String(parts.hour % 12 || 12);
       case 'mm':
@@ -228,6 +234,7 @@ export function addOffset(
 export function isSameDay(a: DateInput, b: DateInput): boolean {
   const da = parseDate(a);
   const db = parseDate(b);
+
   if (!da || !db) {
     return false;
   }
@@ -247,6 +254,7 @@ export function parseDurationMs(input: DurationInput): number {
   }
 
   const trimmed = input.trim();
+
   if (!trimmed) {
     return 0;
   }
@@ -259,6 +267,7 @@ export function parseDurationMs(input: DurationInput): number {
   // .NET TimeSpan: [d.]hh:mm:ss[.fffffff]
   const tsMatch =
     /^(-)?(?:(\d+)\.)?(\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?$/.exec(trimmed);
+
   if (tsMatch) {
     const sign = tsMatch[1] ? -1 : 1;
     const days = tsMatch[2] ? Number(tsMatch[2]) : 0;
@@ -279,6 +288,7 @@ export function parseDurationMs(input: DurationInput): number {
     /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i.exec(
       trimmed
     );
+
   if (isoMatch) {
     const days = isoMatch[1] ? Number(isoMatch[1]) : 0;
     const hours = isoMatch[2] ? Number(isoMatch[2]) : 0;
@@ -292,6 +302,7 @@ export function parseDurationMs(input: DurationInput): number {
 
 export function formatRelativeFromNow(input: DateInput): string {
   const date = parseDate(input);
+
   if (!date) {
     return '';
   }
@@ -305,21 +316,25 @@ export function formatRelativeFromNow(input: DateInput): string {
   }
 
   const diffMinutes = Math.round(diffSeconds / 60);
+
   if (Math.abs(diffMinutes) < 45) {
     return rtf.format(diffMinutes, 'minute');
   }
 
   const diffHours = Math.round(diffMinutes / 60);
+
   if (Math.abs(diffHours) < 22) {
     return rtf.format(diffHours, 'hour');
   }
 
   const diffDays = Math.round(diffHours / 24);
+
   if (Math.abs(diffDays) < 26) {
     return rtf.format(diffDays, 'day');
   }
 
   const diffMonths = Math.round(diffDays / 30);
+
   if (Math.abs(diffMonths) < 11) {
     return rtf.format(diffMonths, 'month');
   }

@@ -10,6 +10,7 @@ function formatTime(
   }
 
   const time = parseDate(date);
+
   if (!time) {
     return '';
   }

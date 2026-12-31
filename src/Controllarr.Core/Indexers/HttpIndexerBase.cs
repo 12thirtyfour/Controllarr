@@ -13,6 +13,7 @@ using Controllarr.Core.IndexerSearch.Definitions;
 using Controllarr.Core.Localization;
 using Controllarr.Core.Parser;
 using Controllarr.Core.Parser.Model;
+using Controllarr.Core.ProgressMessaging;
 using FluentValidation.Results;
 using NLog;
 
@@ -128,6 +129,9 @@ namespace Controllarr.Core.Indexers
 
         protected virtual async Task<IList<ReleaseInfo>> FetchReleases(Func<IIndexerRequestGenerator, IndexerPageableRequestChain> pageableRequestChainSelector, bool isRecent = false)
         {
+            var cancellationToken = ProgressMessageContext.CancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+
             var releases = new List<ReleaseInfo>();
             var url = string.Empty;
             var minimumBackoff = TimeSpan.FromHours(1);
@@ -148,14 +152,17 @@ namespace Controllarr.Core.Indexers
 
                 for (var i = 0; i < pageableRequestChain.Tiers; i++)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     var pageableRequests = pageableRequestChain.GetTier(i);
 
                     foreach (var pageableRequest in pageableRequests)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         var pagedReleases = new List<ReleaseInfo>();
 
                         foreach (var request in pageableRequest)
                         {
+                            cancellationToken.ThrowIfCancellationRequested();
                             url = request.Url.FullUri;
 
                             var page = await FetchPage(request, parser);
@@ -286,6 +293,10 @@ namespace Controllarr.Core.Indexers
                     _logger.Error(ex, "CAPTCHA token required for {0}, check indexer settings.", this);
                 }
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (TaskCanceledException ex)
             {
                 _indexerStatusService.RecordFailure(Definition.Id);
@@ -357,7 +368,7 @@ namespace Controllarr.Core.Indexers
 
             request.HttpRequest.RateLimitKey = Definition.Id.ToString();
 
-            var response = await _httpClient.ExecuteAsync(request.HttpRequest);
+            var response = await _httpClient.ExecuteAsync(request.HttpRequest, ProgressMessageContext.CancellationToken);
 
             return new IndexerResponse(request, response);
         }

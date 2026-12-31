@@ -1,6 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { formatRelativeFromNow, parseDate } from 'Utilities/Date/dateUtils';
-import formatShortTimeSpan from 'Utilities/Date/formatShortTimeSpan';
 import {
   useCancelCommand,
   useCommand,
@@ -15,8 +13,10 @@ import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons, kinds } from 'Helpers/Props';
 import { useUiSettingsValues } from 'Settings/UI/useUiSettings';
 import { isCommandExecuting } from 'Utilities/Command';
+import { formatRelativeFromNow, parseDate } from 'Utilities/Date/dateUtils';
 import formatDate from 'Utilities/Date/formatDate';
 import formatDateTime from 'Utilities/Date/formatDateTime';
+import formatShortTimeSpan from 'Utilities/Date/formatShortTimeSpan';
 import formatTimeSpan from 'Utilities/Date/formatTimeSpan';
 import translate from 'Utilities/String/translate';
 import styles from './ScheduledTaskRow.module.css';
@@ -67,7 +67,8 @@ function ScheduledTaskRow({
   const hasNextExecutionTime = !isDisabled && !executeNow;
   const lastStartDate = parseDate(lastStartTime);
   const minEpoch = parseDate('2010-01-01')!.getTime();
-  const hasLastStartTime = !!lastStartDate && lastStartDate.getTime() > minEpoch;
+  const hasLastStartTime =
+    !!lastStartDate && lastStartDate.getTime() > minEpoch;
 
   const duration = useMemo(() => {
     return formatShortTimeSpan(interval * 60 * 1000);
@@ -79,7 +80,9 @@ function ScheduledTaskRow({
     if (showRelativeDates && time) {
       return {
         lastExecutionTime: formatRelativeFromNow(lastExecution),
-        nextExecutionTime: isDisabled ? '-' : formatRelativeFromNow(nextExecution),
+        nextExecutionTime: isDisabled
+          ? '-'
+          : formatRelativeFromNow(nextExecution),
       };
     }
 
