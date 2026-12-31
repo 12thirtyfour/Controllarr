@@ -10,3 +10,10 @@
 
 ### Final Release Gate (`v1.0.0`)
 - Run the full pre-merge Release Gate (`dotnet build --configuration Release`, `corepack yarn --cwd frontend build`, `yarn typecheck`, `yarn test`, full non-integration `dotnet test`), merge `develop` into `main` to build all 10 OS/arch distributions + multi-arch Docker image, and publish `v1.0.0`.
+
+---
+
+## Post-`v1.0.0` Enhancements
+
+- **Scheduled Metadata & Media Asset Backfill Task**: Add a recurring scheduled task (e.g., daily `SyncMissingMediaAssetsCommand` in `TaskManager`) that scans already-imported ROMs for missing covers, screenshots, descriptions, and PDF manuals, respects active scraper rate-limit cooldowns, and automatically resumes/backfills on subsequent cycles.
+- **MiSTer `Update_All` Free Manuals & Artwork Databases**: Integrate the free, no-API-key MiSTer Downloader JSON databases curated in `theypsilon/Update_All_MiSTer`—specifically **`ajgowans/manualsdb-*`** (Moondandy / Archive.org PDF game manuals, prioritized first for `ManualsPdf` to avoid burning ScreenScraper quota) and **`chipster6502/artworkdb-*`** (`box2d`, `box3d`, `screenshots`, `titles` fallback alongside `libretro_launchbox`)—and add full attribution for **theypsilon (`Update_All_MiSTer`)**, **ajgowans**, **Moondandy**, and **chipster6502** in `THIRD_PARTY_NOTICES.md` and `README.md` Credits when implemented.
