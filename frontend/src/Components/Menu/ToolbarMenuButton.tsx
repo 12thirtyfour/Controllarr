@@ -32,6 +32,8 @@ function ToolbarMenuButton({
         </div>
 
         {text ? <span className={styles.label}>{text}</span> : null}
+
+        <Icon className={styles.caret} name={icons.CARET_DOWN} size={11} />
       </div>
     </MenuButton>
   );

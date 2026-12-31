@@ -7,6 +7,7 @@ using Controllarr.Common.EnsureThat;
 using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Core.Dat;
 using Controllarr.Core.MediaFiles.Archive;
+using Controllarr.Core.MediaFiles.Commands;
 using Controllarr.Core.MediaFiles.Disc;
 using Controllarr.Core.MediaFiles.Intake;
 using Controllarr.Core.MediaFiles.LibraryImport;
@@ -75,6 +76,7 @@ namespace Controllarr.Core.MediaFiles.Triage
         private readonly IAddPlatformService _addPlatformService;
         private readonly IRootFolderService _rootFolderService;
         private readonly IManageCommandQueue _commandQueueManager;
+        private readonly ISmartLibraryImportService _smartLibraryImportService;
         private readonly object _summaryCacheLock = new object();
         private LibraryTriageGlobalSummary _cachedGlobalSummary;
         private DateTime _cachedGlobalSummaryAtUtc;
@@ -90,7 +92,8 @@ namespace Controllarr.Core.MediaFiles.Triage
             IFileHashCacheService fileHashCacheService = null,
             IAddPlatformService addPlatformService = null,
             IRootFolderService rootFolderService = null,
-            IManageCommandQueue commandQueueManager = null)
+            IManageCommandQueue commandQueueManager = null,
+            ISmartLibraryImportService smartLibraryImportService = null)
         {
             Ensure.That(romIntakePipeline, () => romIntakePipeline).IsNotNull();
 
@@ -105,10 +108,19 @@ namespace Controllarr.Core.MediaFiles.Triage
             _addPlatformService = addPlatformService;
             _rootFolderService = rootFolderService;
             _commandQueueManager = commandQueueManager;
+            _smartLibraryImportService = smartLibraryImportService;
         }
 
         public LibraryTriageGlobalSummary GetGlobalSummary(bool forceRefresh = false)
         {
+            if (IsAnyLibraryImportActive())
+            {
+                return new LibraryTriageGlobalSummary
+                {
+                    ScannedAtUtc = DateTime.UtcNow
+                };
+            }
+
             lock (_summaryCacheLock)
             {
                 if (!forceRefresh &&
@@ -194,6 +206,11 @@ namespace Controllarr.Core.MediaFiles.Triage
                 return result;
             }
 
+            if (IsImportActiveForPlatform(platform))
+            {
+                return result;
+            }
+
             var rootPath = Path.GetFullPath(platform.Path);
             var trackedFiles = _mediaFileService.GetFilesBySeries(platformId) ?? new List<RomFile>();
             var trackedPathSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -248,7 +265,7 @@ namespace Controllarr.Core.MediaFiles.Triage
                 }
 
                 var relativePath = Path.GetRelativePath(rootPath, fullPath);
-                if (IsExcludedPath(relativePath, fullPath))
+                if (IsExcludedPath(relativePath, fullPath) || IsTransientStagingFile(fullPath))
                 {
                     continue;
                 }
@@ -1353,6 +1370,88 @@ namespace Controllarr.Core.MediaFiles.Triage
             }
 
             File.WriteAllText(storePath, JsonConvert.SerializeObject(set.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).ToList()));
+        }
+
+        private bool IsAnyLibraryImportActive()
+        {
+            var activeJobs = _smartLibraryImportService?.GetJobs();
+            if (activeJobs != null && activeJobs.Any(j =>
+                    j != null &&
+                    j.State is SmartImportJobState.Queued or SmartImportJobState.Scanning or SmartImportJobState.Importing))
+            {
+                return true;
+            }
+
+            var activeCommands = _commandQueueManager?.GetStarted();
+            return activeCommands != null && activeCommands.Any(IsActiveImportCommand);
+        }
+
+        private bool IsImportActiveForPlatform(Platform platform)
+        {
+            if (platform == null)
+            {
+                return false;
+            }
+
+            var activeJobs = _smartLibraryImportService?.GetJobs();
+            if (activeJobs != null)
+            {
+                foreach (var job in activeJobs)
+                {
+                    if (job == null ||
+                        job.State is not (SmartImportJobState.Queued or SmartImportJobState.Scanning or SmartImportJobState.Importing))
+                    {
+                        continue;
+                    }
+
+                    if (PathsOverlap(platform.Path, job.FolderPath) ||
+                        PathsOverlap(platform.Path, job.RootFolderPath))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            var activeCommands = _commandQueueManager?.GetStarted();
+            return activeCommands != null && activeCommands.Any(IsActiveImportCommand);
+        }
+
+        private static bool IsActiveImportCommand(CommandModel c)
+        {
+            return c != null &&
+                   (c.Body is SmartLibraryImportCommand ||
+                    string.Equals(c.Name, "SmartLibraryImport", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(c.Name, "DownloadedGamesScan", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(c.Name, "ManualImport", StringComparison.OrdinalIgnoreCase));
+        }
+
+        private static bool PathsOverlap(string pathA, string pathB)
+        {
+            if (string.IsNullOrWhiteSpace(pathA) || string.IsNullOrWhiteSpace(pathB))
+            {
+                return false;
+            }
+
+            var normA = Path.GetFullPath(pathA).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            var normB = Path.GetFullPath(pathB).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            return normA.StartsWith(normB, StringComparison.OrdinalIgnoreCase) ||
+                   normB.StartsWith(normA, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsTransientStagingFile(string fullPath)
+        {
+            if (string.IsNullOrWhiteSpace(fullPath))
+            {
+                return false;
+            }
+
+            var ext = Path.GetExtension(fullPath);
+            return string.Equals(ext, ".tmp", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(ext, ".part", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(ext, ".partial", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(ext, ".!qB", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(ext, ".crdownload", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

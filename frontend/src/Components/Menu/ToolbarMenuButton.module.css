@@ -53,6 +53,16 @@
   line-height: 1;
 }
 
+.caret {
+  margin-left: -1px;
+  color: var(--inkFaint);
+  opacity: 0.9;
+}
+
+.menuButton:hover .caret {
+  color: var(--inkSoft);
+}
+
 @media (--breakpointSmall) {
   .menuButton {
     align-items: center;

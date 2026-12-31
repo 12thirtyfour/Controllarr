@@ -8,6 +8,7 @@ using Controllarr.Common.EnvironmentInfo;
 using Controllarr.Core.Dat;
 using Controllarr.Core.MediaFiles;
 using Controllarr.Core.MediaFiles.Intake;
+using Controllarr.Core.MediaFiles.LibraryImport;
 using Controllarr.Core.MediaFiles.Triage;
 using Controllarr.Core.Platforms;
 using Controllarr.Core.Test.Framework;
@@ -792,6 +793,34 @@ namespace Controllarr.Core.Test.MediaFiles.TriageTests
             File.Exists(sharedBin).Should().BeTrue();
             deleteResult.BytesReclaimed.Should().Be(new FileInfo(cueDelete).Exists ? 0 : deleteResult.BytesReclaimed);
             deleteResult.BytesReclaimed.Should().BeGreaterThan(512);
+        }
+
+        [Test]
+        public void should_suppress_triage_alerts_while_smart_import_is_actively_running_on_platform()
+        {
+            var corruptZip = Path.Combine(_gbDir, "InProgressImport.zip");
+            File.WriteAllBytes(corruptZip, new byte[] { 0x00, 0x01, 0x02 });
+
+            Mocker.GetMock<ISmartLibraryImportService>()
+                .Setup(s => s.GetJobs())
+                .Returns(new List<SmartImportJobStatus>
+                {
+                    new SmartImportJobStatus
+                    {
+                        JobId = "job-active",
+                        FolderPath = _tempDir,
+                        RootFolderPath = _tempDir,
+                        State = SmartImportJobState.Importing
+                    }
+                });
+
+            var scanWhileImporting = Subject.ScanPlatform(_gbPlatform.Id);
+            scanWhileImporting.Items.Should().BeEmpty();
+            scanWhileImporting.CorruptCount.Should().Be(0);
+
+            var globalWhileImporting = Subject.GetGlobalSummary(forceRefresh: true);
+            globalWhileImporting.CorruptCount.Should().Be(0);
+            globalWhileImporting.Platforms.Should().BeEmpty();
         }
     }
 }
