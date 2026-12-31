@@ -146,7 +146,7 @@ public class StatisticsRepository : IStatisticsRepository
 
             for (var i = 0; i < filter.SeriesTypes.Count; i++)
             {
-                seriesTypeConditions.Add($@"""Platforms"".""PlatformType"" = @seriesTypeFilter{i}");
+                seriesTypeConditions.Add($@"""Platforms"".""SeriesType"" = @seriesTypeFilter{i}");
                 parameters.Add($"seriesTypeFilter{i}", (int)filter.SeriesTypes[i], null);
             }
 
@@ -310,9 +310,9 @@ public class StatisticsRepository : IStatisticsRepository
                          COALESCE(SUM(CASE WHEN ""Status"" = @ended THEN 1 ELSE 0 END), 0) AS EndedPlatformCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @upcoming THEN 1 ELSE 0 END), 0) AS UpcomingPlatformCount,
                          COALESCE(SUM(CASE WHEN ""Status"" = @deleted THEN 1 ELSE 0 END), 0) AS DeletedPlatformCount,
-                         COALESCE(SUM(CASE WHEN ""PlatformType"" = @standard THEN 1 ELSE 0 END), 0) AS StandardPlatformCount,
-                         COALESCE(SUM(CASE WHEN ""PlatformType"" = @daily THEN 1 ELSE 0 END), 0) AS DailyPlatformCount,
-                         COALESCE(SUM(CASE WHEN ""PlatformType"" = @anime THEN 1 ELSE 0 END), 0) AS AnimePlatformCount",
+                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @standard THEN 1 ELSE 0 END), 0) AS StandardPlatformCount,
+                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @daily THEN 1 ELSE 0 END), 0) AS DailyPlatformCount,
+                         COALESCE(SUM(CASE WHEN ""SeriesType"" = @anime THEN 1 ELSE 0 END), 0) AS AnimePlatformCount",
                 parameters);
 
         if (platformFilter != null)
